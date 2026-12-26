@@ -7,7 +7,7 @@
 // and are out of this tier — see the report. Opt-in via API_DB=1.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { makeCustomerSession, makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 // logout + (indirectly) any route using next/headers cookies(). cookies().set is a no-op sink.
 vi.mock('next/headers', () => ({
@@ -37,6 +37,7 @@ describe.skipIf(!API_DB_ENABLED)('storefront (public) auth API (real DB)', () =>
     if (extraUserIds.length) {
       await db.query('DELETE FROM auth_sessions WHERE principal_id = ANY($1::uuid[])', [extraUserIds]).catch(() => {})
       await db.query('DELETE FROM failed_login_attempts WHERE user_id = ANY($1::uuid[])', [extraUserIds]).catch(() => {})
+      await db.query('DELETE FROM customer_activity_log WHERE user_id = ANY($1::uuid[])', [extraUserIds]).catch(() => {})
       await db.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [extraUserIds]).catch(() => {})
     }
     await endPool()
@@ -60,6 +61,54 @@ describe.skipIf(!API_DB_ENABLED)('storefront (public) auth API (real DB)', () =>
       const res = await route.GET(await apiRequest('GET', 'http://localhost/api/auth/me') as any)
       expect(res.status).toBe(200)
       expect((await res.json()).user).toBeNull()
+    })
+  })
+
+  // --- an account that isn't active ----------------------------------------
+  describe('a deactivated customer', () => {
+    it('is signed out everywhere at once, orders nothing, and signs in again once reactivated', async () => {
+      const [{ id: userId }] = (await db.query<{ id: string }>(
+        `INSERT INTO users (email, first_name, is_active, user_type) VALUES ($1, 'Asha', true, 'business') RETURNING id`,
+        [`inactive-${uniqueSuffix()}@jeffi.test`]
+      )).rows
+      extraUserIds.push(userId)
+      const open = (principalType: 'customer' | 'business' | 'vault') => auth.createSession({ principalType, principalId: userId, ttlSeconds: 3600, role: principalType === 'vault' ? 'customer' : null })
+      const shop = await open('customer')
+      const sessions = [shop, await open('business'), await open('vault')]
+      const staff = await makeAdminSession(auth, FIXTURES.adminId)
+      const live = async () => Promise.all(sessions.map(async s => !!(await auth.resolveSession(s.sid))))
+
+      const customer = await import('@storefront/app/api/(public)/customers/[id]/route')
+      const act = async (action: string) => (await customer.PATCH(
+        await apiRequest('PATCH', `http://localhost/api/customers/${userId}`, { sid: staff.sid, body: { action } }) as any,
+        { params: Promise.resolve({ id: userId }) }
+      )).status
+      const me = await import('@storefront/app/api/(public)/auth/me/route')
+      const signedInAs = async (sid: string) => (await (await me.GET(await apiRequest('GET', 'http://localhost/api/auth/me', { sid }) as any)).json()).user?.id
+      const orders = await import('@storefront/app/api/(public)/orders/create/route')
+      const order = async (sid: string) => (await orders.POST(
+        await apiRequest('POST', 'http://localhost/api/orders/create', { sid, body: { paymentMethod: 'cod' } }) as any
+      )).status
+
+      expect(await signedInAs(shop.sid)).toBe(userId)
+      expect(await order(shop.sid)).not.toBe(401)
+
+      expect(await act('deactivate')).toBe(200)
+      expect(await live()).toEqual([false, false, false])
+      expect(await signedInAs(shop.sid)).toBeUndefined()
+      expect(await order(shop.sid)).toBe(401)
+      expect(await auth.resolveSession(staff.sid)).not.toBeNull()
+
+      expect(await act('activate')).toBe(200)
+      expect(await live()).toEqual([false, false, false])
+      const again = await open('customer')
+      expect(await signedInAs(again.sid)).toBe(userId)
+
+      // Whatever else writes the mark: the account decides while it stands.
+      await db.query('UPDATE users SET is_active = false WHERE id = $1', [userId])
+      expect(await signedInAs(again.sid)).toBeUndefined()
+      expect(await order(again.sid)).toBe(401)
+      await auth.revokeSession(staff.sid)
     })
   })
 

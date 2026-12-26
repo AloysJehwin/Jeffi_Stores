@@ -1,5 +1,5 @@
 import type { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { calendarWeek, formatNumber } from '@jeffi/i18n'
 import { rs } from '@/components/admin/kit/format'
 import type { Tone } from '@/components/admin/channels/ui'
 
@@ -41,6 +41,15 @@ export const PLATFORM_REQUIRES: Partial<Record<Platform, { image?: boolean; vide
 export const TITLE_PLATFORMS: Platform[] = ['youtube', 'pinterest']
 
 export const label = (p: string) => PLATFORM_LABEL[p as Platform] ?? p
+
+/** The text keys of the calendar's weekdays, by getDay(). */
+export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+
+const MONDAY_FIRST: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
+
+/** The posts calendar's week: an Indian store's starts on Monday here, any other's as its country's calendars do. */
+export const postsWeek = (region?: { country: string; isIndia: boolean }): readonly number[] =>
+  region && !region.isIndia ? calendarWeek(region.country) : MONDAY_FIRST
 
 export const NETWORK_LABEL: Record<string, string> = {
   facebook: 'Facebook',

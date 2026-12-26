@@ -3,11 +3,11 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
-import { taxPaperRows } from '@jeffi/gst'
+import { isInterStateSupply, quotationParties, taxPaperRows } from '@jeffi/gst'
 import { sendQuotationFinalizedEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
 import { quotationReply } from '../../lib/reply-context'
-import { getFeatureFlags } from '../../lib/site-controls'
+import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { z } from 'zod'
 import { parseBody } from '../../lib/validate'
 import {
@@ -22,6 +22,8 @@ import { announceLock, assertHolder, canDiscard, closeAfter, closeLock, draftLoc
 import { getStoreRegion } from '../../lib/store-region'
 
 const zText = z.string().nullish()
+// What quotationParties reads.
+const PARTY_FIELDS = ['consignee_state', 'consignee_gstin', 'buyer_same', 'buyer_name', 'buyer_addr1', 'buyer_city', 'buyer_state', 'buyer_gstin']
 const patchQuotationSchema = z
   .object({
     quote_date: z.string().nullish(),
@@ -100,7 +102,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const existing = await queryOne<any>(
-      `SELECT id, status, subtotal, cgst_amount, sgst_amount, total_amount, converted_order_id, currency
+      `SELECT id, status, subtotal, cgst_amount, sgst_amount, igst_amount, total_amount, converted_order_id, currency,
+              consignee_state, consignee_gstin, buyer_same, buyer_name, buyer_addr1, buyer_city, buyer_state, buyer_gstin
          FROM quotations WHERE id = $1`,
       [id]
     )
@@ -129,21 +132,26 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       subtotal: existing.subtotal,
       cgst_amount: existing.cgst_amount,
       sgst_amount: existing.sgst_amount,
+      igst_amount: existing.igst_amount,
       total_amount: existing.total_amount,
     }
 
+    const { gstEnabled } = await getFeatureFlags()
+    const region = await getStoreRegion()
+    // Indian GST by supplyStateCode, for the parties the quotation now names; another party re-splits the tax.
+    const parties = quotationParties({ ...existing, ...fields })
+    const inter = region.isIndia && gstEnabled && isInterStateSupply({ ...parties, store: (await getBusinessValues()).businessStateCode })
     let rows: ReturnType<typeof quotationLineRow>[] | null = null
     if (Array.isArray(items)) {
-      const { gstEnabled } = await getFeatureFlags()
       rows = items.map(item => quotationLineRow(item, gstEnabled, existing.currency))
-      totals = quotationTotals(rows, existing.currency)
-    } else if (Number(existing.total_amount) === 0) {
-      // Stored totals are zero (e.g. legacy RFQ-converted quotation) — recompute from existing items
+      totals = quotationTotals(rows, existing.currency, inter)
+    } else if (Number(existing.total_amount) === 0 || PARTY_FIELDS.some(f => f in fields)) {
+      // Stored totals are zero (e.g. legacy RFQ-converted quotation), or the parties changed — recompute from existing items
       const existingItems = await queryMany<any>(
         `SELECT amount, gst_rate FROM quotation_items WHERE quotation_id = $1`,
         [id]
       )
-      if (existingItems?.length) totals = quotationTotals(existingItems, existing.currency)
+      if (existingItems?.length) totals = quotationTotals(existingItems, existing.currency, inter)
     }
 
     const setClauses: string[] = ['updated_at = NOW()']
@@ -185,12 +193,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       `subtotal = $${pi++}`,
       `cgst_amount = $${pi++}`,
       `sgst_amount = $${pi++}`,
+      `igst_amount = $${pi++}`,
       `total_amount = $${pi++}`
     )
-    updateParams.push(totals.subtotal, totals.cgst_amount, totals.sgst_amount, totals.total_amount)
+    updateParams.push(totals.subtotal, totals.cgst_amount, totals.sgst_amount, totals.igst_amount, totals.total_amount)
     updateParams.push(id)
 
-    const region = await getStoreRegion()
     // Header + line replace in one transaction so a failed insert never leaves an empty quote.
     const { qt, lock } = await withTransaction(async client => {
       if (rows) {

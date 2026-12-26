@@ -17,7 +17,8 @@ vi.mock('@/lib/shared/db', async importOriginal => {
 })
 vi.mock('@/lib/shared/customer-links', () => ({ orderUrl: async () => 'https://shop.test/orders/o' }))
 vi.mock('@/lib/templates/variables', () => ({ resolveTemplateVariables: async (a: { extra: Record<string, string> }) => a.extra }))
-vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
+const store = vi.hoisted(() => ({ region: null as unknown }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => store.region ?? (await import('@/lib/region/store-region')).INDIA_REGION }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: async () => ({ returnStandardCharge: 100 }) }))
 
 describe.skipIf(!API_DB_ENABLED)('the refund an order mail names (real DB)', () => {
@@ -77,6 +78,7 @@ describe.skipIf(!API_DB_ENABLED)('the refund an order mail names (real DB)', () 
     await c.query('BEGIN')
   })
   afterEach(async () => {
+    store.region = null
     await c.query('ROLLBACK')
     tx.client = null
     c.release()
@@ -135,5 +137,21 @@ describe.skipIf(!API_DB_ENABLED)('the refund an order mail names (real DB)', () 
     expect(await named(o)).toBe('1,200.00')
     await paid(o, 1200, [[700, '2026-12-06T10:00:00Z']])
     expect(await named(o)).toBe('700.00')
+  })
+
+  it('names everything paid, the delivery included, once the shopper withdrew from the whole order in a store in Europe', async () => {
+    const { defaultsForCountry } = await import('@/lib/region/store-region')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const o = await id(
+      `INSERT INTO orders (order_number, status, payment_status, source, subtotal, shipping_amount, total_amount, currency)
+       VALUES ($1, 'return_received', 'paid', 'online', 908.30, 4.90, 913.20, 'EUR')`,
+      [`MAIL-${tag}-${++n}`]
+    )
+    await paid(o, 913.2, [])
+    await request(o, 'received', 908.3, '2026-12-05T10:00:00Z')
+    // No withdrawal: the lines less the 100 charge; withdrawn: everything paid.
+    expect(await named(o)).toBe('808.30')
+    await withdrew(o)
+    expect(await named(o)).toBe('913.20')
   })
 })

@@ -5,6 +5,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { createCustomerSubscription } from '@/lib/subscriptions/create'
 import { createAutopaySubscription } from '@/lib/subscriptions/autopay'
 import { SubscriptionError } from '@/lib/subscriptions/types'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { translateError } from '@storefront/lib/payment-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
@@ -39,6 +40,7 @@ async function handlePost(request: NextRequest) {
     const parsed = parseBody(CreateSchema, await request.json().catch(() => null))
     if (!parsed.ok) return parsed.response
     const b = parsed.data
+    await keepPageLocale(user.userId, request)
 
     if (b.method === 'upi_autopay') {
       const isBusiness = user.isBusiness === true || request.headers.get('x-auth-portal') === 'business'

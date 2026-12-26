@@ -1,10 +1,10 @@
 // @vitest-environment node
 //
-// DB-backed (jeffi_test): the products export prices a product with options on them, as the list does, and leaves a
-// cost nobody typed (0) empty. Runs in a rolled-back transaction.
+// DB-backed (jeffi_test): the products export prices a product with options on them and counts their stock, as the
+// list does, and leaves a cost nobody typed (0) empty. Runs in a rolled-back transaction.
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { exportQuery, normalizeQuery } from '@jeffi/list-filters'
+import { exportQuery, normalizeQuery, type FilterEntity } from '@jeffi/list-filters'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
 
@@ -39,5 +39,29 @@ describe.skipIf(!API_DB_ENABLED)('products export prices (real DB)', () => {
     const rows = await sql(q.sql, q.params)
     const cells = Object.fromEntries(rows.map(r => [String(r.name).replace(`-${tag}`, ''), [r.price == null ? null : Number(r.price), r.cost == null ? null : Number(r.cost)]]))
     expect(cells).toEqual({ 'export-mug': [100, 60], 'export-pen': [250, null], 'export-cup': [80, 45] })
+  })
+
+  it("counts the stock of the active options and sub-options, not the product's own old figure", async () => {
+    const product = async (name: string, stock: number, options: boolean) =>
+      (await sql(`INSERT INTO products (name, slug, sku, base_price, inventory_quantity, has_variants) VALUES ($1, $1, $1, 10, $2, $3) RETURNING id`, [`${name}-${tag}`, stock, options]))[0].id as string
+    const option = async (productId: string, sku: string, stock: number, active = true) =>
+      (await sql(`INSERT INTO product_variants (product_id, sku, variant_name, price, inventory_quantity, is_active) VALUES ($1, $2, $2, 10, $3, $4) RETURNING id`, [productId, `${sku}-${tag}`, stock, active]))[0].id as string
+    const beans = await product('export-beans', 10, true)
+    await option(beans, '250g', 6)
+    await option(beans, '1kg', 0)
+    await option(beans, 'gone', 5, false)
+    const ground = await option(beans, 'ground', 7) // sold by its grinds: its own figure is old too
+    for (const [sku, stock, active] of [['fine', 2, true], ['coarse', 3, true], ['withdrawn', 4, false]] as const)
+      await sql(`INSERT INTO product_sub_variants (product_id, variant_id, sku, sub_variant_name, price, inventory_quantity, is_active) VALUES ($1, $2, $3, $3, 10, $4, $5)`, [beans, ground, `${sku}-${tag}`, stock, active])
+    const rope = await product('export-rope', 12.5, false)
+
+    const { PRODUCTS_ENTITY } = await import('@/lib/filters/entities/products')
+    const { VALUATION_ENTITY } = await import('@/lib/filters/entities/inventory')
+    const figures = async (entity: FilterEntity, name: string, column: string) => {
+      const q = exportQuery(entity, normalizeQuery(entity, new URLSearchParams()), { limit: 10, ids: [beans, rope] })!
+      return Object.fromEntries((await sql(q.sql, q.params)).map(r => [String(r[name]).replace(`-${tag}`, ''), Number(r[column])]))
+    }
+    expect(await figures(PRODUCTS_ENTITY, 'name', 'stock')).toEqual({ 'export-beans': 11, 'export-rope': 12.5 })
+    expect(await figures(VALUATION_ENTITY as unknown as FilterEntity, 'product', 'units')).toEqual({ 'export-beans': 11, 'export-rope': 12.5 })
   })
 })

@@ -151,7 +151,9 @@ export default async function CustomerDetailPage({
 
   const notes = await listNotes({ userId: customer.id })
   const totalOrders = Number(customer.total_orders)
+  const listedOrders = Number(customer.listed_orders)
   const lifetime = Number(customer.lifetime_value)
+  const average = customer.average_order === null ? null : Math.round(customer.average_order)
 
   const aside = (
     <>
@@ -278,12 +280,12 @@ export default async function CustomerDetailPage({
         title={t('customers.field.orders')}
         flush
         action={
-          totalOrders > 10 && (
+          listedOrders > 10 && (
             <Link
               href={ap(`/admin/orders?customer=${customer.id}`, host)}
               className="text-xs font-medium text-accent-500 hover:text-accent-600"
             >
-              {t('customers.detail.viewAllOrders', { n: String(totalOrders) })}
+              {t('customers.detail.viewAllOrders', { n: String(listedOrders) })}
             </Link>
           )
         }
@@ -511,7 +513,7 @@ export default async function CustomerDetailPage({
           <Kpi label={t('customers.detail.lifetimeSpend')} value={india ? `₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}` : f.money(lifetime, { fractionDigits: 0 })} />
           <Kpi
             label={t('customers.detail.avgOrder')}
-            value={totalOrders > 0 ? (india ? `₹${formatNumber(Math.round(lifetime / totalOrders))}` : f.money(Math.round(lifetime / totalOrders), { fractionDigits: 0 })) : '-'}
+            value={average === null ? '-' : india ? `₹${formatNumber(average)}` : f.money(average, { fractionDigits: 0 })}
           />
           <Kpi label={t('customers.detail.memberSince')} value={day(customer.created_at)} />
         </WidgetArea>

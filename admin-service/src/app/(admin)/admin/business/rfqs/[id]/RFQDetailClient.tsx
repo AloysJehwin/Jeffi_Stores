@@ -17,6 +17,7 @@ import { Card, DetailHeader, Dialog, EmptyState, EntityPage, Field, Fields, Kpi,
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { rfqStatus, fmtDay } from '../../_status'
 import { round2 } from '@/lib/catalog/gst'
+import { productLabel } from '@/lib/catalog/product-label'
 import { fmtQty } from '@/lib/shared/number-display'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
@@ -96,7 +97,7 @@ function fmt2(n: number) {
 
 function fmtTime(iso: string, sf: Formatters) {
   return (
-    sf.date(iso, { hour: '2-digit', minute: '2-digit', hour12: true }) +
+    sf.date(iso, { hour: '2-digit', minute: '2-digit' }) +
     ', ' +
     sf.date(iso, { day: 'numeric', month: 'short' })
   )
@@ -701,6 +702,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 const hasAnyBanner =
                   defaultDiscountPct != null || businessDiscountPct > 0 || requestedDiscountPct != null
                 const hasDiscount = requestedDiscountPct != null && requestedDiscountPct > 0
+                const resolvedName = productLabel(item, ' — ')
 
                 return (
                   <div
@@ -804,13 +806,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {/* Description (what the customer typed) */}
                             <p className="font-semibold text-foreground text-sm leading-snug">{item.description}</p>
 
-                            {/* Resolved product/variant names */}
-                            {(item.product_name || item.variant_name || item.sub_variant_name) && (
-                              <p className="text-xs text-foreground-muted mt-0.5">
-                                {[item.product_name, item.variant_name, item.sub_variant_name]
-                                  .filter(Boolean)
-                                  .join(' — ')}
-                              </p>
+                            {/* Resolved product/variant names; the business portal's description is just that */}
+                            {resolvedName && resolvedName !== item.description && (
+                              <p className="text-xs text-foreground-muted mt-0.5">{resolvedName}</p>
                             )}
 
                             {/* SKU + qty */}

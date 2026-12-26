@@ -5,15 +5,16 @@ import { useLocale, useTranslations } from 'next-intl'
 import { DEFAULT_LOCALE, intlTag } from '@jeffi/i18n'
 import { Check, File, FileSpreadsheet, FileText, Film, Folder, Images, Lock, MoreVertical, Music, Play, Users, type LucideIcon } from 'lucide-react'
 import Popover from '@/components/ui/Popover'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { GALLERY_FOLDER_ID, driveExt, formatBytes, type DriveFile, type DriveFolder, type DriveKind } from '@/lib/drive/types'
 
 export const KIND_ICON: Record<DriveKind, LucideIcon> = { image: Images, video: Film, audio: Music, pdf: FileText, doc: FileSpreadsheet, other: File }
 
-/** The time for files added today, else the date. */
-export function when(iso: string, locale: string = DEFAULT_LOCALE): string {
+/** The time for files added today, else the date; English as in `country`, the store's. */
+export function when(iso: string, locale: string = DEFAULT_LOCALE, country?: string): string {
   const d = new Date(iso)
   const today = new Date().toDateString() === d.toDateString()
-  return today ? d.toLocaleTimeString(intlTag(locale), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
+  return today ? d.toLocaleTimeString(intlTag(locale, country), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(intlTag(locale, country), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export const VISIBILITY_LABEL = { private: 'Only you and people you share with', team: 'Everyone with Drive access', shared: 'People you share with' } as const
@@ -128,6 +129,7 @@ interface GridProps {
 export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, onFile, onFileOpen, folderMenu, fileMenu, blocked, onCheck, showOwner, ownerLabel: ownerProp }: GridProps) {
   const t = useTranslations('admin.kit')
   const locale = useLocale()
+  const country = useStoreConfig().region?.country
   const ownerLabel = ownerProp ?? t('drive.columns.uploadedBy')
   const anySelected = !!selected?.size
   const folderMeta = (f: DriveFolder) => {
@@ -209,7 +211,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                     <div className="px-2 py-1.5">
                       <p title={f.name} className="truncate text-xs font-medium text-foreground">{f.name}</p>
                       <p className="truncate text-[11px] text-foreground-muted">
-                        {f.meta || formatBytes(f.size)} · {when(f.deletedAt ?? f.createdAt, locale)}
+                        {f.meta || formatBytes(f.size)} · {when(f.deletedAt ?? f.createdAt, locale, country)}
                       </p>
                     </div>
                   </div>
@@ -248,7 +250,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                         </td>
                         {showOwner && <td className="hidden px-3 py-1.5 text-foreground-secondary md:table-cell">{f.uploadedBy ?? '—'}</td>}
                         <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-foreground-secondary">{f.size ? formatBytes(f.size) : (f.meta?.split(' · ').pop() ?? '—')}</td>
-                        <td className="hidden whitespace-nowrap px-3 py-1.5 text-foreground-secondary sm:table-cell">{when(f.deletedAt ?? f.createdAt, locale)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-1.5 text-foreground-secondary sm:table-cell">{when(f.deletedAt ?? f.createdAt, locale, country)}</td>
                         <td className="px-1 py-1">{fileMenu?.(f)}</td>
                       </tr>
                     )

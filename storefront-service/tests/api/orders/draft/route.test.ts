@@ -5,6 +5,7 @@ vi.mock('@/lib/auth/jwt', () => ({
 }))
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  query: vi.fn(),
 }))
 vi.mock('@/lib/orders/order-commit', () => ({
   cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])),
@@ -51,6 +52,7 @@ vi.mock('@/lib/region/store-region-server', async () => {
 
 import { POST } from '@storefront/app/api/(public)/orders/draft/route'
 import * as jwt from '@/lib/auth/jwt'
+import { query } from '@/lib/shared/db'
 import * as orderCommit from '@/lib/orders/order-commit'
 import * as orderDraft from '@/lib/orders/order-draft'
 import * as checkoutIntent from '@/lib/orders/checkout-intent'
@@ -82,10 +84,10 @@ const VALID_BODY = {
   mode: 'cart',
 }
 
-function makeRequest(body: unknown = VALID_BODY) {
+function makeRequest(body: unknown = VALID_BODY, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/orders/draft', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -153,6 +155,14 @@ describe('POST /api/orders/draft', () => {
     expect(body.total).toBeDefined()
     expect(body.subtotal).toBe(500)
     expect(orderDraft.signDraftToken).toHaveBeenCalled()
+  })
+
+  it('saves the language of the page, which the order paid later has no page for', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    await POST(makeRequest() as any)
+    expect(query).not.toHaveBeenCalled()
+    expect((await POST(makeRequest(VALID_BODY, { 'x-jeffi-locale': 'de' }) as any)).status).toBe(200)
+    expect(query).toHaveBeenCalledWith(expect.stringMatching(/SET preferred_locale = \$2 WHERE id = \$1 AND preferred_locale IS NULL/), ['user-1', 'de'])
   })
 
   it('all-digital cart: quotes shipping 0 without calling the carrier', async () => {

@@ -34,6 +34,15 @@ describe('withSlipExtras', () => {
     expect(slip.currency).toBe('EUR')
   })
 
+  it('carries a tax that comes on top of the prices, read from the order as saved', async () => {
+    const lines = [{ name: 'Sales tax', rate: 8.25, taxable: 100, amount: 8.25 }]
+    vi.mocked(queryOne).mockImplementation((async (sql: string) =>
+      /tax_lines/.test(sql) ? { cod_fee_amount: 0, business_discount_amount: 0, currency: 'USD', tax_lines: lines, prices_include_tax: false } : { cod_fee_amount: 0, business_discount_amount: 0, currency: 'USD' }) as never)
+    vi.mocked(loadOrderAddons).mockResolvedValue([])
+    const slip = await withSlipExtras(order)
+    expect(slip).toMatchObject({ tax_lines: lines, prices_include_tax: false })
+  })
+
   it('leaves what the caller read as it is', async () => {
     vi.mocked(loadOrderAddons).mockResolvedValue([])
     const slip = await withSlipExtras({ ...order, currency: 'INR', business_discount_amount: 12 })

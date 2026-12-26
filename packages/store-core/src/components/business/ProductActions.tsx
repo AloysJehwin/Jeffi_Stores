@@ -115,6 +115,8 @@ interface ProductActionsProps {
   is_active?: boolean
   isCodAllowed?: boolean | null
   digital?: boolean
+  /** False for a digital product, also while the store's switch for them is off (`digital` follows the switch). */
+  delivered?: boolean
   isSubscription?: boolean
   subscriptionIntervals?: string[] | null
   addons?: ProductAddon[]
@@ -166,6 +168,7 @@ export default function ProductActions({
   is_active = true,
   isCodAllowed,
   digital = false,
+  delivered = true,
   isSubscription = false,
   subscriptionIntervals = null,
   addons,
@@ -804,7 +807,7 @@ export default function ProductActions({
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
-            <TaxNote onTop className="text-xs text-foreground-muted" />
+            <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
           </div>
 
           <div>
@@ -1047,7 +1050,7 @@ export default function ProductActions({
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
-            <TaxNote onTop className="text-xs text-foreground-muted" />
+            <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
           </div>
 
           <div>

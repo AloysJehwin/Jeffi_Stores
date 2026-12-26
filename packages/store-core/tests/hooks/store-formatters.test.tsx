@@ -27,7 +27,7 @@ describe('useStoreFormatters', () => {
   it('formats in the store’s currency and time zone', () => {
     const { result } = renderHook(() => useStoreFormatters(), { wrapper: inStore({ region: US }) })
     expect(result.current.money(1234.5)).toBe('$1,234.50')
-    expect(text(result.current.time(AFTERNOON))).toBe('10:30 am')
+    expect(text(result.current.time(AFTERNOON))).toBe('10:30 AM')
   })
 
   it('reads India for an Indian store, before a region is known and outside a provider', () => {
@@ -43,6 +43,16 @@ describe('useStoreFormatters', () => {
     refreshed = { region: US }
     const { result } = renderHook(() => useStoreFormatters(), { wrapper: inStore({ region: INDIA_REGION }) })
     await waitFor(() => expect(result.current.money(10)).toBe('$10.00'))
+  })
+
+  it('takes up from the refresh whether delivery is extra, and keeps what the page said when an answer leaves it out', async () => {
+    refreshed = { slug: 'halo' }
+    const kept = renderHook(() => useStoreConfig(), { wrapper: inStore({ deliveryExtra: true }) })
+    await waitFor(() => expect(kept.result.current.slug).toBe('halo'))
+    expect(kept.result.current.deliveryExtra).toBe(true)
+    refreshed = { deliveryExtra: false }
+    const free = renderHook(() => useStoreConfig().deliveryExtra, { wrapper: inStore({ deliveryExtra: true }) })
+    await waitFor(() => expect(free.result.current).toBe(false))
   })
 
   it('ignores a refresh without a usable region', async () => {

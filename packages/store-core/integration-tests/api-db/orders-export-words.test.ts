@@ -1,7 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): the orders export writes the list's words for stored codes ("COD collected", "Picked up"),
-// a manual method by its name, and a code it doesn't know as it is. Runs in a rolled-back transaction.
+// a manual method by its name, and a code it doesn't know as it is. The exports of invoices, counter sales, returns,
+// purchase orders and tasks do the same. Runs in a rolled-back transaction.
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { exportQuery, normalizeQuery } from '@jeffi/list-filters'
@@ -52,5 +53,48 @@ describe.skipIf(!API_DB_ENABLED)('orders export words (real DB)', () => {
       sepa: ['Confirmed', 'Pending', 'SEPA transfer', null, 'Online', 'Guest'],
       odd: ['Confirmed', 'Pending', 'barter', null, 'Cash sale', 'Guest'],
     })
+  })
+
+  it('words invoices, counter sales, returns, replacements, purchase orders and tasks', async () => {
+    const id = async (text: string, params: unknown[]) => (await sql(text, params))[0].id as string
+    const { getEntity } = await import('@/lib/filters/registry')
+    const exported = async (list: string, row: string, columns: string[]) => {
+      const e = getEntity(list)!
+      const q = exportQuery(e, normalizeQuery(e, new URLSearchParams()), { limit: 10, ids: [row] })!
+      return (await sql(q.sql, q.params)).map(r => columns.map(k => r[k]))
+    }
+    const order = await id(
+      `INSERT INTO orders (order_number, invoice_number, invoice_date, status, payment_status, irn_status, subtotal, total_amount, source)
+       VALUES ($1, $2, now(), 'return_requested', 'partially_refunded', 'generated', 100, 100, 'ajio') RETURNING id`,
+      [`EXW-inv-${tag}`, `EXI-${tag}`]
+    )
+    const sale = (n: string, mode: string) =>
+      id(
+        `INSERT INTO cash_sales (sale_number, invoice_number, payment_mode, subtotal, total_amount) VALUES ($1, $2, $3, 100, 100) RETURNING id`,
+        [`EXS-${n}-${tag}`, `EXR-${n}-${tag}`, mode]
+      )
+    const counter = await sale('qr', 'upi_qr')
+    const request = (type: string, status: string, reason: string, condition: string | null) =>
+      id(`INSERT INTO return_requests (order_id, type, status, reason, valuation_condition) VALUES ($1, $2, $3, $4, $5) RETURNING id`, [
+        order,
+        type,
+        status,
+        reason,
+        condition,
+      ])
+
+    const invoice = ['source', 'payment_status', 'status', 'irn_status']
+    expect(await exported('invoices', order, invoice)).toEqual([['AJIO', 'Partially refunded', 'Return requested', 'Generated']])
+    expect(await exported('invoices', counter, invoice)).toEqual([['Cash sale', 'Paid', 'Active', null]])
+    expect(await exported('cash_sale', counter, ['payment_mode', 'payment_status', 'status'])).toEqual([['UPI (QR)', 'Paid', 'Active']])
+    expect(await exported('cash_sale', await sale('odd', 'barter'), ['payment_mode'])).toEqual([['barter']])
+    const back = ['status', 'reason', 'condition']
+    expect(await exported('returns', await request('refund', 'pending_approval', 'wrong_item', 'good'), back)).toEqual([['Pending approval', 'Wrong item', 'Good']])
+    expect(await exported('replacements', await request('replacement', 'completed', 'not_as_described', null), back)).toEqual([['Completed', 'Not as described', null]])
+
+    const po = await id(`INSERT INTO purchase_orders (po_number, status) VALUES ($1, 'partial') RETURNING id`, [`EXP-${tag}`])
+    expect(await exported('purchase-orders', po, ['status'])).toEqual([['Partial']])
+    const task = await id(`INSERT INTO tasks (title, type, priority) VALUES ($1, 'subtask', 'urgent') RETURNING id`, [`EXT ${tag}`])
+    expect(await exported('tasks', task, ['type', 'priority'])).toEqual([['Sub-task', 'Urgent']])
   })
 })

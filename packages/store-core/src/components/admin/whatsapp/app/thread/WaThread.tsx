@@ -43,7 +43,7 @@ const NEAR_BOTTOM = 140
 
 /** The conversation view: header (window, AI switch and timer), messages, AI strip and composer. */
 export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatChange }: WaThreadProps) {
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const t = useTranslations('admin.customers')
   const canWrite = useCanWrite('whatsapp')
   const canFinancial = useCanWrite('financial')
@@ -218,7 +218,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
   const rows: Array<{ sep?: string; msg?: SupportMessage }> = []
   m.messages.forEach((msg, i) => {
-    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at, timeZone)) rows.push({ sep: dayLabel(msg.at, undefined, 'en', undefined, timeZone) })
+    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at, timeZone)) rows.push({ sep: dayLabel(msg.at, undefined, 'en', undefined, timeZone, country) })
     rows.push({ msg })
   })
 

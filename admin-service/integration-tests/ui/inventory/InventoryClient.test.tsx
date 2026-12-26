@@ -15,7 +15,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 const confirm = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
-vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <>{trigger}</> }))
+const hover = vi.hoisted(() => ({ open: false }))
+vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger, children }: any) => <>{trigger}{hover.open && children}</> }))
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity, windowDays }: any) => <div data-window={windowDays}>filters:{entity}</div> }))
 vi.mock('@admin/app/(admin)/admin/inventory/_components/InventoryOverviewTab', () => ({ default: () => <div>overview-tab</div> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
@@ -48,6 +49,7 @@ const stockCalls = () => fetchMock.mock.calls.filter(c => String(c[0]).startsWit
 describe('InventoryClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    hover.open = false
     sp = new URLSearchParams()
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     confirm.mockResolvedValue(true)
@@ -95,6 +97,19 @@ describe('InventoryClient', () => {
     expect(screen.getByRole('link', { name: 'INV-7' })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/o1/view'))
     expect(screen.getAllByText('−2').length).toBeGreaterThan(0)
     expect(screen.getByText('Showing the last 30 days. Pick dates to see older movements.')).toBeInTheDocument()
+  })
+
+  it("a correction's card says in words that the order's items changed", async () => {
+    hover.open = true
+    ledger = {
+      transactions: [tx({ notes: 'correction' }), tx({ id: 't2', reference_id: 'o2', reference_label: 'INV-8', notes: 'recount' })],
+      total: 2, window: null, capped: false,
+    }
+    sp = new URLSearchParams('tab=ledger')
+    render(asAdmin(<InventoryClient />))
+    expect(await screen.findByText("Correction: the order's items changed")).toBeInTheDocument()
+    expect(screen.getByText('recount')).toBeInTheDocument()
+    expect(screen.queryByText('correction')).not.toBeInTheDocument()
   })
 
   it('links cash-sale references and only links GRNs with the financial scope', async () => {

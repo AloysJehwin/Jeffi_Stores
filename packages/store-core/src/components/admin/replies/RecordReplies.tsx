@@ -5,7 +5,7 @@ import { Bot, Check, Globe, Mail, MessageSquareText, Paperclip, Smartphone, X } 
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { formatDate, formatNumber, type StoreRegion } from '@jeffi/i18n'
 import { Card, badgeCls, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -34,7 +34,7 @@ interface Item {
 }
 
 const CHANNEL_ICON: Record<string, typeof Globe> = { whatsapp: MessageSquareText, email: Mail, app: Smartphone, web: Globe }
-const when = (iso: string, locale: string, timeZone?: string) => formatDate(iso, locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }, timeZone)
+const when = (iso: string, locale: string, region?: StoreRegion) => formatDate(iso, locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }, region?.timeZone, region?.country)
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -54,7 +54,7 @@ function actionBadge(i: Item, t: T): { tone: Tone; label: string } {
 export default function RecordReplies({ entityType, entityId, canWrite }: { entityType: string; entityId: string; canWrite: boolean }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const india = useStoreIsIndia()
   const toast = useActionToast()
   const [data, setData] = useState<{ items: Item[]; sessionIds: string[]; pending: number } | null>(null)
@@ -119,7 +119,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
             return (
               <li key={i.id} className="flex items-center gap-2 text-xs text-foreground-muted">
                 <span className="h-px flex-1 bg-border-default" />
-                {t('replies.weAsked', { scenario: i.scenario ?? '', time: when(i.at, locale, timeZone) })}
+                {t('replies.weAsked', { scenario: i.scenario ?? '', time: when(i.at, locale, region) })}
                 {i.status !== 'open' && <span className={badgeCls('muted')}>{i.status === 'answered' ? t('replies.answered') : t('replies.closed')}</span>}
                 <span className="h-px flex-1 bg-border-default" />
               </li>
@@ -143,7 +143,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
                   )}
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-foreground-muted">
                     {mine ? <Bot className="h-3 w-3" /> : <Icon className="h-3 w-3" />}
-                    {mine ? (i.sender === 'admin' ? t('replies.team') : t('replies.assistant')) : t('replies.customer')} · {when(i.at, locale, timeZone)}
+                    {mine ? (i.sender === 'admin' ? t('replies.team') : t('replies.assistant')) : t('replies.customer')} · {when(i.at, locale, region)}
                   </p>
                 </div>
               </li>

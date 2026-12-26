@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bandAmount, currencySign, isRupees, plainPrice, priceCuts, shortBandAmount, signedAmount, storeCurrency, withSign,
+  bandAmount, currencySign, isRupees, openBand, plainPrice, priceCuts, shortBandAmount, signedAmount, storeCurrency, withSign,
 } from '@/components/visitor/prices'
 
 describe('priceCuts', () => {
@@ -28,10 +28,18 @@ describe('band amounts', () => {
     expect([500, 2000, 10000].map(n => shortBandAmount(n, 'INR'))).toEqual(['\u20B9500', '\u20B92k', '\u20B910k'])
   })
 
-  it('prints other currencies in whole units', () => {
+  it('prints other currencies in whole units, thousands in full', () => {
     expect(bandAmount(50, 'USD')).toBe('$50')
-    expect(shortBandAmount(2500, 'JPY')).toBe('¥2.5k')
-    expect(shortBandAmount(2000, 'CHF')).toBe('CHF 2k')
+    expect(shortBandAmount(2500, 'JPY')).toBe('¥2,500')
+    expect(shortBandAmount(2000, 'CHF').replace(/\s/, ' ')).toBe('CHF 2,000')
+    expect([500, 2000].map(n => shortBandAmount(n, 'EUR', 'de').replace(/\s/, ' '))).toEqual(['500 €', '2.000 €'])
+  })
+
+  it('ends the last band with a plus in rupees and in words elsewhere', () => {
+    const from = (price: string) => `From ${price}`
+    expect(openBand('\u20B910k', 'INR', from)).toBe('\u20B910k+')
+    expect(openBand('\u20B910,000', null, from)).toBe('\u20B910,000+')
+    expect(openBand('$200', 'USD', from)).toBe('From $200')
   })
 })
 

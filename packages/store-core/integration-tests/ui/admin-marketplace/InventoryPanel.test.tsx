@@ -47,6 +47,9 @@ describe('InventoryPanel', () => {
     expect(screen.getByText('SKU-1')).toBeInTheDocument()
     expect(screen.getByText('Units held back')).toBeInTheDocument()
     expect(screen.getByLabelText('Units held back')).toHaveValue(2)
+    const arrow = screen.getByText('→')
+    expect(arrow).toHaveClass('inline-block', 'rtl:-scale-x-100')
+    expect(arrow.parentElement).toHaveTextContent('5 → 8')
   })
 
   it('shows the error banner when stock cannot be loaded', async () => {

@@ -173,6 +173,26 @@ describe('po-pdf', () => {
       expect(india).not.toContain('Jeffi Stores Pvt Ltd')
     })
 
+    it("writes a German purchase order's amounts and quantities as the shop there does, and keeps a long total clear of the word for it", async () => {
+      let doc: any
+      let text: any
+      const make = vi.mocked(PDFDocument).getMockImplementation() as any
+      vi.mocked(PDFDocument).mockImplementationOnce(function (this: unknown, ...a: unknown[]) {
+        doc = make.apply(this, a)
+        doc.widthOfString = vi.fn((s: string) => String(s).length * 5)
+        text = doc.text
+        return doc
+      } as any)
+      const screws: POItem[] = [{ product_name: 'Schrauben', variant_name: null, quantity: 1500, unit_cost: 8230.452 }]
+      await generatePurchaseOrderPDF({ ...mockPO, total_amount: 12345678, currency: 'EUR', recipient_locale: 'de' }, screws, { ...mockBusiness, region: DE })
+      const lines = (text.mock.calls as any[][]).map(c => String(c[0]))
+      expect(lines).toEqual(expect.arrayContaining(['1.500 Stück', '8.230,45\u00a0€', '12.345.678,00\u00a0€']))
+      expect(has(lines, /EUR/)).toBe(false)
+      // Gesamtsumme takes 55 of the box's 124 points: the total's 75 are fitted into the 69 left.
+      expect(doc.fontSize.mock.calls.map((c: any[]) => c[0])).toContain(9.2)
+      vi.mocked(PDFDocument).mockClear()
+    })
+
     it('prints the pieces, the packs and the HSN of a line, and the tax between the lines and the total', async () => {
       const lines: POItem[] = [
         { product_name: 'Pencil', quantity: 100, unit_cost: 10, total_cost: 1180, tax_rate: 18, hsn_code: '9609', supplier_sku: 'P-1', base_unit: 'box', base_unit_factor: 10, base_unit_dimension: 'count', purchase_unit: 'carton', purchase_unit_factor: 50 },

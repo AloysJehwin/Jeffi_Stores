@@ -51,7 +51,7 @@ const columns = (t: T): Col<InventoryRow>[] => [
         count(r.desired)
       ) : (
         <span>
-          {r.pushedQty == null ? '-' : count(r.pushedQty)} → <span className="font-medium text-amber-600">{count(r.desired)}</span>
+          {r.pushedQty == null ? '-' : count(r.pushedQty)} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span> <span className="font-medium text-amber-600">{count(r.desired)}</span>
         </span>
       ),
     sort: r => r.desired - (r.pushedQty ?? 0),

@@ -3,7 +3,7 @@
 import { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
 import { Calendar, FileText, Printer, Truck } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { Formatters } from '@jeffi/i18n'
 import Ltr from '@/components/ui/Ltr'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -40,6 +40,7 @@ const linkBtn = 'control-md border border-border-default bg-surface-secondary fo
 
 export default function OrderDetailModal({ order, onClose }: Props) {
   const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const f = useStoreFormatters()
   const india = useStoreIsIndia()
   const region = useStoreConfig().region
@@ -149,7 +150,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
             />
             <Field
               label={t('orders.detail.shippingAddress')}
-              value={!addr ? null : india || !region ? [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...addr, line1: addr.address_line1, line2: addr.address_line2 }, region.country)}
+              value={!addr ? null : india || !region ? [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...addr, line1: addr.address_line1, line2: addr.address_line2 }, region.country, locale)}
             />
           </Fields>
 

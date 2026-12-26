@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, moneySignOf } from '../../client/src/lib/money'
+import { bandLabel, formatAmount, moneySignOf } from '../../client/src/lib/money'
 
 // The app's amounts: rupees exactly as the screens wrote them before, other currencies in Intl's currency style.
 const AMOUNTS = [0, 5, 12.5, 1249, 1504.5, 123456.789, -12.5]
@@ -51,6 +51,22 @@ describe('formatAmount in other currencies', () => {
     expect(formatAmount(1500, 'EUR', 'en', 'raw')).toBe('€1,500')
     expect(formatAmount(12.345, 'EUR', 'en', 'loose2')).toBe('€12.35')
     expect(formatAmount(-12.5, 'EUR', 'en', 'currency')).toBe('-€12.50')
+  })
+})
+
+describe('bandLabel', () => {
+  const words = { under: (p: string) => `Under ${p}`, from: (p: string) => `From ${p}` }
+  const bands = (currency: string, locale: string) =>
+    [[0, 500], [500, 2000], [2000, 10000], [10000, 0]].map(([min, max]) => bandLabel(min, max, currency, locale, words).replace(/\s/g, ' '))
+
+  it('keeps the rupee chips as they were', () => {
+    expect(bands('INR', 'en')).toEqual(['Under ₹500', '₹500–₹2k', '₹2k–₹10k', '₹10k+'])
+    expect(bands('INR', 'hi')).toEqual(bands('INR', 'en'))
+  })
+
+  it('writes any other currency one way, in full', () => {
+    expect(bands('EUR', 'de')).toEqual(['Under 500 €', '500 €–2.000 €', '2.000 €–10.000 €', 'From 10.000 €'])
+    expect(bands('USD', 'en')).toEqual(['Under $500', '$500–$2,000', '$2,000–$10,000', 'From $10,000'])
   })
 })
 

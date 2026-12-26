@@ -1,9 +1,11 @@
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { dateHint } from '@jeffi/i18n'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // The birthday form while the link is checked; the heading carries the customer's name.
 export function BirthdayFormSkeleton({ className }: { className: string }) {
   const t = useTranslations('storefront.birthday')
+  const locale = useLocale()
   return (
     <div className={className} role="status" aria-busy="true" aria-label={t('loading')}>
       <p className="text-4xl">🎂</p>
@@ -14,7 +16,7 @@ export function BirthdayFormSkeleton({ className }: { className: string }) {
       <div className="mt-5 text-start">
         <span className="block text-xs font-medium text-foreground-secondary mb-1">{t('dob')}</span>
         <div className="w-full flex items-center justify-between h-control px-4 rounded-lg border border-border-secondary bg-surface text-sm">
-          <span className="text-foreground-muted">dd/mm/yyyy</span>
+          <span className="text-foreground-muted">{dateHint(locale)}</span>
           <svg className="w-4 h-4 text-foreground-muted shrink-0 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path
               strokeLinecap="round"

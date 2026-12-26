@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { endCustomerSessions } from '@/lib/auth/auth-sessions'
 import { hasScope } from '@/lib/auth/scopes'
 import { getCustomerById } from '@/lib/queries'
 import { query } from '@/lib/shared/db'
@@ -36,6 +37,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         reason || 'Flagged by admin',
         id,
       ])
+      await endCustomerSessions(id)
       logActivity({
         userId: id,
         actorId: admin.adminId,
@@ -54,6 +56,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }).catch(() => {})
     } else if (action === 'deactivate') {
       await query('UPDATE users SET is_active = false WHERE id = $1', [id])
+      await endCustomerSessions(id)
       logActivity({
         userId: id,
         actorId: admin.adminId,

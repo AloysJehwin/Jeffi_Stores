@@ -53,10 +53,10 @@ const NEW_USER = {
   date_of_birth: new Date(1990, 4, 15),
 }
 
-function makePost(body: object) {
+function makePost(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/auth/google/complete', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   }) as any
 }
@@ -129,6 +129,14 @@ describe('POST /api/auth/google/complete', () => {
     const insert = insertCall()
     expect(String(insert?.[0])).toContain('date_of_birth')
     expect(insert?.[1]).toEqual(['jane@example.com', 'Jane', 'Doe', '9876543210', 'g-1', 'v1', VALID_DOB])
+  })
+
+  it('saves the language of the page on the new account', async () => {
+    mockQueryMany.mockResolvedValue([])
+    mockQueryOne.mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_USER)
+    expect((await POST(makePost({ accessToken: 't', ...PROFILE }, { 'x-jeffi-locale': 'hi' }))).status).toBe(200)
+    expect(String(insertCall()?.[0])).toMatch(/date_of_birth, preferred_locale\)[\s\S]*\$7, \$8\)/)
+    expect(insertCall()?.[1].at(-1)).toBe('hi')
   })
 
   it('credits the referrer named in the ref_code cookie and clears it', async () => {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, type StoreRegion } from '@jeffi/i18n'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton } from '@/components/admin/kit/form'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
@@ -38,8 +38,8 @@ const ABROAD_LABELS: Record<string, string> = {
   IFSC: 'BIC / SWIFT',
 }
 
-const when = (at: string | null | undefined, locale: string, timeZone?: string) =>
-  at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone) : null
+const when = (at: string | null | undefined, locale: string, region?: StoreRegion) =>
+  at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country) : null
 
 /** POSTs { resolutions } to the publish URL; a 409 DRAFT_CONFLICT reply lands here. */
 export async function publishWithResolutions(
@@ -79,7 +79,6 @@ export default function MergeDialog({
   const tc = useTranslations('common')
   const locale = useLocale()
   const region = useStoreConfig().region
-  const timeZone = region?.timeZone
   const abroad = region?.isIndia === false
   const [conflicts, setConflicts] = useState(initial)
   const [picks, setPicks] = useState<Record<string, Pick>>({})
@@ -151,7 +150,7 @@ export default function MergeDialog({
                 >
                   <span className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
                     <input type="radio" name={c.path} checked={picks[c.path] === side} onChange={() => setPicks(p => ({ ...p, [c.path]: side }))} />
-                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale, timeZone) ? ` · ${when(c.theirsAt, locale, timeZone)}` : ''}`}
+                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale, region) ? ` · ${when(c.theirsAt, locale, region)}` : ''}`}
                   </span>
                   <span className="mt-1 block break-words text-foreground">{show(side === 'mine' ? c.mine : c.theirs, t)}</span>
                 </label>

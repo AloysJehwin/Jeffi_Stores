@@ -483,6 +483,7 @@ export default function ProductDetailClient({
           categoryId={categoryId ?? null}
           productUnits={product.product_units ?? []}
           digital={isDigital}
+          delivered={!(product as { is_digital?: boolean }).is_digital}
           isSubscription={(product as { is_subscription?: boolean }).is_subscription ?? false}
           subscriptionIntervals={
             (product as { subscription_intervals?: string[] | null }).subscription_intervals ?? null

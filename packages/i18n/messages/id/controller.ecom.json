@@ -8124,6 +8124,10 @@
     "until": "Gunakan paling lambat {date}",
     "failed": "Kupon tidak dapat diperiksa. Coba lagi.",
     "notHere": "Disimpan untuk nanti, di sini tidak mengubah apa pun. Anda mendapat: {gives}",
+    "link": {
+      "taken": "Kupon {code} milik Anda",
+      "refused": "Kupon {code} tidak dapat digunakan"
+    },
     "gives": {
       "design": {
         "ai": {

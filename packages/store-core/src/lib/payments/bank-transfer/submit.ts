@@ -1,6 +1,8 @@
 import 'server-only'
 import { randomUUID } from 'crypto'
 import { after } from 'next/server'
+import { getLocale } from 'next-intl/server'
+import { readTypedAmount } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import { deleteObjectKey, putObjectBuffer } from '@/lib/shared/s3'
 import { sendPaymentStatusUpdate } from '@/lib/email'
@@ -56,6 +58,10 @@ export interface ProofInput {
   paidOn: string
   files: { bytes: Buffer; name: string }[]
 }
+
+/** The amount as the page sends it, or as somebody typed it in the app. NaN, which no proof takes, when it can't be read. */
+export const paidAmount = async (text: string): Promise<number> =>
+  readTypedAmount(text, (await getStoreRegion()).currency, await getLocale()) ?? NaN
 
 export const submitBankProof = (input: ProofInput) => submitProof(input, 'bank_transfer')
 

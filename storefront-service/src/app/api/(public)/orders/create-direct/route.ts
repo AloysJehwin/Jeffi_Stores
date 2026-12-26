@@ -26,6 +26,7 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { taxOrder } from '@/lib/tax/order-tax'
 import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
@@ -551,6 +552,7 @@ async function post(request: NextRequest) {
       },
     ]
 
+    await keepPageLocale(userId, request)
     if (isCod || isBank || isManualMethod) {
       // COD and bank transfer confirm on placement (payment comes later).
       // Mirrors the cart path (orders/create). Razorpay confirms only after HMAC verify.

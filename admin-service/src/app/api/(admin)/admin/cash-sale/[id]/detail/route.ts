@@ -25,7 +25,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!sale) return NextResponse.json({ error: await adminApi('saleNotFound') }, { status: 404 })
 
-    return NextResponse.json({ sale, items: await localizeForStaff(items || [], STAFF_PRODUCT_LINE) })
+    // What the goods cost the store is for Finance, not for everyone who may read an invoice.
+    const lines = (items || []).map(({ cost_amount: _cost, ...line }) => line)
+    return NextResponse.json({ sale, items: await localizeForStaff(lines, STAFF_PRODUCT_LINE) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }

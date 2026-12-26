@@ -8,11 +8,13 @@ import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Product adjustments on a confirmed, unshipped order: switch lines to another product / variant / sub-variant /
 // selling unit, change quantities or remove lines in one go. The customer approves; the net difference is
-// refunded or collected when "Settle payment" is on, absorbed into the COD total, or waived when it's off.
+// refunded or collected when "Settle payment" is on, absorbed into the COD total, or waived when it's off; an order not paid yet
+// moves no money, the customer pays the new total. Staff can record that the customer agreed (by phone, in a reply).
 // Asking the customer about an unavailable line is its own card (ItemUnavailableCard).
 
 export interface AdjustableItem {
@@ -54,6 +56,7 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
     cancelled: t('orders.adjust.status.cancelled'),
   }
   const { showToast } = useToast()
+  const confirm = useConfirm()
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState<Record<string, LineState>>({})
   const [settle, setSettle] = useState(true)
@@ -139,6 +142,26 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
     const d = await r.json().catch(() => ({}))
     if (!r.ok) showToast(d.error || t('orders.adjust.cancelFailed'), 'error')
     else { showToast(t('orders.adjust.cancelled'), 'success'); loadHistory() }
+  }
+
+  async function agree(h: any) {
+    const diff = Number(h.net_diff)
+    const kind = h.settlement_type === 'refund' ? 'refund' : h.settlement_type === 'cod_adjust' ? 'delivery' : h.unpaid && diff !== 0 ? 'pays' : 'same'
+    const ok = await confirm({
+      title: t('orders.adjust.agreeTitle'),
+      message: t('orders.adjust.agreeMessage', {
+        kind,
+        amount: money(kind === 'refund' ? diff : Number(h.new_total)),
+        before: money(Number(h.old_total)),
+        heading: t('orders.adjust.refundHeading'),
+      }),
+      confirmLabel: t('orders.adjust.agreeConfirm'),
+    })
+    if (!ok) return
+    const r = await fetch(`/api/admin/orders/${orderId}/adjustments/${h.id}/agree`, { method: 'POST', credentials: 'include' })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) showToast(d.error || t('orders.adjust.agreeFailed'), 'error')
+    else { showToast(t('orders.adjust.agreed'), 'success'); loadHistory() }
   }
 
   const net = preview?.netDiff ?? 0
@@ -229,11 +252,20 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
               )}
               <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.orderTotal')}</span><span>{money(preview.oldTotal)} → {money(preview.newTotal)}</span></div>
               <div className="flex justify-between gap-3 font-semibold pt-1 border-t border-border-default">
-                <span>
-                  {preview.settlementType === 'refund' ? t('orders.adjust.refundToCustomer') : preview.settlementType === 'collect' ? t('orders.adjust.paysExtra')
-                    : preview.settlementType === 'cod_adjust' ? t('orders.adjust.onDelivery') : net !== 0 ? t('orders.adjust.waived') : t('orders.adjust.noDifference')}
-                </span>
-                <span>{net !== 0 ? money(net) : '—'}</span>
+                {preview.unpaid && preview.newTotal !== preview.oldTotal ? (
+                  <>
+                    <span>{t('orders.adjust.customerPays')}</span>
+                    <span>{t('orders.adjust.insteadOf', { amount: money(preview.newTotal), before: money(preview.oldTotal) })}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {preview.settlementType === 'refund' ? t('orders.adjust.refundToCustomer') : preview.settlementType === 'collect' ? t('orders.adjust.paysExtra')
+                        : preview.settlementType === 'cod_adjust' ? t('orders.adjust.onDelivery') : net !== 0 ? t('orders.adjust.waived') : t('orders.adjust.noDifference')}
+                    </span>
+                    <span>{net !== 0 ? money(net) : '—'}</span>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -260,6 +292,8 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
                 <span className="text-foreground-muted">
                   {Number(h.net_diff) === 0
                     ? t('orders.adjust.historyNoDifference')
+                    : h.unpaid
+                      ? t('orders.adjust.historyPays', { amount: money(Number(h.new_total)), before: money(Number(h.old_total)) })
                     : Number(h.net_diff) < 0
                       ? t('orders.adjust.historyRefund', { amount: money(Number(h.net_diff)) })
                       : t('orders.adjust.historyExtra', { amount: money(Number(h.net_diff)) })}{' '}
@@ -273,7 +307,12 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
               ))}
               {!h.legacy && (h.status === 'pending_customer' || h.status === 'awaiting_payment') && (
                 <RequireWrite scope="orders:write">
-                  <button type="button" onClick={() => cancel(h.id)} className="text-red-600 hover:underline">{t('orders.adjust.cancelRequest')}</button>
+                  <div className="flex flex-wrap items-center gap-x-4">
+                    {h.status === 'pending_customer' && h.settlement_type !== 'collect' && (
+                      <button type="button" onClick={() => agree(h)} className="inline-flex items-center max-md:min-h-11 font-semibold text-accent-600 hover:underline">{t('orders.adjust.customerAgreed')}</button>
+                    )}
+                    <button type="button" onClick={() => cancel(h.id)} className="text-red-600 hover:underline">{t('orders.adjust.cancelRequest')}</button>
+                  </div>
                 </RequireWrite>
               )}
             </div>

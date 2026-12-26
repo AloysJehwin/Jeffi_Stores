@@ -4,8 +4,9 @@ import { render, screen, fireEvent } from '@testing-library/react'
 let pathname: string | null = '/admin/orders'
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
 
-import AdminSidebarNav, { NAV_ICONS } from '@/components/admin/AdminSidebarNav'
+import AdminSidebarNav, { NAV_ICONS, navIconFor } from '@/components/admin/AdminSidebarNav'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
+import { ADMIN_NAV } from '@/lib/admin/nav'
 
 const links = [
   { href: '/admin/dashboard', label: 'Dashboard' },
@@ -106,6 +107,10 @@ describe('AdminSidebarNav expanded', () => {
     const { container } = mount()
     expect(container.querySelectorAll('a svg').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'Unmapped link' }).querySelector('svg')).not.toBeNull()
+  })
+
+  it('no page of the admin takes the stand-in icon', () => {
+    expect(ADMIN_NAV.filter(l => !navIconFor(l.label)).map(l => l.label)).toEqual([])
   })
 
   it('omits the pinned section when nothing is pinned', () => {

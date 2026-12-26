@@ -169,8 +169,9 @@ describe('ShippingZonesClient', () => {
 describe('the shipping page', () => {
   it('offers automatic tracking below the zones of a store abroad, and does not exist in India', async () => {
     region.value = { country: 'DE', currency: 'EUR', isIndia: false }
-    render(await ShippingZonesPage())
+    const { container } = render(await ShippingZonesPage())
     expect(screen.getByTestId('ship24-card')).toBeTruthy()
+    expect((container.firstChild as HTMLElement).className).toContain('p-4 sm:p-6')
     region.value = { country: 'IN', currency: 'INR', isIndia: true }
     await expect(ShippingZonesPage()).rejects.toThrow('not found')
   })

@@ -26637,7 +26637,7 @@
   "documents.design.paid": "claude-opus-5-5",
   "documents.design.paidStamp": "claude-opus-5-5",
   "documents.design.qty": "claude-opus-5-5",
-  "documents.design.rate": "claude-opus-5-5",
+  "documents.design.rate": "claude (session translation)",
   "documents.design.refKey": "claude-opus-5-5",
   "documents.design.refShort": "claude-opus-5-5",
   "documents.design.reference": "claude-opus-5-5",
@@ -26778,7 +26778,7 @@
   "documents.page.purchaseQty": "claude-opus-5-5",
   "documents.page.qty": "claude-opus-5-5",
   "documents.page.quotationTitle": "claude-opus-5-5",
-  "documents.page.rate": "claude-opus-5-5",
+  "documents.page.rate": "claude (session translation)",
   "documents.page.receiptHistory": "claude-opus-5-5",
   "documents.page.returned": "claude-opus-5-5",
   "documents.page.sellingUnits": "claude-opus-5-5",
@@ -26838,7 +26838,7 @@
   "documents.receipt.phone": "claude-opus-5-5",
   "documents.receipt.priceDiscount": "claude-opus-5-5",
   "documents.receipt.qty": "claude-opus-5-5",
-  "documents.receipt.rate": "claude-opus-5-5",
+  "documents.receipt.rate": "claude (session translation)",
   "documents.receipt.taxableAmount": "claude-opus-5-5",
   "documents.receipt.thanks": "claude-opus-5-5",
   "documents.receipt.title": "claude-opus-5-5",
@@ -32969,5 +32969,7 @@
   "controller.ecom.coupons.refused.region": "claude (session translation)",
   "controller.ecom.coupons.refused.taken": "claude (session translation)",
   "controller.ecom.coupons.refused.tooManyTries": "claude (session translation)",
-  "checkout.errors.coupon.signIn": "claude (session translation)"
+  "checkout.errors.coupon.signIn": "claude (session translation)",
+  "controller.ecom.coupons.link.taken": "claude (session translation)",
+  "controller.ecom.coupons.link.refused": "claude (session translation)"
 }

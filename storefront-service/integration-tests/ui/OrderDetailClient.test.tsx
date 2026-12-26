@@ -194,7 +194,8 @@ describe('OrderDetailClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
     expect(screen.getByText('Select items to return')).toBeInTheDocument()
     expect(screen.getByTestId('select')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit Request' })).toBeDisabled()
+    // Grey until a photo is added, and it says so.
+    expect(screen.getByRole('button', { name: 'Add a photo of the item to send' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByText('Select items to return')).not.toBeInTheDocument()
   })
@@ -320,5 +321,17 @@ describe('OrderDetailClient', () => {
     mount()
     await screen.findByRole('heading', { name: 'Order #ORD-1001' })
     expect(screen.queryByText(/Payment is pending for this order/)).not.toBeInTheDocument()
+  })
+
+  it("a change to an order not paid yet says what the customer pays instead, never that nothing changes", async () => {
+    const change = {
+      id: 'adj1', status: 'pending_customer', settlement_type: 'none', net_diff: '-1000.00', old_total: '2124.00', new_total: '1124.00', unpaid: true,
+      lines: [{ action: 'quantity', old: { name: 'Halo Speaker', quantity: 2, unit: null }, new: { productName: 'Halo Speaker', quantity: 1, unit: null, total: 1000 } }],
+    }
+    routes(orderBody({ paymentStatus: 'unpaid', paymentMode: 'credit', pendingAdjustment: change }))
+    mount()
+    expect(await screen.findByText('Changes to your order need your approval')).toBeInTheDocument()
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'You pay ₹1,124.00 instead of ₹2,124.00.')).toBeInTheDocument()
+    expect(screen.queryByText('No change to what you pay.')).not.toBeInTheDocument()
   })
 })

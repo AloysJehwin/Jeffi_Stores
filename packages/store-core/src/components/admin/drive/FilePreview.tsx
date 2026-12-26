@@ -5,6 +5,7 @@ import { Cloud, Download, ExternalLink, FileSearch } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { Dialog } from '@/components/admin/kit'
 import PdfPreview from '@/components/ui/PdfPreview'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatBytes, type DriveFile } from '@/lib/drive/types'
 import { FileThumb, when } from './DriveItems'
 
@@ -12,7 +13,7 @@ import { FileThumb, when } from './DriveItems'
 export default function FilePreview({ f, onClose }: { f: DriveFile; onClose: () => void }) {
   const t = useTranslations('admin.kit')
   const locale = useLocale()
-  const added = when(f.createdAt, locale)
+  const added = when(f.createdAt, locale, useStoreConfig().region?.country)
   return (
     <Dialog
       open

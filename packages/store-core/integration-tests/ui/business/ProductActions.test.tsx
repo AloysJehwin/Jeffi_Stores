@@ -12,7 +12,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 const auth: { user: any } = { user: null }
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
 const flags = { gstEnabled: true }
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags }) }))
+let store: object = {}
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, ...store }) }))
 const resolveEdd = vi.fn<(...a: any[]) => Promise<string | null>>()
 vi.mock('@/lib/shipping/edd-cache', () => ({ resolveEdd: (...a: any[]) => resolveEdd(...a) }))
 vi.mock('@/components/shared/QuantityInput', () => ({
@@ -30,6 +31,7 @@ vi.mock('@/components/subscriptions/SubscribeOption', () => ({
 }))
 
 import ProductActions from '@/components/business/ProductActions'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const variant = (over: Record<string, any> = {}) => ({
   id: 'v1',
@@ -63,8 +65,22 @@ describe('business ProductActions', () => {
     cart.cartItems = []
     auth.user = null
     flags.gstEnabled = true
+    store = {}
     resolveEdd.mockResolvedValue(null)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 404 })))
+  })
+
+  it('a store in Europe says under the price that delivery is extra, linked to the shop, not for a digital product', () => {
+    store = { region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }, deliveryExtra: true, storefrontOrigin: 'https://brezel.example' }
+    const variants = [variant(), variant({ id: 'v2', variant_name: 'White', sku: 'H-WHT' })]
+    for (const over of [{}, { variants }]) {
+      const { unmount } = render(<ProductActions {...base(over)} />)
+      expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', 'https://brezel.example/legal/shipping-policy')
+      unmount()
+      const digital = render(<ProductActions {...base({ ...over, delivered: false })} />)
+      expect(screen.queryByText(/delivery$/)).toBeNull()
+      digital.unmount()
+    }
   })
 
   it('shows price, MRP strike-through, savings, GST note and stock for a simple product', () => {

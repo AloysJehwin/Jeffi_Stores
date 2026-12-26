@@ -59,10 +59,10 @@ function loginRequest(body: object) {
   })
 }
 
-function signupRequest(body: object) {
+function signupRequest(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/business/signup', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -338,6 +338,16 @@ describe('POST /api/business/signup', () => {
       expect(body.message).toMatch(/created/i)
       expect(body.approvalStatus).toBe('pending')
       expect(body.user.id).toBe('biz-new-1')
+    })
+
+    it('saves the language the portal showed them', async () => {
+      vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
+
+      await signupPOST(signupRequest(VALID_SIGNUP_BODY, { 'accept-language': 'hi-IN,en;q=0.5' }) as any)
+      const insert = vi.mocked(db.queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO users'))
+      expect(String(insert?.[0])).toMatch(/date_of_birth, preferred_locale\)[\s\S]*\$6, \$7\)/)
+      expect(insert?.[1]?.at(-1)).toBe('hi')
     })
 
     it('inserts business_profiles row on successful signup', async () => {

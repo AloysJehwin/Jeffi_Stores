@@ -311,6 +311,9 @@ export const IRN_EXPORT = defineExport({
 const NO_CLAIM = 'Without GSTIN, not claimable'
 const NO_GSTIN: ExportFilter = { key: 'gstin_only', label: 'Only suppliers with a GSTIN (ITC-eligible)', kind: 'toggle', default: false }
 
+// Goods can have come in on an order that was set back since.
+const PO_STATUS: Record<string, string> = { draft: 'Draft', sent: 'Sent', partial: 'Partial', received: 'Received', cancelled: 'Cancelled' }
+
 export const ITC_EXPORT = defineExport({
   key: 'gst.itc',
   title: 'ITC Ledger',
@@ -344,7 +347,13 @@ export const ITC_EXPORT = defineExport({
     if (ctx.filters.gstin_only === true) rows = rows.filter(r => r.claimable)
     const s = itcSummary(rows)
     // Tax that can't be claimed has a column of its own, so that both add up.
-    const lines = rows.map(r => ({ ...r, order_date: r.received_date, tax_amount: r.claimable ? r.tax_amount : null, no_gstin_tax: r.claimable ? null : r.tax_amount }))
+    const lines = rows.map(r => ({
+      ...r,
+      po_status: PO_STATUS[r.po_status] ?? r.po_status,
+      order_date: r.received_date,
+      tax_amount: r.claimable ? r.tax_amount : null,
+      no_gstin_tax: r.claimable ? null : r.tax_amount,
+    }))
     return [
       { key: 'lines', title: 'Line-level detail', rows: lines },
       {

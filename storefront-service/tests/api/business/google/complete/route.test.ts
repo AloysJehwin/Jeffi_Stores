@@ -46,10 +46,10 @@ const PROFILE = {
   industry: 'Manufacturing',
 }
 
-function makePost(body: object) {
+function makePost(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/business/google/complete', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   }) as any
 }
@@ -126,6 +126,15 @@ describe('POST /api/business/google/complete', () => {
     expect(String(insertUsers![0])).toContain('date_of_birth')
     expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO business_profiles'), expect.anything())
     expect(mockCookieStore.set).toHaveBeenCalled()
+  })
+
+  it('saves the language the portal showed them on the new account', async () => {
+    mockQueryMany.mockResolvedValue([])
+    mockQueryOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'u-new', email: 'biz@example.com' })
+    expect((await POST(makePost({ accessToken: 't', ...PROFILE }, { 'accept-language': 'hi-IN,en;q=0.5' }))).status).toBe(200)
+    const insert = mockQueryOne.mock.calls.find(c => String(c[0]).includes('INSERT INTO users'))!
+    expect(String(insert[0])).toMatch(/date_of_birth, preferred_locale\)[\s\S]*\$7, \$8\)/)
+    expect(insert[1].at(-1)).toBe('hi')
   })
 
   it('409 on a unique-violation during insert', async () => {

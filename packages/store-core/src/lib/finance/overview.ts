@@ -12,7 +12,7 @@ import {
 import type { FinanceOverviewContract } from './overview-contract'
 import { aiTotals } from './ai-costs'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
-import { OWED, RETURNED_COST, SALES_REFUNDS, SOLD } from './money-back'
+import { LIVE_PAYOUT, OWED, RETURNED_COST, SALES_REFUNDS, SOLD, counterCost } from './money-back'
 import { itcClaimable } from '@/lib/gst/input-tax'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
@@ -31,7 +31,6 @@ const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 const inIst = (expr: string, a: number, b: number) =>
   `${expr} >= ($${a}::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${expr} < (($${b}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 const istDay = (expr: string) => `(${expr} AT TIME ZONE ${STORE_TZ})::date`
-const LIVE_PAYOUT = `COALESCE(ep.payout_status, '') NOT IN ('failed', 'reversed', 'cancelled')`
 const INACTIVE = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
 
 // Sales in the period: orders (P&L definition) plus paid cash sales. `costed`: the order's lines carry their cost, as
@@ -63,12 +62,17 @@ const backCte = (a: number, b: number) => `
   back AS (SELECT r.order_id, r.amount, ${istDay('r.at')} AS d FROM (${SALES_REFUNDS}) r WHERE ${inIst('r.at', a, b)}),
   restocked AS (SELECT rc.amount, ${istDay('rc.at')} AS d FROM (${RETURNED_COST}) rc WHERE ${inIst('rc.at', a, b)})`
 
-const cogsJoin = `
-  FROM sales s
-  JOIN order_items oi ON oi.order_id = s.id AND s.kind = 'order' AND s.costed
-  JOIN products p ON p.id = oi.product_id
-  LEFT JOIN product_variants pv ON pv.id = oi.variant_id`
-const cogsExpr = `${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)`
+// The cost of what was sold, on the sale's day.
+const COST = `
+  cost AS (
+    SELECT s.d, ${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0) AS amount
+    FROM sales s
+    JOIN order_items oi ON oi.order_id = s.id AND s.kind = 'order' AND s.costed
+    JOIN products p ON p.id = oi.product_id
+    LEFT JOIN product_variants pv ON pv.id = oi.variant_id
+    UNION ALL
+    SELECT s.d, ${counterCost('s.id')} FROM sales s WHERE s.kind = 'cash_sale'
+  )`
 
 export interface PeriodTotals {
   revenue: number
@@ -94,11 +98,11 @@ const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTotals> {
   const row = await queryOne<Record<string, string | number | null>>(
-    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}
+    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}, ${COST}
      SELECT
        (SELECT COALESCE(SUM(amount), 0) FROM sales) AS revenue,
        (SELECT COUNT(*) FROM sales) AS orders,
-       (SELECT COALESCE(SUM(${cogsExpr}), 0) ${cogsJoin}) - (SELECT COALESCE(SUM(amount), 0) FROM restocked) AS cogs,
+       (SELECT COALESCE(SUM(amount), 0) FROM cost) - (SELECT COALESCE(SUM(amount), 0) FROM restocked) AS cogs,
        (SELECT COALESCE(SUM(amount), 0) FROM back) AS refunds,
        (SELECT COUNT(DISTINCT order_id) FROM back) AS refunds_count,
        (SELECT COALESCE(SUM(ep.amount), 0) FROM expense_payments ep
@@ -142,10 +146,10 @@ export const SERIES_KEYS = ['revenue', 'cogs', 'supplier_payments', 'refunds_out
 
 async function series(r: Range, b: Bucket) {
   const rows = await queryMany<{ b: string; k: string; v: string }>(
-    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}
+    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}, ${COST}
      SELECT date_trunc($3::text, d)::date::text AS b, 'revenue' AS k, SUM(amount) AS v FROM sales GROUP BY 1
      UNION ALL
-     SELECT date_trunc($3::text, s.d)::date::text, 'cogs', SUM(${cogsExpr}) ${cogsJoin} GROUP BY 1
+     SELECT date_trunc($3::text, d)::date::text, 'cogs', SUM(amount) FROM cost GROUP BY 1
      UNION ALL
      SELECT date_trunc($3::text, d)::date::text, 'cogs', -SUM(amount) FROM restocked GROUP BY 1
      UNION ALL

@@ -1,8 +1,9 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { LOCALE_INFO, isOffered, type Locale } from '@jeffi/i18n'
+import { ownLocaleAction } from '@/lib/i18n/set-locale-action'
 import LanguagePicker from './LanguagePicker'
 import { useLocaleRouting } from './LocaleRouting'
 import { languageHint, switchLanguage } from './LanguageSwitcher'
@@ -13,12 +14,27 @@ export default function PreferredLanguageField({ hint, className = '', compact =
   const t = useTranslations('common')
   const { locale, defaultLocale, enabled, prefixed } = useLocaleRouting()
   const [busy, setBusy] = useState(false)
+  // Their messages follow the saved one; this page may be in another.
+  const [saved, setSaved] = useState<Locale | null>(null)
   const id = useId()
   const offered = enabled.filter(code => isOffered(code, { beta: prefixed }))
   const single = offered.length < 2
 
+  useEffect(() => {
+    let open = true
+    void (async () => {
+      try {
+        const own = await ownLocaleAction()
+        if (open && own) setSaved(own)
+      } catch {}
+    })()
+    return () => {
+      open = false
+    }
+  }, [])
+
   async function choose(next: Locale) {
-    if (next === locale) return
+    if (next === locale && next === saved) return
     setBusy(true)
     await switchLanguage(next, { defaultLocale, prefixed })
   }
@@ -29,7 +45,7 @@ export default function PreferredLanguageField({ hint, className = '', compact =
         id={id}
         label={t('preferredLanguage.label')}
         codes={offered}
-        value={locale}
+        value={saved && offered.includes(saved) ? saved : locale}
         disabled={busy || single}
         sm={compact}
         hintOf={code => languageHint(code, t('languageBeta'))}

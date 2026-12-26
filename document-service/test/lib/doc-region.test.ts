@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
-import { addressLine, amountFormat, chargesGst, columnDay, dayAtNoon, documentDay, tallyDate, withCountry } from '../../src/lib/doc-region'
+import { addressLine, amountFormat, chargesGst, columnDay, dayAtNoon, documentDay, fittedSize, numberLocale, pageMoney, paperMoney, quantityFormat, tallyDate, withCountry } from '../../src/lib/doc-region'
 
 // 20:00 UTC on 31 Dec: still 31 Dec in Berlin, already 1 Jan in India.
 const AT = '2026-12-31T20:00:00Z'
@@ -61,6 +61,35 @@ describe('amountFormat', () => {
     expect(amountFormat('INR')(123456.5)).toBe('1,23,456.50')
     expect(amountFormat('EUR')(123456.5)).toBe('123,456.50')
     expect(amountFormat('JPY')(1234.5)).toBe('1,235')
+  })
+})
+
+describe("a paper's numbers in its own language", () => {
+  it('writes them as the shop does in a store abroad; English papers and an Indian store\'s print as before', () => {
+    expect(numberLocale('de', 'DE')).toBe('de')
+    expect(numberLocale('de', INDIA_REGION.country)).toBe('en')
+    expect(amountFormat('EUR', 'de')(12345678.9)).toBe('12.345.678,90')
+    expect(amountFormat('EUR', 'en')(12345678.9)).toBe('12,345,678.90')
+    // The rupee keeps its lakhs in every language.
+    expect(amountFormat('INR', 'de')(123456.5)).toBe('1,23,456.50')
+    expect(pageMoney('EUR', 'de')(899)).toBe('899,00\u00a0€')
+    expect(pageMoney('EUR', 'de')(-12.5)).toBe('-12,50\u00a0€')
+    expect(pageMoney('EUR')(899)).toBe('€899.00')
+    expect(quantityFormat('EUR', 'de')(1.5, 3)).toBe('1,500')
+    expect(quantityFormat('EUR', 'de')(1500)).toBe('1.500')
+    expect(quantityFormat('EUR')(1.5, 3)).toBe('1.500')
+    expect(paperMoney('EUR', 'EUR', 'de')(913.2)).toBe('913,20\u00a0€')
+    expect(paperMoney('EUR', 'EUR', 'en')(913.2)).toBe('EUR 913.20')
+    expect(paperMoney('INR', 'Rs.', 'en')(123456.5)).toBe('Rs. 1,23,456.50')
+    // A PDF draws no marks that steer a screen's text direction.
+    expect(paperMoney('EUR', 'EUR', 'ar')(899)).toBe('899.00\u00a0€')
+  })
+
+  it('gives a long figure a smaller size until it fits its column, and leaves a short one alone', () => {
+    const doc = { fontSize: vi.fn(), widthOfString: (s: string) => s.length * 5 }
+    expect(fittedSize(doc, '1.129,00 €', 56, 9)).toBe(9)
+    expect(fittedSize(doc, '12.345.678,90 €', 56, 9)).toBe(6.7)
+    expect(doc.fontSize).toHaveBeenLastCalledWith(9)
   })
 })
 

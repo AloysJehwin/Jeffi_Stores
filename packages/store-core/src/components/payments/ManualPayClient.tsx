@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, Loader2, Paperclip, Wallet, X, XCircle } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { currencyDigits, ibanIn, shownAccount } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { currencyDigits, ibanIn, readTypedAmount, shownAccount, typedAmount } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
@@ -152,6 +152,7 @@ export function ManualMethodDetails({ method, amount, orderNumber, code }: { met
 export default function ManualPayClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const f = useStoreFormatters()
   const isIndia = useStoreIsIndia()
   const prices = useShopperPrices()
@@ -185,8 +186,9 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
 
   const { order, method, proof, limits } = view
   const total = f.money(order.total)
-  // Copied and sent in the order's currency's digits: none for yen.
-  const plain = order.total.toFixed(currencyDigits(order.currency ?? prices.currency))
+  // Copied and filled in as the page writes money, in the order's currency's digits: none for yen.
+  const currency = order.currency ?? prices.currency
+  const plain = typedAmount(order.total, currency, locale)
 
   if (order.paymentStatus === 'paid' || proof?.status === 'approved') {
     return (
@@ -235,7 +237,8 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
     if (ref && !isIndia && !referenceOk(ref)) return setFormError(t('manualPay.errors.referenceFormat'))
     if (!ref && !files.length) return setFormError(t('manualPay.errors.referenceOrFile'))
     if (method.requireScreenshot && !files.length) return setFormError(t('bankTransfer.errors.files'))
-    if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
+    const paid = amount === null ? order.total : readTypedAmount(amount, currency, locale)
+    if (!paid) return setFormError(t('bankTransfer.errors.amount'))
     if (!paidOn || paidOn > today()) return setFormError(t('bankTransfer.errors.date'))
     setBusy(true)
     setFormError(null)
@@ -243,7 +246,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
       const body = new FormData()
       for (const file of files) body.append('files', file)
       body.append('reference', ref)
-      body.append('amount', amount ?? plain)
+      body.append('amount', paid.toFixed(currencyDigits(currency)))
       body.append('paidOn', paidOn)
       const res = await fetch(url, { method: 'POST', credentials: 'include', headers, body })
       const data = await res.json().catch(() => ({}))

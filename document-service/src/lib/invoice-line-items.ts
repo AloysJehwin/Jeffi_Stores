@@ -100,6 +100,30 @@ export const draftInvoiceLineSchema = invoiceLine(true)
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineSchema>
 
+/** The "Buyer (Bill to)" when it is not the consignee; its GSTIN is the invoice's buyerGstin. */
+export const billToSchema = z.object({
+  name: z.string().trim().min(1, 'Buyer name is required'),
+  phone: z.string().nullish(),
+  email: z.string().email('Enter a valid email').or(z.literal('')).nullish(),
+  addressLine1: z.string().nullish(),
+  addressLine2: z.string().nullish(),
+  city: z.string().nullish(),
+  state: z.string().nullish(),
+  postalCode: z.string().nullish(),
+})
+export type BillTo = z.infer<typeof billToSchema>
+
+/** writeOrderBilling's address of a typed buyer. */
+export const billingOf = (b: BillTo) => ({
+  name: b.name, phone: b.phone || '', line1: b.addressLine1, line2: b.addressLine2, city: b.city, state: b.state, postalCode: b.postalCode,
+})
+
+/** The order's customer: a separate buyer, else the consignee. */
+export const customerOf = (d: { customerName: string; customerPhone?: string | null; customerEmail?: string | null; billTo?: BillTo | null }) =>
+  d.billTo
+    ? { name: d.billTo.name, phone: d.billTo.phone || d.customerPhone, email: d.billTo.email || d.customerEmail }
+    : { name: d.customerName, phone: d.customerPhone, email: d.customerEmail }
+
 /** Header + lines for invoice drafts / edits (address fields optional on drafts, lines may be half-filled). */
 export const draftInvoiceSchema = z.object({
   customerName: z.string({ error: 'Customer name is required' }).trim().min(1, 'Customer name is required'),
@@ -111,6 +135,7 @@ export const draftInvoiceSchema = z.object({
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
   buyerGstin: z.string().nullish(),
+  billTo: billToSchema.nullish(),
   paymentMode: z.string().nullish(),
   invoiceDate: z.string().nullish(),
   notes: z.string().nullish(),
@@ -341,11 +366,13 @@ export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean, 
   }
 }
 
-/** In the quotation's currency (INR when none): outside INR the sums sit at its minor unit, as its lines do. */
-export function quotationTotals(items: { amount: number; gst_rate: number }[], currency?: string | null) {
+/** In the quotation's currency (INR when none): outside INR the sums sit at its minor unit, as its lines do. Inter-state
+ *  (quotationParties): the same tax, all of it IGST. */
+export function quotationTotals(items: { amount: number; gst_rate: number }[], currency?: string | null, inter = false) {
   const subtotal = roundStoreLine(items.reduce((s, i) => s + Number(i.amount), 0), currency)
   const cgst = roundStoreLine(items.reduce((s, i) => s + (Number(i.amount) * Number(i.gst_rate)) / 200, 0), currency)
-  return { subtotal, cgst_amount: cgst, sgst_amount: cgst, total_amount: roundStoreMoney(subtotal + 2 * cgst, currency) }
+  const half = inter ? 0 : cgst
+  return { subtotal, cgst_amount: half, sgst_amount: half, igst_amount: inter ? 2 * cgst : 0, total_amount: roundStoreMoney(subtotal + 2 * cgst, currency) }
 }
 
 /** Persist one quotation_items row on the caller's client (transaction). */

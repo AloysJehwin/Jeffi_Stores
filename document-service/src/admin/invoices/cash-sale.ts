@@ -141,6 +141,7 @@ export async function POST(request: NextRequest) {
           hsn_code: item.hsn_code || null,
           gst_rate: 0,
           quantity: rawQty,
+          pieces: effectiveQty,
           buy_unit: unitCode,
           buy_mode: item.buy_mode || 'unit',
           unit_price: unitPrice,
@@ -177,6 +178,7 @@ export async function POST(request: NextRequest) {
         hsn_code: item.hsn_code || null,
         gst_rate: gstRate,
         quantity: rawQty,
+        pieces: effectiveQty,
         buy_unit: unitCode,
         buy_mode: item.buy_mode || 'unit',
         unit_price: unitPrice,
@@ -275,8 +277,10 @@ export async function POST(request: NextRequest) {
           `INSERT INTO cash_sale_items (
             sale_id, product_id, product_name, product_sku, variant_id, sub_variant_id, variant_name, sub_variant_name,
             hsn_code, gst_rate, quantity, buy_unit, buy_mode, unit_price, discount_amount, tax_amount,
-            total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount, id
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+            total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount, cost_amount, id
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
+            (SELECT NULLIF(COALESCE(pv.cost_price, p.cost_price, 0), 0) * $22::numeric
+               FROM products p LEFT JOIN product_variants pv ON pv.id = $5::uuid WHERE p.id = $2::uuid), $23)`,
           [
             saleId,
             item.product_id,
@@ -299,6 +303,7 @@ export async function POST(request: NextRequest) {
             item.cgst_amount,
             item.sgst_amount,
             item.igst_amount,
+            item.pieces,
             id,
           ]
         )

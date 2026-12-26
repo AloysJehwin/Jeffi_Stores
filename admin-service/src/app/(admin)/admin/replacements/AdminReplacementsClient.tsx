@@ -318,7 +318,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
               <div className="flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/5 px-3 py-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-600" />
                 <span className="text-foreground">
-                  {t.rich(row.valuation_condition === 'good' ? 'replacements.card.completeCanSend' : 'replacements.card.completeCannotSend', {
+                  {t.rich(row.valuation_condition === 'good' ? 'returns.card.completeRestock' : 'returns.card.completeNoRestock', {
                     // i18n-keys: admin.commerce.returns.condition.*
                     condition: CONDITION_OPTIONS.some(o => o.value === row.valuation_condition) ? t(`returns.condition.${row.valuation_condition}`) : (row.valuation_condition ?? ''),
                     b: chunks => <strong className="capitalize">{chunks}</strong>,
@@ -348,9 +348,9 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                           : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-500'
                       }`}
                     >
-                      {/* i18n-keys: admin.commerce.returns.options.*, admin.commerce.replacements.optionHint.* */}
+                      {/* i18n-keys: admin.commerce.returns.options.* */}
                       <span className="block">{t(`returns.options.${opt.value}.label`)}</span>
-                      <span className="block text-xs mt-0.5 opacity-75">{t(`replacements.optionHint.${opt.value}`)}</span>
+                      <span className="block text-xs mt-0.5 opacity-75">{t(`returns.options.${opt.value}.description`)}</span>
                     </button>
                   ))}
                 </div>

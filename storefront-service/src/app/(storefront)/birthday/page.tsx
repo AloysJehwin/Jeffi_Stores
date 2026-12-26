@@ -111,7 +111,7 @@ export default function BirthdayPage() {
                 setError('')
               }}
               max={new Date().toISOString().slice(0, 10)}
-              placeholder="dd/mm/yyyy"
+              showFormat
               className="w-full"
               aria-label={t('dob')}
               triggerClassName="ui-input h-control px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"

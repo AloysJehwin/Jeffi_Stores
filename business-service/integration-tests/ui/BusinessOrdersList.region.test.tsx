@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
 
 // The shipping address reads in its own country's order: India keeps "City, State PIN", Germany reads "10115 Berlin".
 const store = vi.hoisted(() => ({ region: undefined as any }))
@@ -47,6 +48,8 @@ const order = (addresses: Record<string, any>) => ({
 })
 const load = (o: any) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ orders: [o], total: 1 }) }))
 
+afterEach(() => readerLocale())
+
 describe('business orders list address by country', () => {
   beforeEach(() => {
     store.region = INDIA_REGION
@@ -65,5 +68,13 @@ describe('business orders list address by country', () => {
     render(<OrdersPage />)
     expect((await screen.findAllByText('10115 Berlin')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Germany').length).toBeGreaterThan(0)
+  })
+
+  it("names the country in the reader's language", async () => {
+    readerLocale('hi')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load(order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    render(<OrdersPage />)
+    expect((await screen.findAllByText('जर्मनी')).length).toBeGreaterThan(0)
   })
 })

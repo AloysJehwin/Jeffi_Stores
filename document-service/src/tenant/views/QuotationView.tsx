@@ -2,7 +2,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
-import { accountWord, addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, columnDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 
@@ -28,8 +28,8 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const tax = gst ? null : paperTax(qt)
   const india = region.country === INDIA_REGION.country
   const currency = qt.currency || region.currency
-  const money = pageMoney(currency)
-  const groupQty = quantityFormat(currency)
+  const money = pageMoney(currency, numberLocale(text.locale, region.country))
+  const groupQty = quantityFormat(currency, numberLocale(text.locale, region.country))
   // As typed in India; elsewhere grouped as the amounts are.
   const qty = (n: any) => (india ? Number(n) : groupQty(Number(n)))
   // Consignee and buyer carry no country: they are where the store is. Outside India their town line follows that
@@ -67,11 +67,13 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const itemsSgst = itemsCgst
 
   const subtotal = Number(qt.subtotal) || itemsTaxable
-  const cgst = Number(qt.cgst_amount) || itemsCgst
-  const sgst = Number(qt.sgst_amount) || itemsSgst
+  // An inter-state quotation's tax is all IGST.
+  const igst = Number(qt.igst_amount) || 0
+  const cgst = igst ? 0 : Number(qt.cgst_amount) || itemsCgst
+  const sgst = igst ? 0 : Number(qt.sgst_amount) || itemsSgst
   const total = Number(qt.total_amount) || itemsSubtotal
   const net = total - (tax?.lines.reduce((s, l) => s + l.amount, 0) ?? 0)
-  const hasGst = gst && (cgst > 0 || sgst > 0)
+  const hasGst = gst && (cgst > 0 || sgst > 0 || igst > 0)
 
   const totalDiscount = items.reduce((s: number, i: any) => {
     const d = Number(i.discount_pct)
@@ -217,7 +219,13 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                   <span>−{money(totalDiscount)}</span>
                 </div>
               )}
-              {hasGst && (
+              {hasGst && igst > 0 && (
+                <div className="flex justify-between px-4 py-2 text-gray-500">
+                  <span>IGST</span>
+                  <span>{money(igst)}</span>
+                </div>
+              )}
+              {hasGst && !igst && (
                 <>
                   <div className="flex justify-between px-4 py-2 text-gray-500">
                     <span>CGST</span>

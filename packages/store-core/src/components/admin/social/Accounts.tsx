@@ -45,7 +45,7 @@ export default function Accounts({
   onChange: () => void
 }) {
   const t = useTranslations('admin.marketing')
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   // ecom signs in through the platform's apps: no own-app panel.
   const ownApps = useSocialSurface().kind === 'store'
   const canWrite = useCanWrite('social')
@@ -90,7 +90,7 @@ export default function Accounts({
                   <Badge>{n.ownApp ? t('socialPosts.accounts.manualOwnApp') : t('socialPosts.accounts.manual')}</Badge>
                 )}
                 {n.target && <span className="min-w-0 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{n.target}</span>}
-                {n.tokenExpiry && <span className="text-xs text-foreground-muted">{t('socialPosts.accounts.expires', { time: when(n.tokenExpiry, timeZone) })}</span>}
+                {n.tokenExpiry && <span className="text-xs text-foreground-muted">{t('socialPosts.accounts.expires', { time: when(n.tokenExpiry, region) })}</span>}
                 <span className="text-xs text-foreground-muted">
                   {[
                     n.features.insights && t('socialPosts.accounts.features.insights'),

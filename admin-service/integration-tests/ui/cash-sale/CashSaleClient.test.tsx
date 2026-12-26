@@ -36,6 +36,7 @@ vi.mock('@/components/admin/LineItemsSection', async orig => ({
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_name: 'Bag', unit_price: '105', quantity: 1, gst_rate: 5, inventory_quantity: null }])}>fill-mixed</button>
       {/* A catalogue line whose price was typed, its MRP moved with it as the form does, beside one nobody touched. */}
       <button type="button" onClick={() => onChange([{ ...items[0], product_id: 'p1', product_name: 'Drill', unit_price: '1500', mrp: 1500, quantity: 1, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_id: 'p2', product_name: 'Saw', unit_price: 590, mrp: 590, quantity: 1, gst_rate: 18, inventory_quantity: null }])}>fill-typed</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Coffee — 250 g', variant_name: '250 g', unit_price: '100', quantity: 1, gst_rate: 5, inventory_quantity: null }, { ...items[0], id: 'line-2', product_name: 'Tea', variant_name: '100 g', unit_price: '50', quantity: 1, gst_rate: 5, inventory_quantity: null }])}>fill-options</button>
     </div>
   ),
 }))
@@ -290,6 +291,16 @@ describe('CashSaleClient', () => {
     expect(screen.queryByText('₹2,360.00')).not.toBeInTheDocument()
     expect(screen.getAllByText('₹2,124.00').length).toBeGreaterThan(1)
     expect(screen.getByText('GST (18%)').nextSibling).toHaveTextContent('₹324.02')
+  })
+
+  it("the receipt names a line's option once: under the name only where the name doesn't hold it", async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-options'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.getByText('Coffee — 250 g').parentElement!.children).toHaveLength(1)
+    expect(screen.getByText('Tea').nextSibling).toHaveTextContent('100 g')
   })
 
   it("names one rate in the receipt's GST line, and none when the lines carry two", async () => {

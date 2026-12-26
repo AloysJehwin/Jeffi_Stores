@@ -147,6 +147,13 @@ describe('orderMailVars', () => {
     expect(extra.delivery_address).toBe('Cara, L1, Pune, MH, 411001')
   })
 
+  it('names the item with its option once, as the shop saves the name with it', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(orderRow())
+    vi.mocked(queryMany).mockResolvedValueOnce([{ id: 'i1', product_name: 'Widget - Red', variant_name: 'Red', quantity: 2 }])
+    await orderMailVars('o1', { itemId: 'i1', usesPaymentLink: false })
+    expect(vi.mocked(resolveTemplateVariables).mock.lastCall![0].extra!.item_name).toBe('Widget - Red')
+  })
+
   it('creates a payment link when asked and none is cached', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ payment_link_status: null, payment_link_url: null }))
     vi.mocked(queryMany).mockResolvedValueOnce([])

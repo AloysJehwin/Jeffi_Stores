@@ -40,13 +40,13 @@ export function windowInfo(expiresAt: string | null | undefined, now = Date.now(
 }
 
 /** What the window says about a WhatsApp contact. It runs 24h from their latest message, so it dates that too.
- *  Its end reads on `timeZone`, the store's clock. */
-export function waStatus(expiresAt: string | null | undefined, now = Date.now(), t?: T, timeZone?: string) {
+ *  Its end reads on `timeZone`, the store's clock, as its `country` writes a time. */
+export function waStatus(expiresAt: string | null | undefined, now = Date.now(), t?: T, timeZone?: string, country?: string) {
   const { open, remainingMs } = windowInfo(expiresAt, now)
   const lastMs = expiresAt ? new Date(expiresAt).getTime() - WA_WINDOW_MS : null
   const active = lastMs !== null && now - lastMs < WA_ACTIVE_MS
   const activity = lastMs === null ? null : active ? (t ? t('support.wa.activeNow') : 'Active now') : t ? lastMessage(lastMs, now, t) : `Last message ${ago(new Date(lastMs).toISOString(), now)} ago`
-  const time = open ? timeLabel(expiresAt!, 'en', timeZone) : ''
+  const time = open ? timeLabel(expiresAt!, 'en', timeZone, country) : ''
   const today = open && sameDay(expiresAt!, new Date(now).toISOString(), timeZone)
   const until = today ? time : `${time} tomorrow`
   const templateOnly = t ? t('support.wa.templateOnly') : 'Template only'

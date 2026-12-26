@@ -34,13 +34,13 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
   const t = useTranslations('ui.chat.bubble')
   const locale = useLocale()
   // The store's clock; with no store config (the controller console) the labels keep India's.
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const [showOriginal, setShowOriginal] = useState(false)
 
   if (m.sender === 'system') {
     return (
       <div className="flex justify-center my-1">
-        <span title={fullTimeLabel(m.at, locale, timeZone)} className="text-[11px] text-foreground-muted bg-surface-secondary border border-border-default rounded-full px-3 py-1 min-w-0 max-w-[85%] text-center [overflow-wrap:anywhere]">
+        <span title={fullTimeLabel(m.at, locale, timeZone, country)} className="text-[11px] text-foreground-muted bg-surface-secondary border border-border-default rounded-full px-3 py-1 min-w-0 max-w-[85%] text-center [overflow-wrap:anywhere]">
           {m.text}
         </span>
       </div>
@@ -72,8 +72,8 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
                 {showOriginal ? t('showTranslation') : t('translatedFrom', { language: languageName(m.original.lang, locale) })}
               </button>
             )}
-            <time dateTime={m.at} title={fullTimeLabel(m.at, locale, timeZone)}>
-              {timeLabel(m.at, locale, timeZone)}
+            <time dateTime={m.at} title={fullTimeLabel(m.at, locale, timeZone, country)}>
+              {timeLabel(m.at, locale, timeZone, country)}
             </time>
             {showTicks && <Ticks status={m.status} />}
           </div>

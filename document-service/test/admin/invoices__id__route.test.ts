@@ -31,6 +31,12 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn(),
   getBusinessValues: vi.fn(),
 }))
+// How an issued invoice's difference is booked runs on a database: store-core's stock-correction test, both copies.
+vi.mock('../../src/lib/invoice-stock', async orig => ({
+  ...(await orig<typeof import('../../src/lib/invoice-stock')>()),
+  piecesOnLines: vi.fn(),
+  bookStockCorrection: vi.fn(),
+}))
 vi.mock('../../src/lib/store-region', async importOriginal => {
   const { INDIA_REGION } = await import('@jeffi/i18n')
   return { ...(await importOriginal<typeof import('../../src/lib/store-region')>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
@@ -43,7 +49,8 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { sendInvoiceFinalizedEmail } from '@/lib/email'
 import { logStockMovement } from '@/lib/orders/inventory'
 import { syncPerishableStock, decrementNonPerishableShelfStock } from '@/lib/catalog/shelf'
-import { deleteBatchIfEmpty } from '@/lib/orders/inventory-deduct'
+import { deleteBatchIfEmpty, InsufficientStockError } from '@/lib/orders/inventory-deduct'
+import { bookStockCorrection, piecesOnLines } from '../../src/lib/invoice-stock'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { getStoreRegion } from '../../src/lib/store-region'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
@@ -106,11 +113,13 @@ const OFFLINE_ORDER = {
   invoice_number: 'JS/24-25/APR/1',
   status: 'invoiced',
 }
+const DRAFT = { ...OFFLINE_ORDER, status: 'draft', invoice_number: null }
 
 interface ClientOpts {
   existing?: any[] // order_items already on the invoice
   unit?: any // resolveLineUnit row (product_units)
   stock?: string // inventory_quantity at the targeted grain
+  held?: string // pieces the invoice a correction draft amends still holds
   flags?: { perishable: boolean; serialized: boolean }
   batches?: any[]
   serials?: any[]
@@ -127,6 +136,7 @@ function makeClient(o: ClientOpts = {}) {
       if (/^\s*SELECT[\s\S]*FROM order_items WHERE order_id/.test(sql)) return { rows: o.existing ?? [] }
       if (/FROM product_units/.test(sql)) return { rows: o.unit ? [o.unit] : [] }
       if (/SELECT inventory_quantity FROM/.test(sql)) return { rows: [{ inventory_quantity: o.stock ?? '100' }] }
+      if (/FROM orders o\s+JOIN inventory_transactions/.test(sql)) return { rows: [{ held: o.held ?? '0' }] }
       if (/INSERT INTO order_items/.test(sql)) return { rows: [{ id: 'item-1' }] }
       if (/SELECT perishable, serialized/.test(sql))
         return { rows: [o.flags ?? { perishable: false, serialized: false }] }
@@ -243,30 +253,59 @@ describe('PATCH /api/admin/invoices/[id]', () => {
 
   // --- Happy path ---
 
-  it('returns 200 success when stock is sufficient and deducts the extra pieces', async () => {
-    const client = useClient()
+  it('hands an issued invoice to the stock correction: what its lines held before, booked once the new ones stand', async () => {
+    const held = new Map()
+    vi.mocked(piecesOnLines).mockResolvedValue(held)
+    const client = useClient({ stock: '0' })
     const res = await PATCH(patchReq(VALID_BODY), params)
     const json = await res.json()
     expect(res.status).toBe(200)
     expect(json.success).toBe(true)
+    expect(json.movedToDraft).toBeUndefined()
     expect(json.savedItemIds).toEqual([{ product_id: PRODUCT_ID, variant_id: null, order_item_id: 'item-1' }])
-    expect(logStockMovement).toHaveBeenCalledWith(client, expect.objectContaining({ quantityChange: -2 }))
-    expect(sqlCalls(client, /UPDATE products SET inventory_quantity/)).toHaveLength(1)
+    expect(piecesOnLines).toHaveBeenCalledWith(client, ORDER_ID)
+    expect(bookStockCorrection).toHaveBeenCalledWith(client, ORDER_ID, held)
+    const at = (re: RegExp) => client.query.mock.invocationCallOrder[client.query.mock.calls.findIndex((c: any[]) => re.test(c[0]))]
+    expect(vi.mocked(piecesOnLines).mock.invocationCallOrder[0]).toBeLessThan(at(/DELETE FROM order_items/))
+    expect(vi.mocked(bookStockCorrection).mock.invocationCallOrder[0]).toBeGreaterThan(at(/INSERT INTO order_items/))
+    // Nothing of its own: the stock is the correction's to book, or to refuse.
+    expect(sqlCalls(client, /inventory_quantity/)).toHaveLength(0)
+    expect(logStockMovement).not.toHaveBeenCalled()
   })
 
-  // --- Draft fallback when stock insufficient ---
+  it("refuses an issued invoice the stock can't cover, in the sale's words, and never sends it back to draft", async () => {
+    vi.mocked(bookStockCorrection).mockRejectedValue(
+      new InsufficientStockError('Insufficient stock for "Widget A" — available: 1, required: 2', 'Sorry')
+    )
+    const client = useClient()
+    const res = await PATCH(patchReq(VALID_BODY), params)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'Insufficient stock for "Widget A" — available: 1, required: 2', code: 'OUT_OF_STOCK' })
+    expect(sqlCalls(client, /DELETE FROM invoices/)).toHaveLength(0)
+    vi.mocked(bookStockCorrection).mockRejectedValue(new Error('Serial numbers for "Widget A" — expected 1 serial number(s), got 0'))
+    const serial = await PATCH(patchReq(VALID_BODY), params)
+    expect(serial.status).toBe(409)
+    expect((await serial.json()).error).toBe('Serial numbers for "Widget A" — expected 1 serial number(s), got 0')
+  })
 
-  it('returns movedToDraft with shortfall details when stock is insufficient', async () => {
-    const client = useClient({ stock: '1' })
+  // --- A draft short of stock stays a draft ---
+
+  it('returns movedToDraft with shortfall details when a draft is short of stock', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
+    useClient({ stock: '1' })
     const res = await PATCH(patchReq(VALID_BODY), params)
     const json = await res.json()
     expect(res.status).toBe(200)
     expect(json.movedToDraft).toBe(true)
     expect(json.insufficientItems).toEqual(['Widget A — need 2 pcs, available 1 pcs, short 1 pcs'])
     expect(json.insufficientDetails[0]).toMatchObject({ required_base: 2, available_base: 1, short_base: 1 })
-    // invoice number dropped, no deduction
-    expect(sqlCalls(client, /DELETE FROM invoices/)).toHaveLength(1)
     expect(logStockMovement).not.toHaveBeenCalled()
+  })
+
+  it('a correction draft may use the pieces its invoice already holds', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
+    useClient({ stock: '1', held: '1' })
+    expect((await (await PATCH(patchReq(VALID_BODY), params)).json()).movedToDraft).toBeUndefined()
   })
 
   // --- Email notification ---
@@ -302,14 +341,16 @@ describe('PATCH /api/admin/invoices/[id]', () => {
 
   // --- Variant / sub-variant stock paths ---
 
-  it('checks variant stock when item has variant_id', async () => {
+  it('a draft checks variant stock when item has variant_id', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
     const client = useClient()
     const res = await PATCH(patchReq(withItem({ variant_id: VARIANT_ID })), params)
     expect(res.status).toBe(200)
     expect(sqlCalls(client, /SELECT inventory_quantity FROM product_variants/).length).toBeGreaterThan(0)
   })
 
-  it('checks sub_variant stock when item has sub_variant_id', async () => {
+  it('a draft checks sub_variant stock when item has sub_variant_id', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
     const client = useClient()
     const res = await PATCH(patchReq(withItem({ variant_id: VARIANT_ID, sub_variant_id: SUB_VARIANT_ID })), params)
     expect(res.status).toBe(200)
@@ -338,6 +379,40 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(upd.params[8]).toBe(0) // cgst_amount
   })
 
+  // --- A buyer apart from the consignee ---
+
+  const BILL_TO = {
+    name: 'Bengaluru Traders', phone: '9000000002', email: 'accounts@traders.test', addressLine1: '1 MG Road', city: 'Bengaluru',
+    state: 'Karnataka', postalCode: '560001',
+  }
+  const BILLING_WRITES = /UPDATE orders o SET billing_address|WITH made AS/
+
+  it("keeps a separate buyer as the customer with its own address, taxes in a registered buyer's state and mails the buyer", async () => {
+    const client = useClient()
+    const res = await PATCH(patchReq({ ...VALID_BODY, buyerGstin: '29AAAPS1234S1ZH', billTo: BILL_TO }), params)
+    expect(res.status).toBe(200)
+    const upd = sqlCalls(client, /UPDATE orders SET/)[0]
+    expect(upd.params.slice(0, 5)).toEqual(['Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true])
+    expect(sqlCalls(client, /SET billing_address_snapshot = n\.j/)[0].params).toEqual([
+      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', ORDER_ID,
+    ])
+    const ship = sqlCalls(client, /SET shipping_address_snapshot = n\.j/)[0].params
+    expect([ship[0], ship[3], ship[7]]).toEqual(['Test Customer', 'Chennai', '9876543210'])
+    expect(vi.mocked(sendInvoiceFinalizedEmail).mock.calls.at(-1)!.slice(0, 2)).toEqual(['accounts@traders.test', 'Bengaluru Traders'])
+  })
+
+  it('taxes a separate buyer without a GSTIN where the goods go, drops a buyer no longer typed, and leaves one not sent', async () => {
+    const client = useClient()
+    await PATCH(patchReq({ ...VALID_BODY, billTo: { ...BILL_TO, email: '' } }), params)
+    expect(sqlCalls(client, /UPDATE orders SET/)[0].params.slice(0, 5)).toEqual(['Bengaluru Traders', '9000000002', 'test@example.com', null, false])
+    const none = useClient()
+    await PATCH(patchReq({ ...VALID_BODY, billTo: null }), params)
+    expect(sqlCalls(none, /SET billing_address_id = o\.shipping_address_id/)).toHaveLength(1)
+    const old = useClient()
+    await PATCH(patchReq(VALID_BODY), params)
+    expect(sqlCalls(old, BILLING_WRITES)).toHaveLength(0)
+  })
+
   // --- Error handling ---
 
   it('returns 500 on unexpected error', async () => {
@@ -364,6 +439,7 @@ describe('PATCH /api/admin/invoices/[id]', () => {
   // --- Insufficient stock on variant / sub-variant ---
 
   it('reports insufficient variant stock (moveToDraft) with variant_name label', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
     useClient({ stock: '1' })
     const res = await PATCH(patchReq(withItem({ variant_id: VARIANT_ID, variant_name: 'Blue' })), params)
     const json = await res.json()
@@ -372,6 +448,7 @@ describe('PATCH /api/admin/invoices/[id]', () => {
   })
 
   it('reports insufficient sub_variant stock (moveToDraft)', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
     useClient({ stock: '0' })
     const res = await PATCH(
       patchReq(withItem({ variant_id: VARIANT_ID, sub_variant_id: SUB_VARIANT_ID, variant_name: 'Small' })),
@@ -384,14 +461,17 @@ describe('PATCH /api/admin/invoices/[id]', () => {
 
   // --- Unit conversion via resolveLineUnit ---
 
-  it('scales extra qty by the selling-unit factor (2 × BOX of 5 → 10 pcs)', async () => {
-    useClient({ unit: { unit: 'BOX', factor: '5', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null } })
-    const res = await PATCH(patchReq(withItem({ buy_unit: 'BOX' })), params)
-    expect(res.status).toBe(200)
-    expect(logStockMovement).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ quantityChange: -10 }))
+  it('a draft counts a pack in pieces (2 × BOX of 5 → 10 pcs)', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
+    const box = { unit: 'BOX', factor: '5', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null }
+    useClient({ unit: box, stock: '10' })
+    expect((await (await PATCH(patchReq(withItem({ buy_unit: 'BOX' })), params)).json()).movedToDraft).toBeUndefined()
+    useClient({ unit: box, stock: '9' })
+    expect((await (await PATCH(patchReq(withItem({ buy_unit: 'BOX' })), params)).json()).movedToDraft).toBe(true)
   })
 
   it('reports a shortfall in both the selling unit and pieces', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
     useClient({
       stock: '15',
       unit: { unit: 'SET', factor: '10', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null },
@@ -400,84 +480,6 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     const json = await res.json()
     expect(json.movedToDraft).toBe(true)
     expect(json.insufficientItems[0]).toBe('Widget A — need 2 SET (20 pcs), available 15 pcs, short 5 pcs (0.5 SET)')
-  })
-
-  // --- Deduction: perishable (batch FIFO) ---
-
-  it('deducts from batches FIFO for perishable product', async () => {
-    useClient({
-      flags: { perishable: true, serialized: false },
-      batches: [
-        { id: 'batch-1', quantity_remaining: '1', lot_number: 'L1', expiry_date: '2025-01-01' },
-        { id: 'batch-2', quantity_remaining: '10', lot_number: 'L2', expiry_date: '2025-06-01' },
-      ],
-    })
-    const res = await PATCH(patchReq(VALID_BODY), params)
-    expect((await res.json()).success).toBe(true)
-    expect(logStockMovement).toHaveBeenCalledTimes(2)
-    expect(deleteBatchIfEmpty).toHaveBeenCalled()
-    expect(syncPerishableStock).toHaveBeenCalled()
-  })
-
-  // --- Deduction: serialized ---
-
-  it('marks serials sold for serialized product, linked to the saved order item', async () => {
-    const client = useClient({
-      flags: { perishable: false, serialized: true },
-      serials: [
-        { id: 's1', serial_number: 'SN1', batch_id: 'b1' },
-        { id: 's2', serial_number: 'SN2', batch_id: null },
-      ],
-    })
-    const res = await PATCH(patchReq(VALID_BODY), params)
-    expect((await res.json()).success).toBe(true)
-    expect(logStockMovement).toHaveBeenCalledTimes(2)
-    expect(logStockMovement).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ quantityChange: -1, serialNumber: 'SN1' })
-    )
-    const sold = sqlCalls(client, /UPDATE product_serials SET status = 'sold'/)
-    expect(sold[0].params[1]).toBe('item-1')
-    expect(deleteBatchIfEmpty).toHaveBeenCalledWith(expect.anything(), 'b1')
-    expect(syncPerishableStock).toHaveBeenCalled()
-  })
-
-  // --- Deduction: plain variant + sub_variant ---
-
-  it('deducts plain stock from variant when item has variant_id (no sub_variant)', async () => {
-    const client = useClient()
-    const res = await PATCH(patchReq(withItem({ variant_id: VARIANT_ID })), params)
-    expect(res.status).toBe(200)
-    expect(sqlCalls(client, /UPDATE product_variants SET inventory_quantity/)).toHaveLength(1)
-    expect(decrementNonPerishableShelfStock).toHaveBeenCalled()
-  })
-
-  it('deducts plain stock from sub_variant when item has sub_variant_id', async () => {
-    const client = useClient()
-    const res = await PATCH(patchReq(withItem({ variant_id: VARIANT_ID, sub_variant_id: SUB_VARIANT_ID })), params)
-    expect(res.status).toBe(200)
-    expect(sqlCalls(client, /UPDATE product_sub_variants SET inventory_quantity/)).toHaveLength(1)
-    expect(decrementNonPerishableShelfStock).toHaveBeenCalled()
-  })
-
-  // --- Only the extra beyond what was already sold ---
-
-  it('skips deduction when quantity is not increased', async () => {
-    useClient({
-      existing: [{ product_id: PRODUCT_ID, variant_id: null, sub_variant_id: null, quantity: '5', buy_unit: null }],
-    })
-    const res = await PATCH(patchReq(VALID_BODY), params)
-    expect(res.status).toBe(200)
-    expect(logStockMovement).not.toHaveBeenCalled()
-  })
-
-  it('deducts only the extra base pieces when quantity grows', async () => {
-    useClient({
-      existing: [{ product_id: PRODUCT_ID, variant_id: null, sub_variant_id: null, quantity: '1', base_quantity: '1' }],
-    })
-    const res = await PATCH(patchReq(VALID_BODY), params)
-    expect(res.status).toBe(200)
-    expect(logStockMovement).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ quantityChange: -1 }))
   })
 
   // --- Draft invoices never deduct here (finalize does it in full) ---

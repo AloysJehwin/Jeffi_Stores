@@ -1,10 +1,10 @@
-import { taxOrderRows } from '@jeffi/gst'
+import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import { invoiceUrlForOrder } from '@/lib/shared/customer-links'
 import { productLabel } from '@/lib/catalog/product-label'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
 import { withTransaction } from '@/lib/shared/db'
-import { isInterState, round2 } from '@/lib/catalog/gst'
+import { round2 } from '@/lib/catalog/gst'
 import { issueOrderInvoice } from '@/lib/orders/issue-invoice'
 import { deductOrderStock, checkLineStock, resolveLineUnit, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { invoiceLineSchema, priceInvoiceLines, formatShortfall, type Shortfall } from '@/lib/documents/invoice-line-items'
@@ -17,6 +17,24 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { countryNameFor } from '@/lib/shared/address-formats'
 
+/** The "Buyer (Bill to)" when it is not the consignee; its GSTIN is the invoice's buyerGstin. */
+export const billToSchema = z.object({
+  name: zNonEmpty,
+  phone: z.string().nullish(),
+  email: z.string().email().or(z.literal('')).nullish(),
+  addressLine1: z.string().nullish(),
+  addressLine2: z.string().nullish(),
+  city: z.string().nullish(),
+  state: z.string().nullish(),
+  postalCode: z.string().nullish(),
+})
+export type BillTo = z.infer<typeof billToSchema>
+
+/** writeOrderBilling's address of a typed buyer. */
+export const billingOf = (b: BillTo) => ({
+  name: b.name, phone: b.phone || '', line1: b.addressLine1, line2: b.addressLine2, city: b.city, state: b.state, postalCode: b.postalCode,
+})
+
 /** POST /api/admin/orders/create: an offline invoice typed in the admin. */
 export const createOrderSchema = z.object({
   customerName: zNonEmpty,
@@ -28,6 +46,7 @@ export const createOrderSchema = z.object({
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
   buyerGstin: z.string().nullish(),
+  billTo: billToSchema.nullish(),
   notes: z.string().nullish(),
   items: z.array(invoiceLineSchema).min(1, 'Add at least one line item'),
   paymentMode: z.string().nullish(),
@@ -90,21 +109,24 @@ export async function createOfflineInvoice(
   opts: { actor?: DraftActor; dryRun?: boolean; qrPayment?: QrPaymentRecord } = {}
 ): Promise<OfflineInvoiceResult> {
   const { batchAssignments, serialAssignments } = assignments
-  const { customerName, customerPhone, customerEmail, addressLine1, addressLine2, city, state, postalCode, buyerGstin, paymentMode, items, notes } =
+  const { customerName, customerPhone, customerEmail, addressLine1, addressLine2, city, state, postalCode, buyerGstin, billTo, paymentMode, items, notes } =
     data
+  // A separate buyer is the order's customer; the consignee keeps the delivery address.
+  const buyer = billTo
+    ? { name: billTo.name, phone: billTo.phone || customerPhone, email: billTo.email || customerEmail }
+    : { name: customerName, phone: customerPhone, email: customerEmail }
   const qr = opts.qrPayment
 
   const digitalIds = await findDigitalProductIds(items.map(i => i.product_id).filter((v): v is string => !!v))
   if (digitalIds.length) throw new OfflineInvoiceError('Digital products cannot be sold through this channel')
 
   const sellerStateCode = (await getBusinessValues()).businessStateCode
-  // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
-  const orderIsIgst = isInterState(state || '', sellerStateCode)
   const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
   // The columns default to India; a counter sale is in the store's own country, tax regime and currency. Read here, not
   // in the transaction, where a read takes a second pooled connection.
   const region = await getStoreRegion()
   const { country } = region
+  const orderIsIgst = isInterStateSupply({ shipTo: state, billTo: billTo && region.isIndia ? { gstin: buyerGstin } : null, store: sellerStateCode })
 
   const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: region.currency })
   const processedItems = priced.lines
@@ -185,9 +207,9 @@ export async function createOfflineInvoice(
         ) RETURNING id, order_number`,
         [
           orderNumber,
-          customerName,
-          customerPhone || '',
-          customerEmail || '',
+          buyer.name,
+          buyer.phone || '',
+          buyer.email || '',
           subtotal,
           taxAmount,
           totalAmount,
@@ -205,6 +227,7 @@ export async function createOfflineInvoice(
       )
       const orderId = orderResult.rows[0].id
       const finalOrderNumber = orderResult.rows[0].order_number
+      if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo))
 
       // Map each item's client-side temp_id to its persisted order_items row id
       // so batch/serial assignments (keyed by temp_id) resolve to real rows.
@@ -297,11 +320,11 @@ export async function createOfflineInvoice(
   // Short on stock: the invoice is saved as a draft that belongs to this admin.
   if (result.saveAsDraft) await lockNewDraft(opts.actor, 'invoice', result.orderId)
 
-  if (!result.saveAsDraft && result.invoiceNumber && customerEmail) {
+  if (!result.saveAsDraft && result.invoiceNumber && buyer.email) {
     try {
       await sendInvoiceFinalizedEmail(
-        customerEmail,
-        customerName,
+        buyer.email,
+        buyer.name,
         result.invoiceNumber,
         roundStoreMoney(result.totalAmount, region.currency),
         result.orderNumber,

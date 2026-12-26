@@ -1,4 +1,4 @@
-// The store's formatters: the request's language with the store's currency and time zone. The store apps read the
+// The store's formatters: the request's language with the store's currency, zone and country. The store apps read the
 // store's region; the controller and Showcase are the platform and keep India's, so a store's settings never move them.
 // Client components use hooks/useStoreFormatters; platform charges use hooks/usePlatformMoney.
 import { getLocale } from 'next-intl/server'
@@ -23,9 +23,12 @@ export async function getAppRegion(app: IntlApp = intlApp()): Promise<StoreRegio
   return previewed()?.current ?? (STORE_APPS.has(app) ? getStoreRegion() : INDIA_REGION)
 }
 
+/** What formatters read of a region. English is written as in `country`; India's without one. */
+export type FormatRegion = Pick<StoreRegion, 'currency' | 'timeZone'> & Partial<Pick<StoreRegion, 'country'>>
+
 /** Formatters bound to a language and a region; with no region, India's (the formatters' own defaults). */
-export function regionFormatters(locale: string, region?: Pick<StoreRegion, 'currency' | 'timeZone'> | null): Formatters {
-  return createFormatters(locale, { currency: region?.currency, timeZone: region?.timeZone })
+export function regionFormatters(locale: string, region?: FormatRegion | null): Formatters {
+  return createFormatters(locale, { currency: region?.currency, timeZone: region?.timeZone, country: region?.country })
 }
 
 /** Server formatters in `locale` (else the request's language) and this app's region. */

@@ -35,6 +35,8 @@ import { lineRefund, returnRefund } from '@jeffi/api-contracts/src/return-refund
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
+// The return reason that declares a withdrawal (WITHDRAWAL_REASON on the server).
+const WITHDRAWAL = 'withdrawal'
 
 interface OrderItemAddon {
   name: string
@@ -139,7 +141,10 @@ interface OrderDetails {
     status: string
     settlement_type: 'refund' | 'collect' | 'cod_adjust' | 'none'
     net_diff: string | number
+    old_total?: string | number
     new_total: string | number
+    /** Not paid yet: they pay new_total instead of old_total. */
+    unpaid?: boolean
     lines: Array<{
       action: 'switch' | 'remove' | 'quantity'
       old: { name: string; quantity: number; unit: string | null }
@@ -345,6 +350,16 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const [returnableLines, setReturnableLines] = useState<Record<string, number> | null>(null)
   // Kept back from a refund once per return, when it is closed.
   const [returnCharge, setReturnCharge] = useState(0)
+  // Stores in Europe: the refund the return names (what went back, or after a withdrawal from the whole order its sum),
+  // and the form's refund when every line goes back after a withdrawal on record.
+  const [refundTotal, setRefundTotal] = useState<number | null>(null)
+  const [wholeRefund, setWholeRefund] = useState<number | null>(null)
+  // A store in Europe's 14 days: money back as a withdrawal, no reason or photo needed; every line back is everything paid.
+  const [withdrawalUntil, setWithdrawalUntil] = useState<string | null>(null)
+  const [withdrawalRefund, setWithdrawalRefund] = useState<number | null>(null)
+  const withdrawing = returnType === 'refund' && !!withdrawalUntil
+  const withdrawalAsked = withdrawing && returnReason === WITHDRAWAL
+  const photoMissing = !withdrawalAsked && returnImages.length === 0
 
   const [reviewMap, setReviewMap] = useState<
     Record<
@@ -399,6 +414,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         setNothingPaid(!!retData.nothingPaid)
         setReturnableLines(retData.returnableLines ?? null)
         setReturnCharge(Number(retData.returnCharge) || 0)
+        setRefundTotal(retData.refundTotal ?? null)
+        setWholeRefund(retData.wholeRefund ?? null)
+        setWithdrawalUntil(retData.withdrawalUntil ?? null)
+        setWithdrawalRefund(retData.withdrawalRefund ?? null)
       }
     } catch (err: any) {
       setError(err.message)
@@ -509,7 +528,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       setIsSubmittingReturn(false)
       return
     }
-    if (returnImages.length === 0) {
+    if (photoMissing) {
       setReturnError(t('orderDetail.errors.photoRequired'))
       setIsSubmittingReturn(false)
       return
@@ -900,7 +919,13 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
           .filter(i => returnSelectedItems[i.id] && returnableLines[i.id] != null)
           .map(i => lineRefund(returnableLines[i.id], Number(i.quantity), returnQuantities[i.id] ?? Number(i.quantity)))
       : []
-  const formRefund = formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
+  // Every line going back in full after a withdrawal, on record or asked now: everything paid comes back, the delivery included.
+  const wholeSum = wholeRefund ?? (withdrawalAsked ? withdrawalRefund : null)
+  const wholeBack =
+    wholeSum != null &&
+    returnType === 'refund' &&
+    order.items.every(i => returnSelectedItems[i.id] && returnableLines?.[i.id] != null && (returnQuantities[i.id] ?? Number(i.quantity)) >= Number(i.quantity))
+  const formRefund = wholeBack && wholeSum != null ? { gross: wholeSum, charge: 0, net: wholeSum } : formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
   // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
   const canViewInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   // The return form's − and +: a 44px square on phones, as the header's actions.
@@ -1032,6 +1057,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       type="button"
                       onClick={() => {
                         setReturnType(canRefund ? 'refund' : 'replacement')
+                        setReturnReason(r => (canRefund && withdrawalUntil ? r || WITHDRAWAL : r === WITHDRAWAL ? '' : r))
                         setShowReturnForm(true)
                       }}
                       className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
@@ -1354,7 +1380,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {a.settlement_type === 'refund' ? t.rich('orderDetail.settlement.refund', { amount: amt, b: bold })
                       : a.settlement_type === 'collect' ? t.rich('orderDetail.settlement.collect', { amount: amt, b: bold })
                       : a.settlement_type === 'cod_adjust' ? t.rich('orderDetail.settlement.codTotal', { amount: f.money(Number(a.new_total)), b: bold })
-                      : t('orderDetail.settlement.nonePay')}
+                      : a.unpaid && Number(a.old_total) !== Number(a.new_total)
+                        ? t.rich('orderDetail.settlement.unpaidPays', { amount: f.money(Number(a.new_total)), before: f.money(Number(a.old_total)), b: bold })
+                        : t('orderDetail.settlement.nonePay')}
                   </p>
                   {a.settlement_type === 'collect' && upiEnabled && (
                     <div className="mt-3 max-w-md">
@@ -1566,7 +1594,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               charge: rupees(refundBreakdown.charge),
                               net: rupees(refundBreakdown.netRefund),
                             })
-                          : t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })}
+                          : t('orderDetail.returnedItems.refundTotal', { amount: refundTotal != null ? rupees(refundTotal) : returnedTotal })}
                     </span>
                   </h3>
                   <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -1623,6 +1651,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 checked={returnType === kind}
                                 onChange={() => {
                                   setReturnType(kind)
+                                  setReturnReason(r => (kind === 'refund' ? (withdrawalUntil && !r ? WITHDRAWAL : r) : r === WITHDRAWAL ? '' : r))
                                   setReturnSelectedItems({})
                                   setReturnQuantities({})
                                 }}
@@ -1724,6 +1753,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           : t('orderDetail.returnForm.refundTotal', { amount: rupees(formRefund.net) })}
                       </p>
                     )}
+                    {wholeBack && <p className="mt-1 text-sm text-foreground-secondary">{t('orderDetail.returnForm.wholeWithdrawal')}</p>}
                   </div>
                   <div>
                     <label htmlFor="return-reason" className="block text-sm font-medium text-foreground-secondary mb-1">
@@ -1734,6 +1764,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       value={returnReason}
                       placeholder={t('orderDetail.returnForm.reasonPlaceholder')}
                       options={[
+                        ...(withdrawing ? [{ value: WITHDRAWAL, label: t('orderDetail.returnForm.reasons.withdrawal') }] : []),
                         { value: 'defective', label: t('orderDetail.returnForm.reasons.defective') },
                         { value: 'wrong_item', label: t('orderDetail.returnForm.reasons.wrongItem') },
                         { value: 'not_as_described', label: t('orderDetail.returnForm.reasons.notAsDescribed') },
@@ -1742,6 +1773,17 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       ]}
                       onChange={val => setReturnReason(val)}
                     />
+                    {withdrawing && (
+                      <p className="mt-1 text-xs text-foreground-muted">
+                        {t.rich('orderDetail.returnForm.withdrawalNote', {
+                          link: chunks => (
+                            <LocaleLink href="/withdrawal" className="underline font-medium">
+                              {chunks}
+                            </LocaleLink>
+                          ),
+                        })}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="return-description" className="block text-sm font-medium text-foreground-secondary mb-1">
@@ -1761,8 +1803,14 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground-secondary mb-1">
-                      {t('orderDetail.returnForm.photos')} <span className="text-red-600 dark:text-red-400">*</span>{' '}
-                      <span className="text-foreground-muted">{t('orderDetail.returnForm.photosHint')}</span>
+                      {t('orderDetail.returnForm.photos')}{' '}
+                      {withdrawalAsked ? (
+                        <span className="text-foreground-muted">{t('orderDetail.returnForm.optional')}</span>
+                      ) : (
+                        <>
+                          <span className="text-red-600 dark:text-red-400">*</span> <span className="text-foreground-muted">{t('orderDetail.returnForm.photosHint')}</span>
+                        </>
+                      )}
                     </label>
                     <div className="flex gap-2 flex-wrap">
                       {returnImagePreviews.map((src, i) => (
@@ -1808,7 +1856,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <button
                       type="button"
                       onClick={handleSubmitReturn}
-                      disabled={isSubmittingReturn || returnImages.length === 0}
+                      disabled={isSubmittingReturn || photoMissing}
                       className="ui-btn flex-1 px-4 py-2.5 max-md:min-h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSubmittingReturn ? (
@@ -1816,6 +1864,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                           {isUploadingImages ? t('orderDetail.returnForm.uploading') : t('orderDetail.submitting')}
                         </>
+                      ) : photoMissing ? (
+                        t('orderDetail.returnForm.photoMissing')
                       ) : (
                         t('orderDetail.returnForm.submit')
                       )}
@@ -2230,7 +2280,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       )}
                     </bdi>
                   </p>
-                  {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
+                  {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
                   {order.shippingAddress.phone && (
                     <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                   )}

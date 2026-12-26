@@ -51,7 +51,8 @@ function Tiles({ store, children }: { store: boolean; children: ReactNode }) {
 
 export default function Insights({ onSynced }: { onSynced: () => void }) {
   const t = useTranslations('admin.marketing')
-  const { currency, timeZone } = useStoreConfig().region ?? {}
+  const region = useStoreConfig().region
+  const currency = region?.currency
   // ecom sells no store orders, so no revenue columns.
   const sales = useSocialSurface().kind === 'store'
   const canWrite = useCanWrite('social')
@@ -177,7 +178,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                     <div className="max-w-md">
                       <p className="truncate" title={r.title || r.caption || undefined}>{r.title || r.caption || '-'}</p>
                       <p className="text-xs text-foreground-muted">
-                        {label(r.platform)} - {when(r.scheduled_at, timeZone)}
+                        {label(r.platform)} - {when(r.scheduled_at, region)}
                         {r.permalink && (
                           <a
                             href={r.permalink}

@@ -16,13 +16,14 @@ interface Props {
   prior?: ShownPrior | null
   brand?: string | null
   inStock?: boolean
+  digital?: boolean
   image: string | null
   categoryId?: string | null
   /** The owner's ribbon (ownerRibbon); undefined keeps the automatic labels. */
   ribbon?: Ribbon | null
 }
 
-export default function TrackRecentlyViewed({ id, name, slug, price, mrp, prior, brand, inStock, image, categoryId, ribbon }: Props) {
+export default function TrackRecentlyViewed({ id, name, slug, price, mrp, prior, brand, inStock, digital, image, categoryId, ribbon }: Props) {
   const locale = useLocale()
   useEffect(() => {
     trackRecentlyViewed({
@@ -34,11 +35,12 @@ export default function TrackRecentlyViewed({ id, name, slug, price, mrp, prior,
       prior,
       brand: brand ?? null,
       inStock: inStock ?? true,
+      ...(digital ? { digital } : {}),
       image,
       categoryId: categoryId ?? null,
       ...(ribbon !== undefined ? { ribbon } : {}),
     }, locale)
-  }, [id, name, slug, price, mrp, prior?.price, prior?.since, brand, inStock, image, categoryId, ribbon, locale])
+  }, [id, name, slug, price, mrp, prior?.price, prior?.since, brand, inStock, digital, image, categoryId, ribbon, locale])
 
   return null
 }

@@ -1,5 +1,5 @@
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
-import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { orderItemPiecesSql, saleItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // What went back to the shopper on each order, and when, out of the payments' own entries: a gateway refund (Razorpay
 // or PhonePe, in paise), each partial_refunds entry, an external_refund and the legacy variantChangeRefund (paise). A
@@ -123,3 +123,16 @@ export const RETURNED_COST = `
        WHERE oi.order_id = r.reference_id AND oi.product_id = r.product_id
          AND oi.variant_id IS NOT DISTINCT FROM r.variant_id AND oi.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) li
    WHERE r.reference_type = 'order' AND r.transaction_type = 'return' AND r.quantity_change > 0 AND s.sold > 0 AND ${SOLD('mb_s')}`
+
+/**
+ * What the goods of counter sale `id` cost the store: what each line kept when it was sold; a line from before, or one
+ * whose product had no cost price then, its pieces at the product's cost price now, as an order's lines count. A counter
+ * sale is taken back by cancelling it, which takes its cost off with its money.
+ */
+export const counterCost = (id: string) => `(
+  SELECT COALESCE(SUM(COALESCE(ci.cost_amount, ${saleItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0))), 0)
+    FROM cash_sale_items ci LEFT JOIN products p ON p.id = ci.product_id LEFT JOIN product_variants pv ON pv.id = ci.variant_id
+   WHERE ci.sale_id = ${id})`
+
+/** Payment `ep` of a supplier's bill left the store: a payout that failed, came back or was cancelled did not. */
+export const LIVE_PAYOUT = `COALESCE(ep.payout_status, '') NOT IN ('failed', 'reversed', 'cancelled')`

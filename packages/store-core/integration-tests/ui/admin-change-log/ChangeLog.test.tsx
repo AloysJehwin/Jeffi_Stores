@@ -43,6 +43,19 @@ describe('ChangeEntry', () => {
     expect(text()).toMatch(/Tracking number:.*List price:.*Unit price:.*Tax ID:/)
   })
 
+  it("writes the time of a change, and a time among its values, as the store's country does", () => {
+    const item = entry('1', { at: '2026-03-02T16:00:00Z', parts: [{ entityType: 'orders', entityId: 'o1', action: 'update', changes: [{ field: 'paid_at', from: null, to: '2026-03-02T15:30:00Z' }] }] })
+    const shown = () => {
+      const { container, unmount } = render(<ul><ChangeEntry noun="order" item={item as never} /></ul>)
+      const all = `${container.textContent} ${[...container.querySelectorAll('[title]')].map(e => e.getAttribute('title')).join(' ')}`.replace(/\s/g, ' ')
+      unmount()
+      return all
+    }
+    expect(shown()).toMatch(/2 Mar 2026, 9:00 pm.*2 Mar 2026, 9:30 pm/)
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    expect(shown()).toMatch(/2 Mar 2026, 16:30.*2 Mar 2026, 17:00/)
+  })
+
   it('shows actor, field changes and collapses long lists', () => {
     const changes = Array.from({ length: 8 }, (_, i) => ({ field: `field_${i}`, from: `a${i}`, to: `b${i}` }))
     render(<ul><ChangeEntry noun="product" item={entry('1', { parts: [{ entityType: 'products', entityId: 'p1', action: 'update', changes }] }) as never} /></ul>)
@@ -117,6 +130,13 @@ describe('ChangeLog', () => {
     expect(screen.queryByText('Ravi K')).not.toBeInTheDocument()
   })
 
+  it('the arrow from the old value to the new one turns round where lines run from the right', async () => {
+    fetchMock.mockResolvedValue(page([entry('1')]))
+    render(<ChangeLog kind="product" id="p1" variant="plain" />)
+    await screen.findByText('Asha Rao')
+    for (const arrow of screen.getAllByText('→')) expect(arrow).toHaveClass('inline-block', 'rtl:-scale-x-100')
+  })
+
   it('shows a retry when loading fails', async () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
     fetchMock.mockResolvedValueOnce(page([entry('1')]))
@@ -128,7 +148,8 @@ describe('ChangeLog', () => {
   it('compact variant shows one line per change and opens the full log in a sheet', async () => {
     fetchMock.mockResolvedValue(page([entry('1')]))
     render(<ChangeLog kind="product" id="p1" variant="compact" />)
-    expect(await screen.findByText(/Selling price → /)).toBeInTheDocument()
+    expect(await screen.findByText(/^Selling price/)).toHaveTextContent(/^Selling price → /)
+    expect(screen.getByText('→')).toHaveClass('inline-block', 'rtl:-scale-x-100')
     expect(screen.getByText('Recent changes')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     await waitFor(() => expect(screen.getByText('Who changed what, and when')).toBeInTheDocument())

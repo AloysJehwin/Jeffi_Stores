@@ -57,6 +57,7 @@ import LineItemsSection, {
   seedLineItemFromSuggestion,
   validateDraftLines,
   validateLineItems,
+  withHeldStock,
   type LineItem,
   type SellUnit,
 } from '@/components/admin/LineItemsSection'
@@ -139,6 +140,12 @@ describe('line item helpers', () => {
     )
     expect(apiErrorMessage(res(500, 'abc123'), { error: 'Boom' }, 'F')).toBe('Boom (ref abc123)')
     expect(apiErrorMessage(res(400, 'abc123'), { error: 'Boom' }, 'F')).toBe('Boom')
+  })
+
+  it('withHeldStock counts the pieces a saved invoice already holds', () => {
+    expect(withHeldStock(5, '24')).toEqual({ inventory_quantity: 29, held_quantity: 24 })
+    expect(withHeldStock('5', null)).toEqual({ inventory_quantity: 5, held_quantity: 0 })
+    expect(withHeldStock(null, 24)).toEqual({ inventory_quantity: null, held_quantity: 24 })
   })
 
   it('insufficientMessage joins shortfalls', () => {
@@ -262,6 +269,12 @@ describe('LineItemsSection', () => {
     expect(screen.getByText(/24 pcs total/)).toBeInTheDocument()
     expect(screen.getByText(/stock: 20 pcs/)).toHaveClass('text-amber-500')
     expect(screen.getByText('Stock: 1 Box')).toBeInTheDocument()
+  })
+
+  it("an issued invoice's line counts the pieces it already holds, and says so", () => {
+    mount([line({ available_units: [boxUnit], selected_unit_key: 'box', buy_unit: 'box', quantity: 2, ...withHeldStock(5, 24) })])
+    expect(screen.getByText(/stock: 29 pcs, 24 of them on this invoice/)).not.toHaveClass('text-amber-500')
+    expect(screen.getByText('Stock: 2 Box')).toBeInTheDocument()
   })
 
   it('computes line total, taxable value, CGST/SGST and total with GST on', () => {

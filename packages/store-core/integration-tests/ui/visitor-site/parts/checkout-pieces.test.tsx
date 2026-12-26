@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { readerLocale } from '../../../../tests/helpers/next-intl'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: any) => <a href={typeof href === 'string' ? href : '#'} {...rest}>{children}</a>,
@@ -100,6 +101,8 @@ const parts = (over: any = {}): any => ({
   ...over,
 })
 
+afterEach(() => readerLocale())
+
 describe('CheckoutError', () => {
   it('renders nothing without an error', () => {
     const { container } = render(<CheckoutError c={parts()} />)
@@ -176,6 +179,14 @@ describe('DeliveryAddress / OrderNotes', () => {
     render(<DeliveryAddress c={parts({ address: { full_name: 'B', address_line1: 'x', city: 'c', state: 's', postal_code: '1', phone: '' } })} />)
     expect(screen.queryByText(/Landmark/)).toBeNull()
     expect(screen.queryByText(/Phone/)).toBeNull()
+  })
+
+  it("names a country abroad in the reader's language, and none for an Indian address", () => {
+    readerLocale('de')
+    const { rerender } = render(<DeliveryAddress c={parts({ address: { full_name: 'B', address_line1: 'x', city: 'Berlin', state: '', postal_code: '10115', phone: '', country: 'Germany', country_code: 'DE' } })} />)
+    expect(screen.getByText('Deutschland')).toBeInTheDocument()
+    rerender(<DeliveryAddress c={parts()} />)
+    expect(screen.queryByText('Indien')).toBeNull()
   })
 
   it('edits the order notes', () => {

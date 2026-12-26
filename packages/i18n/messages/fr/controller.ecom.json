@@ -8124,6 +8124,10 @@
     "until": "À utiliser jusqu'au {date}",
     "failed": "Le bon de réduction n'a pas pu être vérifié. Réessayez.",
     "notHere": "Conservé pour plus tard, il ne change rien ici. Il vous donne : {gives}",
+    "link": {
+      "taken": "Le bon de réduction {code} est à vous",
+      "refused": "Le bon de réduction {code} ne peut pas être utilisé"
+    },
     "gives": {
       "design": {
         "ai": {

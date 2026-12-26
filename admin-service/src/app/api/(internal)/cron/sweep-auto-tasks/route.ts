@@ -4,6 +4,7 @@ import { createAutoTask, type AutoTaskKind } from '@/lib/shared/auto-tasks'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { moneyText } from '@/lib/orders/store-money'
+import { realized } from '@/lib/crm/customer-orders'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
@@ -155,11 +156,11 @@ const RULES: SweepRule[] = [
         AND (
           SELECT COALESCE(SUM(o.total_amount), 0)
           FROM orders o
-          WHERE o.user_id = u.id AND o.payment_status = 'paid'
+          WHERE o.user_id = u.id AND ${realized('o')}
         ) >= ${VIP_LTV}
         AND (
           SELECT MAX(o.created_at) FROM orders o
-          WHERE o.user_id = u.id AND o.payment_status = 'paid'
+          WHERE o.user_id = u.id AND ${realized('o')}
         ) < NOW() - INTERVAL '60 days'
     `,
   },

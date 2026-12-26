@@ -118,6 +118,16 @@ describe('ManualPaymentMethodsCard', () => {
     expect((screen.getByLabelText('IBAN') as HTMLInputElement).value).toBe('DE89370400440532013000')
   })
 
+  it('gives each method the first line on phones, its tags below a long name, the switch and buttons after them', () => {
+    renderCard(owner, [{ ...saved, type: 'intl_bank', name: 'Bank transfer (SEPA)' }])
+    const row = screen.getByRole('button', { name: /^Bank transfer \(SEPA\)/ })
+    expect(row.className).toContain('max-md:basis-full')
+    const type = screen.getByText('International bank transfer')
+    expect(type.className).toContain('max-md:shrink')
+    expect(type.parentElement!.className).toMatch(/flex-wrap.* md:contents/)
+    expect(screen.getByRole('button', { name: 'Move Bank transfer (SEPA) up' }).parentElement!.className).toContain('max-md:ms-auto')
+  })
+
   it('lets the owner add a method and saves the list', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
     renderCard(owner)

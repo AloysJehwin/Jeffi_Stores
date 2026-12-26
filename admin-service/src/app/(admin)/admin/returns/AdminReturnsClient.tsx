@@ -87,6 +87,7 @@ const REASON_KEYS: Record<string, string> = {
   not_as_described: 'notAsDescribed',
   damaged: 'damaged',
   other: 'other',
+  withdrawal: 'withdrawal',
 }
 
 const CONDITION_OPTIONS = [

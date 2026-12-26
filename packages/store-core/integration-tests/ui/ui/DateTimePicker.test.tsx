@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ region: store.region }) }))
+
 import DateTimePicker from '@/components/ui/DateTimePicker'
 
 const open = () => fireEvent.click(screen.getAllByRole('button')[0])
@@ -35,6 +39,20 @@ describe('DateTimePicker', () => {
     expect(document.querySelector('[data-datepicker-popup]')).toBeNull()
   })
 
+  it('takes a picked day at once, at its time of day, when the field holds a time; an empty one waits for Confirm', () => {
+    const onChange = vi.fn()
+    const { unmount } = render(<DateTimePicker value="2026-03-05T14:30" onChange={onChange} />)
+    open()
+    fireEvent.click(day(18))
+    expect(onChange).toHaveBeenCalledWith('2026-03-18T14:30')
+    unmount()
+    onChange.mockClear()
+    render(<DateTimePicker value="" onChange={onChange} />)
+    open()
+    fireEvent.click(screen.getAllByRole('button', { name: '18' })[0])
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('goes back from the time step to the days', () => {
     render(<DateTimePicker value="2026-03-05T14:30" onChange={() => {}} />)
     open()
@@ -63,6 +81,21 @@ describe('DateTimePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: '2024' }))
     fireEvent.click(screen.getByRole('button', { name: 'Nov' }))
     expect(screen.getByRole('button', { name: 'November 2024' })).toBeInTheDocument()
+  })
+
+  it("starts the week as the store's country does", () => {
+    const rows = (country: string) => {
+      store.region = { country }
+      const { unmount } = render(<DateTimePicker value="2026-10-15T09:00" onChange={() => {}} />)
+      open()
+      const cells = [...document.querySelectorAll('[data-datepicker-popup] .grid-cols-7')].flatMap(row => [...row.children].map(c => c.textContent))
+      unmount()
+      return [cells.slice(0, 7).map(n => n!.slice(0, 2)).join(' '), cells.slice(7, 14).join(' ').trim()]
+    }
+    // 1 October 2026 is a Thursday.
+    expect(rows('IN')).toEqual(['Su Mo Tu We Th Fr Sa', '1 2 3'])
+    expect(rows('DE')).toEqual(['Mo Tu We Th Fr Sa Su', '1 2 3 4'])
+    store.region = undefined
   })
 
   it('disables days outside min and max', () => {

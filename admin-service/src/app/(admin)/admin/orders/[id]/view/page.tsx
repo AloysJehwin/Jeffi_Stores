@@ -13,8 +13,8 @@ import { getOrder, getReturnRequest } from '@/lib/queries'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { resolveRequestTenant, queryMany } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { computeRefundableAmount } from '@/lib/payments/refund'
-import { closedUnpaid, unpaidPart } from '@/lib/orders/unpaid'
+import { computeRefundableAmount, wholeWithdrawal } from '@/lib/payments/refund'
+import { closedUnpaid, refundPlan, unpaidPart } from '@/lib/orders/unpaid'
 import { ap } from '@/lib/shared/admin-path'
 import { documentUrl } from '@/lib/shared/customer-links'
 import ShareMenu from '@/components/admin/share/ShareMenu'
@@ -76,7 +76,7 @@ import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/
 import { autoTracking } from '@/lib/shipping/aggregators/tracker'
 import Ship24Status from '@/components/admin/integrations/Ship24Status'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { townLine } from '@/lib/site/address-lines'
+import { countryLine, townLine } from '@/lib/site/address-lines'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import { TaxRows } from '@/components/shared/CheckoutTax'
 import { orderTax } from '@/lib/shared/order-tax'
@@ -182,7 +182,7 @@ export default async function OrderDetailsPage({
   const canMail = hasScope(role, scopes, 'mailer:write')
   const canPackingSlips = hasScope(role, scopes, 'packing_slips:read')
   const canRemitCod = hasScope(role, scopes, 'financial:write')
-  const { inventoryValidationEnabled: inventoryFlag } = await getFeatureFlags()
+  const { inventoryValidationEnabled: inventoryFlag, razorpayEnabled } = await getFeatureFlags()
   const inventoryValidationEnabled = inventoryFlag && hasScope(role, scopes, 'inventory:read')
 
   const returnRequest = await getReturnRequest(id).catch(() => null)
@@ -280,6 +280,9 @@ export default async function OrderDetailsPage({
   const refundableAmount = await computeRefundableAmount(order, returnRequest).catch(() => Number(order.total_amount))
   const unpaidReturn = await unpaidPart(order, returnRequest).catch(() => null)
   const nothingPaid = await closedUnpaid(order, returnRequest).catch(() => false)
+  const processPlan = await refundPlan(order, returnRequest, !!razorpayEnabled).catch(() => null)
+  // A withdrawal from the whole order (stores in Europe): everything paid goes back, the delivery included.
+  const withdrawalRefund = returnRequest?.type === 'refund' ? await wholeWithdrawal(order, returnRequest).catch(() => null) : null
   const moneyIn = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
   // Razorpay can only refund a captured Razorpay payment; COD, cash and hand-marked payments are recorded.
   // A replacement order's payments sit on the original, which the refund route resolves.
@@ -812,6 +815,8 @@ export default async function OrderDetailsPage({
                     orderTotal={Number(order.total_amount)}
                     unpaidPart={unpaidReturn}
                     nothingPaid={nothingPaid}
+                    plan={processPlan}
+                    withdrawal={withdrawalRefund}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>
@@ -842,6 +847,7 @@ export default async function OrderDetailsPage({
                 amount={refundableAmount}
                 isReturn={order.status === 'returned'}
                 gateway={order.payment_status === 'paid' && (razorpayPaid || stripePaid)}
+                delivery={order.status === 'returned' ? withdrawalRefund?.delivery : undefined}
               />
             )}
 
@@ -1018,7 +1024,7 @@ export default async function OrderDetailsPage({
                   <p>
                     <bdi>{townLine(order.billing_address, region.country)}</bdi>
                   </p>
-                  <p>{order.billing_address.country || 'India'}</p>
+                  <p>{india ? order.billing_address.country || 'India' : countryLine(order.billing_address, locale, region.country)}</p>
                   {order.billing_address.phone && (
                     <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.billing_address.phone, locale) })}</p>
                   )}
@@ -1040,7 +1046,7 @@ export default async function OrderDetailsPage({
                   <p>
                     <bdi>{townLine(order.shipping_address, region.country)}</bdi>
                   </p>
-                  <p>{order.shipping_address.country || 'India'}</p>
+                  <p>{india ? order.shipping_address.country || 'India' : countryLine(order.shipping_address, locale, region.country)}</p>
                   {order.shipping_address.phone && (
                     <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.shipping_address.phone, locale) })}</p>
                   )}

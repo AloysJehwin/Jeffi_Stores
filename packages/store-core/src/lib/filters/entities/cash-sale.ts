@@ -2,7 +2,7 @@ import { netAmount, type FieldKeys, type FieldSql, type FilterEntity } from '@je
 // The cash-sale list route's tests mock this module's search builder.
 import { buildVectorSearchClause } from '@/lib/catalog/search'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS } from '../fields/cash-sale'
-import { localTime } from './shared'
+import { choicesOf, localTime, worded } from './shared'
 
 type CashSaleKey = FieldKeys<typeof CASH_SALE_FIELDS>
 
@@ -48,9 +48,9 @@ export const CASH_SALE_ENTITY: FilterEntity<CashSaleKey> = {
       { key: 'invoice_date', label: 'Bill date', sql: localTime('cs.invoice_date') },
       { key: 'customer', label: 'Customer', sql: 'cs.customer_name' },
       { key: 'phone', label: 'Phone', sql: 'cs.customer_phone' },
-      { key: 'payment_mode', label: 'Payment mode', sql: 'cs.payment_mode' },
-      { key: 'payment_status', label: 'Payment', sql: 'cs.payment_status' },
-      { key: 'status', label: 'Status', sql: 'cs.status' },
+      { key: 'payment_mode', label: 'Payment mode', sql: worded('cs.payment_mode', choicesOf(CASH_SALE_FIELDS, 'payment_mode')) },
+      { key: 'payment_status', label: 'Payment', sql: worded('cs.payment_status', choicesOf(CASH_SALE_FIELDS, 'payment_status')) },
+      { key: 'status', label: 'Status', sql: worded('cs.status', choicesOf(CASH_SALE_FIELDS, 'status')) },
       { key: 'taxable', label: 'Taxable', sql: netAmount('cs') },
       { key: 'cgst', label: 'CGST', sql: 'cs.cgst_amount' },
       { key: 'sgst', label: 'SGST', sql: 'cs.sgst_amount' },

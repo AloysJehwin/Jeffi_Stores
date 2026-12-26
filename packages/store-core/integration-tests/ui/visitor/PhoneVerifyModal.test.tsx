@@ -4,7 +4,9 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 const refreshUser = vi.fn()
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }))
 vi.mock('@/components/ui/DatePicker', () => ({
-  default: ({ value, onChange }: any) => <input aria-label="dob" value={value} onChange={e => onChange(e.target.value)} />,
+  default: ({ value, onChange, showFormat }: any) => (
+    <input aria-label="dob" placeholder={showFormat ? 'how a date is written' : ''} value={value} onChange={e => onChange(e.target.value)} />
+  ),
 }))
 
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
@@ -69,6 +71,7 @@ describe('PhoneVerifyModal', () => {
     typePhone('9876543210')
     const send = screen.getByRole('button', { name: 'Send OTP' })
     expect(send).toBeDisabled()
+    expect(screen.getByLabelText('dob')).toHaveAttribute('placeholder', 'how a date is written')
     fireEvent.change(screen.getByLabelText('dob'), { target: { value: '1990-05-17' } })
     expect(send).toBeEnabled()
   })

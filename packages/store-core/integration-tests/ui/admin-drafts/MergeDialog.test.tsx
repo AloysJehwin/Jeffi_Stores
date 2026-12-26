@@ -94,10 +94,11 @@ describe('MergeDialog', () => {
 
   it('abroad gives the server\'s Indian field names in the store\'s words', () => {
     region = GERMANY
-    const c = [{ path: 'mrp', label: 'MRP', base: 1, mine: 2, theirs: 3, theirsBy: null, theirsAt: null }, { path: 'hsn', label: 'HSN code', base: 'a', mine: 'b', theirs: 'c', theirsBy: null, theirsAt: null }] as never
+    const c = [{ path: 'mrp', label: 'MRP', base: 1, mine: 2, theirs: 3, theirsBy: 'Ravi', theirsAt: '2026-01-12T13:05:00Z' }, { path: 'hsn', label: 'HSN code', base: 'a', mine: 'b', theirs: 'c', theirsBy: null, theirsAt: null }] as never
     render(<MergeDialog open conflicts={c} publishPath="/api/p" onClose={() => {}} onDone={() => {}} />)
     expect(screen.getByText('List price')).toBeInTheDocument()
     expect(screen.getByText('Customs code')).toBeInTheDocument()
     expect(screen.queryByText('MRP')).toBeNull()
+    expect(screen.getByText('Ravi · 12 Jan, 14:05')).toBeInTheDocument()
   })
 })

@@ -139,7 +139,7 @@ export default function CustomerActionButton({
   return (
     <RequireWrite scope="customers:write">
       <div className="flex flex-wrap gap-3">
-        {(isActive || isFlagged) && (
+        {(!isActive || isFlagged) && (
           <button
             onClick={() => setConfirm('activate')}
             className="px-4 h-control bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition-colors"

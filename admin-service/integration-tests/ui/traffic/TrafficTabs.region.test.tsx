@@ -52,7 +52,7 @@ describe('traffic tabs by the store region', () => {
     expect(text()).toContain('€1,250')
     b.unmount()
     const c = render(<RealtimeTab data={realtime} />)
-    expect(text()).toMatch(/6:45/)
+    expect(text()).toMatch(/18:45/)
     expect(text()).not.toContain('₹')
     c.unmount()
     render(<TrafficTabLoading tab="behaviour" />)

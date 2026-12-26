@@ -28,6 +28,7 @@ import TaxNote from '../TaxNote'
 export default function ProductActions({
   p,
   digital,
+  delivered,
   alreadyOwned,
   vaultUrl,
   isCodAllowed,
@@ -41,6 +42,8 @@ export default function ProductActions({
 }: {
   p: ProductPurchase
   digital: boolean
+  /** False for a digital product, also where the app sells none (`digital` follows the store's switch). */
+  delivered: boolean
   alreadyOwned: boolean
   vaultUrl: string | null
   isCodAllowed: boolean
@@ -215,7 +218,7 @@ export default function ProductActions({
             {p.gstPercentage ? tr('price.inclTaxesGst', { rate: p.gstPercentage }) : tr('price.inclTaxes')}
           </Text>
         ) : null}
-        <TaxNote onTop className="text-xs text-foreground-muted" />
+        <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
       </View>
 
       <View>

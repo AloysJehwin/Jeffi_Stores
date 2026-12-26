@@ -360,6 +360,20 @@ describe('generateIRN – additional branches', () => {
     expect(body.BuyerDtls.Gstin).toBe('URP')
   })
 
+  it('sends where the goods go as ShipDtls only for a consignee apart from the buyer', async () => {
+    setEnvVars()
+    const mockFetch = vi.mocked(global.fetch)
+    const ok = (Data: object) => ({ ok: true, json: async () => ({ Data }) }) as Response
+    const irn = { Irn: 'irn-x', AckNo: 'ack-x', AckDt: '01/01/2024', SignedQRCode: '' }
+    mockFetch.mockResolvedValueOnce(ok({ AuthToken: 'tok' })).mockResolvedValueOnce(ok(irn))
+    await generateIRN(MOCK_PAYLOAD)
+    expect(JSON.parse(mockFetch.mock.calls[1][1]!.body as string)).not.toHaveProperty('ShipDtls')
+    mockFetch.mockResolvedValueOnce(ok(irn))
+    await generateIRN({ ...MOCK_PAYLOAD, consignee: { legalName: 'Ravi Kumar', address1: '4 Lake View Road', city: 'Mysuru', pincode: 570001, stateCode: '29' } })
+    const body = JSON.parse(mockFetch.mock.calls.at(-1)![1]!.body as string)
+    expect(body.ShipDtls).toEqual({ LglNm: 'Ravi Kumar', TrdNm: 'Ravi Kumar', Addr1: '4 Lake View Road', Loc: 'Mysuru', Pin: 570001, Stcd: '29' })
+  })
+
   it('uses EINVOICE_BASE_URL when set', async () => {
     setEnvVars()
     process.env.EINVOICE_BASE_URL = 'https://custom-irp.example.com'

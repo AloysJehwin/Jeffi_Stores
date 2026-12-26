@@ -17,6 +17,7 @@ import { GENERIC_SAMPLE, generatedSample } from '@/lib/site/themes/sample'
 import { checkSection, compileSection } from '@/lib/site/code/compile'
 import { deadClasses } from '@/lib/site/code/css'
 import { checkGrid, gridTrouble } from '@/lib/site/code/grid'
+import { at } from '@/lib/site/code/screens'
 import { heroPicture } from '@/lib/site/code/parts/common'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
 import CodeSection from '@/components/visitor/site/code/CodeSection'
@@ -120,6 +121,22 @@ describe('ready-made themes: home pages', () => {
         }, 60_000)
     })
   }
+})
+
+describe('ready-made themes: long category names', () => {
+  // German joins words: "HANDWERKZEUGE" was cut on a phone, where a tile is 170 px wide.
+  it('the minimalist tile gives a name two lines and no letter spacing on phones, and stays as it was from 768 px', async () => {
+    const tiles = (STORE_TEMPLATES as Record<string, Template>).minimalist.pages['store:home'].sections.find(s => /<Categories\b/.test(s.source))!
+    const name = /<span className="([^"]+)">\s*\{c\.name\}/.exec(tiles.source)![1].split(/\s+/)
+    const says = (width: number, util: RegExp) => at(name, width, u => (util.test(u) ? u : undefined))
+    expect(says(375, /^(truncate|line-clamp-)/)).toBe('line-clamp-2')
+    expect(says(375, /^(truncate|whitespace-)/)).toBe('whitespace-normal')
+    expect(says(375, /^tracking-/)).toBe('tracking-normal')
+    for (const width of [768, 1280]) {
+      expect(says(width, /^(truncate|line-clamp-|whitespace-)/)).toBe('truncate')
+      expect(says(width, /^tracking-/)).toBe('tracking-[0.14em]')
+    }
+  })
 })
 
 describe('ready-made themes: every page', () => {

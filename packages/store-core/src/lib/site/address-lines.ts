@@ -1,4 +1,5 @@
-import { addressCountryCode, addressFormat, countryNameFor } from '@/lib/shared/address-formats'
+import { DEFAULT_LOCALE } from '@jeffi/i18n'
+import { addressCountryCode, addressFormat, countryNameIn } from '@/lib/shared/address-formats'
 
 // A saved address (an addresses row or an order's snapshot) on the checkouts' address cards. India's card keeps its own
 // "City, State PIN" line; these are the lines for every other country.
@@ -43,12 +44,13 @@ export function townLine(a: AddressLines, home = 'IN'): string {
   return addressCountry(at) === 'IN' ? `${a.city ?? ''}, ${a.state ?? ''} ${a.postal_code ?? ''}` : localityLine(at)
 }
 
-/** The country's name: the address's own text when it names that country, else the English name. */
-export const countryLine = (a: AddressLines): string => countryNameFor(addressCountryCode(a), a.country)
+/** The country's name in the reader's language; in English the address's own text when it names that country. `home` is the
+ *  country of an address that gives none. */
+export const countryLine = (a: AddressLines, locale: string, home = 'IN'): string => countryNameIn(locale, addressCountryCode(a, home), a.country)
 
 /** A whole address on one line for the staff of a store abroad (`home`): "Musterweg 3, 20095 Hamburg", with the country's
  *  name when it is another one. */
-export function addressInOneLine(a: AddressLines & { line1?: string | null; line2?: string | null }, home: string): string {
+export function addressInOneLine(a: AddressLines & { line1?: string | null; line2?: string | null }, home: string, locale: string = DEFAULT_LOCALE): string {
   const at = { ...a, country_code: a.country_code || (a.country ? null : home) }
-  return [a.line1, a.line2, localityLine(at), addressCountry(at) === home ? null : countryLine(at)].filter(Boolean).join(', ')
+  return [a.line1, a.line2, localityLine(at), addressCountry(at) === home ? null : countryLine(at, locale)].filter(Boolean).join(', ')
 }

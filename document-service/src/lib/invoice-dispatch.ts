@@ -61,9 +61,16 @@ export function paymentTermsKey(order: { payment_mode?: string | null; source?: 
   return PAYMENT_TERMS[mode] ?? null
 }
 
-/** How the online invoice names an order's payment; null leaves it to the payment's status. */
-export const paymentModeText = (order: { payment_mode?: string | null; payment_method_name?: string | null }): string | null =>
-  order.payment_method_name || (order.payment_mode !== MANUAL_MODE && order.payment_mode) || null
+/** How the online invoice names an order's payment: the method by name, else the kind of payment in the PDF's words
+ *  (Bank Transfer, Cash), never its stored code; null leaves it to the payment's status. */
+export const paymentModeText = (
+  order: { payment_mode?: string | null; payment_method_name?: string | null; source?: string | null },
+  t: (key: string) => string
+): string | null => {
+  if (order.payment_method_name) return order.payment_method_name
+  const key = paymentTermsKey(order)
+  return key ? t(key) : null
+}
 
 export interface InvoiceDispatch {
   payment_mode: string

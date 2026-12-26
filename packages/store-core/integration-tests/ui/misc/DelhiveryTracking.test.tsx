@@ -62,6 +62,14 @@ describe('DelhiveryTracking (customer view)', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
+  it("a store's own notes run the way they were typed", async () => {
+    respond(tracking({ manual: true, instructions: 'Left with the neighbour', scans: [scan('Out for delivery', { instructions: 'Call before noon' })] }))
+    render(<DelhiveryTracking orderId="o1" />)
+    expect(await screen.findByText('Left with the neighbour')).toHaveAttribute('dir', 'auto')
+    fireEvent.click(screen.getByRole('button', { name: /View history/ }))
+    expect(screen.getByText('Call before noon')).toHaveAttribute('dir', 'auto')
+  })
+
   it('prefers the stored shipment status when it is further along than the live one', async () => {
     respond(tracking({ statusType: 'PP', shipmentStatus: 'out_for_delivery', scans: [] }))
     render(<DelhiveryTracking orderId="o1" />)

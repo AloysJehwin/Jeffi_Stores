@@ -3,9 +3,7 @@
 import type { Bucket, Period } from '@/lib/overview/period'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 
-/** Same rule as the CRM overview: paid or COD collected, not cancelled or returned. */
-export const realized = (a = 'o') =>
-  `${a}.payment_status IN ('paid', 'cod_collected') AND ${a}.status NOT IN ('cancelled', 'returned')`
+export { realized } from '@/lib/crm/customer-orders'
 
 /** Bounds CTE on the store's clock: p0 previous start, c0 current start, c1 current end (exclusive). Params $1..$3. */
 export const BOUNDS = `b AS (

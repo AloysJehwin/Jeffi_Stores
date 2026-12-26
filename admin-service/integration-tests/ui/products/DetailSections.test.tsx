@@ -27,6 +27,16 @@ describe('the cards of a product', () => {
     expect(valueOf('Target Gender')).toBe('Unisex')
   })
 
+  it('name the lowest price of a product with options, whose own price is 0', () => {
+    const { unmount } = render(<DetailSections p={{ id: 'p1', has_variants: true, base_price: '0.00', variant_min_price: '10.90' }} variants={[]} />)
+    openCard('Pricing & Finance')
+    expect(valueOf('Selling Price')).toBe('From ₹10.90')
+    unmount()
+    render(<DetailSections p={{ id: 'p2', has_variants: false, base_price: '3.50', variant_min_price: null }} variants={[]} />)
+    openCard('Pricing & Finance')
+    expect(valueOf('Selling Price')).toBe('₹3.50')
+  })
+
   it("keep a package code of the store's own as typed, and leave out what is not set", () => {
     render(<DetailSections p={{ id: 'p1', package_type: 'BOX-12_L', condition: null, shipping_class: '' }} variants={[]} />)
     expect(valueOf('Package Type')).toBe('BOX-12_L')

@@ -236,8 +236,7 @@ export default function PhoneVerifyModal({
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
                   aria-label={t('phone.dobLabel')}
                   triggerClassName="ui-input h-control max-sm:h-12 px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"

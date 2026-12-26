@@ -575,8 +575,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
                   triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
@@ -697,8 +696,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
                   triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
@@ -867,7 +865,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             })}
           </div>
         </div>
-        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
+        <LanguageSwitcher showLabel onDesign={bare} className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneVerify && (

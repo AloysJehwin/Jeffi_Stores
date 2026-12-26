@@ -5,6 +5,7 @@ import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { quotationParties } from '@jeffi/gst/src/states'
 import { AlertCircle, Check, CheckCircle2, Download, Eye, FileCheck, FilePen, Plus, ScanBarcode } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE, useStoreDay } from '@/components/admin/kit'
@@ -95,6 +96,7 @@ export interface Quotation {
   subtotal: number
   cgst_amount: number
   sgst_amount: number
+  igst_amount?: number
   total_amount: number
   converted_order_id: string | null
   view_token: string | null
@@ -122,7 +124,8 @@ function fmtDate(d: string, locale: string, day: (d: string) => string) {
 }
 
 // originState: the store's own state a new quotation starts in (empty abroad, or when none is saved).
-export default function QuotationsClient({ canWrite = false, section = 'list', originState = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; originState?: string }) {
+// storeStateCode: the store's GST state code (Indian stores), so the live sums split the tax as the saved quotation does.
+export default function QuotationsClient({ canWrite = false, section = 'list', originState = '', storeStateCode = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; originState?: string; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
@@ -230,6 +233,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   const qrArgs = useRef<{ quoteId: string; enableDelivery: boolean; batch?: BatchAssignment[]; serial?: SerialAssignment[] } | null>(null)
   const [convertResultOrderId, setConvertResultOrderId] = useState<string | null>(null)
   const [convertSavedAsDraft, setConvertSavedAsDraft] = useState(false)
+  // Short with delivery on: the order made waits at Confirmed for its stock, else a draft invoice was saved.
+  const [convertWaits, setConvertWaits] = useState(false)
   const [convertInsufficientItems, setConvertInsufficientItems] = useState<string[]>([])
   const [convertHasStockIssue, setConvertHasStockIssue] = useState(false)
   const [convertBatchPickerItems, setConvertBatchPickerItems] = useState<BatchPickerItem[] | null>(null)
@@ -540,9 +545,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       loadList()
       if (data.savedAsDraft) {
         setConvertSavedAsDraft(true)
+        setConvertWaits(enableDelivery)
         setConvertInsufficientItems(data.insufficientItems || [])
+        const short = (data.insufficientItems || []).length
         showToast(
-          t('quotations.toast.savedDraftNoStock', { count: (data.insufficientItems || []).length, shown: (data.insufficientItems || []).length }),
+          enableDelivery
+            ? t('quotations.toast.orderWaitsForStock', { count: short, shown: short })
+            : t('quotations.toast.savedDraftNoStock', { count: short, shown: short }),
           'error'
         )
       } else if (data.emailed === false) {
@@ -1094,7 +1103,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           zIndex="z-[400]"
           size={convertStep === 'assign' ? 'xl' : 'md'}
           hideClose={convertSavedAsDraft}
-          title={convertSavedAsDraft ? t('quotations.convert.savedTitle') : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
+          title={convertSavedAsDraft ? (convertWaits ? t('quotations.convert.waitingTitle') : t('quotations.convert.savedTitle')) : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
           description={
             !convertSavedAsDraft && convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
               <span className="flex flex-wrap items-center gap-3">
@@ -1138,7 +1147,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       {t('quotations.convert.someOutOfStock')}
                     </p>
                     <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                      {t('quotations.convert.savedNote')}
+                      {convertWaits ? t('quotations.convert.waitingNote') : t('quotations.convert.savedNote')}
                     </p>
                   </div>
                 </div>
@@ -1158,7 +1167,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   </div>
                 )}
                 <p className="text-xs text-foreground-muted">
-                  {t('quotations.convert.replenishNote')}
+                  {convertWaits ? t('quotations.convert.waitingReplenish') : t('quotations.convert.replenishNote')}
                 </p>
               </div>
               <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
@@ -1173,10 +1182,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 </button>
                 {convertResultOrderId && (
                   <a
-                    href={ap(`/admin/invoices/${convertResultOrderId}/view`)}
+                    href={ap(convertWaits ? `/admin/orders/${convertResultOrderId}` : `/admin/invoices/${convertResultOrderId}/view`)}
                     className="inline-flex h-control items-center whitespace-nowrap px-4 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
                   >
-                    {t('quotations.convert.viewDraftInvoice')}
+                    {convertWaits ? t('quotations.convert.viewOrder') : t('quotations.convert.viewDraftInvoice')}
                   </a>
                 )}
               </div>
@@ -1913,7 +1922,19 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       </LockedFieldset>
 
       <LockedFieldset readOnly={lock.readOnly} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-        <LineItemsSection writeScope="quotations:write" taxState={cState} items={isFinal ? items : items} onChange={isFinal ? () => {} : setItems} />
+        <LineItemsSection
+          writeScope="quotations:write"
+          taxState={cState}
+          storeStateCode={storeStateCode}
+          billTo={
+            quotationParties({
+              consignee_state: cState, consignee_gstin: cGstin, buyer_same: buyerSame, buyer_name: bName, buyer_addr1: bAddr1,
+              buyer_city: bCity, buyer_state: bState, buyer_gstin: bGstin,
+            }).billTo
+          }
+          items={isFinal ? items : items}
+          onChange={isFinal ? () => {} : setItems}
+        />
       </LockedFieldset>
 
       <FormFooter
@@ -1954,7 +1975,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
         zIndex="z-[400]"
         size={convertStep === 'assign' ? 'xl' : 'md'}
         hideClose={convertSavedAsDraft}
-        title={convertSavedAsDraft ? t('quotations.convert.savedTitle') : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
+        title={convertSavedAsDraft ? (convertWaits ? t('quotations.convert.waitingTitle') : t('quotations.convert.savedTitle')) : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
         description={
           !convertSavedAsDraft && convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
             <span className="flex flex-wrap items-center gap-3">
@@ -1998,7 +2019,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                     {t('quotations.convert.someOutOfStock')}
                   </p>
                   <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                    {t('quotations.convert.savedNote')}
+                    {convertWaits ? t('quotations.convert.waitingNote') : t('quotations.convert.savedNote')}
                   </p>
                 </div>
               </div>
@@ -2018,7 +2039,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 </div>
               )}
               <p className="text-xs text-foreground-muted">
-                {t('quotations.convert.replenishNote')}
+                {convertWaits ? t('quotations.convert.waitingReplenish') : t('quotations.convert.replenishNote')}
               </p>
             </div>
             <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
@@ -2033,10 +2054,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
               </button>
               {convertResultOrderId && (
                 <a
-                  href={ap(`/admin/invoices/${convertResultOrderId}/view`)}
+                  href={ap(convertWaits ? `/admin/orders/${convertResultOrderId}` : `/admin/invoices/${convertResultOrderId}/view`)}
                   className="inline-flex h-control items-center whitespace-nowrap px-4 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
                 >
-                  {t('quotations.convert.viewDraftInvoice')}
+                  {convertWaits ? t('quotations.convert.viewOrder') : t('quotations.convert.viewDraftInvoice')}
                 </a>
               )}
             </div>
@@ -2482,11 +2503,13 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
             {india && (
               <div>
                 {/* i18n-ignore */}
-                <p className="text-xs text-foreground-muted">CGST + SGST</p>
+                <p className="text-xs text-foreground-muted">{Number(q.igst_amount) > 0 ? 'IGST' : 'CGST + SGST'}</p>
                 <p className="text-sm font-semibold text-foreground">
-                  {Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
-                    ? `${cur(q.cgst_amount)} + ${cur(q.sgst_amount)}`
-                    : '—'}
+                  {Number(q.igst_amount) > 0
+                    ? cur(q.igst_amount!)
+                    : Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
+                      ? `${cur(q.cgst_amount)} + ${cur(q.sgst_amount)}`
+                      : '—'}
                 </p>
               </div>
             )}

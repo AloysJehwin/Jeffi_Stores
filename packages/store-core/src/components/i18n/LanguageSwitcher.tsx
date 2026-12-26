@@ -48,6 +48,9 @@ const TONES = {
   },
 }
 
+// Up to 640 px a designed sign-in page shows behind the form, light or dark; above, the form has a surface of its own.
+const GROUND = 'max-sm:mx-auto max-sm:w-fit max-sm:rounded-lg max-sm:bg-surface max-sm:px-3 max-sm:py-2'
+
 /** The English name where it differs from the language's own, and a beta language's label. */
 export function languageHint(code: Locale, betaLabel: string): string | undefined {
   const english = LOCALE_INFO[code].english !== LOCALE_INFO[code].label ? LOCALE_INFO[code].english : ''
@@ -59,10 +62,13 @@ export default function LanguageSwitcher({
   className = '',
   tone = 'surface',
   showLabel = false,
+  onDesign = false,
 }: {
   className?: string
   tone?: keyof typeof TONES
   showLabel?: boolean
+  /** Straight on a design's page, whatever its colour: on phones the row brings the surface its own colours need. */
+  onDesign?: boolean
 }) {
   const t = useTranslations('common')
   const { locale, defaultLocale, enabled, prefixed } = useLocaleRouting()
@@ -76,7 +82,7 @@ export default function LanguageSwitcher({
   }
 
   return (
-    <div className={`items-center gap-1.5 text-sm ${TONES[tone].label} ${className || 'inline-flex'}`}>
+    <div className={`items-center gap-1.5 text-sm ${TONES[tone].label} ${className || 'inline-flex'} ${onDesign ? GROUND : ''}`}>
       <span className="inline-flex items-center gap-1.5">
         <Languages className="h-4 w-4 shrink-0" aria-hidden="true" />
         {showLabel && <span className="font-medium">{t('language')}</span>}

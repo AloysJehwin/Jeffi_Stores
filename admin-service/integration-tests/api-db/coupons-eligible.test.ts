@@ -121,6 +121,47 @@ describe.skipIf(!API_DB_ENABLED)('admin coupons eligible-users + user-pool API (
     expect(Array.isArray(body.users)).toBe(true)
   })
 
+  it('user-pool GET picks the segments of the customers list', async () => {
+    const pool = async (segment: string) => {
+      const res = await poolGET(await apiRequest('GET', `http://localhost/api/admin/coupons/user-pool?mode=segment&segment=${segment}`, { sid: fullSid }) as any)
+      expect([segment, res.status]).toEqual([segment, 200])
+      return ((await res.json()).users as { id: string }[]).map(u => u.id)
+    }
+    const tag = crypto.randomBytes(4).toString('hex')
+    const people: string[] = []
+    const customer = async (orders: [number, string, string][]) => {
+      const { rows } = await db.query(`INSERT INTO users (email, first_name, is_active) VALUES ($1, 'Pool', true) RETURNING id`, [`pool-${tag}-${people.length}@jeffi.test`])
+      people.push(rows[0].id)
+      for (const [i, [total, status, payment]] of orders.entries()) {
+        await db.query(
+          `INSERT INTO orders (order_number, user_id, status, payment_status, subtotal, total_amount, source) VALUES ($1, $2, $3, $4, $5, $5, 'online')`,
+          [`POOL-${tag}-${people.length}-${i}`, rows[0].id, status, payment, total]
+        )
+      }
+      return rows[0].id as string
+    }
+    try {
+      const spender = await customer([[60000, 'granted', 'paid']])
+      const owing = await customer([[60000, 'delivered', 'unpaid']])
+      const cancelled = await customer([[60000, 'cancelled', 'refunded']])
+      const company = await customer([])
+      await db.query(`INSERT INTO customer_profiles (user_id, company_name) VALUES ($1, 'Pool Trading')`, [company])
+
+      const vip = await pool('vip')
+      expect([spender, owing, cancelled].map(id => vip.includes(id))).toEqual([true, false, false])
+      const once = await pool('one_time')
+      expect([spender, owing, cancelled].map(id => once.includes(id))).toEqual([true, true, false])
+      const leads = await pool('lead')
+      expect([spender, cancelled, company].map(id => leads.includes(id))).toEqual([false, true, true])
+      expect(await pool('b2b')).toContain(company)
+      for (const segment of ['loyal', 'repeat', 'new', 'at_risk', 'dormant']) await pool(segment)
+    } finally {
+      await db.query(`DELETE FROM orders WHERE user_id = ANY($1::uuid[])`, [people])
+      await db.query(`DELETE FROM customer_profiles WHERE user_id = ANY($1::uuid[])`, [people])
+      await db.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people])
+    }
+  })
+
   it('user-pool GET 200 for mode=score (joins customer_health)', async () => {
     const res = await poolGET(await apiRequest('GET', 'http://localhost/api/admin/coupons/user-pool?mode=score&score_min=0&score_max=100', { sid: fullSid }) as any)
     expect(res.status).toBe(200)

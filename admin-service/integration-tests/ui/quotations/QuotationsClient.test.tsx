@@ -210,7 +210,7 @@ describe('QuotationsClient', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Gone'), 'error'))
   })
 
-  it('Convert to invoice asks for a payment mode, posts it and shows the draft notice for short stock', async () => {
+  it('Convert to invoice asks for a payment mode, posts it and, short of stock with delivery, says the order waits for it', async () => {
     render(asAdmin(<QuotationsClient canWrite />))
     await screen.findByRole('link', { name: 'QT-001' })
     fireEvent.click(screen.getByRole('button', { name: /→ Invoice/ }))
@@ -223,6 +223,22 @@ describe('QuotationsClient', () => {
     expect(url).toBe('/api/admin/quotations/q1/convert-to-invoice')
     expect(JSON.parse(init.body)).toEqual({ paymentMode: 'credit', enableDelivery: true })
     expect(screen.getByText('Drill')).toBeInTheDocument()
+    expect(screen.getByText('Order Waiting for Stock')).toBeInTheDocument()
+    expect(screen.getByText(/stays “Confirmed” until its stock is there/)).toBeInTheDocument()
+    expect(showToast).toHaveBeenCalledWith('Order made — it ships once the stock for 2 items is there', 'error')
+    expect(screen.getByRole('link', { name: /View Order/ })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1'))
+    expect(screen.queryByRole('link', { name: /View Draft Invoice/ })).not.toBeInTheDocument()
+  })
+
+  it('without delivery, a quotation short of stock is saved as a draft invoice', async () => {
+    render(asAdmin(<QuotationsClient canWrite />))
+    await screen.findByRole('link', { name: 'QT-001' })
+    fireEvent.click(screen.getByRole('button', { name: /→ Invoice/ }))
+    expect(await screen.findByText('Payment Mode')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText(/^Credit/))
+    fireEvent.click(screen.getByRole('button', { name: 'Convert →' }))
+    expect(await screen.findByText('Saved as Draft')).toBeInTheDocument()
+    expect(screen.getByText(/saved as a draft/)).toBeInTheDocument()
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining('not enough stock for 2 item(s)'), 'error')
     expect(screen.getByRole('link', { name: /View Draft Invoice/ })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/o1/view'))
   })

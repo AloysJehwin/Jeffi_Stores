@@ -137,6 +137,56 @@ async function alertStaff(
   ])
 }
 
+/**
+ * A refund asked on the order page with the withdrawal reason, in the 14 days: declared as on the withdrawal page, so kept
+ * and confirmed to the shopper, once (not while one already waits on the order). The return request told the staff.
+ * `items` stays empty when every line goes back in full: the whole order.
+ */
+export async function recordReturnWithdrawal(
+  returnRequestId: string,
+  locale: string,
+  region: Pick<StoreRegion, 'currency' | 'timeZone'>
+): Promise<WithdrawalReceipt | null> {
+  const row = await queryOne<{ id: string; received_at: string | Date; full_name: string; order_reference: string; items: string | null; email: string; user_id: string | null }>(
+    `WITH r AS (
+       SELECT o.id AS order_id, o.user_id, o.order_number,
+              COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), NULLIF(TRIM(o.customer_name), ''), COALESCE(u.email, o.customer_email)) AS full_name,
+              COALESCE(u.email, o.customer_email) AS email,
+              CASE WHEN EXISTS (SELECT 1 FROM order_items oi
+                                 WHERE oi.order_id = o.id
+                                   AND COALESCE((SELECT SUM(ri.quantity) FROM return_request_items ri
+                                                  WHERE ri.return_request_id = rr.id AND ri.order_item_id = oi.id), 0) < oi.quantity - 0.0001)
+                   THEN (SELECT string_agg(ri.quantity::float8::text || ' × ' || ri.product_name || COALESCE(' (' || ri.variant_name || ')', ''), ', ' ORDER BY ri.created_at)
+                           FROM return_request_items ri WHERE ri.return_request_id = rr.id)
+              END AS items
+         FROM return_requests rr
+         JOIN orders o ON o.id = rr.order_id
+         LEFT JOIN users u ON u.id = o.user_id
+        WHERE rr.id = $1
+          AND NOT EXISTS (SELECT 1 FROM withdrawal_requests w WHERE w.order_id = o.id AND w.handled_at IS NULL))
+     INSERT INTO withdrawal_requests (order_id, user_id, full_name, order_reference, items, email, locale)
+     SELECT order_id, user_id, full_name, order_number, items, email, $2 FROM r WHERE email IS NOT NULL
+     RETURNING id::text AS id, received_at, full_name, order_reference, items, email, user_id::text AS user_id`,
+    [returnRequestId, locale]
+  )
+  if (!row) return null
+  const at = new Date(row.received_at)
+  const received = regionFormatters(locale, region).date(at, RECEIVED)
+  if (await mayMail(row.email)) {
+    await sendWithdrawalConfirmation({
+      id: row.id,
+      to: row.email,
+      locale,
+      name: row.full_name,
+      order: row.order_reference,
+      items: row.items,
+      received,
+      userId: row.user_id,
+    }).catch(err => console.error('[withdrawal] confirmation', err))
+  }
+  return { id: row.id, receivedAt: at.toISOString(), received }
+}
+
 export async function recordWithdrawal(d: WithdrawalInput, region: Pick<StoreRegion, 'currency' | 'timeZone'>): Promise<WithdrawalReceipt> {
   const items = d.items?.trim() || null
   const order = await matchOrder(d.order, d.email)

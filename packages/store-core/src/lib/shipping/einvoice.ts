@@ -35,6 +35,8 @@ export interface EInvoicePayload {
   buyerStateCode: string
   buyerPincode: number
   buyerPos: string
+  /** Where the goods go when the buyer is billed apart (ShipDtls). */
+  consignee?: { legalName: string; address1: string; city: string; pincode: number; stateCode: string }
   items: EInvoiceItem[]
   assVal: number
   cgstVal: number
@@ -126,6 +128,18 @@ function buildIRPPayload(p: EInvoicePayload): object {
       Pin: p.buyerPincode,
       Stcd: p.buyerStateCode,
     },
+    ...(p.consignee
+      ? {
+          ShipDtls: {
+            LglNm: p.consignee.legalName,
+            TrdNm: p.consignee.legalName,
+            Addr1: p.consignee.address1,
+            Loc: p.consignee.city,
+            Pin: p.consignee.pincode,
+            Stcd: p.consignee.stateCode,
+          },
+        }
+      : {}),
     ItemList: p.items.map(item => ({
       SlNo: item.slNo,
       PrdDesc: item.productDesc,

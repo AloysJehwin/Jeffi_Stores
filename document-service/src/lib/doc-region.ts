@@ -1,4 +1,5 @@
-import { DATE_FORMAT, DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, formatDate, formatMoney, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { isUnitSymbol, normUnit, unitSymbol } from '@jeffi/api-contracts'
+import { DATE_FORMAT, DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, formatDate, formatMoney, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion, type Translate } from '@jeffi/i18n'
 import { countryName } from './address-lines'
 import type { DocText } from './doc-text'
 import { round2 } from './gst'
@@ -55,23 +56,56 @@ export function roundStoreLine(amount: number, currency: string | null | undefin
   return roundsAsRupees(currency) ? amount : roundMoney(amount, moneyCode(currency))
 }
 
-/** Amounts without the currency, in its digits and grouped as its readers group them (INR 1,23,456.00, EUR 123,456.00). */
-export function amountFormat(currency: string): (n: number) => string {
-  const tag = numberTagFor(currency, 'en')
+/** The language a paper writes its numbers in: its own abroad, as the shop does; an Indian store's papers keep the marks
+ *  they always printed. */
+export const numberLocale = (locale: string, country: string): string => (country === INDIA_REGION.country ? 'en' : locale)
+
+/** Amounts without the currency, in its digits and grouped as its readers group them (INR 1,23,456.00, EUR 123,456.00,
+ *  123.456,00 on a German paper: `locale` from numberLocale). */
+export function amountFormat(currency: string, locale = 'en'): (n: number) => string {
+  const tag = numberTagFor(currency, locale)
   const digits = currencyDigits(currency)
   return n => n.toLocaleString(tag, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
-/** An amount as the online pages and the document mails print it: the currency's sign, digits and grouping (lakhs for the rupee, €123,456.00, ¥1,235). */
-export function pageMoney(currency: string): (n: unknown) => string {
-  return n => formatMoney(Number(n), { currency, locale: 'en' })
+/** An amount as the online pages and the document mails print it: the currency's sign, digits and grouping (lakhs for the
+ *  rupee, €123,456.00, ¥1,235; 123.456,00 € on a German page). */
+export function pageMoney(currency: string, locale = 'en'): (n: unknown) => string {
+  return n => formatMoney(Number(n), { currency, locale })
 }
 
 /** Quantities grouped as the currency's amounts are: exactly `decimals` when given, else up to three. */
-export function quantityFormat(currency: string): (n: number, decimals?: number) => string {
-  const tag = numberTagFor(currency, 'en')
+export function quantityFormat(currency: string, locale = 'en'): (n: number, decimals?: number) => string {
+  const tag = numberTagFor(currency, locale)
   return (n, decimals) =>
     n.toLocaleString(tag, decimals == null ? { maximumFractionDigits: 3 } : { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+}
+
+/** A PDF's amount with its currency: `mark` (Rs., or the code) before the figure on English and Indian papers, as they
+ *  always printed it; a paper in another language writes it as the shop there does (899,00 €), without the marks that
+ *  only steer a screen's text direction. */
+export function paperMoney(currency: string, mark: string, locale = 'en'): (n: number) => string {
+  const amount = amountFormat(currency, locale)
+  if (locale === 'en' || currency === INDIA_REGION.currency) return n => `${mark} ${amount(n)}`
+  const money = pageMoney(currency, locale)
+  return n => money(n).replace(/[\u200e\u200f\u061c]/g, '')
+}
+
+/** The font size at which `text` fits `width` on one line: `size`, or a little smaller for a long figure. */
+export function fittedSize(doc: { fontSize(size: number): unknown; widthOfString(text: string): number }, text: string, width: number, size: number): number {
+  doc.fontSize(size)
+  const wide = doc.widthOfString(text)
+  return wide > width ? Math.floor((size * width * 10) / wide) / 10 : size
+}
+
+/** A line's unit on a paper: India's codes (NOS, KG) and English ones as before; in another language the shop's word
+ *  (Stk., ud., pce) from `units` (ui.units), area and volume symbols and the store's own words as written. */
+export function paperUnit(unit: string | null | undefined, india: boolean, units?: Translate | null): string {
+  if (india || !units) return unit ? unit.toUpperCase() : india ? 'NOS' : 'UNIT'
+  if (isUnitSymbol(unit)) return unitSymbol(unit)
+  const key = normUnit(unit || 'pc')
+  // i18n-keys: ui.units.*
+  return /^[a-z]+$/.test(key) && units.has(key) ? units(key) : (unit ?? '')
 }
 
 /** A calendar day as the online pages write it in English: '15 Jan 2026'. */

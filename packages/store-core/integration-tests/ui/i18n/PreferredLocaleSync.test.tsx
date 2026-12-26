@@ -40,6 +40,20 @@ describe('PreferredLocaleSync', () => {
     await waitFor(() => expect(m.save).toHaveBeenCalledWith('hi'))
   })
 
+  it('keeps the language of the page for an account with none saved and none picked', async () => {
+    show({ ...STORE, locale: 'hi' })
+    await waitFor(() => expect(m.save).toHaveBeenCalledWith('hi'))
+    expect(document.cookie).toContain('jeffi_locale=hi')
+  })
+
+  it('saves nothing on the pages in the first language of the store', async () => {
+    show()
+    await waitFor(() => expect(m.own).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(m.save).not.toHaveBeenCalled()
+    expect(document.cookie).not.toContain('jeffi_locale=')
+  })
+
   it('runs once per tab for the same account', async () => {
     show()
     await waitFor(() => expect(m.own).toHaveBeenCalledTimes(1))

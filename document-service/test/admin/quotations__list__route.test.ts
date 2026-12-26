@@ -24,12 +24,15 @@ vi.mock('../../src/lib/invoice-line-items.js', () => ({
     return z.record(z.string(), z.unknown())
   })(),
   quotationLineRow: vi.fn((item: any) => ({ amount: 100, gst_rate: 18, ...item })),
-  quotationTotals: vi.fn(() => ({ subtotal: 100, cgst_amount: 9, sgst_amount: 9, total_amount: 118 })),
+  quotationTotals: vi.fn((_rows: unknown, _currency: unknown, inter?: boolean) =>
+    inter ? { subtotal: 100, cgst_amount: 0, sgst_amount: 0, igst_amount: 18, total_amount: 118 } : { subtotal: 100, cgst_amount: 9, sgst_amount: 9, igst_amount: 0, total_amount: 118 }
+  ),
   insertQuotationItem: vi.fn(),
 }))
 
 vi.mock('../../src/lib/site-controls.js', () => ({
   getFeatureFlags: vi.fn(async () => ({ gstEnabled: true })),
+  getBusinessValues: vi.fn(async () => ({ businessStateCode: '33' })),
 }))
 
 vi.mock('../../src/lib/brand.js', () => ({
@@ -157,6 +160,23 @@ describe('POST quotations/list', () => {
     vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
     expect(await state()).toBe('')
   })
+  it('splits the tax by the one rule: IGST to another state or a registered buyer of one, else CGST and SGST', async () => {
+    mockQueryOne.mockResolvedValue({ max_seq: null } as any)
+    const split = async (parties: object) => {
+      const query = vi.fn().mockResolvedValue({ rows: [{ id: 'qt-1' }] })
+      mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+      const body = { consignee_name: 'Acme', consignee_state: 'Tamil Nadu', items: [{ product_name: 'Widget' }], ...parties }
+      expect((await POST(makeReq('POST', body, '', adminClaims))).status).toBe(201)
+      const params = query.mock.calls[0][1]
+      return [params[23], params[24], params[27], params[25]]
+    }
+    const buyer = { buyer_same: false, buyer_name: 'Bengaluru Traders', buyer_state: 'Karnataka' }
+    expect(await split({})).toEqual([9, 9, 0, 118])
+    expect(await split({ consignee_state: 'Karnataka' })).toEqual([0, 0, 18, 118])
+    expect(await split({ ...buyer, buyer_gstin: '29AAAPS1234S1ZH' })).toEqual([0, 0, 18, 118])
+    expect(await split(buyer)).toEqual([9, 9, 0, 118])
+  })
+
   it('adds the sales tax of an American store to the quoted total', async () => {
     mockQueryOne.mockResolvedValue({ max_seq: null } as any)
     vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)

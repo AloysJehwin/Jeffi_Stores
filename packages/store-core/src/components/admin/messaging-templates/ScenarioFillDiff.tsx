@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import type { TemplateFillButton, TemplateScenarioFill } from '@/lib/ai/template-scenario.schema'
@@ -21,12 +21,23 @@ interface Row {
   before: string
   after: string
   mono?: boolean
+  /** How the value is drawn, when not as it is. */
+  draw?: (value: string) => ReactNode
 }
 
 function formatButtons(bs: TemplateFillButton[] | undefined): string {
   if (!bs || bs.length === 0) return ''
   return bs.map(b => `${b.type.padEnd(12)} ${b.label}${b.value ? ' → ' + b.value : ''}`).join('\n')
 }
+
+/** The arrow to a button's link turns round where lines run from the right. */
+const drawButtons = (value: string) =>
+  value.split(' → ').map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <> <span aria-hidden className="inline-block rtl:-scale-x-100">→</span> </>}
+      {part}
+    </Fragment>
+  ))
 
 function rowsFor(t: T, channel: Channel, current: EditorFieldSnapshot, proposed: TemplateScenarioFill): Row[] {
   const rows: Row[] = [
@@ -51,6 +62,7 @@ function rowsFor(t: T, channel: Channel, current: EditorFieldSnapshot, proposed:
       before: formatButtons(current.buttons),
       after: formatButtons(proposed.buttons),
       mono: true,
+      draw: drawButtons,
     })
   }
   if (channel !== 'sms' && (current.image_url || proposed.image_url)) {
@@ -103,15 +115,15 @@ function DiffRow({ row }: { row: Row }) {
       </button>
       {open && (
         <div className="grid grid-cols-1 gap-2 border-t border-border-default p-3 sm:grid-cols-2">
-          <DiffCell label={t('templates.diff.current')} value={row.before} tone={changed ? 'before' : 'muted'} cls={cellBase} />
-          <DiffCell label={t('templates.diff.proposed')} value={row.after} tone={changed ? 'after' : 'muted'} cls={cellBase} />
+          <DiffCell label={t('templates.diff.current')} value={row.before} draw={row.draw} tone={changed ? 'before' : 'muted'} cls={cellBase} />
+          <DiffCell label={t('templates.diff.proposed')} value={row.after} draw={row.draw} tone={changed ? 'after' : 'muted'} cls={cellBase} />
         </div>
       )}
     </div>
   )
 }
 
-function DiffCell({ label, value, tone, cls }: { label: string; value: string; tone: 'before' | 'after' | 'muted'; cls: string }) {
+function DiffCell({ label, value, draw, tone, cls }: { label: string; value: string; draw?: Row['draw']; tone: 'before' | 'after' | 'muted'; cls: string }) {
   const t = useTranslations('admin.customers')
   const paint =
     tone === 'before'
@@ -119,7 +131,7 @@ function DiffCell({ label, value, tone, cls }: { label: string; value: string; t
       : tone === 'after'
         ? 'bg-emerald-500/5 text-emerald-700 dark:text-emerald-400'
         : 'bg-surface-secondary text-foreground-secondary'
-  const content: ReactNode = value ? value : <em className="not-italic text-foreground-muted">{t('templates.diff.empty')}</em>
+  const content: ReactNode = value ? (draw?.(value) ?? value) : <em className="not-italic text-foreground-muted">{t('templates.diff.empty')}</em>
   return (
     <div>
       <div className="mb-1 text-[10px] uppercase tracking-wide text-foreground-muted">{label}</div>

@@ -10,6 +10,7 @@ import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries/shared'
 import { Card, DetailHeader, EntityPage, Field, Fields, Kpi, StatusBadge, ACTIVE_STATUS, EmptyState, Badge } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import { getAdminSession } from '@/lib/auth/admin-auth'
@@ -43,6 +44,8 @@ interface ProductRow {
   sku: string
   is_active: boolean
   base_price: number
+  has_variants: boolean
+  variant_min_price: number | null
 }
 
 export default async function BrandViewPageDetail({
@@ -65,7 +68,8 @@ export default async function BrandViewPageDetail({
   const [drafts, products, counts] = await Promise.all([
     draftsForView(brandDrafts, id, me),
     queryMany<ProductRow>(
-      'SELECT id, name, sku, is_active, base_price FROM products WHERE brand_id = $1 ORDER BY name LIMIT 20',
+      `SELECT p.id, p.name, p.sku, p.is_active, p.base_price, p.has_variants, ${VARIANT_MIN_PRICE_SQL} AS variant_min_price
+       FROM products p WHERE p.brand_id = $1 ORDER BY p.name LIMIT 20`,
       [id]
     ),
     queryOne<{ total: string; active: string }>(
@@ -84,6 +88,8 @@ export default async function BrandViewPageDetail({
   const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
   // India keeps its rupee figure; abroad a price keeps its cents.
   const price = (v: number) => (region.isIndia ? moneyText(v, region.currency, f.number(v)) : f.money(v))
+  // A product with options keeps its prices on them: the lowest, as the products list shows it.
+  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: price(Number(p.variant_min_price)) }) : price(Number(p.base_price)))
   const created = f.date(new Date(brand.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
@@ -156,7 +162,7 @@ export default async function BrandViewPageDetail({
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <span className="font-semibold tabular-nums text-foreground text-sm">{price(Number(p.base_price))}</span>
+                      <span className="font-semibold tabular-nums text-foreground text-sm">{rowPrice(p)}</span>
                       <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                     </div>
                   </li>
@@ -187,7 +193,7 @@ export default async function BrandViewPageDetail({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
+                        <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{rowPrice(p)}</td>
                         <td className="px-5 py-2.5">
                           <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                         </td>

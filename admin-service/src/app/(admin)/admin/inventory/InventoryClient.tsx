@@ -39,6 +39,7 @@ import { useExportRows } from '@/components/admin/export/export-rows'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 import { ChevronDown, ChevronRight, ExternalLink, Loader2, SquarePen, X } from 'lucide-react'
 import Ltr from '@/components/ui/Ltr'
+import { CORRECTION } from '@/lib/orders/stock-note'
 
 type StockTransaction = {
   id: string
@@ -1111,7 +1112,9 @@ function StockTab({ view }: { view: StockView }) {
                                     </div>
                                     {tx.notes && (
                                       <div className="pt-1 border-t border-border-default">
-                                        <p className="text-foreground-secondary leading-snug [overflow-wrap:anywhere]">{tx.notes}</p>
+                                        <p className="text-foreground-secondary leading-snug [overflow-wrap:anywhere]">
+                                          {tx.notes === CORRECTION ? t('stockMovements.correction') : tx.notes}
+                                        </p>
                                       </div>
                                     )}
                                   </div>

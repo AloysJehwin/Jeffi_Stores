@@ -2,14 +2,14 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, type StoreRegion } from '@jeffi/i18n'
 import { Card } from '@/components/admin/kit'
 import { DraftLockBadge } from '@/components/admin/kit/draft-lock'
 import type { DraftListing } from '@/lib/admin/draft-branches'
 
 const btn = 'control-sm inline-flex items-center border border-border-secondary bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors'
 
-const when = (at: string, locale: string, timeZone?: string) => formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone)
+const when = (at: string, locale: string, region?: StoreRegion) => formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)
 
 /**
  * View-page list of an entity's open drafts. `start` is the start*Draft server action: with
@@ -30,7 +30,7 @@ export default function EntityDrafts({
 }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   return (
     <Card
       title={t('drafts.entity.title')}
@@ -59,7 +59,7 @@ export default function EntityDrafts({
                     {d.title || (mine ? t('drafts.entity.yourDraft') : t('drafts.entity.theirDraft', { name: d.authorName ?? t('drafts.entity.anAdmin') }))}
                   </p>
                   <p className="text-xs text-foreground-muted">
-                    {d.authorName ?? t('drafts.unknown')} · {t('drafts.entity.updated', { when: when(d.updatedAt, locale, timeZone) })}
+                    {d.authorName ?? t('drafts.unknown')} · {t('drafts.entity.updated', { when: when(d.updatedAt, locale, region) })}
                     {d.behind > 0 && (
                       <span className="text-sky-600 dark:text-sky-400">
                         {' '}· {t('drafts.entity.behind', { count: d.behind })}

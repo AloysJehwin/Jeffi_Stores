@@ -7,6 +7,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { currentBrandNameAsync, customerMailFromAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { mailShell } from '@/lib/shared/mail-template'
 import { mailFor } from '@/lib/email/recipient'
+import { pageLocale } from '@/lib/i18n/page-locale'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { regionFormatters } from '@/lib/i18n/store-formatters'
@@ -42,12 +43,12 @@ const transporter = nodemailer.createTransport({
   auth: { user: process.env.SES_SMTP_USER, pass: process.env.SES_SMTP_PASSWORD },
 })
 
-async function couponEmail(coupon: Coupon, email: string) {
+async function couponEmail(coupon: Coupon, email: string, page: string | null) {
   const brand = await currentBrandNameAsync()
   // This store's own site (the tenant's, on a tenant form), not a static platform URL.
   const storeBase = await storeBaseUrlAsync()
   const storeHost = new URL(storeBase).host
-  const m = await mailFor('email.forms', { kind: 'customer', email })
+  const m = await mailFor('email.forms', { kind: 'customer', email, page })
   // The coupon's amount and end date in the store's currency and zone.
   const region = await getStoreRegion()
   const discount = coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : withSign(String(coupon.discount_value), region.currency, m.locale)
@@ -179,7 +180,7 @@ async function post(request: NextRequest, { params }: { params: Promise<{ slug: 
 
   if (coupon) {
     try {
-      const { subject, html, locale } = await couponEmail(coupon, email)
+      const { subject, html, locale } = await couponEmail(coupon, email, await pageLocale(request))
       const from = await customerMailFromAsync()
       await sendAuditedMail({ from, to: email, subject, html, kind: 'form_submission', locale })
     } catch (err) {

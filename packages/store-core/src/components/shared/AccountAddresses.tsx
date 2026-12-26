@@ -337,7 +337,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                         )}
                       </bdi>
                     </p>
-                    <p className="text-foreground-secondary">{addressCountry(address) === 'IN' ? address.country : countryLine(address)}</p>
+                    <p className="text-foreground-secondary">{addressCountry(address) === 'IN' ? address.country : countryLine(address, locale)}</p>
                     {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: ltrText(address.phone, locale) })}</p>}
                   </div>
                   <div className="flex gap-2">

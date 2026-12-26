@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 vi.mock('@/components/visitor/AddressFormModal', () => ({
   default: ({ isOpen, onClose, onSaved }: any) =>
@@ -35,6 +36,8 @@ const jsonRes = (body: any, status = 200) => new Response(JSON.stringify(body), 
 const baseProps = { orderId: 'o1', canChange: true, request: null, currentAddress: addr(), onChanged: vi.fn() }
 const pendingReq = { id: 'r1', status: 'pending' as const, newAddress: addr({ full_name: 'Ravi K', address_line1: '3 Park Ave' }), adminNotes: null, createdAt: '', reviewedAt: null }
 
+afterEach(() => readerLocale())
+
 describe('OrderAddressChange', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
@@ -67,6 +70,17 @@ describe('OrderAddressChange', () => {
     expect(init.method).toBe('POST')
     expect(JSON.parse(init.body)).toEqual({ addressId: 'a2' })
     expect(screen.queryByText('Change Delivery Address')).toBeNull()
+  })
+
+  it("names the country of an address abroad in the reader's language", async () => {
+    const berlin = { city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }
+    vi.mocked(fetch).mockResolvedValueOnce(jsonRes({ addresses: [addr({ id: 'a2', ...berlin })] }))
+    readerLocale('de')
+    render(<OrderAddressChange {...baseProps} currentAddress={addr(berlin)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Change delivery address' }))
+    await screen.findByRole('radio')
+    expect(screen.getAllByText('Deutschland').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Germany')).toBeNull()
   })
 
   it('shows the server error when the request is refused and keeps the dialog open', async () => {

@@ -26,7 +26,7 @@ interface Step {
 
 export default function OrderStatusHistory({ orderId, placedAt, version }: { orderId: string; placedAt?: string | null; version?: unknown }) {
   const t = useTranslations('admin.core')
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const log = useChangeLog('order', orderId, { fields: FIELDS, version, limit: 100 })
 
   const steps: Step[] = []
@@ -80,9 +80,9 @@ export default function OrderStatusHistory({ orderId, placedAt, version }: { ord
                       })}
                     </div>
                   )}
-                  <p className="text-[11px] text-foreground-muted mt-0.5" title={formatWhen(s.at, false, timeZone)}>
+                  <p className="text-[11px] text-foreground-muted mt-0.5" title={formatWhen(s.at, false, timeZone, country)}>
                     {s.who ? `${s.who} · ` : ''}
-                    {timeAgo(s.at, timeZone)}
+                    {timeAgo(s.at, timeZone, country)}
                   </p>
                 </div>
               </li>

@@ -1,6 +1,6 @@
 import { DATE_FORMAT, INDIA_REGION, formatDate } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
-import { addressLine, amountFormat, chargesGst, columnDay, companyBehind, type DocumentRegion } from './doc-region'
+import { addressLine, chargesGst, columnDay, companyBehind, fittedSize, numberLocale, paperMoney, quantityFormat, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { poInterState, poLineName, poLineNet, poLineUnits, poPackNote, poTotals, type PoAmounts, type PoNames, type PoUnits } from './po-paper'
@@ -59,9 +59,11 @@ export async function generatePurchaseOrderPDF(
   }
   const gst = chargesGst(region)
   const currency = po.currency || region.currency
-  const fmt = amountFormat(currency)
+  const numbers = numberLocale(text.locale, region.country)
   // The PDF font has no ₹ (it prints as ¹), so rupees go by Rs. and other currencies by their code.
-  const money = (n: number) => `${currency === INDIA_REGION.currency ? 'Rs.' : currency} ${fmt(n)}`
+  const money = paperMoney(currency, currency === INDIA_REGION.currency ? 'Rs.' : currency, numbers)
+  // As typed on English and Indian papers; in another language with its decimal mark (2,5).
+  const qtyText = numbers === 'en' ? fmtQty : (n: number) => quantityFormat(currency, numbers)(Number(n))
   // Stacked lines sit a little further apart for the taller Indian scripts.
   const step = local ? 14 : 12
 
@@ -140,7 +142,7 @@ export async function generatePurchaseOrderPDF(
       const units = poLineUnits(item, t('page.pieces'))
       // Under the name: the packs it is ordered in, its HSN and the supplier's own code for it.
       const small = [
-        poPackNote(units, fmtQty),
+        poPackNote(units, qtyText),
         taxed && item.hsn_code && `HSN ${item.hsn_code}`,
         item.supplier_sku && t('po.supplierCode', { code: item.supplier_sku }),
       ].filter(Boolean).join('  |  ')
@@ -159,7 +161,7 @@ export async function generatePurchaseOrderPDF(
         .fontSize(9)
         .font('Helvetica')
         .text(label, 60, y + 6, { width: nameW })
-        .text(`${fmtQty(item.quantity)} ${units.piece}`, qtyX, y + 6, right(62))
+        .text(`${qtyText(item.quantity)} ${units.piece}`, qtyX, y + 6, right(62))
         .text(money(item.unit_cost), qtyX + 64, y + 6, right(74))
         .text(money(poLineNet(item)), 428, y + 6, right(112))
       if (taxed) doc.text(Number(item.tax_rate) ? `${Number(item.tax_rate)}%` : '-', 392, y + 6, right(34))
@@ -202,6 +204,8 @@ export async function generatePurchaseOrderPDF(
       .fontSize(10)
       .font('Helvetica-Bold')
       .text(t('po.total'), 410, y + 7)
+      // In another language the figure carries its sign and the word can be long: it keeps to the room the word leaves.
+      .fontSize(numbers === 'en' ? 10 : fittedSize(doc, money(total), 124 - doc.widthOfString(t('po.total')), 10))
       .text(
         money(total),
         430,

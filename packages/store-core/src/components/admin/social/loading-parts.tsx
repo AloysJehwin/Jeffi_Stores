@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
-
-const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { WEEKDAYS, postsWeek } from './shared'
 
 /** Stacked post or comment cards while a tab's list loads. */
 export function CardsLoading({ count = 4 }: { count?: number }) {
@@ -17,6 +17,7 @@ export function CardsLoading({ count = 4 }: { count?: number }) {
 /** The month grid with its weekday headings while the month's posts load; stacked rows on phones. */
 export function CalendarGridLoading() {
   const t = useTranslations('admin.marketing')
+  const week = postsWeek(useStoreConfig().region)
   return (
     <>
       <div className="md:hidden">
@@ -24,10 +25,10 @@ export function CalendarGridLoading() {
       </div>
       <div className="overflow-x-auto max-md:hidden">
         <div className="grid grid-cols-7 border-s border-t border-border-default sm:min-w-[700px]">
-          {WEEKDAYS.map(w => (
-            <div key={w} className="min-w-0 border-b border-e border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-start">
+          {week.map(d => (
+            <div key={d} className="min-w-0 border-b border-e border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-start">
               {/* i18n-keys: admin.marketing.socialPosts.weekdays.* */}
-              {t(`socialPosts.weekdays.${w}`)}
+              {t(`socialPosts.weekdays.${WEEKDAYS[d]}`)}
             </div>
           ))}
           {Array.from({ length: 35 }).map((_, i) => (

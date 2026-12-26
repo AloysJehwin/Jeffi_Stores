@@ -3,10 +3,10 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { itcLines } from '@/lib/gst/input-tax'
 import { gstInvoices } from '@/lib/gst/invoice-set'
+import { getPLReport } from '@/lib/payments/financial'
 import type { ToolDef } from '../tools'
 import { describeProp, storeRegion } from '../region'
 import { formatMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
-import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -286,7 +286,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'get_pl_summary',
     description:
-      'Profit-and-loss for a single calendar month. Revenue (paid orders + cash sales), COGS, gross profit, gross margin %, tax collected. Defaults to current month.',
+      'Profit-and-loss for a single calendar month, the same figures as Finance > P&L. Revenue (paid orders + cash sales), refunds, COGS, gross profit, gross margin %, operating expenses (bills paid that are not for goods on a purchase order), operating profit, tax collected. Defaults to current month.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -296,42 +296,22 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
     mutating: false,
     handler: async ({ month }) => {
       const { from, to, label } = monthBounds(typeof month === 'string' ? month : undefined)
-      const row = await queryOne<{ revenue: string; cogs: string; tax: string; orders: number }>(
-        `SELECT COALESCE(SUM(total_amount), 0)::text AS revenue,
-                COALESCE(SUM(cogs), 0)::text         AS cogs,
-                COALESCE(SUM(tax_amount), 0)::text   AS tax,
-                COUNT(*)::int                        AS orders
-         FROM (
-           SELECT o.total_amount, o.tax_amount,
-                  (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
-                   FROM order_items oi
-                   JOIN products p ON p.id = oi.product_id
-                   LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-                   WHERE oi.order_id = o.id) AS cogs
-             FROM orders o
-            WHERE o.payment_status = 'paid'
-              AND o.created_at >= $1 AND o.created_at <= ($2 || ' 23:59:59')::timestamptz
-           UNION ALL
-           SELECT cs.total_amount, cs.tax_amount, 0 AS cogs
-             FROM cash_sales cs
-            WHERE cs.payment_status = 'paid'
-              AND cs.created_at >= $1 AND cs.created_at <= ($2 || ' 23:59:59')::timestamptz
-         ) src`,
-        [from, to]
-      )
-      const revenue = parseFloat(row?.revenue || '0')
-      const cogs = parseFloat(row?.cogs || '0')
-      const gross = revenue - cogs
+      const region = await storeRegion()
+      const { totals: t } = await getPLReport(from, to, { gst: region.isIndia })
       return {
         month: label,
         from,
         to,
-        revenue: round2(revenue),
-        cogs: round2(cogs),
-        gross_profit: round2(gross),
-        gross_margin_pct: revenue > 0 ? round2((gross / revenue) * 100) : 0,
-        tax_collected: round2(parseFloat(row?.tax || '0')),
-        order_count: row?.orders || 0,
+        revenue: round2(t.revenue),
+        refunds: round2(t.refunds),
+        net_revenue: round2(t.net_revenue),
+        cogs: round2(t.cogs),
+        gross_profit: round2(t.gross_profit),
+        gross_margin_pct: t.gross_margin_pct,
+        operating_expenses: round2(t.operating_expenses),
+        operating_profit: round2(t.operating_profit),
+        tax_collected: round2(t.tax_collected),
+        order_count: t.order_count,
       }
     },
   },

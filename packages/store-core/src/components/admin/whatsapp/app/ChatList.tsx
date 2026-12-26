@@ -45,8 +45,8 @@ function fits(c: SupportSession, filter: WaChatFilter, label: string | null, me:
   return true
 }
 
-const rowTime = (iso: string | null, timeZone?: string) =>
-  !iso ? '' : sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone) : dayLabel(iso, undefined, 'en', undefined, timeZone)
+const rowTime = (iso: string | null, timeZone?: string, country?: string) =>
+  !iso ? '' : sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone, country) : dayLabel(iso, undefined, 'en', undefined, timeZone, country)
 
 function Preview({ c, q }: { c: SupportSession; q: string }) {
   const t = useTranslations('admin.customers')
@@ -86,7 +86,7 @@ interface RowProps {
 }
 
 function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const t = useTranslations('admin.customers')
   const [menu, setMenu] = useState<null | 'main' | 'labels'>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -115,7 +115,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className={`min-w-0 flex-1 truncate text-[15px] ${unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{title}</span>
-            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt, timeZone)}</span>
+            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt, timeZone, country)}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <span className={`min-w-0 flex-1 truncate text-[13px] ${unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>

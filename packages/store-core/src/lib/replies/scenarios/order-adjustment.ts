@@ -6,6 +6,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { confirmAdjustment, rejectAdjustment } from '@/lib/orders/adjustment-decision'
 import type { Scenario } from '../types'
 import { amountText } from '../money'
+import { isPaid } from '@/lib/orders/unpaid'
 
 interface Snap {
   adjId: string
@@ -16,6 +17,8 @@ interface Snap {
   newTotal: number
   netText: string
   newTotalText: string
+  /** Not paid yet and the total moves: "pays X instead of Y". */
+  paysInstead?: { newTotalText: string; oldTotalText: string } | null
   lines: Array<{ action: string; from: string; to: string | null }>
 }
 
@@ -34,7 +37,7 @@ export const orderAdjustment: Scenario<Snap> = {
   async snapshot(ctx) {
     if (!ctx.ref_id) return null
     const a = await queryOne<any>(
-      `SELECT a.id, a.order_id, a.status, a.settlement_type, a.net_diff, a.new_total, o.order_number, o.currency
+      `SELECT a.id, a.order_id, a.status, a.settlement_type, a.net_diff, a.old_total, a.new_total, o.order_number, o.currency, o.payment_status
          FROM order_adjustments a JOIN orders o ON o.id = a.order_id WHERE a.id = $1 AND a.order_id = $2`,
       [ctx.ref_id, ctx.entity_id]
     )
@@ -51,6 +54,10 @@ export const orderAdjustment: Scenario<Snap> = {
       newTotal: Number(a.new_total),
       netText: money(Math.abs(Number(a.net_diff))),
       newTotalText: money(Math.abs(Number(a.new_total))),
+      paysInstead:
+        a.settlement_type === 'none' && !isPaid(a.payment_status) && Number(a.old_total) !== Number(a.new_total)
+          ? { newTotalText: money(Number(a.new_total)), oldTotalText: money(Number(a.old_total)) }
+          : null,
       lines: lines.map(l => ({
         action: l.action,
         from: `${l.old_snapshot?.name ?? 'item'} × ${qty(l.old_snapshot?.quantity)}`.trim(),
@@ -67,7 +74,9 @@ export const orderAdjustment: Scenario<Snap> = {
         ? `They would pay ${s.netText} more.`
         : s.settlement === 'cod_adjust'
           ? `The cash-on-delivery total becomes ${s.newTotalText}.`
-          : `What they pay does not change.`),
+          : s.paysInstead
+            ? `The order isn't paid yet: they would pay ${s.paysInstead.newTotalText} instead of ${s.paysInstead.oldTotalText}.`
+            : `What they pay does not change.`),
 
   yes: 'approve',
   no: 'decline',
@@ -92,6 +101,8 @@ export const orderAdjustment: Scenario<Snap> = {
       if (r.settlement === 'refund_pending')
         return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. Your refund of ${s.netText} will be issued to your original payment method shortly.` }
       if (r.settlement === 'cod_adjust') return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. You'll pay ${s.newTotalText} on delivery.` }
+      if (s.paysInstead)
+        return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. You pay ${s.paysInstead.newTotalText} instead of ${s.paysInstead.oldTotalText}.` }
       return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated.` }
     }
     if (intent === 'decline') {
