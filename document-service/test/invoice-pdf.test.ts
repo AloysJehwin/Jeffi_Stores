@@ -665,6 +665,40 @@ describe('invoice-pdf', () => {
       vi.mocked(PDFDocument).mockClear()
     })
 
+    it("writes a German invoice's amounts and quantities the German way and its total with its sign on one line of its column; English and Indian invoices print as before", async () => {
+      const render = async (...args: Parameters<typeof generateInvoicePDF>) => {
+        let doc: any
+        let text: any
+        const make = vi.mocked(PDFDocument).getMockImplementation() as any
+        vi.mocked(PDFDocument).mockImplementationOnce(function (this: unknown, ...a: unknown[]) {
+          doc = make.apply(this, a)
+          doc.widthOfString = vi.fn((s: string) => String(s).length * 4)
+          text = doc.text
+          return doc
+        } as any)
+        await generateInvoicePDF(...args)
+        return { calls: text.mock.calls as any[][], sizes: doc.fontSize.mock.calls.map((c: any[]) => c[0]) }
+      }
+      const lines = (calls: any[][]) => calls.map(c => String(c[0]))
+      const big = 12345678.9
+      const pellets = { ...mockItems[0], gst_rate: 0, quantity: 1.5, unit_price: big / 1.5, total_price: big, taxable_amount: big, cgst_amount: 0, sgst_amount: 0, buy_mode: 'weight', buy_unit: 'kg' }
+      const euro = { ...mockOrder, currency: 'EUR', tax_amount: 0, taxable_amount: big, cgst_amount: 0, sgst_amount: 0, subtotal: big, total_amount: big }
+      const german = await render({ ...euro, recipient_locale: 'de' }, [pellets], { ...mockBusiness, region: DE }, mockBuyer)
+      expect(lines(german.calls)).toEqual(expect.arrayContaining(['1,500 kg', '8.230.452,60', '12.345.678,90', '12.345.678,90\u00a0€']))
+      expect(has(lines(german.calls), /12,345,678\.90|EUR/)).toBe(false)
+      // 15 signs at 4 points are 60, wider than the amount column: one line, at the size that fits it.
+      const total = german.calls.find(c => c[0] === '12.345.678,90\u00a0€')?.[3]
+      expect(total).toMatchObject({ align: 'right', lineBreak: false })
+      expect(german.sizes).toContain(Math.floor((9 * (total.width - 2) * 10) / 60) / 10)
+      const english = await render(euro, [pellets], { ...mockBusiness, region: DE }, mockBuyer)
+      expect(lines(english.calls)).toEqual(expect.arrayContaining(['1.500 KG', '12,345,678.90', 'EUR']))
+      // An Indian store's paper in German keeps its rupees, lakhs and quantities.
+      const indian = await render({ ...mockOrder, recipient_locale: 'de' }, [{ ...mockItems[0], quantity: 1.5, buy_mode: 'weight', buy_unit: 'kg' }], mockBusiness, mockBuyer)
+      expect(lines(indian.calls)).toEqual(expect.arrayContaining(['1.500 KG']))
+      expect(has(lines(indian.calls), /,\d{2}$|€/)).toBe(false)
+      vi.mocked(PDFDocument).mockClear()
+    })
+
     it('keeps GST on an Indian invoice to a buyer abroad, whose address ends with their country', async () => {
       const dubai: InvoiceBuyerAddress = { ...mockBuyer, city: 'Dubai', state: '', postal_code: '', country_code: 'AE' }
       await generateInvoicePDF(mockOrder, mockItems, mockBusiness, dubai)

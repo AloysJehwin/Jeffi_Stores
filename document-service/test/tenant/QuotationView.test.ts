@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { defaultsForCountry } from '@jeffi/i18n'
+import { docText } from '../../src/lib/doc-text.js'
 import QuotationView from '../../src/tenant/views/QuotationView.js'
 
 const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -164,6 +165,16 @@ describe('QuotationView outside India', () => {
     const html = renderIn(DE, { quote_number: 'Q/DE/2', quote_date: '2026-12-10', status: 'sent', currency: 'EUR', subtotal: 119, total_amount: 119, tax_lines: [{ name: 'VAT', rate: 19, taxable: 100, amount: 19 }], prices_include_tax: true }, items, { ...deSettings, business_vat_id: 'DE123456789' })
     expect(html).toContain('Tax ID: DE123456789')
     expect(html).toMatch(/Net amount<\/span><span>€100\.00.*Including VAT 19%<\/span><span>€19\.00/)
+  })
+
+  it('in German: the amounts and quantities as the shop writes them there', async () => {
+    const text = await docText('de')
+    const items = [{ description: 'Bench', quantity: 1.5, unit: 'pcs', rate: 1000, amount: 1500, gst_rate: 0, discount_pct: 0 }]
+    const html = renderToStaticMarkup(QuotationView({ qt: { quote_number: 'Q/DE/3', quote_date: '2026-12-10', status: 'sent', currency: 'EUR', subtotal: 1500, total_amount: 1500 }, items, settings: deSettings, token: 'q-1', region: DE, text } as any) as any)
+    expect(html).toContain('1.500,00\u00a0€')
+    expect(html).toContain('1.000,00\u00a0€')
+    expect(html).toContain('1,5')
+    expect(html).not.toContain('€1,500.00')
   })
 
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {

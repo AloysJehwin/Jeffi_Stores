@@ -5,7 +5,7 @@ import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
 import { separateBilling } from '../../lib/billing-address'
 import { paymentModeText } from '../../lib/invoice-dispatch'
-import { accountWord, addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, documentDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 import { lineRateLabels } from '../../lib/tax-table'
@@ -37,8 +37,8 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const rateLabels = lineRateLabels(tax, items.map(it => it.gst_rate), text.locale)
   const india = region.country === INDIA_REGION.country
   const currency = order.currency || region.currency
-  const money = pageMoney(currency)
-  const groupQty = quantityFormat(currency)
+  const money = pageMoney(currency, numberLocale(text.locale, region.country))
+  const groupQty = quantityFormat(currency, numberLocale(text.locale, region.country))
   // As typed in India; elsewhere grouped as the amounts are.
   const showQty = (n: any) => {
     const plain = fmtQty(n)

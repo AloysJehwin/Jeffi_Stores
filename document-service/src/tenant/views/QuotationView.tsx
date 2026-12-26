@@ -2,7 +2,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
-import { accountWord, addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, columnDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 
@@ -28,8 +28,8 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const tax = gst ? null : paperTax(qt)
   const india = region.country === INDIA_REGION.country
   const currency = qt.currency || region.currency
-  const money = pageMoney(currency)
-  const groupQty = quantityFormat(currency)
+  const money = pageMoney(currency, numberLocale(text.locale, region.country))
+  const groupQty = quantityFormat(currency, numberLocale(text.locale, region.country))
   // As typed in India; elsewhere grouped as the amounts are.
   const qty = (n: any) => (india ? Number(n) : groupQty(Number(n)))
   // Consignee and buyer carry no country: they are where the store is. Outside India their town line follows that

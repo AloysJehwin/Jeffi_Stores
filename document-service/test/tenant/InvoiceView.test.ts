@@ -270,6 +270,18 @@ describe('InvoiceView outside India', () => {
     expect(html).toContain('24 Dec 2026')
   })
 
+  it('in German: the amounts and quantities as the shop writes them there; an Indian store keeps its rupees', async () => {
+    const text = await docText('de')
+    const screws = { product_name: 'Screws', quantity: 1500, unit: 'pcs', total_price: 0, unit_price: 0, mrp: 0, discount_amount: 0 }
+    const html = renderToStaticMarkup(InvoiceView({ order, items: [...items, screws], settings: deSettings, token: 'tok-1', region: DE, text } as any) as any)
+    expect(html).toContain('130,00\u00a0€')
+    expect(html).toContain('-10,00\u00a0€')
+    expect(html).toContain('1.500')
+    expect(html).not.toContain('€130.00')
+    const indian = renderToStaticMarkup(InvoiceView({ order: { invoice_number: 'INV/9', status: 'completed', source: 'online', invoice_date: '2026-12-24T20:30:00.000Z', total_amount: 1234.5, taxable_amount: 0 }, items: oneItem, settings: baseSettings, token: 'tok-1', text } as any) as any)
+    expect(indian).toContain(`₹${inr(1234.5)}`)
+  })
+
   it('in Arabic the address, its town line and the phone keep their own direction', async () => {
     const text = await docText('ar')
     const html = renderToStaticMarkup(InvoiceView({ order: { ...order, address_line1: '5 Unter den Linden', address_phone: '+49 1512 3456789' }, items, settings: deSettings, token: 'tok-1', region: DE, text } as any) as any)

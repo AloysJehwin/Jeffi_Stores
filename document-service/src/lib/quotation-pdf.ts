@@ -3,7 +3,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, numberTagFor, taxLineName } from '@jeffi/i18n'
 import { localityLine } from './address-lines'
 import { numberToWords } from './format'
-import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, fittedSize, numberLocale, paperMoney, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
@@ -157,8 +157,9 @@ export async function generateQuotationPDF(
   const tax = gst ? null : paperTax(data)
   const currency = data.currency || region.currency
   const inr = currency === INDIA_REGION.currency
-  const fmt2 = amountFormat(currency)
-  const qtyTag = numberTagFor(currency, 'en')
+  const numbers = numberLocale(text.locale, region.country)
+  const fmt2 = amountFormat(currency, numbers)
+  const qtyTag = numberTagFor(currency, numbers)
   const india = region.country === INDIA_REGION.country
   // quote_date is a DATE column: its own day, the same in every zone.
   const quoteDay = columnDay(data.quote_date)
@@ -643,10 +644,12 @@ export async function generateQuotationPDF(
       .font(FB)
       .fontSize(8)
       .text(t('tally.total'), LM + slW + 2, y + (local ? 3 : 5), { width: labelAreaW, align: 'right', lineBreak: false })
+    // In another language than English the figure carries its sign as there (12.345.678,90 €), a little smaller when long.
+    const totalText = paperMoney(currency, inr ? '₹' : currency, numbers)(total)
     doc
       .font(FB)
-      .fontSize(8)
-      .text(`${inr ? '₹' : currency} ${fmt2(total)}`, amtX + 2, y + 5, { width: amtW - 4, align: 'right', lineBreak: false })
+      .fontSize(numbers === 'en' || inr ? 8 : fittedSize(doc, totalText, amtW - 4, 8))
+      .text(totalText, amtX + 2, y + 5, { width: amtW - 4, align: 'right', lineBreak: false })
     y += 20
 
     closePageTable(y, totalClear)

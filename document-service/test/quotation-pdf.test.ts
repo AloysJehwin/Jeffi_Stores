@@ -360,6 +360,29 @@ describe('quotation-pdf', () => {
       vi.mocked(PDFDocument).mockClear()
     })
 
+    it("writes a German quotation's amounts and quantities the German way and its total with its sign; an English one as before", async () => {
+      const render = async (...args: Parameters<typeof generateQuotationPDF>) => {
+        let text: any
+        const make = vi.mocked(PDFDocument).getMockImplementation() as any
+        vi.mocked(PDFDocument).mockImplementationOnce(function (this: unknown, ...a: unknown[]) {
+          const doc = make.apply(this, a)
+          doc.widthOfString = vi.fn((s: string) => String(s).length * 4)
+          text = doc.text
+          return doc
+        } as any)
+        await generateQuotationPDF(...args)
+        return (text.mock.calls as any[][]).map(c => String(c[0]))
+      }
+      const euro: QuotationData = { ...mockData, currency: 'EUR', subtotal: 1234.5, cgst_amount: 0, sgst_amount: 0, total_amount: 1234.5 }
+      const line = [{ ...mockItems[0], gst_rate: 0, quantity: 1.5, rate: 823, amount: 1234.5 }]
+      const german = await render({ ...euro, recipient_locale: 'de' }, line, { ...mockBusiness, region: DE })
+      expect(german).toEqual(expect.arrayContaining(['1,500 pcs', '823,00', '1.234,50', '1.234,50\u00a0€']))
+      expect(german.some(l => /EUR|1,234\.50/.test(l))).toBe(false)
+      const english = await render(euro, line, { ...mockBusiness, region: DE })
+      expect(english).toEqual(expect.arrayContaining(['1.500 pcs', '823.00', '1,234.50', 'EUR 1,234.50']))
+      vi.mocked(PDFDocument).mockClear()
+    })
+
     it('names the tax a German quotation holds, and adds an American one above the total', async () => {
       const row = { ...mockData, subtotal: 100, cgst_amount: 0, sgst_amount: 0 }
       await generateQuotationPDF({ ...row, currency: 'EUR', total_amount: 100, tax_lines: [{ name: 'VAT', rate: 19, taxable: 84.03, amount: 15.97 }], prices_include_tax: true }, mockItems, { ...mockBusiness, taxId: 'DE123456789', region: DE })

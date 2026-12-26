@@ -3,7 +3,7 @@ import { INDIA_REGION, taxLineName } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { numberToWords } from './format'
 import { countryName, localityLine } from './address-lines'
-import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, documentDay, paperUnit, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, documentDay, fittedSize, numberLocale, paperMoney, paperUnit, quantityFormat, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
@@ -319,7 +319,10 @@ export async function generateInvoicePDF(
   const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
-  const fmt = amountFormat(currency)
+  const numbers = numberLocale(text.locale, region.country)
+  const fmt = amountFormat(currency, numbers)
+  // Quantities keep their form on English and Indian papers; in another language they take its decimal mark (1,500 kg).
+  const qtyIn = numbers === 'en' ? null : quantityFormat(currency, numbers)
   const india = region.country === INDIA_REGION.country
   const units = !india && local ? await getTranslator(text.locale, 'ui.units') : null
   // Indian scripts stand taller than Latin: rows that stack lines get more room.
@@ -605,8 +608,8 @@ export async function generateInvoicePDF(
       // A line with no unit of its own (a paid service): India's NOS, elsewhere the word goods carry.
       const unitLabel = paperUnit(item.buy_unit, india, units)
       const qtyLabel = isMeasured
-        ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
-        : `${parseFloat(String(item.quantity))} ${unitLabel}`
+        ? `${qtyIn ? qtyIn(Number(item.quantity), 3) : Number(item.quantity).toFixed(3)} ${unitLabel}`
+        : `${qtyIn ? qtyIn(Number(item.quantity)) : parseFloat(String(item.quantity))} ${unitLabel}`
       const perLabel = unitLabel
 
       // Prorate order-level business discount to this line by its share of subtotal
@@ -826,7 +829,14 @@ export async function generateInvoicePDF(
     doc.font(FB).fontSize(9)
     const mark = inr ? 'Rs.' : currency
     const combinedW = doc.widthOfString(`${mark} ${totalStr}`)
-    if (combinedW <= amountColW - 6) {
+    if (numbers !== 'en' && !inr) {
+      // In the paper's language the figure carries its sign (12.345.678,90 €): one line, a little smaller when long.
+      const shown = paperMoney(currency, mark, numbers)(order.total_amount)
+      doc
+        .fontSize(fittedSize(doc, shown, amountColW - 6, 9))
+        .text(shown, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right', lineBreak: false })
+      y += 22
+    } else if (combinedW <= amountColW - 6) {
       doc.text(`${mark} ${totalStr}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += 22
     } else {
