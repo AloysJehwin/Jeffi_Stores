@@ -363,7 +363,7 @@ export function formatBucket(iso: string, bucket: TrendBucket, full: boolean, { 
   const show = (options: Intl.DateTimeFormatOptions) => (wall ? formatDate(d, locale, { ...options, timeZone: 'UTC' }) : localDate(d, locale, options))
   const day = show({ day: 'numeric', month: 'short' })
   if (bucket === 'hour') {
-    const start = show({ hour: '2-digit', minute: '2-digit', hour12: false })
+    const start = show({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     return full ? `${day}, ${start}` : start
   }
   if (bucket === 'month') return show({ month: 'short', year: full ? 'numeric' : '2-digit' })

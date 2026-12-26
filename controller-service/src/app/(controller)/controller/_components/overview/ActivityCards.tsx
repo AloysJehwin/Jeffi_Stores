@@ -85,7 +85,7 @@ const ACTIVITY: Record<ActivityKind, { Icon: LucideIcon; line: (r: ActivityRow) 
 }
 
 // Fixed zone (createFormatters) and format, so the server render and the browser agree.
-const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }
+const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 
 /** Latest signups, go-lives, subscription payments, wallet top-ups and site designs paid for, newest first. */
 // i18n-keys: controller.console.overview.activity.*

@@ -31,7 +31,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
   const tr = useTranslations('controller.workflows.runs')
   const rt = useRunText()
   const f = createFormatters(useLocale())
-  const time = (iso: string) => f.date(iso, { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false })
+  const time = (iso: string) => f.date(iso, { hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
   const [level, setLevel] = useState('all')
   const [kinds, setKinds] = useState<LogKind[]>([])
   const [q, setQ] = useState('')
