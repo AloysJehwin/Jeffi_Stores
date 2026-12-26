@@ -6,7 +6,7 @@ import { formatDate } from '@jeffi/i18n'
 import { ExternalLink, ChevronDown } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
-import { StatusBadge, CopyValue, api, btnGhost, btnPrimary, inputCls, useActionToast, useStoreDay } from '@/components/admin/kit'
+import { StatusBadge, CopyValue, ErrorState, api, btnGhost, btnPrimary, inputCls, useActionToast, useStoreDay } from '@/components/admin/kit'
 import { STEP_STATUS } from '@/components/admin/kit/status'
 import type { ManualState } from '@/lib/setup-guide/progress'
 import type { ResolvedPlatformItem, ResolvedRegister, StatusCounts } from '@/lib/setup-guide/status'
@@ -260,8 +260,8 @@ export function PlatformApps() {
   const load = useCallback(async (quiet = false) => {
     const r = await api<{ items: ResolvedPlatformItem[]; counts: StatusCounts }>('/api/admin/setup-guide/platform')
     if (r.ok) setData(r.data)
-    else if (!quiet) setError(r.data.error || loadFailed)
-  }, [loadFailed])
+    else if (!quiet) setError(r.data.error || '')
+  }, [])
   useEffect(() => {
     void load()
   }, [load])
@@ -276,7 +276,18 @@ export function PlatformApps() {
     },
     [load, toast]
   )
-  if (error) return <p className="text-sm text-red-600 [overflow-wrap:anywhere]">{error}</p>
+  if (error !== null)
+    return (
+      <ErrorState
+        title={loadFailed}
+        body={error || undefined}
+        actionNode={
+          <button type="button" onClick={() => { setError(null); void load() }} className="control-sm border border-border-default text-foreground hover:bg-surface-secondary">
+            {t('table.retry')}
+          </button>
+        }
+      />
+    )
   if (!data) return <LoadingLines lines={6} />
   return (
     <div className="space-y-4">

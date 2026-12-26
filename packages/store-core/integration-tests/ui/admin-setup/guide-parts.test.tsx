@@ -93,4 +93,18 @@ describe('PlatformApps', () => {
     render(<ToastProvider><PlatformApps /></ToastProvider>)
     expect(await screen.findByText('Boom')).toBeInTheDocument()
   })
+
+  it('loads anew from the error block', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}), headers: new Headers() })
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ items: [item], counts }), headers: new Headers() })
+    vi.stubGlobal('fetch', f)
+    render(<ToastProvider><PlatformApps /></ToastProvider>)
+    expect(await screen.findByText('Could not load')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Meta app review')).toBeInTheDocument()
+    expect(screen.queryByText('Could not load')).toBeNull()
+    expect(f.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
 })
