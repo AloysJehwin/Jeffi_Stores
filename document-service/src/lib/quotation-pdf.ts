@@ -55,6 +55,7 @@ export interface QuotationData extends LocaleFields {
   consignee_city: string
   consignee_state: string
   consignee_pincode?: string | null
+  consignee_phone?: string | null
   consignee_gstin: string | null
   buyer_same: boolean
   buyer_name: string
@@ -63,6 +64,7 @@ export interface QuotationData extends LocaleFields {
   buyer_city: string
   buyer_state: string
   buyer_pincode?: string | null
+  buyer_phone?: string | null
   buyer_gstin: string | null
   notes: string | null
   // Stored monetary totals from the quotations row — preferred over recomputation so the
@@ -304,6 +306,7 @@ export async function generateQuotationPDF(
       state: string,
       pincode: string | null | undefined,
       gstin: string | null,
+      phone: string | null | undefined,
       startY: number
     ): number {
       const tw = leftW - 6
@@ -335,8 +338,13 @@ export async function generateQuotationPDF(
           .text(a2, LM + 3, ay, { width: tw })
         ay += doc.font(F).fontSize(7.5).heightOfString(a2, { width: tw }) + 1
       }
-      // Outside GST the town's line holds region and postcode in the country's order, and no state code prints.
-      const town = gst ? city : india ? [city, state].filter(Boolean).join(', ') : localityLine(region.country, city, state, pincode)
+      // In India the PIN follows the state, as on the invoice (Mysuru, Karnataka - 570001); outside GST the town's line
+      // holds region and postcode in the country's order, and no state code prints.
+      const town = gst
+        ? [city, pincode && [state, pincode].filter(Boolean).join(' - ')].filter(Boolean).join(', ')
+        : india
+          ? [[city, state].filter(Boolean).join(', '), pincode].filter(Boolean).join(' - ')
+          : localityLine(region.country, city, state, pincode)
       if (town) {
         doc
           .font(F)
@@ -349,6 +357,11 @@ export async function generateQuotationPDF(
           const taxId = `${t('tally.taxId')} : ${gstin}`
           doc.font(F).fontSize(7.5).text(taxId, LM + 3, ay, { width: tw })
           ay += doc.font(F).fontSize(7.5).heightOfString(taxId, { width: tw }) + 1
+        }
+        if (phone) {
+          const line = `${t('tally.phone')} : ${phone}`
+          doc.font(F).fontSize(7.5).text(line, LM + 3, ay, { width: tw })
+          ay += doc.font(F).fontSize(7.5).heightOfString(line, { width: tw }) + 1
         }
         return ay - startY + 4
       }
@@ -373,6 +386,16 @@ export async function generateQuotationPDF(
         doc.font(F).fontSize(7.5).text(stateValue, LM + 50, ay, { width: tw - 50, lineBreak: false })
       }
       ay += doc.font(F).fontSize(7.5).heightOfString(stateName, { width: tw }) + 1
+      if (phone) {
+        const phoneName = t('tally.phone')
+        if (local) {
+          doc.font(F).fontSize(7.5).text(`${phoneName} : ${phone}`, LM + 3, ay, { width: tw, lineBreak: false })
+        } else {
+          doc.font(F).fontSize(7.5).text(phoneName, LM + 3, ay, { width: 44, lineBreak: false })
+          doc.font(F).fontSize(7.5).text(`: ${phone}`, LM + 50, ay, { width: tw - 50, lineBreak: false })
+        }
+        ay += doc.font(F).fontSize(7.5).heightOfString(phoneName, { width: tw }) + 1
+      }
 
       return ay - startY + 4
     }
@@ -385,6 +408,7 @@ export async function generateQuotationPDF(
       state: data.consignee_state,
       pincode: data.consignee_pincode,
       gstin: data.consignee_gstin,
+      phone: data.consignee_phone,
     }
     const ba = data.buyer_same
       ? ca
@@ -396,10 +420,11 @@ export async function generateQuotationPDF(
           state: data.buyer_state,
           pincode: data.buyer_pincode,
           gstin: data.buyer_gstin,
+          phone: data.buyer_phone,
         }
 
-    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.pincode, ca.gstin, y)
-    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.pincode, ba.gstin, y + consigneeH)
+    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.pincode, ca.gstin, ca.phone, y)
+    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.pincode, ba.gstin, ba.phone, y + consigneeH)
     const addrTotalH = consigneeH + buyerH
 
     hline(doc, LM, metaX, y + consigneeH)

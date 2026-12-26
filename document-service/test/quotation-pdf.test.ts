@@ -45,7 +45,7 @@ vi.mock('pdfkit', () => {
 })
 
 import PDFDocument from 'pdfkit'
-import { defaultsForCountry } from '@jeffi/i18n'
+import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 import { generateQuotationPDF } from '../src/lib/quotation-pdf'
 import type { QuotationBusiness, QuotationItem, QuotationData } from '../src/lib/quotation-pdf'
 
@@ -125,6 +125,29 @@ describe('quotation-pdf', () => {
       }
       const result = await generateQuotationPDF(data, mockItems, mockBusiness)
       expect(result).toBeInstanceOf(Buffer)
+    })
+
+    it('prints the PIN after the state and the phone of the consignee and of a separate buyer, as the invoice does', async () => {
+      const lines = () =>
+        vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+      const data: QuotationData = {
+        ...mockData,
+        consignee_city: 'Mysuru', consignee_state: 'Karnataka', consignee_pincode: '570001', consignee_phone: '9876543210',
+        buyer_same: false, buyer_name: 'Bob Corp', buyer_addr1: '456 Corp Ave', buyer_city: 'Chennai', buyer_state: 'Tamil Nadu',
+        buyer_pincode: '600001', buyer_phone: '9123456780', buyer_gstin: '33BBBBB1111B1Z5',
+      }
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(data, mockItems, mockBusiness)
+      expect(lines()).toEqual(expect.arrayContaining(['Mysuru, Karnataka - 570001', 'Chennai, Tamil Nadu - 600001', 'Phone', ': 9876543210', ': 9123456780']))
+      // A store without GST keeps the state on the town's line.
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(data, mockItems, { ...mockBusiness, region: { ...INDIA_REGION, taxRegime: 'none' } as any })
+      expect(lines()).toEqual(expect.arrayContaining(['Mysuru, Karnataka - 570001', 'Phone : 9876543210', 'Phone : 9123456780']))
+      // Nothing typed, nothing added: the town's line reads as before.
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(mockData, mockItems, mockBusiness)
+      expect(lines()).toContain('Raipur')
+      expect(lines()).not.toContain('Phone')
     })
 
     it('handles consignee with GSTIN', async () => {
