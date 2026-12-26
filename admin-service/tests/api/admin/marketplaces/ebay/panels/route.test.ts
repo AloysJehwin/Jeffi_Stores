@@ -29,13 +29,13 @@ vi.mock('@/lib/marketplace/ebay/console', () => ({
   cancellableOrders: async () => [],
 }))
 
-import { GET, POST } from '@admin/app/api/(admin)/admin/marketplaces/ebay/console/route'
+import { GET, POST } from '@admin/app/api/(admin)/admin/marketplaces/ebay/panels/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 
-const URL = 'http://localhost/api/admin/marketplaces/ebay/console'
+const URL = 'http://localhost/api/admin/marketplaces/ebay/panels'
 const post = (body: unknown) => new NextRequest(URL, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })
 
-describe('marketplaces/ebay/console', () => {
+describe('marketplaces/ebay/panels', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)

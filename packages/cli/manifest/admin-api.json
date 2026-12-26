@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9c84049b920b8501c77f481de2f6eba6a69788cb69ba510cfa5b47103dc53e01",
+ "manifestHash": "1ea9bbbdf0746f6e665e1127017cd5f091bfc7cba04e5f6925f5dd813ecc3fd4",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -32741,12 +32741,33 @@
    "command": "marketplaces-ebay categories-create"
   },
   {
-   "id": "admin GET /api/admin/marketplaces/ebay/console",
+   "id": "admin GET /api/admin/marketplaces/ebay/oauth/connect",
    "host": "admin",
    "method": "GET",
-   "path": "/api/admin/marketplaces/ebay/console",
-   "gatewayPath": "/v1/admin/marketplaces/ebay/console",
-   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/ebay/console/route.ts",
+   "path": "/api/admin/marketplaces/ebay/oauth/connect",
+   "gatewayPath": "/v1/admin/marketplaces/ebay/oauth/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/ebay/oauth/connect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ebay:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ebay:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "\"Sign in with eBay\" with the store's own app keys (saved first on the settings page). The owner approves on eBay, which returns to ../callback, the address the store's RuName points at.",
+   "command": "marketplaces-ebay-oauth connect"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/ebay/panels",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/ebay/panels",
+   "gatewayPath": "/v1/admin/marketplaces/ebay/panels",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/ebay/panels/route.ts",
    "pathParams": [],
    "query": [
     "keepShipping",
@@ -32808,16 +32829,16 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Get console (marketplaces ebay)",
-   "command": "marketplaces-ebay console"
+   "summary": "List panels (marketplaces ebay)",
+   "command": "marketplaces-ebay panels"
   },
   {
-   "id": "admin POST /api/admin/marketplaces/ebay/console",
+   "id": "admin POST /api/admin/marketplaces/ebay/panels",
    "host": "admin",
    "method": "POST",
-   "path": "/api/admin/marketplaces/ebay/console",
-   "gatewayPath": "/v1/admin/marketplaces/ebay/console",
-   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/ebay/console/route.ts",
+   "path": "/api/admin/marketplaces/ebay/panels",
+   "gatewayPath": "/v1/admin/marketplaces/ebay/panels",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/ebay/panels/route.ts",
    "pathParams": [],
    "query": [],
    "queryParams": [],
@@ -32972,29 +32993,8 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "Submit console (marketplaces ebay)",
-   "command": "marketplaces-ebay console-create"
-  },
-  {
-   "id": "admin GET /api/admin/marketplaces/ebay/oauth/connect",
-   "host": "admin",
-   "method": "GET",
-   "path": "/api/admin/marketplaces/ebay/oauth/connect",
-   "gatewayPath": "/v1/admin/marketplaces/ebay/oauth/connect",
-   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/ebay/oauth/connect/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "ebay:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "ebay:write"
-   ],
-   "guard": "auth",
-   "platform": null,
-   "body": null,
-   "summary": "\"Sign in with eBay\" with the store's own app keys (saved first on the settings page). The owner approves on eBay, which returns to ../callback, the address the store's RuName points at.",
-   "command": "marketplaces-ebay-oauth connect"
+   "summary": "Create a panel (marketplaces ebay)",
+   "command": "marketplaces-ebay panels-create"
   },
   {
    "id": "admin GET /api/admin/media/videos",

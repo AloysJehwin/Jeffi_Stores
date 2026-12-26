@@ -15,26 +15,26 @@ describe('eBay panels', () => {
     const fetch = routeFetch([
       [/view=settings/, res(settings)],
       [/view=prices&site=EBAY_US/, res({ currency: 'USD', rows: [{ ourSku: 'TS-L', name: 'Tee · L', rulePrice: 12.99, typedPrice: null, why: null }] })],
-      [/console$/, res({ ok: true })],
+      [/panels$/, res({ ok: true })],
     ])
     renderAs(<EbaySitePricing />)
     expect(await screen.findByText('Typed on 20 Dec 2026')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Add (%)'), { target: { value: '15' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(bodyOf(fetch, /console$/)).toEqual({ action: 'site', site: 'EBAY_US', percent: 15, ending: '.99', typedRate: 84 }))
+    await waitFor(() => expect(bodyOf(fetch, /panels$/)).toEqual({ action: 'site', site: 'EBAY_US', percent: 15, ending: '.99', typedRate: 84 }))
 
     renderAs(<EbayListingPrices />)
     expect(await screen.findByText('By the rule: 12.99 USD')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Typed price (USD)'), { target: { value: '14.5' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!)
-    await waitFor(() => expect(bodyOf(fetch, /console$/, 1)).toEqual({ action: 'price', site: 'EBAY_US', ourSku: 'TS-L', price: 14.5 }))
+    await waitFor(() => expect(bodyOf(fetch, /panels$/, 1)).toEqual({ action: 'price', site: 'EBAY_US', ourSku: 'TS-L', price: 14.5 }))
   })
 
   it('asks before a refund, naming the sum in both currencies, and sends that very sum', async () => {
     const fetch = routeFetch([
       [/view=returns/, res({ rows: [{ returnId: '5000012345', orderNumber: 'ORD-1', status: 'initiated' }] })],
       [/view=refund/, res({ quote: { currency: 'USD', amount: 20, withheld: 0 }, store: { amount: 1700, currency: 'INR' } })],
-      [/console$/, res({ ok: true })],
+      [/panels$/, res({ ok: true })],
     ])
     renderAs(<EbayRefunds />)
     const pick = await screen.findByLabelText('Return')
@@ -42,9 +42,9 @@ describe('eBay panels', () => {
     fireEvent.click(await screen.findByText('5000012345 · ORD-1'))
     fireEvent.click(screen.getByRole('button', { name: 'Refund…' }))
     expect(await screen.findByText(/The buyer gets 20.00 USD back \(about 1,700.00 INR\)/)).toBeInTheDocument()
-    expect(callsTo(fetch, /console$/)).toHaveLength(0)
+    expect(callsTo(fetch, /panels$/)).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Send refund' }))
-    await waitFor(() => expect(bodyOf(fetch, /console$/)).toEqual({ action: 'refund', returnId: '5000012345', confirmedAmount: 20, withholdPercent: 0 }))
+    await waitFor(() => expect(bodyOf(fetch, /panels$/)).toEqual({ action: 'refund', returnId: '5000012345', confirmedAmount: 20, withholdPercent: 0 }))
   })
 
   it('shows nothing to change for a reader, and the selling limit to everyone', async () => {

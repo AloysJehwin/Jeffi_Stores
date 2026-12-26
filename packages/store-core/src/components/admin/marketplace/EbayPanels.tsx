@@ -15,7 +15,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 // site beside the rule's (listings), the refund with its question (returns), cancelling with a reason (orders) and the
 // selling limit (overview). Changes need ebay:write.
 
-const URL = '/api/admin/marketplaces/ebay/console'
+const URL = '/api/admin/marketplaces/ebay/panels'
 const ENDINGS = ['none', '.00', '.95', '.99'] as const
 const CANCEL = ['BUYER_REQUESTED', 'OUT_OF_STOCK', 'SHIPPING_ADDRESS_ISSUES', 'UNPAID_CONTRACT'] as const
 const WITHHOLD = ['RETURNED_ITEM_DAMAGED', 'RETURNED_ITEM_USED', 'RETURNED_ITEM_MISSING_PARTS', 'OTHER'] as const
