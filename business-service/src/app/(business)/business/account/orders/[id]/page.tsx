@@ -16,6 +16,7 @@ import DelhiveryTracking from '@/components/DelhiveryTracking'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
+import OrderChangeCard, { type PendingOrderChange } from '@/components/shared/OrderChangeCard'
 import { bp } from '@/lib/shared/business-path'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, ManualPayCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
@@ -118,6 +119,7 @@ interface OrderDetails {
   vaultUrl?: string | null
   canChangeAddress?: boolean
   addressChange?: AddressChangeInfo | null
+  pendingAdjustment?: PendingOrderChange | null
   shippingAddress: {
     full_name: string
     address_line1: string
@@ -227,6 +229,7 @@ const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded
 export default function BusinessOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('business')
+  const ta = useTranslations('account')
   const locale = useLocale()
   const tAddons = useTranslations('checkout.addons')
   const unitWord = useUnitWord()
@@ -262,6 +265,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
   const [error, setError] = useState('')
   const { showToast } = useToast()
   const [isCancelling, setIsCancelling] = useState(false)
+  const [changeBusy, setChangeBusy] = useState(false)
   const confirm = useConfirm()
   const [isPayingNow, setIsPayingNow] = useState(false)
   const [paymentError, setPaymentError] = useState('')
@@ -479,6 +483,90 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
     }
   }
 
+  // Changed items the store asks about: confirmed (an extra paid in Checkout, as in the shop) or declined.
+  const confirmChange = async (adjId: string) => {
+    if (!order) return
+    setChangeBusy(true)
+    try {
+      const res = await fetch(`/api/orders/${order.id}/adjustments/${adjId}/confirm`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...PH },
+        body: '{}',
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || ta('orderDetail.errors.confirmChange'))
+      if (data.settlement === 'collect' && payChoice === 'upi') {
+        const started = await upi.start({ purpose: 'order_adjustment', adjustmentId: adjId })
+        if (!started || started.mode === 'manual') setChangeBusy(false)
+        return
+      }
+      if (data.settlement === 'collect' && data.razorpayOrderId) {
+        await loadRazorpayScript()
+        const rzp = new (window as any).Razorpay({
+          key: data.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          amount: data.amount,
+          currency: data.currency,
+          name: identity.name,
+          description: ta('orderDetail.razorpay.orderChanges', { number: order.orderNumber }),
+          order_id: data.razorpayOrderId,
+          handler: async (response: any) => {
+            try {
+              const vr = await fetch('/api/razorpay/verify', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', ...PH },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              })
+              const vd = await vr.json()
+              if (!vr.ok) throw new Error(vd.error || ta('orderDetail.errors.verification'))
+              await fetchOrder()
+            } catch (err: any) {
+              showToast(err?.message || ta('orderDetail.errors.confirmationFailed'), 'error')
+            }
+            setChangeBusy(false)
+          },
+          prefill: {
+            name: order.shippingAddress?.full_name || '',
+            email: user?.email || '',
+            contact: order.shippingAddress?.phone || '',
+          },
+          theme: { color: '#f97316' },
+          config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: true }),
+          modal: { ondismiss: () => setChangeBusy(false) },
+        })
+        rzp.on('payment.failed', (r: any) => {
+          showToast(ta('orderDetail.errors.paymentFailed', { reason: r.error?.description || '' }), 'error')
+          setChangeBusy(false)
+        })
+        rzp.open()
+        return
+      }
+      await fetchOrder()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+    setChangeBusy(false)
+  }
+
+  const declineChange = async (adjId: string) => {
+    if (!order) return
+    setChangeBusy(true)
+    try {
+      const res = await fetch(`/api/orders/${order.id}/adjustments/${adjId}/reject`, { method: 'POST', credentials: 'include', headers: PH })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || ta('orderDetail.errors.declineChanges'))
+      await fetchOrder()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+    setChangeBusy(false)
+  }
+
   if (authLoading || loading) return <OrderDetailSkeleton portal="business" />
 
   if (!user) return null
@@ -621,6 +709,16 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 </p>
               </div>
             </div>
+          )}
+
+          {order.pendingAdjustment && (
+            <OrderChangeCard
+              change={order.pendingAdjustment}
+              busy={changeBusy}
+              onConfirm={confirmChange}
+              onDecline={declineChange}
+              payment={upiEnabled ? <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} /> : undefined}
+            />
           )}
 
           {/* Payment banners */}

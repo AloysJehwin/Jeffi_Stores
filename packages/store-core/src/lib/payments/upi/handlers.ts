@@ -9,6 +9,7 @@ import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser, 
 import { addonsTotal } from '@/lib/catalog/product-addons'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 import { closeReplyContexts } from '@/lib/replies/context'
 import { topupAmounts, topupNotes } from '@/lib/billing/topup'
 import { lookupTenantContextBySlug } from '@/lib/tenant-registry'
@@ -124,11 +125,11 @@ async function planOrder(orderId: string, userId: string, isBusiness: boolean): 
 }
 
 /** The extra owed on an approved product adjustment (confirmAdjustment's collect branch). */
-async function planAdjustment(adjId: string, orderId: string | null | undefined, userId: string): Promise<Plan> {
+async function planAdjustment(adjId: string, orderId: string | null | undefined, userId: string, isBusiness: boolean): Promise<Plan> {
   const oid = orderId || (await queryOne<{ order_id: string }>(`SELECT order_id FROM order_adjustments WHERE id = $1`, [adjId]))?.order_id
   const adj = oid ? await loadOpenAdjustment(adjId, oid) : null
   if (!adj) return err('Change request not found.', 404)
-  if (adj.user_id && adj.user_id !== userId) return err('This order does not belong to you.', 403)
+  if (!(await canAnswerForOrder(adj.order_id, userId, isBusiness))) return err('This order does not belong to you.', 403)
   if (adj.status !== 'pending_customer' && adj.status !== 'awaiting_payment') return err('This change is no longer open.', 409)
   if (adj.order_status !== 'confirmed' || adj.awb_number) return err('This order can no longer be changed (it has moved to fulfilment).', 400)
   if (adj.settlement_type !== 'collect') return err('Nothing to collect for this change.', 400)
@@ -183,7 +184,7 @@ export async function handleUpiStart(request: NextRequest, auth: UpiAuth, opts: 
         plan = await planOrder(body.orderId, auth.userId, auth.isBusiness === true)
       } else if (body.purpose === 'order_adjustment') {
         if (!body.adjustmentId) return err('adjustmentId is required', 400)
-        plan = await planAdjustment(body.adjustmentId, body.orderId, auth.userId)
+        plan = await planAdjustment(body.adjustmentId, body.orderId, auth.userId, auth.isBusiness === true)
       } else {
         if (!body.requestId && !body.orderId) return err('requestId or orderId is required', 400)
         plan = await planVariantChange(body.requestId, body.orderId, auth.userId)

@@ -3,14 +3,16 @@ import { NextRequest } from 'next/server'
 
 const authenticateAnyUser = vi.hoisted(() => vi.fn())
 const rejectAdjustment = vi.hoisted(() => vi.fn())
+const queryOne = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/orders/adjustment-decision', () => ({ rejectAdjustment }))
+vi.mock('@/lib/shared/db', () => ({ queryOne }))
 
 import { POST } from '@storefront/app/api/(public)/orders/[id]/adjustments/[adjId]/reject/route'
 
-const post = () =>
-  POST(new NextRequest('http://localhost/api/orders/o1/adjustments/a1/reject', { method: 'POST' }), {
+const post = (headers: Record<string, string> = {}) =>
+  POST(new NextRequest('http://localhost/api/orders/o1/adjustments/a1/reject', { method: 'POST', headers }), {
     params: Promise.resolve({ id: 'o1', adjId: 'a1' }),
   })
 
@@ -18,6 +20,17 @@ describe('POST /api/orders/[id]/adjustments/[adjId]/reject', () => {
   beforeEach(() => {
     authenticateAnyUser.mockResolvedValue({ userId: 'u1' })
     rejectAdjustment.mockResolvedValue(true)
+    queryOne.mockReset().mockResolvedValue({ '?column?': 1 })
+  })
+
+  it('answers only for an order the caller can open', async () => {
+    queryOne.mockResolvedValue(null)
+    expect((await post()).status).toBe(404)
+    expect(rejectAdjustment).not.toHaveBeenCalled()
+    expect(queryOne.mock.calls[0][1]).toEqual(['o1', 'u1', false])
+    // The business portal: also a business order made out to them.
+    await post({ 'X-Auth-Portal': 'business' })
+    expect(queryOne.mock.calls[1][1]).toEqual(['o1', 'u1', true])
   })
 
   it('401s when unauthenticated', async () => {
