@@ -80,13 +80,18 @@ export default function PhoneInput({
   lengthError,
 }: PhoneInputProps) {
   const locale = useLocale()
+  // Node and the browser name a few places differently (Hong Kong, Macao, …), so the page drawn on the server has the
+  // table's own names; the reader's language comes once the page has mounted.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const names = useMemo(() => {
+    if (!mounted) return null
     try {
       return new Intl.DisplayNames([locale], { type: 'region' })
     } catch {
       return null
     }
-  }, [locale])
+  }, [locale, mounted])
   const nameOf = (c: PhoneCountry) => names?.of(c.iso) ?? c.name
   const options = PHONE_COUNTRIES.filter(c => !countries || countries.includes(c.iso))
   const initial = splitPhone(value, defaultCountry)
