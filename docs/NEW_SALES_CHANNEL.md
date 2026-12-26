@@ -72,7 +72,7 @@ A channel not offered in the store's country, or unknown, is a 404 on every shar
   file's own imports: import the helper at the start of that factory too.
 - `packages/store-core/tests/helpers/demo-market.ts` is a fake seller API on `127.0.0.1` (tests may only talk to this
   computer) and a demo adapter that uses the whole contract; `registerDemoKit(server)` gives `demo` its kit.
-- `packages/store-core/integration-tests/api-db/demo-channel-e2e.test.ts` goes through the shared routes against the
+- `admin-service/integration-tests/api-db/demo-channel-e2e.test.ts` goes through the shared routes against the
   database: connect, list, stock, prices, an order by push and one by poll, stock taken, label and manifest, the
   store's own courier, delivery, a return put back in stock, and the payout. Copy it for a real channel's fake server.
 - The route tests under `admin-service/tests/api/admin/marketplaces/[channel]/` go over two channels each; copy one.
