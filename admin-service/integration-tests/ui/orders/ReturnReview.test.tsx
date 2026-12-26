@@ -134,6 +134,18 @@ describe('ReturnReview', () => {
     )
   })
 
+  it("writes its amounts with the thousands' commas, and gives a replacement's total as its value, not as a refund", () => {
+    const drill = { id: 'i1', product_name: 'Drill', quantity: 1, unit_price: 1000, refund_amount: 1000 }
+    render(<ReturnReview orderId="o1" returnRequest={{ ...approved, items: [drill] }} />)
+    expect(screen.getByText('₹1,000.00 refund')).toBeInTheDocument()
+    expect(screen.getByText('₹1,000.00')).toBeInTheDocument()
+    cleanup()
+    const swap = { ...approved, type: 'replacement' as const, items: [{ ...drill, unit_price: 1200, refund_amount: 1200 }] }
+    render(<ReturnReview orderId="o1" returnRequest={swap} />)
+    expect(screen.getByText('Value: ₹1,200.00').parentElement!.textContent).toBe('Items for replacement (1) · Value: ₹1,200.00')
+    expect(screen.queryByText(/refund/)).not.toBeInTheDocument()
+  })
+
   it('says that the delivery costs are in the refund after a withdrawal from the whole order', () => {
     region = GERMANY
     // Asked on the order page as a withdrawal: the card names the reason.

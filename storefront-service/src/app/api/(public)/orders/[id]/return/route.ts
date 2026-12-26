@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { returnChargeFor } from '@/lib/orders/return-charge'
-import { createReturnRequest, monthlyLimitApplies, WITHDRAWAL_REASON, withdrawalUntil } from '@/lib/orders/returns'
+import { createReturnRequest, monthlyLimitApplies, RETURNABLE_ORDER_STATUSES, WITHDRAWAL_REASON, withdrawalUntil } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
@@ -54,13 +54,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const monthlyLimitReached =
       parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10) && (await monthlyLimitApplies())
 
-    // The return form's sums: what each line of a delivered order gives back when all of it is sent back.
+    // The return form's sums: what each line of a delivered order (also one whose return was refused) gives back when all of it is sent back.
     const order = await queryOne(
       `SELECT id, status, currency, prices_include_tax, discount_amount, business_discount_amount, total_amount, original_order_id
          FROM orders WHERE id = $1 AND user_id = $2`,
       [id, authUser.userId]
     )
-    const returnableLines = order?.status === 'delivered' ? await returnableLineSums(order).catch(() => null) : null
+    const returnableLines = order && RETURNABLE_ORDER_STATUSES.includes(order.status) ? await returnableLineSums(order).catch(() => null) : null
 
     // The return charge comes off a refund once per return, when it is closed: the form names it before the request.
     const refundAsked = returnRequest?.type === 'refund' && Array.isArray(returnItems) && returnItems.length > 0

@@ -12,7 +12,7 @@ import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import { addressChangeBlockReason, ADDRESS_SNAPSHOT_COLUMNS } from '@/lib/orders/address-change'
 import { ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
 import { CANCELLABLE_STATUSES } from '@/lib/orders/orders'
-import { monthlyLimitApplies, RETURN_REASONS } from '@/lib/orders/returns'
+import { monthlyLimitApplies, RETURNABLE_ORDER_STATUSES, RETURN_REASONS } from '@/lib/orders/returns'
 import type { SessionRow } from '../sessions'
 import type { OrderCardPayload, SupportPayload } from '../types'
 import { supportPolicy } from './policy-copy'
@@ -259,7 +259,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
     run: async ({ orderNumber }, ctx) => {
       const o = await findOrder(ctx.userId!, orderNumber)
       if (!o) return notFound(orderNumber)
-      if (o.status !== 'delivered') return { data: { number: o.order_number, status: o.status, eligible: false, why: 'Only delivered orders can be returned or replaced.' } }
+      if (!RETURNABLE_ORDER_STATUSES.includes(o.status)) return { data: { number: o.order_number, status: o.status, eligible: false, why: 'Only delivered orders can be returned or replaced.' } }
       const delivered = new Date(o.delivered_at || o.updated_at)
       const daysSince = Math.floor((Date.now() - delivered.getTime()) / 86_400_000)
       const [policies, items, open, monthly, charge] = await Promise.all([
@@ -428,7 +428,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
     run: async ({ orderNumber, type, reason, description, itemIds }, ctx) => {
       const o = await findOrder(ctx.userId!, orderNumber)
       if (!o) return notFound(orderNumber)
-      if (o.status !== 'delivered') return { data: { error: 'Only delivered orders can be returned.' } }
+      if (!RETURNABLE_ORDER_STATUSES.includes(o.status)) return { data: { error: 'Only delivered orders can be returned.' } }
       const ids = (Array.isArray(itemIds) ? itemIds : []).map(String)
       const items = await queryMany<any>(`SELECT id, product_name, quantity::int FROM order_items WHERE order_id = $1 AND id = ANY($2::uuid[])`, [o.id, ids]).catch(() => [])
       if (!items.length || items.length !== ids.length) return { data: { error: 'Those items are not on this order. Use the order_item_ids from get_return_options.' } }
