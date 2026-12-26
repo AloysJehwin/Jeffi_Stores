@@ -176,3 +176,6 @@ CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv ON public.controll
 CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv_keyset ON public.controller_agent_messages USING btree (conversation_id, created_at, id);
 CREATE INDEX IF NOT EXISTS idx_provider_registry_kind ON public.provider_registry USING btree (kind, enabled, priority);
 CREATE INDEX IF NOT EXISTS idx_provider_registry_models_provider ON public.provider_registry_models USING btree (provider_id, sort);
+CREATE INDEX IF NOT EXISTS idx_platform_coupon_claims_owner ON public.platform_coupon_claims USING btree (owner_id, claimed_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_coupon_uses_open ON public.platform_coupon_uses USING btree (claim_id, benefit) WHERE (state <> 'released');
+CREATE INDEX IF NOT EXISTS idx_platform_coupon_uses_ref ON public.platform_coupon_uses USING btree (ref) WHERE (ref IS NOT NULL);

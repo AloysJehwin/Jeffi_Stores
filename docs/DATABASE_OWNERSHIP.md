@@ -324,6 +324,9 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `owner_conversion_uploads` | `control-plane/tables/owner-attribution.sql` | control-plane set |
 | `owner_referral_codes` | `control-plane/tables/owner-referrals.sql` | control-plane set |
 | `owner_referrals` | `control-plane/tables/owner-referrals.sql` | control-plane set |
+| `platform_coupons` | `control-plane/tables/platform-coupons.sql` | control-plane set |
+| `platform_coupon_claims` | `control-plane/tables/platform-coupons.sql` | control-plane set |
+| `platform_coupon_uses` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `partner_applications` | `control-plane/tables/partners.sql` | control-plane set |
 | `partners` | `control-plane/tables/partners.sql` | control-plane set |
 | `partner_payouts` | `control-plane/tables/partners.sql` | control-plane set |
