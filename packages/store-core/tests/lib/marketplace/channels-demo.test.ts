@@ -1,6 +1,6 @@
 import { DEMO, DEMO_IN } from '../../helpers/demo-channel'
 import { describe, expect, it } from 'vitest'
-import { channelApiBase, channelPagePath, channelWebhookPath, offeredIn, registerSalesChannel, salesChannel, sharedRouteSpecs } from '@/lib/marketplace/channels'
+import { channelApiBase, channelPagePath, channelsOfferedIn, channelWebhookPath, offeredIn, registerSalesChannel, salesChannel, sharedRouteSpecs } from '@/lib/marketplace/channels'
 import { CHANNEL_LABEL, MARKETPLACE_CHANNELS, ORDER_CHANNELS, ORDER_PREFIX, isMarketplaceChannel, isOrderChannel } from '@/lib/marketplace/types'
 import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES, MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { CHANNELS, CHANNEL_INFO, CHANNEL_LOCKS } from '@/lib/channels/types'
@@ -47,6 +47,9 @@ describe('a made-up channel in the description', () => {
     expect(offeredIn(DEMO, false)).toBe(true)
     expect(offeredIn(DEMO_IN, false)).toBe(false)
     expect(offeredIn(DEMO_IN, true)).toBe(true)
+    expect(channelsOfferedIn(false).map(c => c.id)).toContain('demo')
+    expect(channelsOfferedIn(false).map(c => c.id)).not.toContain('demo_in')
+    expect(channelsOfferedIn(true).map(c => c.id)).toEqual(expect.arrayContaining(['amazon', 'demo', 'demo_in']))
     // The same apps serve them as serve Flipkart's.
     const same = (host: string, path: string, old: string) => expect([path, routeFor(host, path)]).toEqual([path, routeFor(host, old)])
     same('admin-acme.jeffistores.in', '/api/admin/marketplaces/demo/console', '/api/admin/flipkart/console')

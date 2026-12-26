@@ -3001,6 +3001,7 @@
     "offers": {
       "description": "Every marketplace this store can sell on. A new one joins the menu once you open or connect it.",
       "needs": "What you need",
+      "none": "No marketplace is offered for stores in your country yet.",
       "open": "Open"
     },
     "console": {

@@ -20,6 +20,7 @@ import { buildAdminSearchIndex } from '@/lib/admin/search/registry'
 import { localizeNavLinks, localizeSearchEntries } from '@/lib/admin/nav-i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { menuChannels } from '@/lib/marketplace/channel-offers'
+import { channelsOfferedIn } from '@/lib/marketplace/channels'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
@@ -52,7 +53,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Plan-locked pages stay in their place, flagged.
   const lockedScopes = session?.lockedScopes
-  const nav = withSalesChannels(ADMIN_NAV, await menuChannels(region?.isIndia !== false).catch(() => []))
+  const india = region?.isIndia !== false
+  const nav = withSalesChannels(ADMIN_NAV, await menuChannels(india).catch(() => []), channelsOfferedIn(india).length > 0)
   const filteredNavLinks = nav.flatMap(link => {
     if (navLinkVisible(link, role, scopes, region)) {
       return [

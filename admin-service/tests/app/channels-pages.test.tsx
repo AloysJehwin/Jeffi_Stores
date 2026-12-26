@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   india: true,
   connected: [] as string[],
   opened: [] as string[],
+  noOffers: false,
 }))
 
 vi.mock('@/lib/auth/admin-auth', async importOriginal => {
@@ -25,6 +26,11 @@ vi.mock('@/lib/google-ads/notify', async importOriginal => ({
     state.opened = JSON.parse(values.sales_channels_opened)
   },
 }))
+vi.mock('@/lib/marketplace/channel-offers', async importOriginal => {
+  await import('../../../packages/store-core/tests/helpers/demo-channel')
+  const real = await importOriginal<typeof import('@/lib/marketplace/channel-offers')>()
+  return { ...real, channelOffers: async (india: boolean, connected?: Set<string>) => (state.noOffers ? [] : real.channelOffers(india, connected)) }
+})
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<object>()), getStoreRegion: async () => ({ isIndia: state.india }) }))
 vi.mock('@/lib/tenancy/get-host', async importOriginal => ({ ...(await importOriginal<object>()), getHost: async () => state.host }))
 vi.mock('next/navigation', async importOriginal => ({
@@ -39,6 +45,7 @@ import ChannelsLoading from '@admin/app/(admin)/admin/channels/loading'
 import ChannelPage from '@admin/app/(admin)/admin/channels/[channel]/page'
 import ChannelLoading from '@admin/app/(admin)/admin/channels/[channel]/loading'
 import ChannelOffers, { type ChannelOfferRow } from '@/components/admin/marketplace/ChannelOffers'
+import { EmptyState } from '@/components/admin/kit'
 import ChannelLoadingPage from '@/components/admin/marketplace/ChannelLoadingPage'
 import MarketplaceConsole from '@/components/admin/marketplace/MarketplaceConsole'
 
@@ -56,6 +63,7 @@ beforeEach(() => {
   state.india = true
   state.connected = []
   state.opened = []
+  state.noOffers = false
 })
 
 describe('/admin/channels', () => {
@@ -84,6 +92,14 @@ describe('/admin/channels', () => {
     expect(row(await rows(), 'flipkart').connected).toBe(true)
     state.india = false
     expect((await rows()).map(r => r.id)).toEqual(['demo'])
+  })
+
+  it('says so where the country of the store is offered no marketplace', async () => {
+    state.india = false
+    state.noOffers = true
+    const page: any = await SalesChannelsPage()
+    expect(page.props.children.some((c: any) => c?.type === ChannelOffers)).toBe(false)
+    expect(page.props.children.find((c: any) => c?.type === EmptyState).props.title).toBe('No marketplace is offered for stores in your country yet.')
   })
 
   it('shows the enquiry sites beside the marketplaces in India, with their own words and settings', async () => {

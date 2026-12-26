@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { PageBody, PageHeader } from '@/components/admin/kit'
+import { EmptyState, PageBody, PageHeader } from '@/components/admin/kit'
 import ChannelOffers, { type ChannelOfferRow } from '@/components/admin/marketplace/ChannelOffers'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { hasScope } from '@/lib/auth/scopes'
@@ -50,7 +50,7 @@ export default async function SalesChannelsPage() {
   return (
     <PageBody>
       <PageHeader title={tc('nav.items.addASalesChannel')} description={t('marketplace.offers.description')} />
-      <ChannelOffers title={tc('search.tabs.marketplaces')} rows={channels} />
+      {channels.length > 0 ? <ChannelOffers title={tc('search.tabs.marketplaces')} rows={channels} /> : <EmptyState title={t('marketplace.offers.none')} />}
       {sources.length > 0 && <ChannelOffers title={tq('enquiries.sourcesLink')} rows={sources} />}
     </PageBody>
   )

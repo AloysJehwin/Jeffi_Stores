@@ -107,6 +107,10 @@ describe('Sales channels', () => {
     expect(extra.find(l => l.href === '/admin/channels/demo')).toMatchObject({ label: 'Demo Market', scope: 'demo:read', group: 'Sales channels' })
     expect(withSalesChannels(ADMIN_NAV, [])).toEqual(ADMIN_NAV)
   })
+
+  it('leaves "Add a sales channel" out where the store\'s country is offered no channel', () => {
+    expect(group(withSalesChannels(ADMIN_NAV, [], false))).toEqual(['/admin/amazon', '/admin/flipkart', '/admin/myntra', '/admin/ajio'])
+  })
 })
 
 describe('plan-locked copy', () => {
