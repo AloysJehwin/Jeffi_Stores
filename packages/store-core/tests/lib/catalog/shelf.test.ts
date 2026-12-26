@@ -518,7 +518,7 @@ describe('moveStock — perishable', () => {
       ] },
       // syncPerishableStock queries (batchTotals, existing) default to []; its
       // nested syncCentralInventory needs a SUM(quantity) total row.
-      { match: 'COALESCE(SUM(quantity), 0)::numeric AS total', rows: [{ total: '8' }] },
+      { match: 'location_id IS NULL', rows: [{ total: '8' }] },
     ])
     vi.mocked(getClient).mockResolvedValue(client)
     await moveStock('from', 'to', 'p', null, null, 5, 'user-1')

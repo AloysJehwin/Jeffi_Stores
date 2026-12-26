@@ -291,8 +291,8 @@ export async function getStockForProduct(
   )
 }
 
-// Sets a grain's stock to its shelf total. Only for batch and serial products, whose shelves are rebuilt from their
-// batches first: a plain product can have units that are on no shelf.
+// Sets a grain's stock to its shelf total plus the sellable batches that lie on no shelf. Only for batch and serial
+// products, whose shelves are rebuilt from their batches first: a plain product's unshelved units stand nowhere else.
 export async function syncCentralInventory(
   client: any,
   productId: string,
@@ -300,10 +300,15 @@ export async function syncCentralInventory(
   subVariantId: string | null
 ): Promise<void> {
   const totalRow = await client.query(
-    `SELECT COALESCE(SUM(quantity), 0)::numeric AS total FROM shelf_stock
-     WHERE product_id = $1
-       AND ($2::uuid IS NULL OR variant_id = $2)
-       AND ($3::uuid IS NULL OR sub_variant_id = $3)`,
+    `SELECT (SELECT COALESCE(SUM(quantity), 0) FROM shelf_stock
+              WHERE product_id = $1
+                AND ($2::uuid IS NULL OR variant_id = $2)
+                AND ($3::uuid IS NULL OR sub_variant_id = $3))
+          + (SELECT COALESCE(SUM(quantity_remaining), 0) FROM product_batches
+              WHERE product_id = $1 AND location_id IS NULL
+                AND ($2::uuid IS NULL OR variant_id = $2)
+                AND ($3::uuid IS NULL OR sub_variant_id = $3)
+                AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)) AS total`,
     [productId, variantId, subVariantId]
   )
   const total = parseFloat(totalRow.rows[0].total) || 0
@@ -408,6 +413,7 @@ export async function syncPerishableStock(
     for (const row of batchTotals.rows) {
       const qty = parseFloat(row.total) || 0
       const locId = row.location_id
+      // On no shelf: syncCentralInventory counts it.
       if (!locId) continue
 
       if (existingMap.has(locId)) {

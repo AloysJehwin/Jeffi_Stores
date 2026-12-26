@@ -406,6 +406,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               syncedPerishable.add(key)
               await syncPerishableStock(null, item.product_id, item.variant_id || null, item.sub_variant_id || null)
             }
+            if (!item.location_id) shelfMisses.push({ item })
           } else if (item.location_id) {
             await adjustStock(
               item.location_id,

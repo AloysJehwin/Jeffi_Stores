@@ -783,12 +783,12 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
   })
 
   describe('stock it could not place on a shelf', () => {
-    const receive = async (names: () => Promise<unknown>) => {
+    const receive = async (names: () => Promise<unknown>, items: any[] = validBody.items, client = buildMockClient() as any) => {
       mockAuth.mockResolvedValue(admin as any)
       mockHasScope.mockReturnValue(true)
-      mockParseBody.mockReturnValue({ ok: true, data: { items: validBody.items } } as any)
+      mockParseBody.mockReturnValue({ ok: true, data: { items } } as any)
       mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 0 } as any)
-      mockGetClient.mockResolvedValue(buildMockClient() as any)
+      mockGetClient.mockResolvedValue(client)
       mockQueryMany.mockImplementation(((sql: string) => (sql.includes('FROM purchase_order_items WHERE id = ANY') ? names() : Promise.resolve([]))) as any)
       const res = await POST(makePost(validBody), params as any)
       expect(res.status).toBe(200)
@@ -801,6 +801,22 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
       ])
       const lookup = mockQueryMany.mock.calls.find(c => String(c[0]).includes('WHERE id = ANY'))
       expect(lookup?.[1]).toEqual([['poi-1']])
+    })
+
+    it('says so for goods with a batch too', async () => {
+      const client = buildMockClient() as any
+      const plain = client.query
+      client.query = vi.fn(async (sql: string, p?: unknown[]) =>
+        sql.includes('perishable, serialized')
+          ? { rows: [{ id: 'prod-1', perishable: true, serialized: false }] }
+          : sql.includes('INSERT INTO product_batches')
+            ? { rows: [{ id: 'batch-1' }] }
+            : plain(sql, p)
+      )
+      const jars = validBody.items.map((i: any) => ({ ...i, expiry_date: '2027-06-30' }))
+      expect(await receive(async () => [{ id: 'poi-1', name: 'Honey' }], jars, client)).toEqual([
+        'No shelf location for Honey — stock added but not placed on a shelf.',
+      ])
     })
 
     it('falls back to the product id when the line cannot be read', async () => {

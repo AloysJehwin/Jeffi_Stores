@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): an order takes a plain product off its bins one at a time, in packing's order, and a cancel
-// puts it back into one. Shelving, taking and moving units leave the stock alone. Each case runs in a transaction that is
-// rolled back.
+// puts it back into one. Shelving, taking and moving units leave the stock alone. Batches count with a shelf or without.
+// Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
@@ -16,7 +16,7 @@ vi.mock('@/lib/shared/db', async importOriginal => {
   return { ...real, getClient: async () => nested.client ?? real.getClient() }
 })
 
-describe.skipIf(!API_DB_ENABLED)('shelf bins of a plain product (real DB)', () => {
+describe.skipIf(!API_DB_ENABLED)('shelf bins and batches (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
   let deduct: typeof import('@/lib/orders/inventory-deduct')
   let restore: typeof import('@/lib/orders/order-stock')
@@ -145,5 +145,25 @@ describe.skipIf(!API_DB_ENABLED)('shelf bins of a plain product (real DB)', () =
     const bins = await c.query<{ id: string }>(`SELECT location_id AS id FROM shelf_stock WHERE product_id = $1 ORDER BY quantity DESC`, [p])
     await shelf.moveStock(bins.rows[0].id, bins.rows[1].id, p, null, null, 4)
     expect(await state(p)).toEqual({ stock: 12, bins: { A: 3, B: 6.5 } })
+  })
+
+  it('counts a batch that lies on no shelf as stock, not an expired one, and sells from it', async () => {
+    const p = await product(0, [])
+    await c.query(`UPDATE products SET perishable = true WHERE id = $1`, [p])
+    const bin = await location(main, ['A', '01', 'A', 'L'], 'L')
+    const batch = (quantity: number, days: number, at: string | null) =>
+      c.query(
+        `INSERT INTO product_batches (product_id, lot_number, quantity, quantity_remaining, expiry_date, location_id)
+         VALUES ($1, $2, $3, $3, CURRENT_DATE + $4::int, $5)`,
+        [p, `LOT-${days}`, quantity, days, at]
+      )
+    await batch(5, 60, bin)
+    await batch(20, 30, null)
+    await batch(7, -1, null)
+    await shelf.syncPerishableStock(c, p, null, null)
+    expect(await state(p)).toEqual({ stock: 25, bins: { L: 5 } })
+    // The lot that expires first goes first, and it's the one without a shelf.
+    await deduct.deductOrderStock(await order(null, p, [22]), {}, c)
+    expect(await state(p)).toEqual({ stock: 3, bins: { L: 3 } })
   })
 })
