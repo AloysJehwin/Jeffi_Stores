@@ -152,9 +152,9 @@
     },
     {
       "rule": "radius",
-      "path": "^/dashboard(/.*)?$",
+      "path": "^/(dashboard|onboard)(/.*)?$",
       "detail": "^radius (16|32), ",
-      "reason": "the owner portal keeps its own look: cards with radius 16 and the dark hero with radius 32 (other radii there are still findings)"
+      "reason": "the owner portal and the sign-up wizard keep their own look: cards with radius 16, the dark hero and bands with radius 32 (other radii there are still findings)"
     },
     {
       "rule": "pad",

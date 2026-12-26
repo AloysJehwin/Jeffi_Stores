@@ -95,7 +95,7 @@ export default function SiteBuildBanner({
         <span className="min-w-0">
           {t.rich('studio.review.failed', {
             back: chunks => (
-              <button type="button" onClick={onOpen} className="font-semibold text-foreground underline underline-offset-2">
+              <button type="button" onClick={onOpen} className="font-semibold text-foreground underline underline-offset-2 max-md:relative max-md:hit-44">
                 {chunks}
               </button>
             ),
