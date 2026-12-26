@@ -1,5 +1,6 @@
 import { loadProductGate } from '@/lib/channels/product-choice'
 import { loadSellableUnits } from '../catalog-load'
+import { desiredQuantity, marketStockRows, planPush, stockSettings } from '../stock'
 import { EbayError, type EbayClient } from './client'
 import { ebaySkuFor, publishListing, type EbaySiteSetup, type SkuRow } from './listing'
 import { sitePrice, type SitePriceRule } from './pricing'
@@ -46,7 +47,10 @@ export async function listOnSite(client: EbayClient, productId: string, s: EbayS
     if (!price.rate) throw new EbayError(`There is no exchange rate to ${s.site.currency} today; type a price for this site or try again later.`, 0)
     return { value: sitePrice({ storePrice: u.price, rate: price.rate, rule: price.rule }), currency: s.site.currency }
   }
-  const input = productInput(chosen, priced)
+  // The same free stock the shared push sends (less reserved units and the buffer), so a new listing can't oversell.
+  const { buffer } = await stockSettings('ebay')
+  const free = new Map(planPush(await marketStockRows('ebay', ''), buffer).map(p => [p.row.sku.toLowerCase(), p.qty]))
+  const input = productInput(chosen.map(u => ({ ...u, quantity: free.get(u.ourSku!.toLowerCase()) ?? desiredQuantity(u.quantity, 0, buffer) })), priced)
   const known = await skuRows()
   const unitOf = new Map(chosen.map(u => [u.ourSku!, u]))
   try {
