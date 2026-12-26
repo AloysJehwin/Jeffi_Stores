@@ -23,6 +23,7 @@ import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_componen
 import ExternalRefundForm from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
 import RetryRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/RetryRefundButton'
 import UpdateOrderStatus from '@admin/app/(admin)/admin/orders/[id]/_components/UpdateOrderStatus'
+import { ORDER_STATUS_TRANSITIONS, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
 
 describe('order amounts', () => {
   beforeEach(() => {
@@ -154,7 +155,7 @@ describe('the payment an order update chooses', () => {
     render(<UpdateOrderStatus orderId="o1" currentStatus="processing" currentPaymentStatus="pending" />)
     pick(0, 'Shipped')
     expect(payment()).toBe('Pending')
-    expect(screen.getByText('Payment status "pending" is not valid for an order in "shipped" status.')).toBeInTheDocument()
+    expect(screen.getByText('Payment status "Pending" is not valid for an order in "Shipped" status.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Update Order' })).toBeDisabled()
     pick(1, 'Paid')
     expect(screen.queryByText(/is not valid/)).toBeNull()
@@ -167,6 +168,22 @@ describe('the payment an order update chooses', () => {
     render(<UpdateOrderStatus orderId="o1" currentStatus="shipped" currentPaymentStatus="cod_pending" />)
     pick(0, 'Delivered')
     expect(payment()).toBe('COD Collected')
-    expect(screen.getByText(/reset to "cod_collected"/)).toBeInTheDocument()
+    expect(screen.getByText('Payment status changed to "COD Collected" to match the order status "Delivered".')).toBeInTheDocument()
+  })
+
+  it('names every status of the order and of its payment in words, never by its code', async () => {
+    const { getTranslator } = await import('@jeffi/i18n/load')
+    const t = await getTranslator('en', 'admin.commerce')
+    const camel = (code: string) => code.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())
+    for (const payment of PAYMENT_STATUSES) {
+      for (const order of Object.keys(ORDER_STATUS_TRANSITIONS)) {
+        for (const key of ['autoReset', 'crossField']) {
+          const said = t(`orders.update.${key}`, { payment, order })
+          expect(said).toContain(`"${t(`orders.update.payment.${camel(payment)}`)}"`)
+          expect(said).toContain(`"${t(`orders.update.status.${camel(order)}`)}"`)
+        }
+      }
+    }
+    expect(t('orders.update.crossField', { payment: 'partial', order: 'pending' })).toContain('"Partially paid"')
   })
 })

@@ -197,7 +197,7 @@ describe('CashSaleClient', () => {
     expect(screen.getByText('RC-9')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Print \/ Download Receipt/ })).toHaveAttribute('href', 'https://cdn.test/rc9.pdf')
     expect(screen.getByText('Notes: Gift wrap')).toBeInTheDocument()
-    expect(screen.getByText('upi')).toBeInTheDocument()
+    expect(screen.getByText('UPI')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View All Sales' }))
     expect(await screen.findByRole('link', { name: 'RC-1' })).toBeInTheDocument()
   })
@@ -248,7 +248,7 @@ describe('CashSaleClient', () => {
       const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/cash-sale' && c[1]?.method === 'POST')!
       expect(JSON.parse(post[1].body)).toMatchObject({ paymentMode: 'card' })
       expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
-      expect(screen.getByText('card')).toBeInTheDocument()
+      expect(screen.getByText('Card')).toBeInTheDocument()
       expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
       expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
     })

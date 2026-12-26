@@ -31,6 +31,8 @@ function mkAgent(o: any = {}) {
   }
 }
 
+const ROW_ID = '65ba385e-0c1d-4f7a-9a51-3f0b6b1e2d44'
+
 beforeEach(() => {
   search = ''
   region = undefined
@@ -93,12 +95,24 @@ describe('AgentDock open', () => {
   })
 
   it('a suggestion sends its prompt, and a fill suggestion puts it in the box', () => {
-    open({ pageContext: { section: 'Orders', path: '/admin/orders/123456789/view', entity: { kind: 'order', id: '123456789abc' } } })
-    expect(screen.getByText('On order 12345678')).toBeInTheDocument()
+    open({ pageContext: { section: 'Orders', path: `/admin/orders/${ROW_ID}/view`, entity: { kind: 'order', id: ROW_ID } } })
+    expect(screen.getByText('On this order')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Summarise this order' }))
     expect(agent.openAgent).toHaveBeenCalledWith({ prompt: 'Summarise this order' })
     fireEvent.click(screen.getByRole('button', { name: 'Mark as shipped' }))
     expect(agent.chat.setInput).toHaveBeenCalledWith('Mark this order as shipped with AWB ')
+  })
+
+  it('names a record by what a person can read: never by its inner id, a task by its whole key', () => {
+    const line = (entity: { kind: string; id: string }) => {
+      const { unmount } = open({ pageContext: { section: 'X', path: '/admin/x', entity } })
+      const said = screen.getByText(/^On /).textContent
+      unmount()
+      return said
+    }
+    expect(line({ kind: 'invoice', id: ROW_ID })).toBe('On this invoice')
+    expect(line({ kind: 'rfq', id: ROW_ID })).toBe('On this RFQ')
+    expect(line({ kind: 'task', id: 'MARKET-1042' })).toBe('On task MARKET-1042')
   })
 
   it('writes the price suggestion with the store\'s own currency sign', () => {

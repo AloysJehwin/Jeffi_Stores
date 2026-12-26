@@ -62,6 +62,9 @@ function kindName(t: Translate, kind: string): string {
   return t.has(key) ? t(key) : kind // i18n-keys: admin.core.agent.kinds.*
 }
 
+// A row's inner id; a task's key or a campaign's kind can be read as it is.
+const ROW_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 function suggestionsFor(pc: PageContext | null, filters: number, t: Translate, currency?: string): Suggestion[] {
   // i18n-keys: admin.core.agent.suggest.*
   const make = (id: string): Suggestion => ({ label: t(`agent.suggest.${id}.label`), prompt: signLabel(t(`agent.suggest.${id}.prompt`), currency), fill: FILL.has(id) })
@@ -111,10 +114,13 @@ export default function AgentDock() {
   // The section comes from the URL; English shows it as it is.
   const section = pageContext?.section
   const sectionName = !section ? t('agent.adminSection') : locale === 'en' ? section : localizedNavLabel(t, section)
+  const entity = pageContext?.entity
   const where = info.readOnly
     ? t('agent.sharedBy', { name: info.ownerName || t('agent.anotherAdmin') })
-    : pageContext?.entity
-      ? t('agent.onEntity', { kind: kindName(t, pageContext.entity.kind), id: pageContext.entity.id.slice(0, 8) })
+    : entity
+      ? ROW_ID.test(entity.id)
+        ? t('agent.onThis', { kind: kindName(t, entity.kind) })
+        : t('agent.onEntity', { kind: kindName(t, entity.kind), id: entity.id })
       : `${t('agent.onSection', { section: sectionName })}${filters ? ` · ${t('agent.filters', { count: filters })}` : ''}`
   const btn = 'p-1.5 max-sm:p-3 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors'
 

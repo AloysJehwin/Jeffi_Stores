@@ -6,7 +6,7 @@ import { listSprints } from '@/lib/tasks/sprints'
 import { BULK_ACTIONS, ISSUE_TYPES, LINK_KINDS, PRIORITIES, RESOLUTIONS } from '@/lib/tasks/types'
 import type { ToolDef } from '../tools'
 import { onStoreClock, storeRegion } from '../region'
-import { RECORD_KIND_LIST, brief, dateOnly, minutesOf, oneOf, resolvePerson, run, statusLabel, statusOf, str, viewerOf, withMentions } from './task-helpers'
+import { RECORD_KIND_LIST, brief, dateOnly, minutesOf, oneOf, recordNames, resolvePerson, run, statusLabel, statusOf, str, viewerOf, withMentions } from './task-helpers'
 
 // Task changes the agent proposes; each approved action calls the tracker's API (actions/tasks.ts).
 
@@ -57,6 +57,7 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
         const labels = Array.isArray(input.labels) ? [...new Set(input.labels.map(str).filter(Boolean))].slice(0, 20) : []
         const recs = Array.isArray(input.records) ? (input.records as { kind: unknown; id: unknown }[]) : []
         const records = recs.map(r => ({ kind: oneOf(r.kind, RECORD_KIND_LIST, 'record kind')!, id: str(r.id) }))
+        const linked = await recordNames(actor, records)
         const customerId = records.find(r => r.kind === 'customer')?.id ?? null
         const payload = {
           projectId: project.id,
@@ -92,7 +93,7 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
                 ...(dueDate ? [{ key: 'Due', value: dueDate }] : []),
                 ...(parent ? [{ key: 'Parent', value: parent.key }] : []),
                 ...(labels.length ? [{ key: 'Labels', value: labels.join(', ') }] : []),
-                ...(records.length ? [{ key: 'Linked', value: records.map(r => `${r.kind} ${r.id.slice(0, 8)}`).join(', ') }] : []),
+                ...(linked.length ? [{ key: 'Linked', value: linked.join(', ') }] : []),
               ],
             },
           ],
@@ -285,12 +286,13 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
         const k = oneOf(kind, RECORD_KIND_LIST, 'kind')!
         const rid = str(id)
         if (!rid) throw new Error('id is required')
+        const [name] = await recordNames(actor, [{ kind: k, id: rid }])
         return {
           proposed: true,
           kind: 'link_task_record',
           payload: { ref: issue.key, kind: k, id: rid },
-          confirmation: `Link ${issue.key} to ${k} ${rid.slice(0, 8)}?`,
-          ui_blocks: [{ type: 'kv_pairs', pairs: [{ key: 'Task', value: `${issue.key} ${issue.title}` }, { key: 'Record', value: `${k} ${rid}` }] }],
+          confirmation: `Link ${issue.key} to ${name}?`,
+          ui_blocks: [{ type: 'kv_pairs', pairs: [{ key: 'Task', value: `${issue.key} ${issue.title}` }, { key: 'Record', value: name }] }],
         }
       }),
   },

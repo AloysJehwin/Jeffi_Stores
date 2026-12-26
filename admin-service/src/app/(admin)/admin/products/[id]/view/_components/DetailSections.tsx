@@ -8,9 +8,12 @@ import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
 import { SubscriptionDetails } from './SubscriptionDetails'
 import { GREEN, ORANGE, RED, listOrNull } from './product-view'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
 
 const money = (f: Formatters, v: unknown) => (v != null ? f.money(Number(v)) : null)
 const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'numeric', month: 'numeric', year: 'numeric' }) : null)
+/** A stored code in the product form's word; the store's own package codes have none and stay as typed. */
+const word = (t: CodeTranslator, at: string, code: string | null | undefined, prefix = '') => (code ? codeLabel(t, `productForm.${at}`, prefix + code, code) : '')
 
 function Details({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
@@ -31,7 +34,7 @@ function Details({ p }: { p: any }) {
         <Row label={t('products.view.fields.brandPartNo')} value={p.brand_part_number} mono />
         <Row label={t('products.view.fields.variantType')} value={p.variant_type} />
         <Row label={t('products.view.fields.subVariantType')} value={p.sub_variant_type} />
-        <Row label={t('products.view.fields.condition')} value={p.condition} />
+        <Row label={t('products.view.fields.condition')} value={word(t, 'lifecycle', p.condition)} />
         <Row label={t('products.view.fields.grade')} value={p.grade} />
         <Row label={t('products.view.fields.slug')} value={p.slug} mono wide />
       </FieldGrid>
@@ -56,7 +59,7 @@ function StockShipping({ p }: { p: any }) {
           }
         />
         {p.has_variants && <Field label={t('products.view.fields.listedOnline')} value={<span className="font-semibold">{listedQty}</span>} />}
-        <Row label={t('products.view.fields.stockStatus')} value={p.stock_status} />
+        <Row label={t('products.view.fields.stockStatus')} value={word(t, 'stock', p.stock_status)} />
         <Row label={t('products.view.fields.weight')} value={p.weight ? `${p.weight} kg` : null} />
         <Row label={t('products.view.fields.weightG')} value={p.weight_grams} />
         <Row label={t('products.view.fields.netWeightG')} value={p.net_weight_grams} />
@@ -73,10 +76,10 @@ function StockShipping({ p }: { p: any }) {
             }
           />
         )}
-        <Row label={t('products.view.fields.packageType')} value={p.package_type} />
+        <Row label={t('products.view.fields.packageType')} value={word(t, 'packageTypes', p.package_type)} />
         <Row label={t('products.view.fields.handlingDays')} value={p.handling_days} />
         <Row label={t('products.view.fields.extraDeliveryDays')} value={p.extra_delivery_days} />
-        <Row label={t('products.view.fields.shippingClass')} value={p.shipping_class} />
+        <Row label={t('products.view.fields.shippingClass')} value={word(t, 'logistics', p.shipping_class)} />
         <Row label={t('products.view.fields.volumetricWeightG')} value={p.volumetric_weight_grams} />
         {p.is_oversized && <Row label={t('products.view.fields.oversized')} value={t('products.view.yes')} />}
         <Row label={t('products.view.fields.countryOfOrigin')} value={p.country_of_origin} />
@@ -107,7 +110,7 @@ function PricingFinance({ p }: { p: any }) {
         <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
         <Row label={t('products.view.fields.discountPct')} value={p.discount_pct != null ? `${p.discount_pct}%` : null} />
         <Row label={t('productForm.ribbon.title')} value={ribbonText(t, p)} />
-        <Row label={t('products.view.fields.taxClass')} value={p.tax_class} />
+        <Row label={t('products.view.fields.taxClass')} value={word(t, 'commercial', p.tax_class, 'tax_')} />
         <Row label={t('products.view.fields.inclusiveTax')} value={p.inclusive_tax ? t('products.view.yes') : t('products.view.no')} />
         {india && <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />}
         {p.is_subscription && <Row label={t('products.view.sections.subscription')} value={t('products.view.yes')} />}
@@ -156,7 +159,7 @@ function PhysicalCompliance({ p }: { p: any }) {
                 !p.warranty_months
                   ? null
                   : p.warranty_type
-                    ? t('products.view.warrantyMonthsTyped', { count: Number(p.warranty_months), type: p.warranty_type })
+                    ? t('products.view.warrantyMonthsTyped', { count: Number(p.warranty_months), type: word(t, 'compliance', p.warranty_type, 'warranty_') })
                     : t('products.view.warrantyMonths', { count: Number(p.warranty_months) })
               }
             />
@@ -302,7 +305,7 @@ function SeoAudience({ p }: { p: any }) {
         <Row label={t('products.view.fields.metaKeywords')} value={listOrNull(p.meta_keywords)} wide />
         <Row label={t('products.view.fields.ageRating')} value={p.age_rating} />
         <Row label={t('products.view.fields.searchable')} value={p.is_searchable ? t('products.view.yes') : t('products.view.no')} />
-        <Row label={t('products.view.fields.targetGender')} value={p.target_gender} />
+        <Row label={t('products.view.fields.targetGender')} value={word(t, 'audience', p.target_gender)} />
         <Row label={t('products.view.fields.targetAudience')} value={listOrNull(p.target_audience)} />
         <Row label={t('products.view.fields.ageRange')} value={p.age_min != null || p.age_max != null ? `${p.age_min ?? '—'} – ${p.age_max ?? '—'}` : null} />
       </FieldGrid>
