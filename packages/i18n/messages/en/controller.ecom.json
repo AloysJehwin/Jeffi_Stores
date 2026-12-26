@@ -8188,7 +8188,8 @@
     "inWallet": "{amount} is in <link>your wallet</link>.",
     "link": {
       "taken": "Coupon {code} is yours",
-      "refused": "Coupon {code} can’t be used"
+      "refused": "Coupon {code} can’t be used",
+      "waiting": "You came with coupon {code}. <link>Sign up</link> to use it."
     },
     "gives": {
       "design": {
