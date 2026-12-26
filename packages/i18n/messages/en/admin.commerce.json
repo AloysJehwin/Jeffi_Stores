@@ -2707,8 +2707,8 @@
     },
     "receiptModes": {
       "cash": "cash",
-      "upi": "upi",
-      "upiQr": "upi qr",
+      "upi": "UPI",
+      "upiQr": "UPI QR",
       "card": "card"
     },
     "paymentStatus": {
