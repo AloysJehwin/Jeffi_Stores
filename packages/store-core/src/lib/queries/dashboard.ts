@@ -10,6 +10,8 @@ const TZ = '(SELECT public.store_tz())'
 /** The start of the store's current day or month, moved back by `back` (e.g. "1 month"), as a timestamptz. */
 const localStart = (unit: 'day' | 'month', back?: string) =>
   `((date_trunc('${unit}', NOW() AT TIME ZONE ${TZ})${back ? ` - INTERVAL '${back}'` : ''}) AT TIME ZONE ${TZ})`
+/** This moment on the store's clock moved back by `back`, as a timestamptz. */
+const localNow = (back: string) => `(((NOW() AT TIME ZONE ${TZ}) - INTERVAL '${back}') AT TIME ZONE ${TZ})`
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   try {
@@ -227,22 +229,17 @@ const pctDelta = (a: number, b: number): number | null => (b === 0 ? null : Math
 
 /** The one window every dashboard card uses for a range: current start, plus the equal-length window before it. */
 export function dashboardWindow(range: AnalyticsRange): { startExpr: string; prevStartExpr: string; prevEndExpr: string } {
+  if (range === 'month') return { startExpr: localStart('month'), prevStartExpr: localStart('month', '1 month'), prevEndExpr: localStart('month') }
+  if (range === 'year') return { startExpr: localStart('month', '11 months'), prevStartExpr: localStart('month', '23 months'), prevEndExpr: `NOW() - INTERVAL '1 year'` }
+  // Whole store days, today the last (7 days start at the store's midnight six days ago), against as many days before,
+  // up to this time of day.
   const { interval } = rangeConfig(range)
-  // For 'month'/'year' anchor to calendar boundaries; else rolling window.
-  const startExpr =
-    range === 'month'
-      ? localStart('month')
-      : range === 'year'
-        ? localStart('month', '11 months')
-        : `NOW() - INTERVAL '${interval}'`
-  const prevStartExpr =
-    range === 'month'
-      ? localStart('month', '1 month')
-      : range === 'year'
-        ? localStart('month', '23 months')
-        : `NOW() - INTERVAL '${interval}' - INTERVAL '${interval}'`
-  const prevEndExpr = range === 'month' ? localStart('month') : `NOW() - INTERVAL '${interval}'`
-  return { startExpr, prevStartExpr, prevEndExpr }
+  const days = parseInt(interval, 10)
+  return {
+    startExpr: localStart('day', days > 1 ? `${days - 1} days` : undefined),
+    prevStartExpr: localStart('day', `${2 * days - 1} days`),
+    prevEndExpr: localNow(interval),
+  }
 }
 
 export interface DashboardPeriodCards {

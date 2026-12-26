@@ -15,7 +15,7 @@ vi.mock('@/lib/shared/dashboard-insights', () => ({
   rangeDays: () => 30,
 }))
 
-import { getDashboardAnalytics } from '@/lib/queries/dashboard'
+import { getDashboardAnalytics, dashboardWindow } from '@/lib/queries/dashboard'
 import { queryOne, queryMany } from '@/lib/shared/db'
 
 const mockQueryOne = vi.mocked(queryOne)
@@ -94,7 +94,8 @@ describe('getDashboardAnalytics: DashboardSeries fields', () => {
     await getDashboardAnalytics('90d')
     const sql = mockQueryMany.mock.calls.map(c => String(c[0])).find(s => s.includes('prev_bucket'))!
     expect(sql).toContain("date_trunc('week'")
-    expect(sql).toContain("+ ((NOW() - INTERVAL '90 days') - (NOW() - INTERVAL '90 days' - INTERVAL '90 days'))")
+    const { startExpr, prevStartExpr } = dashboardWindow('90d')
+    expect(sql).toContain(`+ ((${startExpr}) - (${prevStartExpr}))`)
     const r = await getDashboardAnalytics('year')
     expect(r.trendBucket).toBe('month')
   })
@@ -142,5 +143,30 @@ describe('getDashboardAnalytics: DashboardSeries fields', () => {
       { bucket: 'd3', label: 'd3', revenue: 600, orders: 3, paidOrders: 2, customers: 2, units: 5, aov: 300 },
     ])
     expect(r.insights).toEqual({})
+  })
+})
+
+describe("dashboardWindow: the store's own days", () => {
+  const TZ = '(SELECT public.store_tz())'
+  const midnight = (back?: string) => `((date_trunc('day', NOW() AT TIME ZONE ${TZ})${back ? ` - INTERVAL '${back}'` : ''}) AT TIME ZONE ${TZ})`
+  const clock = (back: string) => `(((NOW() AT TIME ZONE ${TZ}) - INTERVAL '${back}') AT TIME ZONE ${TZ})`
+
+  it("starts today at the store's midnight and compares with yesterday up to this time of day", () => {
+    expect(dashboardWindow('today')).toEqual({ startExpr: midnight(), prevStartExpr: midnight('1 days'), prevEndExpr: clock('1 day') })
+  })
+
+  it('takes 7, 30 and 90 whole store days with today the last, against as many days before', () => {
+    expect(dashboardWindow('7d')).toEqual({ startExpr: midnight('6 days'), prevStartExpr: midnight('13 days'), prevEndExpr: clock('7 days') })
+    expect(dashboardWindow('30d')).toEqual({ startExpr: midnight('29 days'), prevStartExpr: midnight('59 days'), prevEndExpr: clock('30 days') })
+    expect(dashboardWindow('90d')).toEqual({ startExpr: midnight('89 days'), prevStartExpr: midnight('179 days'), prevEndExpr: clock('90 days') })
+  })
+
+  it('leaves the month and the year on their calendar bounds', () => {
+    expect(dashboardWindow('month').startExpr).toBe(`((date_trunc('month', NOW() AT TIME ZONE ${TZ})) AT TIME ZONE ${TZ})`)
+    expect(dashboardWindow('month').prevEndExpr).toBe(dashboardWindow('month').startExpr)
+    expect(dashboardWindow('year')).toMatchObject({
+      startExpr: `((date_trunc('month', NOW() AT TIME ZONE ${TZ}) - INTERVAL '11 months') AT TIME ZONE ${TZ})`,
+      prevEndExpr: "NOW() - INTERVAL '1 year'",
+    })
   })
 })
