@@ -35,6 +35,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
 }))
 
 import { DataTable, DataToolbar, type DataCol } from '@/components/admin/kit/data-table'
+import { useExportRowsSnapshot } from '@/components/admin/export/export-rows'
 
 type R = { id: string; name: string; qty: number }
 const rows: R[] = [
@@ -211,6 +212,20 @@ describe('DataTable selection and bulk actions', () => {
     expect(checked()).toEqual([true, true, true])
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[2])
     expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
+  })
+
+  it('gives an export the ticked rows, and with `all` none: it takes whatever matches, not only what is loaded', () => {
+    const Probe = () => <p>{JSON.stringify(useExportRowsSnapshot('probe'))}</p>
+    const list = (all: boolean) => (
+      <>
+        <DataTable rows={rows.slice(0, 2)} cols={cols} rowKey={r => r.id} exportKey="probe" selectable selection={{ selected: new Set(['2']), all, onChange: vi.fn() }} />
+        <Probe />
+      </>
+    )
+    const { rerender } = render(list(false))
+    expect(screen.getByText('{"page":["1","2"],"selected":["2"]}')).toBeInTheDocument()
+    rerender(list(true))
+    expect(screen.getByText('{"page":["1","2"]}')).toBeInTheDocument()
   })
 })
 

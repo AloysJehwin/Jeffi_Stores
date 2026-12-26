@@ -103,7 +103,13 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
       const q = filters.normalizeQuery(PRODUCTS_ENTITY, new URLSearchParams({ search: tag, ...on }))
       const { products, total } = await getFilteredProducts({ search: tag, attributes: on, sort: 'name', dir: 'asc' })
       expect([total, (await getProductsSummary(q)).total]).toEqual([products.length, products.length])
-      return products.map((p: any) => p.name.split(' ')[0])
+      const names = products.map((p: any) => p.name.split(' ')[0])
+      expect(await exported(q)).toEqual(names)
+      return names
+    }
+    const exported = async (q: Record<string, string>, picked?: string[]) => {
+      const x = filters.exportQuery(PRODUCTS_ENTITY, q, { limit: 50, ids: picked })!
+      return (await db.queryMany<{ name: string }>(x.sql, x.params)).map(p => p.name.split(' ')[0]).sort()
     }
     await choice.setListed('amazon', { productIds: [ids.saw, ids.off] }, false, actor)
     await choice.setListed('amazon', { units: [{ productId: ids.gloves, variantId: ids.l }] }, false, actor)
@@ -112,6 +118,8 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
     // A digital product can't be sold there.
     expect(await page({ on_amazon: 'false' })).toEqual(['ebook', 'off', 'saw'])
     expect(await page({ on_amazon: 'false', on_gmc: 'true' })).toEqual(['saw'])
+    // Of the rows ticked there, the export takes those the filter shows.
+    expect(await exported({ on_amazon: 'false' }, [ids.saw, ids.drill])).toEqual(['saw'])
     // The same in the list of another channel: what is on Google and not on Amazon yet.
     expect(await shown('flipkart', { on_amazon: 'false', on_gmc: 'true' })).toEqual(['saw'])
   })

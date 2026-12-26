@@ -396,7 +396,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
   const selectedRows = loadedRows.filter(r => selected.has(rowKey(r)))
-  useExportRows(props.exportKey, keys, selectable ? [...selected] : undefined)
+  // With `all` ticked an export takes every row that matches, not only the loaded ones.
+  useExportRows(props.exportKey, keys, selectable && !props.selection?.all ? [...selected] : undefined)
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
 
   // The phone list's first line: how many rows, then the sort.
