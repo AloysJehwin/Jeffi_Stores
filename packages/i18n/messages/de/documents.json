@@ -38,6 +38,12 @@
     "termsOfDelivery": "Lieferbedingungen",
     "expectedDelivery": "Voraussichtliche Lieferung: {date}",
     "ewayBillNo": "E-Way-Bill-Nr.",
+    "export": {
+      "country": "Bestimmungsland",
+      "lutNo": "LUT-Nummer",
+      "shippingBill": "Ausfuhranmeldung (Shipping Bill)",
+      "foreignValue": "Wert in der Währung des Käufers"
+    },
     "ewayBill": "E-Way-Bill-Nr.",
     "consignee": "Empfänger (Lieferadresse)",
     "buyer": "Käufer (Rechnungsadresse)",
@@ -46,7 +52,7 @@
       "description": "Warenbeschreibung",
       "gstRate": "GST-\nSatz",
       "quantity": "Menge",
-      "rateInclTax": "Preis\n(inkl. Steuer)",
+      "rateInclTax": "Preis\n(inkl. MwSt.)",
       "per": "pro",
       "discPct": "Rabatt %",
       "amount": "Betrag"
@@ -132,7 +138,7 @@
     "rate": "PREIS",
     "disc": "RABATT",
     "amount": "BETRAG",
-    "inclTax": "(inkl. Steuer)",
+    "inclTax": "(inkl. MwSt.)",
     "continued": "Fortsetzung auf der nächsten Seite…",
     "toPack": "{perUnit} · {total} zu verpacken",
     "pieces": "× {count} STK.",
@@ -329,6 +335,7 @@
     "qty": "Menge",
     "unitCost": "Stückpreis",
     "amountDue": "Fälliger Betrag:",
+    "amountPaid": "Gezahlter Betrag:",
     "grnNumber": "Wareneingangsnummer:",
     "status": "Status:",
     "qtyReceived": "Erhaltene Menge",

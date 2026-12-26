@@ -238,6 +238,11 @@
         "warranty": "Defeitos de fabricação cobertos pela garantia da marca",
         "contact": "Entre em contato pelo {email} para obter ajuda"
       },
+      "faulty": {
+        "label": "Se algo vier com defeito",
+        "sub": "Conserto ou troca",
+        "detail": "Chegou danificado ou com defeito? A loja conserta ou troca o produto. Valem os seus direitos legais para produtos com defeito."
+      },
       "genuine": {
         "label": "100% original",
         "sub": "Produtos com autenticidade verificada",

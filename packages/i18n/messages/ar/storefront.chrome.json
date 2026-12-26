@@ -47,5 +47,8 @@
     "poweredBy": "صُنع باستخدام Jeffi Commerce · أنشئ متجرك",
     "accessibility": "إمكانية الوصول"
   },
-  "skipToContent": "انتقل إلى المحتوى"
+  "skipToContent": "انتقل إلى المحتوى",
+  "meta": {
+    "description": "تسوّق عبر الإنترنت من {name}."
+  }
 }

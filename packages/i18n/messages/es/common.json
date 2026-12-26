@@ -167,6 +167,9 @@
     "including": "Incluye {tax}",
     "included": "Impuestos incluidos",
     "atCheckout": "Los impuestos se añaden al finalizar la compra",
+    "includedDelivery": "Impuestos incluidos, <link>gastos de envío</link> aparte",
+    "atCheckoutDelivery": "Los impuestos y los <link>gastos de envío</link> se añaden al finalizar la compra",
+    "delivery": "<link>Gastos de envío</link> aparte",
     "working": "Calculando los impuestos…"
   }
 }

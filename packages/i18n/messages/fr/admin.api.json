@@ -181,10 +181,14 @@
     "shippedInFuture": "L'heure d'expédition ne peut pas être dans le futur.",
     "orderChanged": "La commande a été modifiée entre-temps. Rechargez-la et réessayez."
   },
+  "packing": {
+    "awaitsPayment": "Cette commande est toujours en attente de paiement. Approuvez d'abord le paiement sur la page de la commande, puis emballez-la."
+  },
   "topUpInConsole": "Le propriétaire de la boutique ajoute du solde dans la console Jeffi.",
   "startProcessing": {
     "address": "Le client a demandé une autre adresse de livraison. Acceptez-la ou refusez-la d'abord, puis expédiez la commande.",
     "serials": "Cette commande contient des produits à numéro de série. Passez-la d'abord à « En cours de traitement » et choisissez les numéros qui partent.",
+    "serialsNotTaken": "Cette commande contient des produits à numéro de série qui ne sont jamais sortis du stock. Remettez-la à « Confirmée » avec « Forcer le statut », puis à « En cours de traitement », et choisissez les numéros qui partent.",
     "stock": "Stock insuffisant pour cette commande : {items}. Ajoutez d'abord le stock, puis expédiez la commande."
   },
   "messageNoChannel": "Ce message n’a encore rien à envoyer. Choisissez d’abord un canal et son texte.",

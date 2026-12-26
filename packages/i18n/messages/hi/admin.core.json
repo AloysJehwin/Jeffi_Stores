@@ -2131,6 +2131,7 @@
       "order_delivered": "ऑर्डर डिलीवर हुआ",
       "order_shipped": "ऑर्डर भेजा गया",
       "order_cancelled": "ऑर्डर रद्द हो गया",
+      "edd_update": "डिलीवरी तारीख अपडेट",
       "inbound": "इनबाउंड",
       "provisioning_alert": "सेटअप अलर्ट",
       "automation": "ऑटोमेशन",
@@ -2144,7 +2145,19 @@
       "address_change_approved": "पता बदलाव मंज़ूर",
       "merchant_sync_report": "Merchant सिंक रिपोर्ट",
       "amazon_alert": "Amazon अलर्ट",
-      "abandoned_cart": "छोड़ी गई कार्ट"
+      "abandoned_cart": "छोड़ी गई कार्ट",
+      "admin_otp": "एडमिन साइन-इन कोड",
+      "admin_cert_invite": "एडमिन सर्टिफ़िकेट का आमंत्रण",
+      "admin_cert_downloaded": "एडमिन सर्टिफ़िकेट डाउनलोड हुआ",
+      "order_confirmation": "ऑर्डर की पुष्टि",
+      "order_status_update": "ऑर्डर स्टेटस अपडेट",
+      "order_adjustment_requested": "ऑर्डर बदलने का अनुरोध",
+      "payment_status": "पेमेंट स्टेटस",
+      "return_status": "रिटर्न स्टेटस",
+      "invoice_finalized": "इनवॉइस फ़ाइनल हुआ",
+      "quotation_finalized": "कोटेशन फ़ाइनल हुआ",
+      "new_order_admin": "नया ऑर्डर (टीम)",
+      "restock": "फिर से स्टॉक में"
     },
     "summary": {
       "anotherAdmin": "किसी अन्य एडमिन",
@@ -2171,6 +2184,7 @@
       "importQueued": "उत्पादों का बल्क आयात कतार में ({rows, plural, one {{rows} पंक्ति} other {{rows} पंक्तियाँ}})",
       "stockAdjusted": "\"{product}\" का स्टॉक {before} से {after} किया गया{entered, select, none {} other { (दर्ज: {entered})}}{scope, select, sub { (सब-वेरिएंट)} variant { (वेरिएंट)} other {}}",
       "invoiceCancelled": "इनवॉइस {number} रद्द किया गया",
+      "orderChangeAgreed": "ग्राहक ऑर्डर {number} के बदलावों के लिए सहमत हुआ",
       "paymentStatus": "{override, select, yes {{number} पर पेमेंट स्टेटस ओवरराइड: {before} → {after}} other {{number} का पेमेंट स्टेटस: {before} → {after}}}",
       "vaultAccess": "{number} पर वॉल्ट एक्सेस {action, select, grant {फिर से दिया गया} other {रद्द किया गया}} ({count, plural, one {{count} लाइन} other {{count} लाइनें}})",
       "deliveryCharge": "डिलीवरी शुल्क {kind, select, corrected {सुधारा गया} other {तय किया गया}}: ₹{total} (उद्धृत ₹{quoted}) — {basis, select, entered {दर्ज किया गया} other {{kg} किग्रा पर गणना की गई}}",
@@ -4648,6 +4662,13 @@
       "state": "राज्य",
       "stateCode": "राज्य कोड",
       "stateCodeHint": "GST राज्य कोड (जैसे 22 = छत्तीसगढ़)। CGST/SGST लगेगा या IGST, यह तय करने के लिए इस्तेमाल होता है।",
+      "lutNumber": "लेटर ऑफ़ अंडरटेकिंग (LUT)",
+      "lutNumberHint": "GST पोर्टल के फ़ॉर्म RFD-11 का नंबर (ARN)। LUT होने पर निर्यात पर GST नहीं लगता।",
+      "lutYear": "LUT किस वर्ष के लिए मान्य",
+      "lutYearHint": "वित्त वर्ष, 31 मार्च तक।",
+      "lutNoYear": "वर्ष भी चुनें। तब तक निर्यात पर IGST लगेगा।",
+      "lutRanOut": "इस LUT की अवधि खत्म हो गई है। नए LUT का नंबर और वर्ष डालने तक निर्यात पर IGST लगेगा।",
+      "lutNotYet": "यह LUT अभी मान्य नहीं है। 1 अप्रैल को इसका वर्ष शुरू होने तक निर्यात पर IGST लगेगा।",
       "invoicePrefix": "इनवॉइस नंबर प्रीफ़िक्स",
       "sealAlt": "सील",
       "seal": "सील / हस्ताक्षर URL",
@@ -7568,6 +7589,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {अनुबंध से पीछे हटने की {count} सूचना इंतज़ार में, सबसे पुरानी {oldest} की} other {अनुबंध से पीछे हटने की {count} सूचनाएँ इंतज़ार में, सबसे पुरानी {oldest} की}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} रिटर्न 2 दिन से ज़्यादा से फ़ैसले का इंतज़ार कर रहे हैं} other {{count} रिटर्न 2 दिन से ज़्यादा से फ़ैसले का इंतज़ार कर रहे हैं}}"
       },

@@ -989,6 +989,11 @@
       "warranty": "Cacat produksi ditanggung oleh garansi merek",
       "contact": "Hubungi kami di {email} untuk mendapatkan bantuan"
     },
+    "faulty": {
+      "label": "Jika ada yang cacat",
+      "sub": "Perbaikan atau penggantian",
+      "detail": "Barang tiba dalam keadaan rusak atau cacat? Toko akan memperbaiki atau menggantinya. Hak hukum Anda atas barang cacat tetap berlaku."
+    },
     "genuine": {
       "label": "100% Asli",
       "sub": "Produk asli terverifikasi",

@@ -989,6 +989,11 @@
       "warranty": "Défauts de fabrication couverts par la garantie de la marque",
       "contact": "Contactez-nous à {email} pour obtenir de l'aide"
     },
+    "faulty": {
+      "label": "En cas de défaut",
+      "sub": "Réparation ou remplacement",
+      "detail": "Arrivé endommagé ou défectueux ? La boutique le répare ou le remplace. Vos droits légaux en cas de produit défectueux s'appliquent."
+    },
     "genuine": {
       "label": "100 % authentique",
       "sub": "Produits authentiques vérifiés",

@@ -38,6 +38,12 @@
     "termsOfDelivery": "ડિલિવરીની શરતો",
     "expectedDelivery": "અપેક્ષિત ડિલિવરી: {date}",
     "ewayBillNo": "ઈ-વે બિલ નં.",
+    "export": {
+      "country": "ગંતવ્ય દેશ",
+      "lutNo": "LUT નંબર",
+      "shippingBill": "શિપિંગ બિલ",
+      "foreignValue": "ખરીદદારની કરન્સીમાં મૂલ્ય"
+    },
     "ewayBill": "ઈ-વે બિલ નં.",
     "consignee": "માલ મેળવનાર (મોકલવાનું સરનામું)",
     "buyer": "ખરીદદાર (બિલ મેળવનાર)",
@@ -329,6 +335,7 @@
     "qty": "નંગ",
     "unitCost": "એકમ ભાવ",
     "amountDue": "ચૂકવવાપાત્ર રકમ:",
+    "amountPaid": "ચૂકવેલી રકમ:",
     "grnNumber": "GRN નંબર:",
     "status": "સ્થિતિ:",
     "qtyReceived": "મળેલો જથ્થો",

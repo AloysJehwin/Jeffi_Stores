@@ -38,6 +38,12 @@
     "termsOfDelivery": "Ketentuan Pengantaran",
     "expectedDelivery": "Perkiraan Pengantaran: {date}",
     "ewayBillNo": "No. E-Way Bill",
+    "export": {
+      "country": "Negara Tujuan",
+      "lutNo": "No. LUT",
+      "shippingBill": "Pemberitahuan Ekspor (Shipping Bill)",
+      "foreignValue": "Nilai dalam Mata Uang Pembeli"
+    },
     "ewayBill": "No. e-Way Bill",
     "consignee": "Penerima (Kirim ke)",
     "buyer": "Pembeli (Tagih ke)",
@@ -329,6 +335,7 @@
     "qty": "Jml",
     "unitCost": "Biaya Satuan",
     "amountDue": "Jumlah Terutang:",
+    "amountPaid": "Jumlah yang Dibayar:",
     "grnNumber": "Nomor GRN:",
     "status": "Status:",
     "qtyReceived": "Jml Diterima",

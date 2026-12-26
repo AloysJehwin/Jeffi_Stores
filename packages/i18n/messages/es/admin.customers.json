@@ -1151,7 +1151,8 @@
         "label": "Buscar productos"
       },
       "get_featured_products": {
-        "label": "Productos destacados"
+        "label": "Productos destacados",
+        "description": "Productos marcados como destacados"
       },
       "get_recent_orders": {
         "label": "Pedidos recientes"

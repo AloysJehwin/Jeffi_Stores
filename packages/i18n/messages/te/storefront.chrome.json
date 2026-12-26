@@ -47,5 +47,8 @@
     "poweredBy": "Jeffi Commerce తో రూపొందించబడింది · మీ స్టోర్‌ను సృష్టించండి",
     "accessibility": "యాక్సెసిబిలిటీ"
   },
-  "skipToContent": "కంటెంట్‌కు వెళ్లండి"
+  "skipToContent": "కంటెంట్‌కు వెళ్లండి",
+  "meta": {
+    "description": "{name}లో ఆన్‌లైన్ షాపింగ్ చేయండి."
+  }
 }

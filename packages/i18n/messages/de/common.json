@@ -165,8 +165,11 @@
   },
   "tax": {
     "including": "Inklusive {tax}",
-    "included": "Inkl. Steuer",
+    "included": "Inkl. MwSt.",
     "atCheckout": "Die Steuer wird an der Kasse hinzugefügt",
+    "includedDelivery": "Inkl. MwSt., zzgl. <link>Versandkosten</link>",
+    "atCheckoutDelivery": "Steuer und <link>Versandkosten</link> werden an der Kasse hinzugefügt",
+    "delivery": "Zzgl. <link>Versandkosten</link>",
     "working": "Steuer wird berechnet…"
   }
 }

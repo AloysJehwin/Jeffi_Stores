@@ -564,7 +564,10 @@
       "subVariantsEditedNamed": "Les sous-variantes ({type}) se modifient dans l’onglet Sous-variantes.",
       "editSubVariants": "Modifier les sous-variantes",
       "saveFirstForUnits": "Enregistrez d’abord le produit pour configurer les unités de vente de cette variante.",
-      "unitRoleNote": "Utilisée par toute sous-variante qui n’a pas sa propre unité."
+      "unitRoleNote": "Utilisée par toute sous-variante qui n’a pas sa propre unité.",
+      "sellsInProduct": "Se vend dans les unités du produit",
+      "sellsInVariant": "Se vend dans les unités de la variante",
+      "setOwnUnits": "Définir ses propres unités"
     },
     "subVariantList": {
       "perBaseUnit": "Les prix sont exprimés par unité de base <b>{unit}</b>. Le prix, le stock et la livraison sont définis pour chaque sous-variante.",
@@ -583,7 +586,7 @@
     },
     "units": {
       "title": "Unités de vente et conversions",
-      "intro": "Configurez des unités alternatives (par ex. boîte de 100, plaque de 4'×8', bidon de 5 L). Le moteur de tarification multiplie automatiquement le prix de base par le facteur. Le stock est toujours géré dans l’unité de BASE. Les unités configurées ici s’appliquent par défaut à <b>toutes les variantes</b> — ouvrez une variante pour les remplacer individuellement. Pour les remises sur quantité, associez une règle tiered_price à l’unité au lieu de remplacer le prix."
+      "intro": "Les unités dans lesquelles les clients achètent, par ex. une boîte de 100, une plaque de 4'×8' ou un bidon de 5 L. Les prix sont saisis pour une pièce (ou un mètre, m², litre, kg) : une unité qui en contient davantage coûte ce prix multiplié par son contenu. Le stock des boîtes et des paquets est compté en pièces. Ces unités s’appliquent à <b>toutes les variantes</b> qui n’ont pas leur propre unité."
     },
     "confirm": {
       "digitalTitle": "Convertir en produit numérique ?",
@@ -764,6 +767,11 @@
     "overviewTabs": {
       "overview": "Aperçu",
       "list": "Liste"
+    },
+    "offSale": {
+      "title": "Retirer {name} de la vente ?",
+      "message": "{count, plural, one {{count} produit est retiré de la vente en même temps.} many {{count} produits sont retirés de la vente en même temps.} other {{count} produits sont retirés de la vente en même temps.}}",
+      "confirm": "Retirer de la vente"
     },
     "walletBadge": {
       "low": "Le solde du portefeuille de livraison est inférieur au minimum — rechargez-le",
@@ -1095,6 +1103,7 @@
       "printLabel": "Imprimer l'étiquette",
       "deleteProduct": "Supprimer le produit",
       "openProduct": "Ouvrir {name}",
+      "differentUnits": "Les variantes se vendent dans des unités différentes",
       "actions": "Actions",
       "inv": "Stock",
       "listed": "En ligne"
@@ -1367,6 +1376,10 @@
         "shelf": "Étagère",
         "matchedVia": "correspondance via {source}",
         "seeSubVariants": "voir les sous-variantes"
+      },
+      "units": {
+        "same": "{count, plural, one {S'appliquent à son unique variante} many {Identiques pour les {count} variantes} other {Identiques pour les {count} variantes}}",
+        "different": "Vendu dans des unités différentes : voir les variantes ci-dessous"
       },
       "stockNotAssigned": "Produit publié, mais le stock existant n’a pas été attribué : {error} Vous pouvez rouvrir le formulaire de modification du produit et attribuer à nouveau le stock.",
       "ai": {
@@ -2380,6 +2393,10 @@
       "itemsNeedingStock": "Articles nécessitant du stock",
       "replenishNote": "Une fois le stock réapprovisionné, ouvrez la facture et finalisez-la pour la rendre visible et générer un numéro de facture.",
       "viewDraftInvoice": "Voir le brouillon de facture →",
+      "waitingTitle": "Commande en attente de stock",
+      "waitingNote": "La commande est créée et reste « Confirmée » tant que son stock n'est pas là. Elle reçoit son numéro de facture quand elle passe à « En cours de traitement ».",
+      "waitingReplenish": "Une fois le stock arrivé, ouvrez la commande et passez-la à « En cours de traitement », ou expédiez-la : ses articles sortent alors du stock.",
+      "viewOrder": "Voir la commande →",
       "batchProducts": "Produits par lot",
       "noBatches": "Aucun lot disponible pour :",
       "requiresUnits": "{count, plural, one {{name} — nécessite {shown} unité} many {{name} — nécessite {shown} unités} other {{name} — nécessite {shown} unités}}",
@@ -2420,6 +2437,7 @@
       "loadFailed": "Échec du chargement du devis",
       "conversionFailed": "Échec de la conversion",
       "savedDraftNoStock": "{count, plural, one {Enregistré comme brouillon de facture — stock insuffisant pour {shown} article} many {Enregistré comme brouillon de facture — stock insuffisant pour {shown} articles} other {Enregistré comme brouillon de facture — stock insuffisant pour {shown} articles}}",
+      "orderWaitsForStock": "{count, plural, one {Commande créée — elle part dès que le stock de {shown} article est là} many {Commande créée — elle part dès que le stock de {shown} articles est là} other {Commande créée — elle part dès que le stock de {shown} articles est là}}",
       "invoiceCreated": "Facture {number} créée",
       "invoiceCreatedPlain": "Facture créée",
       "convertFailed": "Échec de la conversion du devis",
@@ -3016,6 +3034,9 @@
     "abroad": {
       "cost": "Coût",
       "stockValue": "Valeur du stock",
+      "valueAtPrice": "Valeur du stock au prix de vente",
+      "valueAtPriceExclTax": "Valeur du stock au prix de vente (hors taxe)",
+      "priceExclTax": "Prix (hors taxe)",
       "noCostDetail": "Valorisé au prix de vente ({value} de la valeur du stock), ce qui surestime la valeur et masque la marge. Définissez un prix de revient pour le produit."
     }
   },
@@ -3106,6 +3127,7 @@
     "increase": "Augmenter la quantité",
     "pcsTotal": "{count, plural, one {{count} pièce au total} many {{count} pièces au total} other {{count} pièces au total}}",
     "stockPcs": "{count, plural, one {stock : {count} pièce} many {stock : {count} pièces} other {stock : {count} pièces}}",
+    "stockPcsHeld": "{count, plural, one {stock : {count} pièce} many {stock : {count} pièces} other {stock : {count} pièces}}, dont {held} sur cette facture",
     "unit": "Unité",
     "freeUnitTitle": "Unité en texte libre, {max} caractères maximum",
     "packSize": "{count, plural, one {({count} pièce)} many {({count} pièces)} other {({count} pièces)}}",
@@ -3803,6 +3825,8 @@
       "onDelivery": "Encaissé à la livraison",
       "waived": "Différence annulée",
       "noDifference": "Aucune différence",
+      "customerPays": "Le client paie",
+      "insteadOf": "{amount} au lieu de {before}",
       "sending": "Envoi…",
       "send": "Envoyer au client",
       "variantChange": "changement de variante",
@@ -3812,8 +3836,15 @@
       "historyNoDifference": "aucune différence",
       "historyRefund": "remboursement de {amount}",
       "historyExtra": "supplément de {amount}",
+      "historyPays": "paie {amount} au lieu de {before}",
       "removedItem": "{name} supprimé",
-      "cancelRequest": "Annuler la demande"
+      "cancelRequest": "Annuler la demande",
+      "customerAgreed": "Le client est d'accord",
+      "agreeTitle": "Le client a-t-il accepté ces modifications ?",
+      "agreeMessage": "Les modifications s'appliquent maintenant, comme si le client les avait confirmées. {kind, select, refund {Vous lui devez alors {amount} : remboursez-les avec « {heading} ».} delivery {Il paie {amount} à la livraison.} pays {Il paie {amount} au lieu de {before}.} other {Ce qu'il paie ne change pas.}} L'historique de la commande indique que c'est vous qui l'avez enregistré.",
+      "agreeConfirm": "Appliquer les modifications",
+      "agreed": "Modifications appliquées",
+      "agreeFailed": "Impossible d'appliquer les modifications"
     },
     "addressChange": {
       "status": {
@@ -3911,7 +3942,8 @@
         "wrongItem": "Mauvais article envoyé",
         "notAsDescribed": "Non conforme à la description",
         "damaged": "Endommagé pendant le transport",
-        "other": "Autre"
+        "other": "Autre",
+        "withdrawal": "Rétractation, sans motif indiqué"
       },
       "types": {
         "refund": "remboursement",
@@ -3993,6 +4025,17 @@
         "close": "Clôturer le retour"
       },
       "unpaidPart": "Cette commande n'est pas encore payée. Une fois que le client a payé, marquez la commande comme payée dans Créances, terminez le retour ici, puis enregistrez {amount} comme remboursement des articles retournés.",
+      "unpaidPartLinked": "Cette commande n'est pas encore payée. Une fois que le client a payé, marquez la commande comme payée dans <link>Créances</link>, terminez le retour ici, puis enregistrez {amount} comme remboursement des articles retournés.",
+      "next": {
+        "gateway": "Effectuez un remboursement de {amount} via Razorpay.",
+        "gatewayCharge": "Effectuez un remboursement de {net} via Razorpay : {gross} moins {charge} de frais de retour.",
+        "byHand": "Clôturez le retour, puis remboursez {amount} directement au client, selon son mode de paiement, et enregistrez-le sur cette commande.",
+        "byHandCharge": "Clôturez le retour, puis remboursez {net} directement au client, selon son mode de paiement ({gross} moins {charge} de frais de retour), et enregistrez-le sur cette commande.",
+        "chargeCovers": "Clôturez le retour sans remboursement : les frais de retour de {charge} couvrent le montant remboursable de {amount}.",
+        "nothingPaid": "Clôturez le retour. Rien n'a été payé pour cette commande, donc rien n'est dû.",
+        "recorded": "Clôturez le retour. Son remboursement est déjà enregistré sur cette commande."
+      },
+      "wholeWithdrawal": "Le client s'est rétracté de la commande entière : tout ce qu'il a payé lui est donc remboursé, y compris les {delivery} de frais de livraison.",
       "nothingPaid": "Retour clôturé. Rien n'a été payé pour cette commande, donc rien n'est dû.",
       "partRefund": "Retour clôturé. {sent} ont été remboursés au client et {owed} restent dus. Enregistrez le reste sur cette commande une fois remboursé d'une autre manière.",
       "alreadyProcessed": "Ce retour a été traité entre-temps. Rechargez la page pour le voir."
@@ -4237,6 +4280,7 @@
     },
     "order": "Commande",
     "cashSale": "Vente au comptant",
+    "correction": "Correction : les articles de la commande ont changé",
     "expiry": "Exp. : {date}",
     "retry": "Réessayer",
     "empty": "Aucun mouvement de stock enregistré.",
@@ -4799,13 +4843,13 @@
         "none": "— identique à l'unité de vente —",
         "carton": "Carton",
         "box": "Carton",
-        "case": "Étui",
+        "case": "Caisse",
         "bag": "Sac",
         "drum": "Fût",
         "pallet": "Palette",
         "bundle": "Lot",
         "roll": "Rouleau",
-        "pack": "Emballer",
+        "pack": "Paquet",
         "dozen": "Douzaine (12)",
         "gross": "Grosse (144)",
         "sack": "Sac en toile",
@@ -4814,7 +4858,7 @@
         "bottle": "Bouteille",
         "tube": "Tube",
         "coil": "Bobine",
-        "set": "Définir",
+        "set": "Jeu",
         "kit": "Kit"
       },
       "loadDraftFailed": "Impossible de charger ce brouillon",
@@ -5445,7 +5489,7 @@
       "outstandingByAging": "Encours par ancienneté",
       "aging": "Ancienneté des soldes",
       "topDebtors": "Principaux débiteurs",
-      "overdueInvoices": "Factures en retard",
+      "overdueInvoices": "Factures impayées",
       "outflowByMethod": "Sorties par mode de paiement",
       "openBills": "Factures en cours",
       "topSuppliers": "Principaux fournisseurs par montant dû",
@@ -5525,7 +5569,7 @@
       "markPaid": "Marquer comme payé",
       "markedPaid": "Marqué comme payé.",
       "markPaidFailed": "Impossible de marquer comme payé.",
-      "noUnpaidCustomers": "Aucun client impayé sur cette période.",
+      "noUnpaidCustomers": "Aucun client avec des impayés.",
       "nothingOverdue": "Aucun retard de paiement sur cette période."
     },
     "txn": {
@@ -6167,6 +6211,7 @@
     "kpi": {
       "invoices": "Factures",
       "b2bB2c": "{b2b} B2B · {b2c} B2C",
+      "exports": "{count, plural, one {{count} exportation} many {{count} exportations} other {{count} exportations}}",
       "taxableValue": "Valeur imposable",
       "totalTax": "Total des taxes",
       "integratedTax": "Taxe intégrée (IGST)",
@@ -6180,7 +6225,8 @@
       "fromReceivedPos": "Issu des bons de commande reçus",
       "totalTaxablePurchases": "Total des achats imposables",
       "totalItc": "Total de l'ITC récupérable",
-      "verifySupplier": "À vérifier avec les factures des fournisseurs"
+      "verifySupplier": "À vérifier avec les factures des fournisseurs",
+      "noGstin": "Sans GSTIN, non récupérable"
     },
     "selectRange": "Sélectionnez une période, puis cliquez sur Générer le rapport.",
     "b2bInvoices": "Factures B2B ({count})",
@@ -6189,11 +6235,18 @@
     "b2cInvoicesTitle": "Factures B2C",
     "noB2b": "Aucune facture B2B sur cette période.",
     "noB2c": "Aucune facture B2C sur cette période.",
+    "exports": {
+      "title": "Exportations, tableau 6A ({count})",
+      "withTax": "Avec IGST (WPAY)",
+      "withoutTax": "Sous LUT, sans taxe (WOPAY)",
+      "billLater": "Si la déclaration d'exportation (Shipping Bill) arrive après le dépôt du GSTR-1, elle est ajoutée comme rectification."
+    },
     "hsnSummary": "Récapitulatif HSN",
     "noHsn": "Aucune ligne HSN sur cette période.",
     "gstr3bSummary": "Récapitulatif GSTR-3B",
     "entity": "Entité",
     "outwardSupplies": "3.1 Détail des livraisons sortantes",
+    "zeroRated": "3.1(b) Livraisons à taux zéro (exportations)",
     "byRate": "Ventilation de la taxe par taux de GST",
     "noTaxLines": "Aucune ligne de taxe sur cette période.",
     "paymentOfTax": "6. Paiement de la taxe",
@@ -6212,6 +6265,7 @@
     "bySupplier": "Par fournisseur",
     "noSuppliers": "Aucun fournisseur sur cette période.",
     "lineDetail": "Détail par ligne",
+    "notClaimable": "Non récupérable",
     "noReceivedPos": "Aucun bon de commande reçu sur cette période.",
     "noteLabel": "Remarque :",
     "itcNote": "L'ITC n'est récupérable qu'auprès des fournisseurs disposant d'un GSTIN valide. Vérifiez tous les montants par rapport aux factures fiscales des fournisseurs avant de déposer le tableau 4 du GSTR-3B.",
@@ -6234,17 +6288,22 @@
       "status": "Statut",
       "supplier": "Fournisseur",
       "noGstin": "Aucun GSTIN",
+      "badGstin": "GSTIN non valide",
       "pos": "Bons de commande",
       "itcTax": "ITC (taxe)",
       "poNo": "N° de bon de commande",
       "product": "Produit",
       "qty": "Qté",
       "unitCost": "Coût unitaire",
-      "gstPct": "GST %"
+      "gstPct": "GST %",
+      "receivedOn": "Reçu le",
+      "shippingBill": "Déclaration d'exportation",
+      "invoiceValue": "Montant de la facture"
     },
     "supply": {
       "inter": "Inter-États",
-      "intra": "Intra-État"
+      "intra": "Intra-État",
+      "export": "Exportation"
     },
     "cred": {
       "title": "API e-way bill et facture électronique",
@@ -6273,6 +6332,10 @@
       "help": "Inscrivez-vous pour obtenir un accès API sur le portail NIC (ou via votre GSP) pour votre GSTIN, puis collez les identifiants fournis. Les secrets sont stockés de manière chiffrée et ne sont plus jamais affichés.",
       "replace": "Remplacer les identifiants",
       "test": "Tester"
+    },
+    "refunds": {
+      "allUnpaid": "Toute la marchandise est revenue impayée",
+      "partUnpaid": "Une partie de la marchandise est revenue impayée"
     }
   },
   "wallet": {
@@ -7133,7 +7196,8 @@
       "wrongItem": "Article erroné",
       "notAsDescribed": "Non conforme à la description",
       "damaged": "Endommagé pendant le transport",
-      "other": "Autre"
+      "other": "Autre",
+      "withdrawal": "Rétractation, sans motif indiqué"
     },
     "conditionChart": {
       "good": "Bon (remettable en stock)",
@@ -7982,7 +8046,7 @@
       "subVariantOwn": "Unité propre à la sous-variante.",
       "variantInherited": "Cliquez sur Remplacer pour définir une unité propre à la variante.",
       "variantOwn": "Unité propre à la variante.",
-      "product": "L'unité dans laquelle le stock et le prix de base sont exprimés."
+      "product": "L'unité dans laquelle les clients achètent."
     },
     "noUnit": "Aucune unité définie",
     "inheritsFrom": {
@@ -8020,6 +8084,40 @@
     "qtyStepLocked": "Pas de quantité (verrouillé à 1)",
     "saving": "Enregistrement…",
     "update": "Mettre à jour"
+  },
+  "unitWords": {
+    "of": "{name} de {content}",
+    "per": "Par {unit}",
+    "piece": "pièce",
+    "metre": "mètre",
+    "litre": "litre",
+    "counted": {
+      "pc": "{count, plural, one {{quantity} pièce} many {{quantity} pièces} other {{quantity} pièces}}",
+      "box": "{count, plural, one {{quantity} boîte} many {{quantity} boîtes} other {{quantity} boîtes}}",
+      "pack": "{count, plural, one {{quantity} paquet} many {{quantity} paquets} other {{quantity} paquets}}",
+      "set": "{count, plural, one {{quantity} lot} many {{quantity} lots} other {{quantity} lots}}",
+      "pair": "{count, plural, one {{quantity} paire} many {{quantity} paires} other {{quantity} paires}}",
+      "roll": "{count, plural, one {{quantity} rouleau} many {{quantity} rouleaux} other {{quantity} rouleaux}}",
+      "sheet": "{count, plural, one {{quantity} feuille} many {{quantity} feuilles} other {{quantity} feuilles}}",
+      "bundle": "{count, plural, one {{quantity} lot} many {{quantity} lots} other {{quantity} lots}}",
+      "case": "{count, plural, one {{quantity} caisse} many {{quantity} caisses} other {{quantity} caisses}}",
+      "kit": "{count, plural, one {{quantity} kit} many {{quantity} kits} other {{quantity} kits}}",
+      "dozen": "{count, plural, one {{quantity} douzaine} many {{quantity} douzaines} other {{quantity} douzaines}}",
+      "other": "{quantity} × {unit}"
+    },
+    "price": "{price} par {unit}",
+    "atLeast": "Au moins {amount}",
+    "atMost": "Au maximum {amount}",
+    "steps": "Par multiples de {amount}",
+    "shopDefault": "Par défaut dans la boutique",
+    "purchaseDefault": "Par défaut dans les bons de commande",
+    "inStock": "En stock : {amount}",
+    "rest": "{packs} et {pieces}",
+    "lessThanOne": "moins de 1 {unit}",
+    "tier": "À partir de {amount} : {price}",
+    "tierExGst": "À partir de {amount} : {price}, hors GST",
+    "bonus": "Achetez {buy}, recevez-en {extra} de plus gratuitement",
+    "rulesUnused": "Pas encore utilisé dans les commandes"
   },
   "unitRules": {
     "minQtyPositive": "La qté min. doit être > 0",

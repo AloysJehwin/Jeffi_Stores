@@ -38,6 +38,12 @@
     "termsOfDelivery": "ವಿತರಣೆಯ ಷರತ್ತುಗಳು",
     "expectedDelivery": "ನಿರೀಕ್ಷಿತ ವಿತರಣೆ: {date}",
     "ewayBillNo": "ಇ-ವೇ ಬಿಲ್ ಸಂ.",
+    "export": {
+      "country": "ಗಮ್ಯಸ್ಥಾನ ದೇಶ",
+      "lutNo": "LUT ಸಂಖ್ಯೆ",
+      "shippingBill": "ಶಿಪ್ಪಿಂಗ್ ಬಿಲ್",
+      "foreignValue": "ಖರೀದಿದಾರರ ಕರೆನ್ಸಿಯಲ್ಲಿ ಮೌಲ್ಯ"
+    },
     "ewayBill": "ಇ-ವೇ ಬಿಲ್ ಸಂ.",
     "consignee": "ಸರಕು ಸ್ವೀಕರಿಸುವವರು (ರವಾನೆ)",
     "buyer": "ಖರೀದಿದಾರ (ಬಿಲ್ ವಿಳಾಸ)",
@@ -329,6 +335,7 @@
     "qty": "ಪ್ರಮಾಣ",
     "unitCost": "ಘಟಕ ದರ",
     "amountDue": "ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ:",
+    "amountPaid": "ಪಾವತಿಸಿದ ಮೊತ್ತ:",
     "grnNumber": "GRN ಸಂಖ್ಯೆ:",
     "status": "ಸ್ಥಿತಿ:",
     "qtyReceived": "ಸ್ವೀಕರಿಸಿದ ಪ್ರಮಾಣ",

@@ -167,6 +167,9 @@
     "including": "{tax} સામેલ",
     "included": "ટેક્સ સામેલ",
     "atCheckout": "ચેકઆઉટ પર ટેક્સ ઉમેરાય છે",
+    "includedDelivery": "ટેક્સ સામેલ, <link>ડિલિવરી ચાર્જ</link> અલગ",
+    "atCheckoutDelivery": "ચેકઆઉટ પર ટેક્સ અને <link>ડિલિવરી ચાર્જ</link> ઉમેરાય છે",
+    "delivery": "<link>ડિલિવરી ચાર્જ</link> અલગ",
     "working": "ટેક્સ ગણી રહ્યા છીએ…"
   }
 }

@@ -38,6 +38,12 @@
     "termsOfDelivery": "ഡെലിവറി വ്യവസ്ഥകൾ",
     "expectedDelivery": "പ്രതീക്ഷിക്കുന്ന ഡെലിവറി: {date}",
     "ewayBillNo": "ഇ-വേ ബിൽ നമ്പർ",
+    "export": {
+      "country": "ലക്ഷ്യസ്ഥാന രാജ്യം",
+      "lutNo": "LUT നമ്പർ",
+      "shippingBill": "ഷിപ്പിംഗ് ബിൽ",
+      "foreignValue": "വാങ്ങുന്നയാളുടെ കറൻസിയിലെ മൂല്യം"
+    },
     "ewayBill": "ഇ-വേ ബിൽ നമ്പർ",
     "consignee": "ചരക്ക് സ്വീകർത്താവ് (അയയ്ക്കുന്നത്)",
     "buyer": "വാങ്ങുന്നയാൾ (ബിൽ വിലാസം)",
@@ -329,6 +335,7 @@
     "qty": "അളവ്",
     "unitCost": "യൂണിറ്റ് വില",
     "amountDue": "അടയ്ക്കേണ്ട തുക:",
+    "amountPaid": "അടച്ച തുക:",
     "grnNumber": "GRN നമ്പർ:",
     "status": "നില:",
     "qtyReceived": "ലഭിച്ച അളവ്",

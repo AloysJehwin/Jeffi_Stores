@@ -894,7 +894,11 @@
     "set": "સેટ",
     "pair": "જોડી",
     "roll": "રોલ",
-    "dozen": "ડઝન"
+    "dozen": "ડઝન",
+    "sheet": "શીટ",
+    "bundle": "બંડલ",
+    "case": "કેસ",
+    "kit": "કિટ"
   },
   "languagePicker": {
     "search": "ભાષાઓ શોધો",

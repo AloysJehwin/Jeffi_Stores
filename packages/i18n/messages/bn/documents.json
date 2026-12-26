@@ -38,6 +38,12 @@
     "termsOfDelivery": "ডেলিভারির শর্ত",
     "expectedDelivery": "প্রত্যাশিত ডেলিভারি: {date}",
     "ewayBillNo": "ই-ওয়ে বিল নং",
+    "export": {
+      "country": "গন্তব্য দেশ",
+      "lutNo": "LUT নম্বর",
+      "shippingBill": "শিপিং বিল",
+      "foreignValue": "ক্রেতার মুদ্রায় মূল্য"
+    },
     "ewayBill": "ই-ওয়ে বিল নং",
     "consignee": "পণ্য প্রাপক (শিপিং ঠিকানা)",
     "buyer": "ক্রেতা (যার নামে বিল)",
@@ -329,6 +335,7 @@
     "qty": "সংখ্যা",
     "unitCost": "একক দর",
     "amountDue": "প্রদেয় অর্থ:",
+    "amountPaid": "পরিশোধিত অর্থ:",
     "grnNumber": "GRN নম্বর:",
     "status": "অবস্থা:",
     "qtyReceived": "প্রাপ্ত পরিমাণ",

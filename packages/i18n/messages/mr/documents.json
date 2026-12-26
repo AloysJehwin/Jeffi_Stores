@@ -38,6 +38,12 @@
     "termsOfDelivery": "डिलिव्हरीच्या अटी",
     "expectedDelivery": "अपेक्षित डिलिव्हरी: {date}",
     "ewayBillNo": "ई-वे बिल क्र.",
+    "export": {
+      "country": "गंतव्य देश",
+      "lutNo": "LUT क्रमांक",
+      "shippingBill": "शिपिंग बिल",
+      "foreignValue": "खरेदीदाराच्या चलनात मूल्य"
+    },
     "ewayBill": "ई-वे बिल क्र.",
     "consignee": "मालप्राप्तकर्ता (पाठवायचा पत्ता)",
     "buyer": "खरेदीदार (बिल पत्ता)",
@@ -329,6 +335,7 @@
     "qty": "नग",
     "unitCost": "एकक दर",
     "amountDue": "देय रक्कम:",
+    "amountPaid": "भरलेली रक्कम:",
     "grnNumber": "GRN क्रमांक:",
     "status": "स्थिती:",
     "qtyReceived": "प्राप्त नग",

@@ -564,7 +564,10 @@
       "subVariantsEditedNamed": "Subvarian ({type}) diedit di tab Subvarian.",
       "editSubVariants": "Edit subvarian",
       "saveFirstForUnits": "Simpan produk terlebih dahulu untuk mengatur unit jual varian ini.",
-      "unitRoleNote": "Digunakan oleh subvarian yang tidak memiliki unit sendiri."
+      "unitRoleNote": "Digunakan oleh subvarian yang tidak memiliki unit sendiri.",
+      "sellsInProduct": "Dijual dalam unit produk",
+      "sellsInVariant": "Dijual dalam unit varian",
+      "setOwnUnits": "Atur unitnya sendiri"
     },
     "subVariantList": {
       "perBaseUnit": "Harga per unit dasar <b>{unit}</b>. Harga, stok, dan pengiriman diatur per subvarian.",
@@ -583,7 +586,7 @@
     },
     "units": {
       "title": "Unit Jual & Konversi",
-      "intro": "Atur unit alternatif (misalnya kotak isi 100, lembar 4'×8', kaleng 5 L). Mesin harga otomatis mengalikan harga dasar dengan faktornya. Stok selalu dicatat dalam unit DASAR. Unit yang diatur di sini berlaku untuk <b>setiap varian</b> secara default — buka varian untuk menggantinya per varian. Untuk diskon grosir, lampirkan aturan tiered_price pada unit, alih-alih mengganti harganya."
+      "intro": "Unit yang dipakai pelanggan saat membeli, misalnya kotak isi 100, lembar 4'×8', atau kaleng 5 L. Harga diisi untuk satu pcs (atau satu meter, m², liter, kg): harga unit yang isinya lebih banyak dikalikan sesuai isinya. Stok kotak dan pak dihitung dalam pcs. Unit ini berlaku untuk <b>setiap varian</b> yang tidak memiliki unit sendiri."
     },
     "confirm": {
       "digitalTitle": "Ubah menjadi produk digital?",
@@ -764,6 +767,11 @@
     "overviewTabs": {
       "overview": "Ringkasan",
       "list": "Daftar"
+    },
+    "offSale": {
+      "title": "Hentikan penjualan {name}?",
+      "message": "{count, plural, other {{count} produk ikut berhenti dijual.}}",
+      "confirm": "Hentikan penjualan"
     },
     "walletBadge": {
       "low": "Saldo dompet pengiriman di bawah batas minimum — isi ulang",
@@ -1095,6 +1103,7 @@
       "printLabel": "Cetak label",
       "deleteProduct": "Hapus produk",
       "openProduct": "Buka {name}",
+      "differentUnits": "Varian dijual dalam satuan yang berbeda",
       "actions": "Tindakan",
       "inv": "Stok",
       "listed": "Ditayangkan"
@@ -1367,6 +1376,10 @@
         "shelf": "Ambalan",
         "matchedVia": "dicocokkan melalui {source}",
         "seeSubVariants": "lihat subvarian"
+      },
+      "units": {
+        "same": "{count, plural, =1 {Berlaku untuk satu-satunya varian} other {Sama untuk semua {count} varian}}",
+        "different": "Dijual dalam satuan yang berbeda: lihat varian di bawah"
       },
       "stockNotAssigned": "Produk telah dipublikasikan, tetapi stok yang ada belum ditetapkan: {error} Anda dapat membuka kembali formulir edit produk dan menetapkan stok lagi.",
       "ai": {
@@ -2380,6 +2393,10 @@
       "itemsNeedingStock": "Barang yang memerlukan stok",
       "replenishNote": "Setelah stok diisi ulang, buka faktur dan finalisasi agar faktur terlihat dan nomor faktur dibuat.",
       "viewDraftInvoice": "Lihat Draf Faktur →",
+      "waitingTitle": "Pesanan Menunggu Stok",
+      "waitingNote": "Pesanan sudah dibuat dan tetap “Dikonfirmasi” sampai stoknya ada. Pesanan mendapat nomor faktur saat berubah menjadi “Diproses”.",
+      "waitingReplenish": "Setelah stok masuk, buka pesanan dan ubah ke “Diproses”, atau kirim: saat itulah barangnya keluar dari stok.",
+      "viewOrder": "Lihat Pesanan →",
       "batchProducts": "Produk Batch",
       "noBatches": "Tidak ada batch yang tersedia untuk:",
       "requiresUnits": "{count, plural, other {{name} — memerlukan {shown} unit}}",
@@ -2420,6 +2437,7 @@
       "loadFailed": "Gagal memuat penawaran harga",
       "conversionFailed": "Konversi gagal",
       "savedDraftNoStock": "{count, plural, other {Disimpan sebagai draf faktur — stok tidak mencukupi untuk {shown} barang}}",
+      "orderWaitsForStock": "{count, plural, other {Pesanan dibuat — dikirim setelah stok untuk {shown} barang tersedia}}",
       "invoiceCreated": "Faktur {number} berhasil dibuat",
       "invoiceCreatedPlain": "Faktur dibuat",
       "convertFailed": "Gagal mengonversi penawaran harga",
@@ -3016,6 +3034,9 @@
     "abroad": {
       "cost": "Biaya",
       "stockValue": "Nilai stok",
+      "valueAtPrice": "Nilai stok berdasarkan harga jual",
+      "valueAtPriceExclTax": "Nilai stok berdasarkan harga jual (tidak termasuk pajak)",
+      "priceExclTax": "Harga (tidak termasuk pajak)",
       "noCostDetail": "Dinilai berdasarkan harga jual ({value} dari nilai stok), sehingga nilai menjadi terlalu tinggi dan margin tidak terlihat. Tetapkan harga pokok pada produk."
     }
   },
@@ -3106,6 +3127,7 @@
     "increase": "Tambah jumlah",
     "pcsTotal": "Total {count} pcs",
     "stockPcs": "stok: {count} pcs",
+    "stockPcsHeld": "stok: {count} pcs, {held} di antaranya di faktur ini",
     "unit": "Satuan",
     "freeUnitTitle": "Satuan teks bebas, maksimal {max} karakter",
     "packSize": "({count} pcs)",
@@ -3803,6 +3825,8 @@
       "onDelivery": "Ditagih saat pengantaran",
       "waived": "Selisih dibebaskan",
       "noDifference": "Tidak ada selisih",
+      "customerPays": "Pelanggan membayar",
+      "insteadOf": "{amount}, bukan {before}",
       "sending": "Mengirim…",
       "send": "Kirim ke pelanggan",
       "variantChange": "perubahan varian",
@@ -3812,8 +3836,15 @@
       "historyNoDifference": "tidak ada selisih",
       "historyRefund": "pengembalian dana {amount}",
       "historyExtra": "tambahan {amount}",
+      "historyPays": "membayar {amount}, bukan {before}",
       "removedItem": "{name} dihapus",
-      "cancelRequest": "Permintaan pembatalan"
+      "cancelRequest": "Batalkan permintaan",
+      "customerAgreed": "Pelanggan setuju",
+      "agreeTitle": "Apakah pelanggan menyetujui perubahan ini?",
+      "agreeMessage": "Perubahan diterapkan sekarang, seolah pelanggan sudah mengonfirmasinya. {kind, select, refund {Setelah itu {amount} terutang kepada pelanggan: kembalikan dananya dengan “{heading}”.} delivery {Pelanggan membayar {amount} saat pengantaran.} pays {Pelanggan membayar {amount}, bukan {before}.} other {Jumlah yang dibayar pelanggan tidak berubah.}} Riwayat pesanan mencantumkan Anda sebagai pencatatnya.",
+      "agreeConfirm": "Terapkan perubahan",
+      "agreed": "Perubahan diterapkan",
+      "agreeFailed": "Tidak dapat menerapkan perubahan"
     },
     "addressChange": {
       "status": {
@@ -3911,7 +3942,8 @@
         "wrongItem": "Barang yang dikirim salah",
         "notAsDescribed": "Tidak sesuai deskripsi",
         "damaged": "Rusak dalam pengiriman",
-        "other": "Lainnya"
+        "other": "Lainnya",
+        "withdrawal": "Pembatalan, tanpa alasan"
       },
       "types": {
         "refund": "pengembalian dana",
@@ -3993,6 +4025,17 @@
         "close": "Tutup pengembalian barang"
       },
       "unpaidPart": "Pesanan ini belum dibayar. Setelah pelanggan membayar, tandai pesanan lunas di Piutang, selesaikan pengembalian barang di sini, lalu catat {amount} sebagai dana yang dikembalikan untuk barang yang kembali.",
+      "unpaidPartLinked": "Pesanan ini belum dibayar. Setelah pelanggan membayar, tandai pesanan lunas di <link>Piutang</link>, selesaikan pengembalian barang di sini, lalu catat {amount} sebagai dana yang dikembalikan untuk barang yang kembali.",
+      "next": {
+        "gateway": "Berikan pengembalian dana sebesar {amount} melalui Razorpay.",
+        "gatewayCharge": "Berikan pengembalian dana sebesar {net} melalui Razorpay: {gross} dikurangi biaya pengembalian barang {charge}.",
+        "byHand": "Tutup pengembalian barang, lalu kembalikan {amount} langsung kepada pelanggan, sesuai cara pembayarannya, dan catat pada pesanan ini.",
+        "byHandCharge": "Tutup pengembalian barang, lalu kembalikan {net} langsung kepada pelanggan, sesuai cara pembayarannya ({gross} dikurangi biaya pengembalian barang {charge}), dan catat pada pesanan ini.",
+        "chargeCovers": "Tutup pengembalian barang tanpa pengembalian dana: biaya pengembalian barang sebesar {charge} menutupi jumlah {amount} yang dapat dikembalikan.",
+        "nothingPaid": "Tutup pengembalian barang. Pesanan ini belum dibayar sama sekali, jadi tidak ada yang terutang.",
+        "recorded": "Tutup pengembalian barang. Pengembalian dananya sudah tercatat pada pesanan ini."
+      },
+      "wholeWithdrawal": "Pelanggan membatalkan seluruh pesanan, jadi semua yang dibayarnya dikembalikan, termasuk biaya pengantaran {delivery}.",
       "nothingPaid": "Pengembalian barang ditutup. Pesanan ini belum dibayar sama sekali, jadi tidak ada yang terutang.",
       "partRefund": "Pengembalian barang ditutup. {sent} sudah dikembalikan kepada pelanggan dan {owed} masih terutang. Catat sisanya pada pesanan ini setelah dikembalikan dengan cara lain.",
       "alreadyProcessed": "Sementara itu, pengembalian barang ini sudah diproses. Muat ulang halaman untuk melihatnya."
@@ -4237,6 +4280,7 @@
     },
     "order": "Pesanan",
     "cashSale": "Penjualan Tunai",
+    "correction": "Koreksi: barang pesanan berubah",
     "expiry": "Kedaluwarsa: {date}",
     "retry": "Coba lagi",
     "empty": "Belum ada pergerakan stok yang tercatat.",
@@ -4805,7 +4849,7 @@
         "pallet": "Palet",
         "bundle": "Paket Bundel",
         "roll": "Gulungan",
-        "pack": "Kemas",
+        "pack": "Pak",
         "dozen": "Lusin (12)",
         "gross": "Gros (144)",
         "sack": "Karung",
@@ -4814,7 +4858,7 @@
         "bottle": "Botol",
         "tube": "Tabung",
         "coil": "Lilitan",
-        "set": "Atur",
+        "set": "Set",
         "kit": "Kit"
       },
       "loadDraftFailed": "Tidak dapat memuat draf tersebut",
@@ -5445,7 +5489,7 @@
       "outstandingByAging": "Tertunggak berdasarkan umur",
       "aging": "Umur piutang/utang",
       "topDebtors": "Debitur teratas",
-      "overdueInvoices": "Faktur jatuh tempo",
+      "overdueInvoices": "Faktur belum dibayar",
       "outflowByMethod": "Arus keluar per metode",
       "openBills": "Tagihan terbuka",
       "topSuppliers": "Pemasok teratas berdasarkan saldo terutang",
@@ -5525,7 +5569,7 @@
       "markPaid": "Tandai lunas",
       "markedPaid": "Ditandai sebagai lunas.",
       "markPaidFailed": "Tidak dapat menandai sebagai lunas.",
-      "noUnpaidCustomers": "Tidak ada pelanggan yang belum membayar dalam periode ini.",
+      "noUnpaidCustomers": "Tidak ada pelanggan yang belum membayar.",
       "nothingOverdue": "Tidak ada yang jatuh tempo dalam periode ini."
     },
     "txn": {
@@ -6167,6 +6211,7 @@
     "kpi": {
       "invoices": "Faktur",
       "b2bB2c": "{b2b} B2B · {b2c} B2C",
+      "exports": "{count, plural, other {{count} ekspor}}",
       "taxableValue": "Nilai Kena Pajak",
       "totalTax": "Total Pajak",
       "integratedTax": "Pajak Terintegrasi (IGST)",
@@ -6180,7 +6225,8 @@
       "fromReceivedPos": "Dari PO yang diterima",
       "totalTaxablePurchases": "Total Pembelian Kena Pajak",
       "totalItc": "Total ITC yang Dapat Diklaim",
-      "verifySupplier": "Verifikasi dengan faktur pemasok"
+      "verifySupplier": "Verifikasi dengan faktur pemasok",
+      "noGstin": "Tanpa GSTIN, tidak dapat diklaim"
     },
     "selectRange": "Pilih rentang tanggal, lalu klik Ambil Laporan.",
     "b2bInvoices": "Faktur B2B ({count})",
@@ -6189,11 +6235,18 @@
     "b2cInvoicesTitle": "Faktur B2C",
     "noB2b": "Tidak ada faktur B2B pada periode ini.",
     "noB2c": "Tidak ada faktur B2C pada periode ini.",
+    "exports": {
+      "title": "Ekspor, Tabel 6A ({count})",
+      "withTax": "Dengan IGST (WPAY)",
+      "withoutTax": "Dengan LUT, tanpa pajak (WOPAY)",
+      "billLater": "Pemberitahuan ekspor (Shipping Bill) yang terbit setelah GSTR-1 dilaporkan dicatat sebagai perubahan."
+    },
     "hsnSummary": "Ringkasan HSN",
     "noHsn": "Tidak ada baris HSN pada periode ini.",
     "gstr3bSummary": "Ringkasan GSTR-3B",
     "entity": "Entitas",
     "outwardSupplies": "3.1 Rincian Pasokan Keluar",
+    "zeroRated": "3.1(b) Pasokan Tarif Nol (Ekspor)",
     "byRate": "Rincian Pajak per Tarif GST",
     "noTaxLines": "Tidak ada baris pajak pada periode ini.",
     "paymentOfTax": "6. Pembayaran Pajak",
@@ -6212,6 +6265,7 @@
     "bySupplier": "Per Pemasok",
     "noSuppliers": "Tidak ada pemasok pada periode ini.",
     "lineDetail": "Rincian per Baris",
+    "notClaimable": "Tidak dapat diklaim",
     "noReceivedPos": "Tidak ada pesanan pembelian yang diterima pada periode ini.",
     "noteLabel": "Catatan:",
     "itcNote": "ITC hanya dapat diklaim dari pemasok dengan GSTIN yang valid. Verifikasi semua jumlah dengan faktur pajak pemasok sebelum melaporkan GSTR-3B Tabel 4.",
@@ -6234,17 +6288,22 @@
       "status": "Status",
       "supplier": "Pemasok",
       "noGstin": "Tidak ada GSTIN",
+      "badGstin": "GSTIN tidak valid",
       "pos": "PO",
       "itcTax": "ITC (Pajak)",
       "poNo": "No. PO",
       "product": "Produk",
       "qty": "Jml",
       "unitCost": "Biaya per Unit",
-      "gstPct": "GST %"
+      "gstPct": "GST %",
+      "receivedOn": "Diterima pada",
+      "shippingBill": "Pemberitahuan Ekspor",
+      "invoiceValue": "Nilai Faktur"
     },
     "supply": {
       "inter": "Antarnegara Bagian",
-      "intra": "Dalam Negara Bagian"
+      "intra": "Dalam Negara Bagian",
+      "export": "Ekspor"
     },
     "cred": {
       "title": "API e-way bill dan e-invoice",
@@ -6273,6 +6332,10 @@
       "help": "Daftarkan akses API di portal NIC (atau melalui GSP Anda) untuk GSTIN Anda, lalu tempelkan kredensial yang diberikan. Data rahasia disimpan dalam bentuk terenkripsi dan tidak akan ditampilkan lagi.",
       "replace": "Ganti kredensial",
       "test": "Uji"
+    },
+    "refunds": {
+      "allUnpaid": "Semua barang kembali tanpa dibayar",
+      "partUnpaid": "Sebagian barang kembali tanpa dibayar"
     }
   },
   "wallet": {
@@ -7133,7 +7196,8 @@
       "wrongItem": "Barang salah",
       "notAsDescribed": "Tidak sesuai deskripsi",
       "damaged": "Rusak dalam pengiriman",
-      "other": "Lainnya"
+      "other": "Lainnya",
+      "withdrawal": "Pembatalan, tanpa alasan"
     },
     "conditionChart": {
       "good": "Baik (dapat dijual kembali)",
@@ -7982,7 +8046,7 @@
       "subVariantOwn": "Satuan khusus subvarian.",
       "variantInherited": "Klik Ganti untuk mengatur satuan khusus varian.",
       "variantOwn": "Satuan khusus varian.",
-      "product": "Satuan yang digunakan untuk mengukur stok dan harga dasar."
+      "product": "Satuan yang dipakai pelanggan saat membeli."
     },
     "noUnit": "Belum ada satuan",
     "inheritsFrom": {
@@ -8020,6 +8084,40 @@
     "qtyStepLocked": "Kelipatan jml (terkunci ke 1)",
     "saving": "Menyimpan…",
     "update": "Perbarui"
+  },
+  "unitWords": {
+    "of": "{name} isi {content}",
+    "per": "Per {unit}",
+    "piece": "pcs",
+    "metre": "meter",
+    "litre": "liter",
+    "counted": {
+      "pc": "{count, plural, other {{quantity} pcs}}",
+      "box": "{count, plural, other {{quantity} kotak}}",
+      "pack": "{count, plural, other {{quantity} pak}}",
+      "set": "{count, plural, other {{quantity} set}}",
+      "pair": "{count, plural, other {{quantity} pasang}}",
+      "roll": "{count, plural, other {{quantity} gulung}}",
+      "sheet": "{count, plural, other {{quantity} lembar}}",
+      "bundle": "{count, plural, other {{quantity} bundel}}",
+      "case": "{count, plural, other {{quantity} peti}}",
+      "kit": "{count, plural, other {{quantity} kit}}",
+      "dozen": "{count, plural, other {{quantity} lusin}}",
+      "other": "{quantity} × {unit}"
+    },
+    "price": "{price} per {unit}",
+    "atLeast": "Minimal {amount}",
+    "atMost": "Maksimal {amount}",
+    "steps": "Kelipatan {amount}",
+    "shopDefault": "Default di toko",
+    "purchaseDefault": "Default di pesanan pembelian",
+    "inStock": "Stok: {amount}",
+    "rest": "{packs} dan {pieces}",
+    "lessThanOne": "kurang dari 1 {unit}",
+    "tier": "Mulai dari {amount}: {price}",
+    "tierExGst": "Mulai dari {amount}: {price}, belum termasuk GST",
+    "bonus": "Beli {buy}, gratis {extra} lagi",
+    "rulesUnused": "Belum digunakan dalam pesanan"
   },
   "unitRules": {
     "minQtyPositive": "Jml min. harus > 0",

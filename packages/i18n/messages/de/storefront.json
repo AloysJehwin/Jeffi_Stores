@@ -238,6 +238,11 @@
         "warranty": "Herstellungsfehler sind durch die Garantie der Marke abgedeckt",
         "contact": "Kontaktieren Sie uns unter {email}, wenn Sie Hilfe benötigen"
       },
+      "faulty": {
+        "label": "Wenn etwas defekt ist",
+        "sub": "Reparatur oder Ersatz",
+        "detail": "Beschädigt oder defekt angekommen? Der Shop repariert den Artikel oder ersetzt ihn. Es gelten Ihre gesetzlichen Rechte bei Mängeln."
+      },
       "genuine": {
         "label": "100 % echt",
         "sub": "Geprüfte Originalprodukte",

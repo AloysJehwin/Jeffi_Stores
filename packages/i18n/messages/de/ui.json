@@ -894,7 +894,11 @@
     "set": "Set",
     "pair": "Paar",
     "roll": "Rolle",
-    "dozen": "Dutzend"
+    "dozen": "Dutzend",
+    "sheet": "Blatt",
+    "bundle": "Bündel",
+    "case": "Kiste",
+    "kit": "Kit"
   },
   "languagePicker": {
     "search": "Sprachen suchen",

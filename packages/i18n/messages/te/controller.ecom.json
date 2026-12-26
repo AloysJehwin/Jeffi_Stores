@@ -8208,6 +8208,37 @@
       "region": "ఈ కూపన్ మీ దేశంలోని స్టోర్‌లకు కాదు.",
       "taken": "మీరు ఈ కూపన్‌ను ఇప్పటికే వాడారు.",
       "tooManyTries": "చాలాసార్లు ప్రయత్నించారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి."
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {కూపన్ {code}: మొదటి నెలకు {first}, తర్వాత నెలకు {then}} other {కూపన్ {code}: మొదటి {months} నెలలకు {first}, తర్వాత నెలకు {then}}}",
+      "planFree": "{months, plural, one {కూపన్ {code}: మొదటి నెల ఉచితం, తర్వాత నెలకు {then}} other {కూపన్ {code}: మొదటి {months} నెలలు ఉచితం, తర్వాత నెలకు {then}}}",
+      "planFirstYear": "కూపన్ {code}: మొదటి ఏడాదికి {first} (అందులో {months, plural, one {{months} నెల} other {{months} నెలలు}} తక్కువ ధరకు), తర్వాత ఏడాదికి {then}",
+      "planFreeYear": "కూపన్ {code}: మొదటి ఏడాది ఉచితం, తర్వాత ఏడాదికి {then}",
+      "planBack": "కూపన్ {code}: {months, plural, one {తదుపరి ఛార్జ్ తర్వాత {off} తిరిగి వస్తుంది} other {తదుపరి {months} ఛార్జీలలో ప్రతి దాని తర్వాత {off} తిరిగి వస్తుంది}}",
+      "planBackYear": "కూపన్ {code}: తదుపరి వార్షిక ఛార్జ్ తర్వాత {off} తిరిగి వస్తుంది",
+      "planNotFor": "{code} కూపన్ ఈ ప్లాన్‌కు కాదు: మీరు ఈ ప్లాన్‌లో ఉన్నంత వరకు దీనితో ఏమీ తిరిగి రాదు.",
+      "prepaid": "మీ కూపన్ నెలలకు {date} వరకు చెల్లించారు. అప్పటి వరకు ఎక్కువ ధరకు తేడా మాత్రమే చెల్లించాలి; తక్కువ ధర {date} నుండి మొదలవుతుంది.",
+      "addonFree": "{code} కూపన్‌తో {months, plural, one {{months} నెల పాటు} other {{months} నెలల పాటు}} ఉచితం",
+      "freeUntil": "{code} కూపన్‌తో {date} వరకు ఉచితం",
+      "freeNext": "{code} కూపన్‌తో {months, plural, one {తదుపరి ఛార్జ్‌కు} other {తదుపరి {months} ఛార్జీలకు}} ఉచితం",
+      "freeNextYear": "{months, plural, one {కూపన్ {code}: తదుపరి వార్షిక ఛార్జ్ తర్వాత అందులో {months} నెల మొత్తం తిరిగి వస్తుంది} other {కూపన్ {code}: తదుపరి వార్షిక ఛార్జ్ తర్వాత అందులో {months} నెలల మొత్తం తిరిగి వస్తుంది}}",
+      "nextBack": "{codes} కూపన్‌తో ఇందులో {amount} తిరిగి వస్తుంది",
+      "paidUntil": "{code} కూపన్‌తో {date} వరకు చెల్లించారు",
+      "payFirst": "{months, plural, one {మీ మొదటి చెల్లింపు {first} మొదటి నెలకు వర్తిస్తుంది (కూపన్ {code}).} other {మీ మొదటి చెల్లింపు {first} మొదటి {months} నెలలకు వర్తిస్తుంది (కూపన్ {code}).}}",
+      "payFirstYear": "మీ మొదటి చెల్లింపు {first} మొదటి ఏడాదికి వర్తిస్తుంది (కూపన్ {code}).",
+      "payFree": "{months, plural, one {{code} కూపన్‌తో మీ మొదటి నెల ఉచితం: ఇప్పుడు ఆటోపేను ఆమోదిస్తే చాలు.} other {{code} కూపన్‌తో మీ మొదటి {months} నెలలు ఉచితం: ఇప్పుడు ఆటోపేను ఆమోదిస్తే చాలు.}}",
+      "payFreeYear": "{code} కూపన్‌తో మీ మొదటి ఏడాది ఉచితం: ఇప్పుడు ఆటోపేను ఆమోదిస్తే చాలు.",
+      "payThen": "ఆ తర్వాత, {date} నుండి నెలకు {then}.",
+      "payThenYear": "ఆ తర్వాత, {date} నుండి ఏడాదికి {then}.",
+      "payAddonBack": "{months, plural, one {{addon}: {code} కూపన్‌తో మొదటి ఛార్జ్ తర్వాత {amount} తిరిగి వస్తుంది.} other {{addon}: {code} కూపన్‌తో మొదటి {months} ఛార్జీలలో ప్రతి దాని తర్వాత {amount} తిరిగి వస్తుంది.}}",
+      "payAddonBackThen": "{months, plural, one {{addon}: ఆపై {code} కూపన్‌తో తదుపరి ఛార్జ్ తర్వాత {amount} తిరిగి వస్తుంది.} other {{addon}: ఆపై {code} కూపన్‌తో తదుపరి {months} ఛార్జీలలో ప్రతి దాని తర్వాత {amount} తిరిగి వస్తుంది.}}",
+      "payAddonBackYear": "{addon}: {code} కూపన్‌తో మొదటి వార్షిక ఛార్జ్ తర్వాత {amount} తిరిగి వస్తుంది.",
+      "payAddonBackYearThen": "{addon}: ఆపై {code} కూపన్‌తో తదుపరి వార్షిక ఛార్జ్ తర్వాత {amount} తిరిగి వస్తుంది.",
+      "pickSite": "{code} కూపన్‌తో ఒక Showcase సైట్ {months, plural, one {{months} నెల పాటు} other {{months} నెలల పాటు}} ఉచితం. సైట్‌ను ఎంచుకోండి:",
+      "pickMultilingual": "{code} కూపన్‌తో Showcase మరిన్ని భాషలు {months, plural, one {{months} నెల పాటు} other {{months} నెలల పాటు}} ఉచితం. సైట్‌ను ఎంచుకోండి:",
+      "pickSiteLabel": "{code} కూపన్ కోసం సైట్",
+      "useOnSite": "కూపన్‌ను ఉపయోగించండి",
+      "pickFailed": "ఈ సైట్‌లో కూపన్‌ను ఉపయోగించలేకపోయాం. మళ్లీ ప్రయత్నించండి."
     }
   }
 }

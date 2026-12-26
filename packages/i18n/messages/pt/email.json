@@ -483,7 +483,9 @@
     "refund": "Faremos o <strong>reembolso de {amount}</strong> na sua forma de pagamento original assim que você confirmar.",
     "collect": "Há um valor adicional de <strong>{amount}</strong> a pagar — você fará o pagamento com segurança ao confirmar.",
     "codAdjust": "O total do seu pedido passa a ser <strong>{amount}</strong>, a pagar na entrega.",
+    "unpaidPays": "Você paga <strong>{amount}</strong> em vez de {before}.",
     "noChange": "Não há alteração no valor que você paga.",
+    "answerNoAccount": "Para responder, basta responder a este e-mail — \"sim, pode seguir\" ou \"não, obrigado\" já basta — ou ligar para nós. Nada será alterado até que você concorde.",
     "later": "Nada será alterado até que você confirme. Você também pode recusar ou simplesmente responder a este e-mail — \"sim, pode seguir\" ou \"não, obrigado\" já basta."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "Item errado enviado",
       "not_as_described": "Não corresponde à descrição",
       "damaged": "Danificado no transporte",
-      "other": "Outros"
+      "other": "Outros",
+      "withdrawal": "Arrependimento, sem motivo informado"
     },
     "closedUnpaid": {
       "subject": "Sua devolução foi concluída — Pedido nº {number}",
@@ -753,7 +756,19 @@
         "subject": "Aprovada: conclua o pagamento para lançar sua loja",
         "instructions": "Conclua o pagamento da assinatura para lançar sua loja. Você será direcionado para a página segura de finalizar compra da Razorpay.",
         "cta": "Concluir pagamento",
-        "afterwards": "Sua loja será configurada automaticamente assim que o pagamento for confirmado e geralmente fica pronta em poucos minutos."
+        "afterwards": "Sua loja será configurada automaticamente assim que o pagamento for confirmado e geralmente fica pronta em poucos minutos.",
+        "coupon": {
+          "first": "Seu primeiro pagamento é de <strong>{first}</strong>: {months, plural, one {ele cobre o primeiro mês com o cupom <strong>{code}</strong>.} many {ele cobre os primeiros {months} meses com o cupom <strong>{code}</strong>.} other {ele cobre os primeiros {months} meses com o cupom <strong>{code}</strong>.}}",
+          "firstYear": "Seu primeiro pagamento é de <strong>{first}</strong>: ele cobre o primeiro ano com o cupom <strong>{code}</strong>.",
+          "free": "{months, plural, one {Seu primeiro mês é grátis com o cupom <strong>{code}</strong>: agora você só precisa aprovar o pagamento automático.} other {Seus primeiros {months, plural, one {{months} mês} many {{months} meses} other {{months} meses}} são grátis com o cupom <strong>{code}</strong>: agora você só precisa aprovar o pagamento automático.}}",
+          "freeYear": "Seu primeiro ano é grátis com o cupom <strong>{code}</strong>: agora você só precisa aprovar o pagamento automático.",
+          "then": "Depois disso, <strong>{then}</strong> por mês a partir de {date}.",
+          "thenYear": "Depois disso, <strong>{then}</strong> por ano a partir de {date}.",
+          "addonBack": "{addon}: <strong>{amount}</strong> são devolvidos {months, plural, one {após sua primeira cobrança com o cupom <strong>{code}</strong>.} many {após cada uma das suas primeiras {months} cobranças com o cupom <strong>{code}</strong>.} other {após cada uma das suas primeiras {months} cobranças com o cupom <strong>{code}</strong>.}}",
+          "addonBackThen": "{addon}: depois, <strong>{amount}</strong> são devolvidos {months, plural, one {após sua próxima cobrança com o cupom <strong>{code}</strong>.} many {após cada uma das suas próximas {months} cobranças com o cupom <strong>{code}</strong>.} other {após cada uma das suas próximas {months} cobranças com o cupom <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: <strong>{amount}</strong> são devolvidos após sua primeira cobrança anual com o cupom <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: depois, <strong>{amount}</strong> são devolvidos após sua próxima cobrança anual com o cupom <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {

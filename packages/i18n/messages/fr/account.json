@@ -132,6 +132,7 @@
       "refund": "Nous effectuerons un <b>remboursement de {amount}</b> sur votre moyen de paiement d'origine.",
       "collect": "Un supplément de <b>{amount}</b> est à régler — vous le paierez en toute sécurité lors de la confirmation.",
       "codTotal": "Votre nouveau total est de <b>{amount}</b>, payable à la livraison.",
+      "unpaidPays": "Vous payez <b>{amount}</b> au lieu de {before}.",
       "nonePay": "Aucun changement sur le montant à payer."
     },
     "processingShort": "Traitement en cours…",
@@ -177,6 +178,8 @@
       "itemLine": "Qté : {quantity} · {price}",
       "refundTotal": "Remboursement : {amount}",
       "refundLessCharge": "Remboursement : {gross} moins des frais de retour de {charge} : {net}",
+      "wholeWithdrawal": "Vous vous rétractez de la commande entière : tout ce que vous avez payé vous est donc remboursé, frais de livraison compris.",
+      "withdrawalNote": "Dans le délai de 14 jours, vous pouvez vous rétracter de votre achat sans indiquer de motif ni ajouter de photo. Vous pouvez également utiliser notre <link>formulaire de rétractation</link>.",
       "reason": "Motif",
       "reasonPlaceholder": "Sélectionnez un motif…",
       "reasons": {
@@ -184,7 +187,8 @@
         "wrongItem": "Mauvais article envoyé",
         "notAsDescribed": "Non conforme à la description",
         "damaged": "Endommagé pendant la livraison",
-        "other": "Autre"
+        "other": "Autre",
+        "withdrawal": "Rétractation, sans motif indiqué"
       },
       "description": "Description",
       "optional": "(facultatif)",
@@ -194,6 +198,7 @@
       "add": "Ajouter",
       "uploading": "Téléchargement des photos...",
       "submit": "Envoyer la demande",
+      "photoMissing": "Ajoutez une photo de l'article pour envoyer",
       "cancel": "Annuler",
       "removePhoto": "Supprimer la photo"
     },
@@ -321,6 +326,7 @@
       "notYourOrder": "Cette commande ne vous appartient pas.",
       "changeClosed": "Cette modification n'est plus ouverte.",
       "movedToFulfilment": "Cette commande ne peut plus être modifiée (elle est en cours de préparation).",
+      "changeOutOfStock": "Il n'y a plus assez de stock pour cette modification. Veuillez contacter la boutique.",
       "applyChangeFailed": "Impossible d'appliquer la modification : {reason}",
       "gatewayNotConfigured": "Passerelle de paiement non configurée.",
       "confirmChangeFailed": "Échec de la confirmation de la modification",

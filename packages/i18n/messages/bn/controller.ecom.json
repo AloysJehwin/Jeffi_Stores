@@ -8208,6 +8208,37 @@
       "region": "এই কুপন আপনার দেশের স্টোরের জন্য নয়।",
       "taken": "আপনি এই কুপন আগেই ব্যবহার করেছেন।",
       "tooManyTries": "অনেকবার চেষ্টা হয়েছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।"
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {কুপন {code}: প্রথম মাসের জন্য {first}, তারপর মাসে {then}} other {কুপন {code}: প্রথম {months} মাসের জন্য {first}, তারপর মাসে {then}}}",
+      "planFree": "{months, plural, one {কুপন {code}: প্রথম মাস বিনামূল্যে, তারপর মাসে {then}} other {কুপন {code}: প্রথম {months} মাস বিনামূল্যে, তারপর মাসে {then}}}",
+      "planFirstYear": "কুপন {code}: প্রথম বছরের জন্য {first} (তার মধ্যে {months, plural, one {{months} মাস} other {{months} মাস}} কম দামে), তারপর বছরে {then}",
+      "planFreeYear": "কুপন {code}: প্রথম বছর বিনামূল্যে, তারপর বছরে {then}",
+      "planBack": "কুপন {code}: {months, plural, one {পরবর্তী চার্জের পর {off} ফেরত} other {পরবর্তী {months}টি চার্জের প্রতিটির পর {off} ফেরত}}",
+      "planBackYear": "কুপন {code}: পরবর্তী বার্ষিক চার্জের পর {off} ফেরত",
+      "planNotFor": "কুপন {code} এই প্ল্যানের জন্য নয়: আপনি এই প্ল্যানে থাকা পর্যন্ত এতে কিছু ফেরত পাওয়া যায় না।",
+      "prepaid": "আপনার কুপনের মাসগুলোর দাম {date} পর্যন্ত দেওয়া আছে। ততদিন পর্যন্ত বেশি দামের জন্য শুধু পার্থক্যটুকু দিতে হবে; কম দাম {date} থেকে শুরু হবে।",
+      "addonFree": "কুপন {code} দিয়ে {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে",
+      "freeUntil": "কুপন {code} দিয়ে {date} পর্যন্ত বিনামূল্যে",
+      "freeNext": "কুপন {code} দিয়ে {months, plural, one {পরবর্তী চার্জের} other {পরবর্তী {months}টি চার্জের}} জন্য বিনামূল্যে",
+      "freeNextYear": "{months, plural, one {কুপন {code}: পরবর্তী বার্ষিক চার্জের পর তার {months} মাসের টাকা ফেরত পাবেন} other {কুপন {code}: পরবর্তী বার্ষিক চার্জের পর তার {months} মাসের টাকা ফেরত পাবেন}}",
+      "nextBack": "কুপন {codes} দিয়ে এর {amount} ফেরত পাবেন",
+      "paidUntil": "কুপন {code} দিয়ে {date} পর্যন্ত পরিশোধিত",
+      "payFirst": "{months, plural, one {আপনার {first}-এর প্রথম পেমেন্ট প্রথম মাসের জন্য (কুপন {code})।} other {আপনার {first}-এর প্রথম পেমেন্ট প্রথম {months} মাসের জন্য (কুপন {code})।}}",
+      "payFirstYear": "আপনার {first}-এর প্রথম পেমেন্ট প্রথম বছরের জন্য (কুপন {code})।",
+      "payFree": "{months, plural, one {কুপন {code} দিয়ে আপনার প্রথম মাস বিনামূল্যে: এখন শুধু অটোপে অনুমোদন করতে হবে।} other {কুপন {code} দিয়ে আপনার প্রথম {months} মাস বিনামূল্যে: এখন শুধু অটোপে অনুমোদন করতে হবে।}}",
+      "payFreeYear": "কুপন {code} দিয়ে আপনার প্রথম বছর বিনামূল্যে: এখন শুধু অটোপে অনুমোদন করতে হবে।",
+      "payThen": "এরপর {date} থেকে মাসে {then}।",
+      "payThenYear": "এরপর {date} থেকে বছরে {then}।",
+      "payAddonBack": "{months, plural, one {{addon}: কুপন {code} দিয়ে প্রথম চার্জের পর {amount} ফেরত পাবেন।} other {{addon}: কুপন {code} দিয়ে প্রথম {months}টি চার্জের প্রতিটির পর {amount} ফেরত পাবেন।}}",
+      "payAddonBackThen": "{months, plural, one {{addon}: তারপর কুপন {code} দিয়ে পরবর্তী চার্জের পর {amount} ফেরত পাবেন।} other {{addon}: তারপর কুপন {code} দিয়ে পরবর্তী {months}টি চার্জের প্রতিটির পর {amount} ফেরত পাবেন।}}",
+      "payAddonBackYear": "{addon}: কুপন {code} দিয়ে প্রথম বার্ষিক চার্জের পর {amount} ফেরত পাবেন।",
+      "payAddonBackYearThen": "{addon}: তারপর কুপন {code} দিয়ে পরবর্তী বার্ষিক চার্জের পর {amount} ফেরত পাবেন।",
+      "pickSite": "কুপন {code} দিয়ে একটি Showcase সাইট {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে পাচ্ছেন। সাইট বেছে নিন:",
+      "pickMultilingual": "কুপন {code} দিয়ে Showcase-এর আরও ভাষা {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে পাচ্ছেন। সাইট বেছে নিন:",
+      "pickSiteLabel": "কুপন {code}-এর জন্য সাইট",
+      "useOnSite": "কুপন ব্যবহার করুন",
+      "pickFailed": "এই সাইটে কুপনটি ব্যবহার করা যায়নি। আবার চেষ্টা করুন।"
     }
   }
 }

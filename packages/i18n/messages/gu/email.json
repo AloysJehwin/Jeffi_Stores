@@ -483,7 +483,9 @@
     "refund": "તમે કન્ફર્મ કરશો પછી અમે તમારા મૂળ પેમેન્ટ માધ્યમમાં <strong>{amount} રિફંડ</strong> કરીશું.",
     "collect": "વધારાના <strong>{amount}</strong> ચૂકવવાના છે — કન્ફર્મ કરતી વખતે તમે તે સુરક્ષિત રીતે ચૂકવશો.",
     "codAdjust": "તમારા ઑર્ડરની કુલ રકમ <strong>{amount}</strong> થશે, જે ડિલિવરી વખતે ચૂકવવાની રહેશે.",
+    "unpaidPays": "તમારે {before} ને બદલે <strong>{amount}</strong> ચૂકવવાના છે.",
     "noChange": "તમારે ચૂકવવાની રકમમાં કોઈ ફેરફાર નથી.",
+    "answerNoAccount": "જવાબ આપવા માટે બસ આ ઇમેઇલનો જવાબ આપો — \"હા, આગળ વધો\" કે \"ના, આભાર\" લખશો તો ચાલશે — અથવા અમને કૉલ કરો. તમે સંમત ન થાઓ ત્યાં સુધી કંઈ બદલાશે નહીં.",
     "later": "તમે કન્ફર્મ ન કરો ત્યાં સુધી કંઈ બદલાશે નહીં. તમે નકારી પણ શકો છો, અથવા બસ આ ઇમેઇલનો જવાબ આપો — \"હા, આગળ વધો\" કે \"ના, આભાર\" લખશો તો ચાલશે."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "ખોટી વસ્તુ મોકલી",
       "not_as_described": "વર્ણન પ્રમાણે નથી",
       "damaged": "લાવતી વખતે નુકસાન થયું",
-      "other": "અન્ય"
+      "other": "અન્ય",
+      "withdrawal": "ખરીદીમાંથી ખસી જવું, કારણ આપ્યું નથી"
     },
     "closedUnpaid": {
       "subject": "તમારું રિટર્ન પૂરું થયું છે — ઑર્ડર #{number}",
@@ -753,7 +756,19 @@
         "subject": "મંજૂર: સ્ટોર શરૂ કરવા પેમેન્ટ પૂરું કરો",
         "instructions": "સ્ટોર શરૂ કરવા તમારા સબ્સ્ક્રિપ્શનનું પેમેન્ટ પૂરું કરો. તમને Razorpay ના સુરક્ષિત ચેકઆઉટ પર લઈ જવામાં આવશે.",
         "cta": "પેમેન્ટ પૂરું કરો",
-        "afterwards": "પેમેન્ટની પુષ્ટિ થતાં જ તમારો સ્ટોર આપમેળે તૈયાર થાય છે, સામાન્ય રીતે થોડી જ મિનિટમાં."
+        "afterwards": "પેમેન્ટની પુષ્ટિ થતાં જ તમારો સ્ટોર આપમેળે તૈયાર થાય છે, સામાન્ય રીતે થોડી જ મિનિટમાં.",
+        "coupon": {
+          "first": "{months, plural, one {તમારું પહેલું પેમેન્ટ <strong>{first}</strong> છે: કૂપન <strong>{code}</strong> સાથે તે પહેલા મહિના માટે છે.} other {તમારું પહેલું પેમેન્ટ <strong>{first}</strong> છે: કૂપન <strong>{code}</strong> સાથે તે પહેલા {months} મહિના માટે છે.}}",
+          "firstYear": "તમારું પહેલું પેમેન્ટ <strong>{first}</strong> છે: કૂપન <strong>{code}</strong> સાથે તે પહેલા વર્ષ માટે છે.",
+          "free": "{months, plural, one {કૂપન <strong>{code}</strong> સાથે તમારો પહેલો મહિનો મફત છે: અત્યારે તમારે ફક્ત ઑટોપે મંજૂર કરવાનું છે.} other {કૂપન <strong>{code}</strong> સાથે તમારા પહેલા {months} મહિના મફત છે: અત્યારે તમારે ફક્ત ઑટોપે મંજૂર કરવાનું છે.}}",
+          "freeYear": "કૂપન <strong>{code}</strong> સાથે તમારું પહેલું વર્ષ મફત છે: અત્યારે તમારે ફક્ત ઑટોપે મંજૂર કરવાનું છે.",
+          "then": "તે પછી, {date} થી મહિને <strong>{then}</strong>.",
+          "thenYear": "તે પછી, {date} થી વર્ષે <strong>{then}</strong>.",
+          "addonBack": "{months, plural, one {{addon}: કૂપન <strong>{code}</strong> સાથે પહેલા ચાર્જ પછી <strong>{amount}</strong> પાછા મળશે.} other {{addon}: કૂપન <strong>{code}</strong> સાથે પહેલા {months} ચાર્જમાંથી દરેક પછી <strong>{amount}</strong> પાછા મળશે.}}",
+          "addonBackThen": "{months, plural, one {{addon}: ત્યાર બાદ કૂપન <strong>{code}</strong> સાથે આગલા ચાર્જ પછી <strong>{amount}</strong> પાછા મળશે.} other {{addon}: ત્યાર બાદ કૂપન <strong>{code}</strong> સાથે આગલા {months} ચાર્જમાંથી દરેક પછી <strong>{amount}</strong> પાછા મળશે.}}",
+          "addonBackYear": "{addon}: કૂપન <strong>{code}</strong> સાથે પહેલા વાર્ષિક ચાર્જ પછી <strong>{amount}</strong> પાછા મળશે.",
+          "addonBackYearThen": "{addon}: ત્યાર બાદ કૂપન <strong>{code}</strong> સાથે આગલા વાર્ષિક ચાર્જ પછી <strong>{amount}</strong> પાછા મળશે."
+        }
       }
     },
     "kycRejected": {

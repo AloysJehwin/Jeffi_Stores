@@ -179,5 +179,11 @@
         "saved": "Enregistré"
       }
     }
+  },
+  "coupons": {
+    "view": {
+      "pause": "Pause",
+      "resume": "Reprendre"
+    }
   }
 }

@@ -894,7 +894,11 @@
     "set": "conjunto",
     "pair": "par",
     "roll": "rolo",
-    "dozen": "dúzia"
+    "dozen": "dúzia",
+    "sheet": "folha",
+    "bundle": "fardo",
+    "case": "caixa",
+    "kit": "kit"
   },
   "languagePicker": {
     "search": "Buscar idiomas",
