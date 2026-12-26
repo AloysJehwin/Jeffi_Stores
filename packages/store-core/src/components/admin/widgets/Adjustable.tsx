@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type MutableRefObject, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type MutableRefObject, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cardIn, useCardPress } from './card-press'
@@ -91,6 +91,7 @@ function AdjustButton({ spot, root, nameOf, onOpen }: { spot: MutableRefObject<(
 // ── "Press and hold a card": said once, by the first cards a phone shows ──
 
 const HINT_KEY = 'jeffi.adjust-hint.v1'
+const PHONE = '(max-width: 767.98px)'
 let hintOwner: object | null = null
 const hintSubs = new Set<() => void>()
 
@@ -120,9 +121,24 @@ function HoldHint() {
       if (hintOwner === me) hintOwner = null
     }
   }, [])
+  // On phones 16 to the first card in any area: a flex or grid area's own gap counts towards it.
+  const ref = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const area = el?.parentElement
+    if (!on || !el || !area) return
+    const fit = () => {
+      const s = getComputedStyle(area)
+      const gap = /flex|grid/.test(s.display) ? parseFloat(s.rowGap) || 0 : 0
+      el.style.marginBottom = window.matchMedia?.(PHONE).matches ? `${Math.max(0, 16 - gap)}px` : ''
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [on])
   if (!on) return null
   return (
-    <p data-adjust-ui="" className="col-span-full mb-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mb-0 [.grid>&]:mb-0 [.space-y-4>&]:mb-0">
+    <p ref={ref} data-adjust-ui="" className="col-span-full mb-3 flex basis-full items-center justify-between gap-3 rounded-xl bg-surface-secondary px-3 max-md:px-4 py-1 text-xs text-foreground-secondary print:hidden [.flex>&]:mb-0 [.grid>&]:mb-0 [.space-y-4>&]:mb-0">
       {t('holdHint')}
       <button type="button" onClick={dismissHint} aria-label={t('close')} className="-me-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground-muted">
         <X className="h-4 w-4" />

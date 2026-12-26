@@ -157,16 +157,6 @@
       "reason": "the owner portal and the sign-up wizard keep their own look: cards with radius 16, the dark hero and bands with radius 32 (other radii there are still findings)"
     },
     {
-      "rule": "pad",
-      "text": "^Press and hold a card to adjust it\\.$",
-      "reason": "the hold hint is a one-line pill above the cards, not a card: px-3 py-1 is its own padding; it shows on touch screens until it is dismissed"
-    },
-    {
-      "rule": "gap",
-      "above": "^Press and hold a card to adjust it\\.",
-      "reason": "the step under the hold hint is its area's own (the grid gap of the cards it sits above); the hint shows on touch screens until it is dismissed and is not a card"
-    },
-    {
       "rule": "nested",
       "path": "^/inventory",
       "text": "^NEEDS ATTENTION Nothing needs attention",
