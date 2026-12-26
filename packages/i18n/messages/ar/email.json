@@ -853,6 +853,17 @@
         "title": "تنتهي فترتك التجريبية المجانية قريبًا",
         "line": "تنتهي الفترة التجريبية المجانية لـ <strong>{site}</strong> في <strong>{date}</strong>. فعّل الدفع التلقائي لإبقائه متاحًا."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: مجاني بقسيمتك حتى {date}",
+        "title": "تنتهي أشهرك المجانية قريبًا",
+        "line": "القسيمة <strong>{code}</strong> تجعل <strong>{addon}</strong> مجانيًا حتى <strong>{date}</strong>. للاحتفاظ به بعد ذلك، أضفه إلى اشتراكك في صفحة الفوترة. وإلا فسيتوقف من تلقاء نفسه ولن يُحصَّل منك أي مبلغ."
+      },
+      "addonNames": {
+        "ad_free": "متجر بلا إعلانات",
+        "messaging_addon": "إضافة SMS وواتساب",
+        "showcase_site": "موقع Showcase",
+        "showcase_multilingual": "لغات إضافية لـ Showcase"
+      },
       "offline": {
         "subject": "{site} متوقف عن العمل",
         "title": "موقعك متوقف عن العمل",
