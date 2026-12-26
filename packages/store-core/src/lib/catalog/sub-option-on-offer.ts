@@ -5,8 +5,18 @@ import { smallestAmount, type BuyUnitRow } from './smallest-buy'
 // all three are of the same sub-option.
 
 /**
- * The product row with one sub-option left in each option: the cheapest in stock (what its pack costs), else the cheapest. The
- * option has its stock, and in `link_sku` its SKU. One without a price of its own costs what the option does, as in the cart.
+ * The sub-option offered for option `v`: the cheapest in stock (what its pack costs), else the cheapest; undefined without one.
+ * One without a price of its own costs what the option does, as in the cart.
+ */
+export function subOptionOnOffer(v: any, units: BuyUnitRow[]): any {
+  const costs = (s: any) => Number(s.price ?? v.price) * smallestAmount(units, v.id, s.id).pieces
+  const sold: any[] = (v.sub_variants ?? []).filter((s: any) => s.is_active !== false && costs(s) > 0)
+  const inStock = sold.filter(s => s.stock_status !== 'Out of Stock')
+  return (inStock.length ? inStock : sold).reduce((a, b) => (a && costs(a) <= costs(b) ? a : b), undefined)
+}
+
+/**
+ * The product row with only that sub-option left in each option, which has its stock, and in `link_sku` its SKU.
  * asSmallestBuy() puts the price on the option.
  */
 export function withSubOptionOnOffer<T>(product: T): T {
@@ -16,12 +26,8 @@ export function withSubOptionOnOffer<T>(product: T): T {
   const prior: Record<string, PriorPrice> | undefined = p.prior_prices && { ...p.prior_prices }
 
   const product_variants = p.product_variants.map((v: any) => {
-    const costs = (s: any) => Number(s.price ?? v.price) * smallestAmount(units, v.id, s.id).pieces
-    const sold: any[] = (v.sub_variants ?? []).filter((s: any) => s.is_active !== false && costs(s) > 0)
-    const inStock = sold.filter(s => s.stock_status !== 'Out of Stock')
-    const [first, ...rest] = inStock.length ? inStock : sold
-    if (!first) return v
-    const best = rest.reduce((a, b) => (costs(b) < costs(a) ? b : a), first)
+    const best = subOptionOnOffer(v, units)
+    if (!best) return v
     if (best.price == null && prior?.[priorKey(v.id)]) prior[priorKey(v.id, best.id)] = prior[priorKey(v.id)]
     return {
       ...v,
