@@ -113,6 +113,15 @@ describe('CustomerChatModal', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it("a card says the pack a price is for, and that the options start there, in the shopper's words", async () => {
+    chatReply('Found:[[product:nails|Nails|236.00 / box]][[product:mug|Mug|from 100.00]][[product:cup|Cup|25.00]]')
+    setup()
+    ask('show me')
+    expect(await screen.findByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('From ₹100.00')).toBeInTheDocument()
+    expect(screen.getByText('₹25.00')).toBeInTheDocument()
+  })
+
   it('does not call the model for an empty message', () => {
     setup()
     fireEvent.submit(screen.getByPlaceholderText(PLACEHOLDER).closest('form')!)

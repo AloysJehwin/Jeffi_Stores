@@ -84,6 +84,18 @@ describe('SupportOpsPanel', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/whatsapp/chats/s-1/context')
   })
 
+  it('asks before sending a product, at the price the message will say', async () => {
+    const box = { productId: 'p1', variantId: null, name: 'Nails', sku: null, price: 23.6, asked: { price: 236, varies: false, pack: 'box' }, mrp: null, stockStatus: 'In Stock', stockQty: null, unit: null, imageUrl: null, url: null, score: 1 }
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url: string) => (url.includes('/products?q=') ? json({ products: [box] }) : base(url)))
+    render(<SupportOpsPanel sessionId="s-1" session={session} subscribe={() => () => {}} />)
+    const search = await screen.findByLabelText('Search products to send')
+    fireEvent.focus(search)
+    fireEvent.change(search, { target: { value: 'nails' } })
+    fireEvent.click(await screen.findByText('₹236 / box'))
+    expect(await screen.findByText(/Nails.*₹236 \/ box/)).toBeTruthy()
+  })
+
   it('shows the context error with a retry', async () => {
     fetchMock.mockImplementation((url: string) => (url.endsWith('/context') ? json({ error: 'Boom' }, 500) : json({})))
     render(<SupportOpsPanel sessionId="s-1" session={session} subscribe={() => () => {}} />)

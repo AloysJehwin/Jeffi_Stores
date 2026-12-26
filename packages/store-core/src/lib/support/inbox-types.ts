@@ -1,6 +1,7 @@
 // Client-safe types for the WhatsApp business inbox (docs/WHATSAPP_INBOX.md): the chat's operations panel, what the
 // AI read from each message, internal notes, templates and the Settings > WhatsApp connection. Shared by the API
 // routes and the admin UI.
+import type { AskedPrice } from '@/lib/catalog/asked-price'
 
 export type InboxIntent = 'product_enquiry' | 'quote_request' | 'order_status' | 'payment_proof' | 'complaint' | 'greeting' | 'other'
 
@@ -21,8 +22,10 @@ export interface CatalogMatch {
   /** Product name, with the variant's name when it is one. */
   name: string
   sku: string | null
-  /** The catalog's selling price, in the store's currency. */
+  /** The catalog's selling price of one piece, in the store's currency. */
   price: number
+  /** What the shop asks, where the search says it: a whole pack's price where only packs are sold. */
+  asked?: AskedPrice
   mrp: number | null
   stockStatus: string
   stockQty: number | null

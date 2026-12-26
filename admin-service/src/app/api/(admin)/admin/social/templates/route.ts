@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { readJson } from '@/lib/channels/route'
+import { fromPriceWords } from '@/lib/i18n/from-price'
 import { listTemplates } from '@/lib/social/data'
-import { TemplateSchema, fromPriceWords, saveTemplate } from '@/lib/social/library'
+import { TemplateSchema, saveTemplate } from '@/lib/social/library'
 import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'

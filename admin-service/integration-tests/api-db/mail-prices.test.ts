@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
-// DB-backed (jeffi_test): the mails and posts a store sends say what the shop asks. "From …" where a product's options cost differently,
-// a whole pack's price where only packs are sold, and for a cart line the price of the unit that lies in the cart.
+// DB-backed (jeffi_test): the mails, posts and chat messages of a store say what the shop asks. "From …" where a product's options
+// cost differently, a whole pack's price where only packs are sold, and for a cart line the price of the unit that lies in the cart.
 // Each case runs in a transaction that is rolled back; no mail leaves.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
@@ -260,6 +260,32 @@ describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB
       cup: 'Now Rs 20, was Rs 25',
     })
     expect(await run()).toEqual({})
+  })
+
+  it('a product sent into a chat, and what an assistant says of it', async () => {
+    const { loadMatch } = await import('@/lib/support/inbox/catalog')
+    const { askedText } = await import('@/lib/support/inbox/asked')
+    const { getCustomerTool } = await import('@/lib/customer-agent/tools')
+    const sent: Record<string, string> = {}
+    const told: Record<string, unknown> = {}
+    for (const [name, pid] of goods()) {
+      sent[name] = await askedText((await loadMatch(pid))!, 'en')
+      const p = (await getCustomerTool('get_product')!.handler({ id: pid }, { authenticatedUserId: user })) as any
+      told[name] = [p.price, p.price_from, p.price_per]
+    }
+    expect(sent).toEqual({ mug: 'From ₹100', tea: 'From ₹60', pin: '₹30', nails: '₹236 / box', cup: '₹25' })
+    expect(told).toEqual({
+      mug: ['100.00', true, undefined],
+      tea: ['60.00', true, undefined],
+      pin: ['30.00', undefined, undefined],
+      nails: ['236.00', undefined, 'box'],
+      cup: ['25.00', undefined, undefined],
+    })
+    // One option of it, sold in a pack of its own.
+    const [red] = await sql('SELECT id FROM product_variants WHERE product_id = $1 AND price = 120', [ids.mug])
+    expect(await askedText((await loadMatch(ids.mug, red.id))!, 'en')).toBe('₹120')
+    await sql(`INSERT INTO product_units (product_id, variant_id, unit, factor, dimension, is_base) VALUES ($1, $2, 'pair', 2, 'count', true)`, [ids.mug, red.id])
+    expect(await askedText((await loadMatch(ids.mug, red.id))!, 'en')).toBe('₹240 / pair')
   })
 
   it("a merchant's own campaign, saved before or built today", async () => {

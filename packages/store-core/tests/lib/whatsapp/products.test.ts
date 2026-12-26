@@ -30,15 +30,15 @@ beforeEach(() => {
 })
 
 describe('caption', () => {
-  it('is "<name> — ₹<price>" and the storefront link tagged for the inbox', () => {
-    expect(productCaption('Hammer (110 g)', 1250, 'https://shop.example/products/hammer')).toBe(
+  it('is "<name> — <price>" and the storefront link tagged for the inbox', () => {
+    expect(productCaption('Hammer (110 g)', '₹1,250', 'https://shop.example/products/hammer')).toBe(
       'Hammer (110 g) — ₹1,250\nhttps://shop.example/products/hammer?utm_source=whatsapp&utm_medium=chat&utm_campaign=inbox'
     )
   })
 
   it('keeps a query the link already has, and has no link line without a url', () => {
     expect(productLink('https://shop.example/products/h?v=2')).toBe('https://shop.example/products/h?v=2&utm_source=whatsapp&utm_medium=chat&utm_campaign=inbox')
-    expect(productCaption('Hammer', 10, null)).toBe('Hammer — ₹10')
+    expect(productCaption('Hammer', '₹10', null)).toBe('Hammer — ₹10')
   })
 })
 
@@ -61,6 +61,17 @@ describe('sendProductsToChat', () => {
     expect(first.attachments).toEqual([{ driveFileId: 'f1', kind: 'image', mime: 'image/jpeg', name: 'H1.jpg', size: 3 }])
     expect(m.storeChatFile.mock.calls[0][2].name).toBe('H1.jpg')
     expect(m.joinChat).not.toHaveBeenCalled()
+  })
+
+  it("says what the shop asks: a whole pack's price, or where the options start, in the customer's language", async () => {
+    const said = async (asked: unknown, lang: string | null) => {
+      m.loadMatch.mockResolvedValue(match({ price: 23.6, asked, imageUrl: null, url: null }))
+      await sendProductsToChat(session({ customer_lang: lang }), [{ productId: 'p1' }], agent)
+      return m.postMessage.mock.lastCall![0].text
+    }
+    expect(await said({ price: 236, varies: false, pack: 'box' }, null)).toBe('Hammer — ₹236 / box')
+    expect(await said({ price: 100, varies: true, pack: null }, 'en')).toBe('Hammer — From ₹100')
+    expect(await said({ price: 100, varies: true, pack: null }, 'de')).toBe('Hammer — Ab ₹100')
   })
 
   it('sends the text alone when the image cannot be fetched (WhatsApp shows the link preview)', async () => {

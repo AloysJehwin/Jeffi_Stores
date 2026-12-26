@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signed } from '@/components/admin/kit/format'
+import { askedPrice } from '@/lib/catalog/asked-price'
+import type { CatalogMatch } from '@/lib/support/inbox-types'
 
 type Translator = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -83,4 +85,11 @@ export const moneyText = (n: number | null | undefined, currency?: string) => si
 export function useMoneyText() {
   const currency = useStoreConfig().region?.currency
   return useCallback((n: number | null | undefined) => moneyText(n, currency), [currency])
+}
+
+/** The price a message to the customer will say for a product: "₹236 / box", "From ₹100". */
+export function useAskedText() {
+  const money = useMoneyText()
+  const t = useTranslations('admin.kit')
+  return (m: CatalogMatch) => askedPrice(m.asked ?? { price: m.price }, money, t('abroad.fromPrice', { price: '{price}' }))
 }

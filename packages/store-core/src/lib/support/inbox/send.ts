@@ -21,6 +21,7 @@ import { attachmentOf, storeChatFile } from './files'
 import { chatPhone, chatProvider, inIndia, inr, isWhatsAppChat, parcelWord, windowOf } from './common'
 import { inboxCapabilities } from './context'
 import { loadDocument, type AdminClaims, type DocKind } from './documents'
+import { askedText } from './asked'
 import { loadMatch } from './catalog'
 import { InboxError, windowClosed } from './errors'
 import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
@@ -127,12 +128,11 @@ async function sendProduct(ctx: SendCtx, input: Extract<SendInput, { kind: 'prod
     const f = await keep(session, ctx.agent.adminId, { ...img, name: `${m.sku || m.name}.${EXT[img.mime] ?? 'jpg'}` }).catch(() => null)
     if (f) attachments.push(attachmentOf(f))
   }
-  const money = await amountText(inr)
   return postMessage({
     session,
     sender: 'admin',
     adminId: ctx.agent.adminId,
-    text: `${m.name} — ${money(m.price)}${m.url ? `\n${m.url}` : ''}`,
+    text: `${m.name} — ${await askedText(m, session.customer_lang)}${m.url ? `\n${m.url}` : ''}`,
     attachments,
     entityType: 'product',
     entityId: m.productId,

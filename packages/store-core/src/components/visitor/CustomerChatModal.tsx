@@ -71,8 +71,15 @@ function tokenize(text: string): Token[] {
   return tokens
 }
 
+/** An answer's price in the shopper's words: "from 100.00 / pair" reads "From ₹100.00 / pair". */
+function useAnswerPrice() {
+  const prices = useShopperPrices()
+  const t = useTranslations('ui.productCard')
+  return (price: string) => (price.startsWith('from ') ? t('fromPrice', { price: prices.withSign(price.slice(5)) }) : prices.withSign(price))
+}
+
 // i18n-keys: storefront.assistant.status.*
-function parseContent(text: string, onClose: () => void, t: ReturnType<typeof useTranslations>, prices: ShopperPrices): React.ReactNode {
+function parseContent(text: string, onClose: () => void, t: ReturnType<typeof useTranslations>, prices: ShopperPrices, priceText: (price: string) => string): React.ReactNode {
   const tokens = tokenize(text)
   // Lines listing prices are dropped once the cards show them; the store's sign marks them.
   const sign = prices.sign.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -136,7 +143,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 <p className="text-sm font-medium text-foreground group-hover:text-accent-600 dark:group-hover:text-accent-400 truncate">
                   {name}
                 </p>
-                {price && <p className="text-xs text-foreground-muted">{prices.withSign(price)}</p>}
+                {price && <p className="text-xs text-foreground-muted">{priceText(price)}</p>}
               </div>
               <svg
                 className="w-3.5 h-3.5 text-foreground-muted shrink-0 rtl:-scale-x-100"
@@ -190,7 +197,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
 
 function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => void }) {
   const t = useTranslations('storefront.assistant')
-  const prices = useShopperPrices()
+  const priceText = useAnswerPrice()
   return (
     <div role="status" className="ui-card rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm">
       <p className="text-foreground-secondary">{msg.content}</p>
@@ -208,7 +215,7 @@ function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => 
                   className="ui-card flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <span className="truncate text-foreground">{p.name}</span>
-                  {p.price && <span className="shrink-0 text-xs text-foreground-muted">{prices.withSign(p.price)}</span>}
+                  {p.price && <span className="shrink-0 text-xs text-foreground-muted">{priceText(p.price)}</span>}
                 </Link>
               </li>
             ))}
@@ -227,6 +234,7 @@ function uid() {
 export default function CustomerChatModal({ isOpen, onClose }: Props) {
   const t = useTranslations('storefront.assistant')
   const prices = useShopperPrices()
+  const priceText = useAnswerPrice()
   const tCommon = useTranslations('common.actions')
   const { flags, identity } = useStoreConfig()
   const aiEnabled = flags.aiStorefrontEnabled
@@ -424,7 +432,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                         : 'bg-surface-secondary text-foreground rounded-ss-sm w-full'
                     }`}
                   >
-                    {msg.role === 'assistant' ? parseContent(msg.content, onClose, t, prices) : msg.content}
+                    {msg.role === 'assistant' ? parseContent(msg.content, onClose, t, prices, priceText) : msg.content}
                   </div>
                   {msg.role === 'assistant' && (
                     <div className="flex items-center gap-5 px-1">

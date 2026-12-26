@@ -1,6 +1,9 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries'
+import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
+import { boughtUnit } from '@/lib/catalog/bought-unit'
 import { findSimilarProductIds } from '@/lib/shared/rag'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
@@ -8,6 +11,7 @@ import type { CatalogMatch } from '../inbox-types'
 
 const COLS = `p.id::text, p.name, p.slug, p.sku, p.mrp::float AS mrp, p.stock_status, p.is_active,
   COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::float AS price,
+  (${SOLD_PRICE_SQL})::numeric(12,2)::float AS sold_price, ${SOLD_PACK_SQL} AS sold_pack, ${PRICE_VARIES_SQL} AS price_varies,
   COALESCE((SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC NULLS LAST, pi.display_order, pi.created_at LIMIT 1), p.image_url) AS image_url`
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -55,6 +59,7 @@ function toMatch(r: any, base: string, score: number): CatalogMatch {
     name: r.name,
     sku: r.sku ?? null,
     price: Number(r.price ?? 0),
+    asked: { price: Number(r.sold_price ?? r.price ?? 0), varies: !!r.price_varies, pack: r.sold_pack ?? null },
     mrp: r.mrp != null && Number(r.mrp) > Number(r.price ?? 0) ? Number(r.mrp) : null,
     stockStatus: r.stock_status,
     stockQty: null,
@@ -97,12 +102,14 @@ export async function loadMatch(productId: string, variantId?: string | null): P
   )
   if (!v) return null
   const price = v.price != null ? Number(v.price) : m.price
+  const { unit, chosen } = await boughtUnit({ productId, variantId })
   return {
     ...m,
     variantId,
     name: `${m.name} (${v.variant_name})`,
     sku: v.sku ?? m.sku,
     price,
+    asked: unit && chosen ? { price: Math.round(sellingUnitPrice(price, unit.factor) * 100) / 100, pack: unit.display_label || unit.unit } : { price },
     mrp: v.mrp != null && Number(v.mrp) > price ? Number(v.mrp) : m.mrp,
     unit: v.unit ?? null,
     stockStatus: v.stock_status ?? m.stockStatus,
