@@ -142,6 +142,11 @@ CREATE TABLE public.orders (
     -- Delivery speed chosen at checkout; same_day and next_day carry the time promised to the customer.
     delivery_speed text DEFAULT 'standard'::text NOT NULL,
     delivery_promise_at timestamp with time zone,
+    -- A marketplace order paid in another currency (eBay abroad): that currency and its total as the buyer paid it;
+    -- the order's own amounts are in the store's currency at exchange_rate (store currency for one unit of it).
+    foreign_currency character(3),
+    foreign_total numeric(12,2),
+    exchange_rate numeric(18,8),
     -- ISO 4217 code the order's amounts are in; India when the store set none.
     currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
     -- The tax of a store outside India (lib/tax): [{name, rate, taxable, amount}]; NULL when none was worked out.
