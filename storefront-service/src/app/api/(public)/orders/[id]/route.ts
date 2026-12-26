@@ -33,6 +33,7 @@ import { askAboutOrder } from '@/lib/replies/ask'
 import { ORDER_STATUSES, orderLockedError, orderTransitionError, paymentStatusError } from '@/lib/orders/status-flow'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { afterProcessing } from '@/lib/orders/placement'
+import { isPaid } from '@/lib/orders/unpaid'
 import {
   notifyOrderConfirmed,
   notifyOrderShipped,
@@ -181,7 +182,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     let pendingAdjustment: any = null
     try {
       pendingAdjustment = await queryOne<any>(
-      `SELECT a.id, a.status, a.settlement_type, a.net_diff, a.new_total, a.razorpay_order_id,
+      `SELECT a.id, a.status, a.settlement_type, a.net_diff, a.old_total, a.new_total, a.razorpay_order_id,
               (SELECT json_agg(json_build_object('action', l.action, 'old', l.old_snapshot, 'new', l.new_line) ORDER BY l.created_at)
                  FROM order_adjustment_lines l WHERE l.adjustment_id = a.id) AS lines
          FROM order_adjustments a
@@ -189,6 +190,8 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
         ORDER BY a.created_at DESC LIMIT 1`,
         [orderId]
       )
+      // Not paid yet: the card says what they pay instead, never a refund.
+      if (pendingAdjustment) pendingAdjustment.unpaid = !isPaid(order.payment_status)
     } catch {
       pendingAdjustment = null
     }

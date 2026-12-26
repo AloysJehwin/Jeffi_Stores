@@ -10,6 +10,7 @@ import { RAZORPAY_CURRENCY, isRazorpayCurrency } from '@/lib/payments/razorpay-c
 //   refund      → apply; the refund is issued by an admin from the order page
 //   collect     → open a Razorpay order on the tenant's keys; applied by verify/webhook once paid
 //   cod_adjust / none → apply now
+// Staff can record that the customer agreed (by phone, in a reply): the same, except a difference paid online.
 
 export type AdjustmentDecision =
   | { ok: true; settlement: 'refund_pending' | 'cod_adjust' | 'none' }
@@ -28,7 +29,7 @@ export async function loadOpenAdjustment(adjId: string, orderId: string) {
 const notApplied = (reason?: string) =>
   ({ ok: false, status: 409, error: reason === 'out_of_stock' ? CHANGE_OUT_OF_STOCK : `Could not apply the change: ${reason}` }) as const
 
-export async function confirmAdjustment(adjId: string, orderId: string, userId: string | null): Promise<AdjustmentDecision> {
+export async function confirmAdjustment(adjId: string, orderId: string, userId: string | null, actorAdminId?: string | null): Promise<AdjustmentDecision> {
   const adj = await loadOpenAdjustment(adjId, orderId)
   if (!adj) return { ok: false, status: 404, error: 'Change request not found.' }
   if (adj.user_id && adj.user_id !== userId) return { ok: false, status: 403, error: 'This order does not belong to you.' }
@@ -41,7 +42,7 @@ export async function confirmAdjustment(adjId: string, orderId: string, userId: 
   // Refund owed: the change applies now; the refund itself waits for an admin to issue it from the
   // order page (every refund is an explicit admin action).
   if (adj.settlement_type === 'refund') {
-    const r = await applyAdjustment(adjId)
+    const r = await applyAdjustment(adjId, actorAdminId)
     if (!r.applied && r.reason !== 'already_applied') return notApplied(r.reason)
     await query(`UPDATE order_adjustments SET refund_status = 'pending', updated_at = NOW() WHERE id = $1 AND refund_status IS NULL`, [adjId])
     return { ok: true, settlement: 'refund_pending' }
@@ -68,9 +69,19 @@ export async function confirmAdjustment(adjId: string, orderId: string, userId: 
     return { ok: true, settlement: 'collect', razorpayOrderId: rzpOrderId!, amount: toMinorUnits(amount, RAZORPAY_CURRENCY), currency: RAZORPAY_CURRENCY, keyId: creds.key_id }
   }
 
-  const r = await applyAdjustment(adjId)
+  const r = await applyAdjustment(adjId, actorAdminId)
   if (!r.applied && r.reason !== 'already_applied') return notApplied(r.reason)
   return { ok: true, settlement: adj.settlement_type }
+}
+
+export const PAYS_ONLINE = 'The customer pays the difference online, so they confirm this change themselves on their order page.'
+
+/** Staff record that the customer agreed: applied as their own confirmation would be, except a difference they pay online. */
+export async function agreeForCustomer(adjId: string, orderId: string, adminId: string): Promise<AdjustmentDecision> {
+  const adj = await loadOpenAdjustment(adjId, orderId)
+  if (!adj) return { ok: false, status: 404, error: 'Change request not found.' }
+  if (adj.settlement_type === 'collect') return { ok: false, status: 409, error: PAYS_ONLINE }
+  return confirmAdjustment(adjId, orderId, adj.user_id, adminId)
 }
 
 /** Nothing has been paid or refunded yet, so declining simply closes it. */

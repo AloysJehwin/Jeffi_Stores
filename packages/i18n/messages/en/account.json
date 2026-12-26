@@ -132,6 +132,7 @@
       "refund": "We'll <b>refund {amount}</b> to your original payment.",
       "collect": "An extra <b>{amount}</b> is payable — you'll pay it securely on confirm.",
       "codTotal": "Your new total is <b>{amount}</b>, payable on delivery.",
+      "unpaidPays": "You pay <b>{amount}</b> instead of {before}.",
       "nonePay": "No change to what you pay."
     },
     "processingShort": "Processing…",

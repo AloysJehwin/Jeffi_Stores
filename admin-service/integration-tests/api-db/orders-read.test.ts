@@ -273,6 +273,21 @@ describe.skipIf(!API_DB_ENABLED)('admin orders read API (real DB)', () => {
       expect(Array.isArray(body.history)).toBe(true)
       expect(body.history.map((h: any) => h.id)).toContain(adjId)
     })
+    it('marks a change on an order not paid yet, so the list says what the customer pays instead of a refund', async () => {
+      const waived = await db.queryOne<{ id: string }>(
+        `INSERT INTO order_adjustments (order_id, status, settlement_type, net_diff, old_subtotal, new_subtotal, old_total, new_total)
+         VALUES ($1,'cancelled','none',-40.00,100.00,60.00,100.00,60.00) RETURNING id`,
+        [orderId]
+      )
+      try {
+        const body = await (await adjustmentsGET(await apiRequest('GET', url, { sid: fullSid }) as any, ctx(orderId))).json()
+        const row = (id: string) => body.history.find((h: any) => h.id === id)
+        expect(row(waived!.id)).toMatchObject({ unpaid: true, old_total: '100.00', new_total: '60.00' })
+        expect(row(adjId)).toMatchObject({ unpaid: false, settlement_type: 'refund' })
+      } finally {
+        await db.query(`DELETE FROM order_adjustments WHERE id = $1`, [waived!.id])
+      }
+    })
   })
 
   // ---- [id]/entitlements (GET, orders:read) ----

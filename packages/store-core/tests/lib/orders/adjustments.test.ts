@@ -118,10 +118,20 @@ describe('previewAdjustment', () => {
     expect([r.newSubtotal, r.netDiff, r.settlementType]).toEqual([440, -220, 'refund'])
     expect([r.lines[0].old.unitPrice, r.lines[0].new?.unitPrice, r.lines[0].new?.total]).toEqual([220, 220, 440])
   })
-  it('refund requires the order be paid online', async () => {
-    vi.mocked(queryOne).mockResolvedValueOnce({ ...order, payment_status: 'unpaid', payment_mode: 'prepaid' })
+  it('an order not paid yet moves no money: the customer pays the new total, with "Settle payment" left on', async () => {
+    const unpaid = { ...order, payment_status: 'unpaid', payment_mode: 'prepaid' }
+    vi.mocked(queryOne).mockResolvedValueOnce(unpaid)
     vi.mocked(queryMany).mockResolvedValueOnce([item(), item({ id: 'it2', total_price: '100', unit_price: '100' })] as any)
-    // remove it2 → newSubtotal 100 < old 200 → refund, but not paid → throws
+    // Fewer items: no refund.
+    expect(await previewAdjustment('o1', [{ orderItemId: 'it2', action: 'remove' }], true)).toMatchObject({ settlementType: 'none', unpaid: true, oldTotal: 180, newTotal: 90, netDiff: -90 })
+    // More items: nothing to collect online either, abroad too.
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...unpaid, currency: 'EUR' })
+    vi.mocked(queryMany).mockResolvedValueOnce([item(), item({ id: 'it2', total_price: '100', unit_price: '100' })] as any)
+    expect(await previewAdjustment('o1', [{ orderItemId: 'it1', action: 'quantity', quantity: 2 }], true)).toMatchObject({ settlementType: 'none', unpaid: true, oldTotal: 180, newTotal: 280 })
+  })
+  it('refund requires the money to be with the store still', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...order, payment_status: 'refunded' })
+    vi.mocked(queryMany).mockResolvedValueOnce([item(), item({ id: 'it2', total_price: '100', unit_price: '100' })] as any)
     await expect(previewAdjustment('o1', [{ orderItemId: 'it2', action: 'remove' }], true)).rejects.toThrow(/nothing to refund/)
   })
   it('waived (settlePayment=false) → settlement none, discount absorbs the diff', async () => {
@@ -137,6 +147,7 @@ describe('previewAdjustment', () => {
     vi.mocked(queryMany).mockResolvedValueOnce([item()] as any)
     const r = await previewAdjustment('o1', [{ orderItemId: 'it1', action: 'quantity', quantity: 2 }], true)
     expect(r.settlementType).toBe('cod_adjust')
+    expect(r.unpaid).toBe(true)
   })
   it("keeps the services of the lines that stay, and gives back those of a line taken out", async () => {
     vi.mocked(addonTotalsByItem).mockResolvedValue(new Map([['it1', 20], ['it2', 30]]))

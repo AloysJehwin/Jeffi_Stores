@@ -14,11 +14,13 @@ import { LINE_BUSINESS_PCT, lineBusinessShares, lineDiscounts } from './discount
 import { soldUnitPrice } from './unit-price'
 import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 import { bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from './stock-correction'
+import { isPaid } from './unpaid'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
 // product / variant / sub-variant / selling unit, change its quantity, or remove it. The customer approves;
-// the net difference is refunded, collected, absorbed into the COD total, or waived. Shipping stays as paid. The coupon is
+// the net difference is refunded, collected, absorbed into the COD total, or waived; an order not paid yet moves no money, the
+// customer pays the new total. Shipping stays as paid. The coupon is
 // prorated by value (a removed or reduced line takes its share with it; it never grows); the business discount goes line by
 // line, as a return gives it back: a kept line keeps its share, a changed quantity takes it pro rata, a removed line takes it
 // along, a switched line keeps the old line's rate.
@@ -105,6 +107,8 @@ export interface AdjustmentPreview {
   newTotal: number
   netDiff: number
   settlementType: Settlement
+  /** Not paid yet: nothing is refunded or collected, the customer pays newTotal instead of oldTotal. */
+  unpaid: boolean
 }
 
 const ORDER_COLS = `id, order_number, user_id, status, payment_status, payment_mode, awb_number, is_igst,
@@ -275,8 +279,9 @@ export async function previewAdjustment(
   const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount) - goneAddons + (taxed ? addedTax - Number(order.tax_amount) : 0))
 
   const isCod = order.payment_mode === 'cod' && order.payment_status !== 'paid'
+  const unpaid = !isPaid(order.payment_status)
   const settlementType: Settlement =
-    !settlePayment || netDiff === 0 ? 'none' : isCod ? 'cod_adjust' : netDiff < 0 ? 'refund' : 'collect'
+    !settlePayment || netDiff === 0 ? 'none' : isCod ? 'cod_adjust' : unpaid ? 'none' : netDiff < 0 ? 'refund' : 'collect'
   if (settlementType === 'refund' && order.payment_status !== 'paid')
     throw new AdjustmentError('This order is not paid online, so there is nothing to refund — turn off "Settle payment".')
   if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) throw new AdjustmentError(CANNOT_COLLECT)
@@ -306,7 +311,7 @@ export async function previewAdjustment(
   })
   return {
     lines, oldSubtotal, newSubtotal, oldDiscount, newDiscount, newCouponDiscount, newBusinessDiscount,
-    oldTotal, newTotal, netDiff, settlementType,
+    oldTotal, newTotal, netDiff, settlementType, unpaid,
   }
 }
 

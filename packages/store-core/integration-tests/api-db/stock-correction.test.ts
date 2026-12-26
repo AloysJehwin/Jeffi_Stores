@@ -341,4 +341,57 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
     expect(await ledger(fresh)).toEqual([])
     await close(a)
   })
+
+  it('staff record the yes of a customer who has not paid: the total follows the change both ways, no money moves, once', async () => {
+    sc = await COPIES['store-core']()
+    const adj = await import('@/lib/orders/adjustments')
+    const decision = await import('@/lib/orders/adjustment-decision')
+    const adminId = crypto.randomUUID()
+    const p = await product(40)
+    const id = await order([{ p, n: 3 }])
+    await deduct.deductOrderStock(id)
+    // A bank transfer still awaited; set back to Confirmed after an override, the goods stay taken.
+    await db.query(`UPDATE orders SET status = 'confirmed', payment_status = 'unpaid', payment_mode = 'bank_transfer', subtotal = 300, total_amount = 300 WHERE id = $1`, [id])
+    const line = (await db.queryOne<{ id: string }>(`SELECT id FROM order_items WHERE order_id = $1`, [id]))!.id
+    // "Settle payment" left on, as staff leave it.
+    const propose = (n: number) => adj.createAdjustment({ orderId: id, lines: [{ orderItemId: line, action: 'quantity', quantity: n }], settlePayment: true })
+    const row = (a: string) => db.queryOne<any>(`SELECT status, settlement_type, refund_status, old_total::float, new_total::float FROM order_adjustments WHERE id = $1`, [a])
+    const theOrder = () => db.queryOne<any>(`SELECT total_amount::float AS total, payment_status FROM orders WHERE id = $1`, [id])
+
+    const fewer = await propose(1)
+    expect(fewer.preview).toMatchObject({ settlementType: 'none', unpaid: true, oldTotal: 300, newTotal: 100, netDiff: -200 })
+    expect(await decision.agreeForCustomer(fewer.id, id, adminId)).toEqual({ ok: true, settlement: 'none' })
+    expect(await row(fewer.id)).toMatchObject({ status: 'applied', settlement_type: 'none', refund_status: null, old_total: 300, new_total: 100 })
+    expect(await theOrder()).toEqual({ total: 100, payment_status: 'unpaid' })
+    expect(await stock(p)).toBe(30)
+    expect((await ledger(id)).at(-1)).toMatchObject({ type: 'return', qty: 20, notes: sc.CORRECTION })
+    // Recorded twice (two staff, a double click): nothing more happens.
+    expect(await decision.agreeForCustomer(fewer.id, id, adminId)).toEqual({ ok: false, status: 409, error: 'This change is no longer open.' })
+    expect(await stock(p)).toBe(30)
+    expect(await ledger(id)).toHaveLength(2)
+
+    const more = await propose(4)
+    expect(more.preview).toMatchObject({ settlementType: 'none', unpaid: true, oldTotal: 100, newTotal: 400 })
+    expect(await decision.agreeForCustomer(more.id, id, adminId)).toEqual({ ok: true, settlement: 'none' })
+    expect(await decision.agreeForCustomer(more.id, id, adminId)).toMatchObject({ ok: false, status: 409 })
+    expect(await theOrder()).toEqual({ total: 400, payment_status: 'unpaid' })
+    expect(await stock(p)).toBe(0)
+    expect(await ledger(id)).toHaveLength(3)
+    expect((await ledger(id)).at(-1)).toMatchObject({ type: 'sale', qty: -30, notes: sc.CORRECTION })
+
+    // Paid: fewer items still owe a refund, which staff issue; more items the customer pays online themselves.
+    await db.query(`UPDATE orders SET payment_status = 'paid' WHERE id = $1`, [id])
+    const refund = await propose(2)
+    expect(refund.preview).toMatchObject({ settlementType: 'refund', unpaid: false, netDiff: -200 })
+    expect(await decision.agreeForCustomer(refund.id, id, adminId)).toEqual({ ok: true, settlement: 'refund_pending' })
+    expect(await row(refund.id)).toMatchObject({ status: 'applied', refund_status: 'pending' })
+    expect(await stock(p)).toBe(20)
+    const collect = await propose(3)
+    expect(collect.preview.settlementType).toBe('collect')
+    expect(await decision.agreeForCustomer(collect.id, id, adminId)).toEqual({ ok: false, status: 409, error: decision.PAYS_ONLINE })
+    expect(await row(collect.id)).toMatchObject({ status: 'pending_customer' })
+    expect(await stock(p)).toBe(20)
+    expect(await ledger(id)).toHaveLength(4)
+    await db.query(`UPDATE order_adjustments SET status = 'cancelled' WHERE id = $1`, [collect.id])
+  })
 })
