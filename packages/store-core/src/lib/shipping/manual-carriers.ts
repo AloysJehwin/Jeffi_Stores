@@ -1,12 +1,15 @@
 // Carriers a merchant can pick when shipping with their own carrier, each with its public tracking link when one is
 // known ({number} is replaced; a link without it is the carrier's tracking page, where the number is typed). Links
-// follow WooCommerce's provider data where it has the carrier. Client-safe: the admin dialog fills the link from it.
-// Any other name may be typed.
+// follow WooCommerce's provider data where that page still opens: each was opened on 2026-12-26 with a made-up number,
+// except USPS, which refuses visitors from here. Client-safe: the admin dialog fills the link from it. Any other name
+// may be typed.
 
 export interface ManualCarrier {
   id: string
   name: string
   url?: string
+  /** Its own page in the store's country, where it has one per country. */
+  byCountry?: Record<string, string>
   /** Names it was listed under before, so an order saved with one still finds it. */
   aliases?: string[]
 }
@@ -14,6 +17,7 @@ export interface ManualCarrier {
 const DHL_EXPRESS = 'https://www.dhl.com/en/express/tracking.html?AWB={number}'
 const DHL_PAKET = 'https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode={number}'
 const DHL_ECOMMERCE = 'https://webtrack.dhlglobalmail.com/?trackingnumber={number}'
+const dpdGroup = (country: string) => `https://www.dpdgroup.com/${country}/mydpd/my-parcels/search?lang=en&parcelNumber={number}`
 
 export const MANUAL_CARRIERS: ManualCarrier[] = [
   { id: 'dhl_express', name: 'DHL Express', url: DHL_EXPRESS },
@@ -24,19 +28,29 @@ export const MANUAL_CARRIERS: ManualCarrier[] = [
   { id: 'usps', name: 'USPS', url: 'https://tools.usps.com/go/TrackConfirmAction?tLabels={number}' },
   { id: 'royal_mail', name: 'Royal Mail', url: 'https://www.royalmail.com/track-your-item#/tracking-results/{number}' },
   { id: 'canada_post', name: 'Canada Post', url: 'https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor={number}' },
-  { id: 'purolator', name: 'Purolator', url: 'https://www.purolator.com/en/shipping/tracking/{number}' },
+  { id: 'purolator', name: 'Purolator', url: 'https://www.purolator.com/en/shipping/tracker?pin={number}' },
   { id: 'australia_post', name: 'Australia Post', url: 'https://auspost.com.au/mypost/track/details/{number}' },
-  { id: 'nz_post', name: 'NZ Post', url: 'https://www.nzpost.co.nz/tools/tracking?track={number}' },
-  { id: 'aramex', name: 'Aramex', url: 'https://www.aramex.com/track/shipments' },
-  { id: 'dpd', name: 'DPD', url: 'https://www.dpd.com/tracking/{number}' },
-  { id: 'gls', name: 'GLS', url: 'https://gls-group.eu/EU/en/parcel-tracking/{number}' },
-  { id: 'postnl', name: 'PostNL', url: 'https://www.postnl.nl/track-en-trace/{number}' },
+  { id: 'nz_post', name: 'NZ Post', url: 'https://www.nzpost.co.nz/tools/tracking?trackid={number}' },
+  { id: 'aramex', name: 'Aramex', url: 'https://www.aramex.com/track/results?ShipmentNumber={number}' },
+  {
+    id: 'dpd', name: 'DPD', url: dpdGroup('be'),
+    byCountry: {
+      DE: 'https://my.dpd.de/redirect.aspx?action=1&pno={number}',
+      FR: dpdGroup('fr'),
+      GB: 'https://track.dpd.co.uk/search?reference={number}',
+      IE: 'https://www.dpd.ie/tracking/?deviceType=5&consignmentNumber={number}',
+      NL: dpdGroup('nl'),
+    },
+  },
+  { id: 'gls', name: 'GLS', url: 'https://gls-group.com/track/{number}' },
+  // Asks for the postcode too.
+  { id: 'postnl', name: 'PostNL', url: 'https://jouw.postnl.nl/track-and-trace/' },
   { id: 'deutsche_post', name: 'Deutsche Post', url: 'https://www.deutschepost.de/sendung/simpleQuery.html?piececode={number}' },
   { id: 'la_poste', name: 'La Poste / Colissimo', url: 'https://www.laposte.fr/outils/suivre-vos-envois?code={number}' },
   { id: 'tnt', name: 'TNT', url: 'https://www.tnt.com/express/en_gc/site/shipping-tools/tracking.html?searchType=con&cons={number}' },
-  { id: 'evri', name: 'Evri', url: 'https://www.evri.com/track/{number}' },
+  { id: 'evri', name: 'Evri', url: 'https://www.evri.com/track/parcel/{number}/details' },
   { id: 'japan_post', name: 'Japan Post', url: 'https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1={number}&searchKind=S002&locale=en' },
-  { id: 'sf_express', name: 'SF Express', url: 'https://www.sf-express.com/' },
+  { id: 'sf_express', name: 'SF Express', url: 'https://www.sf-express.com/chn/en/waybill/waybill-detail/{number}' },
   { id: 'india_post', name: 'India Post' },
   { id: 'blue_dart', name: 'Blue Dart' },
   { id: 'dtdc', name: 'DTDC' },
@@ -70,10 +84,11 @@ function dhlServiceUrl(n: string): string | null {
   return null
 }
 
-/** The carrier's tracking page for a number, when its link is known. */
-export function trackingLink(carrier: ManualCarrier | null, number: string): string | null {
+/** The carrier's tracking page for a number, when its link is known: the one of the store's country where it has one. */
+export function trackingLink(carrier: ManualCarrier | null, number: string, country?: string | null): string | null {
   const n = cleanTrackingNumber(number).replace(/\s/g, '')
-  const url = carrier?.id.startsWith('dhl_') ? (dhlServiceUrl(n) ?? carrier.url) : carrier?.url
+  const own = (country && carrier?.byCountry?.[country]) || carrier?.url
+  const url = carrier?.id.startsWith('dhl_') ? (dhlServiceUrl(n) ?? own) : own
   return url && n ? url.replace('{number}', encodeURIComponent(n)) : null
 }
 
