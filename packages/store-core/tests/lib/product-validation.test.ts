@@ -176,6 +176,10 @@ describe('SKU checks', () => {
     expect(variantSkuCollisionError(['Red', 'red'], toSku)).toMatch(/listed twice/)
     expect(variantSkuCollisionError(['--'], toSku)).toMatch(/must contain letters or numbers/)
     expect(variantSkuCollisionError(['Red', 'Blue', ''], toSku)).toBeNull()
+    // A typed SKU: the name makes none, and only the SKU itself can clash.
+    expect(variantSkuCollisionError([{ name: '--', sku: 'OWN-1' }, { name: '1/2', sku: 'OWN-2' }, { name: '12' }], toSku)).toBeNull()
+    expect(variantSkuCollisionError([{ name: 'Red', sku: 'OWN' }, { name: 'Blue', sku: 'own' }], toSku)).toMatch(/both have SKU "OWN"/)
+    expect(variantSkuCollisionError([{ name: 'Red', sku: 'A' }, { name: 'red', sku: 'B' }], toSku)).toMatch(/listed twice/)
   })
 
   it('duplicateSkuError is case-insensitive', () => {

@@ -1886,7 +1886,9 @@ export default function ProductForm({
       preferredProductSupplierId = productRows.find(s => s.is_preferred)?.supplier_id || ''
     }
     for (const v of variants) {
-      if (v._isDeleted || !v.sku) continue
+      // An option of a new product may have no SKU yet: its rows go by its name.
+      const tag = v.sku ? { variant_sku: v.sku } : product ? null : { variant_name: v.variant_name }
+      if (v._isDeleted || !tag) continue
       // Sub-variant leaves. Draft sub-variants have no SKU/stable id (they're
       // DELETE+INSERT on publish), so tag by variant_sku + sub_variant_name —
       // the only keys that survive. Requires the parent variant to have a SKU.
@@ -1894,13 +1896,10 @@ export default function ProductForm({
         const svName = sv.sub_variant_name
         if (!svName) continue
         for (const s of (sv.product_suppliers || []).filter(valid)) {
-          out.push({ ...clean(s), variant_sku: v.sku, sub_variant_name: svName })
+          out.push({ ...clean(s), ...tag, sub_variant_name: svName })
         }
       }
-      // Variant leaf — tag by variant_sku.
-      for (const s of (v.product_suppliers || []).filter(valid)) {
-        out.push({ ...clean(s), variant_sku: v.sku })
-      }
+      for (const s of (v.product_suppliers || []).filter(valid)) out.push({ ...clean(s), ...tag })
     }
     if (hasVariants) for (const s of productRows) out.push(clean(s))
     return { suppliers: out, preferredProductSupplierId }
@@ -6462,9 +6461,9 @@ export default function ProductForm({
                                     </div>
                                   )}
                                 </div>
-                                {product?.sku && variant.variant_name && (
+                                {(variant.sku || variantAutoSku(variant)) && (
                                   <div className="text-xs font-mono text-foreground-muted">
-                                    SKU: <Ltr>{product.sku}-{variant.variant_name.toUpperCase().replace(/[^A-Z0-9]/g, '')}</Ltr>
+                                    SKU: <Ltr>{variant.sku || variantAutoSku(variant)}</Ltr>
                                   </div>
                                 )}
                               </div>

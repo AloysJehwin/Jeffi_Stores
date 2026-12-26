@@ -336,16 +336,19 @@ export function duplicateSkuMsg(entries: { label: string; sku: string }[]): Prod
 
 export const duplicateSkuError = (entries: { label: string; sku: string }[]): string | null => duplicateSkuMsg(entries)?.text ?? null
 
-/** Variant names that would generate the same (or an empty) SKU suffix. */
-export function variantSkuCollisionMsg(names: string[], toSku: (name: string) => string): ProductMsg | null {
+/** Variants listed twice or sharing a SKU, typed or made from the name, and a name that makes none. */
+export function variantSkuCollisionMsg(variants: (string | { name: string; sku?: string | null })[], toSku: (name: string) => string): ProductMsg | null {
+  const names: { label: string; sku: string }[] = []
   const entries: { label: string; sku: string }[] = []
-  for (const raw of names) {
-    const name = String(raw ?? '').trim()
+  for (const raw of variants) {
+    const name = String((typeof raw === 'object' && raw ? raw.name : raw) ?? '').trim()
+    const typed = typeof raw === 'object' && raw ? raw.sku : null
     if (!name) continue
-    if (!/[a-z0-9]/i.test(name)) return skuMsg('nameNeedsAlnum', `Variant name "${name}" must contain letters or numbers (it forms the SKU).`, { name })
-    entries.push({ label: name, sku: toSku(name) })
+    if (!typed && !/[a-z0-9]/i.test(name)) return skuMsg('nameNeedsAlnum', `Variant name "${name}" must contain letters or numbers (it forms the SKU).`, { name })
+    names.push({ label: name, sku: name })
+    entries.push({ label: name, sku: typed || toSku(name) })
   }
-  return duplicateSkuMsg(entries)
+  return duplicateSkuMsg(names) ?? duplicateSkuMsg(entries)
 }
 
 export const variantSkuCollisionError = (names: string[], toSku: (name: string) => string): string | null => variantSkuCollisionMsg(names, toSku)?.text ?? null

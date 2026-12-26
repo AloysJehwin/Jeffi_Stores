@@ -17,6 +17,8 @@ const intOrNull = (v: unknown): number | null => {
   return n == null ? null : Math.round(n)
 }
 const text = (v: unknown): string | null => (v as string) || null
+/** An option's name as supplier rows of a new product refer to it. */
+export const optionNameKey = (name: unknown) => String(name ?? '').trim().toUpperCase()
 const list = (v: unknown): string[] | null =>
   (v as string)
     ? (v as string)
@@ -117,7 +119,7 @@ export function pushColumnSets(
 
 /**
  * A new product's supplier price list, as publish applies it to a product that has none yet: per leaf one active row
- * per supplier, the leaf's preferred one flagged and cached on its option. A row tagged with an option's SKU counts only
+ * per supplier, the leaf's preferred one flagged and cached on its option. A row tagged with an option's SKU or name counts only
  * for a product with options, an untagged one only for a product without. A new product has no sub-variants, so their
  * rows are left out, and so are suppliers that no longer exist.
  */
@@ -125,14 +127,15 @@ export async function insertNewProductSuppliers(
   db: Exec,
   productId: string,
   rows: unknown,
-  opts: { hasVariants: boolean; variantIdBySku: Map<string, string>; currency: string }
+  opts: { hasVariants: boolean; variantIdBySku: Map<string, string>; variantIdByName: Map<string, string>; currency: string }
 ): Promise<void> {
   const leaves = new Map<string | null, any[]>()
   for (const s of Array.isArray(rows) ? rows : []) {
     if (!s || !UUID_RE.test(String(s.supplier_id ?? '').trim()) || s.sub_variant_name) continue
     const sku = s.variant_sku ? String(s.variant_sku).trim().toUpperCase() : ''
-    if (sku ? !opts.hasVariants : opts.hasVariants) continue
-    const variantId = sku ? opts.variantIdBySku.get(sku) : null
+    const name = optionNameKey(s.variant_name)
+    if (sku || name ? !opts.hasVariants : opts.hasVariants) continue
+    const variantId = sku ? opts.variantIdBySku.get(sku) : name ? opts.variantIdByName.get(name) : null
     if (variantId === undefined) continue
     leaves.set(variantId, [...(leaves.get(variantId) ?? []), s])
   }

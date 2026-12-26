@@ -14,9 +14,9 @@ vi.mock('@/lib/catalog/product-draft', () => ({
   publishProductDraft: vi.fn(async () => {}),
   openOrdersForProduct: vi.fn(async () => []),
 }))
-vi.mock('@/lib/catalog/sku', () => ({
+vi.mock('@/lib/catalog/sku', async orig => ({
+  ...(await orig<object>()),
   generateProductSku: vi.fn(async () => 'GEN-001'),
-  generateVariantSku: (sku: string, name: string) => `${sku}-${name.toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
 }))
 vi.mock('@/lib/shared/google-sheets', () => ({ syncProductToSheet: vi.fn(async () => {}) }))
 vi.mock('@/lib/merchant/sync', () => ({ syncProductToMerchant: vi.fn(async () => {}) }))

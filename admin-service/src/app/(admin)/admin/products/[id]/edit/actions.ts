@@ -11,7 +11,7 @@ import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
 import { alignShelvesWithStock } from '@/lib/catalog/shelf'
 import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
-import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
+import { generateProductSku, generateVariantSku, typedSku } from '@/lib/catalog/sku'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import {
   DRAFT_NAME_PLACEHOLDER,
@@ -519,18 +519,27 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     }
 
     // No edit-draft: a create-draft (is_draft = true) edited in place, or a stale live form publishing.
-    const persistedNames = activeVariants
-      .filter(v => String(v.variant_name ?? '').trim())
-      .map(v => String(v.variant_name))
+    const namedVariants = activeVariants.filter(v => String(v.variant_name ?? '').trim())
+    const before = new Map(
+      (hasVariants
+        ? await queryMany<{ id: string; sku: string | null; variant_name: string | null }>('SELECT id, sku, variant_name FROM product_variants WHERE product_id = $1', [productId])
+        : []
+      ).map(v => [v.id, v])
+    )
+    const typedVariantSku = (v: any) => typedSku(v.sku, { parentSku: live.sku, names: [before.get(v.id)?.variant_name, v.variant_name] })
+    const variantSkuFor = (v: any) => typedVariantSku(v) || generateVariantSku(productSku, String(v.variant_name))
     if (hasVariants) {
-      const collision = variantSkuCollisionMsg(persistedNames, n => generateVariantSku(productSku, n))
+      const collision = variantSkuCollisionMsg(
+        namedVariants.map(v => ({ name: String(v.variant_name), sku: typedVariantSku(v) })),
+        n => generateVariantSku(productSku, n)
+      )
       if (collision) return { error: msgText(t, collision) }
     }
     const conflict = await skuConflictMsg(
       { query },
       {
         productSku,
-        variantSkus: hasVariants ? persistedNames.map(n => generateVariantSku(productSku, n)) : [],
+        variantSkus: hasVariants ? namedVariants.map(variantSkuFor) : [],
         productId,
       }
     )
@@ -945,7 +954,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               await query('DELETE FROM product_variants WHERE id = $1 AND product_id = $2', [variant.id, productId])
             } else if (isPersisted && !variant._isDeleted) {
               if (!String(variant.variant_name ?? '').trim()) continue
-              const variantSku = generateVariantSku(productSku, variant.variant_name)
+              const variantSku = variantSkuFor(variant)
               await query(
                 `UPDATE product_variants SET sku = $1, variant_name = $2, price = $3, mrp = $4, mrp_ex_gst = $5, price_ex_gst = $6, stock_status = $7, mpn = $8, gtin = $9, pricing_type = $10, unit = $11, numeric_value = $12, weight_grams = $13, package_type = $14, length_cm = $15, breadth_cm = $16, height_cm = $17, sub_variant_type = $18, variant_type = $19, discount_pct = $20,
                  gtin_source = CASE WHEN gtin IS DISTINCT FROM $9::varchar THEN CASE WHEN $9::varchar IS NULL THEN NULL ELSE 'manual' END ELSE gtin_source END,
@@ -993,13 +1002,14 @@ export async function updateProduct(productId: string, formData: FormData): Prom
                   optionDeliveryColumns(variant)?.charge ?? null,
                 ]
               )
-              const subVariants = await queryMany<{ id: string; sub_variant_name: string }>(
-                'SELECT id, sub_variant_name FROM product_sub_variants WHERE variant_id = $1',
+              const subVariants = await queryMany<{ id: string; sub_variant_name: string; sku: string | null }>(
+                'SELECT id, sub_variant_name, sku FROM product_sub_variants WHERE variant_id = $1',
                 [variant.id]
               )
               for (const sv of subVariants || []) {
                 if (!sv.sub_variant_name) continue
-                const newSubSku = generateVariantSku(variantSku, sv.sub_variant_name)
+                const newSubSku =
+                  typedSku(sv.sku, { parentSku: before.get(variant.id)?.sku, names: [sv.sub_variant_name] }) || generateVariantSku(variantSku, sv.sub_variant_name)
                 await query('UPDATE product_sub_variants SET sku = $1, discount_pct = $2 WHERE id = $3', [
                   newSubSku,
                   discountPct,
@@ -1008,7 +1018,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               }
             } else if (!isPersisted && !variant._isDeleted) {
               if (!variant.variant_name) continue
-              const variantSku = generateVariantSku(productSku, variant.variant_name)
+              const variantSku = variantSkuFor(variant)
               await query(
                 `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, asin_match, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::text, CASE WHEN $22::text IS NOT NULL THEN 'manual' ELSE NULL END, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)`,

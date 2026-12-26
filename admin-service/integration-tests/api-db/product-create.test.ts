@@ -296,19 +296,19 @@ describe.skipIf(!API_DB_ENABLED)('add a product (real DB)', () => {
     const id = await save({
       has_variants: 'true',
       variant_type: 'Size',
-      // Option SKUs typed in the form; the stored ones are made from the product SKU.
+      // One with a SKU typed in the form, one without: its supplier rows name the option.
       variants_json: JSON.stringify([
-        { ...option, variant_name: 'A5', sku: 'a5-typed' },
-        { ...option, variant_name: 'B5', sku: 'B5-TYPED' },
+        { ...option, variant_name: 'A5', sku: `A5-${tag}` },
+        { ...option, variant_name: 'B5' },
       ]),
       supplier_id: '',
       product_suppliers_json: JSON.stringify([
-        { supplier_id: s1, unit_cost: '40', is_preferred: false, moq: '10', lead_time_days: '5', notes: 'Carton of 10', currency: 'EUR', variant_sku: 'a5-typed' },
-        { supplier_id: s2, unit_cost: '38', is_preferred: true, variant_sku: 'a5-typed' },
-        { supplier_id: s1, unit_cost: '41', is_preferred: true, variant_sku: 'B5-TYPED' },
+        { supplier_id: s1, unit_cost: '40', is_preferred: false, moq: '10', lead_time_days: '5', notes: 'Carton of 10', currency: 'EUR', variant_sku: `A5-${tag}` },
+        { supplier_id: s2, unit_cost: '38', is_preferred: true, variant_sku: `a5-${tag}` },
+        { supplier_id: s1, unit_cost: '41', is_preferred: true, variant_name: 'B5' },
         // The product's own rows and a sub-variant's count only once there are none / one.
         { supplier_id: s2, unit_cost: '39', is_preferred: true },
-        { supplier_id: s1, unit_cost: '12', is_preferred: true, variant_sku: 'B5-TYPED', sub_variant_name: 'Red' },
+        { supplier_id: s1, unit_cost: '12', is_preferred: true, variant_name: 'B5', sub_variant_name: 'Red' },
       ]),
     })
     expect(await supplierRows(id)).toEqual([
@@ -322,7 +322,35 @@ describe.skipIf(!API_DB_ENABLED)('add a product (real DB)', () => {
       { variant_name: 'A5', supplier_id: s2 },
       { variant_name: 'B5', supplier_id: s1 },
     ])
-    expect(await db.queryOne('SELECT supplier_id FROM products WHERE id = $1', [id])).toEqual({ supplier_id: null })
+    const { sku, supplier_id } = (await db.queryOne<{ sku: string; supplier_id: string | null }>('SELECT sku, supplier_id FROM products WHERE id = $1', [id]))!
+    expect(supplier_id).toBeNull()
+    // A typed SKU stays, a missing one is made from the product's.
+    expect(await db.queryMany('SELECT sku FROM product_variants WHERE product_id = $1 ORDER BY variant_name', [id])).toEqual([{ sku: `A5-${tag}` }, { sku: `${sku}-B5` }])
+  })
+
+  it('refuses an option SKU another product has, before saving anything', async () => {
+    const taken = { price: '118', mrp: '150', price_ex_gst: '100', variant_name: 'C5', sku: `A5-${tag}` }
+    const { id, result } = await post({ name: `Taken ${tag}`, category_id: category, gst_percentage: '18', intent: 'draft', has_variants: 'true', variants_json: JSON.stringify([taken]) })
+    expect(result).toMatchObject({ error: expect.stringContaining(`A5-${tag}`) })
+    expect(await db.queryOne('SELECT 1 FROM products WHERE id = $1', [id])).toBeNull()
+  })
+
+  it('saved again before it is published, a typed option SKU stays and one made from the product follows it', async () => {
+    const option = { price: '118', mrp: '150', price_ex_gst: '100', weight_grams: '500', package_type: 'flat_poly_m' }
+    const base = { has_variants: 'true', variant_type: 'Size', intent: 'draft', category_id: category, gst_percentage: '18' }
+    const id = await save({ ...base, sku: `OLD-${tag}`, variants_json: JSON.stringify([{ ...option, variant_name: 'A5', sku: `OWN-${tag}` }, { ...option, variant_name: 'B5' }]) })
+    const stored = () => db.queryMany<{ id: string; sku: string; variant_name: string }>('SELECT id, sku, variant_name FROM product_variants WHERE product_id = $1 ORDER BY variant_name', [id])
+    const [own, made] = await stored()
+    expect([own.sku, made.sku]).toEqual([`OWN-${tag}`, `OLD-${tag}-B5`.toUpperCase()])
+    for (const n of [1, 2]) await db.query('INSERT INTO product_sub_variants (product_id, variant_id, sku, sub_variant_name) VALUES ($1, $2, $3, $4)', [id, made.id, n === 1 ? `${made.sku}-RULED` : `SUB-${tag}`, n === 1 ? 'Ruled' : 'Plain'])
+    const { updateProduct } = await import('@admin/app/(admin)/admin/products/[id]/edit/actions')
+    const fd = new FormData()
+    const variants = [{ ...option, ...own }, { ...option, ...made, variant_name: 'B6' }, { ...option, id: 'temp-1', variant_name: 'C7', sku: '' }]
+    for (const [k, v] of Object.entries({ ...base, name: `Pad ${tag}`, sku: `NEW-${tag}`, _no_redirect: '1', variants_json: JSON.stringify(variants) })) fd.set(k, v)
+    expect(await updateProduct(id, fd)).toMatchObject({ ok: true })
+    const product = `NEW-${tag}`.toUpperCase()
+    expect((await stored()).map(v => v.sku)).toEqual([`OWN-${tag}`, `${product}-B6`, `${product}-C7`])
+    expect((await db.queryMany('SELECT sku FROM product_sub_variants WHERE product_id = $1 ORDER BY sub_variant_name', [id])).map(s => s.sku)).toEqual([`SUB-${tag}`, `${product}-B6-RULED`])
   })
 
   it('stores FAQs, services and media', async () => {

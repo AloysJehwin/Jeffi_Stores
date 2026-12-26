@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
-import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
+import { generateProductSku, generateVariantSku, typedSku } from '@/lib/catalog/sku'
 import { round2 } from '@/lib/catalog/gst'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
@@ -34,7 +34,7 @@ import { trackTranslations } from '@/lib/i18n/content/save'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { extraFieldsSetSql, normalizeExtraFields } from '@/lib/catalog/product-extra-fields'
-import { detailField, insertNewProductSuppliers, pushColumnSets, readProductDetails } from '@/lib/catalog/product-details'
+import { detailField, insertNewProductSuppliers, optionNameKey, pushColumnSets, readProductDetails } from '@/lib/catalog/product-details'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import type { StagedMedia } from '@/lib/catalog/product-media-shared'
 
@@ -233,16 +233,16 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
       sku = `PRD-${Date.now().toString(36).toUpperCase()}`
     }
   }
-  const variantSkuFor = (n: string) => generateVariantSku(sku, n)
+  const variantSkuFor = (v: any) => typedSku(v.sku) || generateVariantSku(sku, String(v.variant_name))
   const collision = variantSkuCollisionMsg(
-    variants.map(v => String(v.variant_name)),
-    variantSkuFor
+    variants.map(v => ({ name: String(v.variant_name), sku: typedSku(v.sku) })),
+    n => generateVariantSku(sku, n)
   )
   if (collision) return { error: msgText(t, collision) }
   try {
     const conflict = await skuConflictMsg(
       { query },
-      { productSku: sku, variantSkus: variants.map(v => variantSkuFor(String(v.variant_name))) }
+      { productSku: sku, variantSkus: variants.map(variantSkuFor) }
     )
     if (conflict) return { error: msgText(t, conflict) }
   } catch (e) {
@@ -422,10 +422,11 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
         ])
       }
 
-      // Supplier rows name an option by the SKU typed in the form, which the stored one replaces.
+      // Supplier rows name an option by its SKU, or by its name when none was typed.
       const variantIdBySku = new Map<string, string>()
+      const variantIdByName = new Map<string, string>()
       for (const variant of variants) {
-        const variantSku = variantSkuFor(String(variant.variant_name))
+        const variantSku = variantSkuFor(variant)
         const inserted = await db.queryOne<{ id: string }>(
           `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)
@@ -461,13 +462,15 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
             optionDeliveryColumns(variant)?.charge ?? null,
           ]
         )
-        if (inserted)
-          for (const k of [variant.sku, variantSku]) if (k) variantIdBySku.set(String(k).trim().toUpperCase(), inserted.id)
+        if (!inserted) continue
+        variantIdBySku.set(variantSku.toUpperCase(), inserted.id)
+        variantIdByName.set(optionNameKey(variant.variant_name), inserted.id)
       }
 
       await insertNewProductSuppliers(client, productId, productSuppliers, {
         hasVariants,
         variantIdBySku,
+        variantIdByName,
         currency: region.currency,
       })
       if (media) await (await import('@/lib/catalog/product-media')).applyProductMediaTx(client, productId, media)
