@@ -8,6 +8,7 @@ import { btnGhost, btnPrimary, when } from '@/components/admin/channels/ui'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
 import { EBAY_CALLBACK_PATH, EBAY_CONNECT_PATH } from '@/lib/marketplace/ebay/paths'
 import EbayCategories from './EbayCategories'
+import { EbaySitePricing } from './EbayPanels'
 
 /** eBay's numbered steps under its keys: the store's own developer app, the deletion address and its token, the
  *  accepted URL of the RuName (this admin's own host), then signing in at eBay. */
@@ -65,6 +66,7 @@ export default function EbaySetup({ status, canWrite }: { status: MarketplaceCon
       </ol>
       {signedIn && <p className="text-xs text-foreground-secondary">{until ? t('marketplace.connect.ebay.signedInUntil', { date: when(until) }) : t('marketplace.connect.ebay.signedIn')}</p>}
       {signedIn && <EbayCategories canWrite={canWrite} />}
+      {status.connected && <EbaySitePricing />}
     </div>
   )
 }

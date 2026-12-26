@@ -3149,6 +3149,73 @@
           "find": "Find eBay's category",
           "change": "Change",
           "noSuggestions": "eBay suggests nothing for these words."
+        },
+        "pricing": {
+          "title": "Prices per site",
+          "hint": "Each site's price is the store price in its currency at the day's rate, plus your percentage, rounded to the ending you choose. A typed rate is used on days without a daily rate, for prices and for orders.",
+          "percent": "Add (%)",
+          "ending": "Prices end in",
+          "noRounding": "No rounding",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "Typed on {date}",
+          "dailyRate": "Today's rate: {rate}",
+          "noRate": "No daily rate: type one, or orders in this currency wait",
+          "save": "Save",
+          "saved": "Saved"
+        },
+        "prices": {
+          "title": "eBay prices",
+          "site": "Site",
+          "none": "No product is listed on this site yet.",
+          "byRule": "By the rule: {price} {currency}",
+          "typed": "Typed price ({currency})",
+          "save": "Save",
+          "useRule": "Use the rule"
+        },
+        "refund": {
+          "title": "Refund a return",
+          "return": "Return",
+          "choose": "Choose a return",
+          "withhold": "Hold back (%)",
+          "why": "Why",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "Came back damaged",
+            "RETURNED_ITEM_USED": "Came back used",
+            "RETURNED_ITEM_MISSING_PARTS": "Parts missing",
+            "OTHER": "Other"
+          },
+          "ask": "Refund…",
+          "confirmTitle": "Send this refund?",
+          "confirm": "The buyer gets {amount} {currency} back (about {store} {storeCurrency}). eBay sends it at once; it cannot be taken back.",
+          "confirmNoRate": "The buyer gets {amount} {currency} back. eBay sends it at once; it cannot be taken back.",
+          "send": "Send refund",
+          "sent": "Refund sent to eBay"
+        },
+        "cancel": {
+          "title": "Cancel an eBay order",
+          "order": "Order",
+          "choose": "Choose an order",
+          "reason": "Reason",
+          "chooseReason": "Choose a reason",
+          "reasons": {
+            "BUYER_REQUESTED": "The buyer asked",
+            "OUT_OF_STOCK": "Out of stock",
+            "SHIPPING_ADDRESS_ISSUES": "Address problem",
+            "UNPAID_CONTRACT": "Not paid"
+          },
+          "outOfStock": "Out of stock counts against your eBay seller standing.",
+          "button": "Cancel order",
+          "confirm": "eBay cancels the order and refunds the buyer. This cannot be undone.",
+          "done": "Cancelled at eBay"
+        },
+        "limit": {
+          "title": "Selling limit",
+          "none": "eBay sets no monthly selling limit on this account.",
+          "items": "Items left this month",
+          "ofItems": "of {count}",
+          "value": "Value left ({currency})",
+          "ofValue": "of {amount} {currency}",
+          "reached": "The limit is reached: eBay refuses new listings until next month or a higher limit."
         }
       },
       "ajio": {

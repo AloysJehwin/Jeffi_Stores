@@ -190,8 +190,8 @@ function Body({
   if (tab === 'alerts') return <ChannelAlerts channel={channel} />
   if (tab === 'changes') return <ChangeHistory channel={channel} />
   if (tab === 'runs') return <JobRuns channel={channel} />
-  if (tab === 'orders') return <ChannelOrders channel={channel} />
-  if (tab === 'returns') return <MarketplaceReturns channel={channel} />
+  if (tab === 'orders') return withOwn(own.orders, channel, <ChannelOrders channel={channel} />)
+  if (tab === 'returns') return withOwn(own.returns, channel, <MarketplaceReturns channel={channel} />)
   if (tab === 'listings') {
     if (!own.listings) return <ListingsMapper channel={channel} />
     return (
@@ -208,6 +208,7 @@ function Body({
   return (
     <div className="space-y-5 max-md:space-y-4">
     <MarketplaceOverview channel={channel} />
+    {own.overview && <own.overview channel={channel} />}
     <Section title={t('marketplace.console.connection')}>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         <div className="min-w-0">
@@ -242,6 +243,17 @@ function Body({
         <p className="mt-3 text-xs text-foreground-muted">{t('marketplace.console.noOrders', { channel: name })}</p>
       )}
     </Section>
+    </div>
+  )
+}
+
+/** A channel's own panel above a shared one. */
+function withOwn(Own: React.ComponentType<{ channel: string }> | undefined, channel: string, shared: React.ReactNode) {
+  if (!Own) return shared
+  return (
+    <div className="space-y-5 max-md:space-y-4">
+      <Own channel={channel} />
+      {shared}
     </div>
   )
 }
