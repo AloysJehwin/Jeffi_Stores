@@ -7,6 +7,7 @@ import {
   validateSerializedUnitStep,
   assertUnitChangeAllowed,
   changedUnitFields,
+  isPackCalledUnit,
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
 import { resolveUnitChain } from '@/lib/catalog/unit-factor'
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (!Number.isFinite(factor) || factor <= 0) {
     return NextResponse.json({ error: await adminApi('factorMustBeAPositiveNumber') }, { status: 400 })
   }
+  if (isPackCalledUnit(unit, factor)) return NextResponse.json({ error: await adminApi('packCalledUnit') }, { status: 400 })
 
   if (!(await ensureProduct(id))) {
     return NextResponse.json({ error: await adminApi('productNotFound') }, { status: 404 })

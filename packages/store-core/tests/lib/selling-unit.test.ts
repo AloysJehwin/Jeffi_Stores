@@ -5,6 +5,7 @@ import {
   isStepMultiple,
   validatePurchaseQuantity,
   buyableQuantity,
+  isPackCalledUnit,
   packsFor,
   serialCountForQuantity,
   validateSerializedUnitStep,
@@ -131,6 +132,13 @@ describe('buyableQuantity', () => {
     expect(buyableQuantity(1, unit({ min_qty: 1, qty_step: 1 }))).toBe(1)
     expect(buyableQuantity(0.3, unit({ min_qty: 0.1, qty_step: 0.1 }))).toBe(0.3)
     expect(buyableQuantity(1, unit({ min_qty: 1, qty_step: 0 }), 2)).toBe(1)
+  })
+})
+
+describe('isPackCalledUnit', () => {
+  it('is about packs only: a piece may be called "unit"', () => {
+    expect([[' Unit ', '10.000000'], ['unit', 0.5]].every(([u, f]) => isPackCalledUnit(u, f))).toBe(true)
+    expect([['unit', '1.000000'], ['unit', undefined], ['units', 10], ['pack', 10], [null, 10]].some(([u, f]) => isPackCalledUnit(u, f))).toBe(false)
   })
 })
 

@@ -10,6 +10,8 @@ import { buildProductSearchClause } from '@/lib/catalog/search'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { INDIA_ONLY_OPS } from '@admin/app/(admin)/admin/controls/_components/operations'
+import { adminApi } from '@/lib/i18n/api-text'
+import { isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { BULK_OPS, applyBulkOp } from './bulk-ops'
 
 type SnapshotRow = {
@@ -555,6 +557,7 @@ export async function POST(request: NextRequest) {
           const t = await getTranslations('admin.core')
           throw new Error(t('api.controls.factorPositive'))
         }
+        if (isPackCalledUnit(unit, f)) throw new Error(await adminApi('packCalledUnit'))
         const minQ = parseFloat(min_qty) || 1
         const maxQ = max_qty != null && max_qty !== '' ? parseFloat(max_qty) : null
         const stepQ = parseFloat(qty_step) || 1

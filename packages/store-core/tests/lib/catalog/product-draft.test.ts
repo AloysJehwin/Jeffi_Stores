@@ -8,7 +8,8 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 vi.mock('@/lib/orders/inventory', () => ({ recomputeStockStatusForProduct: vi.fn() }))
-vi.mock('@/lib/catalog/selling-unit', () => ({
+vi.mock('@/lib/catalog/selling-unit', async original => ({
+  isPackCalledUnit: (await original<typeof import('@/lib/catalog/selling-unit')>()).isPackCalledUnit,
   assertUnitChangeAllowed: vi.fn(),
   changedUnitFields: vi.fn(() => ({})),
 }))
@@ -179,6 +180,16 @@ describe('publishProductDraft — early guards', () => {
     mAssertUnit.mockResolvedValueOnce('stock recorded under box' as any)
     await expect(publishProductDraft('p1')).rejects.toBeInstanceOf(UnitChangeBlockedError)
     expect(mAssertUnit).toHaveBeenCalled()
+  })
+
+  it('refuses a pack called "unit", which carts take for a single piece', async () => {
+    mQueryOne.mockResolvedValueOnce({
+      id: 'd1', product_id: 'p1', fields: {}, variants: [], images: [], sub_variants: [], variant_images: [],
+      units: [{ unit: 'pc', factor: '1', is_base: true }, { unit: 'unit', factor: '10', is_base: false }],
+    } as any)
+    mQueryMany.mockResolvedValueOnce([] as any) // open orders
+    mQueryOne.mockResolvedValueOnce({ perishable: false, serialized: false, has_variants: false, sku: 'SKU1' } as any) // liveFlags
+    await expect(publishProductDraft('p1')).rejects.toThrow(/single piece/)
   })
 
   it('passes the unit guard when no live base unit exists for the scope', async () => {

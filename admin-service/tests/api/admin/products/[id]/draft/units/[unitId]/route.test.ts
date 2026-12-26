@@ -46,6 +46,14 @@ describe('products draft units/[unitId] route', () => {
     expect(data.success).toBe(true)
   })
 
+  it('PATCH refuses a pack called "unit"', async () => {
+    mockQueryOne.mockResolvedValueOnce({ units: [{ id: 'u-1', unit: 'unit', factor: 1, is_base: true }] })
+    const res = await PATCH(req('PATCH', { factor: 10 }), { params })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/single piece/)
+    expect(mockQuery).not.toHaveBeenCalled()
+  })
+
   it('PATCH adds unit when not found in draft', async () => {
     mockQueryOne.mockResolvedValueOnce({ units: [] })
     mockQuery.mockResolvedValueOnce({})

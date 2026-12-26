@@ -199,6 +199,10 @@ export function validateSerializedUnitStep(qtyStep: number): string | null {
   return null
 }
 
+/** Carts and orders call one piece "unit": a pack of that name would be sold as a piece. */
+export const isPackCalledUnit = (unit: unknown, factor: unknown): boolean =>
+  String(unit ?? '').trim().toLowerCase() === 'unit' && Math.abs(Number(factor) - 1) > EPS
+
 /**
  * Product-setup guardrail on the qty_step / min_qty / max_qty triple.
  *

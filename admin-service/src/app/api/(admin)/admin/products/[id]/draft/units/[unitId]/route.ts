@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
-import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/selling-unit'
+import { assertUnitChangeAllowed, changedUnitFields, isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -81,6 +81,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const override = body.override === true
   const idx = units.findIndex((u: any) => u.id === unitId)
   const existing = idx >= 0 ? units[idx] : null
+  if (isPackCalledUnit(body.unit ?? existing?.unit, body.factor ?? existing?.factor))
+    return NextResponse.json({ error: await adminApi('packCalledUnit') }, { status: 400 })
   const isBase = body.is_base ?? existing?.is_base ?? false
 
   if (isBase && !override) {

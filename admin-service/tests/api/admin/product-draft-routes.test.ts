@@ -324,6 +324,17 @@ describe('products draft units route', () => {
     expect(data.unit).toBeDefined()
   })
 
+  it('POST refuses a pack called "unit", a piece may be', async () => {
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false })
+    const res = await unitsPost(req('POST', { unit: 'unit', factor: 10, is_base: true }), { params: idParams })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/single piece/)
+    expect(mockQuery).not.toHaveBeenCalled()
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false }).mockResolvedValueOnce(null).mockResolvedValueOnce({ units: [] })
+    mockQuery.mockResolvedValueOnce({})
+    expect((await unitsPost(req('POST', { unit: 'unit', factor: 1, is_base: true }), { params: idParams })).status).toBe(200)
+  })
+
   it('POST rejects units for a digital product (live or staged)', async () => {
     mockQueryOne.mockResolvedValueOnce({ is_digital: true })
     const res = await unitsPost(req('POST', { unit: 'box', factor: 10 }), { params: idParams })

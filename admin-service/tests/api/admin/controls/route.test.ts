@@ -461,6 +461,15 @@ describe('POST /api/admin/controls', () => {
     expect(res.status).toBe(200)
   })
 
+  it('set_selling_unit: refuses a pack called "unit"', async () => {
+    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P', unit: null }] } })
+    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
+    const res = await POST(makePost({ operation: 'set_selling_unit', value: { unit: 'unit', factor: 10 }, product_ids: ['p1'], inherit_to_variants: false }))
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect((await res.json()).error).toMatch(/single piece/)
+    expect(client.query.mock.calls.some(([sql]: any[]) => /INTO product_units/.test(sql))).toBe(false)
+  })
+
   it('set_selling_unit: skips variant inheritance when inherit_to_variants=false', async () => {
     const client = makeMockClient({
       0: {
