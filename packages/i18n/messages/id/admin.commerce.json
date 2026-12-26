@@ -5557,7 +5557,6 @@
     "pl": {
       "reversed": "{amount} dibatalkan",
       "marginSub": "Margin {margin}%",
-      "outputOnPaid": "Pajak keluaran pada faktur lunas",
       "noPaidOrders": "Tidak ada pesanan lunas dalam periode ini.",
       "notInRange": "{month} - tidak dalam rentang saat ini",
       "backToPl": "Kembali ke Laba Rugi",
@@ -5568,7 +5567,9 @@
       "ordersIn": "Pesanan pada {month}",
       "ordersInvoiced": "Pesanan yang ditagih pada bulan ini",
       "billsAndPayments": "Tagihan dan pembayaran pemasok",
-      "allTransactions": "Semua transaksi keuangan"
+      "allTransactions": "Semua transaksi keuangan",
+      "onInvoices": "Pada setiap faktur, lunas atau belum",
+      "onPaidSales": "Pada penjualan yang lunas"
     },
     "filter": {
       "all": "Semua",

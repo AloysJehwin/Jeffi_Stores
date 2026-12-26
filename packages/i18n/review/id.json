@@ -3503,7 +3503,6 @@
   "admin.commerce.financial.pl.offlineStore": "claude-opus-5-5",
   "admin.commerce.financial.pl.ordersIn": "claude-opus-5-5",
   "admin.commerce.financial.pl.ordersInvoiced": "claude-opus-5-5",
-  "admin.commerce.financial.pl.outputOnPaid": "claude-opus-5-5",
   "admin.commerce.financial.pl.reversed": "claude-opus-5-5",
   "admin.commerce.financial.receivables.daysShort": "claude-opus-5-5",
   "admin.commerce.financial.receivables.guest": "claude-opus-5-5",
@@ -31810,5 +31809,7 @@
   "documents.page.pieces": "claude (session translation)",
   "admin.api.startProcessing.address": "claude (session translation)",
   "admin.api.startProcessing.serials": "claude (session translation)",
-  "admin.api.startProcessing.stock": "claude (session translation)"
+  "admin.api.startProcessing.stock": "claude (session translation)",
+  "admin.commerce.financial.pl.onInvoices": "claude (session translation)",
+  "admin.commerce.financial.pl.onPaidSales": "claude (session translation)"
 }

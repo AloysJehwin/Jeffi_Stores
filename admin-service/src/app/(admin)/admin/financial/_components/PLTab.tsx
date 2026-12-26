@@ -169,7 +169,7 @@ function Body({ d }: { d: PL }) {
             label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')}
             value={money(c.tax_collected)}
             delta={delta(c.tax_collected, p.tax_collected)}
-            sub={t('financial.pl.outputOnPaid')}
+            sub={t(india ? 'financial.pl.onInvoices' : 'financial.pl.onPaidSales')}
           />
         )}
         <Kpi label={t('financial.kpi.orders')} value={count(c.order_count)} delta={delta(c.order_count, p.order_count)} />

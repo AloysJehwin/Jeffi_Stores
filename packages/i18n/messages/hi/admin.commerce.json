@@ -5380,7 +5380,6 @@
     "pl": {
       "reversed": "{amount} वापस",
       "marginSub": "{margin}% मार्जिन",
-      "outputOnPaid": "चुकाए गए इनवॉइस पर आउटपुट",
       "noPaidOrders": "इस अवधि में कोई पेड ऑर्डर नहीं।",
       "notInRange": "{month} - मौजूदा अवधि में नहीं",
       "backToPl": "P&L पर वापस",
@@ -5391,7 +5390,9 @@
       "ordersIn": "{month} के ऑर्डर",
       "ordersInvoiced": "इस महीने इनवॉइस हुए ऑर्डर",
       "billsAndPayments": "सप्लायर बिल और भुगतान",
-      "allTransactions": "सभी वित्तीय लेन-देन"
+      "allTransactions": "सभी वित्तीय लेन-देन",
+      "onInvoices": "हर इनवॉइस पर, भुगतान हुआ हो या बकाया",
+      "onPaidSales": "भुगतान हुई बिक्री पर"
     },
     "filter": {
       "all": "सभी",

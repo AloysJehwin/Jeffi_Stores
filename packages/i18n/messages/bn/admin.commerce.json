@@ -5380,7 +5380,6 @@
     "pl": {
       "reversed": "{amount} ফেরত",
       "marginSub": "{margin}% মার্জিন",
-      "outputOnPaid": "পরিশোধিত ইনভয়েসের আউটপুট",
       "noPaidOrders": "এই সময়ে কোনো পেড অর্ডার নেই।",
       "notInRange": "{month} - বর্তমান সময়সীমায় নেই",
       "backToPl": "P&L-এ ফিরুন",
@@ -5391,7 +5390,9 @@
       "ordersIn": "{month}-এর অর্ডার",
       "ordersInvoiced": "এই মাসে ইনভয়েস হওয়া অর্ডার",
       "billsAndPayments": "সরবরাহকারী বিল ও পেমেন্ট",
-      "allTransactions": "সব আর্থিক লেনদেন"
+      "allTransactions": "সব আর্থিক লেনদেন",
+      "onInvoices": "প্রতিটি ইনভয়েসে, পরিশোধিত হোক বা বকেয়া",
+      "onPaidSales": "পরিশোধিত বিক্রিতে"
     },
     "filter": {
       "all": "সব",

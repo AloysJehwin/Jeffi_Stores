@@ -5557,7 +5557,6 @@
     "pl": {
       "reversed": "{amount} annulé",
       "marginSub": "Marge de {margin} %",
-      "outputOnPaid": "TVA collectée sur les factures payées",
       "noPaidOrders": "Aucune commande payée sur cette période.",
       "notInRange": "{month} - hors de la plage actuelle",
       "backToPl": "Retour au compte de résultat",
@@ -5568,7 +5567,9 @@
       "ordersIn": "Commandes en {month}",
       "ordersInvoiced": "Commandes facturées ce mois-ci",
       "billsAndPayments": "Factures et paiements fournisseurs",
-      "allTransactions": "Toutes les transactions financières"
+      "allTransactions": "Toutes les transactions financières",
+      "onInvoices": "Sur toutes les factures, payées ou non",
+      "onPaidSales": "Sur les ventes payées"
     },
     "filter": {
       "all": "Tous",

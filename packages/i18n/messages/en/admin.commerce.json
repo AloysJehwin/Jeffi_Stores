@@ -5566,7 +5566,6 @@
     "pl": {
       "reversed": "{amount} reversed",
       "marginSub": "{margin}% margin",
-      "outputOnPaid": "Output on paid invoices",
       "noPaidOrders": "No paid orders in this period.",
       "notInRange": "{month} - not in current range",
       "backToPl": "Back to P&L",
@@ -5577,7 +5576,9 @@
       "ordersIn": "Orders in {month}",
       "ordersInvoiced": "Orders invoiced in this month",
       "billsAndPayments": "Supplier bills and payments",
-      "allTransactions": "All finance transactions"
+      "allTransactions": "All finance transactions",
+      "onInvoices": "On every invoice, paid or not",
+      "onPaidSales": "On paid sales"
     },
     "filter": {
       "all": "All",

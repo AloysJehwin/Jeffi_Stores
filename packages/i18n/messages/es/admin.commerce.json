@@ -5557,7 +5557,6 @@
     "pl": {
       "reversed": "{amount} revertido",
       "marginSub": "{margin}% de margen",
-      "outputOnPaid": "Impuesto repercutido en facturas pagadas",
       "noPaidOrders": "No hay pedidos pagados en este período.",
       "notInRange": "{month}: fuera del rango actual",
       "backToPl": "Volver a P&L",
@@ -5568,7 +5567,9 @@
       "ordersIn": "Pedidos de {month}",
       "ordersInvoiced": "Pedidos facturados este mes",
       "billsAndPayments": "Facturas y pagos a proveedores",
-      "allTransactions": "Todas las transacciones financieras"
+      "allTransactions": "Todas las transacciones financieras",
+      "onInvoices": "En todas las facturas, pagadas o no",
+      "onPaidSales": "En las ventas pagadas"
     },
     "filter": {
       "all": "Todos",
