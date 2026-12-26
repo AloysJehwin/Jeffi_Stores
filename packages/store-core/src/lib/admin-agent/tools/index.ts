@@ -20,6 +20,7 @@ import { readStoredAttachment } from '../files'
 import { repoRoot } from '@/lib/shared/paths'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { orderAddressSql } from '@jeffi/gst'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
 import { listRows } from '@/lib/filters/run'
@@ -417,7 +418,7 @@ export const TOOLS: ToolDef[] = [
                 p.stock_status, (${EFFECTIVE_STOCK_SQL}) AS inventory_qty,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 b.name AS brand,
-                COALESCE(SUM(oi.quantity) FILTER (WHERE o.created_at >= NOW() - INTERVAL '30 days' AND o.payment_status = 'paid'), 0)::int AS sold_30d
+                COALESCE(SUM(${orderItemPiecesSql()}) FILTER (WHERE o.created_at >= NOW() - INTERVAL '30 days' AND o.payment_status = 'paid'), 0)::int AS sold_30d
          FROM products p
          LEFT JOIN brands b ON b.id = p.brand_id
          LEFT JOIN order_items oi ON oi.product_id = p.id

@@ -202,7 +202,7 @@ export async function getDashboardInsights(
   ] = await Promise.all([
     queryOne<Record<string, string>>(`
       WITH items AS (
-        SELECT o.created_at, o.payment_status, oi.quantity,
+        SELECT o.created_at, o.payment_status, oi.quantity, ${orderItemPiecesSql()} AS pieces,
                COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0) AS unit_cost
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
@@ -211,8 +211,8 @@ export async function getDashboardInsights(
          WHERE o.created_at >= ${prevStartExpr} AND o.status <> 'cancelled'
       )
       SELECT
-        COALESCE(SUM(quantity * unit_cost) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS cogs,
-        COALESCE(SUM(quantity * unit_cost) FILTER (WHERE ${prevWindow} AND payment_status = 'paid'), 0) AS cogs_prev,
+        COALESCE(SUM(pieces * unit_cost) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS cogs,
+        COALESCE(SUM(pieces * unit_cost) FILTER (WHERE ${prevWindow} AND payment_status = 'paid'), 0) AS cogs_prev,
         COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS paid_units,
         COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND unit_cost > 0), 0) AS costed_units,
         COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr}), 0) AS units,
@@ -328,7 +328,7 @@ export async function getDashboardInsights(
     `),
     queryOne<Record<string, string>>(`
       WITH sold AS (
-        SELECT oi.product_id, SUM(oi.quantity) AS units
+        SELECT oi.product_id, SUM(${orderItemPiecesSql()}) AS units
           FROM order_items oi JOIN orders o ON o.id = oi.order_id
          WHERE o.created_at >= ${startExpr} AND o.status <> 'cancelled'
          GROUP BY oi.product_id

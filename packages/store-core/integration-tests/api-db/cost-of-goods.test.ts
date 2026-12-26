@@ -62,6 +62,25 @@ describe.skipIf(!API_DB_ENABLED)('cost of goods sold in packs (real DB)', () => 
     expect((await getPLReport(MONTH.from, MONTH.to)).totals).toMatchObject({ revenue: 1000, cogs: 500, gross_profit: 500 })
   })
 
+  it('is the same on the dashboard, which tells goods that run out by their pieces', async () => {
+    const { getDashboardInsights } = await import('@/lib/shared/dashboard-insights')
+    const insights = (startExpr: string, prevStartExpr: string, prevEndExpr: string) =>
+      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr, days: 2 } as any, { revenue: 0, revenuePrev: 1000 })
+    expect((await insights('NOW()', `TIMESTAMPTZ '${MONTH.from}'`, `TIMESTAMPTZ '${APRIL.from}'`)).money.grossPrev).toBe(500)
+
+    // Three boxes since yesterday: 60 pieces last four days.
+    const now = (await db.queryOne<{ id: string }>(`INSERT INTO orders (order_number, status, payment_status, subtotal, total_amount) VALUES ($1, 'confirmed', 'paid', 600, 600) RETURNING id`, [`COST-${tag}-now`]))!.id
+    await db.query(`INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price, sold_unit, sold_unit_factor) VALUES ($1, $2, 'x', 3, 200, 600, 'box', 10)`, [now, product])
+    const soon = async (stock: number) => {
+      await db.query(`UPDATE products SET inventory_quantity = $2 WHERE id = $1`, [product, stock])
+      return (await insights(`NOW() - INTERVAL '1 day'`, `NOW() - INTERVAL '2 days'`, `NOW() - INTERVAL '1 day'`)).attention.restockSoon
+    }
+    const others = await soon(0)
+    expect((await soon(60)) - others).toBe(1)
+    expect((await soon(600)) - others).toBe(0)
+    await db.query(`DELETE FROM orders WHERE id = $1`, [now])
+  })
+
   it('is the same in the product reports', async () => {
     const { SOLD_LINES } = await import('@/lib/overviews/catalog')
     const row = await db.queryOne<{ cost: string }>(`WITH ${SOLD_LINES} SELECT SUM(cost) AS cost FROM sold WHERE cur AND product_id = $5`, [MONTH.from, MONTH.to, '2019-02-01', '2019-02-28', product])
