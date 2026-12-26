@@ -3328,6 +3328,14 @@
         "label": "Close customer task",
         "description": "Propose marking a task resolved"
       },
+      "list_enquiries": {
+        "label": "Enquiries",
+        "description": "Enquiries from IndiaMART, TradeIndia and JustDial, by source, status or person"
+      },
+      "propose_update_enquiry": {
+        "label": "Assign or update enquiry",
+        "description": "Propose giving an enquiry to somebody or setting its status"
+      },
       "propose_toggle_marketing_opt_out": {
         "label": "Toggle marketing opt-out",
         "description": "Propose updating a customer's marketing preference"

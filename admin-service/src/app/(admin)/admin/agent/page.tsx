@@ -425,6 +425,18 @@ const TOOL_GROUPS: ToolGroup[] = [
         mutating: true,
         prompt: 'Propose a bulk action on customers (activate, deactivate, flag, add or remove a tag):',
       },
+      {
+        name: 'list_enquiries',
+        mutating: false,
+        indiaOnly: true,
+        prompt: 'Which enquiries are waiting for an answer?',
+      },
+      {
+        name: 'propose_update_enquiry',
+        mutating: true,
+        indiaOnly: true,
+        prompt: 'Assign an enquiry or set its status:',
+      },
     ],
   },
   {

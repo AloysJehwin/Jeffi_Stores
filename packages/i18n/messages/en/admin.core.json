@@ -1128,6 +1128,7 @@
       "product": "product",
       "customer": "customer",
       "rfq": "RFQ",
+      "enquiry": "enquiry",
       "task": "task"
     },
     "onEntity": "On {kind} {id}",
