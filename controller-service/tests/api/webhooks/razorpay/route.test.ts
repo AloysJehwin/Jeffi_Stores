@@ -26,6 +26,7 @@ vi.mock('@controller/lib/site-studio/design-payment', () => ({ onDesignPaymentCa
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => (process.env.RAZORPAY_WEBHOOK_SECRET ? { key_id: 'rzp_test_k', key_secret: 's', webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET } : null) }))
 
 import { POST } from '@controller/app/api/(public)/webhooks/razorpay/route'
+import { sendNewOrderNotification, sendOrderConfirmationEmail, sendPaymentStatusUpdate } from '@/lib/email'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import crypto from 'crypto'
 
@@ -117,12 +118,12 @@ describe('POST /api/webhooks/razorpay', () => {
     expect(mockWithTransaction).toHaveBeenCalled()
   })
 
-  it('handles payment.captured — no user_id skips email', async () => {
-    mockQueryOne.mockResolvedValueOnce({
-      payment_status: 'unpaid',
-      order_id: 'ord1',
-      user_id: null,
-    })
+  it.each(['buyer@example.com', null])('handles payment.captured — an order without an account goes by the address on it (%s)', async address => {
+    for (const mail of [sendOrderConfirmationEmail, sendNewOrderNotification, sendPaymentStatusUpdate]) vi.mocked(mail).mockResolvedValue(undefined as never)
+    mockQueryOne
+      .mockResolvedValueOnce({ payment_status: 'unpaid', order_id: 'ord1', user_id: null })
+      .mockResolvedValueOnce({ id: 'ord1', order_number: '#1', total_amount: '100', customer_name: 'Asha', customer_email: address })
+    mockQueryMany.mockResolvedValueOnce([{ id: 'item1' }])
     mockWithTransaction.mockResolvedValueOnce(undefined)
 
     const body = {
@@ -132,7 +133,8 @@ describe('POST /api/webhooks/razorpay', () => {
     const req = makeRequest(body)
     const res = await POST(req as any)
     expect(res.status).toBe(200)
-    expect(mockQueryMany).not.toHaveBeenCalled()
+    expect(sendNewOrderNotification).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(sendPaymentStatusUpdate).mock.calls).toEqual(address ? [[address, 'Asha', '#1', 'ord1', 'paid', 100]] : [])
   })
 
   it('handles payment.captured — no payment record', async () => {
