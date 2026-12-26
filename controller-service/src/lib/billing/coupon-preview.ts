@@ -76,3 +76,33 @@ export async function runningPlanCoupon(tenantId: string, o: { planSlug: string;
   if (!plan && !prepaid) return null
   return { plan, addons: [], prepaidUntil: prepaid ? new Date(prepaid.until).toISOString() : null }
 }
+
+/** An add-on a first checkout charges at its price and gives back after its charges, with its coupon. */
+export interface AddonBack {
+  id: AddonId
+  code: string
+  /** Charges that give it back (yearly: the next yearly charge gives back these months' share). */
+  months: number
+  /** What one charge gives back. */
+  backPaise: number
+  yearly: boolean
+}
+
+/** The add-on coupons of a store's first checkout that come back after charges (those inside a first payment don't). */
+export async function checkoutAddonBacks(tenantId: string): Promise<AddonBack[]> {
+  const r = await controlPlanePool().query<{ kind: LineKind; amount_paise: number; coupon: LineCoupon; billing_interval: string }>(
+    `SELECT l.kind, l.amount_paise, l.coupon, s.billing_interval FROM billing_lines l
+       JOIN billing_subscriptions s ON s.tenant_id = l.tenant_id AND s.is_current
+      WHERE l.tenant_id = $1 AND l.status <> 'ended' AND l.kind IN ('ad_free', 'messaging_addon')
+        AND l.coupon->'benefit'->>'kind' = 'addon' AND l.coupon->>'freeUntil' IS NULL`,
+    [tenantId]
+  )
+  return r.rows.flatMap(row => {
+    const months = Number(row.coupon.monthsLeft) || 0
+    if (months <= 0) return []
+    const yearly = row.billing_interval === 'yearly'
+    const off = lineOffPaise(row.coupon, Number(row.amount_paise), null)
+    const backPaise = yearly ? Math.round((off * YEARLY_MULTIPLIER * Math.min(months, 12)) / 12) : off
+    return [{ id: row.kind === 'ad_free' ? ('ad_free' as const) : ('messaging' as const), code: row.coupon.code, months, backPaise, yearly }]
+  })
+}

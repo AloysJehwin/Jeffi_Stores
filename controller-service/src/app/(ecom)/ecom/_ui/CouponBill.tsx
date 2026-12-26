@@ -4,7 +4,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { TicketPercent } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
-import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
+import { ADDON_INFO } from '@/lib/billing/addons'
+import type { AddonBack, QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 import type { LineCouponView } from '@controller/lib/billing/subscription'
 
 // What a platform coupon does to the owner's bill, in words: the plan's price (sign-up wizard, plan change), the first
@@ -78,6 +79,21 @@ export function FirstPaymentNote({ payment: p, className = '' }: { payment: Firs
         : t('payFirst', { code: p.code, first: rupees(p.firstPaise), months: p.months })
   const then = p.startsAt ? t(p.yearly ? 'payThenYear' : 'payThen', { then: rupees(p.thenPaise), date: day(p.startsAt) }) : null
   return <Line className={className}>{[first, then].filter(Boolean).join(' ')}</Line>
+}
+
+/** Add-ons the first checkout charges at their price and gives back after charges (after a first payment: the next ones). */
+export function AddonBacksNote({ backs, afterFirst = false, className = '' }: { backs: AddonBack[] | null | undefined; afterFirst?: boolean; className?: string }) {
+  const t = useTranslations('controller.ecom.coupons.bill')
+  const { rupees } = useWords()
+  if (!backs?.length) return null
+  return (
+    <div className={`space-y-1 ${className}`}>
+      {backs.map(b => {
+        const key = b.yearly ? (afterFirst ? 'payAddonBackYearThen' : 'payAddonBackYear') : afterFirst ? 'payAddonBackThen' : 'payAddonBack'
+        return <Line key={`${b.id}-${b.code}`}>{t(key, { addon: ADDON_INFO[b.id].name, amount: rupees(b.backPaise), code: b.code, months: b.months })}</Line>
+      })}
+    </div>
+  )
 }
 
 /** An add-on ticked at sign-up that a coupon makes free for months. */

@@ -2,7 +2,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
-const owner = vi.hoisted(() => ({ tenants: [] as Record<string, unknown>[], country: 'IN', sub: null as Record<string, unknown> | null, pay: 'ask' }))
+const owner = vi.hoisted(() => ({ tenants: [] as Record<string, unknown>[], country: 'IN', sub: null as Record<string, unknown> | null, pay: 'ask', backs: [] as Record<string, unknown>[] }))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }), headers: async () => new Headers() }))
 vi.mock('next/navigation', () => ({
@@ -31,6 +31,7 @@ vi.mock('@controller/lib/compute/catalog', () => ({ computeSpecEnabled: () => fa
 vi.mock('@controller/lib/site-studio/setup', () => ({ installedBySetup: async () => false, savedDesign: async () => null }))
 vi.mock('@controller/lib/kyb/store', () => ({ getKybRecord: async () => null, listKybDocuments: async () => [] }))
 vi.mock('@controller/lib/billing/subscription', () => ({ currentSubscription: async () => owner.sub }))
+vi.mock('@controller/lib/billing/coupon-preview', () => ({ checkoutAddonBacks: async () => owner.backs }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({}) }))
 vi.mock('@/lib/billing/requested-addons', () => ({ addonPrices: async () => [], getRequestedAddons: async () => [] }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => null }))
@@ -38,7 +39,8 @@ vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => null }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardEntry', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardWizard', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/PaymentTrigger', () => ({
-  default: (p: { firstPayment?: Record<string, unknown> | null }) => `first payment ${p.firstPayment ? Object.values(p.firstPayment).join('|') : 'none'}`,
+  default: (p: { firstPayment?: Record<string, unknown> | null; addonBacks?: { code: string }[] }) =>
+    `first payment ${p.firstPayment ? Object.values(p.firstPayment).join('|') : 'none'}; back ${p.addonBacks?.map(b => b.code).join(',') || 'none'}`,
 }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardShell', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ReviewSitePreview', () => ({ default: () => null }))
@@ -57,6 +59,7 @@ beforeEach(() => {
   owner.country = 'IN'
   owner.sub = null
   owner.pay = 'ask'
+  owner.backs = []
 })
 
 describe('ecom/onboard with an application', () => {
@@ -95,13 +98,14 @@ describe('ecom/onboard waiting for its first payment', () => {
     owner.tenants = [waiting]
     owner.pay = 'india'
     owner.sub = { amountPaise: 223500, interval: 'monthly', startAt: '2027-04-01T06:00:00.000Z', coupon: { codes: ['HALF3'], first: { code: 'HALF3', months: 3, paise: 335300 } } }
-    expect(await open()).toContain('first payment HALF3|3|335300|223500|false|2027-04-01T06:00:00.000Z')
+    owner.backs = [{ id: 'ad_free', code: 'ADS', months: 2, backPaise: 50000, yearly: false }]
+    expect(await open()).toContain('first payment HALF3|3|335300|223500|false|2027-04-01T06:00:00.000Z; back ADS')
   })
 
   it('without a coupon hands none', async () => {
     owner.tenants = [waiting]
     owner.pay = 'india'
     owner.sub = { amountPaise: 223500, interval: 'monthly', startAt: null, coupon: null }
-    expect(await open()).toContain('first payment none')
+    expect(await open()).toContain('first payment none; back none')
   })
 })

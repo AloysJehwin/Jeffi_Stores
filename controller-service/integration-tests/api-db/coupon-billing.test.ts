@@ -395,6 +395,69 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
   })
 
+  it('an add-on ticked at sign-up with a coupon is left out of the first payment for the months inside it; the rest come back after the next charges, once each', async () => {
+    const half: CouponBenefit = { kind: 'plan', percentOff: 50, amountOffInr: null, months: 1, plans: null }
+    const s = await storeWith([half], { addons: ['ad_free'] })
+    const ads = await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 3 }])
+    rz.created.length = 0
+    expect((await engine.startStoreSubscription(s.tenantId, s.payer, 2235)).status).toBe('checkout')
+    const c = rz.created[0]
+    const sub = await current(s.tenantId)
+    // The first month: half the plan, the add-on not charged; from then on both at their prices.
+    expect(c.addons).toEqual([{ item: { name: `First month with coupon ${s.code}`, amount: 111750, currency: 'INR' } }])
+    expect(sub).toMatchObject({ amount_paise: 273500, upfront_paise: 111750 })
+    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toMatchObject({ code: ads.code, monthsLeft: 2 })
+    const preview = await import('@controller/lib/billing/coupon-preview')
+    // The payment page and the approval mail say what comes back after the first payment.
+    expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([{ id: 'ad_free', code: ads.code, months: 2, backPaise: 50000, yearly: false }])
+    const pay = { id: `pay_cpn_ad_${tag}`, amount: 111750 }
+    await hook('subscription.charged', c.id, pay)
+    await hook('subscription.charged', c.id, pay, {}, Date.now() - 30_000)
+    await hook('subscription.authenticated', c.id, pay, { status: 'authenticated' })
+    expect(rz.refunds.filter(r => r.id === pay.id)).toEqual([])
+
+    const s2 = { tenantId: s.tenantId, rzpId: c.id as string, start: new Date(sub.start_at).getTime() }
+    const p0 = await cycle(s2, 0, 273500, s2.start + 60_000)
+    expect(await chargeOf(p0)).toMatchObject({ amount_paise: 273500, refunded_paise: 50000, coupon: expect.objectContaining({ paise: 50000, state: 'done', codes: [ads.code] }) })
+    expect(rz.refunds.filter(r => r.id === p0)).toEqual([expect.objectContaining({ amount: 50000 })])
+    const p1 = await cycle(s2, 1, 273500, math.addMonths(s2.start, 1) + 60_000)
+    expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000 })
+    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
+    expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([])
+    const p2 = await cycle(s2, 2, 273500, math.addMonths(s2.start, 2) + 60_000)
+    expect(await chargeOf(p2)).toMatchObject({ refunded_paise: 0, coupon: null })
+    expect((await uses(s.ownerId)).map(u => u.state)).toEqual(['used', 'used'])
+  })
+
+  it('an add-on coupon at sign-up without a plan coupon: the add-on is charged with the plan and comes back after each charge of its months, once each', async () => {
+    const s = await storeWith(null, { addons: ['ad_free'] })
+    const ads = await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 2 }])
+    rz.created.length = 0
+    expect((await engine.startStoreSubscription(s.tenantId, s.payer, 2235)).status).toBe('checkout')
+    const c = rz.created[0]
+    expect(c.addons ?? []).toEqual([])
+    const sub = await current(s.tenantId)
+    expect(sub).toMatchObject({ amount_paise: 273500 })
+    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toMatchObject({ code: ads.code, monthsLeft: 2 })
+    const preview = await import('@controller/lib/billing/coupon-preview')
+    expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([{ id: 'ad_free', code: ads.code, months: 2, backPaise: 50000, yearly: false }])
+    await cp.query(`UPDATE billing_subscriptions SET billing_interval = 'yearly' WHERE id = $1`, [sub.id])
+    expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([{ id: 'ad_free', code: ads.code, months: 2, backPaise: 83333, yearly: true }])
+    await cp.query(`UPDATE billing_subscriptions SET billing_interval = 'monthly' WHERE id = $1`, [sub.id])
+
+    const s2 = { tenantId: s.tenantId, rzpId: c.id as string, start: Date.now() - 60_000 }
+    const p0 = await cycle(s2, 0, 273500)
+    await hook('subscription.authenticated', c.id, { id: p0, amount: 273500 }, { status: 'authenticated' })
+    expect(await chargeOf(p0)).toMatchObject({ amount_paise: 273500, refunded_paise: 50000, coupon: expect.objectContaining({ paise: 50000, state: 'done', codes: [ads.code] }) })
+    expect(rz.refunds.filter(r => r.id === p0)).toEqual([expect.objectContaining({ amount: 50000 })])
+    const p1 = await cycle(s2, 1, 273500)
+    expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000 })
+    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
+    const p2 = await cycle(s2, 2, 273500)
+    expect(await chargeOf(p2)).toMatchObject({ refunded_paise: 0, coupon: null })
+    expect((await uses(s.ownerId)).map(u => u.state)).toEqual(['used'])
+  })
+
   it('a new first checkout takes the coupon over; one that ends unpaid gives it back', async () => {
     const s = await storeWith([{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 1, plans: null }])
     await engine.startStoreSubscription(s.tenantId, s.payer, 2235)

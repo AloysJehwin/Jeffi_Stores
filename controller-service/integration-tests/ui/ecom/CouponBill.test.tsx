@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
 
-import { AddonCouponNote, FirstPaymentNote, LineCouponNote, PlanCouponLine } from '@controller/app/(ecom)/ecom/_ui/CouponBill'
+import { AddonBacksNote, AddonCouponNote, FirstPaymentNote, LineCouponNote, PlanCouponLine } from '@controller/app/(ecom)/ecom/_ui/CouponBill'
 import BillingCoupons from '@controller/app/(ecom)/ecom/dashboard/billing/BillingCoupons'
 import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 
@@ -57,6 +57,22 @@ describe('FirstPaymentNote', () => {
     expect(text(container)).toMatch(/^Your first year is free with coupon Z: you only approve the autopay now\. After that, ₹22,350 a year from .*2028\.$/)
     rerender(<FirstPaymentNote payment={null} />)
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('AddonBacksNote', () => {
+  it('says what of an add-on comes back after which charges, monthly and yearly, after a first payment or not', () => {
+    const ad = { id: 'ad_free' as const, code: 'ADS', months: 2, backPaise: 50000, yearly: false }
+    const { container, rerender } = render(<AddonBacksNote backs={[ad]} />)
+    expect(text(container)).toBe('Ad-free store: ₹500 comes back after each of your first 2 charges with coupon ADS.')
+    rerender(<AddonBacksNote backs={[{ ...ad, months: 1 }]} afterFirst />)
+    expect(text(container)).toBe('Ad-free store: then ₹500 comes back after your next charge with coupon ADS.')
+    rerender(<AddonBacksNote backs={[{ ...ad, id: 'messaging', backPaise: 83333, yearly: true }]} />)
+    expect(text(container)).toBe('SMS & WhatsApp: ₹833.33 comes back after your first yearly charge with coupon ADS.')
+    rerender(<AddonBacksNote backs={[{ ...ad, yearly: true }]} afterFirst />)
+    expect(text(container)).toBe('Ad-free store: then ₹500 comes back after your next yearly charge with coupon ADS.')
+    rerender(<AddonBacksNote backs={[]} />)
+    expect(container.textContent).toBe('')
   })
 })
 

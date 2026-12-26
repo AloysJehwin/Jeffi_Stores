@@ -40,6 +40,7 @@ vi.mock('@controller/lib/billing/subscription', () => ({
   startStoreSubscription: vi.fn(),
   currentSubscription: vi.fn(),
 }))
+vi.mock('@controller/lib/billing/coupon-preview', () => ({ checkoutAddonBacks: vi.fn().mockResolvedValue([]) }))
 
 vi.mock('@/lib/payments/razorpay-route', () => ({
   createLinkedAccount: vi.fn(),
@@ -554,6 +555,20 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
       { display_name: TENANT.display_name, slug: TENANT.slug },
       'https://rzp.io/i/checkout',
       { code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }
+    )
+  })
+
+  it('names add-ons that come back in the approval mail, with or without a first payment', async () => {
+    const { checkoutAddonBacks } = await import('@controller/lib/billing/coupon-preview')
+    vi.mocked(currentSubscription).mockResolvedValue({ checkoutUrl: 'https://rzp.io/i/checkout', amountPaise: 273500, interval: 'monthly', startAt: null, coupon: { codes: ['ADS'], first: null } } as any)
+    vi.mocked(checkoutAddonBacks).mockResolvedValueOnce([{ id: 'ad_free', code: 'ADS', months: 2, backPaise: 50000, yearly: false }])
+    expect((await POST(postReq(), params)).status).toBe(200)
+    expect(sendKycApprovedEmail).toHaveBeenLastCalledWith(
+      { email: OWNER.email, name: OWNER.name },
+      { display_name: TENANT.display_name, slug: TENANT.slug },
+      'https://rzp.io/i/checkout',
+      null,
+      [{ addon: 'Ad-free store', code: 'ADS', months: 2, backPaise: 50000, yearly: false }]
     )
   })
 

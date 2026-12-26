@@ -256,11 +256,21 @@ export interface FirstPaymentWords {
   startsAt: string | null
 }
 
+/** An add-on a first checkout charges and gives back after its charges, with its coupon. */
+export interface AddonBackWords {
+  addon: string
+  code: string
+  months: number
+  backPaise: number
+  yearly: boolean
+}
+
 export async function sendKycApprovedEmail(
   owner: { email: string; name: string | null },
   tenant: { display_name: string; slug: string },
   checkoutUrl: string | null,
-  firstPayment: FirstPaymentWords | null = null
+  firstPayment: FirstPaymentWords | null = null,
+  addonBacks: AddonBackWords[] = []
 ) {
   const w = await wordsFor('email.owner.kycApproved', 'owner', owner.email)
   const verified = w.m.t.markup('verified', { store: tenant.display_name, strong })
@@ -294,6 +304,7 @@ export async function sendKycApprovedEmail(
     ${detailTable(storeRows)}
     <p style="margin:0 0 14px;">${w.m.t('payment.instructions')}</p>
     ${firstPayment ? `<p style="margin:0 0 14px;">${firstPaymentLine(w.m, firstPayment)}</p>` : ''}
+    ${addonBacks.map(b => `<p style="margin:0 0 14px;">${addonBackLine(w.m, b, !!firstPayment)}</p>`).join('')}
     ${button(checkoutUrl, w.m.t('payment.cta'))}
     <p class="muted" style="margin:0;">${w.m.t('payment.afterwards')}</p>
   `
@@ -310,6 +321,13 @@ function firstPaymentLine(m: Mail, p: FirstPaymentWords): string {
       : m.t.markup(p.yearly ? 'payment.coupon.firstYear' : 'payment.coupon.first', { code, months: p.months, first: money(p.firstPaise), strong })
   const then = p.startsAt ? m.t.markup(p.yearly ? 'payment.coupon.thenYear' : 'payment.coupon.then', { then: money(p.thenPaise), date: escHtml(m.f.date(new Date(p.startsAt), { day: 'numeric', month: 'long', year: 'numeric' })), strong }) : ''
   return [first, then].filter(Boolean).join(' ')
+}
+
+/** An add-on charged at its price and given back after charges with its coupon (after a first payment: the next ones). */
+function addonBackLine(m: Mail, b: AddonBackWords, afterFirst: boolean): string {
+  const key = b.yearly ? (afterFirst ? 'payment.coupon.addonBackYearThen' : 'payment.coupon.addonBackYear') : afterFirst ? 'payment.coupon.addonBackThen' : 'payment.coupon.addonBack'
+  const amount = escHtml(formatPlatformMoney(b.backPaise / 100, { locale: m.locale, ...(b.backPaise % 100 === 0 ? { fractionDigits: 0 } : {}) }))
+  return m.t.markup(key, { addon: escHtml(b.addon), amount, code: escHtml(b.code), months: b.months, strong })
 }
 
 export async function sendKycRejectedEmail(owner: { email: string; name: string | null }, reason: string) {

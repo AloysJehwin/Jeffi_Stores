@@ -13,7 +13,8 @@ import { Badge, primaryBtn } from './ui'
 import { PaymentSections, cardDisplayConfig, otherDisplayConfig, upiAutopayDisplayConfig, type PaymentChoice } from '@/components/payments'
 import { fmtWhole } from '../dashboard/_components/finance'
 import { usdText } from '@controller/lib/ecom/usd'
-import { FirstPaymentNote, type FirstPayment } from '../_ui/CouponBill'
+import { AddonBacksNote, FirstPaymentNote, type FirstPayment } from '../_ui/CouponBill'
+import type { AddonBack } from '@controller/lib/billing/coupon-preview'
 
 interface Props {
   subscriptionId: string
@@ -35,6 +36,8 @@ interface Props {
   savedPaid?: boolean
   /** A plan coupon's months paid at once: what the first payment covers and what follows. */
   firstPayment?: FirstPayment | null
+  /** Add-ons charged at their price and given back after charges, with their coupons. */
+  addonBacks?: AddonBack[]
 }
 
 export default function PaymentTrigger({
@@ -52,6 +55,7 @@ export default function PaymentTrigger({
   savedLook = null,
   savedPaid = false,
   firstPayment = null,
+  addonBacks = [],
 }: Props) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
@@ -132,6 +136,7 @@ export default function PaymentTrigger({
           {abroad ? t.rich('onboard.intl.payment.body', bodyValues) : t.rich('onboard.payment.body', bodyValues)}
         </p>
         <FirstPaymentNote payment={firstPayment} className="mt-3 text-foreground-secondary" />
+        <AddonBacksNote backs={addonBacks} afterFirst={!!firstPayment} className="mt-1 text-foreground-secondary" />
         {savedLook && (
           <p className="mt-3 flex items-start gap-2 text-sm text-foreground-secondary">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />

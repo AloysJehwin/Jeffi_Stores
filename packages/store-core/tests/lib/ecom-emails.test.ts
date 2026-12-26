@@ -126,6 +126,15 @@ describe('ecom-emails', () => {
       expect(mail.html).toMatch(/After that, <strong>₹22,350<\/strong> a year from [^<]*2028\./)
     })
 
+    it('names an add-on that is charged and comes back, after the first payment or without one', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      const ad = { addon: 'Ad-free store', code: 'ADS', months: 2, backPaise: 50000, yearly: false }
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x', null, [ad])
+      expect(lastMail().html).toContain('Ad-free store: <strong>₹500</strong> comes back after each of your first 2 charges with coupon <strong>ADS</strong>.')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x', { code: 'HALF', months: 1, firstPaise: 111750, thenPaise: 273500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }, [{ ...ad, yearly: true, backPaise: 83333 }])
+      expect(lastMail().html).toContain('Ad-free store: then <strong>₹833.33</strong> comes back after your next yearly charge with coupon <strong>ADS</strong>.')
+    })
+
     it('without a coupon names none', async () => {
       const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
       await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x')

@@ -25,7 +25,9 @@ import {
   normalizeIndianPhone,
   isValidCompanyPan,
 } from '@/lib/payments/razorpay-route'
-import { sendKycApprovedEmail, sendServicesReviewedEmail, type FirstPaymentWords } from '@/lib/shared/ecom-emails'
+import { sendKycApprovedEmail, sendServicesReviewedEmail, type AddonBackWords, type FirstPaymentWords } from '@/lib/shared/ecom-emails'
+import { ADDON_INFO } from '@/lib/billing/addons'
+import { checkoutAddonBacks } from '@controller/lib/billing/coupon-preview'
 import { hasService, reviewServiceApproval, controlPlanePool } from '@/lib/tenant-registry'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { tenantCapacityError } from '@controller/lib/k8s/capacity'
@@ -296,9 +298,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const current = await currentSubscription(tenantId).catch(() => null)
     const shortUrl = r.status === 'checkout' ? r.checkoutUrl : current?.checkoutUrl ?? null
     if (!shortUrl) throw new Error(`nothing to subscribe to (${r.status})`)
-    // A plan coupon's months paid at once: the mail says what the first payment covers.
+    // A plan coupon's months paid at once: the mail says what the first payment covers, and which add-ons come back.
     const first = current?.coupon?.first
-    const coupon: [FirstPaymentWords] | [] = current && first ? [{ code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt }] : []
+    const firstWords: FirstPaymentWords | null = current && first ? { code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt } : null
+    const backs: AddonBackWords[] = (current ? await checkoutAddonBacks(tenantId).catch(() => []) : []).map(b => ({ addon: ADDON_INFO[b.id].name, code: b.code, months: b.months, backPaise: b.backPaise, yearly: b.yearly }))
+    const coupon: [FirstPaymentWords | null, AddonBackWords[]] | [FirstPaymentWords] | [] = backs.length ? [firstWords, backs] : firstWords ? [firstWords] : []
     sendKycApprovedEmail(
       { email: owner.email, name: owner.name },
       { display_name: tenant.display_name, slug: tenant.slug },

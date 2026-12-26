@@ -760,7 +760,11 @@
           "free": "{months, plural, one {Your first month is free with coupon <strong>{code}</strong>: you only approve the autopay now.} other {Your first {months} months are free with coupon <strong>{code}</strong>: you only approve the autopay now.}}",
           "freeYear": "Your first year is free with coupon <strong>{code}</strong>: you only approve the autopay now.",
           "then": "After that, <strong>{then}</strong> a month from {date}.",
-          "thenYear": "After that, <strong>{then}</strong> a year from {date}."
+          "thenYear": "After that, <strong>{then}</strong> a year from {date}.",
+          "addonBack": "{months, plural, one {{addon}: <strong>{amount}</strong> comes back after your first charge with coupon <strong>{code}</strong>.} other {{addon}: <strong>{amount}</strong> comes back after each of your first {months} charges with coupon <strong>{code}</strong>.}}",
+          "addonBackThen": "{months, plural, one {{addon}: then <strong>{amount}</strong> comes back after your next charge with coupon <strong>{code}</strong>.} other {{addon}: then <strong>{amount}</strong> comes back after each of your next {months} charges with coupon <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: <strong>{amount}</strong> comes back after your first yearly charge with coupon <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: then <strong>{amount}</strong> comes back after your next yearly charge with coupon <strong>{code}</strong>."
         }
       }
     },

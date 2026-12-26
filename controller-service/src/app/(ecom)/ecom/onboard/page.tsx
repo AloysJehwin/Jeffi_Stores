@@ -30,6 +30,7 @@ import { centralRazorpay } from '@/lib/integrations/central'
 import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/kyb/store'
 import type { KybUpload } from './kyb'
 import { currentSubscription } from '@controller/lib/billing/subscription'
+import { checkoutAddonBacks } from '@controller/lib/billing/coupon-preview'
 import { platformPay } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
@@ -128,6 +129,7 @@ export default async function OnboardPage({
       const look = design && (await installedBySetup(design)) ? (design.direction as { name?: string } | null)?.name : null
       const india = (await platformPay(tenant.id)) === 'india'
       const current = await currentSubscription(tenant.id).catch(() => null)
+      const addonBacks = current ? await checkoutAddonBacks(tenant.id).catch(() => []) : []
       const sub = india ? null : current
       const first = current?.coupon?.first
       return (
@@ -147,6 +149,7 @@ export default async function OnboardPage({
             abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: await dollarRate() }}
             upiAutopay={india && await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
             firstPayment={current && first ? { code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt } : null}
+            addonBacks={addonBacks}
           />
         </StatusLayout>
       )

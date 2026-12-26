@@ -55,6 +55,15 @@ describe('PaymentTrigger', () => {
     expect(screen.getByText(/^Your first payment of/)).toHaveTextContent(/^Your first payment of ₹3,353 covers your first 3 months \(coupon HALF3\)\. After that, ₹2,235 a month from .*2027\.$/)
   })
 
+  it('names an add-on that is charged and comes back, after the first payment or without one', () => {
+    const ad = { id: 'ad_free' as const, code: 'ADS', months: 2, backPaise: 50000, yearly: false }
+    const { unmount } = view({ addonBacks: [ad] })
+    expect(screen.getByText(/^Ad-free store:/)).toHaveTextContent('Ad-free store: ₹500 comes back after each of your first 2 charges with coupon ADS.')
+    unmount()
+    view({ firstPayment: { code: 'HALF', months: 1, firstPaise: 111750, thenPaise: 273500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }, addonBacks: [ad] })
+    expect(screen.getByText(/^Ad-free store:/)).toHaveTextContent('Ad-free store: then ₹500 comes back after each of your next 2 charges with coupon ADS.')
+  })
+
   it('without a coupon says nothing of one', () => {
     view()
     expect(screen.queryByText(/coupon/i)).toBeNull()
