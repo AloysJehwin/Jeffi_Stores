@@ -55,12 +55,12 @@ describe('a made-up channel in the description', () => {
     same('admin-acme.jeffistores.in', '/admin/channels/demo', '/admin/flipkart')
   })
 
-  it('is a channel of the alerts, changes and runs, with three job locks of its own', () => {
+  it('is a channel of the alerts, changes and runs, with four job locks of its own', () => {
     expect(CHANNELS.slice(-2)).toEqual(['demo', 'demo_in'])
     expect(parseChannel('demo')).toBe('demo')
     expect(CHANNEL_INFO[demo]).toEqual({ label: 'Demo Market', path: '/channels/demo', readScope: 'demo:read' })
     const locks = Object.entries(CHANNEL_LOCKS).filter(([k]) => k.startsWith('demo_'))
-    expect(locks.map(([k]) => k).sort()).toEqual(['demo_in_settlements', 'demo_in_stock', 'demo_in_sync', 'demo_settlements', 'demo_stock', 'demo_sync'])
+    expect(locks.map(([k]) => k).sort()).toEqual(['demo_in_prices', 'demo_in_settlements', 'demo_in_stock', 'demo_in_sync', 'demo_prices', 'demo_settlements', 'demo_stock', 'demo_sync'])
     const all = Object.values(CHANNEL_LOCKS)
     expect(new Set(all).size).toBe(all.length)
     for (const [, n] of locks) expect(n).toBeGreaterThanOrEqual(84300000)

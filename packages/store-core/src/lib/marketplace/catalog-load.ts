@@ -2,6 +2,7 @@ import { inferAxisKind } from '@/lib/channel-standard/axes'
 import { loadChannelContext, prepareProducts } from '@/lib/channel-standard/load'
 import { SIZE_LIKE } from '@/lib/channel-standard/profiles'
 import { familyToRows } from '@/lib/channel-standard/sheets'
+import { isStandardChannel } from '@/lib/channel-standard/types'
 import { unitValues } from '@/lib/channel-standard/field-maps/fields'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
@@ -264,7 +265,8 @@ export async function loadSellableUnits(
 /** Size, colour, style and attributes from the channel standard; the unit keeps its own values where it has none. */
 async function withStandard(channel: MarketplaceChannel, units: SellableUnit[]): Promise<SellableUnit[]> {
   const ids = [...new Set(units.map(u => u.productId))]
-  if (!ids.length) return units
+  // A channel without a standard profile lists the store's own values.
+  if (!ids.length || !isStandardChannel(channel)) return units
   const [prepared, b] = await Promise.all([prepareProducts(channel, ids, await loadChannelContext(channel)), getBusinessValues().catch(() => null)])
   const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
   const rows = new Map<string, { row: ReturnType<typeof familyToRows>[number]; errors: string[]; warnings: string[]; values: Record<string, string>; categoryIds: string[] }>()

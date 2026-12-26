@@ -62,7 +62,7 @@ const FIXED_LOCKS = {
   flipkart_stock: 84219693,
 } as const
 
-const MARKETPLACE_JOBS = ['sync', 'settlements', 'stock'] as const
+const MARKETPLACE_JOBS = ['sync', 'settlements', 'stock', 'prices'] as const
 export type ChannelLock = keyof typeof FIXED_LOCKS | `${MarketplaceChannelId}_${(typeof MARKETPLACE_JOBS)[number]}`
 
 // A shared-route channel's keys come from its id (FNV-1a), in a range of their own: stable whatever the list's order.
