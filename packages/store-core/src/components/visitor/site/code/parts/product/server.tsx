@@ -178,7 +178,7 @@ export async function renderRelated(ctx: RenderCtx, props: Record<string, unknow
 
 // Off a product page the interactive parts have no product to act on; the preview shows what they look like.
 
-const PREVIEW_BTN = 'ui-btn w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
+const PREVIEW_BTN = 'ui-btn w-full px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
 
 export async function renderPreview(name: string, ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const p = await currentProduct(ctx)

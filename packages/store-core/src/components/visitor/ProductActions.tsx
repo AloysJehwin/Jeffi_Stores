@@ -1185,9 +1185,9 @@ export function PurchaseSubscribe({ s }: { s: ProductPurchase }) {
 }
 
 const BUY_CLS =
-  'ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
+  'ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
 const ADD_CLS =
-  'ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
+  'ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
 const CART_PATH =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'
 
@@ -1247,7 +1247,7 @@ export function ViewCartLink() {
   return (
     <a
       href={localize('/cart')}
-      className="ui-btn w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+      className="ui-btn w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={CART_PATH} />
@@ -1283,7 +1283,7 @@ export function PurchaseButtons({
           href={s.vaultUrl || '/api/vault/handoff'}
           target="_blank"
           rel="noopener noreferrer"
-          className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+          className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
         >
           {t('openVault')}
         </a>
