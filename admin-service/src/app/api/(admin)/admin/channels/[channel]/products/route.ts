@@ -51,14 +51,12 @@ export async function GET(request: NextRequest, { params }: Ctx) {
 
 const id = z.guid()
 // Products by id, options by theirs, or every product the list's filters match (as its address has them).
-const Picked = {
-  ids: z.array(id).min(1).max(MAX_PICKED).optional(),
-  units: z.array(z.object({ productId: id, variantId: id, subVariantId: id.nullish() })).min(1).max(MAX_PICKED).optional(),
-  filter: z.string().max(8000).optional(),
-}
+const ids = z.array(id).min(1).max(MAX_PICKED).optional()
+const units = z.array(z.object({ productId: id, variantId: id, subVariantId: id.nullish() })).min(1).max(MAX_PICKED).optional()
+const filter = z.string().max(8000).optional()
 const Body = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('choose'), listed: z.boolean(), preview: z.boolean().optional(), ...Picked }),
-  z.object({ action: z.literal('send'), batch: z.string().regex(/^[\d :.+-]{19,40}$/).optional(), remove: z.boolean().optional(), ids: Picked.ids, filter: Picked.filter }),
+  z.object({ action: z.literal('choose'), listed: z.boolean(), preview: z.boolean().optional(), ids, units, filter }),
+  z.object({ action: z.literal('send'), batch: z.string().regex(/^[\d :.+-]{19,40}$/).optional(), remove: z.boolean().optional(), ids, filter }),
   z.object({ action: z.literal('rule'), rule: z.enum(['list', 'wait']) }),
 ])
 
@@ -104,21 +102,21 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return out.ok ? NextResponse.json({ ok: true, ...out.result }) : refused(out.problems)
     }
 
-    let ids: string[]
-    if (body.batch !== undefined) ids = await batchProducts(channel, body.batch)
+    let products: string[]
+    if (body.batch !== undefined) products = await batchProducts(channel, body.batch)
     else {
       const target = await targetOf(channel, body)
       if (!target || 'units' in target) return invalid()
-      ids = await targetIds(target)
+      products = await targetIds(target)
     }
-    if (ids.length > WAIT_FOR) {
-      await afterAnswer(() => sendNow(channel, ids, body, actor))
-      return NextResponse.json({ ok: true, started: true, products: ids.length })
+    if (products.length > WAIT_FOR) {
+      await afterAnswer(() => sendNow(channel, products, body, actor))
+      return NextResponse.json({ ok: true, started: true, products: products.length })
     }
-    const out = await sendNow(channel, ids, body, actor)
+    const out = await sendNow(channel, products, body, actor)
     if (!out.ok || !out.result) return refused(out.problems)
     const { problems, ...result } = out.result
-    return NextResponse.json({ ok: true, products: ids.length, ...result, failed: problems.length, problems: problems.slice(0, PROBLEMS_SHOWN) })
+    return NextResponse.json({ ok: true, products: products.length, ...result, failed: problems.length, problems: problems.slice(0, PROBLEMS_SHOWN) })
   } catch (e) {
     return channelError(e)
   }
