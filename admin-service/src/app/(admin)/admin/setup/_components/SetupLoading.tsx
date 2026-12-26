@@ -40,7 +40,7 @@ export default function SetupGuideLoading() {
       <ProgressLoading />
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f, i) => (
-          <span key={f} className={`rounded-full border px-3 py-1 text-xs font-medium ${i === 0 ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary'}`}>
+          <span key={f} className={`rounded-full border px-3 py-1 text-xs font-medium max-md:flex max-md:min-h-control max-md:items-center max-md:py-2 ${i === 0 ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary'}`}>
             {t(`setup.filters.${f}`)}
           </span>
         ))}

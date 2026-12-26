@@ -163,13 +163,16 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
   useEffect(() => setQ(sp.get(param) || ''), [sp, param])
   const active = filters.some(f => sp.get(f.name)) || !!sp.get(param) || activeExtra > 0
   const clearAll = () => set(Object.fromEntries([param, ...filters.map(f => f.name), ...clear].map(k => [k, null])))
+  // Selects that stay on phones without a filter button: the field takes the search line, the selects two to a line.
+  const phoneSelects = filters.length > 0 && !hideFiltersBelow && !filterButton
+  const searchBox = `min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] ${phoneSelects ? 'max-md:basis-full' : 'max-md:basis-0'}`
   return (
     // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge. Phones don't
     // scroll it, so the "…" menu isn't clipped.
     <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:overflow-visible max-md:gap-1.5">
       {search &&
         (search.suggestType ? (
-          <div className="min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0">
+          <div className={searchBox}>
             <AdminTypeahead
               type={search.suggestType}
               value={q}
@@ -181,7 +184,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           </div>
         ) : (
           <form
-            className="relative min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0"
+            className={`relative ${searchBox}`}
             onSubmit={e => {
               e.preventDefault()
               set({ [param]: q.trim() || null })
@@ -199,7 +202,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           </form>
         ))}
       {filters.map(f => (
-        <div key={f.name} className={`w-[160px] shrink-0 ${hideFiltersBelow ? HIDE_BELOW[hideFiltersBelow] : ''}`}>
+        <div key={f.name} className={`w-[160px] shrink-0 ${phoneSelects ? 'max-md:w-[calc(50%-0.1875rem)]' : ''} ${hideFiltersBelow ? HIDE_BELOW[hideFiltersBelow] : ''}`}>
           <AdminSelect md
             className="w-full"
             value={sp.get(f.name) || ''}
