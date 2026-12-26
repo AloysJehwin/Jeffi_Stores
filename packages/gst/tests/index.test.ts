@@ -6,6 +6,7 @@ import {
   gstinStateCode,
   gstinInput,
   isGstin,
+  gstinOf,
   supplyStateCode,
   isInterStateSupply,
   quotationParties,
@@ -66,6 +67,10 @@ describe('isGstin', () => {
   it('refuses any other text', () => {
     for (const bad of ['', null, undefined, 'ABC123', '29ABCDE1234F1Z', '29ABCDE1234F1Z55', '29 ABCDE1234F1Z5', '00ABCDE1234F1Z5', '40ABCDE1234F1Z5', '29ABCD11234F1Z5', '29ABCDE1234F0Z5', 'DE123456789'])
       expect(isGstin(bad), String(bad)).toBe(false)
+  })
+  it('hands on the one an account holds in capitals, and no other text', () => {
+    expect(gstinOf(' 29abcde1234f1z5 ')).toBe('29ABCDE1234F1Z5')
+    for (const other of ['Applied for', '', null, undefined]) expect(gstinOf(other)).toBeNull()
   })
   it('keeps the letters and digits of what is typed or pasted', () => {
     expect(gstinInput(' 29 abcde-1234 f1z5 and more')).toBe('29ABCDE1234F1Z5')

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
-import { isGstin, isInterStateSupply, taxPaperRows } from '@jeffi/gst'
+import { gstinOf, isInterStateSupply, taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { lockNewDraft } from '../../lib/draft-locks'
@@ -241,8 +241,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (igst) cgst = sgst = 0
 
   // The invoice takes it from here: in India only what is written as a GSTIN, as on the buyer's own orders.
-  const taxId = rfq.gst_number || null
-  const buyerTaxId = !region.isIndia ? taxId : isGstin(taxId) ? taxId.trim().toUpperCase() : null
+  const buyerTaxId = region.isIndia ? gstinOf(rfq.gst_number) : rfq.gst_number || null
 
   const qt = await queryOne<any>(
     `INSERT INTO quotations (

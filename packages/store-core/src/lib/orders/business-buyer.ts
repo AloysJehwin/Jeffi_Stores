@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg'
-import { isGstin } from '@jeffi/gst'
+import { gstinOf } from '@jeffi/gst'
 import { INDIA_REGION } from '@/lib/region/store-region'
 
 /**
@@ -20,8 +20,8 @@ export async function recordBuyerTaxId(
       `SELECT bp.gst_number FROM orders o JOIN business_profiles bp ON bp.user_id = o.user_id WHERE o.id = $1`,
       [orderId]
     )
-    const typed = rows[0]?.gst_number ?? ''
-    if (isGstin(typed)) await client.query(`UPDATE orders SET buyer_gstin = $2 WHERE id = $1`, [orderId, typed.trim().toUpperCase()])
+    const gstin = gstinOf(rows[0]?.gst_number)
+    if (gstin) await client.query(`UPDATE orders SET buyer_gstin = $2 WHERE id = $1`, [orderId, gstin])
     return
   }
   await client.query(

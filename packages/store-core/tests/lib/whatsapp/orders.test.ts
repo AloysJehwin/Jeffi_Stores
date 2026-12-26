@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const m = vi.hoisted(() => ({
   queryOne: vi.fn(), queryMany: vi.fn(), loadMatch: vi.fn(), buildOpsContext: vi.fn(), createOfflineInvoice: vi.fn(), createQrIntent: vi.fn(),
-  postMessage: vi.fn(), storeChatFile: vi.fn(), takeChat: vi.fn(), sendOrderPaidDocuments: vi.fn(), fetch: vi.fn(),
+  postMessage: vi.fn(), storeChatFile: vi.fn(), takeChat: vi.fn(), sendOrderPaidDocuments: vi.fn(), fetch: vi.fn(), getStoreRegion: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: m.queryOne, queryMany: m.queryMany, query: vi.fn() }))
 vi.mock('@/lib/shared/messaging', () => ({ getWhatsAppProvider: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: m.getStoreRegion }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getStoreIdentity: async () => ({ name: 'Metro Hardware' }) }))
 vi.mock('@/lib/drive/files', () => ({ DriveError: class DriveError extends Error { status = 500 } }))
@@ -45,6 +46,7 @@ beforeEach(() => {
   m.postMessage.mockImplementation(async (i: any) => ({ id: 'm1', text: i.text }))
   m.queryMany.mockImplementation(async (sql: string) => (sql.includes('FROM products') ? [{ id: P1, name: 'Hammer', sku: 'H1', gst: 18, hsn_code: '8205' }, { id: P2, name: 'Nail', sku: 'N1', gst: 18, hsn_code: '7317' }] : []))
   m.queryOne.mockResolvedValue(null)
+  m.getStoreRegion.mockResolvedValue({ isIndia: true })
   m.createOfflineInvoice.mockResolvedValue({ orderId: OID, orderNumber: 'OFF-1', invoiceNumber: 'INV-1', saveAsDraft: false, insufficientItems: [], shortfalls: [], totalAmount: 300 })
 })
 
@@ -111,6 +113,15 @@ describe('createChatOrder', () => {
     expect(err).toMatchObject({ status: 409 })
     expect(err.message).toMatch(/Hammer \(2 short\)/)
     expect(m.createOfflineInvoice).toHaveBeenCalledTimes(1)
+  })
+
+  it("names the account's GSTIN where it is written as one; abroad its tax ID as it stands", async () => {
+    for (const [isIndia, typed, named] of [[true, ' 29abcde1234f1z5 ', '29ABCDE1234F1Z5'], [true, 'Applied for', null], [false, 'DE 123456789', 'DE 123456789']] as const) {
+      m.getStoreRegion.mockResolvedValue({ isIndia })
+      m.buildOpsContext.mockResolvedValue({ customer: { ...CUSTOMER, business: true, gstin: typed }, orders: [] })
+      await createChatOrder(ctx(), { items: [{ productId: P1, qty: 1 }], mode: 'unpaid' })
+      expect(m.createOfflineInvoice.mock.lastCall![0].buyerGstin).toBe(named)
+    }
   })
 
   it('a cash sale is paid at once and sends the invoice and receipt', async () => {
