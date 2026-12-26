@@ -119,7 +119,6 @@ export default function SourceCard({ s, canWrite, onChange }: { s: EnquirySource
               {s.address && <ActionButton action={{ label: t('enquiries.setup.newAddress'), icon: Link2, disabled: !!busy, onClick: () => setRenewing(true) }} />}
               {s.connected && (
                 <ActionButton
-                  variant="danger"
                   action={{
                     label: t('enquiries.setup.disconnect'),
                     icon: Unplug,

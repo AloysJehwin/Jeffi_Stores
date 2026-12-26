@@ -10,12 +10,12 @@ import type { MarketplaceChannel } from '@/lib/marketplace/types'
 type Channel = MarketplaceChannel
 type AdsChannel = 'myntra_ads' | 'ajio_ads' | 'flipkart_ads'
 
-export const MARKETPLACE_INFO: Record<Channel, { title: string; description: string }> = {
+export const MARKETPLACE_INFO = {
   myntra: { title: 'Myntra', description: 'Orders pushed by Myntra, listings, stock, returns and settlements' },
   ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
   ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, { title: c.name, description: '' }])),
-}
+} as Record<Channel, { title: string; description: string }>
 export const MARKETPLACE_TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'products', label: 'Products' },

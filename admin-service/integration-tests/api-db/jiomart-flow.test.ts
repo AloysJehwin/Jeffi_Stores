@@ -6,13 +6,15 @@
 // cases: the portal's report (item states, return rows, a later correction), one order under both numbers, orders
 // before a change of connection, an undelivered parcel checked in here, a return first heard of when closed, the
 // store's product choice, the finance overview.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { NextRequest } from 'next/server'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 import { fakeKonnect } from '../../../packages/store-core/tests/lib/marketplace/jiomart/fake-konnect'
 
 process.env.SOCIAL_TOKEN_ENC_KEY ??= '7'.repeat(64)
+// Konnect takes five calls a second, so a step with many of them takes its time.
+vi.setConfig({ testTimeout: 30_000 })
 
 describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake Konnect)', () => {
   let db: typeof import('@/lib/shared/db')

@@ -63,7 +63,7 @@ describe('the sales channel description', () => {
       ['myntra', tabs],
       ['ajio', ['overview', 'products', 'import', ...tabs.slice(2)]],
       ['flipkart', tabs],
-      ['jiomart', ['overview', 'products', 'import', ...tabs.slice(2)]],
+      ['jiomart', ['overview', 'products', 'import', ...tabs.slice(2).filter(t => t !== 'conversions')]],
     ])
   })
 
@@ -90,7 +90,7 @@ describe('the sales channel description', () => {
       expect(CRON_JOBS.find(j => j.id === `${c.id}_sync`)?.tenantScope).toBe(s.read)
       expect(PAGE_TABS[`/admin${channelPagePath(c)}`]).toBeDefined()
       expect(MARKETPLACE_PROVIDER[c.id as never]).toBe(c.provider)
-      expect(MARKETPLACE_FIELDS[c.id as never]?.length).toBeGreaterThan(0)
+      expect((MARKETPLACE_FIELDS as Record<string, unknown[]>)[c.id]?.length).toBeGreaterThan(0)
       expect(en.marketplace.info[c.id]?.description).toBeTruthy()
     })
   }

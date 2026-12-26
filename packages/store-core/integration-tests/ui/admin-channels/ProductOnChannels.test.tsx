@@ -61,7 +61,7 @@ describe('a product on the sales channels', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Drill is chosen for Meta.', 'success', expect.objectContaining({ sub: 'The next push sends what is new.' })))
     expect(screen.getByRole('switch', { name: 'On Meta' })).toHaveAttribute('aria-checked', 'true')
     await waitFor(() => expect(callsTo(f, LIST)).toHaveLength(2))
-    expect(JSON.parse(String(callsTo(f, '/api/admin/channels/meta_ads/products')[0][1].body))).toEqual({ action: 'choose', listed: true, ids: ['p1'] })
+    expect(JSON.parse(String(callsTo(f, '/api/admin/channels/meta_ads/products')[0][1]!.body))).toEqual({ action: 'choose', listed: true, ids: ['p1'] })
   })
 
   it('asks before it is taken off where it is on sale, and that is no edit of the product', async () => {

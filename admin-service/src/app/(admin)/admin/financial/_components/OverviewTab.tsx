@@ -21,6 +21,7 @@ import { useOverviewData } from '@/components/admin/overview/kit'
 import { OverviewTabSkeleton } from './FinanceSkeletons'
 import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
+import { salesChannel } from '@/lib/marketplace/channels'
 import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES, type MarketplaceSource } from '@/lib/marketplace/sources'
 import {
   CashflowTrendCard,
@@ -71,7 +72,7 @@ interface Overview extends FinanceOverviewContract<Totals, MixRow> {
   ai?: { amount: number; previous: number; calls: number }
 }
 
-const MARKETPLACE_COLOR: Record<MarketplaceSource, string> = {
+const MARKETPLACE_COLOR: Partial<Record<MarketplaceSource, string>> = {
   amazon: 'rgb(249 115 22)',
   myntra: 'rgb(219 39 119)',
   ajio: 'rgb(202 138 4)',
@@ -79,7 +80,7 @@ const MARKETPLACE_COLOR: Record<MarketplaceSource, string> = {
 }
 const channelMeta = (t: T): Record<string, { label: string; color: string }> => ({
   website: { label: t('financial.method.website'), color: 'rgb(59 130 246)' },
-  ...Object.fromEntries(MARKETPLACE_SOURCES.map(s => [s, { label: MARKETPLACE_LABELS[s], color: MARKETPLACE_COLOR[s] }])),
+  ...Object.fromEntries(MARKETPLACE_SOURCES.map(s => [s, { label: MARKETPLACE_LABELS[s], color: MARKETPLACE_COLOR[s] ?? salesChannel(s)?.mark.color ?? FALLBACK }])),
   store: { label: t('financial.method.storePos'), color: 'rgb(16 185 129)' },
   b2b: { label: 'B2B', color: 'rgb(168 85 247)' },
 })

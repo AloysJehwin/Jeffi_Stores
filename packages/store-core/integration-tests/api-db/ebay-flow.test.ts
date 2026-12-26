@@ -335,7 +335,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(Number(v!.inventory_quantity)).toBe(10)
 
     // Stock from the shared push, on every site the option is on; prices from eBay's own step, each site by its rule.
-    const sent = bulk(f)
+    const sent = bulk(f).filter((r: any) => String(r.sku).startsWith(`EB${tag}`))
     const stock = sent.filter((r: any) => r.shipToLocationAvailability).map((r: any) => [r.sku, r.shipToLocationAvailability.quantity]).sort()
     expect(stock).toEqual([[ebaySku('L', 'EBAY_DE'), 10], [ebaySku('L', 'EBAY_US'), 10], [ebaySku('M', 'EBAY_DE'), 3], [ebaySku('M', 'EBAY_US'), 3]])
     const prices = sent.filter((r: any) => r.offers[0].price).map((r: any) => [r.sku, r.offers[0].price]).sort()

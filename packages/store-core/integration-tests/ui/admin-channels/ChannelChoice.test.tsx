@@ -10,7 +10,7 @@ vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({ ...(await im
 
 const ALL = { connected: true, sends: true, takesOff: true }
 /** Myntra takes a stock push and no listings, AJIO files only. */
-const REACH = { amazon: ALL, flipkart: ALL, myntra: { ...ALL, sends: false }, ajio: { connected: true, sends: false, takesOff: false }, gmc: ALL, meta_ads: ALL }
+const REACH: Record<string, typeof ALL> = { amazon: ALL, flipkart: ALL, myntra: { ...ALL, sends: false }, ajio: { connected: true, sends: false, takesOff: false }, gmc: ALL, meta_ads: ALL }
 const NONE = { connected: false, sends: false, takesOff: false }
 
 const done = vi.fn()

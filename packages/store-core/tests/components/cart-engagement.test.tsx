@@ -81,7 +81,8 @@ describe('CouponNudge', () => {
     stubFetch({ nudge: { code: 'SAVE10', saving: 50, shortfall: 0 } })
     render(<CouponNudge subtotal={500} signedIn={false} applying={false} onApply={vi.fn()} />)
     const link = await screen.findByRole('link', { name: 'Log in to apply' })
-    expect(link.getAttribute('href')).toBe('/login?redirect=/cart')
+    // Back in the cart with the coupon they came for.
+    expect(link.getAttribute('href')).toBe('/login?redirect=%2Fcart%3Fcoupon%3DSAVE10')
     expect(screen.queryByRole('button')).toBeNull()
   })
 

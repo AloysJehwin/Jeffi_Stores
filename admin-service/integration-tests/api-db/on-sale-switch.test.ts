@@ -194,7 +194,7 @@ describe.skipIf(!API_DB_ENABLED)('switching a category or brand off and on (real
     await inTheList('category', tools, false)
     const { POST } = await import('@admin/app/api/(admin)/admin/controls/route')
     const { sid: owner } = await makeAdminSession(await import('@/lib/auth/auth-sessions'), FIXTURES.adminId, ['*'], 'administrator')
-    const hammer = await db.queryOne<{ id: string }>(`SELECT id FROM products WHERE sku LIKE 'HAMMER-%'`)
+    const hammer = await db.queryOne<{ id: string }>(`SELECT id FROM products WHERE sku LIKE 'HAMMER-%' AND category_id = ANY($1::uuid[])`, [categories])
     const res = await POST(await apiRequest('POST', 'http://localhost/api/admin/controls', { sid: owner, body: { operation: 'set_active', value: 'false', product_ids: [hammer!.id] } }))
     expect(res.status).toBe(200)
     await inTheList('category', tools, true)
@@ -203,7 +203,7 @@ describe.skipIf(!API_DB_ENABLED)('switching a category or brand off and on (real
 
   it('the change log says the product was switched, not with what', async () => {
     const { getChangeLog } = await import('@/lib/admin/change-log')
-    const drill = await db.queryOne<{ id: string }>(`SELECT id FROM products WHERE sku LIKE 'DRILL-%'`)
+    const drill = await db.queryOne<{ id: string }>(`SELECT id FROM products WHERE sku LIKE 'DRILL-%' AND category_id = ANY($1::uuid[])`, [categories])
     await inTheList('category', tools, false)
     const { items } = await getChangeLog('product', drill!.id)
     expect(items.flatMap(i => i.parts).filter(x => x.action === 'update').map(x => x.changes.map(c => c.field))).toEqual([['is_active']])

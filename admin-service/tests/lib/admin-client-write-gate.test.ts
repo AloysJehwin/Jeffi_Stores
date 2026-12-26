@@ -195,6 +195,10 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx',
   // Finance > Receivables: opens only from the row's "Mark paid", which ReceivablesTab shows with useCanWrite('orders:write').
   'admin-service/src/app/(admin)/admin/financial/_components/MarkPaidDialog.tsx',
+  // Pieces of a marketplace return: opens only from the returns list's check actions, hidden without useCanWrite(`${channel}_orders`).
+  'packages/store-core/src/components/admin/marketplace/ReturnPiecesCheck.tsx',
+  // eBay's categories in the connect panel, which passes canWrite from useCanWrite(channel).
+  'packages/store-core/src/components/admin/marketplace/EbayCategories.tsx',
   // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.
   'packages/store-core/src/components/admin/social/PromoteDialog.tsx',
 ])

@@ -3,7 +3,7 @@
 // DB-backed (jeffi_test): eBay's own rows. An account deletion removes the buyer's name, street, phone and mail
 // and a later poll can't bring them back; the order and its town stay. Only what changed is sent again.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { cleanupRows, endPool } from '../db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('eBay rows (real DB)', () => {
@@ -11,6 +11,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay rows (real DB)', () => {
   let store: typeof import('@/lib/marketplace/ebay/store')
   const tag = uniqueSuffix()
   const orders: string[] = []
+  const products: string[] = []
   const ship = { fullName: 'Pat Buyer', line1: '1 Market St', line2: null, city: 'San Jose', state: 'CA', postalCode: '95125', country: 'US', phone: '+1 555 0100', email: 'pat@example.com', referenceId: null }
 
   beforeAll(async () => {
@@ -21,7 +22,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay rows (real DB)', () => {
   afterAll(async () => {
     await db.query(`DELETE FROM ebay_offers WHERE our_sku LIKE $1`, [`EB${tag}%`])
     await db.query(`DELETE FROM ebay_category_choices WHERE ebay_category_id = $1`, [`c${tag}`])
-    await cleanupRows(db, [{ table: 'orders', ids: orders }])
+    await cleanupRows(db, [{ table: 'orders', ids: orders }, { table: 'products', ids: products }])
     await endPool()
   })
 
@@ -76,16 +77,18 @@ describe.skipIf(!API_DB_ENABLED)('eBay rows (real DB)', () => {
   })
 
   it('keeps one eBay SKU per site and sends only what changed', async () => {
+    const productId = (await db.queryOne<{ id: string }>(`INSERT INTO products (sku, name, slug, base_price) VALUES ($1::text, 'Cap', lower($1::text), 100) RETURNING id`, [`EB${tag}A`]))!.id
+    products.push(productId)
     await store.saveOfferRows([
-      { productId: FIXTURES.product1, ourSku: `EB${tag}A`, site: 'EBAY_US', ebaySku: `EB${tag}AUS`, offerId: `o${tag}1`, status: 'listed' },
-      { productId: FIXTURES.product1, ourSku: `EB${tag}A`, site: 'EBAY_DE', ebaySku: `EB${tag}ADE`, offerId: `o${tag}2`, status: 'listed' },
+      { productId, ourSku: `EB${tag}A`, site: 'EBAY_US', ebaySku: `EB${tag}AUS`, offerId: `o${tag}1`, status: 'listed' },
+      { productId, ourSku: `EB${tag}A`, site: 'EBAY_DE', ebaySku: `EB${tag}ADE`, offerId: `o${tag}2`, status: 'listed' },
     ])
     const us = (await store.skuRows('EBAY_US')).filter(r => r.ourSku === `EB${tag}A`)
     expect(us).toEqual([{ ourSku: `EB${tag}A`, site: 'EBAY_US', ebaySku: `EB${tag}AUS`, offerId: `o${tag}1` }])
     expect((await store.takenSkus()).has(`EB${tag}ADE`)).toBe(true)
 
     // A second save without an offer id keeps the one eBay gave.
-    await store.saveOfferRows([{ productId: FIXTURES.product1, ourSku: `EB${tag}A`, site: 'EBAY_US', ebaySku: `EB${tag}AUS`, status: 'listed' }])
+    await store.saveOfferRows([{ productId, ourSku: `EB${tag}A`, site: 'EBAY_US', ebaySku: `EB${tag}AUS`, status: 'listed' }])
     expect((await store.skuRows('EBAY_US')).find(r => r.ourSku === `EB${tag}A`)!.offerId).toBe(`o${tag}1`)
 
     await store.recordSent([{ ebaySku: `EB${tag}AUS`, offerId: `o${tag}1`, quantity: 4, price: { value: 24.99, currency: 'USD' } }])

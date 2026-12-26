@@ -37,7 +37,7 @@ describe('a made-up channel in the description', () => {
     expect(CHANNEL_LABEL).toMatchObject({ demo: 'Demo Market', demo_in: 'Demo Bazaar' })
     expect(ORDER_PREFIX).toMatchObject({ demo: 'DMO', demo_in: 'DMI' })
     expect(known(MARKETPLACE_SOURCES)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'demo', 'demo_in'])
-    expect(MARKETPLACE_LABELS.demo as string).toBe('Demo Market')
+    expect((MARKETPLACE_LABELS as Record<string, string>).demo).toBe('Demo Market')
     expect(MARKETPLACE_SOURCES_SQL).toBe(`(${MARKETPLACE_SOURCES.map(s => `'${s}'`).join(', ')})`)
   })
 

@@ -324,6 +324,41 @@ export const HOW_TO: Record<string, HowTo> = {
     links: [{ label: 'Flipkart Seller Hub', url: 'https://seller.flipkart.com/' }],
     wait: 'account verification: a few days; brand approvals vary',
   },
+  jiomart: {
+    before: [
+      'GSTIN, PAN and a bank account',
+      'A trademark certificate or a brand letter for each brand you sell',
+      'To work by itself: a Fynd Konnect account of your own (paid; Fynd gives you a quote). Without it you work with the files of the seller portal',
+    ],
+    steps: [
+      'Fill in the interest form on the JioMart seller portal. After their approval you are invited to sell.',
+      'Open Sales channels → Add a sales channel → JioMart, then its connect panel, and choose how to connect: by itself through Fynd Konnect, or with files.',
+      'With Fynd Konnect: connect JioMart inside Konnect, then copy the user name, the password and the selling location IDs from Konnect into the panel. Paste the notice address shown there into Konnect.',
+      'On the Products tab choose what goes to JioMart. List each product once with JioMart’s category file (Listings tab) and wait for their approval.',
+      'With Fynd Konnect, orders come in every 10 minutes: accept, pack and dispatch them on the Orders tab. With files, download the Order & Return Report from the portal and read it on the Import reports tab.',
+      'Read the payout file on the Settlements tab, so Finance knows what JioMart paid.',
+    ],
+    links: [{ label: 'JioMart seller portal', url: 'https://seller.jiomart.com/' }],
+    wait: 'JioMart’s approval and Fynd’s quote: up to them',
+    notes: ['Reliance Digital takes no outside sellers; JioMart is Reliance’s marketplace for them.'],
+  },
+  ebay: {
+    before: [
+      'An eBay seller account that may sell abroad (PAN, GSTIN, import-export code and a payout account; eBay asks for them)',
+      'Prices and stock in this admin: eBay takes both from here',
+    ],
+    steps: [
+      'Join eBay’s developer programme (free) and make a Production keyset under Application keys.',
+      'Open Sales channels → Add a sales channel → eBay, then its connect panel, and enter the App ID, the Cert ID and the sites you want to sell on, then save.',
+      'Follow the steps the panel shows: enter the deletion notices address and its token at eBay, add the RuName, then press Sign in with eBay.',
+      'On the Products tab choose what goes to eBay. In the connect panel choose eBay’s category for each of yours, and the percentage and price ending per site.',
+      'List them from the Listings tab. eBay needs postage, return and payment policies in your seller account; the panel names what is missing.',
+      'Orders come in every 10 minutes: pack them, enter the courier and tracking number on the Orders tab, and refund returns on the Returns tab.',
+    ],
+    links: [{ label: 'eBay application keys', url: 'https://developer.ebay.com/my/keys' }],
+    wait: 'eBay’s check of a new seller account: up to eBay. New sellers start with a monthly selling limit',
+    notes: ['Sales abroad are exports: the shipping bill and your LUT belong on the order (see GST).'],
+  },
   enquiries: {
     before: [
       'A paid account at the sites you use: IndiaMART with the Lead Manager API, TradeIndia, or a JustDial listing',

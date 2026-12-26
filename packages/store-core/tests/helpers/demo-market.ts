@@ -156,7 +156,7 @@ export function demoAdapter(creds: AdapterCreds, base: string): MarketplaceAdapt
     return { ok: true, status: STATUS[r.status], shipment: shipmentOf(r.shipment), raw: r }
   }
   return {
-    channel: 'demo',
+    channel: 'demo' as never,
     mode: creds.mode,
     async test() {
       const me = await call<{ name: string }>('GET', '/v1/seller')
@@ -177,7 +177,7 @@ export function demoAdapter(creds: AdapterCreds, base: string): MarketplaceAdapt
       const o = event.payload as DemoOrder
       if (!o?.id || !STATUS[o.status]) return null
       return {
-        channel: 'demo',
+        channel: 'demo' as never,
         externalOrderId: o.id,
         status: STATUS[o.status],
         rawStatus: o.status,

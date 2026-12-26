@@ -32,7 +32,7 @@ describe('the sales channels as filters of the product list', () => {
   it('work in every list made of the products, together with the others', () => {
     for (const key of ['products', 'amazon.products']) {
       const entity = getEntity(key)!
-      const q = normalizeQuery(entity, new URLSearchParams({ on_flipkart: 'true', on_gmc: 'false', on_myntra: 'maybe', on_ebay: 'true', stock: 'low' }))
+      const q = normalizeQuery(entity, new URLSearchParams({ on_flipkart: 'true', on_gmc: 'false', on_myntra: 'maybe', on_nowhere: 'true', stock: 'low' }))
       expect(q).toEqual({ on_flipkart: 'true', on_gmc: 'false', stock: 'low' })
       const own = buildWhere(entity, q, 1).conditions.filter(c => /channel_products/.test(c))
       expect(own).toHaveLength(2)

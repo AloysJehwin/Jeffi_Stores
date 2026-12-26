@@ -587,7 +587,8 @@ export async function loadMarketplaceSettlementsOverview(range: { from: string; 
     ...(n(r?.unconverted) ? { unconverted: n(r?.unconverted) } : {}),
   })
   const channels = [
-    ...specs.map((c, k) => summary(c.id as SettlementChannel, c.name, ours.find((r: any) => r.channel === c.id), receivables[k])),
+    // A channel on the shared routes shows once it has a payout or something to receive.
+    ...specs.map((c, k) => summary(c.id as SettlementChannel, c.name, ours.find((r: any) => r.channel === c.id), receivables[k])).filter((s, k) => specs[k].own || s.count || s.unconverted || s.receivable?.unsettledOrders),
     summary('amazon', 'Amazon', amazon, null),
   ]
   const recent = [...recentOurs, ...recentAmazon]

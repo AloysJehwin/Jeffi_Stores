@@ -16,7 +16,7 @@ const req = (query = 'status=pending') => new NextRequest(`http://localhost/api/
 /** A member who holds these scopes and no other. */
 const holding = (...scopes: string[]) =>
   vi.mocked(requireAdminScope).mockImplementation(async (_req, scope) =>
-    scope && scopes.includes(scope) ? ({ adminId: 'a1' } as never) : NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    [scope].flat().some(s => !!s && scopes.includes(s)) ? ({ adminId: 'a1' } as never) : NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   )
 
 describe('GET /api/admin/payments/bank-transfer', () => {

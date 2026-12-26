@@ -132,7 +132,7 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
     const text = known?.name ? t(`done.${side}One`, { product: known.name, channel: name }) : t(`done.${side}`, { ...counted(r.changed), channel: name })
     const sendable = reach && (listed ? reach.sends : reach.takesOff && (there || silent))
     toast.success(text, {
-      sub: listed ? reach && t(`next.${nextStep(channel, reach)}`) : there ? t(`off.${off}`) : undefined,
+      sub: listed ? (reach ? t(`next.${nextStep(channel, reach)}`) : undefined) : there ? t(`off.${off}`) : undefined,
       action: sendable ? { label: t('sendNow'), onClick: () => void send({ batch: r.batch }) } : undefined,
     })
     return true

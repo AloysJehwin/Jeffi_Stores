@@ -147,7 +147,7 @@ const BUILT_IN = [
     subOptions: true,
     couriers: ['self'],
     orders: ['poll', 'push'],
-    tabs: ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'inventory', 'settlements', 'alerts', 'changes', 'runs'],
+    tabs: ['overview', 'products', 'orders', 'returns', 'listings', 'inventory', 'settlements', 'alerts', 'changes', 'runs'],
     plans: ['pro', 'enterprise'],
     orderUrl: 'https://www.ebay.com/sh/ord/details?orderid={orderId}',
     // Longest side at least 500 px, up to 12 MB, 24 pictures (fewer on some sites), on https addresses.
@@ -165,7 +165,7 @@ const BUILT_IN = [
     subOptions: true,
     couriers: ['marketplace', 'self'],
     orders: ['poll', 'push'],
-    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2)],
+    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2).filter(t => t !== 'conversions')],
     plans: ['pro', 'enterprise'],
     mark: { letters: 'JM', color: '#0078AD' },
     issuesInvoiceNumbers: true,

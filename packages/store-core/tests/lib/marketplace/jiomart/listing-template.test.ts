@@ -29,6 +29,7 @@ function unit(over: Partial<SellableUnit> = {}): SellableUnit {
     name: 'Impact Drill 500W',
     brandId: null,
     brandBlocked: false,
+    listed: true,
     variantName: null,
     subVariantName: null,
     ourSku: 'DRILL-500',

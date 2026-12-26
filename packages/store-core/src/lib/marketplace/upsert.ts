@@ -225,8 +225,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     await db.query<{ id: string; external_order_id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean; export_type: ExportType | null }>(
       `SELECT id, external_order_id, order_id, status, event_at, stock_state, logistics, buyer_cancel_requested,
               (SELECT o.export_type FROM orders o WHERE o.id = marketplace_orders.order_id) AS export_type
-         FROM marketplace_orders
-        WHERE channel = $1 AND (external_order_id = ANY($2::text[]) OR alt_order_id = ANY($2::text[]))
+         FROM marketplace_orders WHERE channel = $1 AND (external_order_id = ANY($2::text[]) OR alt_order_id = ANY($2::text[]))
         ORDER BY (external_order_id = $3) DESC, created_at LIMIT 1 FOR UPDATE`,
       [channel, ids, ext]
     )

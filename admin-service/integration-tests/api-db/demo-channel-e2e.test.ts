@@ -26,7 +26,7 @@ vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<objec
 process.env.SOCIAL_TOKEN_ENC_KEY ||= 'ab'.repeat(32)
 process.env.CRON_SECRET = 'demo-cron'
 
-type Handler = (req: any, route: { params: Promise<Record<string, string>> }) => Promise<Response>
+type Handler = (req: any, route: any) => Promise<Response>
 
 describe.skipIf(!API_DB_ENABLED)('a new sales channel end to end (real DB, fake seller API)', () => {
   let db: typeof import('@/lib/shared/db')

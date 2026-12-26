@@ -13,7 +13,7 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
    - `name`, `orderPrefix` (three letters, unique), `provider` (`<id>_seller`), `countries` (`'IN'` = Indian stores
      only, `'all'` = every country), `connection` (`'api'`; `'file'` channels are not served by the shared routes yet),
      `brandApproval`, `subOptions`, `couriers` (`'marketplace'` = their label, `'self'` = the store's courier),
-     `orders` (`'push'`, `'poll'`), `tabs` (start from Flipkart's), `plans` (`['pro', 'enterprise']`), `mark` (the
+     `orders` (`'push'`, `'poll'`), `tabs` (start from Flipkart's; `conversions` only with a product standard), `plans` (`['pro', 'enterprise']`), `mark` (the
      logo: letters on a colour; the repository holds no logo files), optional `orderUrl` (`…{orderId}…`) and `images`
      (photo rules).
 2. **Adapter**: a folder of its own, `packages/store-core/src/lib/marketplace/<id>/`, with a `MarketplaceAdapter`
@@ -38,10 +38,9 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
 5. **Generated files**: the sync job is in `CRON_JOBS` by itself; `deploy/k8s/platform/cronjobs.yaml` and
    `49-routes.yaml` are rendered from it (`deploy/k8s/gen-cronjobs.ts`, `gen-routes.ts`). The k8s tests fail until they
    are rendered again. The CLI manifest lists route files, so a new channel changes nothing there.
-6. **Copies outside store-core**: document-service does not import store-core; add the channel to `NAMES` in
+6. **Copies outside the description**: document-service does not import store-core; add the channel to `NAMES` in
    `document-service/src/lib/marketplace-guard.ts` and the list in `document-service/src/lib/invoice-stock.ts`.
-   The finance pages (`admin-service/src/app/(admin)/admin/financial/_components/OverviewTab.tsx`,
-   `MarketplaceSettlementsTab.tsx`) keep a colour, path and label per channel; add the line there too.
+   The setup guide needs a walkthrough: an entry with the channel's id in `HOW_TO` (`lib/setup-guide/how-to.ts`).
 
 7. **Console panels** (only if the shared ones are not enough): an entry in `CHANNEL_PANELS`
    (`components/admin/marketplace/channel-panels.ts`): `files` takes the import tab, `listings` sits above the listings.

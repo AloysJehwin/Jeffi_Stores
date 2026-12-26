@@ -10,6 +10,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { addressHasRegion } from '@/lib/shared/address-formats'
+import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import { useDashMoney } from './dash-money'
 
 export default function GrowthInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
@@ -23,7 +24,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
     offline: t('dashboard.growth.sources.offline'),
     pos: t('dashboard.growth.sources.pos'),
     business: t('dashboard.growth.sources.business'),
-    amazon: 'Amazon',
+    ...MARKETPLACE_LABELS,
   }
   const sourceLabel = (s: string) => sourceLabels[s] || s.replace(/_/g, ' ')
   const {

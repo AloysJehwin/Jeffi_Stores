@@ -7,6 +7,7 @@ import { ADMIN_SCOPES, isPlatformOwner } from '@/lib/auth/scopes'
 import { planGate } from '@/lib/auth/plan-gate'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
 import { humanisePlan, lockedBenefits, lockedFeatureName, planUpgradeUrl } from '@/lib/admin/plan-locked'
+import { salesChannels } from '@/lib/marketplace/channels'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 // Scope families that share one set of benefit lines.
 const SHARED_BENEFITS: Record<string, string> = {
   google_ads: 'ads', meta_ads: 'ads', amazon_ads: 'ads',
-  amazon: 'channels', flipkart: 'channels', myntra: 'channels', ajio: 'channels',
+  ...Object.fromEntries(salesChannels().map(c => [c.id, 'channels'])),
 }
 const camel = (key: string) => key.replace(/[:_](\w)/g, (_, c: string) => c.toUpperCase())
 

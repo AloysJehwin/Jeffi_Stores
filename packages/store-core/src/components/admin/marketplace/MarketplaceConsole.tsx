@@ -22,6 +22,7 @@ import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-net
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
 import { consoleApiBase, consolePagePath, salesChannel } from '@/lib/marketplace/channels'
 import { CHANNEL_LABEL } from '@/lib/marketplace/types'
+import { isStandardChannel } from '@/lib/channel-standard/types'
 import AjioReportImport from './AjioReportImport'
 import ConnectPanel, { modeBadge } from './ConnectPanel'
 import InventoryPanel from './InventoryPanel'
@@ -43,7 +44,8 @@ const TABS: Tab[] = ['overview', 'products', 'orders', 'returns', 'listings', 'c
 const OPEN_TABS: Tab[] = ['products', 'listings', 'conversions', 'brands']
 
 // AJIO has no seller API, so its reports are imported here.
-const tabsFor = (channel: Channel): Tab[] => [...(salesChannel(channel)?.tabs ?? TABS)]
+// How products convert (and the field map) needs a product standard (lib/channel-standard): the others send the store's own values.
+const tabsFor = (channel: Channel): Tab[] => (salesChannel(channel)?.tabs ?? TABS).filter(id => id !== 'conversions' || isStandardChannel(channel))
 
 const TITLE: Record<Channel, string> = CHANNEL_LABEL
 
@@ -141,7 +143,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
         <>
           {/* i18n-keys: admin.marketing.marketplace.tabs.* */}
           <div data-tour={`${channel}.tabs`}>
-            <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} actions={tab === 'listings' ? <FieldMapButton channel={channel} /> : undefined} />
+            <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} actions={tab === 'listings' && isStandardChannel(channel) ? <FieldMapButton channel={channel} /> : undefined} />
           </div>
           <div data-tour={`${channel}.content`}>
             <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} onImport={() => setTab('import')} />
@@ -202,7 +204,7 @@ function Body({
     )
   }
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />
-  if (tab === 'conversions') return <ConversionsPanel channel={channel} />
+  if (tab === 'conversions' && isStandardChannel(channel)) return <ConversionsPanel channel={channel} />
   if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />
   if (tab === 'settlements') return <SettlementsPanel channel={channel} />
   return (
