@@ -5037,7 +5037,7 @@
       "expiringSoon": "Expiring within 7 days",
       "nothingExpires": "Nothing expires this week.",
       "neverUsed": "Never used (14+ days)",
-      "allUsed": "Every active coupon has been used."
+      "allUsed": "No active coupon of 14 days or more is unused."
     },
     "insights": {
       "title": "Coupon redemptions",

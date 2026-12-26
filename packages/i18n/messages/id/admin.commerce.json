@@ -5028,7 +5028,7 @@
       "expiringSoon": "Berakhir dalam 7 hari",
       "nothingExpires": "Tidak ada yang berakhir minggu ini.",
       "neverUsed": "Belum pernah digunakan (14+ hari)",
-      "allUsed": "Semua kupon aktif sudah digunakan."
+      "allUsed": "Tidak ada kupon aktif berusia 14 hari atau lebih yang belum digunakan."
     },
     "insights": {
       "title": "Penukaran kupon",

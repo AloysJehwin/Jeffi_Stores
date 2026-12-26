@@ -5028,7 +5028,7 @@
       "expiringSoon": "Expire dans les 7 jours",
       "nothingExpires": "Rien n'expire cette semaine.",
       "neverUsed": "Jamais utilisés (14 jours et plus)",
-      "allUsed": "Tous les bons de réduction actifs ont été utilisés."
+      "allUsed": "Aucun bon de réduction actif de 14 jours ou plus n'est resté inutilisé."
     },
     "insights": {
       "title": "Utilisations des bons de réduction",

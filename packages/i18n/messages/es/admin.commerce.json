@@ -5028,7 +5028,7 @@
       "expiringSoon": "Vencen en los próximos 7 días",
       "nothingExpires": "Nada vence esta semana.",
       "neverUsed": "Nunca usados (14+ días)",
-      "allUsed": "Todos los cupones activos se han usado."
+      "allUsed": "Ningún cupón activo de 14 días o más está sin usar."
     },
     "insights": {
       "title": "Canjes de cupones",
