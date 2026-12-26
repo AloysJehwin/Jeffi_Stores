@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ActionButton, api, Badge, Card, FormButton, useActionToast } from '@/components/admin/kit'
 import type { Tone } from '@/components/admin/kit/tones'
 import type { EnquirySourceStatus, SourceTest } from '@/lib/enquiries/connection'
-import { enquirySource } from '@/lib/enquiries/sources'
+import { enquirySource, needsStore } from '@/lib/enquiries/sources'
 import NewAddressDialog from './NewAddressDialog'
 import SourceAddress from './SourceAddress'
 import SourceHealth from './SourceHealth'
@@ -18,7 +18,7 @@ type State = 'off' | 'attention' | 'waiting' | 'on'
 const TONE: Record<State, Tone> = { off: 'muted', attention: 'red', waiting: 'amber', on: 'green' }
 
 const stateOf = (s: EnquirySourceStatus): State =>
-  !s.connected ? 'off' : s.problem ? 'attention' : s.lastPushAt || s.lastReadAt || s.counts.total ? 'on' : 'waiting'
+  !s.connected ? 'off' : needsStore(s.problem?.code) ? 'attention' : s.lastPushAt || s.lastReadAt || s.counts.total ? 'on' : 'waiting'
 
 const typedStart = (s: EnquirySourceStatus): KeyValues => Object.fromEntries(s.fields.map(f => [f.key, f.value ?? '']))
 

@@ -25,6 +25,8 @@ export interface PullReport {
   read: number
   problem?: string
   said?: string | null
+  /** The call before did not end this way. */
+  first?: boolean
   nextAt?: Date
 }
 
@@ -34,11 +36,11 @@ export const backWindow = (source: PullSource, now = Date.now()): { from: Date; 
 
 const nextAllowed = (s: SourceState | null, gapMs: number): Date => new Date(Math.max(s?.pauseUntil?.getTime() ?? 0, (s?.lastCallAt?.getTime() ?? 0) + gapMs))
 
-async function failed(source: PullSource, e: unknown, memo?: Record<string, unknown>, got: Pick<PullReport, 'added' | 'read'> = { added: [], read: 0 }): Promise<PullReport> {
+async function failed(s: SourceState, source: PullSource, e: unknown, memo?: Record<string, unknown>, got: Pick<PullReport, 'added' | 'read'> = { added: [], read: 0 }): Promise<PullReport> {
   if (!(e instanceof EnquiryCallError)) throw e
   const pauseMs = e.problem === 'too_often' ? (source === 'indiamart' ? INDIAMART_PAUSE_MS : TRADEINDIA_PAUSE_MS) : e.problem === 'key' ? KEY_PAUSE_MS : 0
   await saveProblem(source, { problem: e.problem, said: e.said, pauseMs, memo })
-  return { source, state: 'failed', ...got, problem: e.problem, said: e.said }
+  return { source, state: 'failed', ...got, problem: e.problem, said: e.said, first: s.lastError !== e.problem }
 }
 
 // ── IndiaMART ────────────────────────────────────────────────────────────────
@@ -115,11 +117,11 @@ export async function pullIndiamart(key: string, opts: { force?: boolean; now?: 
   } catch (e) {
     if (e instanceof EnquiryCallError && e.problem === 'range') {
       const refused = { refused: style, spanMs: memo.spanMs }
-      if (memo.refused && !memo.style) return failed(source, e, refused)
+      if (memo.refused && !memo.style) return failed(s, source, e, refused)
       await saveProgress(source, { memo: refused })
       return { source, state: 'waiting', added: [], read: 0, nextAt: new Date(now + INDIAMART_GAP_MS) }
     }
-    return failed(source, e)
+    return failed(s, source, e)
   }
 }
 
@@ -174,6 +176,6 @@ export async function pullTradeindia(keys: TradeindiaKeys, opts: { force?: boole
     }
     return { source, state: 'read', added, read }
   } catch (e) {
-    return failed(source, e, undefined, { added, read })
+    return failed(s, source, e, undefined, { added, read })
   }
 }

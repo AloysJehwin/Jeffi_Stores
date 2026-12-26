@@ -90,5 +90,8 @@ export const CLOSED_STATUSES: readonly EnquiryStatus[] = ['won', 'lost', 'spam']
 /** Hours without anybody touching it after which an enquiry needs attention. */
 export const WAITING_HOURS = 24
 
+/** Trouble only the store can end (a new key, a missing field); the rest passes by itself. */
+export const needsStore = (problem: string | null | undefined): boolean => problem === 'key' || problem === 'missing' || problem === 'refused'
+
 /** Days an old address goes on working after a change: JustDial's staff enter the new one by hand. */
 export const OLD_ADDRESS_DAYS = 7

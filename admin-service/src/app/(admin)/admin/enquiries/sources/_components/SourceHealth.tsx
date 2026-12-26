@@ -7,7 +7,7 @@ import { Banner, Field, Fields } from '@/components/admin/kit'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { EnquirySourceStatus, SourceTest } from '@/lib/enquiries/connection'
-import { ENQUIRIES_PATH, enquirySource } from '@/lib/enquiries/sources'
+import { ENQUIRIES_PATH, enquirySource, needsStore } from '@/lib/enquiries/sources'
 import { problemText } from './words'
 
 /** What came in, when the site was last heard of, and what is wrong. */
@@ -25,16 +25,18 @@ export default function SourceHealth({ s, source, test }: { s: EnquirySourceStat
     ) : (
       sf.number(0)
     )
+  const trouble = problem && (
+    <>
+      <p>{problemText(t, problem.code, source)}</p>
+      {problem.said && <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">{t('enquiries.health.said', { source, text: problem.said })}</p>}
+    </>
+  )
   const when = (iso: string | null) => (iso ? sf.dateTime(iso) : t('enquiries.health.none'))
 
   return (
     <div className="space-y-4">
-      {problem && (
-        <Banner ok={false}>
-          <p>{problemText(t, problem.code, source)}</p>
-          {problem.said && <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">{t('enquiries.health.said', { source, text: problem.said })}</p>}
-        </Banner>
-      )}
+      {problem && needsStore(problem.code) && <Banner ok={false}>{trouble}</Banner>}
+      {problem && !needsStore(problem.code) && <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">{trouble}</div>}
       {test?.state === 'read' && <Banner ok>{t('enquiries.test.read', { source, count: test.read })}</Banner>}
       {test?.state === 'waiting' && <p className="text-sm text-foreground-secondary">{test.nextAt ? t('enquiries.test.waiting', { source, time: sf.time(test.nextAt) }) : t('enquiries.test.idle')}</p>}
       {test?.state === 'idle' && <p className="text-sm text-foreground-secondary">{t('enquiries.test.idle')}</p>}

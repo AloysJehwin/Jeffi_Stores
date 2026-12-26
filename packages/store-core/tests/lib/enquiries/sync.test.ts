@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ creds: vi.fn(), indiamart: vi.fn(), tradeindia: vi.fn(), process: vi.fn() }))
+const m = vi.hoisted(() => ({ creds: vi.fn(), indiamart: vi.fn(), tradeindia: vi.fn(), process: vi.fn(), tell: vi.fn() }))
 vi.mock('@/lib/enquiries/creds', () => ({ enquiryCreds: m.creds }))
 vi.mock('@/lib/enquiries/pull', () => ({ pullIndiamart: m.indiamart, pullTradeindia: m.tradeindia }))
 vi.mock('@/lib/enquiries/store', () => ({ processEnquiries: m.process }))
+vi.mock('@/lib/enquiries/notify', () => ({ tellOfProblem: m.tell }))
 
 import { syncEnquiries } from '@/lib/enquiries/sync'
 
@@ -31,6 +32,17 @@ describe('the scheduled reading of enquiries', () => {
     expect(out.sources).toMatchObject({ indiamart: { state: 'failed', problem: 'Error' }, tradeindia: { state: 'read', added: 1 } })
     expect(JSON.stringify([out, log.mock.calls])).not.toMatch(/Test Buyer|9000000001/)
     log.mockRestore()
+  })
+
+  it('tells the staff once when a site stops taking the key, not when it is only down', async () => {
+    const report = (problem: string, first: boolean) => ({ state: 'failed', read: 0, added: [], problem, first })
+    m.indiamart.mockResolvedValue(report('key', true))
+    m.tradeindia.mockResolvedValue(report('down', true))
+    await syncEnquiries()
+    expect(m.tell.mock.calls).toEqual([['indiamart']])
+    m.indiamart.mockResolvedValue(report('key', false))
+    await syncEnquiries()
+    expect(m.tell).toHaveBeenCalledTimes(1)
   })
 
   it('does not call IndiaMART for a store that only gave it an address', async () => {

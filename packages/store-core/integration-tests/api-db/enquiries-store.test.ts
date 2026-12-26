@@ -141,6 +141,14 @@ describe.skipIf(!API_DB_ENABLED)('stored enquiries (real DB)', () => {
     expect([(await bells()).length, h.mails.length]).toEqual([1, 1])
   })
 
+  it('rings those who can enter a new key when a site stops taking it', async () => {
+    const { tellOfProblem } = await import('@/lib/enquiries/notify')
+    await db.query(`DELETE FROM admin_notifications WHERE type = 'enquiry_source_problem'`)
+    await tellOfProblem('tradeindia')
+    const rung = await db.queryMany<any>(`DELETE FROM admin_notifications WHERE type = 'enquiry_source_problem' RETURNING title, link, severity, scope`)
+    expect(rung).toEqual([{ title: 'TradeIndia no longer hands out your enquiries', link: '/admin/enquiries/sources?source=tradeindia', severity: 'warning', scope: 'enquiries:write' }])
+  })
+
   it('finishes what a stopped process left behind, not what another one is still at', async () => {
     const [left, busy] = await store.storeEnquiries('indiamart', [lead('left'), lead('busy')], 'push')
     await db.query(`UPDATE channel_enquiries SET created_at = now() - interval '5 minutes' WHERE id = $1`, [left])

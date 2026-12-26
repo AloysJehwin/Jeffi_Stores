@@ -109,6 +109,13 @@ describe('SourcesClient', () => {
     expect(await card('indiamart').findByText(/can only be asked every few minutes/)).toBeInTheDocument()
   })
 
+  it('stays "Connected" while a site is down, and says that it goes on by itself', () => {
+    const problem = { code: 'down', said: null, at: '2026-12-26T05:00:00Z' }
+    draw(all(status('tradeindia', { connected: true, lastReadAt: '2026-12-26T04:00:00Z', problem })))
+    expect(card('tradeindia').getByText('Connected')).toBeInTheDocument()
+    expect(card('tradeindia').getByText(/can't be reached right now.*nothing gets lost/)).toBeInTheDocument()
+  })
+
   it('makes a new address and can stop the old one at once', async () => {
     const connected = status('justdial', { connected: true, address: 'https://x.test/old' })
     draw(all(connected))

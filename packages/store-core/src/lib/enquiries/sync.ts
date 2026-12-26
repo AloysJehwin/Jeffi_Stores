@@ -1,5 +1,7 @@
 import { enquiryCreds, type EnquiryCreds } from './creds'
+import { tellOfProblem } from './notify'
 import { pullIndiamart, pullTradeindia, type PullReport, type PullSource } from './pull'
+import { needsStore } from './sources'
 import { processEnquiries } from './store'
 
 /** Asks a source for enquiries with the store's own key; null when it has none. */
@@ -23,6 +25,7 @@ export async function syncEnquiries(): Promise<SyncOutcome> {
       const report = await pullWith(source, await enquiryCreds(source))
       if (!report) continue
       out.sources[source] = { state: report.state, read: report.read, added: report.added.length, ...(report.problem ? { problem: report.problem } : {}) }
+      if (report.first && needsStore(report.problem)) await tellOfProblem(source)
       out.matched += await processEnquiries(report.added)
     } catch (e) {
       // One source in trouble doesn't keep the other waiting.

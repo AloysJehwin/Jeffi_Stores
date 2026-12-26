@@ -176,14 +176,14 @@ describe.skipIf(!API_DB_ENABLED)('reading enquiries with the seller key (real DB
     it('names a refused key, waits an hour with it, and tries a new one by hand', async () => {
       h.answer = () => reply({ CODE: 401, STATUS: 'FAILURE', MESSAGE: `The key ${KEY} is not valid or has expired` }, 401)
       const r = await mart()
-      expect(r).toMatchObject({ state: 'failed', problem: 'key' })
+      expect(r).toMatchObject({ state: 'failed', problem: 'key', first: true })
       // The key is in no text that is kept or shown.
       expect(r.said).toBe('The key … is not valid or has expired')
       expect(JSON.stringify(await db.queryMany(`SELECT * FROM channel_enquiry_sources`))).not.toContain(KEY)
       await db.query(`UPDATE channel_enquiry_sources SET last_call_at = NULL`)
       expect(await mart()).toMatchObject({ state: 'waiting' })
       expect(h.calls).toHaveLength(1)
-      await mart(true)
+      expect(await mart(true)).toMatchObject({ problem: 'key', first: false })
       expect(h.calls).toHaveLength(2)
     })
 

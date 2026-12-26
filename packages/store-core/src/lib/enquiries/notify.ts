@@ -1,7 +1,7 @@
 import { factsTable } from '@jeffi/mail-shell'
 import { adsRecipients, flag, readSetting } from '@/lib/google-ads/notify'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
-import { ENQUIRIES_PATH, sourceName, type EnquiryKind } from './sources'
+import { ENQUIRIES_PATH, enquirySource, sourceName, type EnquiryKind, type EnquirySource } from './sources'
 
 // Who hears of a new enquiry: the bell and a mail, each with its own switch in the settings of the sources. A buyer's name,
 // phone and mail stay in the admin; the bell and the mail say what is asked for and where from.
@@ -64,6 +64,18 @@ async function ring(source: string, list: FreshEnquiry[]): Promise<void> {
     scope: 'enquiries:read',
   })
 }
+
+/** A site that no longer takes the store's key: nothing comes in until somebody enters a new one. */
+export const tellOfProblem = (source: EnquirySource): Promise<void> =>
+  createAdminNotification({
+    type: 'enquiry_source_problem',
+    category: 'b2b',
+    title: `${sourceName(source)} no longer hands out your enquiries`,
+    message: 'It does not take the key or the details you entered. Check them.',
+    link: enquirySource(source).settingsPath,
+    severity: 'warning',
+    scope: 'enquiries:write',
+  })
 
 async function mail(source: string, list: FreshEnquiry[]): Promise<void> {
   const to = await adsRecipients('enquiries:read')
