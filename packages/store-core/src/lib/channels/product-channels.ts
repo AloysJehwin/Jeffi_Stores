@@ -9,9 +9,9 @@ interface Entry {
   writeScope: string
   /** It sells sub-options one by one; for the others a choice ends at the option. */
   subOptions: boolean
-  /** What taking something off does there: its stock goes to 0 (and its listing is switched off), the next stock file
-   *  says 0 because files are carried there by hand, or it leaves the feed. */
-  off: 'stock' | 'inactive' | 'file' | 'feed'
+  /** What taking something off does there: its stock goes to 0 where nothing else is said (and its listing is switched
+   *  off), the next stock file says 0 because files are carried there by hand, or it leaves the feed. */
+  off?: 'stock' | 'inactive' | 'file' | 'feed'
   /** What is chosen goes there with the next push; for the others somebody sends or exports it. */
   auto?: boolean
   /** It takes products that are switched off in the store, as out of stock. */
@@ -23,9 +23,9 @@ interface Entry {
 }
 
 const ENTRIES = {
-  amazon: { name: 'Amazon', writeScope: 'amazon:write', subOptions: true, off: 'stock', auto: true },
+  amazon: { name: 'Amazon', writeScope: 'amazon:write', subOptions: true, auto: true },
   flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true, off: 'inactive' },
-  myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true, off: 'stock' },
+  myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true },
   ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true, off: 'file' },
   gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false, off: 'feed', auto: true, inactive: true, tab: 'choice' },
   meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, off: 'feed', auto: true, silent: true },
@@ -37,11 +37,11 @@ export const PRODUCT_CHANNELS = Object.keys(ENTRIES) as ProductChannel[]
 
 export const isProductChannel = (c: unknown): c is ProductChannel => typeof c === 'string' && Object.hasOwn(ENTRIES, c)
 
-export const productChannel = (channel: ProductChannel): Entry & { path: string; readScope: string } => ({
-  ...ENTRIES[channel],
-  path: CHANNEL_INFO[channel].path,
-  readScope: CHANNEL_INFO[channel].readScope,
-})
+export function productChannel(channel: ProductChannel): Entry & { off: NonNullable<Entry['off']>; path: string; readScope: string } {
+  const entry: Entry = ENTRIES[channel]
+  const { path, readScope } = CHANNEL_INFO[channel]
+  return { ...entry, off: entry.off ?? 'stock', path, readScope }
+}
 
 /** The channel's products in its console, with one of them searched for. */
 export function productsPath(channel: ProductChannel, search?: string | null): string {

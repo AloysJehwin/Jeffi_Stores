@@ -23,8 +23,17 @@ const notApproved = (channel: ProductChannel) => `This brand isn't approved for 
 /** An offer on a listing Amazon has already needs only a price and a SKU; the rest is the listing's own (amazon/sync.ts). */
 const joinsListing = (u: CanonicalUnit | undefined) => !!u?.asin && (u.asinMatch === 'gtin' || u.asinMatch === 'listed') && u.price != null && !!u.sku
 
+/** For a channel without a standard profile only its brands are known here; the rest it says itself when it is sent. */
+async function brandHeld(channel: ProductChannel, ids: string[]): Promise<Map<string, Held>> {
+  const [rows, gate] = await Promise.all([
+    queryMany<{ id: string; brand_id: string | null }>('SELECT id::text, brand_id::text FROM products WHERE id = ANY($1::uuid[])', [ids]),
+    loadBrandGate(channel),
+  ])
+  return new Map(rows.map(r => [r.id, () => (gate.allows(r.brand_id) ? null : notApproved(channel))]))
+}
+
 async function standardHeld(channel: ProductChannel, ids: string[]): Promise<Map<string, Held>> {
-  if (!isStandardChannel(channel)) return new Map()
+  if (!isStandardChannel(channel)) return brandHeld(channel, ids)
   const { name } = productChannel(channel)
   const cx = await loadChannelContext(channel)
   const out = new Map<string, Held>()
