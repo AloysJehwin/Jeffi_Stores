@@ -131,7 +131,9 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
   })
   const orders = list.rows
   useExportRows('packing_slips', orders.map(r => String(r.id)))
-  const windowed = !/(^|&)(from|to|search)=/.test(filters)
+  // A search looks at every order, not only at the last days.
+  const searching = /(^|&)search=/.test(filters)
+  const windowed = !searching && !/(^|&)(from|to)=/.test(filters)
   const error = orders.length ? '' : list.error || ''
 
   // Select-all covers the loaded rows only.
@@ -192,7 +194,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
       {header}
 
       <div className="mb-5 space-y-2" data-tour="packingSlips.filters">
-        <ListFilters entity="packing_slips" cards="packing_slips.list.kpis" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
+        <ListFilters entity="packing_slips" cards="packing_slips.list.kpis" fields={PACKING_FIELDS} search={PACKING_SEARCH} windowDays={searching ? undefined : PACKING_DEFAULT_DAYS} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
         {windowed && (
           <p className="text-xs text-foreground-muted">
             {t('packingSlips.window', { days: PACKING_DEFAULT_DAYS })}

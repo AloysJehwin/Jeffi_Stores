@@ -12,7 +12,7 @@ import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/k
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
-import { AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
+import { AGENT_LOG_DEFAULT_DAYS, AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
 import { LOG_COUNT_CAP } from '@/lib/filters/fields/audit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { LogRowsSkeleton } from '../_components/AgentLoadingParts'
@@ -84,7 +84,7 @@ export default function AgentLogsPage() {
       />
 
       <div data-tour="agentLogs.filters">
-        <ListFilters entity="agent.actions" cards="agent.logs.kpis" fields={AGENT_LOG_FIELDS} noun={t('agent.logs.noun')} exportable={canExport} />
+        <ListFilters entity="agent.actions" cards="agent.logs.kpis" fields={AGENT_LOG_FIELDS} windowDays={AGENT_LOG_DEFAULT_DAYS} noun={t('agent.logs.noun')} exportable={canExport} />
       </div>
       {(meta?.window || meta?.capped) && (
         <p className="text-xs text-foreground-muted">

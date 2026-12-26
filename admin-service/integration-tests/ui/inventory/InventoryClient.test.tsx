@@ -16,7 +16,7 @@ const confirm = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
 vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <>{trigger}</> }))
-vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity }: any) => <div>filters:{entity}</div> }))
+vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity, windowDays }: any) => <div data-window={windowDays}>filters:{entity}</div> }))
 vi.mock('@admin/app/(admin)/admin/inventory/_components/InventoryOverviewTab', () => ({ default: () => <div>overview-tab</div> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, options, onChange }: any) => (
@@ -74,7 +74,8 @@ describe('InventoryClient', () => {
     expect(screen.getByText('overview-tab')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Stock ledger' }))
     expect(push).toHaveBeenCalledWith(expect.stringContaining('tab=ledger'), { scroll: false })
-    expect(await screen.findByText('filters:inventory.ledger')).toBeInTheDocument()
+    // The ledger reads its last 30 days until dates are picked, and its period says so.
+    expect(await screen.findByText('filters:inventory.ledger')).toHaveAttribute('data-window', '30')
     expect(screen.queryByText('overview-tab')).not.toBeInTheDocument()
   })
 

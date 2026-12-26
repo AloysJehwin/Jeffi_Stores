@@ -60,6 +60,7 @@ import {
   EMAIL_LOG_FIELDS,
   EMAIL_LOG_SEARCH,
   LOG_COUNT_CAP,
+  LOG_DEFAULT_DAYS,
   MESSAGE_LOG_ALIASES,
   MESSAGE_LOG_FIELDS,
   MESSAGE_LOG_SEARCH,
@@ -702,6 +703,7 @@ export default function AdminAuditClient() {
               fields={EMAIL_LOG_FIELDS}
               aliases={EMAIL_LOG_ALIASES}
               search={EMAIL_LOG_SEARCH}
+              windowDays={LOG_DEFAULT_DAYS}
               noun={t('audit.nouns.emailsTitle')}
               exportable={canExport}
             />
@@ -870,6 +872,7 @@ export default function AdminAuditClient() {
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
+              windowDays={LOG_DEFAULT_DAYS}
               noun={t('audit.nouns.messagesTitle')}
               exportable={canExport}
             />
@@ -1009,6 +1012,7 @@ export default function AdminAuditClient() {
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
+              windowDays={LOG_DEFAULT_DAYS}
               noun={t('audit.nouns.messagesTitle')}
               exportable={canExport}
             />
@@ -1273,6 +1277,7 @@ export default function AdminAuditClient() {
               entity="audit" cards="audit.list.kpis"
               fields={AUDIT_FIELDS}
               search={AUDIT_SEARCH}
+              windowDays={LOG_DEFAULT_DAYS}
               noun={t('audit.nouns.eventsTitle')}
               exportable={canExport}
             />
