@@ -103,6 +103,27 @@ describe('collectBriefingData', () => {
     expect(data.delta_vs_avg.orders_pct).toBe(0)
   })
 
+  it('reads stock as a number, so an empty article prints 0, not 0.000', async () => {
+    mockQueryOne
+      .mockResolvedValueOnce(makeYesterday())
+      .mockResolvedValueOnce(makeSevenDayAvg())
+      .mockResolvedValueOnce({ count: '0' })
+    mockQueryMany
+      .mockResolvedValueOnce([]) // top products
+      .mockResolvedValueOnce([
+        { id: 'p1', name: 'Bolt M6', sku: 'B6', inventory_quantity: '0.000' },
+        { id: 'p2', name: 'Nut M6', sku: 'N6', inventory_quantity: '10.000' },
+      ]) // low stock
+      .mockResolvedValue([])
+
+    const data = await collectBriefingData()
+    expect(data.low_stock.map(p => p.inventory_quantity)).toEqual([0, 10])
+    const { html } = renderBriefingEmail(data, '')
+    expect(html).toContain('color:#dc2626;font-weight:600;">0</td>')
+    expect(html).toContain('color:#ea580c;font-weight:600;">10</td>')
+    expect(html).not.toContain('.000')
+  })
+
   it('maps top_products from queryMany', async () => {
     mockQueryOne
       .mockResolvedValueOnce(makeYesterday())
