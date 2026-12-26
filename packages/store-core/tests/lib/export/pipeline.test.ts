@@ -255,7 +255,7 @@ describe('runExport', () => {
       expect((await file('pdf')).toString('latin1').match(/\/Type \/Page\b(?!s)/g)).toHaveLength(1)
       // On the slide of the table, not on the summary.
       const deck = XLSX.CFB.read(await file('pptx'), { type: 'buffer' })
-      const slides = deck.FullPaths.flatMap((path, i) => (/ppt\/slides\/slide\d+\.xml$/.test(path) ? [Buffer.from(deck.FileIndex[i].content as Uint8Array).toString('utf8')] : []))
+      const slides = (deck.FullPaths as string[]).flatMap((path, i) => (/ppt\/slides\/slide\d+\.xml$/.test(path) ? [Buffer.from(deck.FileIndex[i].content as Uint8Array).toString('utf8')] : []))
       expect(slides.filter(s => s.includes(NOTE)).map(s => s.includes('Invoice No'))).toEqual([true])
     }
   }, 30_000)
