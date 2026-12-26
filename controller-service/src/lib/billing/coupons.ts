@@ -1,16 +1,17 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { benefitFor, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
+import { benefitFor, useBenefits, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
 import { planOffPaise } from '@controller/lib/platform-coupons/terms'
 import { COUPON_ADDONS, type CouponAddon, type CouponBenefit } from '@controller/lib/platform-coupons/types'
-import type { BillingInterval } from '@controller/lib/payments/razorpay-subscriptions'
-import { firstCouponPayment, monthsAfterFirst, type LineCoupon, type SubscriptionCoupon } from './coupon-math'
-import { YEARLY_MULTIPLIER, type LineKind } from './lines'
+import { listPaymentRefunds, refundPayment, type BillingInterval } from '@controller/lib/payments/razorpay-subscriptions'
+import { couponShare, firstCouponPayment, lineOffPaise, monthsAfterFirst, type LineCoupon, type SubscriptionCoupon } from './coupon-math'
+import { effectivePaise, toLine, YEARLY_MULTIPLIER, type BillingLine, type LineKind } from './lines'
 
 // Platform coupons on the bill (coupon-math.ts has the arithmetic). A store's first checkout holds the owner's best plan
 // coupon and add-on coupons for what it charges (ref = the billing subscription's id): the plan's months are paid at
 // once at the lower price and the subscription starts after them; add-ons ticked at sign-up cost nothing for their months.
+// A coupon on a line (a store that pays already) gives its share of the line's next charges back to the payment method.
 
 type Q = Pick<PoolClient, 'query'>
 
@@ -123,4 +124,120 @@ export async function firstCheckoutCoupons(o: {
   }
   state = { ...state, codes: [...new Set([planB?.code, ...addons.map(a => a.b.code)].filter((c): c is string => !!c))] }
   return { state, holds, first, lines }
+}
+
+/** A charge's coupon share (billing_charges.coupon), given back to the payment method once. */
+export interface ChargeCoupon {
+  paise: number
+  codes: string[]
+  lines: { id: string; paise: number }[]
+  state: 'due' | 'refunding' | 'done'
+  claimedAt?: string | null
+  refundId?: string | null
+}
+
+/**
+ * Books a charge's coupon share once: what each line's coupon gives back of [start, end), never more than `capPaise`
+ * (the payment less what else goes back), the lines' months counted down and their holds used, in one transaction.
+ * A charge on a plan the coupon isn't for gives nothing and counts no month. Null when nothing goes back or it was
+ * booked already.
+ */
+export async function bookChargeCoupon(o: {
+  chargeId: string
+  tenantId: string
+  interval: BillingInterval
+  /** The workspace's lines; those the charge pays for and that carry a coupon count. */
+  lines: readonly BillingLine[]
+  paid: (l: BillingLine) => boolean
+  start: number
+  end: number
+  capPaise: number
+}): Promise<ChargeCoupon | null> {
+  const ids = o.lines.filter(l => l.coupon && o.paid(l)).map(l => l.id)
+  if (!ids.length) return null
+  const slug = (await planSlugOf(o.tenantId)) ?? ''
+  const client = await controlPlanePool().connect()
+  try {
+    await client.query('BEGIN')
+    const charge = await client.query(`SELECT coupon FROM billing_charges WHERE id = $1 FOR UPDATE`, [o.chargeId])
+    if (!charge.rowCount || charge.rows[0].coupon) {
+      await client.query('ROLLBACK')
+      return null
+    }
+    const locked = (await client.query(`SELECT * FROM billing_lines WHERE id = ANY($1::uuid[]) ORDER BY created_at, id FOR UPDATE`, [ids])).rows.map(toLine)
+    const all = o.lines.map(l => locked.find(x => x.id === l.id) ?? l)
+    let left = Math.max(0, Math.round(o.capPaise))
+    const shares: { line: BillingLine; c: LineCoupon; paise: number; next: LineCoupon | null }[] = []
+    for (const l of locked) {
+      const c = l.coupon
+      if (!c) continue
+      const off = lineOffPaise(c, effectivePaise(l, all, o.start), slug)
+      if (off <= 0) continue
+      const s = couponShare({ coupon: c, offMonthlyPaise: off, interval: o.interval, periodStart: o.start, periodEnd: o.end })
+      const paise = Math.min(s.paise, left)
+      left -= paise
+      const free = !!c.freeUntil && Date.parse(c.freeUntil) > o.end
+      shares.push({ line: l, c, paise, next: s.monthsLeft > 0 || free ? { ...c, monthsLeft: s.monthsLeft } : null })
+    }
+    if (!shares.length) {
+      await client.query('ROLLBACK')
+      return null
+    }
+    const paise = shares.reduce((n, s) => n + s.paise, 0)
+    const coupon: ChargeCoupon = {
+      paise,
+      codes: [...new Set(shares.filter(s => s.paise > 0).map(s => s.c.code))],
+      lines: shares.map(s => ({ id: s.line.id, paise: s.paise })),
+      state: paise > 0 ? 'due' : 'done',
+    }
+    await client.query(`UPDATE billing_charges SET coupon = $2::jsonb WHERE id = $1`, [o.chargeId, JSON.stringify(coupon)])
+    for (const s of shares) await client.query(`UPDATE billing_lines SET coupon = $2::jsonb, updated_at = now() WHERE id = $1`, [s.line.id, s.next ? JSON.stringify(s.next) : null])
+    for (const ref of new Set(shares.map(s => s.c.ref))) await useBenefits(ref, client)
+    await client.query('COMMIT')
+    return coupon
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw e
+  } finally {
+    client.release()
+  }
+}
+
+const STALE = `now() - interval '10 minutes'`
+
+/**
+ * Gives a booked share back once. The charge is claimed first; a claim left by a run that stopped is taken again
+ * (`stale`) only after ten minutes, and a refund Razorpay already made for it is then only recorded.
+ */
+export async function refundChargeCoupon(chargeId: string, o: { stale?: boolean } = {}): Promise<boolean> {
+  const pool = controlPlanePool()
+  const r = await pool.query<{ razorpay_payment_id: string; coupon: ChargeCoupon }>(
+    `UPDATE billing_charges SET coupon = coupon || jsonb_build_object('state', 'refunding', 'claimedAt', now())
+      WHERE id = $1 AND (coupon->>'state' = 'due' OR ($2 AND coupon->>'state' = 'refunding' AND (coupon->>'claimedAt')::timestamptz < ${STALE}))
+      RETURNING razorpay_payment_id, coupon`,
+    [chargeId, !!o.stale]
+  )
+  const row = r.rows[0]
+  if (!row) return false
+  const paise = Math.round(Number(row.coupon.paise) || 0)
+  const made = (await listPaymentRefunds(row.razorpay_payment_id)).find(x => x.notes.billing_charge_id === chargeId && x.notes.reason === 'billing_coupon')
+  const refundId = made?.id ?? (await refundPayment(row.razorpay_payment_id, paise, { reason: 'billing_coupon', billing_charge_id: chargeId, coupon: row.coupon.codes.join(', ') }))
+  await pool.query(
+    `UPDATE billing_charges SET refunded_paise = refunded_paise + $2, coupon = coupon || jsonb_build_object('state', 'done', 'refundId', $3::text)
+      WHERE id = $1 AND coupon->>'state' = 'refunding'`,
+    [chargeId, paise, refundId]
+  )
+  return true
+}
+
+/** Daily: shares a run didn't give back (Razorpay failed, or the run stopped). */
+export async function sweepCouponRefunds(): Promise<number> {
+  const r = await controlPlanePool().query<{ id: string }>(
+    `SELECT id FROM billing_charges
+      WHERE (coupon->>'state' = 'due' AND charged_at < ${STALE}) OR (coupon->>'state' = 'refunding' AND (coupon->>'claimedAt')::timestamptz < ${STALE})
+      ORDER BY charged_at LIMIT 200`
+  )
+  let n = 0
+  for (const { id } of r.rows) if (await refundChargeCoupon(id, { stale: true }).catch(e => (console.error('[coupons] share not given back:', (e as Error).message), false))) n++
+  return n
 }

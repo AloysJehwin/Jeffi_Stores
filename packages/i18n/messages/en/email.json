@@ -853,6 +853,17 @@
         "title": "Your free trial ends soon",
         "line": "The free trial of <strong>{site}</strong> ends on <strong>{date}</strong>. Set up autopay to keep it online."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: free with your coupon until {date}",
+        "title": "Your free months end soon",
+        "line": "Coupon <strong>{code}</strong> makes <strong>{addon}</strong> free until <strong>{date}</strong>. To keep it after that, add it to your subscription in Billing. Otherwise it stops by itself and nothing is charged."
+      },
+      "addonNames": {
+        "ad_free": "Ad-free store",
+        "messaging_addon": "SMS & WhatsApp add-on",
+        "showcase_site": "Showcase site",
+        "showcase_multilingual": "Showcase Multilingual"
+      },
       "offline": {
         "subject": "{site} is offline",
         "title": "Your site is offline",

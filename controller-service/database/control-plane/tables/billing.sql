@@ -67,6 +67,6 @@ CREATE TABLE IF NOT EXISTS public.billing_charges (
     lines                    jsonb NOT NULL DEFAULT '[]'::jsonb,
     period_start             timestamp with time zone,
     period_end               timestamp with time zone,
-    coupon                   jsonb,                                              -- coupons' share given back on this charge: {paise, lines, state due|done, refundId}
+    coupon                   jsonb,                                              -- coupons' share given back on this charge (lib/billing/coupons.ts ChargeCoupon): {paise, lines, state due|refunding|done, refundId}
     charged_at               timestamp with time zone NOT NULL DEFAULT now()
 );

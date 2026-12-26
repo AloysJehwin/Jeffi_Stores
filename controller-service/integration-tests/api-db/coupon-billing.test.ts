@@ -1,9 +1,10 @@
 // @vitest-environment node
 //
-// DB-backed (jeffi_test) flows of platform coupons on the bill (controller lib/billing/coupons.ts, coupon-math.ts): a
-// store's first payment with a plan coupon (its months at once, the subscription after them), a free one, and the
-// holds behind them. Every payment event comes twice and out of order. The Razorpay SDK is a fake (no network); emails,
-// invoices and provisioning are stubbed.
+// DB-backed (jeffi_test) flows of platform coupons on the bill (controller lib/billing/coupons.ts, coupon-apply.ts,
+// coupon-math.ts): a store's first payment with a plan coupon (its months at once, the subscription after them), a free
+// one and the holds behind them; a paying store's share back on its next charges; an add-on free for its months (wallet
+// credit: coupon-wallet.test.ts). Every payment event comes twice and out of order. The Razorpay SDK is a fake (no network); emails, invoices
+// and provisioning are stubbed.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
 import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
@@ -53,6 +54,8 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
   let engine: typeof import('@controller/lib/billing/subscription')
   let sweep: typeof import('@controller/lib/billing/sweep')
   let math: typeof import('@controller/lib/billing/coupon-math')
+  let apply: typeof import('@controller/lib/billing/coupon-apply')
+  let shares: typeof import('@controller/lib/billing/coupons')
   let webhookPOST: (req: any) => Promise<Response>
   const tag = crypto.randomBytes(3).toString('hex').toUpperCase()
   const tenants: string[] = []
@@ -88,6 +91,34 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     }
     return { tenantId, ownerId, code, payer: { email: `cpn-${n}-${tag.toLowerCase()}@jeffi.test` } }
   }
+  /** Another coupon the owner takes later. */
+  async function give(ownerId: string, benefits: CouponBenefit[]) {
+    const code = `LATE${tenants.length}${Math.random().toString(36).slice(2, 5).toUpperCase()}-${tag}`
+    const c = (await cp.query(`INSERT INTO platform_coupons (code, name, benefits) VALUES ($1, 'Test', $2::jsonb) RETURNING id`, [code, JSON.stringify(benefits)])).rows[0]
+    const claim = (await cp.query(`INSERT INTO platform_coupon_claims (coupon_id, owner_id, source) VALUES ($1, $2, 'billing') RETURNING id`, [c.id, ownerId])).rows[0]
+    return { code, claimId: claim.id as string }
+  }
+  /** A store whose first payment came (no coupon): it pays ₹2,235 a month from now. */
+  async function payingStore(o: { running?: boolean } = {}) {
+    const s = await storeWith(null)
+    rz.created.length = 0
+    await engine.startStoreSubscription(s.tenantId, s.payer, 2235)
+    const c = rz.created[0]
+    const start = Date.now() - 60_000
+    await hook('subscription.charged', c.id, { id: `pay_cpn_p0_${s.tenantId.slice(0, 8)}`, amount: 223500 }, { current_start: Math.floor(start / 1000), current_end: Math.floor(math.addMonths(start, 1) / 1000) })
+    if (o.running) await cp.query(`UPDATE tenants SET status = 'active', store_request = NULL WHERE id = $1`, [s.tenantId])
+    return { ...s, rzpId: c.id as string, start }
+  }
+  /** The n-th monthly charge after the first. */
+  async function cycle(s: { tenantId: string; rzpId: string; start: number }, n: number, amount = 223500, at = Date.now()) {
+    const from = math.addMonths(s.start, n)
+    const pay = { id: `pay_cpn_c${n}_${s.tenantId.slice(0, 8)}`, amount }
+    const period = { current_start: Math.floor(from / 1000), current_end: Math.floor(math.addMonths(from, 1) / 1000) }
+    await hook('subscription.charged', s.rzpId, pay, period, at)
+    await hook('subscription.charged', s.rzpId, pay, period, at - 30_000)
+    return pay.id
+  }
+  const chargeOf = async (paymentId: string) => (await cp.query(`SELECT * FROM billing_charges WHERE razorpay_payment_id = $1`, [paymentId])).rows[0]
   const current = async (tenantId: string) => (await cp.query(`SELECT * FROM billing_subscriptions WHERE tenant_id = $1 AND is_current`, [tenantId])).rows[0]
   const uses = async (ownerId: string) =>
     (await cp.query(`SELECT u.id, u.state, u.ref, u.benefit FROM platform_coupon_uses u JOIN platform_coupon_claims c ON c.id = u.claim_id WHERE c.owner_id = $1 ORDER BY u.benefit`, [ownerId])).rows
@@ -104,6 +135,8 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     engine = await import('@controller/lib/billing/subscription')
     sweep = await import('@controller/lib/billing/sweep')
     math = await import('@controller/lib/billing/coupon-math')
+    apply = await import('@controller/lib/billing/coupon-apply')
+    shares = await import('@controller/lib/billing/coupons')
     webhookPOST = (await import('@controller/app/api/(public)/webhooks/razorpay/route')).POST as any
   })
 
@@ -119,6 +152,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
       `DELETE FROM billing_subscriptions WHERE tenant_id = ANY($1)`,
       `DELETE FROM settlement_ledger WHERE tenant_id = ANY($1)`,
       `DELETE FROM wallet_ledger WHERE tenant_id = ANY($1)`,
+      `DELETE FROM tenant_wallets WHERE tenant_id = ANY($1)`,
       `DELETE FROM owner_tenants WHERE tenant_id = ANY($1)`,
       `DELETE FROM tenants WHERE id = ANY($1)`,
       `DELETE FROM owners WHERE id = ANY($2)`,
@@ -257,18 +291,115 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect(store.startStoreIfReady.mock.calls.filter(x => x[0] === s.tenantId)).toHaveLength(1)
   })
 
+  it('a store that pays already gets the coupon’s share back on its next charges, once each, and the invoice shows what remains', async () => {
+    const s = await payingStore()
+    const late = await give(s.ownerId, [{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 2, plans: null }])
+    expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(1)
+    const [plan] = await lines(s.tenantId)
+    expect(plan.coupon).toMatchObject({ code: late.code, monthsLeft: 2, ref: expect.stringMatching(/^line:/) })
+    expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'held', ref: plan.coupon.ref })])
+    // Taking it again changes nothing.
+    expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(0)
+
+    const p1 = await cycle(s, 1)
+    expect(await chargeOf(p1)).toMatchObject({ amount_paise: 223500, refunded_paise: 111750, coupon: expect.objectContaining({ paise: 111750, state: 'done', codes: [late.code] }) })
+    expect(rz.refunds.filter(r => r.id === p1)).toEqual([expect.objectContaining({ amount: 111750, notes: expect.objectContaining({ reason: 'billing_coupon' }) })])
+    expect(invoicedFor(p1)).toEqual([expect.objectContaining({ amountInr: 1117.5, description: expect.stringContaining(`coupon ${late.code}`) })])
+    expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'used' })])
+    expect((await lines(s.tenantId))[0].coupon).toMatchObject({ monthsLeft: 1 })
+
+    // The plan's price went up meanwhile: half of the new price.
+    await cp.query(`UPDATE billing_lines SET amount_paise = 300000 WHERE tenant_id = $1 AND kind = 'store_plan'`, [s.tenantId])
+    await cp.query(`UPDATE billing_subscriptions SET amount_paise = 300000 WHERE tenant_id = $1 AND is_current`, [s.tenantId])
+    const p2 = await cycle(s, 2, 300000)
+    expect(await chargeOf(p2)).toMatchObject({ refunded_paise: 150000, coupon: expect.objectContaining({ paise: 150000, state: 'done' }) })
+    expect((await lines(s.tenantId))[0].coupon).toBeNull()
+    // Over: the next charge is the full price.
+    const p3 = await cycle(s, 3, 300000)
+    expect(await chargeOf(p3)).toMatchObject({ refunded_paise: 0, coupon: null })
+    expect(rz.refunds.filter(r => r.id === p3)).toEqual([])
+  })
+
+  it('a share Razorpay refused is given back by the sweep, never twice', async () => {
+    const s = await payingStore()
+    await give(s.ownerId, [{ kind: 'plan', percentOff: null, amountOffInr: 1000, months: 3, plans: null }])
+    await apply.applyOwnerCoupons(s.ownerId)
+    rz.api.payments.refund.mockRejectedValueOnce(new Error('Razorpay is down'))
+    const p1 = await cycle(s, 1)
+    const c1 = await chargeOf(p1)
+    expect(c1).toMatchObject({ refunded_paise: 0, coupon: expect.objectContaining({ paise: 100000, state: 'refunding' }) })
+    // A sweep within ten minutes leaves it to the run that holds it.
+    expect(await shares.sweepCouponRefunds()).toBe(0)
+    await cp.query(`UPDATE billing_charges SET coupon = coupon || jsonb_build_object('claimedAt', now() - interval '11 minutes') WHERE id = $1`, [c1.id])
+    expect(await shares.sweepCouponRefunds()).toBe(1)
+    expect(await shares.sweepCouponRefunds()).toBe(0)
+    expect(rz.refunds.filter(r => r.id === p1)).toEqual([expect.objectContaining({ amount: 100000 })])
+    expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 100000, coupon: expect.objectContaining({ state: 'done' }) })
+
+    // The refund went through but its record was lost: the sweep finds it at Razorpay and only records it.
+    const p2 = await cycle(s, 2)
+    const c2 = await chargeOf(p2)
+    await cp.query(`UPDATE billing_charges SET refunded_paise = 0, coupon = coupon || jsonb_build_object('state', 'refunding', 'claimedAt', now() - interval '11 minutes') WHERE id = $1`, [c2.id])
+    expect(await shares.sweepCouponRefunds()).toBe(1)
+    expect(rz.refunds.filter(r => r.id === p2)).toHaveLength(1)
+    expect(await chargeOf(p2)).toMatchObject({ refunded_paise: 100000, coupon: expect.objectContaining({ state: 'done' }) })
+  })
+
+  it('an add-on the store doesn’t have runs free for its months, nothing to pay, and ends by itself after a reminder', async () => {
+    const s = await payingStore({ running: true })
+    const before = rz.created.length
+    const late = await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 2 }])
+    expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(1)
+    expect(rz.created.length).toBe(before)
+    const ad = (await lines(s.tenantId)).find(l => l.kind === 'ad_free')
+    expect(ad).toMatchObject({ status: 'trial', coupon: expect.objectContaining({ code: late.code, freeUntil: expect.any(String) }) })
+    const until = Date.parse(ad.coupon.freeUntil)
+    expect(Math.abs(until - math.addMonths(Date.now(), 2))).toBeLessThan(10_000)
+    const t = (await cp.query(`SELECT ad_free_until FROM tenants WHERE id = $1`, [s.tenantId])).rows[0]
+    expect(new Date(t.ad_free_until).getTime()).toBe(until)
+    expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'used' })])
+
+    // A week before its end: the reminder, in its own words, once.
+    const mail = (await import('@/lib/shared/ecom-emails')).sendBillingEmail as any
+    await cp.query(`UPDATE billing_lines SET trial_ends_at = now() + interval '5 days' WHERE tenant_id = $1 AND kind = 'ad_free'`, [s.tenantId])
+    await sweep.runBillingSweep()
+    await sweep.runBillingSweep()
+    const reminders = mail.mock.calls.filter((c: any[]) => c[0]?.email === s.payer.email && String(c[1]?.subject).includes('free with your coupon'))
+    expect(reminders).toHaveLength(1)
+    expect(reminders[0][1].subject).toContain('Ad-free store')
+    // Its end: the line ends, nothing was charged.
+    await cp.query(`UPDATE billing_lines SET trial_ends_at = now() - interval '1 minute' WHERE tenant_id = $1 AND kind = 'ad_free'`, [s.tenantId])
+    await sweep.runBillingSweep()
+    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free')).toBeUndefined()
+    expect(rz.created.length).toBe(before)
+  })
+
+  it('an add-on coupon on an add-on the store pays gives its price back on the next charges', async () => {
+    const s = await payingStore({ running: true })
+    await cp.query(`UPDATE billing_lines SET status = 'active' WHERE tenant_id = $1`, [s.tenantId])
+    const sub = await current(s.tenantId)
+    await cp.query(`INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, subscription_id) VALUES ($1, 'ad_free', '', 50000, 'active', $2)`, [s.tenantId, sub.id])
+    await cp.query(`UPDATE billing_subscriptions SET amount_paise = 273500 WHERE id = $1`, [sub.id])
+    await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 1 }])
+    expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(1)
+    const p1 = await cycle(s, 1, 273500)
+    expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000, coupon: expect.objectContaining({ paise: 50000 }) })
+    expect(invoicedFor(p1)).toEqual([expect.objectContaining({ amountInr: 2235 })])
+    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
+  })
+
   it('a new first checkout takes the coupon over; one that ends unpaid gives it back', async () => {
     const s = await storeWith([{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 1, plans: null }])
     await engine.startStoreSubscription(s.tenantId, s.payer, 2235)
     const first = await current(s.tenantId)
     const [held] = await uses(s.ownerId)
-    // The price changed before the owner paid: the checkout is made again and holds the same benefit.
-    await engine.startStoreSubscription(s.tenantId, s.payer, 2500)
+    // Made again before the owner paid (as when they take a coupon then): the new checkout holds the same benefit.
+    await engine.startStoreSubscription(s.tenantId, s.payer, 2235)
     const second = await current(s.tenantId)
     expect(second.id).not.toBe(first.id)
     expect((await cp.query(`SELECT status FROM billing_subscriptions WHERE id = $1`, [first.id])).rows[0].status).toBe('abandoned')
     expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ id: held.id, state: 'held', ref: second.id })])
-    expect(second.coupon.first.paise).toBe(125000)
+    expect(second.coupon.first.paise).toBe(111750)
     // The old checkout paid after all: refunded in full, nothing starts.
     const old = rz.created.find(x => x.notes.billing_subscription_id === first.id)
     await hook('subscription.charged', old.id, { id: `pay_cpn_old_${tag}`, amount: 111750 })

@@ -385,10 +385,33 @@ async function onCharged(sub: BillingSubscription, entity: any, payment: any, ev
   }
 
   if (hasStore(lines)) await storeCharged(sub.tenantId)
-  await invoiceCharge(sub, payment, lines, periodStart, periodEnd)
+  const coupon = lines.some(l => l.coupon) ? await couponShare(sub, entity, payment, lines, chargeId, periodStart, periodEnd) : null
+  await invoiceCharge(sub, payment, lines, periodStart, periodEnd, undefined, coupon?.paise ? { codes: coupon.codes, paise: coupon.paise } : undefined)
   await refundRemoved(sub, payment, lines, chargeId).catch(e => console.error(`[billing:webhook] refund for ${payment.id} failed: ${e?.message || e}`))
+  if (coupon?.state === 'due') {
+    const { refundChargeCoupon } = await import('./coupons')
+    await refundChargeCoupon(chargeId).catch(e => console.error(`[billing:webhook] coupon share of ${payment.id} not given back yet: ${e?.message || e}`))
+  }
   const { markDomainAddonsPaid } = await import('@controller/lib/domains/renewal')
   await markDomainAddonsPaid(sub.tenantId, payment.id).catch(e => console.error('[billing:webhook] domain renewals not checked', e?.message || e))
+}
+
+/** Lines' coupons on a charge: their share is booked once, out of what the charge keeps after other refunds. */
+async function couponShare(sub: BillingSubscription, entity: any, payment: any, lines: readonly BillingLine[], chargeId: string, start: Date | null, end: Date | null) {
+  const { bookChargeCoupon } = await import('./coupons')
+  const now = Date.now()
+  const amount = Number(payment.amount) || 0
+  const removed = Math.min(refundDue(sub, lines, now), amount)
+  return bookChargeCoupon({
+    chargeId,
+    tenantId: sub.tenantId,
+    interval: sub.interval,
+    lines,
+    paid: l => paidHere(l, now),
+    start: start?.getTime() ?? now,
+    end: end?.getTime() ?? (await periodEndOf(sub, entity)),
+    capPaise: amount - removed,
+  }).catch(e => (console.error(`[billing:webhook] coupon share of ${payment.id} not booked: ${e?.message || e}`), null))
 }
 
 /** Lines a charge at `at` pays for: running ones (an ending one until its end), not ones still waiting or in a trial. */

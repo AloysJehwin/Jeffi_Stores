@@ -33,6 +33,7 @@ import {
 import { extendEntitlements } from './entitlements'
 import { periodPaise, prepaidPeriod, type SubscriptionCoupon } from './coupon-math'
 import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
+export { CouponHoldLost }
 import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
 import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
 
@@ -165,8 +166,8 @@ export interface Change {
   immediate?: boolean
   /** Bring legacy_wallet lines onto the subscription (the migration). */
   migrate?: boolean
-  /** A store's first checkout with coupons: held with the new subscription (coupons.ts). */
-  coupons?: CheckoutCoupons | null
+  /** A store's first checkout: the owner's coupons for what it charges are held with it (coupons.ts). */
+  firstCoupons?: boolean
 }
 
 export type ChangeKind = 'new' | 'increase' | 'decrease' | 'cancel' | 'unchanged'
@@ -463,10 +464,18 @@ export interface Payer {
 export async function applyChange(tenantId: string, change: Change, payer: Payer): Promise<ChangeResult> {
   const { lines, current, change: full } = await load(tenantId, change)
   const planned = planChange(tenantId, lines, current, full)
-  // A plan coupon's months are paid at checkout; the subscription at the normal price starts after them.
-  const first = planned.kind === 'new' ? full.coupons?.first : null
+  // Priced on the bill as planned: a plan coupon's months are paid at checkout, the subscription starts after them.
+  const coupons: CheckoutCoupons | null =
+    planned.kind === 'new' && full.firstCoupons
+      ? await firstCheckoutCoupons({
+          tenantId,
+          interval: planned.interval,
+          lines: planned.after.filter(l => planned.onBill(l, planned.at)).map(l => ({ kind: l.kind, ref: l.ref, amountPaise: effectivePaise(l, planned.after, planned.at, planned.onBill) })),
+          replaces: current?.status === 'created' && current.isCurrent ? current.id : null,
+        })
+      : null
+  const first = coupons?.first ?? null
   const p: PlannedChange = first ? { ...planned, startAt: first.startAt, upfrontPaise: first.paise } : planned
-  const coupons = planned.kind === 'new' ? (full.coupons ?? null) : null
   const snap = await snapshot(tenantId, p.after, p.at, p.onBill)
   const qt = toQuote(p, current, snap)
   const pool = controlPlanePool()
@@ -664,14 +673,9 @@ export async function startStoreSubscription(tenantId: string, payer: Payer, pri
   const plan: LineInput = { kind: 'store_plan', ...(priceInrMonth && priceInrMonth > 0 ? { amountPaise: Math.round(priceInrMonth * 100) } : {}) }
   const add: LineInput[] = [plan, ...requested.map(a => (a === 'ad_free' ? { kind: 'ad_free' as const } : { kind: 'messaging_addon' as const, ref: 'both' }))]
   const interval: BillingInterval = t?.billing_interval === 'yearly' ? 'yearly' : 'monthly'
-  const priced = await Promise.all(add.map(async a => ({ kind: a.kind, ref: a.ref ?? '', amountPaise: a.amountPaise ?? (await listPricePaise(a.kind, tenantId)) })))
-  const withCoupons = async () => {
-    const open = await currentSubscription(tenantId)
-    const replaces = open?.status === 'created' ? open.id : null
-    return applyChange(tenantId, { add: priced, interval, immediate: true, coupons: await firstCheckoutCoupons({ tenantId, interval, lines: priced, replaces }) }, payer)
-  }
+  const start = () => applyChange(tenantId, { add, interval, immediate: true, firstCoupons: true }, payer)
   // Another payment took a benefit meanwhile: the checkout is made again with what is left.
-  const result = await withCoupons().catch(e => (e instanceof CouponHoldLost ? withCoupons() : Promise.reject(e)))
+  const result = await start().catch(e => (e instanceof CouponHoldLost ? start() : Promise.reject(e)))
   if (result.status === 'checkout' && requested.length) {
     await pool.query(`UPDATE tenants SET requested_addons = '{}'::text[], updated_at = now() WHERE id = $1`, [tenantId])
   }
