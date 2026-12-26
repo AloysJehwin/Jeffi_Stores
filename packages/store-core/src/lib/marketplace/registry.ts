@@ -6,6 +6,7 @@ import { flipkartAdapter } from './flipkart'
 import { mockAdapter, mockTestOrder } from './mock'
 import { myntraAdapter } from './myntra'
 import { ebayKit } from './ebay/kit'
+import { setKitExtras, type KitExtras } from './kit-extras'
 import { AMAZON_PUSH_DISABLED } from '@/lib/amazon/client'
 import { amazonOrdersMode } from './amazon'
 import { orderNumberFor } from './upsert'
@@ -30,7 +31,7 @@ export interface MarketplaceField {
 
 export type AdapterCreds = Pick<MarketplaceCreds, 'mode' | 'fields'> & Partial<Pick<MarketplaceCreds, 'endpoints' | 'session'>>
 
-export interface MarketplaceKit {
+export interface MarketplaceKit extends KitExtras {
   fields: MarketplaceField[]
   adapter: (creds: AdapterCreds) => MarketplaceAdapter
 }
@@ -69,12 +70,14 @@ const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
 }
 
 export const MARKETPLACE_FIELDS = Object.fromEntries(Object.entries(KITS).map(([c, k]) => [c, k.fields])) as Record<MarketplaceChannel, MarketplaceField[]>
+for (const [c, k] of Object.entries(KITS)) setKitExtras(c, k)
 
 /** A made-up channel of the tests brings its kit here (its description goes to channels.ts first). */
 export function registerMarketplaceKit(channel: string, kit: MarketplaceKit): void {
   const c = channel as MarketplaceChannel
   KITS[c] = kit
   MARKETPLACE_FIELDS[c] = kit.fields
+  setKitExtras(c, kit)
 }
 
 export const hasMarketplaceKit = (channel: string): boolean => Object.hasOwn(KITS, channel)

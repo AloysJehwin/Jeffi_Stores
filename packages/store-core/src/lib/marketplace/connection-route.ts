@@ -12,6 +12,7 @@ import { IntegrationNotConnectedError, deleteMarketplaceCreds, resolveMarketplac
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import { channelWebhookPath, salesChannel } from './channels'
+import { kitExtras } from './kit-extras'
 import { MARKETPLACE_FIELDS, getAdapter, sendMockTestOrder } from './registry'
 import type { MarketplaceChannel, MarketplaceMode } from './types'
 
@@ -47,6 +48,8 @@ export interface MarketplaceConnectionStatus {
   previousTokenValidUntil: string | null
   ipAllowlist: string[]
   lastEventAt: string | null
+  /** What the channel's kit shows beside the fields (eBay: the deletion address's verification token). */
+  shown?: Record<string, string>
 }
 
 const fieldDefs = (channel: MarketplaceChannel) => MARKETPLACE_FIELDS[channel] ?? []
@@ -106,6 +109,7 @@ export async function marketplaceConnectionStatus(channel: MarketplaceChannel): 
     lastEventAt(channel),
     channel === 'flipkart' ? flipkartSignInReady() : undefined,
   ])
+  const kit = kitExtras(channel)
   return {
     channel,
     connected: !!c,
@@ -119,6 +123,7 @@ export async function marketplaceConnectionStatus(channel: MarketplaceChannel): 
     previousTokenValidUntil: previousValidUntil(c),
     ipAllowlist: c?.ip_allowlist ?? [],
     lastEventAt: last,
+    ...(kit?.shown ? { shown: kit.shown(c) } : {}),
   }
 }
 
@@ -142,7 +147,9 @@ function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | nul
     const typed = body.fields[f.key]?.trim()
     if (typed) fields[f.key] = typed
   }
-  return { ...(current ?? {}), mode: body.mode, fields }
+  const merged: MarketplaceCreds = { ...(current ?? {}), mode: body.mode, fields }
+  const kit = kitExtras(channel)
+  return kit?.prepare ? kit.prepare(merged) : merged
 }
 
 function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): string[] {
