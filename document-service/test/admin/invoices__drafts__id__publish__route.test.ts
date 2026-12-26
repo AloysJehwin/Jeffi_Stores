@@ -78,7 +78,45 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(body.error).toBe('Original invoice not found')
   })
 
-  it('publishes the amendment: updates original, replaces items, deletes draft', async () => {
+  it('refuses when the invoice has been registered for e-invoicing meanwhile', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockQueryOne
+      .mockResolvedValueOnce({ id: 'draft-1', draft_of_id: 'orig-1' } as any)
+      .mockResolvedValueOnce({ id: 'orig-1', irn: 'IRN1', irn_status: 'generated' } as any)
+    const res = await POST(makeRequest(), params)
+    expect(res.status).toBe(409)
+    expect(mockWithTransaction).not.toHaveBeenCalled()
+  })
+
+  it('a corrected line stays the row its services and return hang on; new lines move over, those taken out go', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockQueryOne
+      .mockResolvedValueOnce({ id: 'draft-1', draft_of_id: 'orig-1' } as any)
+      .mockResolvedValueOnce({ id: 'orig-1', addons_amount: '236.00' } as any)
+    const row = (id: string, product_id: string | null, product_name = 'Drill', variant_id: string | null = null) => ({ id, product_id, variant_id, sub_variant_id: null, product_name })
+    const saved: Record<string, any[]> = {
+      'orig-1': [row('o1', 'p1'), row('o2', 'p1', 'Drill', 'v1'), row('o3', 'p2'), row('o4', null, 'Freight')],
+      'draft-1': [row('d1', 'p1', 'Drill', 'v1'), row('d2', null, 'Freight'), row('d3', null, 'Packing'), row('d4', 'p1')],
+    }
+    const calls: [string, any[]][] = []
+    mockWithTransaction.mockImplementation(async (cb: any) =>
+      cb({
+        query: async (sql: string, p: any[] = []) => {
+          calls.push([sql, p])
+          return { rows: sql.startsWith('SELECT id, product_id') ? saved[p[0]] : [], rowCount: 1 }
+        },
+      })
+    )
+    expect((await POST(makeRequest(), params)).status).toBe(200)
+    const of = (part: string) => calls.filter(c => c[0].includes(part)).map(c => c[1])
+    expect(of('UPDATE order_items o SET')).toEqual([['o2', 'd1'], ['o4', 'd2'], ['o1', 'd4']])
+    expect(of('SET order_id = $1')).toEqual([['orig-1', 'd3']])
+    expect(of('DELETE FROM order_items')).toEqual([[['o3']]])
+    // The lines alone are not its total: the paid services count too.
+    expect(of('FROM order_item_addons')).toEqual([['orig-1']])
+  })
+
+  it('publishes the amendment: updates original, moves the lines, deletes draft', async () => {
     mockAuth.mockResolvedValue(admin as any)
     const draft = {
       id: 'draft-1',
@@ -105,7 +143,7 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(body.success).toBe(true)
     expect(body.orderId).toBe('orig-1')
 
-    // Line check, UPDATE original, DELETE original items, INSERT copied items, DELETE draft, then the draft lock closes
+    // Line check, UPDATE original, the lines of both, DELETE draft, then the draft lock closes
     expect(clientQuery).toHaveBeenCalledWith(expect.stringContaining('UPDATE draft_locks SET closed_at'), expect.anything())
     expect(clientQuery).toHaveBeenNthCalledWith(
       2,
@@ -120,6 +158,7 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(clientQuery.mock.calls[1][1][15]).toBe('draft-1')
     // So does its address, unless the original's was changed meanwhile.
     expect(clientQuery.mock.calls[1][0]).toMatch(/CASE WHEN moved THEN orders\.shipping_address_snapshot ELSE d\.shipping_address_snapshot END/)
+    expect(clientQuery.mock.calls[1][0]).toMatch(/invoice_corrected_at\s+= NOW\(\)/)
   })
 
   it('returns 500 with the error message when the transaction throws', async () => {

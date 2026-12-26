@@ -129,7 +129,7 @@ export function RecordRefundLink({ orderId, amount, razorpayPaid }: { orderId: s
           <ExternalRefundForm endpoint={`/api/orders/${orderId}/refund`} amount={amount} razorpayPaid={razorpayPaid} amountEditable notifyOption onCancel={() => setOpen(false)} />
         </div>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className="mt-3 text-xs font-medium text-accent-600 hover:underline dark:text-accent-400">
+        <button type="button" onClick={() => setOpen(true)} className="mt-3 text-xs font-medium text-accent-600 hover:underline dark:text-accent-400 max-md:relative max-md:hit-44">
           {t('orders.externalRefund.linkButton')}
         </button>
       )}

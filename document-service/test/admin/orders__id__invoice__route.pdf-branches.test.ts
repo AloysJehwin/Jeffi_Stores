@@ -102,6 +102,20 @@ describe('GET /api/orders/[id]/invoice — extra branch coverage', () => {
     expect(s3.uploadInvoicePDF).not.toHaveBeenCalled()
   })
 
+  it("draws a business order's invoice again with its discount, and its IRN only while that is registered", async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    const drawn = async (order: object) => {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE, ...order }).mockResolvedValueOnce(null)
+      expect((await GET(makeReq() as any, PARAMS)).status).toBe(200)
+      return vi.mocked(invoicePdf.generateInvoicePDF).mock.lastCall![0]
+    }
+    const irn = { irn: 'IRN1', irn_ack_no: '12', signed_qr: 'QR' }
+    expect(await drawn({ business_discount_amount: '50.00', ...irn, irn_status: 'generated' })).toMatchObject({ business_discount_amount: 50, irn: 'IRN1', signed_qr_code: 'QR' })
+    expect(await drawn({ ...irn, irn_status: 'cancelled' })).not.toHaveProperty('irn')
+  })
+
   it('prints a billing address of its own when it says something else than the delivery address', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)

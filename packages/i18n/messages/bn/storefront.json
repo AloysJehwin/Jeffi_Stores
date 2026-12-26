@@ -68,6 +68,7 @@
     "groupByCategory": "বিভাগ অনুযায়ী গ্রুপ",
     "gridView": "গ্রিড ভিউ",
     "tableView": "টেবিল ভিউ",
+    "viewAs": "পণ্য যেভাবে দেখানো হবে",
     "otherGroup": "অন্যান্য",
     "groupCount": "{count, plural, one {{count}টি পণ্য} other {{count}টি পণ্য}}",
     "pagination": {

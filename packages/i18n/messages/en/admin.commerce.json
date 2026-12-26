@@ -2258,7 +2258,8 @@
       "ewayBill": "E-Way Bill",
       "method": "Method",
       "tracking": "Tracking",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "registeredNote": "This invoice is registered for e-invoicing, so it can’t be changed. Raise a credit note for the difference instead."
     },
     "mobile": {
       "viewSale": "View sale",

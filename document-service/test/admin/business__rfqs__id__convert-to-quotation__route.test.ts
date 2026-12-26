@@ -315,14 +315,16 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
         .mockResolvedValueOnce([{ ...RFQ_ITEMS[0], requested_price: null, product_mrp: null, product_price: null, product_discount_pct: '20', ...item }] as any)
       expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
       const line = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotation_items'))![1] as unknown[]
-      return { rate: line[9], discount: line[10] }
+      return { rate: line[9], discount: line[10], pieces: line[15] ?? undefined, amount: Math.round(Number(line[11])) }
     }
     // 2 × 100 before tax, less 10%, with 18% GST; the product's own 20% is in its price already.
-    expect(await quoted({ product_price: '100', product_incl: '118' })).toEqual({ rate: 100, discount: 10 })
-    expect(await quoted({ product_incl: '118' })).toEqual({ rate: 100, discount: 10 })
-    expect(await quoted({ product_price: '100', variant_price: '50', unit_factor: '10' })).toEqual({ rate: 500, discount: 10 })
+    expect(await quoted({ product_price: '100', product_incl: '118' })).toEqual({ rate: 100, discount: 10, amount: 180 })
+    expect(await quoted({ product_incl: '118' })).toEqual({ rate: 100, discount: 10, amount: 180 })
+    // A pack keeps the piece's price, as every quotation line does; a unit of weight its own.
+    expect(await quoted({ product_price: '100', variant_price: '50', unit_factor: '10' })).toEqual({ rate: 50, discount: 10, pieces: 20, amount: 900 })
+    expect(await quoted({ product_price: '100', unit_factor: '4', unit_dimension: 'weight' })).toEqual({ rate: 400, discount: 10, amount: 720 })
     // Nothing known yet: the quotation waits for its price.
-    expect(await quoted({})).toEqual({ rate: 0, discount: 10 })
+    expect(await quoted({})).toEqual({ rate: 0, discount: 10, amount: 0 })
   })
 
   it('handles address without pincode', async () => {

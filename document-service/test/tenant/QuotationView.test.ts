@@ -47,6 +47,15 @@ describe('QuotationView', () => {
     expect(html).not.toContain('Draft')
   })
 
+  it("a pack's rate is the pack's, though the piece's is stored", () => {
+    const html = render({ quote_number: 'Q/9', quote_date: '2026-01-01', status: 'sent', subtotal: 9000, total_amount: 10620 },
+      [{ description: 'Bolt', quantity: 2, unit: 'Box', rate: '100.0000', sold_unit_factor: '50.000000', amount: 9000, gst_rate: 18, discount_pct: 10 }])
+    expect(html).toContain(`₹${inr(5000)}`)
+    // 2 × 5,000 less 10%.
+    expect(html).toContain(`₹${inr(1000)}`)
+    expect(html).not.toContain(`₹${inr(100)}`)
+  })
+
   it('no-GST quote (gst_rate 0, no aggregates) hides CGST/SGST and discount column', () => {
     const qt = { quote_number: 'Q/2', quote_date: '2026-03-01', status: 'sent' }
     const items = [

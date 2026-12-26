@@ -6,6 +6,7 @@ import { amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountr
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
+import { soldUnitRate } from './quotation-line'
 import { TAX_ROW_H, drawTaxTable, lineRateLabels, taxTable } from './tax-table'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
@@ -600,11 +601,11 @@ export async function generateInvoicePDF(
       const itemBizDiscount = !item.is_addon && goodsSubtotal > 0 ? bizDiscount * (item.total_price / goodsSubtotal) : 0
       const netSellingTotal = item.total_price - itemBizDiscount
 
+      // MRP is stored per piece; the row names the unit sold, a pack included.
+      const mrp = item.mrp != null && item.mrp > 0 ? soldUnitRate(item.mrp, item.sold_unit_factor) : 0
       let discPct = 0
-      if (item.mrp != null && item.mrp > 0 && item.quantity > 0) {
-        const factor = item.sold_unit_factor && item.sold_unit_factor > 1 ? item.sold_unit_factor : 1
-        const baseQty = item.quantity * factor
-        const mrpTotal = item.mrp * baseQty
+      if (mrp > 0 && item.quantity > 0) {
+        const mrpTotal = mrp * item.quantity
         discPct = mrpTotal > netSellingTotal ? ((mrpTotal - netSellingTotal) / mrpTotal) * 100 : 0
       } else {
         const totalDisc = (item.discount_amount || 0) + itemBizDiscount
@@ -614,7 +615,7 @@ export async function generateInvoicePDF(
       const discLabel = discPct >= 0.01 ? `${discPct.toFixed(2)}%` : ''
 
       // Rate (Incl. of Tax) = MRP when available, else unit_price
-      const rateInclTax = item.mrp != null && item.mrp > 0 ? item.mrp : item.unit_price
+      const rateInclTax = mrp > 0 ? mrp : item.unit_price
 
       // Amount column: for a tax invoice this is the ex-GST taxable value; for a
       // tax-free Bill of Supply the whole net line value is the amount (there is

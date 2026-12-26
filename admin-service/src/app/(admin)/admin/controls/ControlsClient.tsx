@@ -1369,7 +1369,7 @@ export default function ControlsClient({
             type="button"
             onClick={loadLogs}
             disabled={logsLoading}
-            className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors"
+            className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors max-md:relative max-md:hit-44"
           >
             {logsLoading ? t('controls.history.loading') : t('controls.history.refresh')}
           </button>

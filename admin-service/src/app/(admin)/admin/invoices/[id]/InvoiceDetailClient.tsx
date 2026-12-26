@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { variantLabel } from '@/lib/catalog/product-label'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { isRegistered } from '@jeffi/gst/src/e-invoice'
 import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
@@ -206,10 +207,11 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   const showQrSection = o.payment_mode === 'upi_qr' && o.payment_status !== 'paid'
 
   const secondary: KitAction[] = []
-  if (o.status === 'draft' && o.source === 'offline') secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/invoices?view=edit&edit=${o.id}`) })
+  if (o.status === 'draft' && (o.source === 'offline' || o.draft_of_id)) secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/invoices?view=edit&edit=${o.id}`) })
   if (showQrSection && canWrite)
     secondary.push({ key: 'qr', label: qrLoading ? t('invoices.detail.generating') : 'QR', icon: QrCode, compact: true, busy: qrLoading, onClick: () => (qrImageUrl ? setQrModalOpen(true) : generateQr()) })
-  if (o.invoice_number && o.status !== 'draft' && o.source !== 'online' && !isVoided && amendDraft === null && canWrite)
+  const correctable = !!o.invoice_number && o.status !== 'draft' && o.source !== 'online' && !isVoided && canWrite
+  if (correctable && !isRegistered(o) && amendDraft === null)
     secondary.push({ key: 'amend', label: amending ? t('invoices.form.creating') : t('invoices.detail.amend'), busy: amending, onClick: createAmendmentDraft })
   secondary.push({ key: 'order', label: t('invoices.detail.viewOrder'), icon: ExternalLink, compact: true, href: ap(`/admin/orders/${o.id}/view`) })
 
@@ -282,7 +284,9 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
           />
         }
         notices={
-          amendDraft && (
+          correctable && isRegistered(o) ? (
+            <p className="rounded-xl border border-border-default bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">{t('invoices.detail.registeredNote')}</p>
+          ) : amendDraft && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-500/40 bg-blue-500/5 px-4 py-3 text-sm text-foreground">
               <span>{t('invoices.detail.amendPending')}</span>
               <a href={ap(`/admin/invoices/${amendDraft.id}/view`)} className="shrink-0 font-semibold text-accent-500 hover:underline">
@@ -376,6 +380,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                   {parseFloat(o.discount_amount || '0') > 0 && totalsRow(t('invoices.detail.couponDiscount'), `−${f.money(parseFloat(o.discount_amount))}`, 'text-green-700 dark:text-green-400')}
                   {parseFloat(o.business_discount_amount || '0') > 0 && totalsRow(t('invoices.detail.businessDiscount'), `−${f.money(parseFloat(o.business_discount_amount))}`, 'text-green-700 dark:text-green-400')}
                   {parseFloat(o.shipping_amount || '0') > 0 && totalsRow(t('invoices.detail.shipping'), f.money(parseFloat(o.shipping_amount)))}
+                  {parseFloat(o.cod_fee_amount || '0') > 0 && totalsRow(india ? t('orders.view.codFee') : t('orders.view.abroad.codFee'), f.money(parseFloat(o.cod_fee_amount)))}
+                  {parseFloat(o.addons_amount || '0') > 0 && totalsRow(t('productForm.tabs.services'), f.money(parseFloat(o.addons_amount)))}
                   {o.is_igst ? (
                     totalsRow('IGST', f.money(parseFloat(o.igst_amount || '0')))
                   ) : (

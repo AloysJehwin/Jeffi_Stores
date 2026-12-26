@@ -2255,7 +2255,8 @@
       "ewayBill": "E-Way Bill",
       "method": "Metode",
       "tracking": "Pelacakan",
-      "shipped": "Dikirim"
+      "shipped": "Dikirim",
+      "registeredNote": "Faktur ini sudah terdaftar untuk e-faktur, jadi tidak bisa diubah. Sebagai gantinya, terbitkan nota kredit untuk selisihnya."
     },
     "mobile": {
       "viewSale": "Lihat penjualan",

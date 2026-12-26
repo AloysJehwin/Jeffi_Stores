@@ -117,7 +117,7 @@ export default function DraftRowActions({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors">
-      <Link href={editHref} className="flex-1 min-w-[10rem]">
+      <Link href={editHref} className="flex-1 min-w-[10rem] max-md:py-1">
         <p className="text-sm font-medium text-amber-900 dark:text-amber-200 break-words">{name}</p>
         {subtitle && <p className="text-xs text-amber-600 dark:text-amber-400">{subtitle}</p>}
         {error && <p className="text-xs text-red-500 mt-0.5 [overflow-wrap:anywhere]">{error}</p>}

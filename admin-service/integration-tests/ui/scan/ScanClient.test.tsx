@@ -143,7 +143,7 @@ describe('ScanClient', () => {
     expect(await screen.findByText('Done!')).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PUT')!
     expect(url).toBe('/api/admin/orders/o1/manual-tracking')
-    expect(JSON.parse(init.body)).toMatchObject({ carrier: 'DPD', trackingNumber: '0034', trackingUrl: 'https://www.dpd.com/tracking/0034' })
+    expect(JSON.parse(init.body)).toMatchObject({ carrier: 'DPD', trackingNumber: '0034', trackingUrl: 'https://my.dpd.de/redirect.aspx?action=1&pno=0034' })
   })
 
   it('abroad marks a parcel shipped at once when it has its number', async () => {

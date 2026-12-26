@@ -277,7 +277,7 @@ export function AttentionList({ items, title, empty }: { items: AttentionItem[];
   const core = useTranslations('admin.core')
   const { attrs, note, titleIcon } = useOwnCard()
   return (
-    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+    <div {...attrs} data-card="" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">
         {titleIcon}
         {title ?? t('period.needsAttention')}
@@ -294,7 +294,7 @@ export function AttentionList({ items, title, empty }: { items: AttentionItem[];
             const { Icon, cls } = SEV[it.severity]
             const text = attentionText(core, it)
             const body = (
-              <div className="flex items-start gap-2 py-2">
+              <div className="flex items-start gap-2 py-2 max-md:py-3">
                 <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${cls}`} />
                 <div className="min-w-0 break-words">
                   <p className="text-sm text-foreground">{text.title}</p>

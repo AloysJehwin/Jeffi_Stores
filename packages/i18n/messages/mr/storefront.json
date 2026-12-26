@@ -68,6 +68,7 @@
     "groupByCategory": "श्रेणीनुसार गट",
     "gridView": "ग्रिड दृश्य",
     "tableView": "तक्ता दृश्य",
+    "viewAs": "उत्पादने कशी दाखवायची",
     "otherGroup": "इतर",
     "groupCount": "{count, plural, one {{count} उत्पादन} other {{count} उत्पादने}}",
     "pagination": {

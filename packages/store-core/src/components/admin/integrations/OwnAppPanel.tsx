@@ -152,7 +152,7 @@ export default function OwnAppPanel({
         : t('integrations.ownApp.needsOwn')
 
   return (
-    <div className="rounded-xl border border-border-default p-4 space-y-3">
+    <div data-card="" className="rounded-xl border border-border-default p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground">{heading}</p>

@@ -201,6 +201,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         buy_mode: 'unit',
         // The invoice prints it as the rate including tax, so it carries the tax as unit_price does.
         mrp: gstEnabled ? money(rate * (1 + gstRate / 100)) : rate,
+        discount_pct: discountPct,
         unit_price: gstEnabled ? money(discountedRate * (1 + gstRate / 100)) : money(discountedRate),
         total_price: money(incGstLineTotal),
         taxable_amount: money(exGstLineTotal),
@@ -334,8 +335,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             order_id, product_id, product_name, product_sku, variant_id, sub_variant_id, variant_name, sub_variant_name,
             hsn_code, gst_rate, quantity, buy_unit, buy_mode, mrp, unit_price, total_price,
             taxable_amount, cgst_amount, sgst_amount, igst_amount, tax_amount,
-            sold_unit, sold_unit_factor, base_quantity
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+            sold_unit, sold_unit_factor, base_quantity, discount_pct
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
           RETURNING id`,
           [
             newOrder.id,
@@ -362,6 +363,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             item.sell_unit,
             item.unit_factor,
             item.base_qty,
+            item.discount_pct,
           ]
         )
         if (item.id && oir.rows[0]?.id) itemIdMap.set(item.id, oir.rows[0].id)

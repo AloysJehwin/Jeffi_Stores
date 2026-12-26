@@ -345,7 +345,8 @@ export default function HomepageSectionManager({
   return (
     <div className="space-y-4">
       <DndContext id="homepage-sections" sensors={sensors} collisionDetection={pointerWithin} onDragStart={e => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
-        <div className="space-y-1">
+        {/* On phones the first row's drop gap (4 + 4 px) comes out of the 16 above the list. */}
+        <div className="space-y-1 max-md:-mt-2">
           {rows.map((row, ri) => (
             <Fragment key={row[0].id}>
               <Gap id={`gap:${row[0].id}`} active={!!dragging} />

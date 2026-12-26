@@ -90,7 +90,7 @@ export default async function ServiceAccountsPanel() {
         {/* Scope reference */}
         <Card title={t('serviceAccounts.roles.title')} hint={t('serviceAccounts.roles.hint')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
+            <div data-card="" className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-surface-secondary border border-foreground-muted shrink-0" />
                 <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.roles.readTitle')}</p>
@@ -109,7 +109,7 @@ export default async function ServiceAccountsPanel() {
                 ))}
               </div>
             </div>
-            <div className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
+            <div data-card="" className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
                 <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.roles.writeTitle')}</p>

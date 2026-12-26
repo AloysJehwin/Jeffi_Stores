@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
+import { isRegistered, REGISTERED } from '../../lib/invoice-correction'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
 import { orderAddressSql } from '@jeffi/gst'
 import { acquireLock, isDraftLockError, lockNewDraft } from '../../lib/draft-locks'
@@ -24,6 +25,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Invoice not found or not eligible for amendment' }, { status: 404 })
     const refused = marketplaceRefusal(original.source)
     if (refused) return NextResponse.json({ error: refused }, { status: 409 })
+    if (isRegistered(original)) return NextResponse.json({ error: REGISTERED }, { status: 409 })
 
     if (!original.invoice_number) {
       return NextResponse.json(
@@ -62,7 +64,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin,
           source, order_type, payment_mode,
-          needs_delivery, business_discount_amount,
+          needs_delivery, business_discount_amount, cod_fee_amount, addons_amount,
           shipping_address_snapshot, billing_address_snapshot,
           invoice_number, invoice_date,
           draft_of_id, currency, tax_lines, prices_include_tax,
@@ -76,7 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           $17, $18, $19, $20, $21,
           $22,
           $23, $24, $25,
-          $26, $27,
+          $26, $27, $31, $32,
           $28, $29,
           NULL, NULL,
           $30, COALESCE((SELECT o.currency FROM orders o WHERE o.id = $30), (SELECT public.store_currency())),
@@ -115,6 +117,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           original.placed_address ?? null,
           original.billed_address ?? null,
           id,
+          original.cod_fee_amount ?? 0,
+          original.addons_amount ?? 0,
         ]
       )
 
@@ -130,7 +134,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           hsn_code, gst_rate,
           taxable_amount, cgst_amount, sgst_amount, igst_amount,
           buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity,
-          applied_rules
+          applied_rules, discount_pct, is_digital, is_returnable, created_at
         )
         SELECT
           $1, product_id, variant_id, sub_variant_id,
@@ -140,7 +144,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           hsn_code, gst_rate,
           taxable_amount, cgst_amount, sgst_amount, igst_amount,
           buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity,
-          applied_rules
+          applied_rules, discount_pct, is_digital, is_returnable, created_at
         FROM order_items
         WHERE order_id = $2`,
         [draftId, id]

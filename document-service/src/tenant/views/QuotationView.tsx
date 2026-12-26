@@ -3,6 +3,7 @@ import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
 import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 
 interface Props {
@@ -75,7 +76,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const totalDiscount = items.reduce((s: number, i: any) => {
     const d = Number(i.discount_pct)
     if (!d) return s
-    return s + Number(i.rate) * Number(i.quantity) * (d / 100)
+    return s + soldUnitRate(i.rate, i.sold_unit_factor) * Number(i.quantity) * (d / 100)
   }, 0)
 
   return (
@@ -188,7 +189,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                     <td className="px-4 py-3 text-end text-gray-600">
                       {qty(item.quantity)} {item.unit}
                     </td>
-                    <td className="px-4 py-3 text-end text-gray-600">{money(item.rate)}</td>
+                    <td className="px-4 py-3 text-end text-gray-600">{money(soldUnitRate(item.rate, item.sold_unit_factor))}</td>
                     {items.some(i => Number(i.discount_pct) > 0) && (
                       <td className="px-4 py-3 text-end text-gray-500">
                         {Number(item.discount_pct) > 0 ? `${Number(item.discount_pct)}%` : '—'}

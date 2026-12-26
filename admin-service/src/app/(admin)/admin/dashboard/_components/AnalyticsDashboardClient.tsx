@@ -305,7 +305,7 @@ export default function AnalyticsDashboardClient({
           <h2 className="text-sm font-semibold text-foreground">
             {t('dashboard.revenue.title')} <span className="text-[11px] font-normal text-foreground-muted">{data.range === 'today' ? t('dashboard.revenue.comparedYesterday') : t('dashboard.revenue.comparedPeriod')}</span>
           </h2>
-          <WidgetArea area="dashboard.revenue" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+          <WidgetArea area="dashboard.revenue" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 xl:grid-cols-3">
             <DashCard className="xl:col-span-2" title={t('dashboard.revenue.title')} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={t('dashboard.links.ledger')} />}>
               <p className="text-[32px] font-semibold leading-10 tracking-tight tabular-nums text-foreground sm:text-[40px] sm:leading-[48px]">{rs(k.revenue)}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-foreground-muted">
@@ -330,7 +330,7 @@ export default function AnalyticsDashboardClient({
             {t('dashboard.fulfilment.title')} <span className="text-[11px] font-normal text-foreground-muted">{t('dashboard.fulfilment.openOrders', { count: numStr(metrics.funnel.pending + metrics.funnel.processing) })}</span>
             <NowTag />
           </h2>
-          <WidgetArea area="dashboard.fulfilment" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <WidgetArea area="dashboard.fulfilment" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-3">
             <DashCard title={t('dashboard.fulfilment.week')} hint={t('dashboard.fulfilment.weekHint')}>
               {wd ? (
                 <WeekdayBars
@@ -381,7 +381,7 @@ export default function AnalyticsDashboardClient({
           </WidgetArea>
         </section>
 
-        <WidgetArea area="dashboard.funnel" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+        <WidgetArea area="dashboard.funnel" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 xl:grid-cols-3">
           <div className="xl:col-span-2 [&>section]:h-full">
           <DashCard title={t('dashboard.funnel')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
           <FunnelBar

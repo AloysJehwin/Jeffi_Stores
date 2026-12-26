@@ -2255,7 +2255,8 @@
       "ewayBill": "E-Way Bill",
       "method": "Moyen",
       "tracking": "Suivi",
-      "shipped": "Expédiée"
+      "shipped": "Expédiée",
+      "registeredNote": "Cette facture est enregistrée pour la facturation électronique : elle ne peut donc plus être modifiée. Émettez plutôt un avoir pour la différence."
     },
     "mobile": {
       "viewSale": "Voir la vente",

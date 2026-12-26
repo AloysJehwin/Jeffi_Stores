@@ -1052,7 +1052,7 @@ function StockTab({ view }: { view: StockView }) {
                                 trigger={
                                   <ProductLink
                                     productId={tx.product_id}
-                                    className="font-medium hover:text-accent-500 hover:underline underline-offset-2"
+                                    className="font-medium hover:text-accent-500 hover:underline underline-offset-2 max-md:relative max-md:hit-44"
                                   >
                                     {tx.product_name}
                                     {tx.variant_name && (

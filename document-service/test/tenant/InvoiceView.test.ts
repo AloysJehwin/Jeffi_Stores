@@ -56,6 +56,14 @@ describe('InvoiceView', () => {
     expect(html).not.toContain('>IGST<')
   })
 
+  it("a pack's rate is the pack's, and the discount what was taken off it", () => {
+    const html = render({ invoice_number: 'INV/9', status: 'completed', source: 'offline', payment_status: 'paid', taxable_amount: 9000, total_amount: 10620 },
+      [{ product_name: 'Bolt', quantity: 2, buy_unit: 'box', sold_unit_factor: '50.000000', mrp: '118.00', unit_price: '106.20', total_price: '10620.00', taxable_amount: 9000 }])
+    expect(html).toContain(`₹${inr(5900)}`)
+    expect(html).toContain('10.00%')
+    expect(html).not.toContain(`₹${inr(118)}`)
+  })
+
   it('igst-only invoice shows IGST row but not CGST/SGST', () => {
     const order = {
       invoice_number: 'INV/2', status: 'completed', source: 'online', created_at: '2026-02-01',

@@ -207,6 +207,21 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     expect(json.success).toBe(true)
   })
 
+  it('keeps the discounts, delivery, fee and services of the order it corrects in the total', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ ...DRAFT_ORDER, discount_amount: '10.00', business_discount_amount: '5.00', shipping_amount: '40.00', cod_fee_amount: '20.00', addons_amount: '118.00' } as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const total = async (items: unknown[]) => {
+      client.query.mockClear()
+      await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, items }), { params: Promise.resolve({ id: DRAFT_ID }) })
+      const sums = client.query.mock.calls.find((c: any[]) => /UPDATE orders SET[\s\S]*total_amount/.test(c[0]))!
+      return [sums[1][5], sums[1][11]]
+    }
+    expect(await total([{ ...VALID_PATCH_BODY.items[0], quantity: '2' }])).toEqual([100, 263])
+    // A discount never eats into the paid services.
+    expect(await total([])).toEqual([0, 163])
+  })
+
   it('works the sales tax of an American store out again', async () => {
     vi.mocked(getSiteControls).mockResolvedValueOnce({ region: TAXED_US } as any)
     const query = taxReads()

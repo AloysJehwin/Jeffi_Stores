@@ -105,6 +105,7 @@ export function generateInvoiceNumber(prefix: string, fy: string, seq: number): 
   return `${prefix}/${fy}/${paddedSeq}`
 }
 
+export * from './e-invoice'
 export * from './simple-tax'
 export * from './order-address'
 export * from './order-tax'

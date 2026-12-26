@@ -116,7 +116,7 @@ function TopStates({ rows }: { rows: Data['top_states'] }) {
           {t('customers.overview.topStates')}
           {note}
         </h3>
-        <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline">
+        <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline max-md:relative max-md:hit-44">
           {t('customers.overview.crmLink')}
         </Link>
       </div>

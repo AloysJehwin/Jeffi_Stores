@@ -192,7 +192,7 @@ const get_quotation: ToolDef = {
     if (!q) return { error: 'Quotation not found' }
     const items = await queryMany(
       `SELECT position, description, hsn_code, gst_rate::text, quantity::text, unit,
-              rate::text, discount_pct::text, amount::text
+              ROUND(rate * COALESCE(sold_unit_factor, 1), 4)::text AS rate, discount_pct::text, amount::text
          FROM quotation_items WHERE quotation_id = $1::uuid ORDER BY position`,
       [q.id]
     )

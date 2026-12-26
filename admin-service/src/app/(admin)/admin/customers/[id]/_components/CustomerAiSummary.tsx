@@ -95,7 +95,7 @@ export default function CustomerAiSummary({
             type="button"
             onClick={refresh}
             disabled={refreshing}
-            className="flex items-center gap-1.5 text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors disabled:opacity-50 max-md:relative max-md:hit-44"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {data?.summary ? t('customers.ai.refresh') : t('customers.ai.generate')}

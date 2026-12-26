@@ -514,7 +514,7 @@ export default function DelhiveryTracking({
             </p>
             <button
               onClick={() => setShowHistory(true)}
-              className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0"
+              className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0 max-md:relative max-md:hit-44"
             >
               {t('tracking.viewHistory', { count: tracking.scans.length })}
               <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -776,7 +776,7 @@ export default function DelhiveryTracking({
               </p>
               <button
                 onClick={() => setShowHistory(true)}
-                className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0"
+                className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0 max-md:relative max-md:hit-44"
               >
                 {t('tracking.viewHistory', { count: tracking.scans.length })}
                 <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">

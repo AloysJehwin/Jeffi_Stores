@@ -644,6 +644,14 @@ describe('invoice-pdf', () => {
     })
   })
 
+  it("prints a pack's price beside the pack, not the price of one piece", async () => {
+    await generateInvoicePDF({ ...mockOrder, total_amount: 10620 }, [{ ...mockItems[0], quantity: 2, mrp: 118, unit_price: 106.2, total_price: 10620, taxable_amount: 9000, cgst_amount: 810, sgst_amount: 810, buy_unit: 'box', sold_unit_factor: 50 }], mockBusiness, mockBuyer)
+    const lines = vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+    expect(lines).toContain('5,900.00')
+    expect(lines).not.toContain('118.00')
+    expect(lines).toContain('10.00%')
+  })
+
   describe('a business discount, with and without GST', () => {
     const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     const printed = () =>

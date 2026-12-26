@@ -176,6 +176,10 @@ describe('loadQuotation / quotationPdf', () => {
     expect(generateQuotationPDF).toHaveBeenCalledOnce()
     expect(r.filename).toBe('quotation-QT-24-25-1.pdf')
     expect(r.buffer).toBe(PDF)
+    // A pack prints the pack's price: the piece's is stored beside its size.
+    await quotationPdf({ qt, items: [{ ...items[0], unit: 'Box', sold_unit_factor: '50.000000', amount: '10000' }], settings: {} } as any)
+    const rates = vi.mocked(generateQuotationPDF).mock.calls.map(c => (c.flat() as any[]).flatMap(a => (a?.items ?? (a?.rate != null ? [a] : [])).map((i: any) => i.rate)))
+    expect(rates).toEqual([[100], [5000]])
   })
 })
 

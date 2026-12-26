@@ -33,7 +33,7 @@ export function Section({ title, children, action }: { title: string; children: 
   const slot = useCardSlot()
   return (
     <div data-anchor="section" data-card="" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 md:p-5" style={tintOf(slot?.look)}>
-      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
+      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap max-md:[&>a]:relative max-md:[&>a]:hit-44 max-md:[&>div>a]:relative max-md:[&>div>a]:hit-44">
         <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
           <TitleIcon look={slot?.look} />
           {title}
@@ -84,7 +84,7 @@ export function Kpi({
   if (look) icon = look.hideIcon ? null : (look.icon ?? icon)
   href = look?.href ?? href
   const good = delta == null ? null : invert ? delta < 0 : delta > 0
-  const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
+  const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 max-md:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
   const [text, lead] = look?.size === 'l' ? ['text-2xl', 'leading-8'] : look?.size === 's' ? ['text-base', 'leading-6'] : ['text-lg', 'leading-7']
   const inner = (
     <>
@@ -115,11 +115,11 @@ export function Kpi({
     </>
   )
   return href ? (
-    <Link href={href} {...cardProps(slot)} className={cls} style={tintOf(look)}>
+    <Link href={href} {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>
       {inner}
     </Link>
   ) : (
-    <div {...cardProps(slot)} className={cls} style={tintOf(look)}>{inner}</div>
+    <div {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>{inner}</div>
   )
 }
 

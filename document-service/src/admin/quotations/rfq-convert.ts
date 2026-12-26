@@ -72,14 +72,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
        pv.discount_pct AS variant_discount_pct,
        psv.sub_variant_name, psv.price_ex_gst AS sv_price, psv.price AS sv_incl, psv.mrp AS sv_mrp, psv.sku AS sv_sku,
        psv.discount_pct AS sv_discount_pct,
-       pu.factor AS unit_factor, pu.display_label AS unit_display_label
+       pu.factor AS unit_factor, pu.dimension AS unit_dimension, pu.display_label AS unit_display_label
      FROM business_rfq_items ri
      LEFT JOIN products p ON p.id = ri.product_id
      LEFT JOIN product_variants pv ON pv.id = ri.variant_id
      LEFT JOIN product_sub_variants psv ON psv.id = ri.sub_variant_id
      -- ri.unit within the line's set in force; blank or 'unit' is that set's default
      LEFT JOIN LATERAL (
-       SELECT pu.factor, pu.display_label FROM product_units pu
+       SELECT pu.factor, pu.dimension, pu.display_label FROM product_units pu
         WHERE ${unitScopeSql('pu', 'ri.product_id', 'ri.variant_id', 'ri.sub_variant_id')}
           AND (lower(pu.unit) = lower(ri.unit) OR lower(COALESCE(ri.unit, '')) IN ('', 'unit'))
         ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) pu ON true
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // If mrp equals price_ex_gst (within 1 rupee), it's already ex-GST — use as-is
     const mrpIsAlreadyExGst = rawMrp > 0 && rawPriceExGst > 0 && Math.abs(rawMrp - rawPriceExGst) < 1
     // If the selling unit has a factor (e.g. box=50 pieces), the DB price is
-    // per base unit — scale up so the rate shown on the quotation is per selling unit.
+    // per base unit: scaled up, as the prices asked for and offered are per selling unit.
     const unitFactor = item.unit_factor != null ? Number(item.unit_factor) : 1
     baseRateExGst = rawMrp > 0 ? (mrpIsAlreadyExGst ? rawMrp : rawMrp / (1 + gstRate / 100)) * unitFactor : 0
 
@@ -202,8 +202,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const qty = Number(item.quantity)
+    // Stored as every quotation line is, a pack's rate per piece and its factor: the invoice multiplies by the factor.
+    const pack = unitFactor > 1 && (item.unit_dimension ?? 'count') === 'count' ? unitFactor : 1
+    const rate = pack > 1 ? Math.round((baseRateExGst / pack) * 10000) / 10000 : baseRateExGst
     // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to.
-    const amount = roundStoreLine(lineItemExGst(qty, baseRateExGst, discountPct), region.currency)
+    const amount = roundStoreLine(lineItemExGst(qty * pack, rate, discountPct), region.currency)
     const itemCgst = (amount * (gstRate / 2)) / 100
     const itemSgst = (amount * (gstRate / 2)) / 100
 
@@ -225,8 +228,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       quantity: qty,
       unit: item.unit_display_label || item.unit || 'Nos',
       buy_unit: item.unit || null,
-      sold_unit_factor: unitFactor !== 1 ? unitFactor : null,
-      rate: baseRateExGst, // pre-discount rate, so admin can see original and adjust
+      sold_unit_factor: pack > 1 ? pack : null,
+      base_quantity: pack > 1 ? qty * pack : null,
+      rate, // pre-discount rate, so admin can see original and adjust
       discount_pct: discountPct, // business discount shown separately on the quotation
       amount,
       product_id: item.product_id || null,
@@ -273,8 +277,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const li = lineItems[idx]
     await query(
       `INSERT INTO quotation_items
-         (quotation_id, position, description, hsn_code, gst_rate, quantity, unit, buy_unit, sold_unit_factor, rate, discount_pct, amount, product_id, variant_id, sub_variant_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+         (quotation_id, position, description, hsn_code, gst_rate, quantity, unit, buy_unit, sold_unit_factor, rate, discount_pct, amount, product_id, variant_id, sub_variant_id, base_quantity)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [
         qt!.id,
         idx,
@@ -291,6 +295,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         li.product_id,
         li.variant_id,
         li.sub_variant_id,
+        li.base_quantity,
       ]
     )
   }
