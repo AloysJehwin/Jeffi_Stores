@@ -21,7 +21,7 @@ vi.mock('@/lib/tenant-registry', async importOriginal => {
 vi.mock('@/lib/integrations/owner', async importOriginal => ({ ...(await importOriginal<object>()), credentialOwnerId: async () => 't1' }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<object>()), getStoreRegion: async () => ({ isIndia: state.india }) }))
 
-import { channelOffers, menuChannels, openedChannels, pageChannel, rememberOpened } from '@/lib/marketplace/channel-offers'
+import { channelOffers, connectedProviders, menuChannels, openedChannels, pageChannel, rememberOpened } from '@/lib/marketplace/channel-offers'
 
 beforeEach(() => {
   state.settings.clear()
@@ -46,6 +46,9 @@ describe('the channels a store can add', () => {
     state.providers = ['demo_seller', 'flipkart_seller', 'myntra_seller!']
     const offers = await channelOffers(true)
     expect(offers.filter(o => o.connected).map(o => o.spec.id)).toEqual(['flipkart', 'demo'])
+    expect([...(await connectedProviders())]).toEqual(['demo_seller', 'flipkart_seller'])
+    // A page that read the connections already passes them on.
+    expect((await channelOffers(true, new Set(['ajio_seller']))).filter(o => o.connected).map(o => o.spec.id)).toEqual(['ajio'])
   })
 })
 

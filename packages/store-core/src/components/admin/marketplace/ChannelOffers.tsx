@@ -32,36 +32,39 @@ export function ChannelMark({ letters, color }: ChannelOfferRow['mark']) {
   )
 }
 
-export default function ChannelOffers({ rows }: { rows: ChannelOfferRow[] }) {
+export default function ChannelOffers({ title, rows }: { title: string; rows: ChannelOfferRow[] }) {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('admin.core')
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {rows.map(row => (
-        <li key={row.id} data-channel={row.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-4">
-          <div className="flex items-center gap-3">
-            <ChannelMark {...row.mark} />
-            <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-semibold text-foreground">{row.name}</h2>
-              {row.connected !== null && (
-                <Badge tone={row.connected ? 'green' : 'muted'}>{tc(row.connected ? 'shell.connections.state.connected' : 'shell.connections.state.none')}</Badge>
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map(row => (
+          <li key={row.id} data-channel={row.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-4">
+            <div className="flex items-center gap-3">
+              <ChannelMark {...row.mark} />
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-semibold text-foreground">{row.name}</h3>
+                {row.connected !== null && (
+                  <Badge tone={row.connected ? 'green' : 'muted'}>{tc(row.connected ? 'shell.connections.state.connected' : 'shell.connections.state.none')}</Badge>
+                )}
+              </div>
+              {row.href && (
+                <Link href={row.href} className={row.connected === false ? btnPrimary : btnGhost}>
+                  {t(row.connected === false ? 'marketplace.console.connectButton' : 'marketplace.offers.open')}
+                </Link>
               )}
             </div>
-            {row.href && (
-              <Link href={row.href} className={row.connected === false ? btnPrimary : btnGhost}>
-                {t(row.connected === false ? 'marketplace.console.connectButton' : 'marketplace.offers.open')}
-              </Link>
+            {row.line && <p className="text-sm text-foreground-muted">{row.line}</p>}
+            {row.needs && (
+              <div>
+                <p className="text-xs font-medium text-foreground-muted">{t('marketplace.offers.needs')}</p>
+                <p className="mt-0.5 text-sm text-foreground">{row.needs}</p>
+              </div>
             )}
-          </div>
-          {row.line && <p className="text-sm text-foreground-muted">{row.line}</p>}
-          {row.needs && (
-            <div>
-              <p className="text-xs font-medium text-foreground-muted">{t('marketplace.offers.needs')}</p>
-              <p className="mt-0.5 text-sm text-foreground">{row.needs}</p>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

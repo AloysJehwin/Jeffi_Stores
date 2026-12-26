@@ -22,10 +22,11 @@ const row = (over: Partial<ChannelOfferRow>): ChannelOfferRow => ({
 const card = (id: string) => document.querySelector(`[data-channel="${id}"]`) as HTMLElement
 
 describe('Add a sales channel', () => {
-  it('shows each channel with its mark, what it does and what the seller needs', () => {
-    render(<ChannelOffers rows={[row({})]} />)
+  it('shows each channel under the title of its list, with its mark, what it does and what the seller needs', () => {
+    render(<ChannelOffers title="Marketplaces" rows={[row({})]} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Marketplaces' })).toBeTruthy()
     const demo = within(card('demo'))
-    expect(demo.getByRole('heading', { name: 'Demo Market' })).toBeTruthy()
+    expect(demo.getByRole('heading', { level: 3, name: 'Demo Market' })).toBeTruthy()
     expect(demo.getByText('D').getAttribute('style')).toContain('background-color')
     expect(demo.getByText('Orders and stock')).toBeTruthy()
     expect(demo.getByText('What you need')).toBeTruthy()
@@ -33,7 +34,7 @@ describe('Add a sales channel', () => {
   })
 
   it('offers to connect a channel not connected, and opens a connected one', () => {
-    render(<ChannelOffers rows={[row({}), row({ id: 'flipkart', name: 'Flipkart', connected: true, href: '/admin/flipkart' })]} />)
+    render(<ChannelOffers title="Marketplaces" rows={[row({}), row({ id: 'flipkart', name: 'Flipkart', connected: true, href: '/admin/flipkart' })]} />)
     expect(within(card('demo')).getByText('Not connected')).toBeTruthy()
     expect(within(card('demo')).getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe('/admin/channels/demo')
     expect(within(card('flipkart')).getByText('Connected')).toBeTruthy()
@@ -41,7 +42,7 @@ describe('Add a sales channel', () => {
   })
 
   it('gives no link to a reader without the channel scope, and no state to a source without a connection', () => {
-    render(<ChannelOffers rows={[row({ href: null, connected: null, needs: '' })]} />)
+    render(<ChannelOffers title="Sites enquiries come from" rows={[row({ href: null, connected: null, needs: '' })]} />)
     expect(within(card('demo')).queryByRole('link')).toBeNull()
     expect(within(card('demo')).queryByText(/connected/i)).toBeNull()
     expect(within(card('demo')).queryByText('What you need')).toBeNull()

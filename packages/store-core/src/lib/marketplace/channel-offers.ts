@@ -31,9 +31,14 @@ export interface ChannelOffer {
   listed: boolean
 }
 
-export async function channelOffers(india: boolean): Promise<ChannelOffer[]> {
-  const [rows, opened] = await Promise.all([credentialOwnerId().then(listIntegrationCredentials), openedChannels()])
-  const providers = new Set(rows.filter(r => r.status === 'connected').map(r => r.provider))
+/** The credential providers the store has a live connection of its own for. */
+export async function connectedProviders(): Promise<Set<string>> {
+  const rows = await listIntegrationCredentials(await credentialOwnerId())
+  return new Set(rows.filter(r => r.status === 'connected').map(r => r.provider))
+}
+
+export async function channelOffers(india: boolean, connected?: Set<string>): Promise<ChannelOffer[]> {
+  const [providers, opened] = await Promise.all([connected ?? connectedProviders(), openedChannels()])
   return salesChannels()
     .filter(spec => offeredIn(spec, india))
     .map(spec => {

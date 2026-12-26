@@ -42,10 +42,11 @@ import ChannelOffers, { type ChannelOfferRow } from '@/components/admin/marketpl
 import ChannelLoadingPage from '@/components/admin/marketplace/ChannelLoadingPage'
 import MarketplaceConsole from '@/components/admin/marketplace/MarketplaceConsole'
 
-const rows = async (): Promise<ChannelOfferRow[]> => {
+const lists = async (): Promise<{ title: string; rows: ChannelOfferRow[] }[]> => {
   const page: any = await SalesChannelsPage()
-  return page.props.children.find((c: any) => c?.type === ChannelOffers).props.rows
+  return page.props.children.filter((c: any) => c?.type === ChannelOffers).map((c: any) => c.props)
 }
+const rows = async () => (await lists())[0].rows
 const row = (all: ChannelOfferRow[], id: string) => all.find(r => r.id === id)!
 const open = (channel: string) => ChannelPage({ params: Promise.resolve({ channel }) })
 
@@ -83,6 +84,21 @@ describe('/admin/channels', () => {
     expect(row(await rows(), 'flipkart').connected).toBe(true)
     state.india = false
     expect((await rows()).map(r => r.id)).toEqual(['demo'])
+  })
+
+  it('shows the enquiry sites beside the marketplaces in India, with their own words and settings', async () => {
+    state.connected = ['indiamart_leads']
+    let all = await lists()
+    expect(all.map(l => l.title)).toEqual(['Marketplaces', 'Sites enquiries come from'])
+    expect(all[1].rows.map(r => r.id)).toEqual(['indiamart', 'tradeindia', 'justdial'])
+    expect(all[1].rows[0]).toMatchObject({ name: 'IndiaMART', mark: { letters: 'IM', color: null }, connected: true, href: null })
+    expect(all[1].rows[0].line).toBe('Enquiries, buy leads and phone calls from your IndiaMART account')
+    expect(all[1].rows[2].needs).toContain('JustDial')
+    state.session = { role: 'admin', scopes: ['orders:read', 'enquiries:read'] }
+    all = await lists()
+    expect(all[1].rows[1]).toMatchObject({ connected: false, href: '/admin/enquiries/sources?source=tradeindia' })
+    state.india = false
+    expect((await lists()).map(l => l.title)).toEqual(['Marketplaces'])
   })
 
   it('has a loading page in its own words', () => {
