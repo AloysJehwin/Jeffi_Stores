@@ -5,8 +5,8 @@ import { challengeResponse, isVerificationToken, newVerificationToken } from './
 
 // What the settings page and the two eBay addresses (consent callback, deletion notices) need, apart from the routes.
 
-export const EBAY_WEBHOOK_PATH = '/api/webhooks/marketplaces/ebay'
-export const EBAY_CALLBACK_PATH = '/api/admin/marketplaces/ebay/oauth/callback'
+import { EBAY_WEBHOOK_PATH } from './paths'
+export { EBAY_CALLBACK_PATH, EBAY_WEBHOOK_PATH } from './paths'
 
 type Creds = Pick<MarketplaceCreds, 'mode' | 'fields'> & Partial<MarketplaceCreds>
 

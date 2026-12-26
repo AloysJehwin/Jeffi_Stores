@@ -43,5 +43,10 @@ export const ebayKit: MarketplaceKit = {
   adapter: ebayKitAdapter,
   // The deletion address must answer eBay before live keys work, so its token exists from the first save.
   prepare: withVerificationToken,
-  shown: creds => (creds?.fields.verification_token ? { verification_token: creds.fields.verification_token } : {}),
+  shown: creds => {
+    const f = creds?.fields ?? {}
+    return Object.fromEntries(
+      [['verification_token', f.verification_token], ['signed_in_until', f.refresh_token ? f.refresh_token_expires_at : undefined]].filter((e): e is [string, string] => !!e[1])
+    )
+  },
 }
