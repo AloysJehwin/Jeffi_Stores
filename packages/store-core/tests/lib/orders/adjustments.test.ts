@@ -19,6 +19,12 @@ vi.mock('@/lib/catalog/unit-factor', () => ({
   sellingUnitsFor: vi.fn(async (lines: any[]) => lines.map(() => ({ unit: null, factor: 1 }))),
 }))
 vi.mock('@/lib/catalog/product-addons', () => ({ addonTotalsByItem: vi.fn(async () => new Map()) }))
+// Goods never taken here; what a change books when they were runs on a database (api-db/stock-correction.test.ts).
+vi.mock('@/lib/orders/stock-correction', async orig => ({
+  ...(await orig<typeof import('@/lib/orders/stock-correction')>()),
+  piecesOnLines: vi.fn(async () => null),
+  bookStockCorrection: vi.fn(async () => {}),
+}))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn(async () => {}) }))
 vi.mock('@/lib/payments/route-settlement', () => ({ recordCapturedPayment: vi.fn(async () => {}) }))
 vi.mock('@/lib/integrations/resolve', () => ({ resolveRazorpayCreds: vi.fn(async () => ({ isOwn: true })) }))

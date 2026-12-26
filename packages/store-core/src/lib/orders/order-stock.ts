@@ -48,7 +48,7 @@ const EPS = 1e-6
 
 // A serial can only return to stock at a grain that still holds stock: an active
 // sub-variant, an active variant without sub-variants, or a product without variants.
-const SERIAL_GRAIN_IS_LEAF = `CASE
+export const SERIAL_GRAIN_IS_LEAF = `CASE
   WHEN ps.sub_variant_id IS NOT NULL THEN EXISTS (
     SELECT 1 FROM product_sub_variants sv JOIN product_variants v ON v.id = sv.variant_id
      WHERE sv.id = ps.sub_variant_id AND sv.is_active = true AND v.is_active = true)
@@ -114,7 +114,7 @@ interface SaleMove {
 // Returns false when the line has no sale movements to reverse. Reverses the sale's units in the order they were sold,
 // past those an earlier run put back (its serials, and as many units without one), up to `want` of them (all that are
 // left when null). The serials it takes back go into `serials`.
-async function restoreTrackedLine(
+export async function restoreTrackedLine(
   client: Client,
   orderId: string,
   productId: string,
@@ -262,15 +262,19 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient, 
 
     // What earlier runs put back of each grain, read before this run logs its own: only the rest can come back.
     const backBefore = new Map<string, number>()
+    const soldBefore = new Map<string, number>()
     for (const r of inPlay) {
       const grain = grainOf(r)
       if (backBefore.has(grain)) continue
       const done = await client.query(
-        `SELECT COALESCE(SUM(quantity_change), 0) AS back FROM inventory_transactions
-          WHERE reference_type = 'order' AND reference_id = $4 AND transaction_type = 'return' AND ${GRAIN}`,
+        `SELECT COALESCE(SUM(quantity_change) FILTER (WHERE transaction_type = 'return'), 0) AS back,
+                COALESCE(-SUM(quantity_change) FILTER (WHERE transaction_type = 'sale'), 0) AS sold
+           FROM inventory_transactions
+          WHERE reference_type = 'order' AND reference_id = $4 AND transaction_type IN ('sale', 'return') AND ${GRAIN}`,
         [r.product_id, r.variant_id || null, r.sub_variant_id || null, orderId]
       )
       backBefore.set(grain, parseFloat(done.rows[0]?.back) || 0)
+      soldBefore.set(grain, parseFloat(done.rows[0]?.sold) || 0)
     }
 
     // Each line in the stock's units: what it took (whole) and what comes back of it now (qty).
@@ -297,9 +301,11 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient, 
       const back = cameBack ? Math.min(cameBack.get(String(item.id)) ?? 0, rawQty) : rawQty
       plan.push({ item, variantId, subVariantId, grain: grainOf(item), whole: toBase(rawQty), qty: toBase(back), tracked })
     }
-    // A grain gives back at most what its lines took, less what went back before.
+    // A grain gives back at most what is still out: what the ledger shows taken (corrections too), else what its lines
+    // took, less what went back before.
     const left = new Map<string, number>()
     for (const p of plan) left.set(p.grain, (left.get(p.grain) ?? -(backBefore.get(p.grain) ?? 0)) + p.whole)
+    for (const [grain, sold] of soldBefore) if (sold > EPS) left.set(grain, sold - (backBefore.get(grain) ?? 0))
     const lines = plan.filter(p => p.qty > 0).map(p => p.item)
     const trackedDone = new Set<string>()
     const serials: string[] = []

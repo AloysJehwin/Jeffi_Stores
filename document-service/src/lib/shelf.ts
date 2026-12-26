@@ -800,6 +800,75 @@ export async function decrementNonPerishableShelfStock(
   await (txClient ? run(txClient) : withTransaction(run))
 }
 
+// Puts stock of a plain product back on the shelves, all of it in one bin: the one its order or sale took most from.
+// Without a log of that, the bin touched last, or the open shelf when no bin is left.
+// Call it once the central stock is back up, on the same transaction. A copy of store-core's lib/catalog/shelf.ts.
+export async function restoreNonPerishableShelfStock(
+  client: any,
+  productId: string,
+  variantId: string | null,
+  subVariantId: string | null,
+  qty: number,
+  warehouseId?: string | null,
+  referenceId?: string | null
+): Promise<void> {
+  if (qty <= 0) return
+  const [table, id] = subVariantId
+    ? ['product_sub_variants', subVariantId]
+    : variantId
+      ? ['product_variants', variantId]
+      : ['products', productId]
+  const central = await client.query(`SELECT inventory_quantity FROM ${table} WHERE id = $1`, [id])
+  const stock = parseFloat(central.rows[0]?.inventory_quantity) || 0
+  const bins = await client.query(
+    `SELECT ss.location_id, ss.quantity
+     FROM shelf_stock ss
+     JOIN shelf_locations sl ON sl.id = ss.location_id
+     JOIN warehouses w ON w.id = sl.warehouse_id
+     WHERE ss.product_id = $1
+       AND (ss.variant_id = $2 OR ($2 IS NULL AND ss.variant_id IS NULL))
+       AND (ss.sub_variant_id = $3 OR ($3 IS NULL AND ss.sub_variant_id IS NULL))
+     ORDER BY (sl.is_active AND w.is_active) DESC, (sl.warehouse_id = $4) IS TRUE DESC, ss.updated_at DESC,
+              ss.quantity DESC, sl.display_code
+     FOR UPDATE OF ss`,
+    [productId, variantId, subVariantId, warehouseId ?? null]
+  )
+  const shelved = bins.rows.reduce((sum: number, b: any) => sum + (parseFloat(b.quantity) || 0), 0)
+  // The shelves never hold more than the central stock, so a sale that took nothing off them puts nothing back.
+  const quantity = Math.min(qty, stock - shelved)
+  if (quantity <= 1e-6) return
+
+  const sold = referenceId
+    ? await client.query(
+        `SELECT t.location_id FROM shelf_stock_transactions t
+         JOIN shelf_locations sl ON sl.id = t.location_id
+         JOIN warehouses w ON w.id = sl.warehouse_id
+         WHERE t.reference_id = $1 AND t.reason = 'sale' AND t.product_id = $2
+           AND (t.variant_id = $3 OR ($3 IS NULL AND t.variant_id IS NULL))
+           AND (t.sub_variant_id = $4 OR ($4 IS NULL AND t.sub_variant_id IS NULL))
+           AND sl.is_active AND w.is_active
+         ORDER BY t.quantity_change LIMIT 1`,
+        [referenceId, productId, variantId, subVariantId]
+      )
+    : null
+  let locationId: string | undefined = sold?.rows[0]?.location_id ?? bins.rows[0]?.location_id
+  if (!locationId) {
+    // No bin while other units are in stock, or no shelf stock at all: these units weren't kept on the shelves.
+    if (stock - qty > 1e-6) return
+    const open = await client.query(
+      `SELECT sl.id FROM shelf_locations sl
+       JOIN warehouses w ON w.id = sl.warehouse_id
+       WHERE sl.aisle_code = 'OPEN' AND sl.rack_code = 'SHELF' AND sl.shelf_code = '01' AND sl.bin_code IS NULL AND sl.is_active AND w.is_active AND EXISTS (SELECT 1 FROM shelf_stock)
+       ORDER BY (sl.warehouse_id = $1) IS TRUE DESC, w.is_default DESC, w.created_at
+       LIMIT 1`,
+      [warehouseId ?? null]
+    )
+    locationId = open.rows[0]?.id
+  }
+  if (locationId)
+    await upsertShelfStock(client, { locationId, productId, variantId, subVariantId, quantity, mode: 'add' })
+}
+
 /**
  * NULL-safe upsert of a single shelf_stock row (one row per location + product +
  * variant + sub_variant). Use this instead of a raw `INSERT ... ON CONFLICT ON

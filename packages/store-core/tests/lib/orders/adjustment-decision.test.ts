@@ -12,7 +12,11 @@ const rzp = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/payments/razorpay', () => rzp)
 vi.mock('@/lib/replies/context', () => ({ closeReplyContexts: vi.fn(async () => {}) }))
-const adj = vi.hoisted(() => ({ applyAdjustment: vi.fn(async () => ({ applied: true })) }))
+const adj = vi.hoisted(() => ({
+  applyAdjustment: vi.fn(async () => ({ applied: true })),
+  adjustmentStockRefusal: vi.fn(async (): Promise<string | null> => null),
+  CHANGE_OUT_OF_STOCK: 'There is not enough stock for this change any more.',
+}))
 vi.mock('@/lib/orders/adjustments', () => adj)
 
 import { confirmAdjustment, rejectAdjustment, loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
@@ -116,6 +120,19 @@ describe('confirmAdjustment settlements', () => {
     vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'cod_adjust' }))
     expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual({ ok: true, settlement: 'cod_adjust' })
     expect(applyAdjustment).toHaveBeenCalledWith('adj1')
+  })
+
+  it("says the stock can't give the change any more, and takes no money for it", async () => {
+    const short = { ok: false, status: 409, error: 'There is not enough stock for this change any more.' }
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'none' }))
+    vi.mocked(applyAdjustment).mockResolvedValueOnce({ applied: false, reason: 'out_of_stock' } as any)
+    expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual(short)
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'collect', net_diff: '150.50' }))
+    adj.adjustmentStockRefusal.mockResolvedValueOnce('Insufficient stock for "Widget" — available: 0, required: 1')
+    expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual(short)
+    expect(adj.adjustmentStockRefusal).toHaveBeenCalledWith('adj1')
+    expect(rzp.getRazorpayInstanceFor).not.toHaveBeenCalled()
+    expect(query).not.toHaveBeenCalled()
   })
 
   it('none: 409 when apply fails', async () => {

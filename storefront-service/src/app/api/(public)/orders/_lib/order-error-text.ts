@@ -21,6 +21,7 @@ export async function orderErrorText(message: string): Promise<string> {
     'This order does not belong to you.': () => t('errors.orders.notYourOrder'),
     'This change is no longer open.': () => t('errors.orders.changeClosed'),
     'This order can no longer be changed (it has moved to fulfilment).': () => t('errors.orders.movedToFulfilment'),
+    'There is not enough stock for this change any more.': () => t('errors.orders.changeOutOfStock'),
     'Payment gateway not configured.': () => t('errors.orders.gatewayNotConfigured'),
     'Only storefront orders are cancelled automatically': () => t('errors.orders.cancelNotStorefront'),
     'A UPI payment for this order is still being confirmed. Please wait a few minutes, or contact the store to cancel.': () =>

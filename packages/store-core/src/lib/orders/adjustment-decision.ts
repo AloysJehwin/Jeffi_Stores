@@ -2,7 +2,7 @@ import 'server-only'
 import { query, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { closeReplyContexts } from '@/lib/replies/context'
-import { applyAdjustment } from './adjustments'
+import { adjustmentStockRefusal, applyAdjustment, CHANGE_OUT_OF_STOCK } from './adjustments'
 import { toMinorUnits } from '@jeffi/i18n'
 import { RAZORPAY_CURRENCY, isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 
@@ -25,6 +25,9 @@ export async function loadOpenAdjustment(adjId: string, orderId: string) {
   )
 }
 
+const notApplied = (reason?: string) =>
+  ({ ok: false, status: 409, error: reason === 'out_of_stock' ? CHANGE_OUT_OF_STOCK : `Could not apply the change: ${reason}` }) as const
+
 export async function confirmAdjustment(adjId: string, orderId: string, userId: string | null): Promise<AdjustmentDecision> {
   const adj = await loadOpenAdjustment(adjId, orderId)
   if (!adj) return { ok: false, status: 404, error: 'Change request not found.' }
@@ -39,7 +42,7 @@ export async function confirmAdjustment(adjId: string, orderId: string, userId: 
   // order page (every refund is an explicit admin action).
   if (adj.settlement_type === 'refund') {
     const r = await applyAdjustment(adjId)
-    if (!r.applied && r.reason !== 'already_applied') return { ok: false, status: 409, error: `Could not apply the change: ${r.reason}` }
+    if (!r.applied && r.reason !== 'already_applied') return notApplied(r.reason)
     await query(`UPDATE order_adjustments SET refund_status = 'pending', updated_at = NOW() WHERE id = $1 AND refund_status IS NULL`, [adjId])
     return { ok: true, settlement: 'refund_pending' }
   }
@@ -47,6 +50,8 @@ export async function confirmAdjustment(adjId: string, orderId: string, userId: 
   if (adj.settlement_type === 'collect') {
     if (!(await isRazorpayEnabled())) return { ok: false, status: 400, error: 'Payment gateway not configured.' }
     if (!isRazorpayCurrency(adj.order_currency)) return { ok: false, status: 400, error: 'This order cannot be paid online here.' }
+    // Never take the money for a change the stock can no longer give.
+    if (!adj.razorpay_order_id && (await adjustmentStockRefusal(adjId))) return notApplied('out_of_stock')
     const tenant = await resolveRequestTenant()
     const { instance, creds } = await getRazorpayInstanceFor(tenant?.tenantId)
     let rzpOrderId = adj.razorpay_order_id as string | null
@@ -64,7 +69,7 @@ export async function confirmAdjustment(adjId: string, orderId: string, userId: 
   }
 
   const r = await applyAdjustment(adjId)
-  if (!r.applied && r.reason !== 'already_applied') return { ok: false, status: 409, error: `Could not apply the change: ${r.reason}` }
+  if (!r.applied && r.reason !== 'already_applied') return notApplied(r.reason)
   return { ok: true, settlement: adj.settlement_type }
 }
 

@@ -321,6 +321,7 @@
       "notYourOrder": "This order does not belong to you.",
       "changeClosed": "This change is no longer open.",
       "movedToFulfilment": "This order can no longer be changed (it has moved to fulfilment).",
+      "changeOutOfStock": "There isn't enough stock for this change any more. Please contact the store.",
       "applyChangeFailed": "Could not apply the change: {reason}",
       "gatewayNotConfigured": "Payment gateway not configured.",
       "confirmChangeFailed": "Failed to confirm the change",

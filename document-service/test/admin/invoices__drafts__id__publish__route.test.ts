@@ -9,6 +9,12 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
   withTransaction: vi.fn(),
 }))
+// How the corrected invoice's difference is booked runs on a database: store-core's stock-correction test, both copies.
+vi.mock('../../src/lib/invoice-stock', async orig => ({
+  ...(await orig<typeof import('../../src/lib/invoice-stock')>()),
+  piecesOnLines: vi.fn(),
+  bookStockCorrection: vi.fn(),
+}))
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
@@ -16,6 +22,8 @@ import { POST } from '@/app/api/(admin)/admin/invoices/drafts/[id]/publish/route
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, withTransaction } from '@/lib/shared/db'
+import { InsufficientStockError } from '@/lib/orders/inventory-deduct'
+import { bookStockCorrection, piecesOnLines } from '../../src/lib/invoice-stock'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -159,6 +167,31 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     // So does its address, unless the original's was changed meanwhile.
     expect(clientQuery.mock.calls[1][0]).toMatch(/CASE WHEN moved THEN orders\.shipping_address_snapshot ELSE d\.shipping_address_snapshot END/)
     expect(clientQuery.mock.calls[1][0]).toMatch(/invoice_corrected_at\s+= NOW\(\)/)
+  })
+
+  it("books the stock difference of the invoice around its lines' move, or refuses in the sale's words", async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    const found = () =>
+      mockQueryOne.mockResolvedValueOnce({ id: 'draft-1', draft_of_id: 'orig-1' } as any).mockResolvedValueOnce({ id: 'orig-1' } as any)
+    found()
+    const held = new Map()
+    vi.mocked(piecesOnLines).mockResolvedValue(held)
+    const client = { query: vi.fn().mockResolvedValue({ rows: [], rowCount: 1 }) }
+    mockWithTransaction.mockImplementation(async (cb: any) => cb(client))
+    expect((await POST(makeRequest(), params)).status).toBe(200)
+    expect(piecesOnLines).toHaveBeenCalledWith(client, 'orig-1')
+    expect(bookStockCorrection).toHaveBeenCalledWith(client, 'orig-1', held)
+    const at = (part: string) => client.query.mock.invocationCallOrder[client.query.mock.calls.findIndex(c => String(c[0]).includes(part))]
+    expect(vi.mocked(piecesOnLines).mock.invocationCallOrder[0]).toBeLessThan(at('SELECT id, product_id'))
+    expect(vi.mocked(bookStockCorrection).mock.invocationCallOrder[0]).toBeLessThan(at('DELETE FROM orders WHERE id = $1'))
+
+    found()
+    vi.mocked(bookStockCorrection).mockRejectedValueOnce(
+      new InsufficientStockError('Insufficient stock for "Drill" — available: 0, required: 2', 'Sorry')
+    )
+    const res = await POST(makeRequest(), params)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'Insufficient stock for "Drill" — available: 0, required: 2', code: 'OUT_OF_STOCK' })
   })
 
   it('returns 500 with the error message when the transaction throws', async () => {
