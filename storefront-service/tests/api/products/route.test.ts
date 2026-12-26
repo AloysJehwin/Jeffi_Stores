@@ -48,6 +48,7 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_MRP_SQL: '(SELECT NULL)',
   VARIANT_STOCK_TOTAL_SQL: '0',
   PRIOR_PRICE_SQL: 'NULL',
+  UNITS_SOLD_SQL: 'units_sold',
 }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({

@@ -15,6 +15,7 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_MRP_SQL: 'MRP',
   VARIANT_STOCK_TOTAL_SQL: 'STOCK',
   PRIOR_PRICE_SQL: 'NULL',
+  UNITS_SOLD_SQL: 'units_sold',
 }))
 vi.mock('@/lib/catalog/public-product', () => ({
   publicProducts: vi.fn((rows: any[]) => rows.map(r => ({ ...r, _public: true }))),

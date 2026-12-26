@@ -27,6 +27,7 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_MRP_SQL: 'mrp',
   VARIANT_STOCK_TOTAL_SQL: 'stock',
   PRIOR_PRICE_SQL: 'NULL',
+  UNITS_SOLD_SQL: 'units_sold',
 }))
 vi.mock('@/lib/tenancy/get-host', () => ({ getHost: vi.fn(async () => 'shop.example.com') }))
 vi.mock('@/lib/catalog/site-controls', () => ({

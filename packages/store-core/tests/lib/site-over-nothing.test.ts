@@ -32,6 +32,7 @@ const catalog: SampleCatalog = {
   categories: [{ slug: 'sarees', name: 'Sarees' }],
   brands: [],
   products: [{ slug: 'red', name: 'Red saree', price: 1299, category: 'sarees' }],
+  reviews: [],
 }
 const REVIEWS = [{ productSlug: 'red', rating: 5, comment: 'Beautiful weave and colour.', author: 'Asha K.' }]
 /** A live store (not the studio's sample one, which shows stand-ins). */

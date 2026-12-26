@@ -58,7 +58,7 @@ const postSchema = z.object({
         sub_variant_id: zUuid.nullish(),
         quantity_received: z.coerce.number().positive(),
         // An emptied field arrives as null, which would coerce to 0 and drag the cost price down; free goods say 0.
-        unit_cost: z.union([z.number(), z.string().trim().min(1, NO_COST)], { error: NO_COST }).pipe(z.coerce.number().min(0)),
+        unit_cost: z.union([z.number(), z.string().trim().min(1, NO_COST)], { error: NO_COST }).pipe(z.coerce.number<string | number>().min(0)),
         purchase_unit_factor: z.coerce.number().positive().default(1),
         lot_number: z.string().nullish(),
         manufacture_date: z

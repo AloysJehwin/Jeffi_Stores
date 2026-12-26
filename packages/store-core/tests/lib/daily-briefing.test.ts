@@ -276,7 +276,7 @@ describe('renderBriefingEmail', () => {
   it("writes its day as a date, in the subject and as the title, in the recipient's language", async () => {
     const plain = renderBriefingEmail(sampleData, '')
     expect(plain.subject).toBe('Ops briefing: 17 Jun 2024, 10 orders, ₹15,000')
-    const words = { t: await getTranslator('fr', 'email.briefing'), f: regionFormatters('fr', defaultsForCountry('FR')), frame: { lang: 'fr' } }
+    const words = { t: await getTranslator('fr', 'email.briefing'), f: regionFormatters('fr', defaultsForCountry('FR')), frame: { lang: 'fr' as const, replyHintText: '' } }
     const french = renderBriefingEmail({ ...sampleData, currency: 'EUR' }, '', { words })
     expect(french.subject).toContain(': 17 juin 2024, 10 ')
     for (const { html } of [plain, french]) expect(html).not.toContain('2024-06-17')

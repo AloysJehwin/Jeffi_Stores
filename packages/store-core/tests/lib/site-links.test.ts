@@ -95,7 +95,7 @@ describe('links of the shop', () => {
   })
 
   it('has no dead one in a ready-made theme', () => {
-    const at = Object.entries(STORE_TEMPLATES).flatMap(([style, file]) =>
+    const at = Object.entries(STORE_TEMPLATES as Record<string, { pages: Record<string, { sections: { source: string }[] }> }>).flatMap(([style, file]) =>
       Object.entries(file.pages).flatMap(([page, p]) => p.sections.map((s, i) => ({ at: `${style} ${page}#${i + 1}`, hrefs: strings(s.source) })))
     )
     expect(at.flatMap(s => s.hrefs).length).toBeGreaterThan(100)
