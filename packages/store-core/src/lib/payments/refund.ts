@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { RAZORPAY_ONLY_METHODS, type ExternalRefund, type ExternalRefundEntry } from '@/lib/payments/external-refund'
+import { RAZORPAY_ONLY_METHODS, paidDirectly, type ExternalRefund, type ExternalRefundEntry } from '@/lib/payments/external-refund'
 import { moneyCurrency, moneyText, orderCurrencySql, roundStoreCents } from '@/lib/orders/store-money'
 import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
 import { returnChargeFor } from '@/lib/orders/return-charge'
@@ -189,7 +189,7 @@ export async function refundAcrossPayments(opts: {
   for (const p of payments) {
     if (remaining <= 0) break
     // Paid straight to the store's UPI ID, bank account or manual method (PayPal, Wise…): no gateway to refund through.
-    if (p.payment_gateway === 'upi_manual' || p.payment_gateway === 'upi_upg' || p.payment_gateway === 'bank_transfer' || p.payment_gateway === 'manual_method') {
+    if (paidDirectly(p.payment_gateway)) {
       manualLeft += refundCapacity(p)
       byBank ||= p.payment_gateway === 'bank_transfer'
       byManual ||= p.payment_gateway === 'manual_method'
@@ -269,7 +269,8 @@ async function refundPhonePePayment(p: { transaction_id: string | null; gateway_
  * Record a refund that reached the customer outside the in-app Razorpay call (a dispute, the Razorpay
  * dashboard, bank transfer, cash…). `full` marks the completed payments refunded; otherwise `amount` is
  * booked as a partial refund against what they can still cover. With no payment row (COD, cash, marked
- * paid by hand) a 'manual' row carries it. Disputes and dashboard refunds also settle the Route share.
+ * paid by hand) a 'manual' row carries it. Disputes and dashboard refunds also settle the Route share, and money paid
+ * straight to the store is marked refunded on the owner's row.
  */
 export async function recordExternalRefund(opts: {
   orderId: string
@@ -284,7 +285,7 @@ export async function recordExternalRefund(opts: {
   transactionId?: string
 }): Promise<void> {
   const { queryMany, query } = await import('@/lib/shared/db')
-  const { applyRouteRefund } = await import('@/lib/payments/route-settlement')
+  const settlement = await import('@/lib/payments/route-settlement')
   const id = `ext_${randomUUID().slice(0, 8)}`
   const entry = (take: number): ExternalRefundEntry => ({
     ...opts.refund,
@@ -323,8 +324,12 @@ export async function recordExternalRefund(opts: {
       JSON.stringify(next),
       p.id,
     ])
+    if (take > 0 && p.transaction_id && paidDirectly(p.payment_gateway)) {
+      // A part has its own id; a payment closes only once.
+      await settlement.applyDirectRefund({ tenantId: opts.tenantId, paymentId: p.transaction_id, refundId: opts.full ? p.id : id, amount: take, orderRef: opts.orderRef })
+    }
     if (settlesRoute && take > 0 && p.payment_gateway === 'razorpay' && p.transaction_id) {
-      await applyRouteRefund({
+      await settlement.applyRouteRefund({
         tenantId: opts.tenantId ?? undefined,
         paymentId: p.transaction_id,
         refundId: ref && /^(rfnd|disp)_/.test(ref) ? ref : id,

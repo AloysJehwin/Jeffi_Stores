@@ -21,6 +21,12 @@ export const RAZORPAY_ONLY_METHODS: ExternalRefundMethod[] = ['razorpay_dispute'
 /** Recorded by a gateway's webhook (a refund made in Stripe's dashboard or on PayPal), never offered in a picker. */
 export const WEBHOOK_ONLY_METHODS: ExternalRefundMethod[] = ['stripe_dashboard', 'paypal_dashboard']
 
+const DIRECT = ['bank_transfer', 'manual_method', 'upi_manual', 'upi_upg']
+
+/** Paid straight to the store (bank transfer, its own method, its UPI ID), by the gateway of the payment or of the owner's
+ *  row: no gateway refunds it or tells of its refund. */
+export const paidDirectly = (gateway: string | null | undefined) => DIRECT.includes(gateway ?? '')
+
 export interface ExternalRefund {
   method: ExternalRefundMethod
   reference: string | null
