@@ -308,6 +308,40 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     })
   })
 
+  it('after a refused return the shopper still reads why and may ask again in the days to return, in Europe also as a withdrawal', async () => {
+    const limit = process.env.MONTHLY_RETURN_LIMIT
+    process.env.MONTHLY_RETURN_LIMIT = '99' // the other cases' returns this month
+    try {
+      const r = await returned({ payment: 'unpaid', lines: LAMPS, back: [], status: 'delivered' })
+      expect((await askReturn(r.orderId, { type: 'refund', reason: 'damaged', back: [[0, 1]] })).status).toBe(201)
+      const why = 'Please add a photo of the damage and ask again.'
+      const req = await apiRequest('POST', `http://localhost/api/orders/${r.orderId}/return-review`, { sid, body: { action: 'reject', adminNotes: why } })
+      expect((await review.POST(req, { params: Promise.resolve({ id: r.orderId }) })).status).toBe(200)
+      expect((await orderRow(r.orderId)).status).toBe('return_rejected')
+      const form = await shopReturn(r.orderId)
+      expect([form.returnRequest.status, form.returnRequest.admin_notes]).toEqual(['rejected', why])
+      expect(form.returnableLines).not.toBeNull()
+      expect((await askReturn(r.orderId, { type: 'refund', reason: 'damaged', back: [[0, 1]] })).status).toBe(201)
+      expect((await orderRow(r.orderId)).status).toBe('return_requested')
+      const asked = await db.queryMany<{ status: string; admin_notes: string | null }>(
+        `SELECT status, admin_notes FROM return_requests WHERE order_id = $1 ORDER BY created_at`,
+        [r.orderId]
+      )
+      expect(asked).toEqual([{ status: 'rejected', admin_notes: why }, { status: 'pending_approval', admin_notes: null }])
+    } finally {
+      if (limit === undefined) delete process.env.MONTHLY_RETURN_LIMIT
+      else process.env.MONTHLY_RETURN_LIMIT = limit
+    }
+    await inGermany(async () => {
+      const r = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'return_rejected' })
+      await db.query(`INSERT INTO return_requests (order_id, user_id, type, status, reason, admin_notes) VALUES ($1, $2, 'refund', 'rejected', 'defective', 'Works as described.')`, [r.orderId, FIXTURES.customerId])
+      const form = await shopReturn(r.orderId)
+      expect([form.returnRequest.status, form.withdrawalRefund]).toEqual(['rejected', 913.2])
+      expect((new Date(form.withdrawalUntil).getTime() - Date.now()) / 86_400_000).toBeCloseTo(12, 1)
+      expect((await askReturn(r.orderId, { type: 'refund', reason: 'withdrawal' })).status).toBe(201)
+    })
+  })
+
   it('in the 14 days a refund asked as a withdrawal needs no photo, is kept and confirmed once, and every line back gives everything paid', async () => {
     await inGermany(async () => {
       const r = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered' })

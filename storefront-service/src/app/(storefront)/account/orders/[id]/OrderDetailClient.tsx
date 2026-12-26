@@ -37,6 +37,8 @@ const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
 // The return reason that declares a withdrawal (WITHDRAWAL_REASON on the server).
 const WITHDRAWAL = 'withdrawal'
+// A return can be asked again after one was refused (RETURNABLE_ORDER_STATUSES on the server).
+const RETURNABLE = ['delivered', 'return_rejected']
 
 interface OrderItemAddon {
   name: string
@@ -825,9 +827,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
 
   if (!user) return null
 
+  // Delivered, and no request but a refused one.
+  const mayAsk = !!order && RETURNABLE.includes(order.status) && (!returnRequest || returnRequest.status === 'rejected')
+
   const canRefund =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     order.items.length > 0 &&
     (() => {
       const deliveryDate = order.deliveredAt || order.updatedAt
@@ -839,8 +844,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     })()
 
   const canReplace =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     order.items.length > 0 &&
     (() => {
       const deliveryDate = order.deliveredAt || order.updatedAt
@@ -855,8 +860,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const canReturn = !monthlyLimitReached && (canRefund || canReplace)
 
   const returnWindowExpired =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     !monthlyLimitReached &&
     !(canRefund || canReplace) &&
     (() => {
@@ -1027,7 +1032,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {t('orderDetail.returnWindowClosed')}
                   </span>
                 )}
-                {monthlyLimitReached && (canRefund || canReplace) && !returnRequest && (
+                {monthlyLimitReached && (canRefund || canReplace) && (
                   <span className="ui-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 italic">
                     <Clock className="w-3 h-3 shrink-0" aria-hidden />
                     {t('orderDetail.monthlyLimit')}

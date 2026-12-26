@@ -868,7 +868,7 @@ export default async function OrderDetailsPage({
 
           {marketplace && <MarketplaceFulfilmentCard orderId={order.id} canWrite={canFulfilMarketplace} />}
 
-          {!marketplace && order.status !== 'cancelled' && !isReturnStatus && (
+          {!marketplace && order.status !== 'cancelled' && (!isReturnStatus || order.status === 'return_rejected') && (
             <div data-tour="orderDetail.status"><Card title={t('orders.view.updateStatus')}>
                 {canWrite ? (
                   <UpdateOrderStatus

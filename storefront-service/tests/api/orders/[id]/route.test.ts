@@ -330,6 +330,20 @@ describe('PATCH /api/orders/[id]', () => {
     expect(body.error).toMatch(/cannot be modified/i)
   })
 
+  it('lets an order whose return or cancellation was refused take its payment; a refused cancellation goes on to processing only', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+    for (const status of ['return_rejected', 'cancel_rejected']) {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status, payment_status: 'unpaid', users: { email: 'a@b.com', first_name: 'A', last_name: 'B' } })
+      const res = await PATCH(makeReq('PATCH', { status, payment_status: 'paid' }) as any, PARAMS)
+      expect(res.status).toBe(200)
+    }
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'cancel_rejected', users: { email: 'a@b.com', first_name: 'A', last_name: 'B' } })
+    const res = await PATCH(makeReq('PATCH', { status: 'shipped' }) as any, PARAMS)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe("Cannot transition order from 'cancel_rejected' to 'shipped'")
+  })
+
   it('rejects invalid status transition', async () => {
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce({
