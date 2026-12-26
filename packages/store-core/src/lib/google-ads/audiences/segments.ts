@@ -67,7 +67,7 @@ export function segmentParams(segment: Segment, stored: unknown): Required<Segme
 
 export const isSegment = (v: unknown): v is Segment => typeof v === 'string' && (SEGMENTS as readonly string[]).includes(v)
 
-const PAID = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const PAID = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')`
 
 /**
  * Every customer in the segment, with whether their latest order consented to ads. Values are

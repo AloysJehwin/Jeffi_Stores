@@ -72,7 +72,7 @@ export async function googleAdsOrderStats(range: DateRange, timeZone: string = I
        FROM orders o
        WHERE (o.gclid IS NOT NULL OR o.gbraid IS NOT NULL OR o.wbraid IS NOT NULL)
          AND o.payment_status = 'paid'
-         AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+         AND o.status NOT IN ('cancelled', 'returned', 'draft')
          AND (o.created_at AT TIME ZONE $3)::date BETWEEN $1::date AND $2::date
      )
      SELECT

@@ -61,7 +61,7 @@ async function loadOrders(userId: string | null, p10: string): Promise<OpsOrder[
     [userId, p10.length >= 10 ? p10 : '']
   )
   return rows.map(r => {
-    const settled = ['paid', 'refunded', 'cod_collected'].includes(r.payment_status) || ['cancelled', 'returned', 'cancel_rejected'].includes(r.status)
+    const settled = ['paid', 'refunded', 'cod_collected'].includes(r.payment_status) || ['cancelled', 'returned'].includes(r.status)
     return {
       id: r.id,
       number: r.order_number,

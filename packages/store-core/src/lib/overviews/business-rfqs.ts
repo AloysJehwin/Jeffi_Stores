@@ -20,7 +20,7 @@ import {
 
 export const OPEN_RFQ_STATUSES = ['pending', 'reviewed', 'negotiating', 'offer_accepted'] as const
 const OPEN = `('pending', 'reviewed', 'negotiating', 'offer_accepted')`
-const INACTIVE_ORDER = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const INACTIVE_ORDER = `('cancelled', 'returned', 'draft')`
 export const STALE_QUOTE_DAYS = 14
 
 /** `f`: list filters on r. */

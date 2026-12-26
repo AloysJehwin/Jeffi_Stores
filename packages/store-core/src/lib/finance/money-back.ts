@@ -83,7 +83,7 @@ export const ORDER_CHANGE = `('order_adjustment', 'variant_change')`
  * the money went back. A replacement's refund is booked on the order it replaced.
  */
 export const SOLD = (o = 'o') =>
-  `(${o}.status NOT IN ('draft', 'cancel_rejected') AND ((${o}.payment_status = 'paid' AND ${o}.status NOT IN ('cancelled', 'returned')) OR (${o}.payment_status = 'refunded' AND ${o}.original_order_id IS NULL)))`
+  `(${o}.status <> 'draft' AND ((${o}.payment_status = 'paid' AND ${o}.status NOT IN ('cancelled', 'returned')) OR (${o}.payment_status = 'refunded' AND ${o}.original_order_id IS NULL)))`
 
 /** The goods of an order nobody paid, sent out again for nothing: they cost the store, but no count of sales has them. */
 export const FREE_REPLACEMENT = (o = 'o') => `(${o}.original_order_id IS NOT NULL AND ${o}.total_amount = 0)`

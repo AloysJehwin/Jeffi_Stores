@@ -83,7 +83,7 @@ export async function loadEconomics(days = 90, now = new Date()): Promise<Econom
   const all = await queryOne<{ orders: number; revenue: string; tax: string; cogs: string; costed: string }>(
     `WITH o AS (
        SELECT o.id, o.total_amount, COALESCE(o.tax_amount, 0) AS tax_amount FROM orders o
-       WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+       WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')
          AND o.created_at >= now() - make_interval(days => $1)
      )
      SELECT (SELECT COUNT(*)::int FROM o) AS orders,

@@ -20,7 +20,7 @@ import { CURRENCY_COL, amountParam, billsInRupees, countText, wholeMoney } from 
 // 'business') or by a user with a business profile. Sales are billed value on the invoice date
 // (finance's date); outstanding follows finance receivables (unpaid/partial, not cancelled).
 
-const INACTIVE = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const INACTIVE = `('cancelled', 'returned', 'draft')`
 export const OVERDUE_DAYS = 30
 const DAY = `COALESCE(o.invoice_date, o.created_at)`
 /** `f`: the account filters, as `AND o.user_id IN (…)`. */

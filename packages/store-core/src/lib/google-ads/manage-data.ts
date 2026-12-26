@@ -55,7 +55,7 @@ export function suggestDailyBudget(revenue30d: number, currency: string = DEFAUL
   return Math.min(MAX_SUGGESTED, Math.max(MIN_SUGGESTED, raw))
 }
 
-const KEPT = `payment_status = 'paid' AND status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const KEPT = `payment_status = 'paid' AND status NOT IN ('cancelled', 'returned', 'draft')`
 
 async function labelCounts(): Promise<WizardBootstrap['labels']> {
   const velocity = await loadSalesVelocity()

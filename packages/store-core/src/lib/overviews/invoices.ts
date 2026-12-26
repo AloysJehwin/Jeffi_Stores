@@ -30,7 +30,7 @@ const UNPAID = `('unpaid', 'partial', 'cod_pending')`
 // Closed with a refund of part of its money (`back`): the rest stayed.
 const PART_REFUNDED = `(payment_status = 'refunded' AND back > 0 AND amount - back > 0.01)`
 // Receivable = unpaid on an order that is still live (Finance receivables definition).
-const RECEIVABLE = `payment_status IN ('unpaid', 'partial') AND status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const RECEIVABLE = `payment_status IN ('unpaid', 'partial') AND status NOT IN ('cancelled', 'returned', 'draft')`
 export const OVERDUE_DAYS = 30
 
 /** The list's filters for each side of the union (empty adds nothing). */

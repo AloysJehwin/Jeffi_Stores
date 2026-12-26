@@ -12,7 +12,7 @@ type InvoiceKey = FieldKeys<typeof INVOICE_FIELDS>
 const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 /** Unpaid on a still-live document, invoice dated over 30 days ago (the overview's overdue receivable). */
 const overdue = (a: string) =>
-  `${a}.payment_status IN ('unpaid', 'partial') AND ${a}.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+  `${a}.payment_status IN ('unpaid', 'partial') AND ${a}.status NOT IN ('cancelled', 'returned', 'draft')
     AND (${a}.invoice_date AT TIME ZONE ${STORE_TZ})::date < ${TODAY} - 30`
 
 // Abroad a business buyer's company and tax ID stand on the printed invoice from their account, so they are read there too.

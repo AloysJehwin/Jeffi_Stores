@@ -192,7 +192,7 @@ const neverSold = (f: BoundScope) => `
     WHERE p.is_active AND NOT p.is_draft AND p.created_at < (($2::date - 30)::timestamp AT TIME ZONE ${STORE_TZ})
       AND NOT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
                       WHERE oi.product_id = p.id AND o.payment_status = 'paid'
-                        AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected'))${f.and}
+                        AND o.status NOT IN ('cancelled', 'returned', 'draft'))${f.and}
   )`
 
 export const neverSoldSql = (f = NO_SCOPE) => `

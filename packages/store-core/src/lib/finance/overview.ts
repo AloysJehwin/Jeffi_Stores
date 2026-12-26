@@ -33,7 +33,7 @@ const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 const inIst = (expr: string, a: number, b: number) =>
   `${expr} >= ($${a}::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${expr} < (($${b}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 const istDay = (expr: string) => `(${expr} AT TIME ZONE ${STORE_TZ})::date`
-const INACTIVE = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const INACTIVE = `('cancelled', 'returned', 'draft')`
 
 // Sales in the period: orders (P&L definition) plus paid cash sales. `costed`: the order's lines carry their cost, as
 // a paid order's do; a refunded one's only when its stock ledger shows what it took (else, as before, none). `counts`:

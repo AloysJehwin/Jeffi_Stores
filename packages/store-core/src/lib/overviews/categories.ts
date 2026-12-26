@@ -37,7 +37,7 @@ export function groupSql(dim: GroupDim, scope = '') {
   last_sale AS (
     SELECT p.${col} AS gid, MAX(COALESCE(o.invoice_date, o.created_at)) AS at
     FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
-    WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+    WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')
     GROUP BY 1
   )
   SELECT g.id::text AS id, g.name, g.is_active, ${extra}

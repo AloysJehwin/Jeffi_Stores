@@ -8,7 +8,7 @@ import { inStoreDays, storeDay } from './store-days'
 type TrendPoint = { label: string } & Record<string, number | string>
 
 /** A cash on delivery order still going on: no cash is waited for on a cancelled or returned one, its refund stands on its own. */
-export const LIVE_COD = `payment_mode = 'cod' AND status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+export const LIVE_COD = `payment_mode = 'cod' AND status NOT IN ('cancelled', 'returned', 'draft')`
 
 // The day an order counts on, by where its cash is: ordered, collected at the door, with the store. Figures and list
 // share it, so they add up. An order in any other state (refunded, failed) has none.

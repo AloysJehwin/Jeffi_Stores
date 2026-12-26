@@ -105,6 +105,7 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard, the Orders overview and Finance
       await order(-10, '09:00:00', 'pending', 'unpaid', 500, 'cod')
       await order(-12, '12:00:00', 'cancelled', 'unpaid', 300)
       await order(-15, '12:00:00', 'cancelled', 'paid', 400)
+      await order(-18, '12:00:00', 'cancel_rejected', 'paid', 100)
       await order(-20, '12:00:00', 'draft', 'paid', 5000)
       await order(-25, '12:00:00', 'returned', 'refunded', 700)
       await order(-29, '00:30:00', 'confirmed', 'paid', 600)
@@ -115,19 +116,19 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard, the Orders overview and Finance
       )
       const today = await day(0)
 
-      // 30 days: paid revenue 1200 + 800 + 400 + 600 over 7 orders (the draft and day 30 left out), 4 of them paid.
+      // 30 days: paid revenue 1200 + 800 + 400 + 100 + 600 over 8 orders (the draft and day 30 left out), 5 of them paid.
       const ranges: [('7d' | '30d' | 'month'), string][] = [['30d', await day(29)], ['7d', await day(6)], ['month', await monthStart()]]
       for (const [range, from] of ranges) {
         const d = await onDashboard(range)
         const o = await onOverview(from, today)
         expect([d.revenue, d.orders], `${range} from ${from}`).toEqual([o.paidValue, o.placed])
       }
-      expect(await onDashboard('30d')).toEqual({ revenue: 3000, orders: 7, average: 750 })
+      expect(await onDashboard('30d')).toEqual({ revenue: 3100, orders: 8, average: 620 })
       // The overview's average is the order value of the orders not cancelled (paid or not), over those orders.
-      expect(await onOverview(await day(29), today)).toMatchObject({ placed: 7, paidValue: 3000, value: 3800, aov: 760 })
+      expect(await onOverview(await day(29), today)).toMatchObject({ placed: 8, paidValue: 3100, value: 3900, aov: 650 })
       // Finance counts P&L sales: paid and live, or refunded (its refund comes off on its own day), and paid cash sales;
-      // a cancelled order still paid waits for its refund.
-      expect(await onFinance(await day(29), today)).toMatchObject({ revenue: 3550, orders: 5 })
+      // a cancelled order still paid waits for its refund, one whose cancellation was refused is a sale like any other.
+      expect(await onFinance(await day(29), today)).toMatchObject({ revenue: 3650, orders: 6 })
     })
   }
 })

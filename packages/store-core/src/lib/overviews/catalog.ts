@@ -7,7 +7,7 @@ import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 // COALESCE(invoice_date, created_at) on the store's clock. Line value is order_items.total_price (incl. GST);
 // margin is ex-GST (taxable_amount, else total / (1 + gst_rate)) minus cost, on costed lines only.
 
-export const INACTIVE_ORDER = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
+export const INACTIVE_ORDER = `('cancelled', 'returned', 'draft')`
 // inIst and istDay keep their names from before stores abroad: products.ts imports them.
 const ZONE = STORE_TZ
 

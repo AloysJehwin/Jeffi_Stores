@@ -190,7 +190,7 @@ const clip = (s: string, max: number) => {
   return adTextLength(t) <= max ? t : clipAtWord(t, max, 0.3) ?? t.slice(0, max).trim()
 }
 const day = (d: unknown) => (d ? new Date(String(d)).toISOString().slice(0, 10) : null)
-const KEPT = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const KEPT = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')`
 
 // Bank offers come from Razorpay, which only Indian stores use, so their amounts are rupees.
 const RUPEE_AMOUNT = new RegExp(`(?:${currencySymbol(INDIA_REGION.currency)}|rs\\.?|inr)\\s*([\\d,]+)`, 'i')

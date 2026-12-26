@@ -219,7 +219,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
                 END AS aging_bucket
          FROM orders o
          WHERE o.payment_status IN ('unpaid','partial')
-           AND o.status NOT IN ('draft','cancelled','cancel_rejected','returned')
+           AND o.status NOT IN ('draft','cancelled','returned')
            AND EXTRACT(DAY FROM NOW() - COALESCE(o.invoice_date, o.created_at)) >= $1
          ORDER BY days_outstanding DESC
          LIMIT ${lim}`,
