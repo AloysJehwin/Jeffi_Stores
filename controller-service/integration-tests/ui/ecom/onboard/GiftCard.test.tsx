@@ -49,7 +49,7 @@ describe('GiftCard', () => {
     expect(await card()).toHaveTextContent('50% off your AI site design')
     expect(screen.getByRole('status')).toHaveTextContent('you pay ₹1,000 instead of ₹2,000')
     expect(screen.queryByRole('button', { name: 'Take it' })).toBeNull()
-    expect(onSeen).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onSeen).toHaveBeenCalledTimes(1))
     cleanup()
     m.get.mockClear()
     draw()
