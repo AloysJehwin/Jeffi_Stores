@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, query } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [orderId]
     )
     if (!vcr) return NextResponse.json({ error: t('errors.orders.noPendingVariant') }, { status: 404 })
-    if (vcr.user_id && vcr.user_id !== authUser.userId) {
+    const business = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
+    if (!(await canAnswerForOrder(orderId, authUser.userId, business))) {
       return NextResponse.json({ error: t('errors.orders.notYourOrder') }, { status: 403 })
     }
 
