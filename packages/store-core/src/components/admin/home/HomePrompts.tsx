@@ -33,6 +33,7 @@ export default function HomePrompts({ cards, onPick }: { cards: PromptCard[]; on
     <div className="flex snap-x snap-mandatory scroll-px-3 max-md:scroll-px-4 gap-2.5 overflow-x-auto px-3 max-md:px-4 pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
       {cards.map(c => {
         const Icon = ICONS[c.icon]
+        // phone-controls: keep (two lines of text)
         return (
           <button key={c.id} type="button" onClick={() => onPick(c.prompt)} className={`${CARD} flex w-[78%] shrink-0 snap-start items-start gap-3 md:w-auto md:shrink`}>
             <ToneTile tone={c.tone}>
