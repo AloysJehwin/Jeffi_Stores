@@ -4787,6 +4787,8 @@
       "lockedNotSaved": "Otra persona está recibiendo esta orden de compra; tus datos no se guardaron",
       "saveFailed": "No se pudo guardar el borrador",
       "saved": "Borrador guardado. Puedes retomar esta recepción cuando quieras desde la lista de órdenes de compra.",
+      "nothingReceived": "Introduce la cantidad recibida de al menos un artículo",
+      "costRequired": "Coste unitario obligatorio para: {names} (0 si fue gratis)",
       "expiryRequired": "Fecha de caducidad obligatoria para: {names}",
       "serialCount": "La cantidad de números de serie debe coincidir con la cantidad recibida para: {names}",
       "failed": "No se pudo recibir la mercancía",

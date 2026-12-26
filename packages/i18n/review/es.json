@@ -32931,5 +32931,7 @@
   "admin.marketing.socialPosts.post.queuedAgainFor": "claude (session translation)",
   "admin.marketing.socialPosts.post.waitsForApproval": "claude (session translation)",
   "admin.marketing.socialPosts.post.savedWaiting": "claude (session translation)",
-  "admin.commerce.purchaseOrders.form.pickAgain": "claude (session translation)"
+  "admin.commerce.purchaseOrders.form.pickAgain": "claude (session translation)",
+  "admin.commerce.purchaseOrders.receive.nothingReceived": "claude (session translation)",
+  "admin.commerce.purchaseOrders.receive.costRequired": "claude (session translation)"
 }

@@ -45,6 +45,8 @@ async function shelfWarningText(misses: ShelfMiss[]): Promise<string[]> {
   })
 }
 
+const NO_COST = 'Unit cost is required'
+
 const postSchema = z.object({
   warehouse_id: zUuid.nullish(),
   items: z
@@ -55,7 +57,8 @@ const postSchema = z.object({
         variant_id: zUuid.nullish(),
         sub_variant_id: zUuid.nullish(),
         quantity_received: z.coerce.number().positive(),
-        unit_cost: z.coerce.number().min(0),
+        // An emptied field arrives as null, which would coerce to 0 and drag the cost price down; free goods say 0.
+        unit_cost: z.union([z.number(), z.string().trim().min(1, NO_COST)], { error: NO_COST }).pipe(z.coerce.number().min(0)),
         purchase_unit_factor: z.coerce.number().positive().default(1),
         lot_number: z.string().nullish(),
         manufacture_date: z

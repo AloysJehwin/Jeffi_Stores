@@ -175,6 +175,17 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(data.error).toMatch(/not found/i)
   })
 
+  it.each([null, '', '  '])('refuses an emptied unit cost (%j) instead of booking the goods at 0', async unit_cost => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    const { parseBody } = await vi.importActual<typeof import('../../src/lib/validate')>('../../src/lib/validate')
+    mockParseBody.mockImplementation(parseBody as any)
+    const item = { ...validBody.items[0], po_item_id: crypto.randomUUID(), product_id: crypto.randomUUID(), unit_cost }
+    const res = await POST(makePost({ ...validBody, items: [item] }), params as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).fields).toEqual({ 'items.0.unit_cost': 'Unit cost is required' })
+  })
+
   it('returns 400 when PO is cancelled', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)

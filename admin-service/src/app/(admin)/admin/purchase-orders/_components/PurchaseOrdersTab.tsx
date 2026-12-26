@@ -479,6 +479,17 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       .catch(() => {})
   })
 
+  // What a receipt picks from, for a resumed one too. A store's only warehouse is picked by itself.
+  async function loadPlaces() {
+    const read = (url: string) => fetch(url, { credentials: 'include' }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    const [shelves, places] = await Promise.all([read('/api/admin/shelving/locations'), read('/api/admin/shelving/warehouses')])
+    if (shelves) setShelfLocations(shelves.locations || [])
+    if (!places) return
+    const whs: { id: string; name: string; code: string }[] = places.warehouses || []
+    setEditWarehouses(whs)
+    if (whs.length === 1) setReceiveWarehouseId(cur => cur || whs[0].id)
+  }
+
   async function openReceive(id: string) {
     setDraftRestored(false)
     const res = await fetch(`/api/admin/inventory/po/${id}`)
@@ -500,6 +511,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       }
     })
     setReceiveMode({ po: json.purchase_order })
+    setReceiveWarehouseId('')
+    void loadPlaces()
 
     // Open an editor-session so Cancel can roll back the draft on the server.
     try {
@@ -526,7 +539,6 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           const merged = items.map((it: any) => (byId[it.id] ? { ...it, ...byId[it.id] } : it))
           setReceiveItems(merged)
           setReceiveNotes('')
-          setReceiveWarehouseId('')
           setDraftRestored(true)
           return
         }
@@ -551,23 +563,6 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     } catch {}
     setReceiveItems(items)
     setReceiveNotes('')
-    setReceiveWarehouseId('')
-    // Fetch shelf locations and warehouses for pickers
-    const [slRes, whRes] = await Promise.all([
-      fetch('/api/admin/shelving/locations', { credentials: 'include' }).catch(() => null),
-      fetch('/api/admin/shelving/warehouses', { credentials: 'include' }).catch(() => null),
-    ])
-    if (slRes?.ok) {
-      const slJson = await slRes.json()
-      setShelfLocations(slJson?.locations || [])
-    }
-    if (whRes?.ok) {
-      const whJson = await whRes.json()
-      const whs: { id: string; name: string; code: string }[] = whJson?.warehouses || []
-      // Auto-select if only one warehouse
-      if (whs.length === 1) setReceiveWarehouseId(whs[0].id)
-      setEditWarehouses(whs)
-    }
   }
 
   // Cancel the receive: close the session (rolls back draft on the server) and
@@ -663,8 +658,18 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
   async function submitReceive() {
     if (!receiveMode) return
+    const arrived = receiveItems.filter(it => parseFloat(it.receive_qty) > 0)
+    if (!arrived.length) {
+      showToast(t('purchaseOrders.receive.nothingReceived'), 'error')
+      return
+    }
+    const noCost = arrived.filter(it => !(parseFloat(it.receive_cost) >= 0))
+    if (noCost.length > 0) {
+      showToast(t('purchaseOrders.receive.costRequired', { names: noCost.map((it: any) => grainLabel(it)).join(', ') }), 'error')
+      return
+    }
     // Validate perishable items have expiry_date
-    const missing = receiveItems.filter(it => parseFloat(it.receive_qty) > 0 && it.perishable && !it.expiry_date)
+    const missing = arrived.filter(it => it.perishable && !it.expiry_date)
     if (missing.length > 0) {
       showToast(t('purchaseOrders.receive.expiryRequired', { names: missing.map((it: any) => grainLabel(it)).join(', ') }), 'error')
       return
@@ -683,8 +688,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       return
     }
     setReceiveSaving(true)
-    const items = receiveItems
-      .filter(it => parseFloat(it.receive_qty) > 0)
+    const items = arrived
       .map(it => ({
         po_item_id: it.id,
         product_id: it.product_id,

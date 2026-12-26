@@ -4795,6 +4795,8 @@
       "lockedNotSaved": "Someone else is receiving this PO — your entries were not saved",
       "saveFailed": "Could not save draft",
       "saved": "Draft saved — resume this receipt anytime from the PO list.",
+      "nothingReceived": "Enter the quantity received for at least one item",
+      "costRequired": "Unit cost required for: {names} (0 if it was free)",
       "expiryRequired": "Expiry date required for: {names}",
       "serialCount": "Serial numbers count must match received qty for: {names}",
       "failed": "Failed to receive goods",

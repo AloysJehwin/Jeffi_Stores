@@ -4787,6 +4787,8 @@
       "lockedNotSaved": "Une autre personne est en train de réceptionner ce bon de commande — vos saisies n'ont pas été enregistrées",
       "saveFailed": "Impossible d'enregistrer le brouillon",
       "saved": "Brouillon enregistré — vous pouvez reprendre ce reçu à tout moment depuis la liste des bons de commande.",
+      "nothingReceived": "Saisissez la quantité reçue pour au moins un article",
+      "costRequired": "Coût unitaire requis pour : {names} (0 si c'était gratuit)",
       "expiryRequired": "Date d'expiration requise pour : {names}",
       "serialCount": "Le nombre de numéros de série doit correspondre à la quantité reçue pour : {names}",
       "failed": "Échec de la réception des marchandises",

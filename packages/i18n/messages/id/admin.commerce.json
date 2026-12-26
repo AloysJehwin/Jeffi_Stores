@@ -4787,6 +4787,8 @@
       "lockedNotSaved": "Orang lain sedang menerima PO ini — entri Anda tidak disimpan",
       "saveFailed": "Tidak dapat menyimpan draf",
       "saved": "Draf disimpan — lanjutkan penerimaan ini kapan saja dari daftar PO.",
+      "nothingReceived": "Isi jumlah yang diterima untuk setidaknya satu item",
+      "costRequired": "Biaya per unit wajib diisi untuk: {names} (0 jika gratis)",
       "expiryRequired": "Tanggal kedaluwarsa wajib diisi untuk: {names}",
       "serialCount": "Jumlah nomor seri harus sama dengan jumlah yang diterima untuk: {names}",
       "failed": "Gagal menerima barang",

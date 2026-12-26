@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "64b0d3e949ea199987121e0f7e87d0446d59fd1a658085ca8a44529f8e1d4728",
+ "manifestHash": "6324cc8cabe38416a61527d25d24cc78c5bc5281d5d9cc4cd5201013597e007e",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -25579,8 +25579,15 @@
          "exclusiveMinimum": 0
         },
         "unit_cost": {
-         "type": "number",
-         "minimum": 0
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "string",
+           "minLength": 1
+          }
+         ]
         },
         "purchase_unit_factor": {
          "type": "number",
