@@ -25,7 +25,7 @@ const POLL_MS = 20_000
 const WIDE = '(min-width: 1400px)'
 const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches
 const chip = (on: boolean) =>
-  `h-7 max-md:h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors inline-flex items-center gap-1 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+  `h-7 max-md:h-control shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors inline-flex items-center gap-1 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 const iconBtn = 'flex h-9 w-9 max-md:h-11 max-md:w-11 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary'
 
 // i18n-keys: controller.console.support.views.*
@@ -216,7 +216,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
             onChange={e => setQ(e.target.value)}
             aria-label={t('support.inbox.search')}
             placeholder={t('support.start.searchPlaceholder')}
-            className={`h-9 w-full text-ellipsis rounded-lg bg-surface-secondary ps-9 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40 max-md:h-11 ${q ? 'pe-8' : 'pe-2'}`}
+            className={`h-9 w-full text-ellipsis rounded-lg bg-surface-secondary ps-9 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40 max-md:h-control ${q ? 'pe-8' : 'pe-2'}`}
           />
           {q && (
             <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60 max-md:hit-44">

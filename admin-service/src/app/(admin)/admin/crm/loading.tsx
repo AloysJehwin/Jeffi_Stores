@@ -29,7 +29,7 @@ export default function Loading() {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <div className="space-y-3">
                 <p className="text-xs font-medium text-foreground-muted">{t('crmBoard.hero.active')}</p>
-                <Sk className="h-11 w-32" />
+                <Sk className="h-11 max-md:h-control w-32" />
                 <Sk className="h-3 w-56" />
                 <Sk className="mt-8 h-4 w-full rounded-full" />
                 <Sk className="h-12 w-full" />

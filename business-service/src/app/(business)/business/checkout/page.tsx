@@ -932,7 +932,7 @@ function CheckoutPage() {
               <div className="flex flex-wrap gap-3 mt-3">
                 <Link
                   href={bp(`/business/account/orders/${existingOrder.id}`)}
-                  className="inline-flex min-h-11 items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
+                  className="inline-flex min-h-11 max-md:min-h-control items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
                 >
                   {t('previous.goTo', { number: existingOrder.orderNumber })}
                 </Link>
@@ -940,7 +940,7 @@ function CheckoutPage() {
                   type="button"
                   onClick={handleCancelPreviousOrder}
                   disabled={isCancellingPrevious}
-                  className="inline-flex min-h-11 items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
+                  className="inline-flex min-h-11 max-md:min-h-control items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
                 >
                   {isCancellingPrevious ? t('previous.cancelling') : t('previous.cancel')}
                 </button>
@@ -1444,7 +1444,7 @@ function CheckoutPage() {
             <button
               type="submit"
               disabled={placeDisabled}
-              className="shrink-0 inline-flex min-h-11 items-center justify-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+              className="shrink-0 inline-flex min-h-11 max-md:min-h-control items-center justify-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
             >
               {isSubmitting
                 ? offlinePay

@@ -11,7 +11,7 @@ import { LiveFrame, Tilt } from './SitePreview'
 import StatusChip from './StatusChip'
 import Truncate from './Truncate'
 
-const link = 'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors max-md:min-h-11'
+const link = 'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors max-md:min-h-control'
 const primary = `${link} border-transparent ecom-accent-bg ecom-sheen text-white`
 const secondary = `${link} border-border-default text-foreground hover:bg-surface-secondary`
 

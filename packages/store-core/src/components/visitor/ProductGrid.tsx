@@ -91,7 +91,7 @@ interface Props {
 }
 
 const DEFAULT_GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6'
-const CHIP_H = 'h-11 lg:h-9'
+const CHIP_H = 'h-11 max-md:h-control lg:h-9'
 
 type ViewMode = 'grid' | 'table'
 

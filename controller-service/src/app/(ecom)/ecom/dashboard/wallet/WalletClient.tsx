@@ -122,7 +122,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
               <div className={`flex flex-wrap items-center gap-3 ${lift}`}>
                 <ChoiceChips size="md" ariaLabel={t('wallet.topUpAmount')} value={String(amount)} onChange={v => setAmount(Number(v))}
                   options={AMOUNTS.map(a => ({ value: String(a), label: fmtWhole(a) }))} />
-                <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-md:!h-11 ${fieldCls}`} />
+                <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-md:!h-control ${fieldCls}`} />
               </div>
               {!valid && <p className="mt-2 text-xs text-foreground-muted">{t('wallet.minimum', { amount: fmtWhole(MIN_TOPUP) })}</p>}
             </div>

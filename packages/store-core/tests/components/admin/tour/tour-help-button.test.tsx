@@ -33,7 +33,7 @@ describe('TourHelpButton', () => {
     window.removeEventListener(TOUR_START_EVENT, start)
   })
 
-  // Phones show one 44px "Tour options" button; the page tour is the menu's first row there (md:hidden).
+  // Phones show one "Tour options" button; the page tour is the menu's first row there (md:hidden).
   it('starts the page tour from the options menu', async () => {
     const start = vi.fn()
     window.addEventListener(TOUR_START_EVENT, start)

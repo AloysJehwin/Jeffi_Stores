@@ -196,7 +196,7 @@ export default function StepEditor(p: {
               <ul className="flex flex-wrap gap-2" aria-label={t('campaigns.ai.subjectsList')}>
                 {subjects.map(s => (
                   <li key={s}>
-                    <button type="button" onClick={() => (set({ email: { ...email, subject: s } }), setSubjects([]))} className="rounded-full border border-border-default px-3 py-1 text-xs max-md:min-h-11 text-foreground hover:border-accent-500">
+                    <button type="button" onClick={() => (set({ email: { ...email, subject: s } }), setSubjects([]))} className="rounded-full border border-border-default px-3 py-1 text-xs max-md:min-h-control text-foreground hover:border-accent-500">
                       {s}
                     </button>
                   </li>
@@ -216,7 +216,7 @@ export default function StepEditor(p: {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-foreground-muted">{t('campaigns.step.insert')}</span>
               {mergeNames.map(f => (
-                <button key={f} type="button" disabled={p.disabled} onClick={() => insert(f)} className="rounded border border-border-default px-1.5 py-0.5 font-mono text-xs max-md:min-h-11 max-md:px-2.5 text-foreground-muted hover:text-foreground">
+                <button key={f} type="button" disabled={p.disabled} onClick={() => insert(f)} className="rounded border border-border-default px-1.5 py-0.5 font-mono text-xs max-md:min-h-control max-md:px-2.5 text-foreground-muted hover:text-foreground">
                   {`{${f}}`}
                 </button>
               ))}

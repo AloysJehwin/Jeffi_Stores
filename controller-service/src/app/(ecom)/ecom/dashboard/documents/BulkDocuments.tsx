@@ -174,8 +174,8 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           })}</p>
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-            <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
-            <button type="button" onClick={sample} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
+            <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
+            <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
           </div>
         </div>
       ) : (

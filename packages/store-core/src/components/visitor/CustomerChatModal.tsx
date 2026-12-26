@@ -503,7 +503,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               <button
                 type="submit"
                 disabled={loading || input.trim().length === 0}
-                className="ui-btn p-2 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="ui-btn p-2 min-w-control min-h-control md:min-w-0 md:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 aria-label={t('send')}
               >
                 <Send className="w-4 h-4" aria-hidden="true" />

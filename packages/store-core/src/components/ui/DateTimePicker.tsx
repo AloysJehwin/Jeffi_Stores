@@ -243,7 +243,7 @@ export default function DateTimePicker({
                         type="button"
                         disabled={dis}
                         onClick={() => selectDay(d)}
-                        className={`w-8 h-8 max-md:w-full max-md:h-11 mx-auto rounded-lg text-xs font-medium transition-colors ${
+                        className={`w-8 h-8 max-md:w-full max-md:h-control mx-auto rounded-lg text-xs font-medium transition-colors ${
                           isSelected
                             ? 'bg-accent-500 text-white'
                             : isToday
@@ -308,7 +308,7 @@ export default function DateTimePicker({
                         setViewMonth(m)
                         setMode('day')
                       }}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         m === viewMonth ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-secondary'
                       }`}
                     >
@@ -351,7 +351,7 @@ export default function DateTimePicker({
                         setViewYear(y)
                         setMode('month')
                       }}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         y === (parseDT(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'
@@ -378,7 +378,7 @@ export default function DateTimePicker({
                           key={h}
                           type="button"
                           onClick={() => setSelHour(h)}
-                          className={`w-full text-center py-1 max-md:min-h-11 rounded-md text-sm font-medium transition-colors ${
+                          className={`w-full text-center py-1 max-md:min-h-control rounded-md text-sm font-medium transition-colors ${
                             selHour === h ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -395,7 +395,7 @@ export default function DateTimePicker({
                           key={m}
                           type="button"
                           onClick={() => setSelMinute(m)}
-                          className={`w-full text-center py-1.5 max-md:min-h-11 rounded-md text-sm font-medium transition-colors ${
+                          className={`w-full text-center py-1.5 max-md:min-h-control rounded-md text-sm font-medium transition-colors ${
                             selMinute === m ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -409,14 +409,14 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setMode('day')}
-                    className="flex-1 py-1.5 max-md:min-h-11 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                    className="flex-1 py-1.5 max-md:min-h-control rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
                   >
                     ← {tc('actions.back')}
                   </button>
                   <button
                     type="button"
                     onClick={confirmTime}
-                    className="flex-1 py-1.5 max-md:min-h-11 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+                    className="flex-1 py-1.5 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
                   >
                     {tc('actions.confirm')}
                   </button>

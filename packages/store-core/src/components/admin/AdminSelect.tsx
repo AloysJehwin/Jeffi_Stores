@@ -216,7 +216,7 @@ export default function AdminSelect({
                         onClick={() => !option.disabled && handleSelect(option.value)}
                         onMouseEnter={() => setHighlightedIndex(index)}
                         onMouseLeave={() => setHighlightedIndex(-1)}
-                        className={`w-full text-start transition-colors flex items-center justify-between max-md:min-h-11
+                        className={`w-full text-start transition-colors flex items-center justify-between max-md:min-h-control
                         ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 max-md:py-2.5 text-sm' : 'px-4 py-2 max-md:py-2.5 text-sm'}
                         ${option.indent ? (compact || xs ? 'ps-5' : sm ? 'ps-6' : 'ps-8') : ''}
                         ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'}

@@ -1,7 +1,10 @@
 // node --test scripts/phone-controls.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { counts, decideWords, readList, readTag } from './phone-controls.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { counts, decideWords, readList, readTag, run } from './phone-controls.mjs'
 
 // One class string as the script reads it: each word with its place.
 const ws = text => [...text.matchAll(/\S+/g)].map(m => ({ word: m[0], start: m.index, end: m.index + m[0].length, part: 0, glued: false }))
@@ -24,7 +27,7 @@ test('another height keeps its size and gets the phone one beside it', () => {
   assert.deepEqual(fix('w-full rounded-lg border px-3 h-10', 'input'), { action: 'field', text: 'w-full rounded-lg border px-3 h-10 max-md:h-control', why: '' })
 })
 
-test('a padded button or a link laid out as a box gets the 44 height and its text centred', () => {
+test('a padded button or a link laid out as a box gets the shared height and its text centred', () => {
   assert.deepEqual(fix('inline-flex items-center gap-2 rounded-lg px-3 py-2'), { action: 'padding', text: 'inline-flex items-center gap-2 rounded-lg px-3 py-2 max-md:min-h-control', why: '' })
   assert.equal(fix('flex gap-2 px-3 py-2', 'a').text, 'flex max-md:items-center gap-2 px-3 py-2 max-md:min-h-control')
   assert.equal(fix('w-full rounded-lg border px-3 py-2', 'input').text, 'w-full rounded-lg border px-3 py-2 max-md:h-control')
@@ -45,13 +48,51 @@ test('a phone size for under 640 only moves to md, with the flex and centring it
 
 test('a phone size of 44 that sm: gives back keeps it to md', () => {
   assert.equal(fix('w-full min-h-11 sm:min-h-0 text-sm').text, 'w-full min-h-11 md:min-h-0 text-sm')
-  assert.equal(fix('ui-btn w-11 h-11 sm:w-7 sm:h-7 rounded-full').text, 'ui-btn w-11 h-11 md:w-7 md:h-7 rounded-full')
+  assert.equal(fix('ui-btn w-11 h-11 sm:w-7 sm:h-7 rounded-full').text, 'ui-btn w-control h-control md:w-7 md:h-7 rounded-full')
   assert.equal(fix('p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0').text, 'p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0')
   assert.equal(fix('flex w-full items-center rounded-lg px-2.5 h-12 sm:h-10').text, 'flex w-full items-center rounded-lg px-2.5 h-12 md:h-10')
   assert.match(fix('ui-btn h-11 w-11 sm:h-auto sm:w-auto sm:px-3').why, /auto/)
   assert.equal(fix('min-h-11 py-2 sm:h-11 sm:py-0').action, null)
   assert.equal(fix('hidden sm:flex min-h-11 sm:min-h-0').action, null)
-  assert.equal(fix('ui-btn h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control').action, null)
+  assert.equal(fix('ui-btn h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control').text, 'ui-btn h-control w-control sm:h-auto sm:w-auto max-md:min-h-control')
+})
+
+test('a 44 of its own: a drawn control takes the shared size, a target without a box keeps it', () => {
+  assert.deepEqual(fix('inline-flex h-11 items-center rounded-lg border px-4'), { action: 'own', text: 'inline-flex h-11 max-md:h-control items-center rounded-lg border px-4', why: '' })
+  assert.equal(fix('rounded-lg bg-accent-600 px-4 min-h-[44px]').text, 'rounded-lg bg-accent-600 px-4 min-h-[44px] max-md:min-h-control')
+  assert.equal(fix('rounded-lg border px-4 h-9 max-md:h-11').text, 'rounded-lg border px-4 h-9 max-md:h-control')
+  assert.equal(fix('rounded-lg border px-4 h-control max-sm:h-11').text, 'rounded-lg border px-4 h-control')
+  assert.equal(fix('ui-btn min-h-11 md:min-h-0 px-3 py-1.5').text, 'ui-btn min-h-control md:min-h-0 px-3 py-1.5')
+  assert.equal(fix('ui-input h-11 px-3', 'input').text, 'ui-input h-11 max-md:h-control px-3')
+  for (const text of ['flex min-h-11 items-center gap-2', 'inline-flex h-11 w-11 items-center justify-center', 'min-h-[44px] text-sm underline']) assert.equal(fix(text).action, null, text)
+  assert.equal(decideWords(ws('h-11'), 'FormButton', true).action, 'own')
+})
+
+test('a control handed over in an attribute, the shop\'s link, a kit button and a style built from another one are read too', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-controls-'))
+  try {
+    fs.writeFileSync(path.join(dir, 'Page.tsx'), [
+      "const inner = 'inline-flex h-11 items-center rounded-lg border px-3'",
+      'const primary = `${inner} text-white`',
+      'export default function Page() {',
+      '  return (',
+      '    <Header actions={<button className="h-11 rounded-lg border px-4">Save</button>}>',
+      '      <LocaleLink className="inline-flex min-h-11 items-center rounded-lg border px-4" href="/a">A</LocaleLink>',
+      '      <FormButton className="max-md:h-11">Kit</FormButton>',
+      '      <button className={primary}>Go</button>',
+      '      <button className="min-h-11 text-sm underline">Text</button>',
+      '    </Header>',
+      '  )',
+      '}',
+      '',
+    ].join('\n'))
+    const { found, out } = run([dir])
+    assert.deepEqual([...found.values()].flat().map(f => [f.action, f.tag]).sort(), [['own', 'FormButton'], ['own', 'LocaleLink'], ['own', 'button'], ['own', 'inner']])
+    const text = [...out.values()][0]
+    assert.equal(text.match(/h-11/g).length, 4)
+    assert.equal(text.match(/max-md:(min-)?h-control/g).length, 4)
+    assert.match(text, /<button className="min-h-11 text-sm underline">/)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('done, hidden on phones, or not a control size: nothing to do', () => {

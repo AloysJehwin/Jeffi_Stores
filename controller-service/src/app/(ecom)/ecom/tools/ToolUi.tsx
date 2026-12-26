@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from 'react'
 import { fieldCls } from '../_ui'
 
-export const inputCls = `${fieldCls} w-full min-h-11 rounded-2xl bg-surface-elevated px-4 py-2.5 text-base text-foreground placeholder:text-foreground-muted`
+export const inputCls = `${fieldCls} w-full min-h-11 max-md:min-h-control rounded-2xl bg-surface-elevated px-4 py-2.5 text-base text-foreground placeholder:text-foreground-muted`
 
 /** A labelled input, select or textarea: the label sits above the field, the error is announced when it appears. */
 export function Field({ label, hint, error, className = '', children }: {
@@ -46,6 +46,6 @@ export function Row({ label, value, strong = false }: { label: ReactNode; value:
   )
 }
 
-export const buttonCls = 'ecom-focus inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-display font-bold transition-colors disabled:opacity-40'
+export const buttonCls = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-display font-bold transition-colors disabled:opacity-40'
 export const primaryBtn = `${buttonCls} ecom-accent-bg ecom-sheen text-white`
 export const quietBtn = `${buttonCls} org-sand org-sand-hover text-foreground`

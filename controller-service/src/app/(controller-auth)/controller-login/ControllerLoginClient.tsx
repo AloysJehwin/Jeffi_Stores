@@ -28,8 +28,8 @@ type Result = {
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
 
-const BTN = 'control-md max-md:h-11 w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors'
-const GHOST = 'control-md max-md:h-11 w-full gap-2 border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
+const BTN = 'control-md max-md:h-control w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors'
+const GHOST = 'control-md max-md:h-control w-full gap-2 border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
 const FIELD = 'field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors'
 const LINK = 'text-foreground-muted hover:text-foreground disabled:opacity-50 max-md:min-h-11'
 const CODE_FIELD = `${FIELD} tracking-widest text-center text-xl`

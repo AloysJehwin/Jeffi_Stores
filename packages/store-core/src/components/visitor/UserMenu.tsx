@@ -17,7 +17,7 @@ export default function UserMenu() {
       <LocaleLink
         href="/login"
         aria-label={t('account.login')}
-        className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-2.5 sm:min-h-0 sm:px-4 sm:py-2 text-foreground-secondary hover:text-accent-500 transition-colors"
+        className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-2.5 md:min-h-0 sm:px-4 sm:py-2 text-foreground-secondary hover:text-accent-500 transition-colors"
       >
         <svg className="w-6 h-6 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path
@@ -41,7 +41,7 @@ export default function UserMenu() {
         aria-label={t('account.menu')}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="ui-btn flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] p-1.5 sm:p-2 hover:bg-surface-secondary rounded-lg transition-colors"
+        className="ui-btn flex items-center justify-center gap-2 min-w-[44px] max-md:min-w-control min-h-[44px] max-md:min-h-control p-1.5 sm:p-2 hover:bg-surface-secondary rounded-lg transition-colors"
       >
         <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden flex-shrink-0">
           {user.avatarUrl ? (

@@ -37,7 +37,7 @@ export default async function EcomNotFound() {
         <ul className="flex flex-wrap gap-2">
           {links.map(([href, label, cls]) => (
             <li key={href} className={cls}>
-              <Link href={href} className="inline-flex min-h-11 items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{label}</Link>
+              <Link href={href} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{label}</Link>
             </li>
           ))}
         </ul>

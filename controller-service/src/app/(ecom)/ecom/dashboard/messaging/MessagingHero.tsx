@@ -41,7 +41,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               </motion.li>
             ))}
           </ul>
-          <Link href="/dashboard/api-keys" className="ecom-sheen mt-6 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-current px-5 text-sm font-semibold ecom-focus">
+          <Link href="/dashboard/api-keys" className="ecom-sheen mt-6 inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full border border-current px-5 text-sm font-semibold ecom-focus">
             <span className="truncate">{t('site.api.getKey')}</span>
             <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
           </Link>
@@ -76,7 +76,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
               const on = channel === key
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => setChannel(key)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-current px-4 text-xs font-semibold ecom-focus ${on ? 'bg-[var(--org-band-text)]' : ''}`}>
+                  className={`inline-flex min-h-11 max-md:min-h-control items-center gap-1.5 rounded-full border border-current px-4 text-xs font-semibold ecom-focus ${on ? 'bg-[var(--org-band-text)]' : ''}`}>
                   <span className={`inline-flex items-center gap-1.5 ${on ? 'text-[var(--org-band)]' : ''}`}>
                     <Icon aria-hidden className="h-4 w-4" />
                     {label}

@@ -88,7 +88,7 @@ export default function BirthdayPage() {
           </p>
           <Link
             href="/"
-            className="mt-5 inline-flex items-center justify-center min-h-11 md:min-h-0 px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600"
+            className="mt-5 inline-flex items-center justify-center min-h-control md:min-h-0 px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600"
           >
             {t('continueShopping')}
           </Link>
@@ -114,7 +114,7 @@ export default function BirthdayPage() {
               placeholder="dd/mm/yyyy"
               className="w-full"
               aria-label={t('dob')}
-              triggerClassName="ui-input h-control max-sm:h-11 px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+              triggerClassName="ui-input h-control px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
             />
             {dob.length > 0 && !isValidDob(dob) && (
               <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('invalidDob')}</p>
@@ -124,7 +124,7 @@ export default function BirthdayPage() {
           <button
             type="submit"
             disabled={!isValidDob(dob) || saving}
-            className="mt-5 w-full min-h-11 md:min-h-0 px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="mt-5 w-full min-h-control md:min-h-0 px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? t('saving') : t('save')}
           </button>

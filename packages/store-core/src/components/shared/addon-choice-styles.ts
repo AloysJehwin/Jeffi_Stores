@@ -10,7 +10,7 @@ export const addonCardCls = (on: boolean) =>
   }`
 
 export const addonChipCls = (on: boolean) =>
-  `ui-btn inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+  `ui-btn inline-flex min-h-11 max-md:min-h-control items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
     on ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-accent-400'
   }`
 

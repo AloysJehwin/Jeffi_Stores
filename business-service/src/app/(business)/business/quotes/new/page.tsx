@@ -124,7 +124,7 @@ export default function NewRFQPage() {
                   value={item.description}
                   onChange={e => updateItem(i, 'description', e.target.value)}
                   placeholder={t('quotes.new.descriptionPlaceholder')}
-                  className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -137,7 +137,7 @@ export default function NewRFQPage() {
                     min={1}
                     value={item.quantity}
                     onChange={e => updateItem(i, 'quantity', e.target.value)}
-                    className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -153,7 +153,7 @@ export default function NewRFQPage() {
                     value={item.requested_price}
                     onChange={e => updateItem(i, 'requested_price', e.target.value)}
                     placeholder={t('quotes.new.targetPlaceholder')}
-                    className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                   <p className="text-xs text-foreground-muted mt-1">
                     {t('quotes.new.maxDiscount')}
@@ -170,7 +170,7 @@ export default function NewRFQPage() {
                   value={item.notes}
                   onChange={e => updateItem(i, 'notes', e.target.value)}
                   placeholder={t('quotes.new.notesPlaceholder')}
-                  className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               </div>
             </div>
@@ -197,7 +197,7 @@ export default function NewRFQPage() {
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className="w-full sm:w-auto min-h-11 justify-center px-6 py-2.5 bg-accent-500 text-white text-sm font-semibold rounded-lg hover:bg-accent-600 transition-colors disabled:opacity-60 flex items-center gap-2"
+          className="w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-6 py-2.5 bg-accent-500 text-white text-sm font-semibold rounded-lg hover:bg-accent-600 transition-colors disabled:opacity-60 flex items-center gap-2"
         >
           {submitting && (
             <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -206,7 +206,7 @@ export default function NewRFQPage() {
         </button>
         <Link
           href={bp('/business/quotes')}
-          className="w-full sm:w-auto min-h-11 inline-flex items-center justify-center px-6 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors"
+          className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors"
         >
           {tc('actions.cancel')}
         </Link>

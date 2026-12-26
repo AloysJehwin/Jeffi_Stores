@@ -448,7 +448,7 @@ export default function HomepageSectionManager({
                   type="button"
                   disabled={copying}
                   onClick={() => copyFrom(s, audience, false)}
-                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-control rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   <Copy className="w-3.5 h-3.5" /> {deviceName(s)}
                 </button>
@@ -458,7 +458,7 @@ export default function HomepageSectionManager({
                   type="button"
                   disabled={copying}
                   onClick={() => copyFrom(surface, 'store', false)}
-                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-control rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   <Copy className="w-3.5 h-3.5" /> {t('homepage.manager.storeHomepage')}
                 </button>

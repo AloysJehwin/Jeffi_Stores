@@ -1570,7 +1570,7 @@ export default function OnboardWizard({
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {unfinished.map(s => (
-                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-11 max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground md:min-h-0">
+                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-control max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground md:min-h-0">
                         <span className="truncate">{steps[s.id].label}</span>
                       </button>
                     ))}

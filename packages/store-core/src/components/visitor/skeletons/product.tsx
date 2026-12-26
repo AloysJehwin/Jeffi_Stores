@@ -77,7 +77,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
                 <span className="text-sm font-medium text-foreground-secondary">{t('product.quantity.label')}</span>
                 <Sk className="h-4 w-20" />
               </div>
-              <Sk className="h-11 w-36 rounded-lg mb-6" />
+              <Sk className="h-11 max-md:h-control w-36 rounded-lg mb-6" />
               <div className="space-y-3">
                 <Sk className="h-14 w-full rounded-lg" />
                 <Sk className="h-14 w-full rounded-lg" />

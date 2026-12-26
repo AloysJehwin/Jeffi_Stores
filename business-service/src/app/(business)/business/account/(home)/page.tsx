@@ -343,7 +343,7 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={logout}
-            className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+            className="flex-shrink-0 w-11 max-md:w-control h-11 max-md:h-control flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
             title={t('account.home.signOutTitle')}
             aria-label={t('account.home.signOutTitle')}
           >
@@ -474,7 +474,7 @@ export default function AccountPage() {
                   <Link
                     key={q}
                     href={bp(`/business/products?search=${encodeURIComponent(q)}`)}
-                    className="ui-btn inline-flex items-center gap-1.5 max-w-full min-h-11 lg:min-h-0 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
+                    className="ui-btn inline-flex items-center gap-1.5 max-w-full min-h-11 max-md:min-h-control lg:min-h-0 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
                   >
                     <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -499,7 +499,7 @@ export default function AccountPage() {
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 max-md:min-h-control px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {tc('actions.edit')}
                   </button>
@@ -620,7 +620,7 @@ export default function AccountPage() {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="ui-btn flex-1 min-h-11 lg:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 min-h-11 max-md:min-h-control lg:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSaving ? (
                         <>
@@ -642,7 +642,7 @@ export default function AccountPage() {
                           phone: isIndia ? (user.phone || '').replace(/^\+91/, '') : (storedPhone(user.phone, country) ?? user.phone ?? ''),
                         })
                       }}
-                      className="flex-1 min-h-11 lg:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
+                      className="flex-1 min-h-11 max-md:min-h-control lg:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
                     >
                       {tc('actions.cancel')}
                     </button>
@@ -659,7 +659,7 @@ export default function AccountPage() {
                 <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.defaultAddress')}</h2>
                 <Link
                   href={bp('/business/account/addresses')}
-                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 max-md:min-h-control px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
                   {t('account.home.manage')}
                 </Link>
@@ -843,7 +843,7 @@ export default function AccountPage() {
               <button
                 onClick={handleCropConfirm}
                 disabled={avatarUploading}
-                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold min-h-11 px-4 rounded-lg transition-colors flex shrink-0 items-center gap-1.5"
+                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold min-h-11 max-md:min-h-control px-4 rounded-lg transition-colors flex shrink-0 items-center gap-1.5"
               >
                 {avatarUploading ? (
                   <>

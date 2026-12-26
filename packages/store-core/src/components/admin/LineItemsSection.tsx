@@ -1961,7 +1961,7 @@ export default function LineItemsSection({
           <button
             type="button"
             onClick={() => onChange([...items, newLineItem(india)])}
-            className="flex-1 flex items-center justify-center gap-1.5 h-11 md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 h-control md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -1974,7 +1974,7 @@ export default function LineItemsSection({
               onClick={() => setCamera({ itemId: null })}
               aria-label={t('lineItems.scanAnother')}
               title={t('lineItems.scanAnother')}
-              className="inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
+              className="inline-flex h-11 max-md:h-control w-14 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
             </button>

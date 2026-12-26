@@ -146,7 +146,7 @@ export default function PaymentTrigger({
           </div>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button onClick={openCheckout} disabled={busy || !scriptLoaded} className={`${primaryBtn} min-h-11 w-full sm:w-auto px-6`}>
+          <button onClick={openCheckout} disabled={busy || !scriptLoaded} className={`${primaryBtn} min-h-11 max-md:min-h-control w-full sm:w-auto px-6`}>
             {busy ? t('onboard.payment.opening') : !scriptLoaded ? t('onboard.payment.loading') : t('onboard.payment.complete')}
           </button>
           <p className="text-xs text-foreground-muted">{t('onboard.payment.secured')}</p>

@@ -839,7 +839,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
 
   const tab = (on: boolean) => `px-3 whitespace-nowrap text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
   const audienceTabs = business && (
-    <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5 max-md:p-[3px]">
+    <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
       {(['store', 'business'] as const).map(a => (
         <button key={a} type="button" className={tab(audience === a)} onClick={() => (setAudience(a), setSelected(null))}>
           {/* i18n-keys: admin.core.siteBuilder.editor.audiences.* */}
@@ -923,7 +923,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">
         {audienceTabs}
-        <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5 max-md:p-[3px]">
+        <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
           {(['web', 'web_mobile', 'app'] as const).filter(s => s !== 'app' || hasApp).map(s => (
             <button key={s} type="button" disabled={busy} className={tab(surface === s)} onClick={() => (setSurface(s), !(isLinked && s !== 'app') && setSelected(null))}>
               {surfaceName(s)}

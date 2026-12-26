@@ -445,7 +445,7 @@ export default function ProductDetailClient({
               type="button"
               onClick={handleShare}
               aria-label={t('share')}
-              className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+              className="ui-btn w-11 max-md:w-control h-11 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
             >
               <Share2 className="w-5 h-5" />
             </button>

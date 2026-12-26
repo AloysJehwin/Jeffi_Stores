@@ -259,7 +259,7 @@ export default function DraftConfirmModal({
             <button
               onClick={() => router.push(editUrl)}
               disabled={loading}
-              className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
+              className="flex-1 control-md max-md:h-control whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
               {t('drafts.confirm.openReadOnly')}
             </button>
@@ -270,7 +270,7 @@ export default function DraftConfirmModal({
                 onClick={() => setAsking(a => !a)}
                 aria-expanded={asking}
                 disabled={loading || !!notice}
-                className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground hover:bg-surface-secondary transition-colors disabled:opacity-50"
+                className="flex-1 control-md max-md:h-control whitespace-nowrap border border-border-default font-semibold text-foreground hover:bg-surface-secondary transition-colors disabled:opacity-50"
               >
                 {t('drafts.requestAccess')}
               </button>
@@ -278,7 +278,7 @@ export default function DraftConfirmModal({
                 <button
                   onClick={() => void takeOver()}
                   disabled={loading}
-                  className="flex-1 control-md max-md:h-11 whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
+                  className="flex-1 control-md max-md:h-control whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
                 >
                   {t('drafts.takeOver')}
                 </button>
@@ -313,7 +313,7 @@ export default function DraftConfirmModal({
           <button
             onClick={goBack}
             disabled={loading}
-            className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
+            className="flex-1 control-md max-md:h-control whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>
@@ -321,7 +321,7 @@ export default function DraftConfirmModal({
             <button
                 onClick={existingDraftId ? () => router.push(editUrl) : createDraft}
               disabled={loading}
-              className="flex-1 control-md max-md:h-11 whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
+              className="flex-1 control-md max-md:h-control whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
             >
               {loading ? (
                 <>

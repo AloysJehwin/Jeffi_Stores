@@ -76,7 +76,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
                         href={`/apps/${app.slug}`}
                         title={`${t(`apps.items.${appKey(app.slug)}.name`)} · ${t(`apps.items.${appKey(app.slug)}.blurb`)}`}
                         className={clsx(
-                          'inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                          'inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
                           dark ? 'bg-white/10 text-[var(--org-band-text)] hover:bg-white/20 focus-visible:outline-[var(--org-gold)]' : tile.fill === 'paper' ? 'org-sand org-sand-hover text-foreground' : 'bg-surface-elevated text-foreground hover:bg-surface'
                         )}
                       >

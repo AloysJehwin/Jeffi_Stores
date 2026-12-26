@@ -169,7 +169,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           <button
             type="button"
             onClick={() => setMobileOpen(o => !o)}
-            className="ui-btn lg:hidden -me-1 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
+            className="ui-btn lg:hidden -me-1 w-11 max-md:w-control h-11 max-md:h-control shrink-0 flex items-center justify-center rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
             aria-label={t('menu')}
             aria-expanded={mobileOpen}
           >
@@ -201,7 +201,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
+                className="ui-btn shrink-0 w-11 max-md:w-control h-11 max-md:h-control flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
                 aria-label={t('closeMenu')}
               >
                 <X className="w-6 h-6" aria-hidden />

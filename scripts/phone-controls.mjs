@@ -30,8 +30,12 @@ const PROTECTED = [[/^packages\/store-core\/src\/components\/admin\/kit\/core\.t
 const KEEP = /phone-controls: keep/
 const ALIASES = [['@admin/', 'admin-service/src/'], ['@controller/', 'controller-service/src/'], ['@business/', 'business-service/src/'], ['@storefront/', 'storefront-service/src/'], ['@/', 'packages/store-core/src/']]
 
-const CONTROL = /^(button|a|Link)$/
+const CONTROL = /^(button|a|Link|LocaleLink|PdfLink|motion\.(button|a))$/
 const FIELD = /^(input|select)$/
+// Kit controls that have the shared size: only a 44 of their own is looked at.
+const KIT = /^(FormButton|TextInput|ActionButton|Pill|DatePicker|DateTimePicker|AdminSelect)$/
+// A shared class with one of these names draws the box.
+const BOX_NAME = /btn|button|input|field|chip|pill|primary|secondary|ghost/i
 const ANY_TAG = /<([A-Za-z][\w.]*)(?=[\s/>])/g
 const NOT_TEXT = /^(checkbox|radio|range|file|color|hidden|submit|button|image|reset)$/
 const px = v => (v.startsWith('[') ? Number(/^\[(\d+(?:\.\d+)?)px\]$/.exec(v)?.[1] ?? NaN) : Number(v) * 4)
@@ -39,8 +43,10 @@ const HEIGHT = /^h-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const WIDTH = /^w-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const SQUARE = /^size-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const PAD_Y = /^py-(1|1\.5|2|2\.5)$/
-// Done already: the shared size, or 44 by itself. A phone size of its own under 44 (an earlier fix) moves to the shared one.
+// Done already: the shared size, or 44 by itself on a target without a box. A phone size of its own under 44 (an earlier fix) moves to the shared one.
 const DONE = /^(max-md:)?(h-control(-sm)?|size-control|min-h-control|w-control)$|^(control|field)-(md|sm|xs|lg|normal|compact)$|^(max-md:)?(min-h|h|size)-(11|\[44px\])$/
+// 44 written by hand, from when that was the phone size: a drawn control takes the shared one instead.
+const OWN = /^(max-md:|max-sm:)?(min-h|h|size|min-w|w)-(11|\[44px\])$/
 const PHONE = /^max-md:(h|size|min-h|w)-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 // A phone size set for under 640 only: between 640 and 767 the control has none.
 const SM_PHONE = /^max-sm:(h|size|min-h)-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
@@ -50,6 +56,9 @@ const BIG = /^(min-h|min-w|h|w|size)-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const SM_BACK = /^sm:(min-h|min-w|h|w|size)-/
 const SMALL_TEXT = /^text-(xs|\[(9|10|11)px\])$/
 const BOXED = t => t.some(x => /^bg-(?!transparent$|none$|inherit$)/.test(x) || /^border(-[0-9]|-\[\d+px\])?$/.test(x) || /^shadow(-|$)/.test(x) || /^ring(-[1-9])?$/.test(x))
+// A theme's or a site's own class that draws the box.
+const DRAWS = /^(ui-(btn|input)|ecom-(accent-bg|field)|org-(sand|rose|burgundy-bg|gold-bg|brown-bg|black-bg))$/
+const drawn = base => BOXED(base) || base.some(x => DRAWS.test(x)) || (base.some(x => /^rounded(-|$)/.test(x)) && base.some(x => /^(px-|p-|w-full$)/.test(x)))
 const KEYWORDS = new Set(['true', 'false', 'null', 'undefined', 'typeof', 'void', 'new', 'in', 'of', 'instanceof'])
 
 // ── a small JSX reader: enough to find an opening tag, its className and the string literals inside it ──
@@ -148,8 +157,8 @@ function names(src, expr, parts) {
   return out.filter(n => !KEYWORDS.has(n))
 }
 
-/** What to do with one set of class words on a tag: an action, its edits, or why a person has to look. */
-export function decideWords(all, tagName) {
+/** What to do with one set of class words on a tag: an action, its edits, or why a person has to look. `box`: its box is drawn elsewhere (a kit button, a shared class). */
+export function decideWords(all, tagName, box = false) {
   const t = all.map(w => w.word)
   const base = t.filter(x => !x.includes(':'))
   // Not shown on phones.
@@ -157,11 +166,27 @@ export function decideWords(all, tagName) {
   // A phone size that sm: gives back holds only to 640: the reset moves to md, so phones keep it up to 768.
   const big = new Set(all.filter(x => BIG.test(x.word) && px(x.word.replace(/^(min-h|min-w|h|w|size)-/, '')) >= 44 && px(x.word.replace(/^(min-h|min-w|h|w|size)-/, '')) <= 56).map(x => x.word.replace(/-[^-]+$/, '')))
   const back = all.filter(x => SM_BACK.test(x.word) && big.has(x.word.slice(3).replace(/-[^-]+$/, '')))
-  if (back.length && !t.some(x => x.startsWith('max-md:') && DONE.test(x))) {
-    if (back.some(x => x.word.endsWith('-auto'))) return { action: 'list', why: 'phone size given back at 640 as auto: the control changes there (a label shows), so move it by hand' }
-    if (back.some(x => x.glued)) return { action: 'list', why: 'phone size glued to an expression' }
-    return { action: 'phone', edits: back.map(x => ({ start: x.start, end: x.end, text: `md:${x.word.slice(3)}` })) }
+  const given = back.length && !t.some(x => x.startsWith('max-md:') && DONE.test(x)) ? back.map(x => ({ start: x.start, end: x.end, text: `md:${x.word.slice(3)}` })) : []
+  if (given.length && back.some(x => x.word.endsWith('-auto'))) return { action: 'list', why: 'phone size given back at 640 as auto: the control changes there (a label shows), so move it by hand' }
+  if (given.length && back.some(x => x.glued)) return { action: 'list', why: 'phone size glued to an expression' }
+  const own = all.filter(x => OWN.test(x.word))
+  if (own.some(x => /(min-h|h|size)-/.test(x.word.replace(/^max-(md|sm):/, ''))) && (box || drawn(base))) {
+    if (own.some(x => x.glued)) return { action: 'list', why: '44 glued to an expression' }
+    const has = new Set(t), edits = [...given]
+    for (const x of own) {
+      const [, under = '', prop] = OWN.exec(x.word)
+      const to = `${prop}-control`
+      const drop = () => edits.push({ start: x.start - 1, end: x.end, text: '' })
+      // One in a line of words that is its own string has no space before it to drop.
+      const swap = text => (has.has(text) && x.start > x.part ? drop() : edits.push({ start: x.start, end: x.end, text }))
+      if (under) { if (has.has(to) && x.start > x.part) drop(); else swap(`max-md:${to}`); has.add(`max-md:${to}`) }
+      // Given back at md, or the same from md up: only phones move.
+      else if (t.some(w => w.startsWith(`md:${prop}-`) || w.startsWith(`sm:${prop}-`))) edits.push({ start: x.start, end: x.end, text: to })
+      else if (!has.has(`max-md:${to}`)) edits.push({ start: x.end, end: x.end, text: ` max-md:${to}` })
+    }
+    return edits.length ? { action: 'own', edits } : null
   }
+  if (given.length) return { action: 'phone', edits: given }
   if (t.some(x => DONE.test(x))) return null
   const hit = t.some(x => /^(max-md:)?hit-44$/.test(x))
   const phone = all.filter(x => PHONE.test(x.word)), ph = phone.filter(x => !x.word.startsWith('max-md:w-'))
@@ -339,9 +364,10 @@ export function run(targets = ROOTS.map(r => path.join(ROOT, r))) {
     ANY_TAG.lastIndex = 0
     for (let m; (m = ANY_TAG.exec(src)); ) {
       const tag = readTag(src, m.index)
-      const control = CONTROL.test(m[1]) || FIELD.test(m[1])
+      const kit = KIT.test(m[1]), control = CONTROL.test(m[1]) || FIELD.test(m[1]) || kit
       if (!tag) { if (control && mine.has(rel)) add(found, rel, { line: lineOf(src, m.index), tag: m[1], action: 'list', why: 'could not read the tag' }); continue }
-      ANY_TAG.lastIndex = tag.end
+      // Go on right behind the name: a button handed over in an attribute (`actions={<button …>}`) is one too.
+      ANY_TAG.lastIndex = m.index + m[0].length
       for (const a of tag.attrs) {
         if (!/className$|Class(Name)?$|Cls$/.test(a.name) || !a.expr) continue
         const type = tag.attrs.find(x => x.name === 'type')?.literal?.toLowerCase() ?? ''
@@ -349,23 +375,32 @@ export function run(targets = ROOTS.map(r => path.join(ROOT, r))) {
         for (const n of names(src, a.expr, a.parts)) { const d = findName(rel, n); if (d) { if (!uses.has(key(d))) uses.set(key(d), { def: d, tags: new Set() }); uses.get(key(d)).tags.add(kind) } }
       }
       if (!control || !mine.has(rel) || kept(src, m.index) || inProtected(rel, m.index)) continue
-      const cls = tag.attrs.find(a => a.name === 'className')
+      const cls = tag.attrs.find(a => a.name === 'className') ?? (kit ? tag.attrs.find(a => a.name === 'triggerClassName') : null)
       if (!cls) continue
       const type = tag.attrs.find(a => a.name === 'type')?.literal?.toLowerCase() ?? ''
       if ((tag.name === 'input' && NOT_TEXT.test(type)) || tag.attrs.find(a => a.name === 'role')?.literal === 'switch') continue
       const ws = cls.parts.flatMap(p => words(src, p))
       if (!ws.length) {
-        if (cls.expr && !names(src, cls.expr, cls.parts).some(n => findName(rel, n))) add(found, rel, { line: lineOf(src, m.index), tag: m[1], action: 'list', why: `class name it cannot read: ${src.slice(cls.expr.start, cls.expr.end).replace(/\s+/g, ' ').slice(0, 50)}` })
+        if (!kit && cls.expr && !names(src, cls.expr, cls.parts).some(n => findName(rel, n))) add(found, rel, { line: lineOf(src, m.index), tag: m[1], action: 'list', why: `class name it cannot read: ${src.slice(cls.expr.start, cls.expr.end).replace(/\s+/g, ' ').slice(0, 50)}` })
         continue
       }
-      const d = decideWords(ws, tag.name)
-      if (!d) continue
+      const d = decideWords(ws, tag.name, kit || (!!cls.expr && names(src, cls.expr, cls.parts).some(n => BOX_NAME.test(n) && findName(rel, n))))
+      if (!d || (kit && d.action !== 'own')) continue
       add(found, rel, { line: lineOf(src, m.index), tag: m[1], action: d.action, why: d.why })
       for (const e of d.edits ?? []) add(edits, rel, e)
     }
   }
   // A shared class takes the inner ones' users too: `${fieldCls} w-full` makes fieldCls's users inputCls's.
-  for (const { def, tags } of [...uses.values()]) for (const n of def.inner) { const d = findName(def.rel, n); if (d && uses.has(key(d))) for (const t of tags) uses.get(key(d)).tags.add(t) }
+  for (let grown = true; grown; ) {
+    grown = false
+    for (const { def, tags } of [...uses.values()]) for (const n of def.inner) {
+      const d = findName(def.rel, n)
+      if (!d) continue
+      if (!uses.has(key(d))) uses.set(key(d), { def: d, tags: new Set() })
+      const has = uses.get(key(d)).tags
+      for (const t of tags) if (!has.has(t)) { has.add(t); grown = true }
+    }
+  }
   for (const { def, tags } of uses.values()) {
     const kinds = [...tags]
     if (!kinds.some(t => CONTROL.test(t) || FIELD.test(t))) continue
@@ -377,7 +412,8 @@ export function run(targets = ROOTS.map(r => path.join(ROOT, r))) {
     if (!d) continue
     const line = lineOf(src, def.parts[0]?.start ?? 0)
     const at = { line, tag: `${def.name}`, shared: true }
-    if (!kindOf) add(found, def.rel, { ...at, action: 'list', why: `shared class used on ${kinds.join(', ')}: give the controls their own size` })
+    // The look of a button on a waiting span or an upload's label goes with the button.
+    if (!kindOf && d.action !== 'own') add(found, def.rel, { ...at, action: 'list', why: `shared class used on ${kinds.join(', ')}: give the controls their own size` })
     else if (!mine.has(def.rel) && !/\.ts$/.test(def.rel)) add(found, def.rel, { ...at, action: 'list', why: `${d.action} in a file this script leaves alone` })
     else if (/\.ts$/.test(def.rel) && SKIP.some(re => re.test(def.rel))) add(found, def.rel, { ...at, action: 'list', why: `${d.action} in a file this script leaves alone` })
     else { add(found, def.rel, { ...at, action: d.action, why: d.why }); for (const e of d.edits ?? []) add(edits, def.rel, e) }

@@ -110,7 +110,7 @@ export default function PricingCards({ plans, fromInr, gstRate }: { plans: Plan[
 
                 <Link
                   href={`/signup?plan=${p.slug}&interval=${interval}`}
-                  className={`ecom-sheen mt-6 min-h-[44px] flex items-center justify-center text-center px-4 py-3 sm:py-2.5 rounded-full text-sm font-display font-bold transition-colors ${featured ? 'bg-surface-elevated text-foreground' : 'ecom-accent-bg text-white'}`}
+                  className={`ecom-sheen mt-6 min-h-[44px] max-md:min-h-control flex items-center justify-center text-center px-4 py-3 sm:py-2.5 rounded-full text-sm font-display font-bold transition-colors ${featured ? 'bg-surface-elevated text-foreground' : 'ecom-accent-bg text-white'}`}
                 >
                   {t('pricing.choose', { plan: p.name })}
                 </Link>

@@ -37,7 +37,7 @@ export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
           <Sk className="h-4 w-40 mb-1.5" />
           <Sk className="h-3 w-48 mb-3" />
           <div className="flex flex-col sm:flex-row gap-2">
-            <span className="inline-flex items-center justify-center min-h-11 md:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
+            <span className="inline-flex items-center justify-center min-h-control md:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
               {t('quotes.viewDetails')}
             </span>
           </div>
@@ -56,7 +56,7 @@ export function QuotesListSkeleton() {
         {['all', 'pending', 'reviewed', 'negotiating', 'converted', 'rejected'].map((s, i) => (
           <span
             key={s}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center min-h-11 md:min-h-0 px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
+            className={`shrink-0 whitespace-nowrap inline-flex items-center min-h-control md:min-h-0 px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
           >
             {/* i18n-keys: business.quotes.status.* */}
             {s === 'all' ? t('quotes.filterAll') : t(`quotes.status.${s}`)}

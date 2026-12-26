@@ -128,7 +128,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
           {tpl ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-default px-3 py-2">
               <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{tpl.name}</span><span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{tpl.slug}</span>
-              <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ms-auto min-h-11 rounded-full px-3 text-xs font-semibold org-brown ecom-focus">{t('messaging.bulk.change')}</button>
+              <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ms-auto min-h-11 max-md:min-h-control rounded-full px-3 text-xs font-semibold org-brown ecom-focus">{t('messaging.bulk.change')}</button>
             </div>
           ) : (
             <div className={`overflow-hidden rounded-lg ${fieldCls}`}>
@@ -146,7 +146,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
                         })}
                   </p>
                 ) : shown.map(item => (
-                  <button key={item.slug} type="button" onClick={() => pickTemplate(item)} className={`flex min-h-11 w-full items-center gap-3 rounded-none px-3 py-2 text-start text-sm ecom-hover ${focusRing}`}>
+                  <button key={item.slug} type="button" onClick={() => pickTemplate(item)} className={`flex min-h-11 max-md:min-h-control w-full items-center gap-3 rounded-none px-3 py-2 text-start text-sm ecom-hover ${focusRing}`}>
                     <span className="min-w-0 truncate">{item.name || item.slug}</span><span className="ms-auto min-w-0 max-w-[50%] truncate font-mono text-[11px] text-foreground-muted">{item.slug}</span>
                   </button>
                 ))}
@@ -165,8 +165,8 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
             </p>
             <div className="flex flex-wrap gap-2">
               <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-              <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.uploadCsv')}</span></button>
-              <button type="button" onClick={sample} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.sampleCsv')}</span></button>
+              <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.uploadCsv')}</span></button>
+              <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('messaging.bulk.sampleCsv')}</span></button>
             </div>
           </div>
         ) : (

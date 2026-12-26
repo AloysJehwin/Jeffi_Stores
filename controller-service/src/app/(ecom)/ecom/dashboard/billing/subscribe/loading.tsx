@@ -23,7 +23,7 @@ export default function Loading() {
           <h2 className={h2}>{t('billing.subscribe.how')}</h2>
           <LinesLoading lines={4} />
         </div>
-        <Sk className="h-11 w-48 rounded-full" />
+        <Sk className="h-11 max-md:h-control w-48 rounded-full" />
       </div>
     </ConsoleLoading>
   )

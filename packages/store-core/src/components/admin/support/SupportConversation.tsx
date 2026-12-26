@@ -97,7 +97,7 @@ function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
                   onPick(r)
                   setOpen(false)
                 }}
-                className="w-full text-start text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2 max-md:min-h-11"
+                className="w-full text-start text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2 max-md:min-h-control"
               >
                 {r}
               </button>

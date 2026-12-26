@@ -438,7 +438,7 @@ export default function CartPage() {
                                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                                   }}
                                   disabled={isUpdating}
-                                  className="w-24 h-11 px-3 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
+                                  className="w-24 h-11 max-md:h-control px-3 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
                                 />
                                 <span className="text-sm text-foreground-muted">{unitLabel ?? item.buy_unit}</span>
                                 <span className="text-xs text-foreground-muted">
@@ -447,12 +447,12 @@ export default function CartPage() {
                                 </span>
                               </div>
                             ) : (
-                              <div className="flex items-center border border-border-secondary rounded-lg">
+                              <div className="flex items-center max-md:h-control border border-border-secondary rounded-lg">
                                 <button
                                   onClick={() => handleQuantityChange(item.id, Number(item.quantity) - 1)}
                                   disabled={isUpdating || Number(item.quantity) <= 1}
                                   aria-label={t('item.decrease', { name: item.products.name })}
-                                  className="w-11 h-11 flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="w-11 h-11 max-md:h-full flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Minus className="w-4 h-4" />
                                 </button>
@@ -460,7 +460,7 @@ export default function CartPage() {
                                   <span
                                     role="status"
                                     aria-label={t('item.loading')}
-                                    className="h-11 px-4 border-x border-border-secondary min-w-[60px] text-center flex items-center justify-center"
+                                    className="h-11 max-md:h-full px-4 border-x border-border-secondary min-w-[60px] text-center flex items-center justify-center"
                                   >
                                     <div className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full"></div>
                                   </span>
@@ -481,14 +481,14 @@ export default function CartPage() {
                                     onKeyDown={e => {
                                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                                     }}
-                                    className="w-16 h-11 px-1 border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    className="w-16 h-11 max-md:h-control px-1 border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   />
                                 )}
                                 <button
                                   onClick={() => handleQuantityChange(item.id, Number(item.quantity) + 1)}
                                   disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
                                   aria-label={t('item.increase', { name: item.products.name })}
-                                  className="w-11 h-11 flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="w-11 h-11 max-md:h-full flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Plus className="w-4 h-4" />
                                 </button>
@@ -696,12 +696,12 @@ export default function CartPage() {
                           }}
                           onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
                           placeholder={t('summary.couponPlaceholder')}
-                          className="min-w-0 flex-1 h-11 px-3 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+                          className="min-w-0 flex-1 h-11 max-md:h-control px-3 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
                         />
                         <button
                           onClick={handleApplyCoupon}
                           disabled={couponLoading || !couponCode.trim()}
-                          className="shrink-0 min-h-11 px-4 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          className="shrink-0 min-h-11 max-md:min-h-control px-4 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
                           {couponLoading ? '...' : t('summary.apply')}
                         </button>
@@ -867,14 +867,14 @@ export default function CartPage() {
               type="button"
               onClick={proceedToCheckout}
               disabled={proceedingToCheckout || cartCount === 0}
-              className="shrink-0 min-h-11 px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+              className="shrink-0 min-h-11 max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
             >
               {proceedingToCheckout ? tparts('starting') : tparts('checkout')}
             </button>
           ) : (
             <Link
               href={bp('/business/signin?redirect=/checkout')}
-              className="shrink-0 inline-flex min-h-11 items-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
+              className="shrink-0 inline-flex min-h-11 max-md:min-h-control items-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
             >
               {tparts('loginToCheckoutBar')}
             </Link>

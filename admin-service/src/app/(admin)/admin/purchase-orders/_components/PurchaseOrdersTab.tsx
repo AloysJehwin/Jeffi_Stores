@@ -835,7 +835,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               onClick={() => setSerialCamera(true)}
               aria-label={t('purchaseOrders.receive.scanCamera')}
               title={t('purchaseOrders.receive.scanCamera')}
-              className="relative hit-44 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
+              className="relative hit-44 inline-flex h-control w-control items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
             >
               <ScanBarcode className="h-4 w-4" aria-hidden />
             </button>

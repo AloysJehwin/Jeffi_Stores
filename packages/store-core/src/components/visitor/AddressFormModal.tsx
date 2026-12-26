@@ -609,14 +609,14 @@ export default function AddressFormModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="ui-btn max-sm:flex-1 min-h-11 md:min-h-0 px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
+                className="ui-btn max-sm:flex-1 min-h-control md:min-h-0 px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
               >
                 {tCommon('actions.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="ui-btn max-sm:flex-1 min-h-11 md:min-h-0 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn max-sm:flex-1 min-h-control md:min-h-0 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {isSaving ? (
                   <>

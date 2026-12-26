@@ -179,10 +179,10 @@ export function AuthSplitSkeleton({ theme }: { theme: AuthPanelTheme }) {
         <div className="mx-auto w-full max-w-sm animate-pulse space-y-4">
           <div className="h-8 w-48 rounded bg-surface-secondary" />
           <div className="h-4 w-64 rounded bg-surface-secondary opacity-60" />
-          <div className="h-11 rounded-lg bg-surface-secondary" />
+          <div className="h-11 max-md:h-control rounded-lg bg-surface-secondary" />
           <div className="h-3 w-24 rounded bg-surface-secondary" />
-          <div className="h-11 rounded-lg bg-surface-secondary" />
-          <div className="h-11 rounded-lg bg-surface-secondary" />
+          <div className="h-11 max-md:h-control rounded-lg bg-surface-secondary" />
+          <div className="h-11 max-md:h-control rounded-lg bg-surface-secondary" />
         </div>
       </main>
     </div>

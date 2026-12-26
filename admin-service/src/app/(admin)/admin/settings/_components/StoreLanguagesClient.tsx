@@ -66,7 +66,7 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite,
                 const name = t(`languages.names.${code}`)
                 return (
                   <li key={code}>
-                    <label className="flex min-h-[44px] items-center gap-3 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground">
+                    <label className="flex min-h-[44px] max-md:min-h-control items-center gap-3 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground">
                       <input type="checkbox" checked={isChosen(code)} disabled={code === fallback} onChange={() => toggle(code)} className="h-4 w-4 accent-accent-500" />
                       <span className="min-w-0 flex-1 break-words">
                         <span lang={code} className="font-medium">{LOCALE_INFO[code].label}</span>

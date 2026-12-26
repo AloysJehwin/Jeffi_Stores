@@ -123,7 +123,7 @@ export default function FieldMapRail({ channel, data, selected, onPick, searchTy
                 type="button"
                 aria-current={on || undefined}
                 onClick={() => onPick(c.name)}
-                className={`flex w-full items-center gap-2 rounded-lg border-s-2 px-2.5 py-1.5 text-start text-sm transition-colors max-md:min-h-11 ${on ? 'border-accent-500 bg-accent-50 font-semibold text-accent-700 dark:text-accent-300' : 'border-transparent text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
+                className={`flex w-full items-center gap-2 rounded-lg border-s-2 px-2.5 py-1.5 text-start text-sm transition-colors max-md:min-h-control ${on ? 'border-accent-500 bg-accent-50 font-semibold text-accent-700 dark:text-accent-300' : 'border-transparent text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
               >
                 <span className="min-w-0 flex-1 truncate" title={c.name}>{c.name}</span>
                 {c.total != null && c.total > 0 && (

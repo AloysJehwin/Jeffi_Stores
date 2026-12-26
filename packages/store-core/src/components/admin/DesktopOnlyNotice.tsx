@@ -40,7 +40,7 @@ function BackButton() {
   const router = useRouter()
   const t = useTranslations('admin.kit')
   return (
-    <button type="button" onClick={() => router.back()} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-surface-secondary px-4 text-sm font-semibold text-foreground transition-colors hover:bg-border-default">
+    <button type="button" onClick={() => router.back()} className="inline-flex h-11 max-md:h-control items-center justify-center gap-1.5 rounded-lg bg-surface-secondary px-4 text-sm font-semibold text-foreground transition-colors hover:bg-border-default">
       <ChevronLeft className="h-4 w-4" aria-hidden />
       {t('layout.goBack')}
     </button>

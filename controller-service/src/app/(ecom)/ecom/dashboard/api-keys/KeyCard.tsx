@@ -43,7 +43,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
             <p className="text-xs text-foreground-muted">{t('apiKeys.scopeCount', { count: k.scopes.length })}</p>
           </div>
           {active
-            ? <button type="button" onClick={onRevoke} className="-me-2 -mt-2 min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold org-burgundy-text hover:underline ecom-focus">{t('apiKeys.revoke')}</button>
+            ? <button type="button" onClick={onRevoke} className="-me-2 -mt-2 min-h-11 max-md:min-h-control shrink-0 rounded-full px-3 text-xs font-semibold org-burgundy-text hover:underline ecom-focus">{t('apiKeys.revoke')}</button>
             : <span className="shrink-0 rounded-full org-sand px-2.5 py-0.5 text-xs font-semibold">{t('apiKeys.revoked')}</span>}
         </div>
 

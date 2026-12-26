@@ -19,7 +19,7 @@ const JSON_HDR = { 'content-type': 'application/json' }
 const NO_REACH: Record<SupportChannel, string> = { chat: 'no_owner', email: 'no_email', whatsapp: 'no_phone' }
 // i18n-keys: controller.console.support.composer.fromNumber.*
 
-const small = 'inline-flex max-md:min-h-11 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium text-primary-600 hover:bg-surface-secondary dark:text-primary-400'
+const small = 'inline-flex max-md:min-h-control items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium text-primary-600 hover:bg-surface-secondary dark:text-primary-400'
 
 /** The reply box of one person: a reply on the chosen channel or a note. On WhatsApp: approved templates, and outside
  *  the 24-hour window the template form, with Support's own words (the support/reply template) first. */
@@ -261,22 +261,22 @@ export default function PersonComposer({
   const tools = (withTemplates: boolean) => (
     <>
       {person.owner && (
-        <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-11" pending={drafting} pendingLabel={t('support.conversation.drafting')} onClick={draft}>
+        <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" pending={drafting} pendingLabel={t('support.conversation.drafting')} onClick={draft}>
           <Sparkles className="me-1 h-3.5 w-3.5" aria-hidden /> {t('support.conversation.aiDraft')}
         </FormButton>
       )}
-      <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-11" aria-expanded={cannedOpen} onClick={toggleCanned}>
+      <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" aria-expanded={cannedOpen} onClick={toggleCanned}>
         {t('support.cannedReplies')}
       </FormButton>
       {withTemplates && (
-        <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-11" aria-pressed={templatesOn} onClick={() => setTemplatesOn(true)}>
+        <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" aria-pressed={templatesOn} onClick={() => setTemplatesOn(true)}>
           <LayoutTemplate className="me-1 h-3.5 w-3.5" aria-hidden /> {t('support.composer.templates')}
         </FormButton>
       )}
       {mode === 'message' && wa?.number === 'team' && person.team && (
         <>
           <input ref={fileInput} type="file" className="hidden" aria-hidden tabIndex={-1} onChange={e => void attach(e.target.files?.[0])} />
-          <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-11" disabled={!canAttach || sending} title={canAttach ? undefined : t('teamWa.thread.attachClosed')} onClick={() => fileInput.current?.click()}>
+          <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" disabled={!canAttach || sending} title={canAttach ? undefined : t('teamWa.thread.attachClosed')} onClick={() => fileInput.current?.click()}>
             <Paperclip className="me-1 h-3.5 w-3.5" aria-hidden /> {t('teamWa.thread.attach')}
           </FormButton>
         </>
@@ -405,7 +405,7 @@ export default function PersonComposer({
           )}
           <div className="flex flex-wrap items-center gap-2">
             {tools(mode === 'message' && !!wa)}
-            <FormButton type="button" className="ms-auto whitespace-nowrap max-md:h-11" pending={sending} pendingLabel={t('support.conversation.sending')} disabled={!text.trim() || (mode === 'message' && !canMessage)} onClick={send}>
+            <FormButton type="button" className="ms-auto whitespace-nowrap max-md:h-control" pending={sending} pendingLabel={t('support.conversation.sending')} disabled={!text.trim() || (mode === 'message' && !canMessage)} onClick={send}>
               {mode === 'note' ? t('support.conversation.addNote') : t('support.conversation.send')}
             </FormButton>
           </div>

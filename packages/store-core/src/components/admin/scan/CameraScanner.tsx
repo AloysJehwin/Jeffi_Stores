@@ -127,7 +127,7 @@ export function ScannerViewport({ onCode, paused = false, hint, className = '' }
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
           {/* i18n-keys: admin.commerce.cameraScan.errors.* */}
           <p className="max-w-xs text-sm">{t(`cameraScan.errors.${error}`)}</p>
-          <button type="button" onClick={() => setAttempt(a => a + 1)} className="h-11 rounded-xl bg-white/15 px-5 text-sm font-semibold hover:bg-white/25">
+          <button type="button" onClick={() => setAttempt(a => a + 1)} className="h-11 max-md:h-control rounded-xl bg-white/15 px-5 text-sm font-semibold hover:bg-white/25">
             {tc('actions.retry')}
           </button>
         </div>

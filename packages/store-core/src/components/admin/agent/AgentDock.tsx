@@ -209,7 +209,7 @@ export default function AgentDock() {
                         chat.setInput(s.prompt)
                         requestAnimationFrame(() => dialogRef.current?.querySelector('textarea')?.focus())
                       }}
-                      className="px-2.5 py-1.5 max-md:py-2.5 rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                      className="px-2.5 py-1.5 max-md:min-h-control rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                     >
                       {s.label}
                     </button>

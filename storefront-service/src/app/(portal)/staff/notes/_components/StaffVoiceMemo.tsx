@@ -151,7 +151,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
             value={language}
             onChange={e => setLanguage(e.target.value)}
             disabled={recording}
-            className="min-h-11 text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 md:min-h-0 sm:text-xs"
+            className="min-h-control text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 md:min-h-0 sm:text-xs"
           >
             {/* i18n-keys: portal.staffNotes.voice.languages.* */}
             {LANGUAGES.map(([code, key]) => (
@@ -165,7 +165,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
           <button
             type="button"
             onClick={recording ? stop : start}
-            className={`min-h-11 px-4 py-2 rounded-xl text-sm font-semibold ${recording ? 'bg-red-600 text-white' : 'bg-surface-secondary text-foreground border border-border-secondary'}`}
+            className={`min-h-11 max-md:min-h-control px-4 py-2 rounded-xl text-sm font-semibold ${recording ? 'bg-red-600 text-white' : 'bg-surface-secondary text-foreground border border-border-secondary'}`}
           >
             {recording ? t('stop') : t('record')}
           </button>

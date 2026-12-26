@@ -123,7 +123,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
               </Link>
               <Link
                 href="/signup"
-                className="ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:h-11 max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0"
+                className="ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0"
               >
                 {t('site.nav.getStarted')}
               </Link>

@@ -78,7 +78,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
                 </li>
               ))}
             </ul>
-            <Link href={href} className="ecom-accent-bg ecom-sheen mt-7 inline-flex min-h-11 max-w-full items-center rounded-full px-6 py-2.5 text-sm font-semibold text-white">
+            <Link href={href} className="ecom-accent-bg ecom-sheen mt-7 inline-flex min-h-11 max-md:min-h-control max-w-full items-center rounded-full px-6 py-2.5 text-sm font-semibold text-white">
               <Truncate>{t('showcase.list.create')}</Truncate>
             </Link>
           </div>

@@ -324,7 +324,7 @@ export default function DatePicker({
                         aria-pressed={isSelected}
                         data-selected={isSelected || undefined}
                         data-today={isToday || undefined}
-                        className={`w-8 h-8 max-md:w-full max-md:h-11 mx-auto rounded-lg text-xs font-medium transition-colors ${
+                        className={`w-8 h-8 max-md:w-full max-md:h-control mx-auto rounded-lg text-xs font-medium transition-colors ${
                           isSelected
                             ? 'bg-accent-500 text-white'
                             : isToday
@@ -342,14 +342,14 @@ export default function DatePicker({
                 {clearable && (
                   <div className="mt-2 flex items-center justify-between border-t border-border-default pt-2">
                     <button type="button" disabled={!value} onClick={() => { onChange(''); close(true) }}
-                      className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
+                      className="px-2 py-1 max-md:min-h-control max-md:px-4 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
                       {tc('actions.clear')}
                     </button>
                     <button type="button" onClick={() => {
                       const t = toDateStr(today.getFullYear(), today.getMonth(), today.getDate())
                       if ((min && t < min) || (max && t > max)) return
                       onChange(t); close(true)
-                    }} className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
+                    }} className="px-2 py-1 max-md:min-h-control max-md:px-4 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
                       {t('today')}
                     </button>
                   </div>
@@ -390,7 +390,7 @@ export default function DatePicker({
                       key={m}
                       type="button"
                       onClick={() => selectMonth(m)}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         m === viewMonth && viewYear === (parseDateVal(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'
@@ -432,7 +432,7 @@ export default function DatePicker({
                       key={y}
                       type="button"
                       onClick={() => selectYear(y)}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         y === (parseDateVal(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'

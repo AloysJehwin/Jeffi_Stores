@@ -66,7 +66,7 @@ function Chips({ all, on, label, onChange }: { all: readonly AiCapability[]; on:
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(pressed ? on.filter(x => x !== c) : [...on, c])}
-            className={`h-7 max-md:h-11 rounded-md border px-2 text-xs ${pressed ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
+            className={`h-7 max-md:h-control rounded-md border px-2 text-xs ${pressed ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
           >
             {t(`providers.registry.caps.${c}`)}
           </button>

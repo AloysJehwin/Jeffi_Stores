@@ -43,7 +43,7 @@ const publishedLink = (href: string, children: ReactNode) => (
   </a>
 )
 
-const bandBtn = 'ecom-focus inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-semibold text-[var(--org-band-text)]'
+const bandBtn = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center rounded-full border border-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-semibold text-[var(--org-band-text)]'
 
 export default function ShowcaseOnboard({
   owner,
@@ -123,7 +123,7 @@ export default function ShowcaseOnboard({
                   )}
                 </p>
                 <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2 sm:w-auto sm:flex-row">
-                  <a href={published.url} target="_blank" rel="noopener noreferrer" className="ecom-sheen ecom-focus inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-bold text-[var(--org-band)]">
+                  <a href={published.url} target="_blank" rel="noopener noreferrer" className="ecom-sheen ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-full bg-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-bold text-[var(--org-band)]">
                     {t('showcase.onboard.openYourSite')} <ExternalLink className="h-4 w-4" />
                   </a>
                   {published.site.tenantId ? (

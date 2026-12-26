@@ -130,7 +130,7 @@ function OrderConfirmationPage() {
           <p className="text-foreground-secondary mb-6">{error || t('confirmation.loadFailed')}</p>
           <LocaleLink
             href="/account/orders"
-            className="ui-btn inline-block bg-accent-600 text-white px-6 py-2 rounded-lg hover:bg-accent-700 transition-colors"
+            className="ui-btn inline-flex items-center justify-center max-md:min-h-control bg-accent-600 text-white px-6 py-2 rounded-lg hover:bg-accent-700 transition-colors"
           >
             {t('confirmation.viewAllOrders')}
           </LocaleLink>

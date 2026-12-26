@@ -142,7 +142,7 @@ export default function BusinessHeader() {
                   aria-label={t('account')}
                   aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
-                  className="ui-btn flex items-center gap-2 p-1.5 min-h-[44px] rounded-lg hover:bg-surface-secondary transition-colors"
+                  className="ui-btn flex items-center gap-2 p-1.5 min-h-[44px] max-md:min-h-control rounded-lg hover:bg-surface-secondary transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full bg-accent-500 flex items-center justify-center text-white text-sm font-bold">
                     {user?.firstName?.[0]?.toUpperCase() || 'B'}
@@ -225,7 +225,7 @@ export default function BusinessHeader() {
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label={t('closeMenu')}
-                className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
+                className="ui-btn shrink-0 w-11 max-md:w-control h-11 max-md:h-control flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
               >
                 <X className="w-6 h-6" aria-hidden />
               </button>

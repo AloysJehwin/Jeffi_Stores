@@ -324,7 +324,7 @@ export default function PersonThread({
               aria-haspopup="menu"
               aria-expanded={assignOpen}
               onClick={() => void toggleAssign()}
-              className="h-control inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground max-md:h-11"
+              className="h-control inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground"
             >
               <span className="truncate" title={assignee}>{t.rich('support.conversation.assignee', { name: assignee, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })}</span> <ChevronDown className="h-3 w-3 shrink-0" aria-hidden />
             </button>
@@ -372,11 +372,11 @@ export default function PersonThread({
               {team.takenOverAt ? (takenBy ? t('teamWa.thread.takenOverBy', { name: takenBy }) : t('teamWa.thread.takenOver')) : t('teamWa.thread.withWorkflow')}
             </span>
             {team.takenOverAt ? (
-              <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-11" onClick={() => void patch({ takeover: false })}>
+              <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" onClick={() => void patch({ takeover: false })}>
                 <Undo2 className="me-1 h-3.5 w-3.5" aria-hidden /> {t('teamWa.thread.handBack')}
               </FormButton>
             ) : (
-              <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-11" onClick={() => void patch({ takeover: true })}>
+              <FormButton type="button" variant="secondary" className="whitespace-nowrap max-md:h-control" onClick={() => void patch({ takeover: true })}>
                 <Hand className="me-1 h-3.5 w-3.5" aria-hidden /> {t('teamWa.thread.takeOver')}
               </FormButton>
             )}

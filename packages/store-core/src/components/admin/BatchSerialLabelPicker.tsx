@@ -325,7 +325,7 @@ export default function BatchSerialLabelPicker({
     <button
       type="button"
       onClick={() => setCameraOpen(true)}
-      className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-orange-500 text-sm font-semibold text-orange-500"
+      className="mb-3 flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-orange-500 text-sm font-semibold text-orange-500"
     >
       <ScanBarcode className="h-5 w-5" aria-hidden />
       {t('batchLabels.scanWithCamera')}

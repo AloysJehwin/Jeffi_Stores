@@ -36,7 +36,7 @@ export default function DocumentsHero() {
               </motion.li>
             ))}
           </ul>
-          <Link href="/dashboard/api-keys" className="ecom-sheen mt-6 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full ecom-accent-bg px-5 text-sm font-semibold ecom-focus">
+          <Link href="/dashboard/api-keys" className="ecom-sheen mt-6 inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full ecom-accent-bg px-5 text-sm font-semibold ecom-focus">
             <span className="truncate">{t('site.api.getKey')}</span>
             <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
           </Link>

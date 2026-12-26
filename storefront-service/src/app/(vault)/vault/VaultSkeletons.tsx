@@ -15,9 +15,9 @@ export function VaultLibrarySkeleton() {
         <Bar className="mt-2 h-4 w-20 bg-white/[0.06]" />
       </div>
       <div className="-mx-4 mb-2 flex gap-2 overflow-hidden px-4 pb-1 sm:mx-0 sm:px-0">
-        <span className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 text-sm text-neutral-950 md:min-h-0">{t('vault.grid.all')}</span>
+        <span className="inline-flex min-h-control shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 text-sm text-neutral-950 md:min-h-0">{t('vault.grid.all')}</span>
         {['w-24', 'w-20', 'w-28'].map(w => (
-          <Bar key={w} className={`h-11 shrink-0 rounded-full bg-white/[0.05] md:h-8 ${w}`} />
+          <Bar key={w} className={`h-control shrink-0 rounded-full bg-white/[0.05] md:h-8 ${w}`} />
         ))}
       </div>
       <div className="mb-4" />

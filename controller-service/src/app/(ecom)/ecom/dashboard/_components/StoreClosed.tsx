@@ -47,12 +47,12 @@ export default function StoreClosed({ outcome: o, slug, zone, heading = true }: 
             : ''}
       </p>
       {o.reapply ? (
-        <Link href="/onboard?again=1" className={`${primaryBtn} w-full max-w-full text-center max-md:min-h-11 sm:w-auto`}>
+        <Link href="/onboard?again=1" className={`${primaryBtn} w-full max-w-full text-center max-md:min-h-control sm:w-auto`}>
           {o.archive ? t('console.closed.setUpRestore') : t('console.closed.setUp')}
         </Link>
       ) : (
         o.closed && (
-          <a href="mailto:support@jeffistores.in" className={`${secondaryBtn} w-full max-w-full text-center max-md:min-h-11 sm:w-auto`}>
+          <a href="mailto:support@jeffistores.in" className={`${secondaryBtn} w-full max-w-full text-center max-md:min-h-control sm:w-auto`}>
             {t('console.closed.support')}
           </a>
         )

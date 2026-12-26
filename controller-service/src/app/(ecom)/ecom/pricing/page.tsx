@@ -358,7 +358,7 @@ export default async function PricingPage() {
                 </p>
                 <Link
                   href={href}
-                  className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-3 sm:py-2.5 min-h-[44px] rounded-full text-sm font-display font-bold text-white transition-colors"
+                  className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-3 sm:py-2.5 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"
                 >
                   {cta}
                 </Link>

@@ -13,7 +13,7 @@ export function BirthdayFormSkeleton({ className }: { className: string }) {
       </p>
       <div className="mt-5 text-start">
         <span className="block text-xs font-medium text-foreground-secondary mb-1">{t('dob')}</span>
-        <div className="w-full flex items-center justify-between h-control max-sm:h-11 px-4 rounded-lg border border-border-secondary bg-surface text-sm">
+        <div className="w-full flex items-center justify-between h-control px-4 rounded-lg border border-border-secondary bg-surface text-sm">
           <span className="text-foreground-muted">dd/mm/yyyy</span>
           <svg className="w-4 h-4 text-foreground-muted shrink-0 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path
@@ -24,7 +24,7 @@ export function BirthdayFormSkeleton({ className }: { className: string }) {
           </svg>
         </div>
       </div>
-      <div className="mt-5 w-full min-h-11 md:min-h-0 px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium opacity-50">
+      <div className="mt-5 w-full min-h-control md:min-h-0 px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium opacity-50">
         {t('save')}
       </div>
       <p className="mt-3 text-xs text-foreground-muted">{t('privacy')}</p>

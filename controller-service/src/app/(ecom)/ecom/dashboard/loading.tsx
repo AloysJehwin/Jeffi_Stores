@@ -15,8 +15,8 @@ export default function Loading() {
         <div aria-hidden className="ecom-zari mt-4 w-32" />
         <Sk className="mt-4 h-4 w-80 max-w-full opacity-25" />
         <div className="mt-6 flex gap-3">
-          <Sk className="h-11 w-36 !rounded-full opacity-25" />
-          <Sk className="h-11 w-28 !rounded-full opacity-25" />
+          <Sk className="h-11 max-md:h-control w-36 !rounded-full opacity-25" />
+          <Sk className="h-11 max-md:h-control w-28 !rounded-full opacity-25" />
         </div>
       </div>
       <div className="space-y-8 max-md:space-y-4">

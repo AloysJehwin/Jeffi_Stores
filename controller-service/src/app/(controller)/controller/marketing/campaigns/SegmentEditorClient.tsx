@@ -110,7 +110,7 @@ export default function SegmentEditorClient({ id }: { id?: string }) {
             {datasets.map(d => {
               const on = form.dataset_ids.includes(d.id)
               return (
-                <button key={d.id} type="button" aria-pressed={on} disabled={readOnly} onClick={() => toggle(d.id)} className={`rounded-full border px-3 py-1 text-xs max-md:min-h-11 ${on ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}>
+                <button key={d.id} type="button" aria-pressed={on} disabled={readOnly} onClick={() => toggle(d.id)} className={`rounded-full border px-3 py-1 text-xs max-md:min-h-control ${on ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}>
                   {d.name} · {count(d.row_count)}
                 </button>
               )

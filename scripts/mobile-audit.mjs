@@ -10,14 +10,15 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const EXCEPTIONS = 'scripts/mobile-audit-exceptions.json'
-export const RULES = Object.freeze(['height', 'tap', 'row', 'edge', 'gap', 'radius', 'pad', 'nested', 'text', 'field-text', 'header-buttons', 'header-centre', 'header-icon', 'search', 'overflow'])
+export const RULES = Object.freeze(['height', 'tap', 'cut', 'row', 'edge', 'gap', 'radius', 'pad', 'nested', 'text', 'field-text', 'header-buttons', 'header-centre', 'header-icon', 'search', 'overflow'])
 
 const PHONE = 768 // the standard holds below this width
 const TOL = 1 // positions are rounded and heights measured to 0.1 px
-const SIZE = 44 // control height, icon width, tap area
+const SIZE = 36 // control height, an icon button's width, the least a finger gets
+const MARK = 44 // a bare icon may be this big: without a box its size isn't seen
 const EDGE = 16 // page edge, block padding, gap between blocks
 const LIST_GAP = 12 // between cards of one list
-const SEGMENT = 36 // a segmented bar's option: 44 less its 4 px frame
+const SEGMENT = 30 // a segmented bar's option: 36 less its 3 px frame
 const RADIUS = 12
 const SECTION = 40 // a gap this wide is a break between sections, not the step between blocks
 const SMALL = 11
@@ -41,7 +42,7 @@ const bleeds = b => b.x === 0 && b.right === 0
 // A highlighted card (a coloured edge or fill) is still one of its list: colours don't make blocks unalike.
 const shape = cls => (cls ?? '').split(/\s+/).filter(c => !/^(?:[\w-]+:)*(?:border|bg|text|ring)-(?![0-9]|[xytrblse](?:-|$))/.test(c)).join(' ')
 const alike = (p, b) => p.x === b.x && p.right === b.right && p.radius === b.radius && shape(p.cls) === shape(b.cls)
-// The option of a segmented bar whose frame is 44: the design's own 36.
+// The option of a segmented bar whose frame is 36: the design's own 30.
 const segment = c => c.frame != null && !off(c.frame, SIZE) && !off(c.h, SEGMENT)
 // Hidden until it has the focus (a keyboard's skip or "adjust" button): a finger never meets it.
 const focusOnly = c => /(^|\s)sr-only(\s|$)/.test(c.cls ?? '') && /(^|\s)focus(-visible|-within)?:not-sr-only(\s|$)/.test(c.cls ?? '')
@@ -55,7 +56,7 @@ const covers = (e, f) => e.rule === f.rule && MATCHED.every(k => e[k] == null ||
 /**
  * What one page (a shots.json result) breaks. Nothing from 768 px up; without an audit only the sideways scroll.
  * One finding per control: a control that fails its height is not reported under tap too, unless `accepted` excuses its
- * height, so a small look that is accepted still needs its 44 px tap area.
+ * height, so a small look that is accepted still needs its tap area.
  */
 export function findings(result, accepted = [], { app = '' } = {}) {
   const a = result.audit
@@ -74,17 +75,19 @@ export function findings(result, accepted = [], { app = '' } = {}) {
 
   for (const c of controls) {
     if (segment(c)) continue
-    // An icon button is 44×44; one wider than tall (a cell of a bar of icons) is judged by its height alone.
+    // An icon button is 36×36, a bare icon up to 44; one wider than tall (a cell of a bar of icons) is judged by its height alone.
+    const wrong = v => (c.kind === 'icon' && !c.boxed ? v < SIZE - TOL || v > MARK + TOL : off(v, SIZE))
     const cell = c.kind === 'icon' && c.w > c.h + TOL && c.w > SIZE + TOL
-    const narrow = c.kind === 'icon' && !cell && off(c.w, SIZE)
+    const narrow = c.kind === 'icon' && !cell && wrong(c.w)
     const picture = c.kind === 'icon' && c.w > PICTURE && c.h > PICTURE
-    if (BUTTONS.test(c.kind) && !picture && (off(c.h, SIZE) || narrow)) {
-      const f = add('height', c.text, c.at, narrow ? `${num(c.w)}×${num(c.h)}, want 44×44` : `h ${num(c.h)}, want 44`, c.y)
+    if (BUTTONS.test(c.kind) && !picture && (wrong(c.h) || narrow)) {
+      const f = add('height', c.text, c.at, narrow ? `${num(c.w)}×${num(c.h)}, want ${SIZE}×${SIZE}` : `h ${num(c.h)}, want ${SIZE}`, c.y)
       if (!accepted.some(e => covers(e, f))) continue
     }
     // Links inside a sentence are exempt.
-    if (c.inline === false && c.kind !== 'card' && Math.min(...c.tap) < SIZE - TOL) add('tap', c.text, c.at, `tap ${c.tap[0]}×${c.tap[1]}, want 44`, c.y)
+    if (c.inline === false && c.kind !== 'card' && Math.min(...c.tap) < SIZE - TOL) add('tap', c.text, c.at, `tap ${c.tap[0]}×${c.tap[1]}, want ${SIZE}`, c.y)
   }
+  for (const c of controls) if (c.cut) add('cut', c.text, c.at, `words ${num(c.cut)} high in a box of ${num(c.h)}`, c.y)
 
   for (const r of a.rows ?? []) {
     if (r.layer === 'top' || r.layer === 'drawer' || Math.max(...r.h) - Math.min(...r.h) <= TOL) continue

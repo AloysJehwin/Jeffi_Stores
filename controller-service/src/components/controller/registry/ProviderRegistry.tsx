@@ -126,10 +126,10 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
               <li key={p.id} className={`flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center ${canWrite && !filtered ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
                 {canWrite && !filtered && (
                   <div className="flex shrink-0 gap-0.5 lg:flex-col max-md:col-start-2 max-md:row-start-1 max-md:-mt-2.5">
-                    <button type="button" className={`${iconBtn} max-md:h-11 max-md:w-11`} aria-label={t('providers.registry.moveUp', { name: p.label })} disabled={i === 0 || !!busy} onClick={() => move(i, -1)}>
+                    <button type="button" className={`${iconBtn} max-md:h-control max-md:w-control`} aria-label={t('providers.registry.moveUp', { name: p.label })} disabled={i === 0 || !!busy} onClick={() => move(i, -1)}>
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" className={`${iconBtn} max-md:h-11 max-md:w-11`} aria-label={t('providers.registry.moveDown', { name: p.label })} disabled={i === all.length - 1 || !!busy} onClick={() => move(i, 1)}>
+                    <button type="button" className={`${iconBtn} max-md:h-control max-md:w-control`} aria-label={t('providers.registry.moveDown', { name: p.label })} disabled={i === all.length - 1 || !!busy} onClick={() => move(i, 1)}>
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -156,14 +156,14 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
                   <Toggle size="sm" checked={p.enabled} disabled={!canWrite || busy === p.id} ariaLabel={t('providers.registry.switch', { name: p.label })} onChange={v => void toggle(p, v)} />
                   {canWrite && (
                     <div className="flex items-center gap-0.5">
-                      <button type="button" className={`${iconBtn} max-md:h-11 max-md:w-11`} aria-label={t('providers.registry.test', { name: p.label })} title={t('providers.registry.testTitle')} disabled={busy === p.id} onClick={() => void test(p)}>
+                      <button type="button" className={`${iconBtn} max-md:h-control max-md:w-control`} aria-label={t('providers.registry.test', { name: p.label })} title={t('providers.registry.testTitle')} disabled={busy === p.id} onClick={() => void test(p)}>
                         {busy === p.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                       </button>
-                      <button type="button" className={`${iconBtn} max-md:h-11 max-md:w-11`} aria-label={t('providers.registry.edit', { name: p.label })} onClick={() => setEditing(p)}>
+                      <button type="button" className={`${iconBtn} max-md:h-control max-md:w-control`} aria-label={t('providers.registry.edit', { name: p.label })} onClick={() => setEditing(p)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       {!p.builtin && (
-                        <button type="button" className={`${iconBtn} max-md:h-11 max-md:w-11`} aria-label={t('providers.registry.remove', { name: p.label })} onClick={() => setRemoving(p)}>
+                        <button type="button" className={`${iconBtn} max-md:h-control max-md:w-control`} aria-label={t('providers.registry.remove', { name: p.label })} onClick={() => setRemoving(p)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       )}

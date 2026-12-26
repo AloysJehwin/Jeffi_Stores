@@ -569,7 +569,7 @@ export default function ProductActions({
                     key={pt}
                     type="button"
                     onClick={() => setSelectedMode(pt)}
-                    className={`ui-btn min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                    className={`ui-btn min-h-11 max-md:min-h-control lg:min-h-0 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                       selectedMode === pt
                         ? 'bg-primary-600 text-white border-primary-600'
                         : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -606,7 +606,7 @@ export default function ProductActions({
                         key={variant.id}
                         type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
-                        className={`ui-btn min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                        className={`ui-btn min-h-11 max-md:min-h-control lg:min-h-0 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                           selectedVariantId === variant.id
                             ? 'bg-accent-500 text-white border-accent-500'
                             : variant.stock_status !== 'Out of Stock'
@@ -654,7 +654,7 @@ export default function ProductActions({
                           key={sv.id}
                           type="button"
                           onClick={() => setSelectedSubVariantId(sv.id)}
-                          className={`ui-btn min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                          className={`ui-btn min-h-11 max-md:min-h-control lg:min-h-0 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                             selectedSubVariantId === sv.id
                               ? 'bg-accent-500 text-white border-accent-500'
                               : sv.stock_status !== 'Out of Stock'

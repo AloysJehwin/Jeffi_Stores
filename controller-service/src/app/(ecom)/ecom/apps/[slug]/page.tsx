@@ -154,7 +154,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
             ))}
           </Stagger>
           <div className="mt-8 text-center">
-            <Pill href="/pricing" tone="ghost" className="min-h-11 text-base">{t('apps.comparePlans')}</Pill>
+            <Pill href="/pricing" tone="ghost" className="min-h-11 max-md:min-h-control text-base">{t('apps.comparePlans')}</Pill>
           </div>
         </section>
       )}
@@ -165,7 +165,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <ul className="mt-3 flex flex-wrap justify-center gap-2">
             {tools.map(x => (
               <li key={x.slug} className={isIndiaTool(x.key) ? INDIA_ONLY : undefined}>
-                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
+                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
               </li>
             ))}
           </ul>

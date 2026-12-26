@@ -546,7 +546,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     rel="noopener noreferrer"
                     aria-label={t('order.detail.openMyVault')}
                     title={t('order.detail.openMyVault')}
-                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-3 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
+                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 max-md:min-h-control min-w-11 max-md:min-w-control sm:px-3 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
                   >
                     <Vault className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
                     <span className="hidden sm:inline">{t('order.detail.openMyVault')}</span>
@@ -559,7 +559,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     rel="noopener noreferrer"
                     aria-label={t('order.detail.viewInvoice')}
                     title={t('order.detail.viewInvoice')}
-                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-3 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white shadow-sm transition-colors"
+                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 max-md:min-h-control min-w-11 max-md:min-w-control sm:px-3 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white shadow-sm transition-colors"
                   >
                     <FileText className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
                     <span className="hidden sm:inline">{t('order.detail.viewInvoice')}</span>
@@ -589,7 +589,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 type="button"
                 onClick={handleCancelOrder}
                 disabled={isCancelling}
-                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
+                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-control md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden />
                 {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -701,7 +701,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       type="button"
                       onClick={handlePayNow}
                       disabled={isPayingNow}
-                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
                     >
                       {isPayingNow ? (
                         <>
@@ -789,7 +789,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       type="button"
                       onClick={handlePayNow}
                       disabled={isPayingNow}
-                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                     >
                       {isPayingNow ? (
                         <>

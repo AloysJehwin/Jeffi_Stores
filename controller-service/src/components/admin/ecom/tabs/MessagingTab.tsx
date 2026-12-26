@@ -27,8 +27,8 @@ const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
 const box = 'rounded-xl border border-border-default bg-surface-elevated min-w-0'
 const card = `${box} p-4 sm:p-5`
 const title = 'text-sm font-semibold uppercase tracking-wide text-foreground'
-// phone-controls: keep (36 inside the 44 bar; rows without a bar add max-md:h-control)
-const tabCls = (on: boolean) => `shrink-0 rounded-md px-3 py-1.5 max-md:min-h-9 text-sm font-medium ${on ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`
+// phone-controls: keep (30 inside the 36 bar; rows without a bar add max-md:h-control)
+const tabCls = (on: boolean) => `shrink-0 rounded-md px-3 py-1.5 max-md:min-h-[30px] max-md:py-0.5 text-sm font-medium ${on ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`
 
 // The two switches under Customer access, in this order.
 function useAccess() {

@@ -143,7 +143,7 @@ export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
         autoFocus={autoFocus}
         placeholder={t('vault.shell.searchPlaceholder')}
         aria-label={t('vault.shell.searchPlaceholder')}
-        className="h-11 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] ps-9 pe-3 text-[16px] text-neutral-100 md:h-9 md:text-sm placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+        className="h-control w-full rounded-lg border border-white/[0.08] bg-white/[0.04] ps-9 pe-3 text-[16px] text-neutral-100 md:h-9 md:text-sm placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
       />
     </form>
   )
@@ -189,7 +189,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
             role="menuitem"
             onClick={signOut}
             disabled={busy}
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
+            className="flex min-h-11 max-md:min-h-control w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden />
             {busy ? t('vault.shell.signingOut') : t('vault.shell.signOut')}
@@ -236,7 +236,7 @@ function MenuLink({ href, icon, children }: { href: string; icon: React.ReactNod
     <a
       role="menuitem"
       href={href}
-      className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-200 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:outline-none"
+      className="flex min-h-11 max-md:min-h-control items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-200 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:outline-none"
     >
       {icon}
       {children}

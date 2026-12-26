@@ -86,13 +86,13 @@ export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }
                       type="button"
                       onClick={() => copy(coupon.code)}
                       aria-label={t('coupons.copyAria', { code: coupon.code })}
-                      className="ui-btn inline-flex items-center min-h-11 md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary"
+                      className="ui-btn inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary"
                     >
                       {t('coupons.copy')}
                     </button>
                     <LocaleLink
                       href={cartCouponHref(coupon.code)}
-                      className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg bg-accent-500 text-sm font-medium text-white hover:bg-accent-600"
+                      className="ui-btn inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 rounded-lg bg-accent-500 text-sm font-medium text-white hover:bg-accent-600"
                     >
                       {t('coupons.apply')}
                     </LocaleLink>

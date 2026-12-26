@@ -5127,7 +5127,7 @@ export default function ProductForm({
                                                 )}
                                                 <button
                                                   type="button"
-                                                  className="text-xs px-2 h-control-sm max-md:h-11 whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                                  className="text-xs px-2 h-control-sm max-md:h-control whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                                   onClick={() => generateAll(g)}
                                                 >
                                                   {t('productForm.bootstrap.generateAll')}
@@ -5137,7 +5137,7 @@ export default function ProductForm({
                                                     type="button"
                                                     aria-label={t('productForm.bootstrap.scanWithCamera')}
                                                     title={t('productForm.bootstrap.scanWithCamera')}
-                                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
+                                                    className="inline-flex h-11 max-md:h-control w-11 max-md:w-control shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
                                                     onClick={() => setSerialCamera(keyOf(g))}
                                                   >
                                                     <ScanBarcode className="h-5 w-5" aria-hidden />

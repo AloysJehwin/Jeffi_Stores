@@ -284,7 +284,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
               type="button"
               onClick={() => setFilterStock(val)}
               aria-pressed={filterStock === val}
-              className={`ui-btn inline-flex items-center min-h-11 md:min-h-0 px-4 sm:px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              className={`ui-btn inline-flex items-center min-h-control md:min-h-0 px-4 sm:px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 filterStock === val
                   ? 'bg-accent-500 text-white'
                   : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -321,7 +321,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         type="button"
                         onClick={() => handleRemove(item.product_id)}
                         aria-label={t('wishlist.removeNamed', { name: item.products.name })}
-                        className="ui-btn inline-flex min-h-11 md:min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
+                        className="ui-btn inline-flex min-h-control md:min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
                         {tc('actions.remove')}
@@ -493,7 +493,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                           : handleAddToCart(item.product_id)
                       }
                       disabled={!isInStock || isAddingToCart}
-                      className="ui-btn w-full min-h-11 md:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+                      className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
                     >
                       {isAddingToCart ? (
                         <>

@@ -271,7 +271,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
             <button
               type="button"
               onClick={() => setCameraOpen(true)}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-accent-500 text-sm font-semibold text-accent-500"
+              className="flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-accent-500 text-sm font-semibold text-accent-500"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
               {t('batchPicker.scanWithCamera')}

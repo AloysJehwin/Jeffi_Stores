@@ -184,7 +184,7 @@ export default function OrderFlowControls({
             type="button"
             onClick={restore}
             disabled={!!busy}
-            className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-60"
+            className="h-control-sm max-md:h-control whitespace-nowrap rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-60"
           >
             {t('siteControls.orderFlow.restore')}
           </button>
@@ -216,7 +216,7 @@ export default function OrderFlowControls({
                     type="button"
                     onClick={syncAll}
                     disabled={!!busy}
-                    className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
+                    className="h-control-sm max-md:h-control whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
                   >
                     {busy === 'sync' ? t('siteControls.orderFlow.switchingOn') : t('siteControls.orderFlow.switchOnAll')}
                   </button>

@@ -397,7 +397,7 @@ export function FormFooter({
         {cancel ? (
           confirmingCancel ? (
             // The question stays in words on every screen.
-            <button type="button" onClick={handleCancel} className="control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors max-md:h-11">
+            <button type="button" onClick={handleCancel} className="control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors max-md:h-control">
               {t('drafts.discardChanges')}
             </button>
           ) : (

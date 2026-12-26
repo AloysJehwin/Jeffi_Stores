@@ -102,7 +102,7 @@ interface QuickAddPickerProps {
 const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
 
 const ICON_BTN =
-  'ui-btn flex-shrink-0 w-11 h-11 md:w-8 md:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
+  'ui-btn flex-shrink-0 w-control h-control md:w-8 md:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
 
 /** Like (storefront only) + Share + Close for the quick-add popup header. */
 export function QuickAddHeaderActions({
@@ -176,7 +176,7 @@ export function QuickAddHeaderActions({
           onClose()
         }}
         aria-label={tc('actions.close')}
-        className="ui-btn flex-shrink-0 w-11 h-11 -me-2 sm:me-0 md:w-7 md:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
+        className="ui-btn flex-shrink-0 w-control h-control -me-2 sm:me-0 md:w-7 md:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
       >
         &#215;
       </button>
@@ -523,7 +523,7 @@ export default function QuickAddPicker({
                     onStop(e)
                     setSelectedVariantId(v.id)
                   }}
-                  className={`ui-btn px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
+                  className={`ui-btn px-3 py-1.5 min-h-control md:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                     selectedVariantId === v.id
                       ? 'bg-accent-500 text-white border-accent-500'
                       : v.stock_status !== 'Out of Stock'
@@ -555,7 +555,7 @@ export default function QuickAddPicker({
                       onStop(e)
                       setSelectedSubVariantId(sv.id)
                     }}
-                    className={`ui-btn px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`ui-btn px-3 py-1.5 min-h-control md:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                       selectedSubVariantId === sv.id
                         ? 'bg-accent-500 text-white border-accent-500'
                         : sv.stock_status !== 'Out of Stock'
@@ -610,7 +610,7 @@ export default function QuickAddPicker({
               onConfirm()
             }}
             disabled={adding || (!isDigital && cap.full)}
-            className="ui-btn w-full min-h-[44px] md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+            className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
           >
             {isDigital
               ? adding

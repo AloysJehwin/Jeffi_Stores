@@ -63,7 +63,7 @@ function Tags({ mobile }: { mobile: boolean }) {
       {NOTE_TAGS.map(tag => (
         <span
           key={tag}
-          className={`${mobile ? 'inline-flex min-h-11 items-center px-3 py-1.5' : 'px-2.5 py-1'} rounded-full text-xs font-medium border bg-surface border-border-secondary text-foreground-secondary`}
+          className={`${mobile ? 'inline-flex min-h-11 max-md:min-h-control items-center px-3 py-1.5' : 'px-2.5 py-1'} rounded-full text-xs font-medium border bg-surface border-border-secondary text-foreground-secondary`}
         >
           {/* i18n-keys: portal.staffNotes.tags.* */}
           {t(`tags.${tag.replace(/-(\w)/g, (_, c) => c.toUpperCase())}`)}

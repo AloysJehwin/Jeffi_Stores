@@ -16,8 +16,8 @@ export default function NoAccessPage() {
         body={t('noAccess.body')}
         actionNode={
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Link href="/" className="control-md max-md:h-11 bg-accent-500 font-medium text-white hover:bg-accent-600">{t('noAccess.overview')}</Link>
-            <Link href="/settings" className="control-md max-md:h-11 border border-border-default bg-surface font-medium text-foreground hover:bg-surface-secondary">{t('nav.settings')}</Link>
+            <Link href="/" className="control-md max-md:h-control bg-accent-500 font-medium text-white hover:bg-accent-600">{t('noAccess.overview')}</Link>
+            <Link href="/settings" className="control-md max-md:h-control border border-border-default bg-surface font-medium text-foreground hover:bg-surface-secondary">{t('nav.settings')}</Link>
           </div>
         }
       />

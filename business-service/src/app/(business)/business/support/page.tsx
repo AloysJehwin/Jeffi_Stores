@@ -192,7 +192,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             </p>
             <a
               href={bp('/business/signin', host)}
-              className="inline-flex items-center justify-center min-h-11 bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+              className="inline-flex items-center justify-center min-h-11 max-md:min-h-control bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
               {tn('signIn')}
             </a>

@@ -320,7 +320,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                   {selected.id && (
                     <div className="-mt-2 mb-3 flex items-center justify-end">
                       <button type="button" onClick={() => setPlay({ kind: 'message', channel: selected.channel, slug: selected.slug, name: selected.name })}
-                        title={t('messaging.testLive')} aria-label={t('messaging.testLive')} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ecom-focus">
+                        title={t('messaging.testLive')} aria-label={t('messaging.testLive')} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ecom-focus">
                         <Play className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{t('messaging.testLive')}</span>
                       </button>
                     </div>

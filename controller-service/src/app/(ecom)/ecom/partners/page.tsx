@@ -40,7 +40,7 @@ export default async function PartnersPage() {
             <Eyebrow>{t('partners.eyebrow')}</Eyebrow>
             <h1 className="mt-3 max-w-3xl font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words">{t('partners.title')}</h1>
             <p className="mt-4 max-w-2xl text-lg text-foreground-secondary">{t('partners.lead', terms)}</p>
-            <Pill href="#apply" className="mt-6 min-h-11">{t('partners.cta')}</Pill>
+            <Pill href="#apply" className="mt-6 min-h-11 max-md:min-h-control">{t('partners.cta')}</Pill>
           </Reveal>
         </div>
         <Zari />

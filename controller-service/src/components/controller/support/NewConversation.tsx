@@ -145,14 +145,14 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
               ) : (
                 <Person x={target} full />
               )}
-              <button type="button" autoFocus onClick={change} className={`${btnGhost} shrink-0 max-md:h-11`}>
+              <button type="button" autoFocus onClick={change} className={`${btnGhost} shrink-0 max-md:h-control`}>
                 {t('support.composer.change')}
               </button>
             </div>
             {existing && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg bg-primary-500/10 px-3 py-2">
                 <p className="min-w-0 flex-1 basis-48 text-xs text-foreground-secondary">{t('support.start.already')}</p>
-                <button type="button" onClick={() => openExisting(existing)} className={`${btnGhost} shrink-0 bg-surface max-md:h-11`}>
+                <button type="button" onClick={() => openExisting(existing)} className={`${btnGhost} shrink-0 bg-surface max-md:h-control`}>
                   {t('support.start.openExisting')}
                 </button>
               </div>
@@ -177,7 +177,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
                 { value: 'whatsapp', label: <><MessageCircle aria-hidden className="me-1 h-3.5 w-3.5" />{channelText(t, 'whatsapp')}</> },
                 ...(canEmail(target) ? [{ value: 'email' as const, label: <><Mail aria-hidden className="me-1 h-3.5 w-3.5" />{channelText(t, 'email')}</> }] : []),
               ]}
-              className="max-md:h-11"
+              className="max-md:h-control"
             />
           </FormField>
 
@@ -212,7 +212,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
           {channel === 'email' && target.kind === 'owner' && (
             <div className="space-y-4">
               <FormField label={t('support.start.subject')} htmlFor={subjectId}>
-                <TextInput id={subjectId} value={subject} maxLength={MAX_SUBJECT} onChange={e => setSubject(e.target.value)} className="max-md:min-h-11" />
+                <TextInput id={subjectId} value={subject} maxLength={MAX_SUBJECT} onChange={e => setSubject(e.target.value)} className="max-md:min-h-control" />
               </FormField>
               <FormField label={t('support.start.text')} htmlFor={bodyId}>
                 <TextArea
@@ -231,7 +231,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
                 />
               </FormField>
               <div className="flex justify-end">
-                <FormButton type="button" pending={sending} pendingLabel={t('support.conversation.sending')} disabled={!subject.trim() || !body.trim()} onClick={() => void sendEmail()} className="max-md:h-11">
+                <FormButton type="button" pending={sending} pendingLabel={t('support.conversation.sending')} disabled={!subject.trim() || !body.trim()} onClick={() => void sendEmail()} className="max-md:h-control">
                   {t('support.conversation.send')}
                 </FormButton>
               </div>
@@ -339,13 +339,13 @@ function TargetSearch({ id, q, onQuery, onPick, autoFocus }: { id: string; q: st
         onClick={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKey}
-        className="ps-8 max-md:min-h-11"
+        className="ps-8 max-md:min-h-control"
       />
       {/* A click in the list (a row, its scrollbar) keeps focus in the field, so its blur doesn't close the list. */}
       <Popover as="ul" open={shown} anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} id={listId} role="listbox" aria-label={t('support.start.to')} onMouseDown={e => e.preventDefault()} className="max-h-72 overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
         {rows.map((x, i) => (
           <li key={keyOf(x)} id={`${listId}-${i}`} role="option" aria-selected={i === act}>
-            <button type="button" tabIndex={-1} onMouseEnter={() => setActive(i)} onClick={() => pick(x)} className={`flex w-full items-center gap-2.5 px-3 py-2 text-start max-md:min-h-11 ${i === act ? 'bg-surface-secondary' : ''}`}>
+            <button type="button" tabIndex={-1} onMouseEnter={() => setActive(i)} onClick={() => pick(x)} className={`flex w-full items-center gap-2.5 px-3 py-2 text-start max-md:min-h-control ${i === act ? 'bg-surface-secondary' : ''}`}>
               {x.kind === 'phone' ? (
                 <>
                   <PhoneDot />

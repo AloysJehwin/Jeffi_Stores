@@ -164,7 +164,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
             disabled={!canWrite}
             onClick={() => setScanMode(m => !m)}
             aria-pressed={scanMode}
-            className={`group inline-flex h-11 shrink-0 items-center gap-3 rounded-xl border px-3.5 text-start transition-colors disabled:opacity-50 ${scanMode ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
+            className={`group inline-flex h-11 max-md:h-control shrink-0 items-center gap-3 rounded-xl border px-3.5 text-start transition-colors disabled:opacity-50 ${scanMode ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}
           >
             <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${scanMode ? 'bg-emerald-500 text-white' : 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'}`}>
               <ScanLine className="h-4 w-4" />

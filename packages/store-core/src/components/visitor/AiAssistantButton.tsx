@@ -20,7 +20,7 @@ export default function AiAssistantButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('open')}
-        className="ui-btn group relative p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-all active:scale-95 hover:bg-surface-secondary"
+        className="ui-btn group relative p-2.5 min-w-[44px] max-md:min-w-control min-h-[44px] max-md:min-h-control flex items-center justify-center rounded-lg transition-all active:scale-95 hover:bg-surface-secondary"
       >
         <span
           className="ui-btn absolute inset-0 rounded-lg bg-gradient-to-br from-purple-500/0 via-purple-500/0 to-blue-500/0 group-hover:from-purple-500/10 group-hover:to-blue-500/10 transition-all"

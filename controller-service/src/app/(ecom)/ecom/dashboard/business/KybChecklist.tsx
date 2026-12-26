@@ -106,7 +106,7 @@ function Part({ item, status }: { item: KybItem; status?: ItemStatus }) {
   const done = DONE.includes(state)
   const href = itemHref(item, null, true)
   const said = ITEM_TONE[state] ? t(`business.badge.${state}`) : undefined
-  const cls = `inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-medium ecom-focus max-md:min-h-11 ${done ? 'org-sage org-sage-text' : 'border border-border-default text-foreground ecom-hover'}`
+  const cls = `inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-medium ecom-focus max-md:min-h-control ${done ? 'org-sage org-sage-text' : 'border border-border-default text-foreground ecom-hover'}`
   const body = (
     <>
       {done ? (

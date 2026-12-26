@@ -79,7 +79,7 @@ export default function CompareBar() {
           </button>
           <button
             onClick={handleCompare}
-            className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 min-h-[44px] lg:min-h-0 rounded-lg transition-colors whitespace-nowrap"
+            className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 min-h-[44px] max-md:min-h-control lg:min-h-0 rounded-lg transition-colors whitespace-nowrap"
           >
             {t('compareNow')}
           </button>

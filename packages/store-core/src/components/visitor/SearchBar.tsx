@@ -324,7 +324,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                     setBrands([])
                     inputRef.current?.focus()
                   }}
-                  className="ui-btn p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                  className="ui-btn p-1.5 min-w-control min-h-control md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   aria-label={t('clearText')}
                   title={tc('actions.clear')}
                 >
@@ -340,7 +340,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               <button
                 type="button"
                 onClick={close}
-                className="ui-btn p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="ui-btn p-1.5 min-w-control min-h-control md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
                 aria-label={t('close')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

@@ -107,7 +107,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
                 : t('onboard.success.settingUp')}{' '}
               {t('onboard.success.notify')}
             </p>
-            <Link href="/dashboard" className="ecom-sheen ecom-focus mt-7 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-bold text-[var(--org-band)] sm:w-auto">
+            <Link href="/dashboard" className="ecom-sheen ecom-focus mt-7 inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center rounded-full bg-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-bold text-[var(--org-band)] sm:w-auto">
               {t('onboard.goToDashboard')}
             </Link>
           </div>

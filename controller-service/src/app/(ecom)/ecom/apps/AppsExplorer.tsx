@@ -64,7 +64,7 @@ export default function AppsExplorer({ tags }: { tags: Record<string, string> })
                   type="button"
                   aria-pressed={on}
                   onClick={() => pick(c.id)}
-                  className={clsx('relative inline-flex min-h-11 md:min-h-10 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors', on ? 'text-white' : 'text-foreground-secondary hover:text-foreground')}
+                  className={clsx('relative inline-flex min-h-control md:min-h-10 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors', on ? 'text-white' : 'text-foreground-secondary hover:text-foreground')}
                 >
                   {on && <motion.span aria-hidden layoutId="apps-filter" className="absolute inset-0 rounded-full org-burgundy-bg" transition={{ duration: reduce ? 0 : 0.4, ease: EASE }} />}
                   <span className="relative z-10 min-w-0 truncate" title={c.label}>{c.label}</span>

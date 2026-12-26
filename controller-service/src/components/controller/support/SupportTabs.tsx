@@ -37,7 +37,7 @@ export default function SupportTabs({ me, meName, initialId, initialTab = 'inbox
       {canned && (
         <div className="flex min-h-0 flex-1 flex-col bg-surface-secondary">
           <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-default bg-surface-elevated px-3">
-            <button type="button" onClick={() => showCanned(false)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm text-foreground-secondary hover:bg-surface-secondary max-md:h-11">
+            <button type="button" onClick={() => showCanned(false)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm text-foreground-secondary hover:bg-surface-secondary max-md:h-control">
               <ArrowLeft className="h-4 w-4" aria-hidden /> {t('support.inboxBack')}
             </button>
             <h1 className="text-sm font-semibold text-foreground">{t('support.cannedReplies')}</h1>

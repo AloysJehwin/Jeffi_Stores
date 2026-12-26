@@ -89,7 +89,7 @@ export default function CompareStrip() {
         <button
           onClick={handleCompare}
           disabled={compareList.length < 2}
-          className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 min-h-[44px] max-md:min-h-control lg:min-h-0 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {compareList.length >= 2 ? t('compareCount', { count: compareList.length }) : t('compare')}
         </button>

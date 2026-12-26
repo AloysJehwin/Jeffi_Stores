@@ -265,7 +265,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(i, tag)}
-                        className={`ui-btn min-h-11 md:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        className={`ui-btn min-h-control md:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                           s.selectedTags.includes(tag)
                             ? 'bg-accent-500 text-white border-accent-500'
                             : 'bg-surface-secondary text-foreground-secondary border-border-default hover:border-accent-400'

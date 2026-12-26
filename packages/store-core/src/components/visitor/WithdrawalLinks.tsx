@@ -12,9 +12,11 @@ export default function WithdrawalLinks({ linkClassName }: { linkClassName?: str
   if (!isEuropeanStore(region?.country)) return null
   return (
     <>
+      {/* phone-controls: keep (the footer's own link class) */}
       <LocaleLink href="/withdrawal" className={linkClassName}>
         {t('withdrawal.footerLink')}
       </LocaleLink>
+      {/* phone-controls: keep (the footer's own link class) */}
       <LocaleLink href={`/legal/${LEGAL_NOTICE}`} className={linkClassName}>
         {t('withdrawal.legalNoticeLink')}
       </LocaleLink>

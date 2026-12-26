@@ -373,7 +373,7 @@ function SimpleQtyPicker({
           onAdd()
         }}
         disabled={adding || inStock === false}
-        className="ui-btn w-full min-h-[44px] md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+        className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
       >
         {isDigital
           ? adding
@@ -430,7 +430,7 @@ function StepButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="ui-btn w-11 h-11 md:w-7 md:h-7 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center text-lg sm:text-base leading-none disabled:opacity-40 hover:border-accent-400 transition-colors"
+      className="ui-btn w-control h-control md:w-7 md:h-7 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center text-lg sm:text-base leading-none disabled:opacity-40 hover:border-accent-400 transition-colors"
     >
       {children}
     </button>

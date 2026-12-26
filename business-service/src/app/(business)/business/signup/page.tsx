@@ -506,7 +506,7 @@ function BusinessSignUpPage() {
           </span>
           <Link
             href={bp('/business/signin')}
-            className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
+            className="ui-btn inline-flex items-center px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
           >
             {t('corner.action')}
           </Link>

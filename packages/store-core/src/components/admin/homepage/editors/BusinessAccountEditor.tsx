@@ -40,7 +40,7 @@ export default function BusinessAccountEditor(props: EditorProps) {
           {BUSINESS_ACCOUNT_TILES.map(tile => (
             <label
               key={tile}
-              className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-11 text-sm text-foreground cursor-pointer"
+              className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-control text-sm text-foreground cursor-pointer"
             >
               <input
                 type="checkbox"

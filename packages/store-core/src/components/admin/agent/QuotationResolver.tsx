@@ -680,7 +680,7 @@ export default function QuotationResolver({
                       type="button"
                       onClick={useCurrentCandidate}
                       disabled={!!cur.error}
-                      className="flex-1 h-control-sm max-md:h-11 rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
+                      className="flex-1 h-control-sm max-md:h-control rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
                     >
                       {t('agent.quotation.useThis')}
                     </button>
@@ -692,7 +692,7 @@ export default function QuotationResolver({
                         if (next >= 0) setCardIndex(next)
                         else if (cardIndex + 1 < lines.length) setCardIndex(cardIndex + 1)
                       }}
-                      className="px-3 h-control-sm max-md:h-11 rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
+                      className="px-3 h-control-sm max-md:h-control rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
                     >
                       {t('agent.quotation.skip')}
                     </button>

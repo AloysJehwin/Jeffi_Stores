@@ -62,7 +62,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
   const { items: docs, page, hasNext, go } = useCursorPages<Doc>('/api/ecom/svc/documents/documents')
   const headers = DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
-  const link = 'inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold org-brown hover:underline ecom-focus'
+  const link = 'inline-flex min-h-11 max-md:min-h-control items-center gap-1 rounded-full px-2 font-semibold org-brown hover:underline ecom-focus'
   return (
     <>
     <DocumentsHero />

@@ -132,7 +132,7 @@ export default function DraftRowActions({
             <button
               onClick={handlePublish}
               disabled={publishing || discarding}
-              className="px-2.5 h-control-sm max-md:h-11 whitespace-nowrap text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors disabled:opacity-50"
+              className="px-2.5 h-control-sm max-md:h-control whitespace-nowrap text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors disabled:opacity-50"
             >
               {publishing ? '…' : t('drafts.publish')}
             </button>
@@ -140,7 +140,7 @@ export default function DraftRowActions({
           <button
             onClick={handleDiscard}
             disabled={publishing || discarding}
-            className="px-2.5 h-control-sm max-md:h-11 whitespace-nowrap text-xs font-semibold bg-surface border border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors disabled:opacity-50"
+            className="px-2.5 h-control-sm max-md:h-control whitespace-nowrap text-xs font-semibold bg-surface border border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors disabled:opacity-50"
           >
             {discarding ? '…' : t('drafts.discard')}
           </button>

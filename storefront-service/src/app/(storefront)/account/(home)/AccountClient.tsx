@@ -394,7 +394,7 @@ export default function AccountClient() {
           <button
             type="button"
             onClick={logout}
-            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+            className="flex h-11 max-md:h-control w-11 max-md:w-control flex-shrink-0 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
             title={t('home.signOutTitle')}
             aria-label={t('home.signOutTitle')}
           >
@@ -523,7 +523,7 @@ export default function AccountClient() {
                   <LocaleLink
                     key={q}
                     href={`/products?search=${encodeURIComponent(q)}`}
-                    className="ui-btn inline-flex min-h-11 sm:min-h-0 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
+                    className="ui-btn inline-flex min-h-control md:min-h-0 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
                   >
                     <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -725,7 +725,7 @@ export default function AccountClient() {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="ui-btn flex-1 min-h-11 md:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 min-h-control md:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSaving ? (
                         <>
@@ -748,7 +748,7 @@ export default function AccountClient() {
                           dob: user.dateOfBirth || '',
                         })
                       }}
-                      className="ui-btn flex-1 min-h-11 md:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:opacity-50"
+                      className="ui-btn flex-1 min-h-control md:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:opacity-50"
                     >
                       {tCommon('actions.cancel')}
                     </button>

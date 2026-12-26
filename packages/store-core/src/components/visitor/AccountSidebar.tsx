@@ -204,7 +204,7 @@ export function AccountNavBar() {
                 <LocaleLink
                   key={item.href}
                   href={item.href}
-                  className={`ui-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
+                  className={`ui-btn flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
                     isActive
                       ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400'
                       : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'
@@ -219,7 +219,7 @@ export function AccountNavBar() {
           {backLink && (
             <LocaleLink
               href={backLink.href}
-              className="ui-btn flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors whitespace-nowrap"
+              className="ui-btn flex-shrink-0 flex items-center gap-1.5 px-3 py-2 max-md:min-h-control rounded-lg text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors whitespace-nowrap"
             >
               <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />

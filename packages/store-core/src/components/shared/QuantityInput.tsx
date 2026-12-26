@@ -141,7 +141,7 @@ function RoundStep({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="ui-btn w-11 h-11 xl:w-9 xl:h-9 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center hover:border-accent-400 transition-all active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
+      className="ui-btn w-11 max-md:w-control h-11 max-md:h-control xl:w-9 xl:h-9 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center hover:border-accent-400 transition-all active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {children}
     </button>
@@ -614,13 +614,13 @@ function DimStepper({
   return (
     <div className="space-y-1">
       <label className="text-xs text-foreground-muted">{label}</label>
-      <div className="ui-input flex items-center border border-border-secondary rounded-lg overflow-hidden bg-surface">
+      <div className="ui-input flex items-center max-md:h-control border border-border-secondary rounded-lg overflow-hidden bg-surface">
         <button
           type="button"
           onClick={() => onChange(snap(value - step))}
           disabled={value <= min}
           aria-label={t('decrease')}
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
+          className="min-w-[44px] min-h-[44px] max-md:min-h-0 max-md:h-full flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
         >
           −
         </button>
@@ -633,14 +633,14 @@ function DimStepper({
           onKeyDown={e => {
             if (e.key === 'Enter') commit((e.target as HTMLInputElement).value)
           }}
-          className="ui-input flex-1 text-center font-semibold text-foreground bg-transparent text-base min-h-[44px] focus:outline-none min-w-0"
+          className="ui-input flex-1 text-center font-semibold text-foreground bg-transparent text-base min-h-[44px] max-md:min-h-control max-md:min-h-0 max-md:h-full focus:outline-none min-w-0"
         />
         <button
           type="button"
           onClick={() => onChange(snap(value + step))}
           disabled={value >= max}
           aria-label={t('increase')}
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
+          className="min-w-[44px] min-h-[44px] max-md:min-h-0 max-md:h-full flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
         >
           +
         </button>

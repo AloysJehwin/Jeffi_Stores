@@ -173,7 +173,7 @@ function MultiSelectField({
         data-msf-btn={name}
         onClick={open}
         onKeyDown={onKey}
-        className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control max-md:h-11 text-sm gap-2
+        className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control text-sm gap-2
           ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
           ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
       >
@@ -410,7 +410,7 @@ export default function AdvancedFilterPanel({
         <button
           type="button"
           onClick={() => setLocalVal(name, isOn ? '' : 'true')}
-          className="flex items-center gap-2 h-control max-md:h-11"
+          className="flex items-center gap-2 h-control"
         >
           <span
             className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 transition-colors ${isOn ? 'bg-accent-500 border-accent-500' : 'bg-border-secondary border-border-secondary'}`}
@@ -437,7 +437,7 @@ export default function AdvancedFilterPanel({
           <button
             type="button"
             onClick={() => setLocalVal(name, '')}
-            className={`h-control max-md:h-11 max-md:min-w-11 max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
+            className={`h-control max-md:min-w-control max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
           >
             {t('filters.any')}
           </button>
@@ -446,7 +446,7 @@ export default function AdvancedFilterPanel({
               key={o.value}
               type="button"
               onClick={() => setLocalVal(name, o.value)}
-              className={`h-control max-md:h-11 max-md:min-w-11 max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${local[name] === o.value ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
+              className={`h-control max-md:min-w-control max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${local[name] === o.value ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
             >
               {o.label}
             </button>

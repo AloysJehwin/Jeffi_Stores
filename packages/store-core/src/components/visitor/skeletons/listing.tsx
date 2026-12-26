@@ -7,7 +7,7 @@ import { IndiaOnly } from '@/components/visitor/ByRegion'
 // Server-safe so loading.tsx and client components can both render them.
 
 const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
-const CHIP = 'shrink-0 flex items-center gap-1.5 px-3 h-11 lg:h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
+const CHIP = 'shrink-0 flex items-center gap-1.5 px-3 h-11 max-md:h-control lg:h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
 
 export const LISTING_GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6'
 export const LISTING_GRID_WIDE = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
@@ -118,7 +118,7 @@ export function ListingToolbarSkeleton() {
         <span className="sm:hidden">{t('group')}</span>
         <span className="hidden sm:inline">{t('groupByCategory')}</span>
       </span>
-      <span className="shrink-0 flex items-center h-11 lg:h-9 w-[5.5rem] lg:w-[4.5rem] border border-border-default rounded-lg overflow-hidden">
+      <span className="shrink-0 flex items-center h-11 max-md:h-control lg:h-9 w-[5.5rem] lg:w-[4.5rem] border border-border-default rounded-lg overflow-hidden">
         <span className="flex-1 h-full bg-accent-50 dark:bg-accent-900/20" />
         <span className="flex-1 h-full border-s border-border-default" />
       </span>

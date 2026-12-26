@@ -56,7 +56,7 @@ interface TileListEditorProps {
 const NOT_COPY_KEY = /(url|href|link|id|slug|code|email|phone|seconds|days|weight|value|purchase|discount)$/i
 
 const BTN_CLASS =
-  'px-2 py-1 max-md:min-h-11 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
+  'px-2 py-1 max-md:min-h-control text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
 
 /** Icons whose name in brackets is Indian. */
 const ABROAD_ICONS = new Set(['Receipt', 'Banknote', 'MapPin'])

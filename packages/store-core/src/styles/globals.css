@@ -120,7 +120,7 @@
 }
 
 /* ── Control size tiers ───────────────────────────────────────────────────
-   One control size (docs/MOBILE_UI.md): --control-h is 44px on phones (below md, 768px) and 32px from md up
+   One control size (docs/MOBILE_UI.md): --control-h is 36px on phones (below md, 768px) and 32px from md up
    (tailwind.preset.ts). Every button, field, select trigger and tab reads it; controls side by side share it.
 
    Heights are PINNED, not left to padding. With border-box, a pinned height is
@@ -129,12 +129,12 @@
 
      .field-md / .control-md   --control-h   AdminSelect default + md
      .field-sm / .control-sm   --control-h   AdminSelect sm (same height, tighter padding)
-     .field-xs / .control-xs   26px          AdminSelect xs; 44px on phones
-     .control-lg               40px          44px on phones
+     .field-xs / .control-xs   26px          AdminSelect xs; 36px on phones
+     .control-lg               40px          36px on phones
 
    field-* on inputs and textareas, control-* on buttons and links styled as
    buttons. They are the same size; the two names just read correctly in place.
-   On phones there is no second size: xs and lg are 44px too, and fields hold 16px text (iOS zooms into less).
+   On phones there is no second size: xs and lg are 36px too, and fields hold 16px text (iOS zooms into less).
 
    Height-only form: h-control / h-control-sm, w-control, min-h-control, size-control (all --control-h).
    ──────────────────────────────────────────────────────────────────────── */

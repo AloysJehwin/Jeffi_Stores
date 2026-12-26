@@ -447,7 +447,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   rel="noopener noreferrer"
                   aria-label={t('quote.viewQuotation')}
                   title={t('quote.viewQuotation')}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-4 border border-accent-500 text-accent-400 text-sm font-semibold rounded-lg hover:bg-zinc-700 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 max-md:min-h-control min-w-11 max-md:min-w-control sm:px-4 border border-accent-500 text-accent-400 text-sm font-semibold rounded-lg hover:bg-zinc-700 transition-colors"
                 >
                   <FileText className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
                   <span className="hidden sm:inline">{t('quote.viewQuotation')}</span>
@@ -485,7 +485,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               <button
                 onClick={handleResubmit}
                 disabled={resubmitting}
-                className="w-full sm:w-auto min-h-11 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
+                className="w-full sm:w-auto min-h-11 max-md:min-h-control px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
               >
                 {resubmitting ? t('quote.resubmit.submitting') : t('quote.resubmit.button')}
               </button>
@@ -521,7 +521,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   <button
                     type="button"
                     onClick={startEdit}
-                    className="shrink-0 min-h-11 md:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="shrink-0 min-h-control md:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {t('quote.editRequest')}
                   </button>
@@ -787,7 +787,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   )
                                 )
                               }
-                              className="w-full min-h-11 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                           </div>
                           <div>
@@ -812,7 +812,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   )
                                 )
                               }
-                              className="w-full min-h-11 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                             <p className="text-xs text-foreground-muted mt-1">{t('quote.edit.maxDiscount')}</p>
                           </div>
@@ -827,7 +827,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   prev.map((it, idx) => (idx === i ? { ...it, notes: e.target.value } : it))
                                 )
                               }
-                              className="w-full min-h-11 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                           </div>
                         </div>
@@ -995,7 +995,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             <button
                               onClick={() => handleRespond('accept')}
                               disabled={respondingAction != null}
-                              className="flex-1 min-h-11 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60"
+                              className="flex-1 min-h-11 max-md:min-h-control flex items-center justify-center gap-1.5 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60"
                             >
                               {respondingAction === 'accept' ? (
                                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1022,7 +1022,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 setShowCounterInput(true)
                               }}
                               disabled={respondingAction != null}
-                              className="flex-1 min-h-11 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                              className="flex-1 min-h-11 max-md:min-h-control flex items-center justify-center gap-1.5 px-4 py-2.5 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
                             >
                               <svg
                                 className="w-4 h-4"
@@ -1073,7 +1073,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                         onChange={e =>
                                           setCounterPrices(p => ({ ...p, [ci.rfq_item_id]: e.target.value }))
                                         }
-                                        className="w-28 min-h-11 px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-end focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                                        className="w-28 min-h-11 max-md:min-h-control px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-end focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                                       />
                                     </div>
                                   </div>
@@ -1092,7 +1092,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               <button
                                 onClick={() => handleRespond('decline')}
                                 disabled={respondingAction != null}
-                                className="flex-1 min-h-11 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
+                                className="flex-1 min-h-11 max-md:min-h-control px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
                               >
                                 {respondingAction === 'decline' ? (
                                   <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1106,7 +1106,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   setCounterPrices({})
                                 }}
                                 disabled={respondingAction != null}
-                                className="min-h-11 px-3 py-2 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm rounded-lg transition-colors"
+                                className="min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm rounded-lg transition-colors"
                               >
                                 {tc('actions.cancel')}
                               </button>
@@ -1196,7 +1196,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   )}
                   <Link
                     href={bp(`/business/account/orders/${linkedOrder.id}`)}
-                    className="flex w-full min-h-11 lg:min-h-0 items-center justify-center text-center text-xs text-accent-500 hover:text-accent-600 font-semibold px-3 py-2 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="flex w-full min-h-11 max-md:min-h-control lg:min-h-0 items-center justify-center text-center text-xs text-accent-500 hover:text-accent-600 font-semibold px-3 py-2 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {t('quote.linked.viewOrder')}
                   </Link>
@@ -1205,7 +1205,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                       href={documentLink('invoice', linkedOrder.view_token)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex w-full min-h-11 lg:min-h-0 items-center justify-center text-center text-xs bg-accent-500 hover:bg-accent-600 text-white font-semibold px-3 py-2 rounded-lg transition-colors"
+                      className="flex w-full min-h-11 max-md:min-h-control lg:min-h-0 items-center justify-center text-center text-xs bg-accent-500 hover:bg-accent-600 text-white font-semibold px-3 py-2 rounded-lg transition-colors"
                     >
                       {t('quote.linked.viewInvoice')}
                     </a>
@@ -1258,14 +1258,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             <button
               onClick={cancelEdit}
               disabled={saving}
-              className="shrink-0 min-h-11 px-4 py-2 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
+              className="shrink-0 min-h-11 max-md:min-h-control px-4 py-2 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
               {tc('actions.cancel')}
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="shrink-0 min-h-11 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center gap-2"
+              className="shrink-0 min-h-11 max-md:min-h-control px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center gap-2"
             >
               {saving && (
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />

@@ -125,7 +125,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
                   <Link
                     href={s.href}
                     title={s.cta}
-                    className={`max-w-full max-md:min-h-11 ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
+                    className={`max-w-full max-md:min-h-control ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
                   >
                     <span className="min-w-0 truncate">{s.cta}</span>
                   </Link>

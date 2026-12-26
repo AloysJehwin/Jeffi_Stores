@@ -108,7 +108,7 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
                 {confirm === a.customerId ? (
                   <span className="flex flex-wrap items-center justify-end gap-2 text-xs">
                     {t(a.stores.length ? 'googleAds.confirmUnlinkStore' : 'googleAds.confirmUnlink')}
-                    <button type="button" className="control-xs h-11 px-3 bg-red-600 text-white hover:bg-red-700" disabled={!!busy} onClick={() => unlink(a.customerId)}>
+                    <button type="button" className="control-xs h-11 max-md:h-control px-3 bg-red-600 text-white hover:bg-red-700" disabled={!!busy} onClick={() => unlink(a.customerId)}>
                       {t('googleAds.unlink')}
                     </button>
                     <button type="button" className="h-11 px-2 text-foreground-muted" onClick={() => setConfirm(null)}>

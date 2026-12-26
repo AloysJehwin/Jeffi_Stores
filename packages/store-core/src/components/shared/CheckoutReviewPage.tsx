@@ -1875,12 +1875,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         autoCapitalize="characters"
                         spellCheck={false}
                         enterKeyHint="go"
-                        className="ui-input min-w-0 flex-1 min-h-11 md:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        className="ui-input min-w-0 flex-1 min-h-control md:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                       <button
                         onClick={handleApplyCoupon}
                         disabled={isApplyingCoupon || !couponCode.trim()}
-                        className="ui-btn shrink-0 min-h-11 md:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+                        className="ui-btn shrink-0 min-h-control md:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
                       >
                         {isApplyingCoupon ? '...' : t('apply')}
                       </button>
@@ -1975,7 +1975,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <div className="flex flex-wrap gap-2 mt-2">
                       <LocaleLink
                         href={`${ordersPath}/${existingOrder.id}`}
-                        className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
+                        className="ui-btn inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
                       >
                         {t('goToOrder', { number: existingOrder.orderNumber })}
                       </LocaleLink>
@@ -1983,7 +1983,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         type="button"
                         onClick={handleCancelPreviousOrder}
                         disabled={isCancellingPrevious}
-                        className="ui-btn inline-flex items-center min-h-11 md:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
+                        className="ui-btn inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
                       >
                         {isCancellingPrevious ? t('cancelling') : t('cancelPrevious')}
                       </button>

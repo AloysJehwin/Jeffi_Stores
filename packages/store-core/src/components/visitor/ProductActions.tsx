@@ -692,7 +692,7 @@ export type ProductPurchase = ReturnType<typeof useProductPurchase>
 export type VariantPickerStyle = 'buttons' | 'swatches' | 'dropdown'
 
 const OPTION_CLS = (selected: boolean, inStock: boolean) =>
-  `ui-btn min-h-11 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+  `ui-btn min-h-11 max-md:min-h-control px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
     selected
       ? 'bg-accent-500 text-white border-accent-500'
       : inStock
@@ -701,12 +701,12 @@ const OPTION_CLS = (selected: boolean, inStock: boolean) =>
   }`
 
 const SWATCH_CLS = (selected: boolean, inStock: boolean) =>
-  `ui-btn inline-flex items-center gap-2 min-h-[44px] ps-1 pe-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
+  `ui-btn inline-flex items-center gap-2 min-h-[44px] max-md:min-h-control ps-1 pe-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
     selected ? 'border-accent-500 text-foreground' : 'border-border-default text-foreground-secondary hover:border-accent-400'
   } ${inStock ? '' : 'opacity-60'}`
 
 const SELECT_CLS =
-  'w-full sm:w-auto min-w-[12rem] min-h-[44px] px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
+  'w-full sm:w-auto min-w-[12rem] min-h-[44px] max-md:min-h-control px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
 
 interface OptionItem {
   id: string
@@ -754,7 +754,7 @@ function OptionChoices({
       <div className="flex flex-wrap gap-2">
         {visible.map(o =>
           style === 'swatches' ? (
-            // phone-controls: keep (SWATCH_CLS is min-h-[44px], 44 at every size)
+            // phone-controls: keep (SWATCH_CLS has the size)
             <button
               key={o.id}
               type="button"
@@ -774,7 +774,7 @@ function OptionChoices({
               {!o.inStock && <span className="sr-only">{` ${t('outOfStockTag')}`}</span>}
             </button>
           ) : (
-            // phone-controls: keep (OPTION_CLS is min-h-11, 44 at every size)
+            // phone-controls: keep (OPTION_CLS has the size)
             <button key={o.id} type="button" onClick={() => onSelect(o.id)} className={OPTION_CLS(selectedId === o.id, o.inStock)}>
               {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
             </button>
@@ -829,7 +829,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
                 key={pt}
                 type="button"
                 onClick={() => s.setSelectedMode(pt)}
-                className={`ui-btn min-h-11 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                className={`ui-btn min-h-11 max-md:min-h-control px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                   selectedMode === pt
                     ? 'bg-primary-600 text-white border-primary-600'
                     : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'

@@ -26,7 +26,7 @@ export function AnalyticsToolbar({ product, days, loading, onRange }: { product:
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <div role="group" aria-label={kt('period.presetsLabel')} className="inline-flex h-control items-center gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5 max-md:p-[3px]">
+        <div role="group" aria-label={kt('period.presetsLabel')} className="inline-flex h-control items-center gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
           {RANGES.map(d => (
             <button
               key={d}

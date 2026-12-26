@@ -32,7 +32,7 @@ import Ltr from '@/components/ui/Ltr'
 
 const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
 const BTN =
-  'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 md:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
+  'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-control md:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
 export const rupees = (n: number) => '₹' + formatNumber(Math.round(n))
 
 const STOCK_KEY: Record<string, string> = {

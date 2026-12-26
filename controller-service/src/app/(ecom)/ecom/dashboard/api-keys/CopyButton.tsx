@@ -37,7 +37,7 @@ export default function CopyButton({ value, label, copiedLabel, iconOnly = false
   return (
     <button type="button" onClick={() => { navigator.clipboard?.writeText(value).then(flash, () => {}) }}
       aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
-      className={`inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold ecom-focus ${iconOnly ? 'min-w-11' : 'px-4'} ${className}`}>
+      className={`inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold ecom-focus ${iconOnly ? 'min-w-11 max-md:min-w-control' : 'px-4'} ${className}`}>
       <TickSwap done={done} icon={Copy} />
       {iconOnly
         ? <span aria-live="polite" className="sr-only">{done ? copiedLabel : ''}</span>

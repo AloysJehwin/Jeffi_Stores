@@ -159,7 +159,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
   if (!user && !unsure) return null
 
   const btn =
-    'ui-btn inline-flex min-h-11 items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50 lg:min-h-0'
+    'ui-btn inline-flex min-h-11 max-md:min-h-control items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50 lg:min-h-0'
 
   return (
     <div className="bg-surface min-h-screen">
@@ -286,7 +286,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                           type="button"
                           disabled={busy === s.id}
                           onClick={() => changeAddress(s.id, a.id)}
-                          className="ui-btn block min-h-11 w-full break-words text-start text-sm px-3 py-2 rounded hover:bg-surface-secondary"
+                          className="ui-btn block min-h-11 max-md:min-h-control w-full break-words text-start text-sm px-3 py-2 rounded hover:bg-surface-secondary"
                         >
                           {a.full_name} — {a.city} <Ltr>{a.postal_code}</Ltr>
                         </button>

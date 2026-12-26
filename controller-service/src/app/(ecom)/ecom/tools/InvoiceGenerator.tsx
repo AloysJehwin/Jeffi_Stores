@@ -120,7 +120,7 @@ export default function InvoiceGenerator() {
                     </Field>
                   </div>
                   {items.length > 1 && (
-                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 rounded-full px-3 text-sm font-semibold org-burgundy-text hover:underline">
+                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 max-md:min-h-control rounded-full px-3 text-sm font-semibold org-burgundy-text hover:underline">
                       {t('tools.invoice.remove')} {n}
                     </button>
                   )}

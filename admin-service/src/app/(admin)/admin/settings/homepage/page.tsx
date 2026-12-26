@@ -145,7 +145,7 @@ export default async function HomepagePage({
   const pill = (on: boolean) =>
     `flex items-center gap-1.5 px-3 text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
   const deviceTabs = (
-    <div role="tablist" aria-label={t('homepage.page.deviceLabel')} className="flex h-control gap-0.5 p-0.5 max-md:p-[3px] bg-surface-elevated border border-border-default rounded-lg w-fit">
+    <div role="tablist" aria-label={t('homepage.page.deviceLabel')} className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
       {surfaces.map(s => (
         <Link key={s} href={hrefFor(page, audience, s)} scroll={false} role="tab" aria-selected={s === surface} className={pill(s === surface)}>
           {/* i18n-keys: admin.core.homepage.devices.* */}
@@ -158,7 +158,7 @@ export default async function HomepagePage({
     <div
       role="tablist"
       aria-label={t('homepage.page.homepage')}
-      className="flex h-control gap-0.5 p-0.5 max-md:p-[3px] bg-surface-elevated border border-border-default rounded-lg w-fit"
+      className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit"
     >
       {HOMEPAGE_AUDIENCES.map(a =>
       a === 'business' && !plan.business ? (

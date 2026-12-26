@@ -24,7 +24,7 @@ interface NavLink {
   groupLabel?: string
 }
 
-const ROW = 'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors'
+const ROW = 'flex min-h-11 max-md:min-h-control items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors'
 const rowTone = (active: boolean, sub?: boolean) =>
   active ? 'bg-primary-500/20 text-primary-400' : `${sub ? 'text-gray-400' : 'text-gray-300'} hover:bg-white/10 hover:text-white`
 

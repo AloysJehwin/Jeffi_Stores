@@ -190,7 +190,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
     setPage(p)
   }
   const filter = (s: string) => { setStatus(s); setPage(1); setCursors([null]); setData(null) }
-  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-sm:min-h-11 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
+  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
 
   return (
     <div className={`space-y-4 ${RISE}`} style={rise()}>

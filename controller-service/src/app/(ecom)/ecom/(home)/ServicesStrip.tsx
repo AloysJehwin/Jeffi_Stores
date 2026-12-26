@@ -6,7 +6,7 @@ import { Marquee, Reveal } from '../_ui/motion'
 import AppIcon from '../apps/AppIcon'
 import { APP_GROUPS, appKey } from '../apps'
 
-const chip = 'ecom-lift mx-1.5 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground whitespace-nowrap hover:border-[var(--org-gold)]'
+const chip = 'ecom-lift mx-1.5 inline-flex min-h-11 max-md:min-h-control shrink-0 items-center gap-2 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground whitespace-nowrap hover:border-[var(--org-gold)]'
 
 // The platform's own services next to the store apps.
 const SERVICES: { key: string; icon: LucideIcon; href: string }[] = [

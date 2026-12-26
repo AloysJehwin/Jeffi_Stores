@@ -83,7 +83,7 @@ export default function HomeFeedEditor(props: EditorProps) {
             // i18n-keys: admin.core.homepage.editors.homeFeed.kinds.*
             const name = t(`homepage.editors.homeFeed.kinds.${kind}`)
             return (
-              <li key={kind} className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-11">
+              <li key={kind} className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-control">
                 <span className={`min-w-0 flex-1 text-sm ${on ? 'text-foreground' : 'text-foreground-muted'}`}>{name}</span>
                 <IconButton icon={ChevronUp} label={t('homepage.editors.homeFeed.moveUp', { name })} size="sm" disabled={off || i === 0} onClick={() => move(i, -1)} />
                 <IconButton icon={ChevronDown} label={t('homepage.editors.homeFeed.moveDown', { name })} size="sm" disabled={off || i === rows.length - 1} onClick={() => move(i, 1)} />
@@ -105,7 +105,7 @@ export default function HomeFeedEditor(props: EditorProps) {
                 return (
                   <label
                     key={cat.value}
-                    className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-11 text-sm text-foreground cursor-pointer"
+                    className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-control text-sm text-foreground cursor-pointer"
                   >
                     <input
                       type="checkbox"

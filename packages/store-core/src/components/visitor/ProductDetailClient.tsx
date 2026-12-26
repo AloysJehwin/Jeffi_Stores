@@ -365,7 +365,7 @@ export const PincodeChecker = ({
         <button
           onClick={checkPincode}
           disabled={pincodeChecking}
-          className="ui-btn shrink-0 min-h-[44px] xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
+          className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
         >
           {pincodeChecking ? t('checking') : t('check')}
         </button>
@@ -444,7 +444,7 @@ export function PdpWishlistButton({ page }: { page: ProductPageState }) {
       onClick={page.handleWishlist}
       disabled={page.wishlistLoading}
       aria-label={isInWishlist ? t('remove') : t('add')}
-      className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
+      className="ui-btn w-11 max-md:w-control h-11 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
     >
       <svg
         className={`w-5 h-5 transition-transform duration-300 ${isInWishlist ? 'animate-heart-pulse' : ''}`}
@@ -469,7 +469,7 @@ export function PdpShareButton({ page }: { page: ProductPageState }) {
     <button
       onClick={page.handleShare}
       aria-label={t('product')}
-      className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+      className="ui-btn w-11 max-md:w-control h-11 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
         <path

@@ -3,11 +3,11 @@ import type { ReactNode } from 'react'
 // The console's button, field and badge styles, shared by the onboarding pages (server and client).
 /** The one disabled look for every console button: neutral and readable, never a faded accent. */
 export const disabledBtn = 'disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-foreground-muted'
-export const primaryBtn = `ecom-accent-bg inline-flex max-sm:min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-white transition-colors ${disabledBtn}`
-export const secondaryBtn = `org-sand org-sand-hover inline-flex max-sm:min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-foreground transition-colors ${disabledBtn}`
-export const ghostBtn = `inline-flex max-sm:min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2.5 max-md:min-h-control text-sm font-medium text-foreground-secondary ecom-hover hover:text-foreground transition-colors ${disabledBtn}`
+export const primaryBtn = `ecom-accent-bg inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-white transition-colors ${disabledBtn}`
+export const secondaryBtn = `org-sand org-sand-hover inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-foreground transition-colors ${disabledBtn}`
+export const ghostBtn = `inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 max-md:min-h-control text-sm font-medium text-foreground-secondary ecom-hover hover:text-foreground transition-colors ${disabledBtn}`
 
-// ecom.css pins every single-line field to one height (the selects'); py-2.5 only pads textareas. phone-controls: keep (that height is 44 on phones)
+// ecom.css pins every single-line field to one height (the selects'); py-2.5 only pads textareas. phone-controls: keep (that height is the shared one on phones)
 export const fieldInput =
   'w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-[16px] sm:text-sm text-foreground placeholder:text-foreground-muted ecom-field'
 export const fieldLabel = 'block text-sm font-medium text-foreground-secondary mb-1.5'

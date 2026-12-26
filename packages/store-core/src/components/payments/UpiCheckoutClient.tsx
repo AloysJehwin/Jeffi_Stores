@@ -39,8 +39,8 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
+const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
 const frame = 'ui-card mx-auto w-full max-w-md rounded-xl border border-border-default bg-surface-elevated'
 
 /** Deep links that open a UPI app with the payment filled in, from the status `upiUri`. */
@@ -474,7 +474,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
             placeholder={t('upi.utrPlaceholder')}
             aria-invalid={utrTouched && !utrOk ? true : undefined}
             aria-describedby={`${uid}-utr-hint`}
-            className="ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input h-11 max-md:h-control w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
           />
           <p id={`${uid}-utr-hint`} className={`text-xs ${utrTouched && !utrOk ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
             {utrTouched && !utrOk ? t('upi.utrInvalid') : t('upi.utrHint')}
@@ -522,8 +522,8 @@ export function UpiCheckoutLoading() {
         <div className={`${bar} mx-auto h-52 w-52 rounded-lg sm:h-64 sm:w-64`} />
         <div className={`${bar} mx-auto h-3 w-56`} />
         <div className="space-y-2">
-          <div className={`${bar} h-11 w-full rounded-lg`} />
-          <div className={`${bar} h-11 w-full rounded-lg`} />
+          <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
+          <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
         </div>
       </div>
     </div>

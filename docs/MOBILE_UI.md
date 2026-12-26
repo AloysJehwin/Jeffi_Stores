@@ -4,16 +4,17 @@ Below 768 px every page of the admin, the staff console, the owner portal, the b
 components has one control size and one page order. From 768 px up nothing changes: tablets and desktops keep the sizes
 shops use every day. A store's own site design (`components/visitor/{site,home,slides,brand}`, `lib/site`) keeps its look.
 
-Why: 44 px is the smallest target a thumb hits without a second try (Apple's 44 pt, WCAG 2.5.5). One size and one order
-mean a person who knows one page knows them all. iOS zooms into a field whose text is under 16 px. Text under 11 px is
+Why: 36 px is the height the search bars always had: a page stays compact and a button is still easy to hit (WCAG 2.5.8
+asks for 24). One size and one order mean a person who knows one page knows them all. iOS zooms into a field whose text is under 16 px. Text under 11 px is
 not read.
 
 ## Sizes
 
-**One height: 44 px** for every button, icon button (44 × 44), field, select, tab, segmented bar (the outer box; its
-options are 36 inside a 4 px frame), pager button and main action. There is no small or large size on phones.
+**One height: 36 px** for everything drawn as a box: button, icon button (36 × 36), field, select, tab, segmented bar
+(the outer box; its options are 30 inside a 3 px frame), stepper, pager button and main action. There is no small or
+large size on phones. The number stands once, in `packages/store-core/tailwind.preset.ts`.
 
-- Use the shared classes. They read `--control-h`, which is 32 px from md up and 44 below:
+- Use the shared classes. They read `--control-h`, which is 32 px from md up and 36 below:
   - buttons: `control-md`, `control-sm`, `control-xs`, `control-lg`, with `control-icon` for a square;
   - inputs and selects: `field-md`, `field-sm`, `field-xs`;
   - anything else: `h-control`, `w-control`, `size-control`, `min-h-control`.
@@ -24,16 +25,19 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
   `py-2 max-md:min-h-control max-md:items-center`, `size-7 max-md:size-control`. `h-8`, `w-8` and `size-8` are the
   32 px control size, so write `h-control`, `w-control` and `size-control` instead.
 - Only `max-md:` classes change phones. A control takes no `sm:` height, because between 640 and 767 px it beats
-  `max-md:`. A phone size that holds only under 640 (`max-sm:h-11`, or `min-h-11 sm:min-h-0`) moves to md:
-  `max-md:h-11`, `min-h-11 md:min-h-0`.
-- Things that are not boxes keep their look and get a 44 px tap area: `hit-44`, or `max-md:hit-44`. It needs a
+  `max-md:`. A phone size that holds only under 640 (`max-sm:h-10`, or `min-h-11 sm:min-h-0`) moves to md:
+  `max-md:h-control`, `min-h-control md:min-h-0`.
+- Never write 44 for a box (`h-11`, `min-h-[44px]`): give it `max-md:h-control` beside it, or the shared class alone.
+- What has no box may be taller, because its height isn't seen: bare icons 36 to 44, menu and list rows and text links on
+  a line of their own 44 (`min-h-11`).
+- Small marks keep their look and get a 44 px tap area: `hit-44`, or `max-md:hit-44`. It needs a
   position (`relative`, or `max-md:relative`) and room around it. This covers:
   - copy marks, links on a line of their own, switches, checkboxes;
   - chips (legend chips are 32 high), drag handles;
   - buttons laid over a picture.
 - Exceptions:
   - text links inside a sentence;
-  - calendar days, colour swatches and keypad keys, which may be 40 at the least.
+  - calendar days, colour swatches and keypad keys, which may be 40.
 - Fields hold 16 px text on phones, selects of our own (`role="combobox"`) too. A rule in `globals.css` does this for
   every app.
 - No text is under 11 px. In the admin, the console, the owner portal and the business portal a rule in `globals.css`
@@ -46,9 +50,9 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
 
 ## Page order
 
-1. **Top bar.** Its icon buttons are 44. Where a page has a sticky bar of its own (the sign-up wizard's step bar), the
+1. **Top bar.** Its icon buttons are bare and 44. Where a page has a sticky bar of its own (the sign-up wizard's step bar), the
    site header scrolls away on phones and only that bar stays.
-2. **Header line**, at least 44: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
+2. **Header line**, at least 36: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
    keyboard. The main action takes the header's primary slot (`TabAction`, or `PrimarySlot` around an `ActionButton` or
    an outside link), so it is never folded; from md up it stands after Share.

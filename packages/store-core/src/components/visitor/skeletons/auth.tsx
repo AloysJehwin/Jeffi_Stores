@@ -39,8 +39,8 @@ function GoogleButton({ label, mb = 'mb-4' }: { label: string; mb?: string }) {
 function Channels() {
   return (
     <div className="flex gap-2">
-      <Sk className="flex-1 h-11 rounded-lg" />
-      <Sk className="flex-1 h-11 rounded-lg" />
+      <Sk className="flex-1 h-11 max-md:h-control rounded-lg" />
+      <Sk className="flex-1 h-11 max-md:h-control rounded-lg" />
     </div>
   )
 }

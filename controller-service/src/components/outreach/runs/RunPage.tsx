@@ -190,7 +190,7 @@ export default function RunPage({ runId }: { runId: string }) {
                 {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
                 {nodeChoices.map(n => (
                   <li key={n.id}>
-                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-11 text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
                       {n.label}
                     </button>
                   </li>

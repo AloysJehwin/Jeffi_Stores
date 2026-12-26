@@ -81,10 +81,10 @@ export function AccountDialog({ account, banks, onClose, onSaved }: { account: B
         headerActions={
           account ? (
             <>
-              <button type="button" disabled={pending} onClick={() => archive(!account.archived)} aria-label={account.archived ? t('accounts.unarchive') : t('accounts.archive')} title={account.archived ? t('accounts.unarchive') : t('accounts.archive')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={() => archive(!account.archived)} aria-label={account.archived ? t('accounts.unarchive') : t('accounts.archive')} title={account.archived ? t('accounts.unarchive') : t('accounts.archive')} className="inline-flex h-control w-control items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
                 {account.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
               </button>
-              <button type="button" disabled={pending} onClick={() => setConfirm(true)} aria-label={t('accounts.remove')} title={t('accounts.remove')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={() => setConfirm(true)} aria-label={t('accounts.remove')} title={t('accounts.remove')} className="inline-flex h-control w-control items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary disabled:opacity-50">
                 <Trash2 className="h-4 w-4" />
               </button>
             </>

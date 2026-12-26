@@ -193,7 +193,7 @@ export default function SubscribeOption({
                 aria-label={t('subscribeOption.qtyPerCycle')}
                 value={qty}
                 onChange={e => setQty(Number(e.target.value))}
-                className="ui-input min-h-11 border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground lg:min-h-0"
+                className="ui-input min-h-11 max-md:min-h-control border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground lg:min-h-0"
               >
                 {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
                   <option key={n} value={n}>

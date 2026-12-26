@@ -366,7 +366,7 @@ export default function DocCard({
             )}
             <div>
               <label
-                className={`ecom-field flex min-h-11 items-center justify-center gap-2 rounded-xl border-dashed bg-surface px-3 py-2 text-sm text-foreground-secondary transition-colors ${busy === 'upload' ? 'cursor-wait' : 'cursor-pointer hover:text-foreground'}`}
+                className={`ecom-field flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-xl border-dashed bg-surface px-3 py-2 text-sm text-foreground-secondary transition-colors ${busy === 'upload' ? 'cursor-wait' : 'cursor-pointer hover:text-foreground'}`}
               >
                 {busy === 'upload' ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" /> : <Upload aria-hidden className="h-4 w-4 shrink-0" />}
                 <span className="min-w-0 text-center [overflow-wrap:anywhere]">{busy === 'upload' ? t('business.docCard.uploading') : doc ? t('business.docCard.chooseNew') : t('business.docCard.uploadThe', { name })}</span>

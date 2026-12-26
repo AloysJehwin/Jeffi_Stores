@@ -294,7 +294,7 @@ export default function FilterValueHelp({
                     type="button"
                     disabled={loadingMore}
                     onClick={() => fetchValues(search, page + 1)}
-                    className="px-4 h-control-sm max-md:h-11 text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary disabled:opacity-50"
+                    className="px-4 h-control-sm max-md:h-control text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                   >
                     {loadingMore ? t('filters.values.loading') : t('filters.values.loadMore')}
                   </button>
@@ -307,14 +307,14 @@ export default function FilterValueHelp({
               <button
                 type="button"
                 onClick={() => onChange('')}
-                className="px-4 h-control max-md:h-11 whitespace-nowrap text-sm text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
+                className="px-4 h-control whitespace-nowrap text-sm text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
               >
                 {tc('actions.clear')}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="px-6 h-control max-md:h-11 whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
+                className="px-6 h-control whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
               >
                 {multi ? t('filters.values.apply', { count: selected.length }) : tc('actions.close')}
               </button>

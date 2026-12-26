@@ -905,10 +905,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const canViewInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   // The return form's − and +: a 44px square on phones, as the header's actions.
   const stepButton =
-    'flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-full border border-border-secondary bg-surface text-foreground hover:border-accent-400 disabled:cursor-not-allowed disabled:opacity-40'
+    'flex h-control w-control md:h-8 md:w-8 items-center justify-center rounded-full border border-border-secondary bg-surface text-foreground hover:border-accent-400 disabled:cursor-not-allowed disabled:opacity-40'
   // Phones: a 44px icon square (the label stays for screen readers); wider: the labelled pill.
   const headerAction =
-    'ui-btn relative inline-flex h-11 w-11 sm:h-auto sm:w-auto max-md:min-h-control items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
+    'ui-btn relative inline-flex h-control max-md:h-control w-control max-md:w-control sm:h-auto sm:w-auto max-md:min-h-control items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
   const utrRef = (chunks: ReactNode) => <span className="font-mono font-medium">{chunks}</span>
   const bold = (chunks: ReactNode) => <strong>{chunks}</strong>
   const struck = (chunks: ReactNode) => <span className="line-through">{chunks}</span>
@@ -1019,7 +1019,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <button
                       type="button"
                       onClick={() => setShowCancelConfirm(true)}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
                     >
                       <X className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -1034,7 +1034,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnType(canRefund ? 'refund' : 'replacement')
                         setShowReturnForm(true)
                       }}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
                     >
                       <Undo2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {returnHeading}
@@ -1199,7 +1199,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         type="button"
                         onClick={handlePayNow}
                         disabled={isPayingNow}
-                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 md:min-h-0 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-control md:min-h-0 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
                       >
                         {isPayingNow ? (
                           <>
@@ -1289,7 +1289,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         type="button"
                         onClick={handlePayNow}
                         disabled={isPayingNow}
-                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 md:min-h-0 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-control md:min-h-0 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                       >
                         {isPayingNow ? (
                           <>

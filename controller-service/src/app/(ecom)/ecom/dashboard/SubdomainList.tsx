@@ -30,7 +30,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={copy}
-      className="ecom-focus inline-flex h-control max-sm:h-11 flex-shrink-0 items-center rounded-full border border-border-default px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
+      className="ecom-focus inline-flex h-control flex-shrink-0 items-center rounded-full border border-border-default px-3 text-xs text-foreground-secondary transition-colors hover:bg-surface-secondary"
     >
       {copied ? t('console.subdomains.copied') : t('console.subdomains.copy')}
     </button>

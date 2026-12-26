@@ -32,7 +32,7 @@ export default function ManualPayCard({ orderId, href, headers }: { orderId: str
       </div>
       <LocaleLink
         href={href}
-        className={`ui-btn inline-flex h-11 shrink-0 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
+        className={`ui-btn inline-flex h-11 max-md:h-control shrink-0 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
           review ? 'border border-border-default text-foreground hover:bg-surface-secondary' : 'bg-accent-500 text-white hover:bg-accent-600'
         }`}
       >

@@ -358,7 +358,7 @@ export default function MobileFilterSheet({
         type="button"
         onClick={() => openSheet('filters')}
         aria-haspopup="dialog"
-        className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 flex items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors border-border-default text-foreground-secondary hover:bg-surface-secondary`}
+        className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 flex items-center gap-1.5 px-3 h-11 max-md:h-control rounded-lg text-xs font-medium border transition-colors border-border-default text-foreground-secondary hover:bg-surface-secondary`}
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
@@ -374,7 +374,7 @@ export default function MobileFilterSheet({
         type="button"
         onClick={() => openSheet('sort')}
         aria-haspopup="dialog"
-        className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 ${tableView ? 'hidden' : 'flex'} items-center gap-1.5 px-3 h-11 rounded-lg text-xs font-medium border transition-colors ${currentSortId !== 'featured' ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+        className={`${always ? '' : 'lg:hidden '}ui-btn shrink-0 ${tableView ? 'hidden' : 'flex'} items-center gap-1.5 px-3 h-11 max-md:h-control rounded-lg text-xs font-medium border transition-colors ${currentSortId !== 'featured' ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
@@ -410,7 +410,7 @@ export default function MobileFilterSheet({
                   <button
                     onClick={() => setOpen(false)}
                     aria-label={tc('actions.close')}
-                    className="ui-btn w-11 h-11 -me-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
+                    className="ui-btn w-11 max-md:w-control h-11 max-md:h-control -me-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -451,7 +451,7 @@ export default function MobileFilterSheet({
                             setPendingMinPrice(isActive ? '' : p.min)
                             setPendingMaxPrice(isActive ? '' : p.max)
                           }}
-                          className={`ui-btn px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                          className={`ui-btn px-3 py-1.5 min-h-[44px] max-md:min-h-control rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                         >
                           {p.label}
                         </button>
@@ -602,7 +602,7 @@ export default function MobileFilterSheet({
                           <button
                             key={c.value}
                             onClick={() => toggleList(c.value, pendingColors, setPendingColors)}
-                            className={`ui-btn flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                            className={`ui-btn flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] max-md:min-h-control rounded-full text-xs font-medium border transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                           >
                             {c.hex && (
                               <span
@@ -664,7 +664,7 @@ export default function MobileFilterSheet({
                               setPendingVariantType(isActive ? '' : vt.value)
                               if (isActive) setPendingVariantValue('')
                             }}
-                            className={`ui-btn px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                            className={`ui-btn px-3 py-1.5 min-h-[44px] max-md:min-h-control rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                           >
                             {vt.label ?? humanizeLabel(vt.value)} <span className="text-foreground-muted">({vt.count})</span>
                           </button>
@@ -679,7 +679,7 @@ export default function MobileFilterSheet({
                             <button
                               key={vv.value}
                               onClick={() => setPendingVariantValue(isActive ? '' : vv.value)}
-                              className={`ui-btn px-3 py-1.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                              className={`ui-btn px-3 py-1.5 min-h-[44px] max-md:min-h-control rounded-full text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
                               {vv.label ?? humanizeLabel(vv.value)}
                             </button>
@@ -712,7 +712,7 @@ export default function MobileFilterSheet({
                                     setPendingSpecValue(sv.value)
                                   }
                                 }}
-                                className={`ui-btn px-2.5 py-1 min-h-[44px] rounded-lg text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                                className={`ui-btn px-2.5 py-1 min-h-[44px] max-md:min-h-control rounded-lg text-xs font-medium border transition-colors ${isActive ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                               >
                                 {sv.label ?? humanizeLabel(sv.value)} <span className="text-foreground-muted">({sv.count})</span>
                               </button>

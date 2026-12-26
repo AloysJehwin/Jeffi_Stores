@@ -311,7 +311,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
                   onClick={() => setTemplatesOpen(v => !v)}
                   title={t('engagement.whatsapp.sendATemplate')}
                   aria-label={t('engagement.whatsapp.sendATemplate')}
-                  className={`h-10 w-10 rounded-full flex items-center justify-center hover:bg-surface-secondary ${templatesOpen ? 'text-accent-600 bg-surface-secondary' : 'text-foreground-secondary'}`}
+                  className={`h-10 max-md:h-control w-10 max-md:w-control rounded-full flex items-center justify-center hover:bg-surface-secondary ${templatesOpen ? 'text-accent-600 bg-surface-secondary' : 'text-foreground-secondary'}`}
                 >
                   <LayoutTemplate className="w-5 h-5" />
                 </button>

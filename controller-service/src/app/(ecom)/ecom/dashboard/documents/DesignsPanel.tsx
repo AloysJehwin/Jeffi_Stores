@@ -156,13 +156,13 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
           <div className="space-y-5 max-md:space-y-4">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold">{t('documents.designs.accent')}
-                {accent && <button type="button" onClick={() => { setAccent(null); setHex('') }} className="-my-3 min-h-11 max-w-full rounded-full px-2 text-xs font-medium text-foreground-muted ecom-focus hover:text-foreground">{t('documents.designs.useDefault')}</button>}
+                {accent && <button type="button" onClick={() => { setAccent(null); setHex('') }} className="-my-3 min-h-11 max-md:min-h-control max-w-full rounded-full px-2 text-xs font-medium text-foreground-muted ecom-focus hover:text-foreground">{t('documents.designs.useDefault')}</button>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {SWATCHES.map(c => (
                   <button key={c} type="button" aria-label={c} onClick={() => { setAccent(c); setHex(c) }}
                     aria-pressed={shownAccent.toLowerCase() === c}
-                    className={`h-9 max-md:h-control w-9 max-md:w-control rounded-full border border-border-default max-sm:h-11 max-sm:w-11 ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
+                    className={`h-9 max-md:h-control w-9 max-md:w-control rounded-full border border-border-default ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
                 ))}
                 <label className="relative h-9 w-9 max-md:h-control max-md:w-control cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
                   <input type="color" value={shownAccent} onChange={e => { setAccent(e.target.value); setHex(e.target.value) }} className="absolute inset-0 cursor-pointer opacity-0" />
@@ -174,7 +174,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold">{t('documents.designs.fonts')}
-                {font && <button type="button" onClick={() => setFont(null)} className="-my-3 min-h-11 max-w-full rounded-full px-2 text-xs font-medium text-foreground-muted ecom-focus hover:text-foreground">{t('documents.designs.useDefault')}</button>}
+                {font && <button type="button" onClick={() => setFont(null)} className="-my-3 min-h-11 max-md:min-h-control max-w-full rounded-full px-2 text-xs font-medium text-foreground-muted ecom-focus hover:text-foreground">{t('documents.designs.useDefault')}</button>}
               </div>
               <ChoiceCards ariaLabel={t('documents.designs.font')} value={font ?? current?.font ?? null} onChange={setFont} cardClassName="px-4 py-3"
                 options={fonts.map(f => {
@@ -201,7 +201,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                     : <span className="text-[11px] text-foreground-muted">{t('documents.designs.noLogo')}</span>}
                 </div>
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={e => uploadLogo(e.target.files?.[0] ?? null)} />
-                <button type="button" disabled={busy === 'logo'} onClick={() => file.current?.click()} className={`ecom-focus inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ${disabledBtn}`}>
+                <button type="button" disabled={busy === 'logo'} onClick={() => file.current?.click()} className={`ecom-focus inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ${disabledBtn}`}>
                   {busy === 'logo' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} {saved?.has_logo ? t('documents.designs.replace') : t('documents.designs.upload')}
                 </button>
                 {saved?.has_logo && <button type="button" aria-label={t('documents.designs.removeLogo')} onClick={() => uploadLogo(null)} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus hover:text-foreground"><Trash2 className="w-4 h-4" /></button>}

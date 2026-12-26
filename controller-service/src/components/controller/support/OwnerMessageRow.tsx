@@ -57,7 +57,7 @@ export default function OwnerMessageRow({ m, me, mark, retryError, onRetry }: { 
             {m.error && <p>{m.error}</p>}
             {retryError && <p>{retryError}</p>}
             {onRetry && (
-              <button type="button" onClick={() => onRetry(m)} className="mt-1 control-xs max-md:h-11 max-md:px-3 border border-red-500/40 hover:bg-red-500/10">
+              <button type="button" onClick={() => onRetry(m)} className="mt-1 control-xs max-md:h-control max-md:px-3 border border-red-500/40 hover:bg-red-500/10">
                 {t('support.conversation.retry')}
               </button>
             )}

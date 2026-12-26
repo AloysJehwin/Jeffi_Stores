@@ -240,7 +240,7 @@ export default function UpiConfirmationsClient() {
             {cell('suggestion', r)}
           </div>
         )}
-        {r.status === 'awaiting_confirmation' && <div className="pt-1 [&_button]:h-11 [&_button]:flex-1">{cell('actions', r)}</div>}
+        {r.status === 'awaiting_confirmation' && <div className="pt-1 [&_button]:h-control [&_button]:flex-1">{cell('actions', r)}</div>}
       </div>
     </MobileCard>
   )

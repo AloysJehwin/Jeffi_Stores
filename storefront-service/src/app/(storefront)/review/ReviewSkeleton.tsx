@@ -49,7 +49,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
             </p>
             <div className="flex flex-wrap gap-2">
               {REVIEW_TAGS.map(({ value, key }) => (
-                <span key={value} className="inline-flex items-center min-h-11 md:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border bg-gray-50 text-gray-600 border-gray-200">
+                <span key={value} className="inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border bg-gray-50 text-gray-600 border-gray-200">
                   {t(`reviews.tags.${key}`)}
                 </span>
               ))}

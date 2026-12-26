@@ -28,10 +28,10 @@ export interface BankTransferView {
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
-const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
+const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
 const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-default bg-surface-elevated'
-const field = 'ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
+const field = 'ui-input h-11 max-md:h-control w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
 
 
@@ -350,9 +350,9 @@ export function BankTransferLoading() {
       <div className="space-y-5 p-4 sm:p-6">
         <div className={`${bar} mx-auto h-9 w-36`} />
         <div className={`${bar} h-56 w-full rounded-lg`} />
-        <div className={`${bar} h-11 w-full rounded-lg`} />
-        <div className={`${bar} h-11 w-full rounded-lg`} />
-        <div className={`${bar} h-11 w-full rounded-lg`} />
+        <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
+        <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
+        <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
       </div>
     </div>
   )

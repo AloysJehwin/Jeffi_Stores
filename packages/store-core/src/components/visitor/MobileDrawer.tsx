@@ -31,7 +31,7 @@ const NAV = [
 const MAX_CATEGORIES = 12
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
-const row = 'ui-btn flex items-center min-h-[44px] px-4 py-2.5 rounded-lg font-medium transition-colors'
+const row = 'ui-btn flex items-center min-h-[44px] max-md:min-h-control px-4 py-2.5 rounded-lg font-medium transition-colors'
 
 export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   const pathname = useBarePathname()
@@ -145,7 +145,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="ui-btn shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
+              className="ui-btn shrink-0 min-w-[44px] max-md:min-w-control min-h-[44px] max-md:min-h-control flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
               aria-label={t('menu.close')}
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true">

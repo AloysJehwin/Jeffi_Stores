@@ -62,7 +62,7 @@ export function Film({ steps, beats, caption, children }: {
       </AppDemoShell>
       {!reduce && (
         <div className="mt-1 flex items-center justify-center gap-3">
-          <button type="button" onClick={toggle} className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
+          <button type="button" onClick={toggle} className="inline-flex min-h-11 max-md:min-h-control min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
             {running ? <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <Play className="h-3.5 w-3.5 shrink-0" aria-hidden />}
             <span className="truncate" title={running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}>
               {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}

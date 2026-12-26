@@ -11,7 +11,7 @@
       "rule": "height",
       "text": "^Copy( SKU \\S+)?$",
       "detail": "^14×14, ",
-      "reason": "the copy glyph sits in the line of the value it copies (order number, SKU, phone); at 44 px every such line would be 44 tall, so it stays 14 px and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+      "reason": "the copy glyph sits in the line of the value it copies (order number, SKU, phone); at 36 px every such line would be 36 tall, so it stays 14 px and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
     },
     {
       "rule": "height",
@@ -23,7 +23,7 @@
       "rule": "height",
       "text": "^Quick add ",
       "detail": "^28×28, ",
-      "reason": "the quick-add mark sits on the product picture's corner; a 44 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+      "reason": "the quick-add mark sits on the product picture's corner; a 36 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
     },
     {
       "rule": "height",
@@ -49,14 +49,14 @@
       "path": "^/account$",
       "at": "from-accent-600\\.to-accent-500",
       "detail": "^h 64,",
-      "reason": "the account hero's photo (or initial) is a 64 px picture you tap to change, not a box control; its tap area is larger than 44"
+      "reason": "the account hero's photo (or initial) is a 64 px picture you tap to change, not a box control; its tap area is larger than 36"
     },
     {
       "rule": "row",
       "path": "^/account$",
       "at": "from-accent-600\\.to-accent-500",
-      "detail": "^h 64 / 44 in one line$",
-      "reason": "the hero's 64 px photo beside the 44 px sign-out button; the photo is a picture, so the line keeps both"
+      "detail": "^h 64 / 36 in one line$",
+      "reason": "the hero's 64 px photo beside the 36 px sign-out button; the photo is a picture, so the line keeps both"
     },
     {
       "rule": "tap",
@@ -66,18 +66,18 @@
     {
       "rule": "radius",
       "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
-      "reason": "the frame of the kit's SegmentedControl, not a card: its options are the controls (36 inside the 44 frame, which the segment check takes)"
+      "reason": "the frame of the kit's SegmentedControl, not a card: its options are the controls (30 inside the 36 frame, which the segment check takes)"
     },
     {
       "rule": "pad",
       "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
-      "reason": "the frame of the kit's SegmentedControl, not a card: its 3 px inset holds the 36 px options inside the 44 px frame"
+      "reason": "the frame of the kit's SegmentedControl, not a card: its 3 px inset holds the 30 px options inside the 36 px frame"
     },
     {
       "rule": "height",
       "path": "^/$",
       "at": "snap-x\\.snap-mandatory\\.scroll-px-3",
-      "reason": "the console assistant's suggestions are cards of a question and a line under it, side by side in a scroller; two lines do not fit the one-line 44"
+      "reason": "the console assistant's suggestions are cards of a question and a line under it, side by side in a scroller; two lines do not fit the one-line 36"
     },
     {
       "rule": "radius",
@@ -189,13 +189,13 @@
       "rule": "height",
       "text": "^(Pending|Processing|Shipped|Out for Delivery|Delivered|Cancelled): \\d+( \\(\\d+%\\))?$",
       "at": "div\\.gap-1\\.h-2\\.5$",
-      "reason": "the order-flow bar on the dashboard is a chart: each segment is a mark as wide as its stage's share of the orders, so a 44 px box would break the bar; the same links stand, named and taller than 44, as the stage tiles under it"
+      "reason": "the order-flow bar on the dashboard is a chart: each segment is a mark as wide as its stage's share of the orders, so a 36 px box would break the bar; the same links stand, named and taller than 36, as the stage tiles under it"
     },
     {
       "rule": "height",
       "path": "^/home",
       "at": "div\\.snap-x\\.snap-mandatory\\.scroll-px-3$",
-      "reason": "the assistant's suggestions on the home page are cards of two lines (the question and what it shows), so they stand taller than 44, never shorter"
+      "reason": "the assistant's suggestions on the home page are cards of two lines (the question and what it shows), so they stand taller than 36, never shorter"
     },
     {
       "rule": "header-icon",

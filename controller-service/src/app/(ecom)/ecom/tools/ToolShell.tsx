@@ -66,7 +66,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         <ul className="mt-3 flex flex-wrap gap-2">
           {others.map(o => (
             <li key={o.slug} className={isIndiaTool(o.key) ? INDIA_ONLY : undefined}>
-              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
+              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
             </li>
           ))}
         </ul>

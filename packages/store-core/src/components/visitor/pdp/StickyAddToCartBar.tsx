@@ -104,7 +104,7 @@ export default function StickyAddToCartBar({
             type="button"
             onClick={e => onAdd(e.currentTarget)}
             disabled={adding}
-            className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 sm:px-6 py-2.5 min-h-[44px] lg:min-h-0 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 sm:px-6 py-2.5 min-h-[44px] max-md:min-h-control lg:min-h-0 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {adding && (
               <span
@@ -124,7 +124,7 @@ export default function StickyAddToCartBar({
           <button
             type="button"
             onClick={() => scrollToId(PDP_OPTIONS_ID, 'center')}
-            className="ui-btn shrink-0 min-h-[44px] lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+            className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
           >
             {t('actions.chooseOptions')}
           </button>

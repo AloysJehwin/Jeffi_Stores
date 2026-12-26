@@ -21,7 +21,7 @@ export default function Loading() {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex flex-wrap gap-2">
                   {AMOUNTS.map(a => (
-                    <span key={a} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold max-md:min-h-11 ${a === 1000 ? 'ecom-sel border-transparent' : 'border-border-secondary text-foreground-secondary'}`}>
+                    <span key={a} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold max-md:min-h-control ${a === 1000 ? 'ecom-sel border-transparent' : 'border-border-secondary text-foreground-secondary'}`}>
                       {a === 1000 && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                       {fmtWhole(a)}
                     </span>

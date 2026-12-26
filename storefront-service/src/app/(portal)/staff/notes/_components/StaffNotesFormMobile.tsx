@@ -71,7 +71,7 @@ export default function StaffNotesFormMobile({
               key={tag}
               type="button"
               onClick={() => d.toggleTag(tag)}
-              className={`min-h-11 px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
+              className={`min-h-11 max-md:min-h-control px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
             >
               {d.tagLabel(tag)}
             </button>
