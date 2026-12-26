@@ -242,7 +242,7 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
 
   it('its correction starts with the way it was paid', async () => {
     const { POST } = await import('../../../../document-service/src/admin/invoices/amendment-draft')
-    const { orderId } = await make()
+    const { orderId } = await make({})
     for (const way of ['bank_transfer', 'cheque', null]) {
       await c.query(`UPDATE orders SET payment_status = $2, paid_via = $3 WHERE id = $1`, [orderId, way ? 'paid' : 'unpaid', way])
       await doc(POST, orderId)

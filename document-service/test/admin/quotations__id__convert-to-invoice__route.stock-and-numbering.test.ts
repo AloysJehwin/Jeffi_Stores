@@ -337,7 +337,7 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice stock checks and nu
   it("bills a separate buyer at its own address, taxed in its GSTIN's state", async () => {
     const { order, billing } = await convert({ ...BUYER, buyer_gstin: '29AAAPS1234S1ZH' })
     expect(order.slice(5, 10)).toEqual(['Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true])
-    expect(billing).toEqual(['Bengaluru Traders', '9000000002', '1 MG Road', 'Floor 2', 'Bengaluru', 'Karnataka', '560001', 'order-uuid-1'])
+    expect(billing).toEqual(['Bengaluru Traders', '9000000002', '1 MG Road', 'Floor 2', 'Bengaluru', 'Karnataka', '560001', 'order-uuid-1', null, null])
   })
 
   it('taxes a separate buyer without a GSTIN where the goods go, not in its own state', async () => {
