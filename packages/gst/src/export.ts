@@ -24,6 +24,9 @@ export function lutYearOf(day: string): string {
   return `${start}-${String(start + 1).slice(-2)}`
 }
 
+/** The years a letter can be entered for: the last one, this one and the next. */
+export const lutYearsAround = (day: string): string[] => [-1, 0, 1].map(n => lutYearOf(`${Number(day.slice(0, 4)) + n}${day.slice(4)}`))
+
 /** The store's letter of undertaking, as its settings hold it. */
 export interface LetterOfUndertaking {
   number?: string | null
