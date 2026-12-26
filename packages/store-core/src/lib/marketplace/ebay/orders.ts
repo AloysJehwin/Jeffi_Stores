@@ -218,7 +218,17 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
     shipping: shipTo ? { city: shipTo.city, state: shipTo.state, postalCode: shipTo.postalCode, country: shipTo.country } : null,
     buyerCancelRequested: arr(order.cancelStatus?.cancelRequests).some(r => String(r.cancelRequestState ?? '') === 'REQUESTED') || null,
     lines,
-    raw: { orderId: externalOrderId, lastModifiedDate: order.lastModifiedDate ?? null, site: items[0]?.listingMarketplaceId ?? null },
+    // No buyer data: the original sums, the tax eBay collected (shown, not the store's income) and customs numbers.
+    raw: {
+      orderId: externalOrderId,
+      lastModifiedDate: order.lastModifiedDate ?? null,
+      site: items[0]?.listingMarketplaceId ?? null,
+      foreign: { currency, subtotal, shipping, total, ebayTax },
+      rate: ctx.rate > 0 ? ctx.rate : 1,
+      ebayTaxStore: conv(ebayTax),
+      customs: customsRefs(order),
+      paymentStatus: order.orderPaymentStatus ?? null,
+    },
     ebay: {
       site: items[0]?.listingMarketplaceId ?? order.salesRecordReference?.marketplaceId ?? null,
       foreign: { currency, subtotal, shipping, total, ebayTax },

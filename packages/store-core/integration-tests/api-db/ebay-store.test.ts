@@ -53,6 +53,15 @@ describe.skipIf(!API_DB_ENABLED)('eBay rows (real DB)', () => {
     expect((await store.contactFor(a))!.shipTo.fullName).toBeNull()
   })
 
+  it('keeps the dollars beside the store currency', async () => {
+    const id = await order()
+    const ebay = { foreign: { currency: 'USD', subtotal: 49.8, shipping: 12, total: 67.21, ebayTax: 5.41 }, storeCurrency: 'INR', rate: 85.25, shipTo: ship, buyerRef: `q${tag}`, customs: [] }
+    await store.recordOrderExtras(id, { ebay } as any)
+    expect(await db.queryOne(`SELECT foreign_currency, foreign_total::float8 AS t, exchange_rate::float8 AS r FROM orders WHERE id = $1`, [id])).toEqual({ foreign_currency: 'USD', t: 67.21, r: 85.25 })
+    await store.recordOrderExtras(id, { ebay: { ...ebay, storeCurrency: 'USD' } } as any)
+    expect(await db.queryOne(`SELECT foreign_currency, foreign_total FROM orders WHERE id = $1`, [id])).toEqual({ foreign_currency: null, foreign_total: null })
+  })
+
   it('keeps one eBay SKU per site and sends only what changed', async () => {
     await store.saveOfferRows([
       { productId: FIXTURES.product1, ourSku: `EB${tag}A`, site: 'EBAY_US', ebaySku: `EB${tag}AUS`, offerId: `o${tag}1`, status: 'listed' },

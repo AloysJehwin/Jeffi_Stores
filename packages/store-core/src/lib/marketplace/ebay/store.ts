@@ -1,6 +1,6 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import type { SkuRow } from './listing'
-import type { CustomsRef, EbayShipTo } from './orders'
+import type { CustomsRef, EbayNormalizedOrder, EbayShipTo } from './orders'
 import type { PriceStockRow } from './pricing'
 
 // eBay's own tables (admin-service/database/tables/ebay.sql): our SKU per site, the category staff
@@ -136,4 +136,15 @@ export async function forgetBuyer(buyerRef: string): Promise<number> {
     [buyerRef],
   )
   return res.rowCount ?? 0
+}
+
+/** After the order is written: the currency the buyer paid in, beside the store's, and the label data apart. */
+export async function recordOrderExtras(orderId: string, o: Pick<EbayNormalizedOrder, 'ebay'>): Promise<void> {
+  const e = o.ebay
+  const abroad = e.foreign.currency !== e.storeCurrency
+  await query(
+    `UPDATE orders SET foreign_currency = $2, foreign_total = $3, exchange_rate = $4 WHERE id = $1`,
+    [orderId, abroad ? e.foreign.currency : null, abroad ? e.foreign.total : null, abroad ? e.rate : null],
+  )
+  await saveContact(orderId, e.shipTo, e.buyerRef, e.customs)
 }
