@@ -15,6 +15,7 @@ import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, lineItemInclGst, pickedLinePrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
+import { halveTaxes } from '@jeffi/gst'
 import { isInterStateSupply, type SupplyParties } from '@jeffi/gst/src/states'
 import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
 import { fmtQty, round3 } from '@/lib/shared/number-display'
@@ -1211,21 +1212,11 @@ export default function LineItemsSection({
     const effectiveQty = su && su.dimension === 'count' && su.factor > 1 ? qty * su.factor : qty
     return s + lineItemInclGst(effectiveQty, mrpEx, Number(it.discount_pct) || 0, 0)
   }, 0)
-  const cgst = gstEnabled
-    ? items.reduce((s, it) => {
-        const qty = Number(it.quantity) || 0
-        const gstRate = Number(it.gst_rate) || 0
-        const mrpEx = (Number(it.unit_price) || 0) / (1 + gstRate / 100)
-        const su = getSelectedUnit(it)
-        const effectiveQty = su && su.dimension === 'count' && su.factor > 1 ? qty * su.factor : qty
-        const exAmt = lineItemInclGst(effectiveQty, mrpEx, Number(it.discount_pct) || 0, 0)
-        return s + (exAmt * gstRate) / 200
-      }, 0)
-    : 0
-  const sgst = cgst
+  const linesTotal = round2(rawTotal)
+  // As on the papers: the tax is what the taxable value leaves of the total, SGST what CGST leaves of the tax.
+  const [{ cgst, sgst }] = halveTaxes([gstEnabled ? round2(linesTotal - round2(taxableValue)) : 0])
   // Another Indian state is charged IGST at the whole rate (IGST Act s.10(1)(ca)), GSTIN or not.
   const interState = gstEnabled && isInterStateSupply({ shipTo: taxState, billTo, store: storeStateCode })
-  const linesTotal = round2(rawTotal)
   const roundOff = round2(linesTotal - rawTotal)
   const total = extras
     ? round2(Math.max(0, linesTotal - extras.discount - extras.businessDiscount + extras.shipping + extras.codFee) + extras.services)
