@@ -561,6 +561,32 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect(await line()).toEqual([100, 100, 0])
   })
 
+  it('splits an odd tax into a CGST and an SGST that add up to it, on each line and on the invoice; the total stays', async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    vi.mocked(queryMany).mockResolvedValue(['99.5', '100.05', '100.15'].map(rate => ({ ...CUSTOM_ITEM, id: rate, rate })) as any)
+    const saved = async () => {
+      const client = makeTransactionClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      expect((await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })).status).toBe(200)
+      const rows = (table: string) =>
+        client.query.mock.calls.filter((c: any[]) => String(c[0]).includes(`INSERT INTO ${table} (`)).map((c: any[]) => c[1])
+      const [o] = rows('orders')
+      // CGST, SGST, IGST and tax of each line; of the invoice, and its taxable value and total.
+      return { lines: rows('order_items').map((l: any[]) => l.slice(17, 21)), invoice: [...o.slice(14, 17), o[12], o[13], o[17]] }
+    }
+    // Over the lines the odd paise take turns.
+    expect(await saved()).toEqual({
+      lines: [[8.96, 8.95, 0, 17.91], [9, 9.01, 0, 18.01], [9.02, 9.01, 0, 18.03]],
+      invoice: [26.98, 26.97, 0, 53.95, 299.7, 353.65],
+    })
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...FINAL_QUOTATION, consignee_state: 'Karnataka' } as any).mockResolvedValueOnce(null as any)
+    expect(await saved()).toEqual({
+      lines: [[0, 0, 17.91, 17.91], [0, 0, 18.01, 18.01], [0, 0, 18.03, 18.03]],
+      invoice: [0, 0, 53.95, 53.95, 299.7, 353.65],
+    })
+  })
+
   it("files the order under the buyer's account from the request it answered; a staff quotation has none", async () => {
     const owner = async () => {
       const client = makeTransactionClient()
