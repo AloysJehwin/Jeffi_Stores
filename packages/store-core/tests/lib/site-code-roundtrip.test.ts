@@ -106,6 +106,21 @@ const REPRESENTATIVE: Case[] = [
     page: 'home',
     source: wrap(`<section data-e="hero" className="py-8"><h1 data-e="title">Hello</h1><p data-e="title">Copy</p><p>New</p></section>`),
   },
+  {
+    name: 'a render function counting its items',
+    page: 'home',
+    source: wrap(
+      `<Products query={{ limit: 3 }} className="grid gap-4">
+        {(p, i) => (
+          <Link href={p.url} className="block">
+            <span className="text-xs">{\`0\${i + 1}\`}</span>
+            <h3>{i + 1}. {p.name}</h3>
+          </Link>
+        )}
+      </Products>`,
+      `import { Products, Link } from '@site/ui'`
+    ),
+  },
 ]
 
 const canon = (v: unknown): string =>
@@ -266,6 +281,21 @@ describe('code_section v2: representative sections', () => {
       ['ProductGallery', false],
       ['AddToCart', true],
     ])
+  })
+
+  it("keeps a render function's count as a sum, and writes a literal list's count out as 01, 02", () => {
+    const printed = printSection(treeOf(REPRESENTATIVE.find(c => c.name === 'a render function counting its items')!).tree!)
+    expect(printed).toMatch(/^\s*\{i \+ 1\}$/m)
+    expect(printed).toContain('{`0${i + 1}`}')
+    // The ready-made Minimalist theme numbers its lists `0${i + 1}`: 01, 02 … in the tree the editor saves, never 001, 011.
+    for (const name of ['minimalist store:home #1', 'minimalist store:login #1', 'minimalist store:signup #0', 'minimalist store:account #1']) {
+      const c = TEMPLATE_CASES.find(x => x.name.startsWith(name))!
+      const t = sectionTree(c.source, c.page)
+      const source = t?.ok ? t.source : ''
+      expect(source, name).toMatch(/(^|[>\s])01( · |<|$)/m)
+      expect(source, name).toMatch(/(^|[>\s])02( · |<|$)/m)
+      expect(source, name).not.toMatch(/(^|[>\s])0\d\d( · |<|$)/m)
+    }
   })
 
   it('refuses to print what is not a tree', () => {

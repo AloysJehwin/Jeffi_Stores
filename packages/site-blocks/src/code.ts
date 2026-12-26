@@ -22,6 +22,8 @@ export type CodeValue =
   | { k: 'not' | 'bool'; v: CodeValue }
   | { k: 'eq'; a: CodeValue; b: CodeValue }
   | { k: 'cmp'; op: '<' | '<=' | '>' | '>='; a: CodeValue; b: CodeValue }
+  /** `a + b` with a number on one side (a literal, a list's index, a sum) and no text on the other: added when both are numbers, else joined. */
+  | { k: 'sum'; a: CodeValue; b: CodeValue }
   | { k: 'cond'; test: CodeValue; then: CodeValue; else: CodeValue }
   /** Object / array literals holding bound values (all-literal ones are `lit`). */
   | { k: 'obj'; v: Record<string, CodeValue> }

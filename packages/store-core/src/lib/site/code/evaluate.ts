@@ -73,6 +73,11 @@ export function evalValue(v: unknown, vars: Vars, depth = 0): unknown {
       if (Number.isNaN(a) || Number.isNaN(b)) return false
       return c.op === '<' ? a < b : c.op === '<=' ? a <= b : c.op === '>' ? a > b : c.op === '>=' ? a >= b : false
     }
+    case 'sum': {
+      const a = evalValue(c.a, vars, depth + 1)
+      const b = evalValue(c.b, vars, depth + 1)
+      return typeof a === 'number' && typeof b === 'number' ? a + b : toText(a) + toText(b)
+    }
     case 'cond':
       return truthy(evalValue(c.test, vars, depth + 1)) ? evalValue(c.then, vars, depth + 1) : evalValue(c.else, vars, depth + 1)
     case 'obj': {

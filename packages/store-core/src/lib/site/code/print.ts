@@ -63,6 +63,8 @@ export function valueJs(v: CodeValue, nested = false): string {
       return wrap(`${valueJs(v.a, true)} === ${valueJs(v.b, true)}`)
     case 'cmp':
       return ['<', '<=', '>', '>='].includes(v.op) ? wrap(`${valueJs(v.a, true)} ${v.op} ${valueJs(v.b, true)}`) : fail('Unknown comparison')
+    case 'sum':
+      return wrap(`${valueJs(v.a, true)} + ${valueJs(v.b, true)}`)
     case 'cond':
       // `a || b` is stored as a ? a : b.
       return same(v.test, v.then) ? wrap(`${valueJs(v.test, true)} || ${valueJs(v.else, true)}`) : wrap(`${valueJs(v.test, true)} ? ${valueJs(v.then, true)} : ${valueJs(v.else, true)}`)
