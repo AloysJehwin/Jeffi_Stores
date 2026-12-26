@@ -451,7 +451,7 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
       <QtyHint info={info} />
       <CartLineAddons item={item} onChange={ids => c.handleAddonsChange(item.id, ids)} />
       <div className="mt-auto pt-3 flex items-center justify-between gap-3">
-        <span className="text-base font-bold text-foreground">{money(info.itemTotal)}</span>
+        <span className="shrink-0 whitespace-nowrap text-base font-bold text-foreground">{money(info.itemTotal)}</span>
         <span className="flex gap-3">
           <button
             onClick={() => c.handleSaveForLater(item.id)}
@@ -644,32 +644,32 @@ export function SummaryTotals({ c }: { c: CartParts }) {
   const t = useTranslations('checkout')
   return (
     <div className="space-y-3 mb-6">
-      <div className="flex justify-between text-foreground-secondary">
+      <div className="flex justify-between gap-3 text-foreground-secondary">
         <span>{t('parts.subtotalItems', { count: cartCount })}</span>
-        <span>{money(total)}</span>
+        <span className="shrink-0 whitespace-nowrap">{money(total)}</span>
       </div>
       {gstEnabled && (
-        <div className="flex justify-between text-foreground-muted text-sm">
+        <div className="flex justify-between gap-3 text-foreground-muted text-sm">
           <span>{t('parts.inclGst')}</span>
-          <span>{money(tax)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(tax)}</span>
         </div>
       )}
       {discount > 0 && (
-        <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
+        <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
           <span>{t('parts.couponLine', { code: appliedCoupon!.code })}</span>
-          <span>-{money(discount)}</span>
+          <span className="shrink-0 whitespace-nowrap">-{money(discount)}</span>
         </div>
       )}
       {addonsTotal > 0 && (
-        <div className="flex justify-between text-foreground-secondary">
+        <div className="flex justify-between gap-3 text-foreground-secondary">
           <span>{t('addons.summary')}</span>
-          <span>{money(addonsTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(addonsTotal)}</span>
         </div>
       )}
       <div className="border-t border-border-default pt-3">
-        <div className="flex justify-between text-lg font-bold text-foreground">
+        <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
-          <span>{money(finalTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(finalTotal)}</span>
         </div>
         {discount > 0 && (
           <p className="text-xs text-green-600 dark:text-green-400 mt-1">

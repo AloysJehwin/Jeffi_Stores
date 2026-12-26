@@ -70,9 +70,9 @@ export function TaxRows({ tax, place }: { tax: CheckoutTax | null; place: 'above
   return (
     <>
       {tax.lines.map(line => (
-        <div key={`${line.name} ${line.rate}`} className={place === 'above' ? 'flex justify-between text-foreground-secondary' : 'mt-1 flex justify-between text-xs text-foreground-muted'}>
+        <div key={`${line.name} ${line.rate}`} className={place === 'above' ? 'flex justify-between gap-3 text-foreground-secondary' : 'mt-1 flex justify-between gap-3 text-xs text-foreground-muted'}>
           <span>{place === 'above' ? taxLineName(line, locale) : t('including', { tax: taxLineName(line, locale) })}</span>
-          <span>{money(line.amount)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(line.amount)}</span>
         </div>
       ))}
     </>

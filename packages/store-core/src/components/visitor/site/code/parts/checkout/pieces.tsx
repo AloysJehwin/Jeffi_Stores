@@ -131,7 +131,7 @@ export function OrderItemsList({ c }: P) {
                     : null
               return (
                 <>
-                <div className="flex items-center justify-between mt-2">
+                <div className="flex items-center justify-between gap-3 mt-2">
                   <p className="text-sm text-foreground-secondary">
                     {fmt.money(buyNowItem.price)}{' '}
                     ×{' '}
@@ -162,7 +162,7 @@ export function OrderItemsList({ c }: P) {
                       </>
                     )}
                   </p>
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">
                     {fmt.money(buyNowTotal)}
                   </p>
                 </div>
@@ -492,47 +492,47 @@ export function SummaryLines({ c }: P) {
   const abroad = useStoreConfig().region?.isIndia === false
   return (
     <div className="space-y-3 mb-6">
-      <div className="flex justify-between text-foreground-secondary">
+      <div className="flex justify-between gap-3 text-foreground-secondary">
         <span>{isBuyNow ? t('parts.subtotal') : t('parts.subtotalItems', { count: cartCount })}</span>
-        <span>
+        <span className="shrink-0 whitespace-nowrap">
           {fmt.money(subtotal)}
         </span>
       </div>
       {!isBuyNow && gstEnabled && (
-        <div className="flex justify-between text-foreground-muted text-sm">
+        <div className="flex justify-between gap-3 text-foreground-muted text-sm">
           <span>{t('parts.inclGst')}</span>
-          <span>
+          <span className="shrink-0 whitespace-nowrap">
             {fmt.money(tax)}
           </span>
         </div>
       )}
       {couponCode && discountAmount > 0 && (
-        <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
+        <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
           <span>{t('parts.couponLine', { code: couponCode })}</span>
-          <span>
+          <span className="shrink-0 whitespace-nowrap">
             −{fmt.money(discountAmount)}
           </span>
         </div>
       )}
       {addonsTotal > 0 && (
-        <div className="flex justify-between text-foreground-secondary text-sm">
+        <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
           <span>{t('addons.summary')}</span>
-          <span>{fmt.money(addonsTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap">{fmt.money(addonsTotal)}</span>
         </div>
       )}
       {shippingCharge != null && (
-        <div className="flex justify-between text-foreground-secondary text-sm">
+        <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
           <span>{t('parts.delivery')}</span>
-          <span>
+          <span className="shrink-0 whitespace-nowrap">
             {shippingCharge === 0 ? t('parts.free') : fmt.money(shippingCharge)}
           </span>
         </div>
       )}
       {!!shippingCharge && <OptionChargeNote amount={c.optionCharge} className="-mt-2 text-xs text-foreground-muted" />}
       {paymentMethod === 'cod' && codFee > 0 && (
-        <div className="flex justify-between text-foreground-secondary text-sm">
+        <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
           <span>{t('parts.codFee')}</span>
-          <span>
+          <span className="shrink-0 whitespace-nowrap">
             {fmt.money(codFee)}
           </span>
         </div>
@@ -545,9 +545,9 @@ export function SummaryLines({ c }: P) {
       )}
       <TaxRows tax={c.storeTax ?? null} place="above" />
       <div className="border-t border-border-default pt-3">
-        <div className="flex justify-between text-lg font-bold text-foreground">
+        <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
-          <span>
+          <span className="shrink-0 whitespace-nowrap">
             {fmt.money(finalTotal)}
           </span>
         </div>

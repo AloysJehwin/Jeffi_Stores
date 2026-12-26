@@ -239,11 +239,13 @@ describe('SummaryLines', () => {
   })
 
   it('shows a charged delivery, coupon and the COD fee only for cash on delivery', () => {
-    const { rerender } = render(<SummaryLines c={parts({ shippingCharge: 80, couponCode: 'SAVE10', discountAmount: 200, codFee: 50, paymentMethod: 'cod' })} />)
+    const { container, rerender } = render(<SummaryLines c={parts({ shippingCharge: 80, couponCode: 'SAVE10', discountAmount: 200, codFee: 50, paymentMethod: 'cod' })} />)
     expect(screen.getByText('₹80.00')).toBeInTheDocument()
     expect(screen.getByText('Coupon (SAVE10)')).toBeInTheDocument()
     expect(screen.getByText(/200\.00/)).toBeInTheDocument()
     expect(screen.getByText('COD handling fee')).toBeInTheDocument()
+    // A designed page lets a box shrink until its words break: the names give way, the amounts never do.
+    for (const el of container.querySelectorAll('.justify-between > :last-child')) expect(el).toHaveClass('shrink-0', 'whitespace-nowrap')
     rerender(<SummaryLines c={parts({ codFee: 50, paymentMethod: 'razorpay' })} />)
     expect(screen.queryByText('COD handling fee')).toBeNull()
   })
@@ -279,7 +281,8 @@ describe('SummaryLines by store region', () => {
     store.region = { country: 'CA', isIndia: false, ...defaultsForCountry('CA') }
     const lines = [{ name: 'QST', rate: 9.975, taxable: 100, amount: 9.98 }, { name: 'GST', rate: 5, taxable: 100, amount: 5 }]
     const follows = (a: string, b: string) => !!(screen.getByText(a).compareDocumentPosition(screen.getByText(b)) & Node.DOCUMENT_POSITION_FOLLOWING)
-    const { rerender } = render(<SummaryLines c={parts({ gstEnabled: false, storeTax: { lines, added: 14.98, included: false, pending: false } })} />)
+    const { container, rerender } = render(<SummaryLines c={parts({ gstEnabled: false, storeTax: { lines, added: 14.98, included: false, pending: false } })} />)
+    for (const el of container.querySelectorAll('.justify-between > :last-child')) expect(el).toHaveClass('shrink-0', 'whitespace-nowrap')
     expect(follows('QST 9.975%', 'Total')).toBe(true)
     expect(follows('GST 5%', 'Total')).toBe(true)
     rerender(<SummaryLines c={parts({ gstEnabled: false, storeTax: { lines, added: 0, included: true, pending: false } })} />)

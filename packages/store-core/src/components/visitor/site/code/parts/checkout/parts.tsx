@@ -117,13 +117,13 @@ export function DeliveryOptionsPart({ notes = true, className, demo = false }: {
       <div className="space-y-2 text-sm">
         <div className="flex justify-between gap-4">
           <span className="text-foreground-secondary">{t('parts.delivery')}</span>
-          <span className="font-medium text-foreground">{charge == null ? t('parts.calculating') : charge === 0 ? t('parts.free') : money(charge)}</span>
+          <span className="shrink-0 whitespace-nowrap font-medium text-foreground">{charge == null ? t('parts.calculating') : charge === 0 ? t('parts.free') : money(charge)}</span>
         </div>
         {c && !!charge && <OptionChargeNote amount={c.optionCharge} />}
         {c && c.paymentMethod === 'cod' && c.codFee > 0 && (
           <div className="flex justify-between gap-4">
             <span className="text-foreground-secondary">{t('parts.codFee')}</span>
-            <span className="font-medium text-foreground">{money(c.codFee)}</span>
+            <span className="shrink-0 whitespace-nowrap font-medium text-foreground">{money(c.codFee)}</span>
           </div>
         )}
       </div>
@@ -209,7 +209,7 @@ export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?:
       <div className={className}>
         <div className="ui-card flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
           <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: c.couponCode })}</p>
-          <span className="text-sm font-medium text-green-700 dark:text-green-400">−{money(c.discountAmount)}</span>
+          <span className="shrink-0 whitespace-nowrap text-sm font-medium text-green-700 dark:text-green-400">−{money(c.discountAmount)}</span>
         </div>
       </div>
     )

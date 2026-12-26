@@ -352,12 +352,14 @@ describe('SummaryTotals', () => {
   })
 
   it('shows the coupon discount and savings, and hides GST lines when GST is off', () => {
-    render(<SummaryTotals c={parts({ gstEnabled: false, discount: 200, appliedCoupon: { code: 'SAVE10' }, finalTotal: 1800 })} />)
+    const { container } = render(<SummaryTotals c={parts({ gstEnabled: false, discount: 200, appliedCoupon: { code: 'SAVE10' }, finalTotal: 1800 })} />)
     expect(screen.getByText('Coupon (SAVE10)')).toBeInTheDocument()
     expect(screen.getByText('-₹200.00')).toBeInTheDocument()
     expect(screen.getByText('You save ₹200.00 with this coupon')).toBeInTheDocument()
     expect(screen.getByText('₹1,800.00')).toBeInTheDocument()
     expect(screen.queryByText('Incl. GST')).toBeNull()
+    // A designed page lets a box shrink until its words break: the names give way, the amounts never do.
+    for (const el of container.querySelectorAll('.justify-between > :last-child')) expect(el).toHaveClass('shrink-0', 'whitespace-nowrap')
   })
 })
 

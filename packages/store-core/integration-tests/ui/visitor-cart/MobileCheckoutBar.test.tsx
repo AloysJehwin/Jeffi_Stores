@@ -121,6 +121,8 @@ describe('MobileCheckoutBar', () => {
       </TotalBarRow>
     )
     expect(screen.getByText('₹500.00')).toHaveClass('whitespace-nowrap')
+    // Inside a designed page every box may shrink to nothing (GUARD_CSS); this one keeps the amount's width.
+    expect(screen.getByText('₹500.00').parentElement).toHaveClass('min-w-max')
     expect(screen.getByText('Order total')).toHaveClass('w-0', 'min-w-full')
     expect(screen.getByRole('button', { name: 'Pay' })).toBeInTheDocument()
   })
