@@ -238,6 +238,11 @@
         "warranty": "Manufacturing defects covered under brand warranty",
         "contact": "Contact us at {email} for assistance"
       },
+      "faulty": {
+        "label": "If something is faulty",
+        "sub": "Repair or replacement",
+        "detail": "Arrived damaged or faulty? The store repairs or replaces it. Your legal rights for faulty goods apply."
+      },
       "genuine": {
         "label": "100% Genuine",
         "sub": "Verified authentic products",

@@ -28,6 +28,7 @@ vi.mock('@/components/visitor/pdp/ProductPageProvider', () => ({
 import ProductDetailClient, { DeliveryInfo } from '@/components/visitor/ProductDetailClient'
 
 const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+const AMERICA = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
 const policy = { returnAllowed: true, returnDays: 7, replacementAllowed: true, replacementDays: 10, isCodAllowed: false, freeShippingThreshold: 999 } as any
 function pageState(): any {
   return {
@@ -116,7 +117,7 @@ describe('visitor product page payments by store region', () => {
       return seen
     }
     expect(bullets(INDIA_REGION)).toEqual([true, true, true, true])
-    expect(bullets({ country: 'US', isIndia: false, ...defaultsForCountry('US') })).toEqual([true, true, false, false])
+    expect(bullets(AMERICA)).toEqual([true, true, false, false])
     expect(bullets(GERMANY)).toEqual([true, false, false, false])
   })
 
@@ -125,11 +126,51 @@ describe('visitor product page payments by store region', () => {
     expect(screen.queryByText('Free Delivery')).not.toBeInTheDocument()
     expect(screen.queryByText('On orders above ₹0')).not.toBeInTheDocument()
     unmount()
-    store.region = GERMANY
+    store.region = AMERICA
     render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
     expect(screen.queryByText('Free Delivery')).not.toBeInTheDocument()
     expect(screen.getByText('Easy Returns')).toBeInTheDocument()
     expect(screen.getByText('100% Genuine').closest('button')).toHaveClass('col-span-2')
+  })
+
+  it.each([true, false])('promises no guarantee, no days and no "100% Genuine" for faulty goods in Europe (replaced: %s)', replacementAllowed => {
+    store.region = GERMANY
+    store.email = 'hello@asha.example'
+    const { container } = render(<DeliveryInfo {...policy} returnDays={14} replacementAllowed={replacementAllowed} />)
+    const tiles = [...container.querySelectorAll('.grid button')].map(b => b.textContent)
+    expect(tiles).toEqual(['Free DeliveryOn orders above €999.00', 'Easy Returns14-day return policy', 'If something is faultyRepair or replacement'])
+    const faulty = screen.getByText('If something is faulty')
+    expect(faulty.closest('button')).toHaveClass('col-span-2')
+    fireEvent.click(faulty)
+    const popup = document.querySelector('.fixed')!
+    expect(popup.querySelector('p.leading-relaxed')).toHaveTextContent('Arrived damaged or faulty? The store repairs or replaces it. Your legal rights for faulty goods apply.')
+    expect([...popup.querySelectorAll('li')].map(li => li.textContent)).toEqual(['Contact us at hello@asha.example for assistance'])
+    expect(popup.querySelector('a')).toHaveAttribute('href', '/legal/return-refund-policy')
+  })
+
+  it('keeps the guarantee and "100% Genuine" outside Europe', () => {
+    for (const region of [INDIA_REGION, AMERICA]) {
+      store.region = region
+      const { container, unmount } = render(<DeliveryInfo {...policy} />)
+      expect([...container.querySelectorAll('.grid button')].slice(2).map(b => b.textContent)).toEqual([
+        'Free Replacement10-day guarantee',
+        '100% GenuineVerified authentic products',
+      ])
+      unmount()
+    }
+  })
+
+  it('sets no 48 hours for a fault in Europe where a product can’t be returned', () => {
+    const line = (region: any) => {
+      store.region = region
+      const { unmount } = render(<DeliveryInfo {...policy} returnAllowed={false} />)
+      fireEvent.click(screen.getByText('Non-Returnable'))
+      const seen = [!!screen.queryByText(/within 48 hours/), !!screen.queryByText(/^Wrong item received/)]
+      unmount()
+      return seen
+    }
+    expect(line(INDIA_REGION)).toEqual([true, true])
+    expect(line(GERMANY)).toEqual([false, true])
   })
 
   it('says "Prepaid orders only" in India alone, where cash on delivery sets other products apart', () => {

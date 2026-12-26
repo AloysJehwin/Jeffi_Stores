@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { birthDateOptional, crossesCustoms, isEuropeanStore, minReturnDays } from '../../client/src/lib/europe'
+import { birthDateOptional, crossesCustoms, isEuropeanStore, minReturnDays, perkTiles } from '../../client/src/lib/europe'
 
 // The app's copy of store-core's Europe rules.
 describe('isEuropeanStore', () => {
@@ -21,6 +21,20 @@ describe('the shopper rules in Europe', () => {
   it('makes a birth date optional only there', () => {
     expect(birthDateOptional('DE')).toBe(true)
     expect(birthDateOptional('IN')).toBe(false)
+  })
+})
+
+describe('perkTiles', () => {
+  it('promises no guarantee and no "100% Genuine" in Europe', () => {
+    expect(perkTiles({ abroad: true, europe: true, freeAbove: 50 })).toEqual(['free', 'returns', 'faulty'])
+    expect(perkTiles({ abroad: true, europe: true, freeAbove: 0 })).toEqual(['returns', 'faulty'])
+  })
+  it('keeps the four tiles elsewhere; abroad the free one goes without a threshold', () => {
+    const four = ['free', 'returns', 'replacement', 'genuine']
+    expect(perkTiles({ abroad: false, europe: false, freeAbove: 500 })).toEqual(four)
+    expect(perkTiles({ abroad: false, europe: false, freeAbove: 0 })).toEqual(four)
+    expect(perkTiles({ abroad: true, europe: false, freeAbove: 50 })).toEqual(four)
+    expect(perkTiles({ abroad: true, europe: false, freeAbove: 0 })).toEqual(['returns', 'replacement', 'genuine'])
   })
 })
 

@@ -49,7 +49,8 @@ export const DeliveryInfo = ({
   const threshold = useShopperPrices().plain(freeShippingThreshold)
   // UPI, net banking and wallets are India's; abroad the payment card keeps only the secure-checkout lines.
   const abroad = useStoreConfig().region?.isIndia === false
-  // No courier collects returns abroad, and in Europe a shopper may send goods back without their packaging.
+  // No courier collects returns abroad, and in Europe a shopper may send goods back without their packaging and has
+  // more than 48 hours to report a fault.
   const europe = isEuropeanStore(useStoreConfig().region?.country)
   const storeEmail = useStoreConfig().identity?.email
   const [activePolicy, setActivePolicy] = useState<null | {
@@ -104,7 +105,7 @@ export const DeliveryInfo = ({
       detail: returnAllowed ? t('returns.detail', { days: returnDays }) : t('returns.detailNo'),
       bullets: returnAllowed
         ? [t('returns.raise', { days: returnDays }), ...(europe ? [] : [t('returns.unused')]), ...(abroad ? [] : [t('returns.refund'), t('returns.pickup')])]
-        : [t('returns.review'), t('returns.damaged'), t('returns.wrong'), t('returns.team')],
+        : [t('returns.review'), ...(europe ? [] : [t('returns.damaged')]), t('returns.wrong'), t('returns.team')],
       color: returnAllowed
         ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
         : 'bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400',
@@ -196,9 +197,25 @@ export const DeliveryInfo = ({
     },
   ]
 
+  // In Europe faulty goods go by the law, not by a number of days, and nobody has set a guarantee, an inspection or an
+  // authorised dealer: the replacement tile says only what applies, and "100% Genuine" stays away.
+  const tiles = europe
+    ? [
+        items[0],
+        items[1],
+        {
+          ...items[2],
+          label: t('faulty.label'),
+          sub: t('faulty.sub'),
+          detail: t('faulty.detail'),
+          bullets: storeEmail ? [t('replacement.contact', { email: storeEmail })] : [],
+          color: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400',
+        },
+      ]
+    : items.slice(0, 4)
   // With no free-delivery threshold (lib/shipping/delivery-settings) nothing is free, so the "free above" tile is left
   // out, as on the front page (honestTrustTiles); an odd last tile spans the row.
-  const grid = freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
+  const grid = freeShippingThreshold <= 0 ? tiles.slice(1) : tiles
 
   return (
     <div className="space-y-3">
@@ -246,7 +263,7 @@ export const DeliveryInfo = ({
                 </div>
               </div>
               <p className="text-sm text-foreground-secondary leading-relaxed">{activePolicy.detail}</p>
-              <ul className="space-y-2">
+              <ul className="space-y-2 empty:hidden">
                 {activePolicy.bullets.map((b: string, i: number) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-foreground-secondary">
                     <svg

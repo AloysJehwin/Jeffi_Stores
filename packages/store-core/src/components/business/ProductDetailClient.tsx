@@ -17,6 +17,7 @@ import { applyDiscount, mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pric
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useStoreCurrency } from '@/components/business/store-money'
@@ -176,6 +177,7 @@ const DeliveryInfo = ({
   const { loose } = useStoreCurrency()
   // UPI, net banking and wallets are India's; abroad the strip keeps only "secure payment".
   const isIndia = useStoreIsIndia()
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
   // The business host has no /legal pages; they live on the store's storefront.
   const legal = `${useStoreConfig().storefrontOrigin ?? ''}/legal`
   // Same rule as checkout: no charges at all → free on every order; a threshold of 0 → no free-delivery offer.
@@ -228,17 +230,30 @@ const DeliveryInfo = ({
       href: `${legal}/warranty-policy`,
     },
   ]
+  // In Europe nothing is promised that nobody has set, as on the storefront: no number of days for faulty goods and no
+  // "100% Genuine". The odd last tile takes the row.
+  const tiles = europe
+    ? [
+        ...items.slice(0, -2),
+        {
+          ...items[items.length - 2],
+          label: t('delivery.faultyTitle'),
+          sub: t('delivery.faultySub'),
+          color: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400',
+        },
+      ]
+    : items
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 items-stretch">
-        {items.map((item, i) => (
+        {tiles.map((item, i) => (
           <Link
             key={i}
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="ui-card flex flex-col sm:flex-row items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
+            className={`ui-card flex flex-col sm:flex-row items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden${europe && tiles.length % 2 && i === tiles.length - 1 ? ' col-span-2' : ''}`}
           >
             <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}

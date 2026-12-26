@@ -55,4 +55,19 @@ describe('business product page payments by store region', () => {
     expect(screen.queryByText('Net Banking')).not.toBeInTheDocument()
     expect(screen.getAllByText('Secure Payment').length).toBeGreaterThan(0)
   })
+
+  it('promises no guarantee and no "100% Genuine" in Europe, and keeps both elsewhere', () => {
+    const { unmount } = render(<ProductDetailClient product={product} />)
+    expect(screen.getAllByText('100% Genuine').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/-day guarantee$/).length).toBeGreaterThan(0)
+    expect(screen.queryByText('If something is faulty')).not.toBeInTheDocument()
+    unmount()
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<ProductDetailClient product={product} />)
+    expect(screen.queryByText('100% Genuine')).not.toBeInTheDocument()
+    expect(screen.queryByText(/-day guarantee$/)).not.toBeInTheDocument()
+    const [faulty] = screen.getAllByText('If something is faulty')
+    expect(faulty.closest('a')).toHaveTextContent('The store repairs or replaces it. Your legal rights for faulty goods apply.')
+    expect(faulty.closest('a')).toHaveClass('col-span-2')
+  })
 })
