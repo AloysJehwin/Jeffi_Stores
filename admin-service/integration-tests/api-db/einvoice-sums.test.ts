@@ -72,7 +72,7 @@ describe.skipIf(!API_DB_ENABLED)('the sums of an e-invoice (real DB)', () => {
       [userId, state]
     )
     for (const i of cart)
-      await sql(`INSERT INTO cart_items (user_id, product_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids) VALUES ($1, $2, $3, $4, 'unit', $5, $6)`, [
+      await sql(`INSERT INTO cart_items (user_id, product_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids) VALUES ($1, $2, $3, $4, COALESCE($5, 'unit'), $5, $6)`, [
         userId, i.product, i.quantity, i.price, i.unit ?? null, i.addon ? [i.addon] : [],
       ])
     const cartItems = await loadActiveCart(userId)
