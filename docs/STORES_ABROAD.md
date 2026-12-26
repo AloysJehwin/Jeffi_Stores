@@ -32,6 +32,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 ## Money, days and words
 
 - Money is shown through the formatters above and rounded with `roundStoreMoney` (`packages/store-core/src/lib/orders/store-money.ts`). Amounts for a payment provider go through `toMinorUnits`. `npm run check:store-money` refuses a new `₹`, `INR` or `en-IN`.
+- An amount somebody types is read with `readTypedAmount` ("913,20" and "1,234.50" alike; null means ask again) and a field is filled with `typedAmount`, both in `packages/i18n/src/amount.ts`.
 - A day is the store's own day: `store_tz()` in SQL, the helpers in `packages/i18n/src/tz.ts` in code. `npm run check:store-time` refuses a new Indian time zone.
 - What a file may still keep, with the reason, stands in `scripts/store-locale-allowlist/`. The lists only shrink.
 - The platform's own prices stay in rupees everywhere: `formatPlatformMoney()`.

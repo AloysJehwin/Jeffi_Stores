@@ -56,7 +56,7 @@ interface RFQItem {
 interface RFQItemEdit {
   id: string
   quantity: number | ''
-  requested_price: number | '' | null
+  requested_price: string
   notes: string
 }
 
@@ -123,7 +123,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   const tc = useTranslations('common')
   const unitWord = useUnitWord()
   const { money, date: fmtDate } = useStoreFormatters()
-  const { symbol } = useStoreCurrency()
+  const { symbol, read, typed } = useStoreCurrency()
   const isIndia = useStoreIsIndia()
   const fmt = (n: number | string | null | undefined): string => money(Number(n))
   // i18n-keys: business.quote.status.*
@@ -213,12 +213,19 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
     }
   }, [lastMessageId])
 
+  // What to answer for a price field that holds something other than an amount; null when all can be read.
+  const badPrice = (prices: [itemId: string, text: string][]): string | null => {
+    const bad = prices.find(([, text]) => text.trim() && read(text) === null)
+    const item = bad && items.find(i => i.id === bad[0])
+    return bad ? t('quoteButton.badPrice', { item: item?.description || t('quote.thread.itemFallback'), example: typed(1499.95) }) : null
+  }
+
   const startEdit = () => {
     setEditItems(
       items.map(item => ({
         id: item.id,
         quantity: item.quantity,
-        requested_price: item.requested_price,
+        requested_price: item.requested_price == null ? '' : typed(Number(item.requested_price)),
         notes: item.notes || '',
       }))
     )
@@ -234,6 +241,8 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   }
 
   const handleSave = async () => {
+    const bad = badPrice(editItems.map(i => [i.id, i.requested_price]))
+    if (bad) return setSaveError(bad)
     setSaving(true)
     setSaveError('')
     try {
@@ -246,8 +255,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
           items: editItems.map(item => ({
             id: item.id,
             quantity: item.quantity === '' ? null : Number(item.quantity),
-            requested_price:
-              item.requested_price === '' || item.requested_price == null ? null : Number(item.requested_price),
+            requested_price: read(item.requested_price),
             notes: item.notes || null,
           })),
         }),
@@ -296,6 +304,8 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   }
 
   const handleRespond = async (action: 'accept' | 'decline') => {
+    const bad = action === 'decline' ? badPrice(Object.entries(counterPrices)) : null
+    if (bad) return setMsgError(bad)
     setRespondingAction(action)
     setMsgError('')
     try {
@@ -303,8 +313,10 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       const counter_items =
         action === 'decline'
           ? Object.entries(counterPrices)
-              .map(([rfq_item_id, raw]) => ({ rfq_item_id, offered_price: Number(raw) }))
-              .filter(c => Number.isFinite(c.offered_price) && c.offered_price >= 0)
+              .flatMap(([rfq_item_id, text]) => {
+                const offered_price = read(text)
+                return offered_price === null ? [] : [{ rfq_item_id, offered_price }]
+              })
           : undefined
       const payload: { action: string; message?: string; counter_items?: typeof counter_items } = { action, message }
       if (counter_items && counter_items.length > 0) payload.counter_items = counter_items
@@ -795,21 +807,13 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               {t('quote.edit.targetPrice', { currency: symbol })}
                             </label>
                             <input
-                              type="number"
-                              min={0}
-                              step={0.01}
+                              type="text"
+                              inputMode="decimal"
                               placeholder={t('quote.edit.optional')}
-                              value={item.requested_price ?? ''}
+                              value={item.requested_price}
                               onChange={e =>
                                 setEditItems(prev =>
-                                  prev.map((it, idx) =>
-                                    idx === i
-                                      ? {
-                                          ...it,
-                                          requested_price: e.target.value === '' ? null : Number(e.target.value),
-                                        }
-                                      : it
-                                  )
+                                  prev.map((it, idx) => (idx === i ? { ...it, requested_price: e.target.value } : it))
                                 )
                               }
                               className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
@@ -1016,7 +1020,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               onClick={() => {
                                 const seed: Record<string, string> = {}
                                 for (const ci of latestCounter.counter_items || []) {
-                                  seed[ci.rfq_item_id] = String(ci.offered_price)
+                                  seed[ci.rfq_item_id] = typed(Number(ci.offered_price))
                                 }
                                 setCounterPrices(seed)
                                 setShowCounterInput(true)
@@ -1064,11 +1068,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                     <div className="flex items-center gap-1 shrink-0">
                                       <span className="text-xs text-foreground-secondary">{symbol}</span>
                                       <input
-                                        type="number"
+                                        type="text"
                                         inputMode="decimal"
                                         aria-label={item?.description || t('quote.thread.itemFallback')}
-                                        min={0}
-                                        step="0.01"
                                         value={counterPrices[ci.rfq_item_id] ?? ''}
                                         onChange={e =>
                                           setCounterPrices(p => ({ ...p, [ci.rfq_item_id]: e.target.value }))

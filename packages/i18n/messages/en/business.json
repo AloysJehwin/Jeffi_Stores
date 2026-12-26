@@ -150,6 +150,7 @@
     "additionalNotesHint": "— delivery, urgency, project context",
     "additionalPlaceholder": "Any other requirements or context for this quote…",
     "overLimit": "Target price exceeds the {percent}% discount limit — please adjust before submitting.",
+    "badPrice": "{item}: enter the price as an amount, for example {example}, or leave it empty.",
     "submitting": "Submitting…",
     "submit": "Submit Quote",
     "submitMany": "{count, plural, one {Submit Quote ({count} item)} other {Submit Quote ({count} items)}}"

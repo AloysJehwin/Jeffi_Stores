@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
-import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitManualProof } from '@/lib/payments/bank-transfer/submit'
+import { MAX_PROOF_BYTES, MAX_PROOF_FILES, paidAmount, submitManualProof } from '@/lib/payments/bank-transfer/submit'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { CLASSIC_METHOD_TYPES, MANUAL_MODE, METHOD_FIELDS, methodNotes, payeeLabelKey, publicManualMethod, type PublicManualMethod } from './catalog'
 import { orderPayCode, payCodeKind, payReference } from './pay-codes'
@@ -129,7 +129,7 @@ export async function handleManualPayPost(request: NextRequest, orderId: string,
       orderId,
       userId,
       utr: text('reference'),
-      amount: Number(text('amount').replace(/,/g, '')),
+      amount: await paidAmount(text('amount')),
       paidOn: text('paidOn'),
       files,
     })

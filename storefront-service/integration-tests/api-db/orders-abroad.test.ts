@@ -230,7 +230,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
     it('keeps the payment the shopper reports until staff check it, and tells them', async () => {
       const [order] = await rows(`SELECT id FROM orders WHERE order_number = $1`, [orderNumber])
       const form = new FormData()
-      for (const [field, value] of Object.entries({ reference: '7XY12345AB678901C', amount: '87.40', paidOn: new Date().toISOString().slice(0, 10) })) form.set(field, value)
+      for (const [field, value] of Object.entries({ reference: '7XY12345AB678901C', amount: '87,40', paidOn: new Date().toISOString().slice(0, 10) })) form.set(field, value)
       const { NextRequest } = await import('next/server')
       const req = new NextRequest(`http://localhost/api/orders/${order.id}/manual-payment`, { method: 'POST', headers: { Authorization: `Bearer ${sid}` }, body: form })
       const res = await runWithTenantContext({ ...store }, () => routes.pay(req, { params: Promise.resolve({ id: order.id }) }))
