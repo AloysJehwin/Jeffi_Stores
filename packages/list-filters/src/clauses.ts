@@ -260,7 +260,7 @@ export function buildClauses<K extends string>(
     params.push(value)
     return `$${startIdx + params.length - 1}`
   }
-  if (entity.custom) return opts.only ? { conditions, params, nextIdx: startIdx } : entity.custom.clauses(q, startIdx)
+  if (entity.custom) return opts.only ? { conditions, params, nextIdx: startIdx } : entity.custom.clauses(q, startIdx, opts.ctx)
   for (const f of entity.fields) {
     if (opts.omit?.includes(f.key) || (opts.only && !opts.only.includes(f.key))) continue
     conditions.push(...fieldConditions(f, entity.sql[f.key], q, bind, opts.ctx ?? {}))

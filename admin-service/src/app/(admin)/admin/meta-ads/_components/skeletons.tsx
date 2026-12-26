@@ -1,10 +1,10 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTabs, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Meta Ads console; server-safe so loading.tsx shares them.
 
-export const META_ADS_TABS = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs']
+export const META_ADS_TABS = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'products', 'brands', 'alerts', 'changes', 'runs']
 const KPI_COLS = ['spend', 'purchases', 'value', 'roas', 'costPerPurchase', 'linkClicks', 'ctr']
 const BREAKDOWNS = ['ageGender', 'placement', 'region']
 
@@ -24,6 +24,8 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
           numeric={cols('dailyBudget', ...KPI_COLS)}
         />
       )
+    case 'products':
+      return <ChannelProductsLoading channel="meta_ads" />
     case 'brands':
       return <TableSectionLoading title={t('metaAds.brands.title')} columns={[...cols('brand', 'products', 'status', 'set'), '']} numeric={cols('products')} />
     case 'breakdowns':

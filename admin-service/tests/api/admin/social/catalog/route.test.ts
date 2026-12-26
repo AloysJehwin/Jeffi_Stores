@@ -93,7 +93,7 @@ describe('POST', () => {
   })
   it('syncs and deletes', async () => {
     vi.mocked(cat.savedCatalog).mockResolvedValue({ id: 'c1', name: 'One' })
-    vi.mocked(cat.syncProducts).mockResolvedValue({ sent: 2, handles: ['h'] })
+    vi.mocked(cat.syncProducts).mockResolvedValue({ sent: 2, removed: 0, handles: ['h'] })
     vi.mocked(cat.deleteCatalogItem).mockResolvedValue({ sent: 1, handles: [] })
     expect((await (await POST(post({ action: 'sync', productIds: ['a'] }))).json()).sent).toBe(2)
     expect(cat.syncProducts).toHaveBeenCalledWith('c1', 'tok', ['a'])
@@ -101,6 +101,12 @@ describe('POST', () => {
     expect((await POST(post({ action: 'delete', retailerId: 'S' }))).status).toBe(200)
     expect(cat.deleteCatalogItem).toHaveBeenCalledWith('c1', 'tok', 'S')
     expect((await POST(post({ action: 'nope' }))).status).toBe(400)
+  })
+  it('syncs 500 picked products at most in one call', async () => {
+    vi.mocked(cat.savedCatalog).mockResolvedValue({ id: 'c1', name: 'One' })
+    vi.mocked(cat.syncProducts).mockResolvedValue({ sent: 0, removed: 0, handles: [] })
+    await POST(post({ action: 'sync', productIds: Array.from({ length: 501 }, (_, i) => `p${i}`) }))
+    expect(vi.mocked(cat.syncProducts).mock.calls[0][2]).toHaveLength(500)
   })
   it('surfaces Graph failures', async () => {
     vi.mocked(cat.savedCatalog).mockResolvedValue({ id: 'c1', name: 'One' })

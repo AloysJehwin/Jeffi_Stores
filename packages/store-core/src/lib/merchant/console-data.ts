@@ -7,6 +7,7 @@ import { getLastSyncStatus } from './sync'
 
 export const MERCHANT_TABS = [
   'overview',
+  'choice', // which products go there; 'products' is what Google has of them
   'products',
   'issues',
   'performance',

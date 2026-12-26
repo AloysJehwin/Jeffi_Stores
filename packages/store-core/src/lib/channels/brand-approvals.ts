@@ -157,7 +157,11 @@ export async function setBrandGtinExempt(channel: GatedChannel, brandId: string,
 export interface PushScope {
   brandIds: string[]
   categoryIds: string[]
+  /** Exactly these products: the ones a choice changed (product-choice.ts), not the whole catalogue. */
+  productIds?: string[]
 }
+
+export const productScope = (productIds: string[]): PushScope => ({ brandIds: [], categoryIds: [], productIds })
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

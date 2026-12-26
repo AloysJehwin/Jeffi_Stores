@@ -246,6 +246,23 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- channel_products (new table: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_product_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
+    ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_variant_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
+    ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_sub_variant_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
+    ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
 -- The audit trigger of a new table (the diff creates no triggers).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN

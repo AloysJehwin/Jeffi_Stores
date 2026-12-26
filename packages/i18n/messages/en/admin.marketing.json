@@ -2968,6 +2968,7 @@
     },
     "tabs": {
       "overview": "Overview",
+      "products": "Products",
       "import": "Import reports",
       "orders": "Orders",
       "returns": "Returns",
@@ -3545,6 +3546,7 @@
   "amazon": {
     "tabs": {
       "overview": "Overview",
+      "products": "Products",
       "sales": "Sales & payouts",
       "orders": "Orders & stock",
       "returns": "Returns",
@@ -4017,6 +4019,7 @@
       "ads": "Ads",
       "breakdowns": "Audience & placement",
       "capi": "Conversions API",
+      "products": "Catalogue products",
       "brands": "Catalogue brands",
       "alerts": "Alerts",
       "changes": "Change history",
@@ -4374,7 +4377,8 @@
     },
     "tabs": {
       "overview": "Overview",
-      "products": "Products & sync",
+      "choice": "Products",
+      "products": "Listings & push",
       "issues": "Issues",
       "performance": "Performance",
       "competitiveness": "Price competitiveness",
@@ -4691,6 +4695,86 @@
       "addedSkipped": "{queued, plural, one {{queued} template copy added to the queue} other {{queued} template copies added to the queue}}, {skipped} skipped.",
       "removed": "{count, plural, one {{count} template copy taken out of the queue.} other {{count} template copies taken out of the queue.}}",
       "failed": "Could not update the library: {reason}"
+    }
+  },
+  "channelProducts": {
+    "noun": "products",
+    "empty": "No products match these filters",
+    "notConnected": "You can choose the products already. They go to {channel} once the account is connected.",
+    "atOnce": "A switch works at once, without saving the product.",
+    "on": "On {channel}",
+    "onChannel": "{product} on {channel}",
+    "options": "{listed} of {all} options",
+    "notListed": "Not listed",
+    "inactive": "The product is inactive.",
+    "send": "Send to {channel}",
+    "sendNow": "Send now",
+    "cards": {
+      "chosen": "Chosen",
+      "chosenOf": "{chosen} of {all}",
+      "live": "Live",
+      "problem": "Problems",
+      "waiting": "Waiting to be sent"
+    },
+    "state": {
+      "live": "Live",
+      "sent": "Sent",
+      "problem": "Problem",
+      "not_sent": "Not sent yet",
+      "blocked": "Can't be sent"
+    },
+    "still": "Still on sale there",
+    "off": {
+      "stock": "The stock there goes to 0 with the next stock push.",
+      "inactive": "With the next stock push the stock there goes to 0 and the listing is switched off.",
+      "file": "The next stock file sets the stock there to 0.",
+      "feed": "With the next push the offers there are taken down."
+    },
+    "theirs": "{count, plural, one {{shown} of them is stored and shipped by {channel}. Its stock there can't be set to 0 from here.} other {{shown} of them are stored and shipped by {channel}. Their stock there can't be set to 0 from here.}}",
+    "theirsOptions": "{count, plural, one {{shown} option is stored and shipped by {channel}. Its stock there can't be set to 0 from here.} other {{shown} options are stored and shipped by {channel}. Their stock there can't be set to 0 from here.}}",
+    "theirsOne": "{channel} stores and ships it, so its stock there can't be set to 0 from here.",
+    "next": {
+      "connect": "Nothing is sent before the account is connected.",
+      "push": "The next push sends what is new.",
+      "send": "Nothing is sent until you press Send.",
+      "export": "The next export in the tab Listings has what is new."
+    },
+    "pick": {
+      "product": "Select {product}",
+      "matching": "Select all {count} that match the filters",
+      "all": "All {count} that match the filters are selected",
+      "on": "List on {channel}",
+      "off": "Take off {channel}"
+    },
+    "question": {
+      "title": "{count, plural, one {Take {shown} product off {channel}?} other {Take {shown} products off {channel}?}}",
+      "titleOne": "Take {product} off {channel}?",
+      "there": "{count, plural, one {{shown} of them is on {channel} now.} other {{shown} of them are on {channel} now.}}",
+      "thereOne": "It is on {channel} now.",
+      "atOnce": "Send now does it at once.",
+      "after": "Nothing more is sent until you choose it again. Orders that still come in are taken as usual.",
+      "remove": "Also delete the listing at {channel}",
+      "removeHint": "Without this the listing stays there with stock 0, and is on sale again once you choose the product."
+    },
+    "done": {
+      "on": "{count, plural, one {{shown} product is chosen for {channel}.} other {{shown} products are chosen for {channel}.}}",
+      "onOne": "{product} is chosen for {channel}.",
+      "off": "{count, plural, one {{shown} product is taken off {channel}.} other {{shown} products are taken off {channel}.}}",
+      "offOne": "{product} is taken off {channel}.",
+      "same": "Nothing changed.",
+      "sending": "Sending to {channel}…",
+      "sent": "{count, plural, one {{shown} listing sent to {channel}.} other {{shown} listings sent to {channel}.}}",
+      "gone": "{count, plural, one {{shown} listing is off sale there.} other {{shown} listings are off sale there.}}",
+      "upToDate": "{channel} has everything already.",
+      "failed": "{count, plural, one {{shown} couldn't be sent. {reason}} other {{shown} couldn't be sent. {reason}}}",
+      "started": "{count, plural, one {{shown} product is being sent. The change history shows the result.} other {{shown} products are being sent. The change history shows the result.}}"
+    },
+    "rule": {
+      "title": "New products",
+      "toggle": "Choose new products by themselves",
+      "on": "Products you add to the store are chosen for {channel} by themselves.",
+      "off": "Products you add to the store wait until you choose them. What is chosen today stays chosen.",
+      "undecided": "{count, plural, one {Switching this on also chooses {shown} product nobody has decided about.} other {Switching this on also chooses {shown} products nobody has decided about.}}"
     }
   }
 }

@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/components/admin/marketplace/AjioReportImport', () => ({ default: () => <div>ajio import</div> }))
 vi.mock('@/components/admin/channels/BrandApprovalsPanel', () => ({ default: ({ channel }: any) => <div>brands:{channel}</div> }))
+vi.mock('@/components/admin/channels/ChannelProducts', () => ({ default: ({ channel, tab }: any) => <div>products:{channel}:{tab}</div> }))
 vi.mock('@/components/admin/marketplace/ConnectPanel', () => ({
   default: ({ status, canWrite, onChanged, token, onToken }: any) => (
     <div data-testid="panel" data-can-write={String(canWrite)}>
@@ -111,6 +112,7 @@ describe('MarketplaceConsole', () => {
   })
 
   it.each([
+    ['products', 'products:flipkart:products'],
     ['listings', 'listings panel'],
     ['brands', 'brands:flipkart'],
   ])('opens the %s tab before the store is connected', async (tab, text) => {
@@ -148,6 +150,21 @@ describe('MarketplaceConsole', () => {
     expect(screen.queryByText('Push URL')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Import reports' }))
     expect(await screen.findByText('ajio import')).toBeInTheDocument()
+  })
+
+  it('has the products right after the overview, for who may see products', async () => {
+    params = 'tab=products&brand_id=b1'
+    routeFetch([[CONN, res(status({ channel: 'ajio' }))]])
+    const { unmount } = renderAs(<MarketplaceConsole channel="ajio" />)
+    expect(await screen.findByText('products:ajio:products')).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').slice(0, 4).map(x => x.textContent)).toEqual(['Overview', 'Products', 'Import reports', 'Orders'])
+    // Its filters stay behind.
+    fireEvent.click(screen.getByRole('tab', { name: 'Orders' }))
+    expect(push).toHaveBeenCalledWith('/admin/ajio?tab=orders', { scroll: false })
+    unmount()
+    renderAs(<MarketplaceConsole channel="ajio" />, 'reader')
+    expect(await screen.findByText('overview:ajio')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Products' })).toBeNull()
   })
 
   it('falls back to the overview for an unknown tab', async () => {

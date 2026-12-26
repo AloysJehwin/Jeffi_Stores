@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import glob from 'fast-glob'
 import { AI_ACTION_SCOPES } from '@/lib/auth/ai-scope'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 import { QR_INTENT_SCOPE } from '@/lib/payments/qr-intents/types'
 import { SCENARIO_DRAFTS } from '@/lib/campaigns/scenario-drafts'
 import { ADS_CAMPAIGN_DRAFTS } from '@/lib/google-ads/campaign-drafts'
@@ -265,6 +266,8 @@ function hasWriteGate(text: string): boolean {
   // editor-sessions WRITE_SCOPE[resourceType], channels WRITE_SCOPE[channel]).
   const lits = text.match(/'[a-z_]+:(?:read|write)'/g) ?? []
   if (/hasScope\(/.test(text) && lits.length > 0 && lits.every(l => l.endsWith(":write'"))) return true
+  // The products of a sales channel: the channel's own scope, from the one list of channels (pinned below).
+  if (/hasScope\([^)]*productChannel\(channel\)\.writeScope\)/.test(text)) return true
   if (/aiDenial\(/.test(text) && /resolveAiScope\(/.test(text)) return true
   if (/CRON_SECRET|verifyCronRequest|authenticateServiceAccount/.test(text)) return true
   return false
@@ -400,6 +403,10 @@ describe('an admin action is never reachable with read-only access', () => {
 
   it('only gives the JSON draft endpoints :write scopes', () => {
     expect([SCENARIO_DRAFTS.writeScope, ADS_CAMPAIGN_DRAFTS.writeScope, MADS_CAMPAIGN_DRAFTS.writeScope].filter(s => !s.endsWith(':write'))).toEqual([])
+  })
+
+  it("only gives the sales channels' products :write scopes", () => {
+    expect(PRODUCT_CHANNELS.map(c => productChannel(c).writeScope).filter(s => !s.endsWith(':write'))).toEqual([])
   })
 
   it('reads a meaningful number of routes (guards the glob)', () => {

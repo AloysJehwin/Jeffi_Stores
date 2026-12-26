@@ -67,6 +67,14 @@ describe('LiveRefresh', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it('redraws the product list, which filters by sales channel, when products go on a channel', async () => {
+    pathname = '/products'
+    render(<LiveRefresh app="admin" />)
+    await frame(['channel_products'])
+    await tick(0)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('waits for a hidden tab to come back', async () => {
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     render(<LiveRefresh app="admin" />)

@@ -2155,6 +2155,9 @@ ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_extra_d
 ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_extra_delivery_charge_check CHECK (extra_delivery_charge IS NULL OR extra_delivery_charge >= 0);
 ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_extra_delivery_days_check CHECK (extra_delivery_days IS NULL OR (extra_delivery_days >= 0 AND extra_delivery_days <= 365));
 ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_extra_delivery_charge_check CHECK (extra_delivery_charge IS NULL OR extra_delivery_charge >= 0);
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_channel_check CHECK (((channel)::text ~ '^[a-z][a-z0-9_]{1,15}$'::text));
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_level_check CHECK (((sub_variant_id IS NULL) OR (variant_id IS NOT NULL)));
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_channel_check CHECK (((channel)::text = ANY ((ARRAY['amazon'::character varying, 'flipkart'::character varying, 'myntra'::character varying, 'ajio'::character varying])::text[])));
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_pkey PRIMARY KEY (id);

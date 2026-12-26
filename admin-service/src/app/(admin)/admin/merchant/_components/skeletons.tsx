@@ -1,12 +1,13 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 import type { MerchantTab } from '@/lib/merchant/console-data'
 
 // Loading shapes for the Merchant Center console tabs; server-safe so loading.tsx shares them.
 
 export const MERCHANT_TABS: MerchantTab[] = [
   'overview',
+  'choice',
   'products',
   'issues',
   'performance',
@@ -26,6 +27,8 @@ export function MerchantTabLoading({ tab }: { tab: string }) {
   // i18n-keys: admin.marketing.merchant.cols.*
   const cols = (...keys: string[]) => keys.map(k => t(`merchant.cols.${k}`))
   switch (tab) {
+    case 'choice':
+      return <ChannelProductsLoading channel="gmc" />
     case 'issues':
       return <LoadingSection title={t('merchant.issues.title')} lines={5} />
     case 'performance':

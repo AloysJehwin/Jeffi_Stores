@@ -41,6 +41,12 @@ describe('GET filters/[entity]/values', () => {
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'orders:read')
   })
 
+  it('asks for both scopes of a list that needs two', async () => {
+    vi.mocked(getEntity).mockReturnValue({ key: 'amazon.products', scope: 'amazon:read', alsoScopes: ['products:read'] } as any)
+    await GET(req('?field=x'), ctx)
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), ['amazon:read', 'products:read'])
+  })
+
   it('400s on a field that is not value-helped', async () => {
     vi.mocked(isValuesField).mockReturnValue(false as any)
     expect((await GET(req('?field=x'), ctx)).status).toBe(400)

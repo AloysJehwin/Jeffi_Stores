@@ -6,6 +6,7 @@ import { formatNumber } from '@jeffi/i18n'
 import { RefreshCw } from 'lucide-react'
 import { Badge, FormButton, FormField, NumberInput, SegmentedControl, TextInput } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
+import ProductOnChannels from '@/components/admin/channels/ProductOnChannels'
 import IconButton from '@/components/ui/IconButton'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ATTRIBUTES, type AttributeDef } from '@/lib/channel-standard/attributes'
@@ -190,6 +191,7 @@ export default function ChannelsTab(p: ChannelsTabProps) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
+      {p.productId && <ProductOnChannels productId={p.productId} active={p.active} version={p.refreshKey} />}
       <section className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('productForm.channels.title')}</h3>
