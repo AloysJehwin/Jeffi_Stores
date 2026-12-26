@@ -1,7 +1,6 @@
 import 'server-only'
 import { orderAddressSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { zoneServiceability } from '@/lib/shipping/zone-check'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 import { logActivity } from '@/lib/shared/activity'
@@ -70,8 +69,8 @@ export async function submitAddressChange(order: any, addressId: string, userId:
   }
 
   // Same gate checkout applies, so an address change cannot route around it. Outside India the store's zones answer,
-  // for a new country as well as a new postcode, and the new zone must take the order's weight; in India the carrier
-  // answers for a new pincode. The price stays as it is.
+  // for a new country as well as a new postcode, and the new zone must take the order's weight; in India the store's
+  // carrier answers for a new pincode, and without one the staff who approve the change decide. The price stays as it is.
   const pinChanged = String(newAddress.postal_code) !== String(order.current_address?.postal_code ?? '')
   const zoned =
     pinChanged || String(newAddress.country ?? '') !== String(order.current_address?.country ?? '')
@@ -81,12 +80,14 @@ export async function submitAddressChange(order: any, addressId: string, userId:
     return { ok: false, status: 422, error: 'Delivery is not available to this address.', unserviceable: true }
   }
   if (!zoned && pinChanged) {
-    const service = await checkPincodeServiceability(newAddress.postal_code)
-    if (!service.serviceable) {
+    const isCod = order.payment_mode === 'cod' || String(order.payment_status || '').startsWith('cod')
+    // Loads the carriers, so only here.
+    const { checkoutServiceability } = await import('@/lib/shipping/serviceability')
+    const service = await checkoutServiceability(String(newAddress.postal_code ?? ''), { cod: isCod })
+    if (!service.serviceable && !service.unconfigured) {
       return { ok: false, status: 422, error: service.error || 'Delivery is not available to this pincode.', unserviceable: true }
     }
-    const isCod = order.payment_mode === 'cod' || String(order.payment_status || '').startsWith('cod')
-    if (isCod && !service.cod) return { ok: false, status: 422, error: 'Cash on delivery is not available to this pincode.' }
+    if (service.serviceable && isCod && !service.cod) return { ok: false, status: 422, error: 'Cash on delivery is not available to this pincode.' }
   }
 
   let created: { id: string; created_at: string } | null

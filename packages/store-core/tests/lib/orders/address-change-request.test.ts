@@ -5,6 +5,8 @@ const db = vi.hoisted(() => ({ queryOne: vi.fn(), queryMany: vi.fn(), withTransa
 vi.mock('@/lib/shared/db', () => db)
 const ship = vi.hoisted(() => ({ checkPincodeServiceability: vi.fn(async () => ({ serviceable: true, cod: true })) }))
 vi.mock('@/lib/shipping/delhivery', () => ship)
+const carrier = vi.hoisted(() => ({ id: 'delhivery', serviceability: vi.fn() }))
+vi.mock('@/lib/shipping/providers', () => ({ defaultProvider: async () => carrier }))
 const act = vi.hoisted(() => ({ logActivity: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/activity', () => act)
 const notify = vi.hoisted(() => ({ createAdminNotification: vi.fn(async () => {}) }))
@@ -27,6 +29,7 @@ vi.mock('@/lib/shipping/shipping-rate', () => rate)
 import { submitAddressChange, addressZoneCharge, ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { defaultsForCountry } from '@/lib/region/store-region'
@@ -109,6 +112,27 @@ describe('submitAddressChange guards', () => {
     vi.mocked(checkPincodeServiceability).mockResolvedValueOnce({ serviceable: true, cod: false } as any)
     const r = await submitAddressChange(order({ payment_mode: 'cod' }), 'addr-new', 'u1')
     expect(r).toEqual({ ok: false, status: 422, error: 'Cash on delivery is not available to this pincode.' })
+  })
+
+  it("asks the store's own carrier, not always Delhivery", async () => {
+    carrier.id = 'shiprocket'
+    vi.mocked(getBusinessValues).mockResolvedValue({ delhiveryOriginPincode: '560001' } as any)
+    try {
+      carrier.serviceability.mockResolvedValueOnce({ serviceable: true, cod: true })
+      vi.mocked(queryOne).mockResolvedValueOnce(addr()).mockResolvedValueOnce({ id: 'req-1', created_at: '2026-01-01T00:00:00Z' })
+      expect((await submitAddressChange(order({ payment_mode: 'cod' }), 'addr-new', 'u1')).ok).toBe(true)
+      expect(carrier.serviceability).toHaveBeenCalledWith('411001', expect.objectContaining({ originPin: '560001', cod: true }))
+      expect(checkPincodeServiceability).not.toHaveBeenCalled()
+    } finally {
+      carrier.id = 'delhivery'
+    }
+  })
+
+  it('leaves the answer to the staff where the store has no carrier to ask', async () => {
+    vi.mocked(checkPincodeServiceability).mockResolvedValueOnce({ serviceable: false, cod: false, error: 'Delivery partner not configured.', unconfigured: true } as any)
+    vi.mocked(queryOne).mockResolvedValueOnce(addr()).mockResolvedValueOnce({ id: 'req-1', created_at: '2026-01-01T00:00:00Z' })
+    expect((await submitAddressChange(order({ payment_mode: 'cod' }), 'addr-new', 'u1')).ok).toBe(true)
+    expect(createAdminNotification).toHaveBeenCalledOnce()
   })
 
   it('skips the serviceability check when the pincode is unchanged', async () => {

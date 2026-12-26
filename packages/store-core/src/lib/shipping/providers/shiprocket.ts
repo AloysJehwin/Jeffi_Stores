@@ -367,7 +367,7 @@ export const shiprocketProvider: DeliveryProvider = {
       if (!list.length) return none
       return { serviceable: true, pickup: true, cod: opts.cod ? true : list.some(c => c.cod === 1), prepaid: true }
     } catch (e) {
-      if (e instanceof TrackingError) return { ...none, error: 'Delivery partner not configured.' }
+      if (e instanceof TrackingError) return { ...none, error: 'Delivery partner not configured.', unconfigured: true }
       return { ...none, error: 'Could not reach the delivery partner.' }
     }
   },

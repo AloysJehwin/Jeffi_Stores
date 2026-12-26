@@ -19,6 +19,8 @@ export interface PincodeServiceability {
   district?: string
   state?: string
   error?: string
+  /** The store has no account to ask with: nothing is known about the pincode. */
+  unconfigured?: boolean
 }
 
 /**
@@ -36,7 +38,7 @@ export async function checkPincodeServiceability(pincode: string, tenantId?: str
   if (!/^\d{6}$/.test(pin))
     return { serviceable: false, pickup: false, cod: false, prepaid: false, error: 'A pincode is six digits.' }
   if (!token)
-    return { serviceable: false, pickup: false, cod: false, prepaid: false, error: 'Delivery partner not configured.' }
+    return { serviceable: false, pickup: false, cod: false, prepaid: false, error: 'Delivery partner not configured.', unconfigured: true }
 
   try {
     const res = await resilientFetch('delhivery', `https://track.delhivery.com/c/api/pin-codes/json/?filter_codes=${pin}`, {
