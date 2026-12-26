@@ -9,7 +9,7 @@ import { useLocaleRouting } from './LocaleRouting'
 import { languageHint, switchLanguage } from './LanguageSwitcher'
 
 /** The signed-in person's language, for account and settings screens. Lists what this app offers: on the storefront
- *  the store's own list, where a beta language is the owner's choice; elsewhere the live ones. `compact` fits a side rail. */
+ *  the store's own list, elsewhere lib/i18n/app-locales. `compact` fits a side rail. */
 export default function PreferredLanguageField({ hint, className = '', compact = false }: { hint?: string; className?: string; compact?: boolean }) {
   const t = useTranslations('common')
   const { locale, defaultLocale, enabled, prefixed } = useLocaleRouting()
@@ -17,7 +17,7 @@ export default function PreferredLanguageField({ hint, className = '', compact =
   // Their messages follow the saved one; this page may be in another.
   const [saved, setSaved] = useState<Locale | null>(null)
   const id = useId()
-  const offered = enabled.filter(code => isOffered(code, { beta: prefixed }))
+  const offered = enabled.filter(code => isOffered(code, { beta: true }))
   const single = offered.length < 2
 
   useEffect(() => {

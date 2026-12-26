@@ -1,9 +1,10 @@
 // The language of the page a shopper is on, kept on an account that never chose one: mails, messages and papers follow
 // users.preferred_locale. The store's first language is never written: an account with none gets it anyway.
 import 'server-only'
-import { LOCALE_COOKIE, LOCALE_HEADER, isLocale, matchLocale, offeredLocales, parseAcceptLanguage, type Locale } from '@jeffi/i18n'
+import { LOCALE_COOKIE, LOCALE_HEADER, isLocale, matchLocale, parseAcceptLanguage, type Locale } from '@jeffi/i18n'
 import { query } from '@/lib/shared/db'
 import { isBusinessHost } from '@/lib/shared/business-path'
+import { getAppLocales } from './app-locales'
 import { getStoreLocales } from './store-locales'
 
 type PageRequest = { headers: Headers; cookies?: { get(name: string): { value: string } | undefined } }
@@ -18,7 +19,7 @@ export async function pageLocale(request: PageRequest, portal = fromPortal(reque
   let locale = request.headers.get(LOCALE_HEADER)
   if (!locale && portal) {
     const wanted = request.cookies?.get(LOCALE_COOKIE)?.value ?? parseAcceptLanguage(request.headers.get('accept-language'))[0]
-    locale = matchLocale(wanted, offeredLocales())
+    locale = matchLocale(wanted, await getAppLocales('business'))
   }
   return isLocale(locale) && locale !== (await getStoreLocales()).defaultLocale ? locale : null
 }

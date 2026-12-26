@@ -3,6 +3,8 @@ import type { ReactElement } from 'react'
 import * as intlServer from 'next-intl/server'
 
 vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en', 'ta'] }) }))
+const m = vi.hoisted(() => ({ country: 'IN' }))
+vi.mock('@/lib/i18n/store-formatters', () => ({ getAppRegion: async () => ({ country: m.country }) }))
 
 import IntlProvider from '@/components/i18n/IntlProvider'
 
@@ -30,6 +32,9 @@ describe('IntlProvider', () => {
     const { routing } = await provided(['common'])
     expect(routing.prefixed).toBe(false)
     expect(routing.enabled).toContain('gu')
+    expect(routing.enabled).not.toContain('de')
+    m.country = 'DE'
+    expect((await provided(['common'])).routing.enabled).toContain('de')
   })
 
   it('hands the browser the request config’s time zone (the store’s in the store apps)', async () => {

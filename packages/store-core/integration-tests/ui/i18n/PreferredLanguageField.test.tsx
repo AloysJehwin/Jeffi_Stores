@@ -82,6 +82,12 @@ describe('PreferredLanguageField', () => {
     expect(m.save).toHaveBeenCalledWith('hi')
   })
 
+  it('offers staff of a store abroad its own language, marked beta', () => {
+    show({ ...STORE, enabled: ['en', 'de'], prefixed: false })
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(screen.getByRole('option', { name: /Deutsch/ })).toHaveTextContent('Beta')
+  })
+
   it('is read only, and says so, when the store offers one language', () => {
     show({ ...STORE, enabled: ['en'] })
     expect(screen.getByRole('combobox')).toBeDisabled()

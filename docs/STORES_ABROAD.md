@@ -46,6 +46,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 
 - `packages/i18n/src/config.ts` gives each language a status. `live`: offered everywhere and indexed. `beta`: offered to stores abroad only, with `noindex` and outside the sitemap. `hidden`: nowhere.
 - `storeLocaleChoices(country)` is what an owner may choose from. An Indian store sees English and India's languages.
+- `staffLocaleChoices(country)` is what staff, business buyers and the owner may read their own pages in (`lib/i18n/app-locales.ts`): abroad the beta ones too, in an Indian store the live ones.
 - To make a beta language live: a person reads its texts (`packages/i18n/review/<code>.json` lists the machine's), then its status changes.
 - Interface texts: `scripts/i18n-translate.mjs` and `packages/i18n/glossary/README.md`. Product texts are translated from the store's own language (`content_locale`).
 - **Right to left.** Use the logical classes (`ps-`, `me-`, `text-start`, `start-0`); `npm run check:rtl` refuses the others. Wrap numbers, codes, phones and emails in `<Ltr>`, addresses and names in `<bdi>`; where only text goes, use `ltrText` and `ownWayText` from `@jeffi/i18n`. A cut text (`truncate`) needs nothing. Arrow keys and scrolling go through `packages/store-core/src/lib/shared/reading-direction.ts`. Mails: `packages/mail-shell/src/rtl.ts`. Papers: `packages/i18n/src/pdf-rtl.ts`.

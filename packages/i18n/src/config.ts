@@ -138,3 +138,14 @@ export function storeLocaleChoices(country?: string | null, { beta = true }: { b
   const world = offered.filter(l => l !== DEFAULT_LOCALE && !isIndianLocale(l) && !own.includes(l))
   return [...(offered.includes(DEFAULT_LOCALE) ? [DEFAULT_LOCALE] : []), ...own, ...world]
 }
+
+/**
+ * The languages a store's own people read their pages in: staff, business buyers, the owner. An Indian store (or one
+ * with no country yet): the live ones, as always. A store abroad: its choices, beta ones too, then the live ones left:
+ * India's are spoken there as well.
+ */
+export function staffLocaleChoices(country?: string | null): Locale[] {
+  const live = offeredLocales()
+  const code = (country ?? '').trim().toUpperCase()
+  return !code || code === 'IN' ? live : [...new Set([...storeLocaleChoices(code), ...live])]
+}

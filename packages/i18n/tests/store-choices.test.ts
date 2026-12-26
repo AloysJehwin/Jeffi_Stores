@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_LOCALE, LOCALE_INFO, intlTag, isIndianLocale, localeDir, localeStatus, negotiateLocale, offeredLocales, storeLocaleChoices } from '../src'
+import { DEFAULT_LOCALE, LOCALE_INFO, intlTag, isIndianLocale, localeDir, localeStatus, negotiateLocale, offeredLocales, staffLocaleChoices, storeLocaleChoices } from '../src'
 
 const INDIA = ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu']
 const ABROAD = ['es', 'pt', 'fr', 'de', 'id', 'ar']
@@ -40,5 +40,16 @@ describe('storeLocaleChoices', () => {
 
   it('leaves the beta ones out when asked for live languages only', () => {
     expect(storeLocaleChoices('DE', { beta: false })).toEqual(['en'])
+  })
+})
+
+describe('staffLocaleChoices', () => {
+  it("is today's list in an Indian store, or one with no country", () => {
+    for (const country of ['IN', 'in', '', null, undefined]) expect(staffLocaleChoices(country)).toEqual(INDIA)
+  })
+
+  it("puts the store's choices first abroad and keeps India's languages", () => {
+    expect(staffLocaleChoices('DE')).toEqual(['en', 'de', 'es', 'pt', 'fr', 'id', 'ar', ...INDIA.slice(1)])
+    expect(staffLocaleChoices('AE').slice(0, 2)).toEqual(['en', 'ar'])
   })
 })
