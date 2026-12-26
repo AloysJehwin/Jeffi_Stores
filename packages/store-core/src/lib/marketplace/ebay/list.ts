@@ -1,7 +1,7 @@
 import { loadProductGate } from '@/lib/channels/product-choice'
 import { loadSellableUnits } from '../catalog-load'
 import { EbayError, type EbayClient } from './client'
-import { ebaySkuFor, publishListing, type EbaySiteSetup } from './listing'
+import { ebaySkuFor, publishListing, type EbaySiteSetup, type SkuRow } from './listing'
 import { sitePrice, type SitePriceRule } from './pricing'
 import { saveListingRows, saveOfferRows, skuRows, typedPrices } from './store'
 import { productInput } from './sync'
@@ -16,9 +16,27 @@ export interface ListResult {
   refused: string | null
 }
 
+async function chosenUnits(productId: string, images: boolean) {
+  const [units, gate] = await Promise.all([loadSellableUnits('ebay', { productIds: [productId], images }), loadProductGate('ebay', [productId])])
+  return units.filter(u => u.ourSku && gate.allows(u.productId, u.variantId, u.subVariantId))
+}
+
+/** Keeps a refusal in words on each chosen option of a product for one site. */
+export async function refuseOnSite(productId: string, site: string, message: string, chosen?: Awaited<ReturnType<typeof chosenUnits>>, known?: SkuRow[]): Promise<void> {
+  const units = chosen ?? (await chosenUnits(productId, false))
+  const rows = known ?? (await skuRows())
+  const taken = new Set(rows.map(k => k.ebaySku))
+  await saveOfferRows(
+    units.map(u => {
+      const had = rows.find(k => k.ourSku === u.ourSku && k.site === site)
+      return { ourSku: u.ourSku!, site, ebaySku: had?.ebaySku ?? ebaySkuFor(u.ourSku!, site, taken), offerId: had?.offerId ?? null, productId, variantId: u.variantId, subVariantId: u.subVariantId, status: 'refused' as const, issues: [message] }
+    })
+  )
+  await saveListingRows(units.map(u => ({ productId, variantId: u.variantId, subVariantId: u.subVariantId, ourSku: u.ourSku!, listingId: null, price: u.price, issues: [message] })))
+}
+
 export async function listOnSite(client: EbayClient, productId: string, s: EbaySiteSetup, price: { rate: number | null; rule?: SitePriceRule | null }): Promise<ListResult> {
-  const [units, gate] = await Promise.all([loadSellableUnits('ebay', { productIds: [productId], images: true }), loadProductGate('ebay', [productId])])
-  const chosen = units.filter(u => u.ourSku && gate.allows(u.productId, u.variantId, u.subVariantId))
+  const chosen = await chosenUnits(productId, true)
   if (!chosen.length) throw new EbayError('Choose this product, or some of its options, for eBay before listing it.', 0)
   const typed = await typedPrices(s.site.id)
   const priced = (u: (typeof chosen)[number]) => {
@@ -38,14 +56,7 @@ export async function listOnSite(client: EbayClient, productId: string, s: EbayS
     return { listingId: r.listingId, warnings: r.warnings, refused: null }
   } catch (e) {
     if (!(e instanceof EbayError)) throw e
-    const taken = new Set(known.map(k => k.ebaySku))
-    await saveOfferRows(
-      chosen.map(u => {
-        const had = known.find(k => k.ourSku === u.ourSku && k.site === s.site.id)
-        return { ourSku: u.ourSku!, site: s.site.id, ebaySku: had?.ebaySku ?? ebaySkuFor(u.ourSku!, s.site.id, taken), offerId: had?.offerId ?? null, productId, variantId: u.variantId, subVariantId: u.subVariantId, status: 'refused' as const, issues: [e.message] }
-      })
-    )
-    await saveListingRows(chosen.map(u => ({ productId, variantId: u.variantId, subVariantId: u.subVariantId, ourSku: u.ourSku!, listingId: null, price: u.price, issues: [e.message] })))
+    await refuseOnSite(productId, s.site.id, e.message, chosen, known)
     return { listingId: null, warnings: [], refused: e.message }
   }
 }

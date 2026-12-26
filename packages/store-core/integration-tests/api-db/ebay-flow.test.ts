@@ -65,6 +65,8 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     await db.query(`DELETE FROM marketplace_orders WHERE channel = 'ebay' AND external_order_id = ANY($1::text[])`, [[US_ID, DE_ID]])
     await db.query(`DELETE FROM marketplace_settlements WHERE channel = 'ebay' AND settlement_ref = $1`, [PAYOUT_ID])
     await db.query(`DELETE FROM site_settings WHERE key IN ('ebay_new_products', 'ebay_settlements_pulled_at', 'ebay_alert_emails')`)
+    await db.query(`DELETE FROM ebay_category_choices WHERE category_id IS NULL AND ebay_category_id = '57991'`)
+    await db.query(`DELETE FROM marketplace_listing_tasks WHERE channel = 'ebay' AND listing_ids && (SELECT array_agg(id) FROM marketplace_listings WHERE channel = 'ebay' AND product_id = $1)`, [productId])
     await cleanupRows(db, [{ table: 'orders', ids: orderIds }])
     await db.query(`DELETE FROM products WHERE id = $1`, [productId])
     await endPool()
@@ -182,6 +184,63 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(issue!.issues[0]).toMatch(/GSTIN and IEC/)
     expect(issue!.offer_id).toMatch(new RegExp(`^OF${tag}`))
     await db.query(`UPDATE ebay_offers SET status = 'listed', issues = '[]' WHERE product_id = $1`, [productId])
+  })
+
+  it('staff send it from the shared list button: missing setup is said in words, then each site lists with its default policies', async () => {
+    const { submitUnits, pollListingTasks } = await import('@/lib/marketplace/listings')
+    const { loadSellableUnits } = await import('@/lib/marketplace/catalog-load')
+    const { saveCategoryChoice } = await import('@/lib/marketplace/ebay/store')
+    const policies = (kind: string, list: string, id: string, items: { id: string; isDefault?: boolean }[]) =>
+      fake.on('GET', `/sell/account/v1/${kind}`, c => ({ [list]: items.map(p => ({ [id]: `${p.id}-${c.url.searchParams.get('marketplace_id')}`, name: p.id, categoryTypes: [{ name: 'ALL_EXCLUDING_MOTORS_VEHICLES', default: !!p.isDefault }] })) }))
+    policies('payment_policy', 'paymentPolicies', 'paymentPolicyId', [{ id: 'pay' }])
+    policies('return_policy', 'returnPolicies', 'returnPolicyId', [{ id: 'ret30' }, { id: 'ret60', isDefault: true }])
+    policies('fulfillment_policy', 'fulfillmentPolicies', 'fulfillmentPolicyId', [{ id: 'ship' }])
+    fake
+      .on('GET', '/commerce/taxonomy/v1/get_default_category_tree_id', c => ({ categoryTreeId: c.url.searchParams.get('marketplace_id') === 'EBAY_DE' ? '77' : '0' }))
+      .on('GET', /\/commerce\/taxonomy\/v1\/category_tree\/\d+\/get_category_suggestions/, () => ({
+        categorySuggestions: [{ category: { categoryId: '57991', categoryName: 'Freizeithemden' }, categoryTreeNodeAncestors: [{ categoryName: 'Herrenmode', categoryTreeNodeLevel: 1 }] }],
+      }))
+      .on('POST', '/sell/inventory/v1/offer/publish_by_inventory_item_group', c => ({ listingId: c.body.marketplaceId === 'EBAY_US' ? '110000000001' : '220000000001' }))
+    creds.get('ebay').fields.location_key = 'main'
+    const choice = { ebayCategoryId: '57991', ebayCategoryName: 'Casual Button-Down Shirts', aspects: [], condition: 'NEW' }
+    await saveCategoryChoice(null, 'EBAY_US', choice)
+    const a = await adapter()
+    const keys = (await loadSellableUnits('ebay', { productIds: [productId] })).map(u => u.key)
+    const before = fake.calls.length
+
+    const sent = await submitUnits('ebay', a, creds.get('ebay'), keys)
+    expect(sent).toMatchObject({ submitted: 2, skipped: [] })
+    const status = () => db.queryMany<{ marketplace_sku: string; status: string; issues: string[] }>(`SELECT marketplace_sku, status, issues FROM marketplace_listings WHERE channel = 'ebay' AND product_id = $1 ORDER BY marketplace_sku`, [productId])
+    expect((await status()).map(r => r.status)).toEqual(['submitted', 'submitted'])
+    const de = await db.queryOne<{ status: string; issues: string[] }>(`SELECT status, issues FROM ebay_offers WHERE our_sku = $1 AND site = 'EBAY_DE'`, [sku('M')])
+    expect(de!.status).toBe('refused')
+    expect(de!.issues[0]).toBe("Confirm eBay's category for this product's category on eBay Germany (eBay suggests Herrenmode › Freizeithemden).")
+    // The offers exist from the first listing, so they are replaced one by one.
+    const offers = fake.calls.slice(before).filter(c => c.method === 'PUT' && /\/sell\/inventory\/v1\/offer\/OF/.test(c.url.pathname)).map(c => c.body)
+    expect(offers).toHaveLength(2)
+    expect(new Set(offers.map((o: any) => o.marketplaceId))).toEqual(new Set(['EBAY_US']))
+    expect(offers[0].listingPolicies).toMatchObject({ paymentPolicyId: 'pay-EBAY_US', returnPolicyId: 'ret60-EBAY_US', fulfillmentPolicyId: 'ship-EBAY_US' })
+    expect(offers[0].merchantLocationKey).toBe('main')
+
+    expect(await pollListingTasks('ebay', a)).toMatchObject({ completed: 1 })
+    const rejected = await status()
+    expect(rejected.map(r => r.status)).toEqual(['rejected', 'rejected'])
+    expect(rejected[0].issues).toEqual([expect.stringMatching(/^EBAY_DE: Confirm eBay's category/)])
+
+    await saveCategoryChoice(null, 'EBAY_DE', choice)
+    await db.query(`UPDATE products SET manufacturer_name = 'Example Pvt Ltd', manufacturer_address = '1 Road, Chennai', importer_name = 'Example GmbH', importer_address = 'Hauptstr. 1, Berlin' WHERE id = $1`, [productId])
+    const second = fake.calls.length
+    await submitUnits('ebay', a, creds.get('ebay'), keys)
+    const deOffer = fake.calls.slice(second).find(c => c.method === 'PUT' && /\/offer\/OF/.test(c.url.pathname) && c.body.marketplaceId === 'EBAY_DE')!.body
+    expect(deOffer.regulatory).toEqual({
+      manufacturer: { companyName: 'Example Pvt Ltd', addressLine1: '1 Road, Chennai' },
+      responsiblePersons: [{ companyName: 'Example GmbH', addressLine1: 'Hauptstr. 1, Berlin', types: ['EUResponsiblePerson'] }],
+    })
+    expect(await pollListingTasks('ebay', a)).toMatchObject({ completed: 1 })
+    const live = await status()
+    expect(live.map(r => [r.marketplace_sku, r.status, r.issues])).toEqual([[sku('L'), 'live', []], [sku('M'), 'live', []]])
+    const listed = await db.queryMany<{ site: string; status: string }>(`SELECT site, status FROM ebay_offers WHERE product_id = $1 ORDER BY site, our_sku`, [productId])
+    expect(listed.every(r => r.status === 'listed')).toBe(true)
   })
 
   it('a signed account deletion notice is checked and forgets the buyer', async () => {

@@ -2,6 +2,7 @@ import type { MarketplaceCreds } from '@/lib/integrations/resolve'
 import type { DeliverOrderInput, DocumentKind, InventoryResult, InventoryUpdate, MarketplaceAdapter, MarketplaceDocument, OrderActionInput, OrderActionResult, PushEvent, ReturnActionInput, ShipOrderInput } from '../adapter'
 import { eventKey } from '../adapter'
 import { ebayEnvOf, ebayKeys, ebayAppToken, ebayUserToken } from './auth'
+import { ebayTaskResult, submitToEbay } from './submit'
 import { EbayError, ebayClient, type EbayClient } from './client'
 import { normalizeEbayOrder, orderCurrency, orderEvent, pollEbayOrders, readEbayOrder, shippable, type EbayNormalizedOrder, type OrderContext } from './orders'
 import { buyerRef, parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
@@ -211,6 +212,12 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     async ack() {},
+
+    async submitListings(rows) {
+      const { taskId } = await submitToEbay(rows, { client, appClient, fields: f, storeCurrency: (await standing()).storeCurrency, rateSource })
+      return { taskId }
+    },
+    listingTask: ebayTaskResult,
 
     async shipOrder(input: ShipOrderInput): Promise<OrderActionResult> {
       const order = await readEbayOrder(client, input.externalOrderId)

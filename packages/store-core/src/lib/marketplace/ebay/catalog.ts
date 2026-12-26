@@ -85,17 +85,26 @@ export const CONDITION_BY_ID: Record<string, string> = {
   '7000': 'FOR_PARTS_OR_NOT_WORKING',
 }
 
+export interface SitePolicy {
+  id: string
+  name: string
+  /** Marked the default at eBay for ordinary goods. */
+  isDefault?: boolean
+}
+
 export interface SitePolicies {
-  payment: { id: string; name: string }[]
-  return: { id: string; name: string }[]
-  fulfillment: { id: string; name: string }[]
+  payment: SitePolicy[]
+  return: SitePolicy[]
+  fulfillment: SitePolicy[]
 }
 
 /** The business policies the owner made at eBay for a site, to choose from. */
 export async function sitePolicies(client: EbayClient, site: string): Promise<SitePolicies> {
   const read = async (kind: string, list: string, id: string) => {
     const r = await client.json({ api: 'account', path: `/sell/account/v1/${kind}`, query: { marketplace_id: site } })
-    return arr(r?.[list]).map(p => ({ id: String(p[id] ?? ''), name: String(p.name ?? '') })).filter(p => p.id)
+    return arr(r?.[list])
+      .map(p => ({ id: String(p[id] ?? ''), name: String(p.name ?? ''), isDefault: arr(p.categoryTypes).some(c => c.default === true && c.name !== 'MOTORS_VEHICLES') }))
+      .filter(p => p.id)
   }
   const [payment, ret, fulfillment] = await Promise.all([
     read('payment_policy', 'paymentPolicies', 'paymentPolicyId'),
