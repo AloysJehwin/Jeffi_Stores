@@ -822,6 +822,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                 key={link.href}
                 href={ap(link.href, host)}
                 title={navTitle(link, word)}
+                aria-label={navTitle(link, word)}
                 className={`w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-lg transition-colors ${
                   isActive ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}
@@ -843,6 +844,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                     key={link.href}
                     href={ap(link.href, host)}
                     title={navTitle(link, word)}
+                    aria-label={navTitle(link, word)}
                     className={`w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-lg transition-colors ${
                       isActive ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                     }`}
@@ -861,6 +863,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                 key={link.href}
                 href={ap(link.href, host)}
                 title={navTitle(link, word)}
+                aria-label={navTitle(link, word)}
                 className={`w-9 max-md:w-control h-9 max-md:h-control flex items-center justify-center rounded-lg transition-colors ${
                   isNavActive(link, pathname, host, navLinks) ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}

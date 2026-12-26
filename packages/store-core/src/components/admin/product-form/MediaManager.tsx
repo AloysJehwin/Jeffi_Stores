@@ -654,7 +654,7 @@ export default function MediaManager({
                     }}
                     className={`group relative overflow-hidden rounded-lg border-2 ${openId === m.id ? 'border-accent-500' : 'border-border-default'}`}
                   >
-                    <button type="button" onClick={() => setOpenId(m.id)} className="block aspect-square w-full" title={KIND_LABEL[m.kind]}>
+                    <button type="button" onClick={() => setOpenId(m.id)} className="block aspect-square w-full" title={KIND_LABEL[m.kind]} aria-label={KIND_LABEL[m.kind]}>
                       <MediaThumb m={m} />
                     </button>
                     <span className="absolute start-1 top-1 inline-flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[10px] text-white">
@@ -676,16 +676,16 @@ export default function MediaManager({
                       className="absolute end-1 top-1"
                     />
                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <button type="button" title={t('productMedia.moveEarlier')} disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
+                      <button type="button" title={t('productMedia.moveEarlier')} aria-label={t('productMedia.moveEarlier')} disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" title={t('productMedia.primary')} disabled={readOnly} onClick={() => setPrimary(m.id)}>
+                      <button type="button" title={t('productMedia.primary')} aria-label={t('productMedia.primary')} disabled={readOnly} onClick={() => setPrimary(m.id)}>
                         <Star className={`h-3.5 w-3.5 ${m.is_primary ? 'fill-yellow-400 text-yellow-400' : ''}`} />
                       </button>
-                      <button type="button" title={tc('actions.remove')} disabled={readOnly} onClick={() => remove(m.id)}>
+                      <button type="button" title={tc('actions.remove')} aria-label={tc('actions.remove')} disabled={readOnly} onClick={() => remove(m.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" title={t('productMedia.moveLater')} disabled={readOnly || idx === scoped.length - 1} onClick={() => reorder(m.id, idx + 1)}>
+                      <button type="button" title={t('productMedia.moveLater')} aria-label={t('productMedia.moveLater')} disabled={readOnly || idx === scoped.length - 1} onClick={() => reorder(m.id, idx + 1)}>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>

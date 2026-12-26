@@ -469,6 +469,7 @@ function UnlockBtn({ onClick, title = 'Unlock to edit this side' }: { onClick: (
       type="button"
       onClick={onClick}
       title={title}
+      aria-label={title}
       className="absolute end-1 top-1/2 -translate-y-1/2 p-0.5 text-foreground-muted hover:text-accent-600 transition-colors"
       tabIndex={-1}
     >
@@ -3993,6 +3994,7 @@ export default function ProductForm({
                     <button
                       type="button"
                       title={t('productForm.basics.regenerateSku')}
+                      aria-label={t('productForm.basics.regenerateSku')}
                       onClick={() => {
                         const brandName = brands.find(b => b.id === brandId)?.name || ''
                         const categoryName = categories.find(c => c.id === categoryId)?.name || ''
@@ -4767,6 +4769,7 @@ export default function ProductForm({
                                   <button
                                     type="button"
                                     onClick={() => setSpecifications(s => s.filter((_, j) => j !== i))}
+                                    aria-label={tc('actions.remove')}
                                     className="px-2 text-foreground-muted hover:text-red-500"
                                   >
                                     ✕

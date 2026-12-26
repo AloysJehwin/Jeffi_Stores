@@ -335,19 +335,20 @@ export function FaqEditor({
                 className={inputCls}
               />
               <div className="flex h-control shrink-0 items-center gap-0.5">
-                <button type="button" title={t('productExtras.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
+                <button type="button" title={t('productExtras.moveUp')} aria-label={t('productExtras.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                   <ChevronUp className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   title={t('productExtras.moveDown')}
+                  aria-label={t('productExtras.moveDown')}
                   disabled={disabled || i === rows.length - 1}
                   onClick={() => move(i, 1)}
                   className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronDown className="h-4 w-4" />
                 </button>
-                <button type="button" title={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
+                <button type="button" title={tc('actions.remove')} aria-label={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
