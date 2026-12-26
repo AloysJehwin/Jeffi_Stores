@@ -43634,5 +43634,19 @@
   "controller.ecom.coupons.refused.region": "claude (session translation)",
   "controller.ecom.coupons.refused.taken": "claude (session translation)",
   "controller.ecom.coupons.refused.tooManyTries": "claude (session translation)",
-  "checkout.errors.coupon.signIn": "claude (session translation)"
+  "checkout.errors.coupon.signIn": "claude (session translation)",
+  "controller.ecom.studio.gift.aiFor": "claude (session translation)",
+  "controller.ecom.studio.gift.aiCoupon": "claude (session translation)",
+  "controller.ecom.studio.gift.themeFor": "claude (session translation)",
+  "controller.ecom.studio.gift.themeCoupon": "claude (session translation)",
+  "controller.ecom.studio.gift.offerBody": "claude (session translation)",
+  "controller.ecom.studio.gift.takeBy": "claude (session translation)",
+  "controller.ecom.studio.gift.take": "claude (session translation)",
+  "controller.ecom.studio.pay.coupon": "claude (session translation)",
+  "controller.ecom.studio.pay.nothing": "claude (session translation)",
+  "controller.ecom.studio.pay.bodyFree": "claude (session translation)",
+  "controller.ecom.studio.pay.buildFree": "claude (session translation)",
+  "controller.ecom.studio.pay.themeFree": "claude (session translation)",
+  "controller.ecom.coupons.link.taken": "claude (session translation)",
+  "controller.ecom.coupons.link.refused": "claude (session translation)"
 }

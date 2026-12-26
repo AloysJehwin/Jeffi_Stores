@@ -8124,6 +8124,10 @@
     "until": "Úsalo hasta el {date}",
     "failed": "No se ha podido comprobar el cupón. Inténtalo de nuevo.",
     "notHere": "Guardado para más tarde: aquí no cambia nada. Te da: {gives}",
+    "link": {
+      "taken": "El cupón {code} es tuyo",
+      "refused": "El cupón {code} no se puede usar"
+    },
     "gives": {
       "design": {
         "ai": {
