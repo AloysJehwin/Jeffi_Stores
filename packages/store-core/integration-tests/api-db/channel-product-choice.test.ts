@@ -45,12 +45,12 @@ describe.skipIf(!API_DB_ENABLED)('the products a channel lists (real DB)', () =>
     ids.large = await size('large')
   })
   beforeEach(async () => {
-    await db.query(`DELETE FROM channel_products WHERE channel IN ('ajio', 'gmc')`)
+    await db.query(`DELETE FROM channel_products WHERE channel IN ('ajio', 'gmc', 'meta_ads')`)
     await db.query(`DELETE FROM site_settings WHERE key IN ('ajio_new_products', 'gmc_new_products')`)
   })
   afterAll(async () => {
     await db.query(`DELETE FROM products WHERE sku LIKE $1`, [`choice-%${tag}`])
-    await db.query(`DELETE FROM channel_products WHERE channel IN ('ajio', 'gmc')`)
+    await db.query(`DELETE FROM channel_products WHERE channel IN ('ajio', 'gmc', 'meta_ads')`)
     await db.query(`DELETE FROM site_settings WHERE key IN ('ajio_new_products', 'gmc_new_products')`)
     await db.query(`DELETE FROM channel_change_log WHERE admin_email = $1`, [actor.email])
     await endPool()
@@ -106,6 +106,21 @@ describe.skipIf(!API_DB_ENABLED)('the products a channel lists (real DB)', () =>
     const again = await choice.setListed('ajio', { productIds: [ids.plain] }, false, actor)
     expect(again).toMatchObject({ ok: true, result: { chosen: 1, changed: 0 } })
     expect(again.logId).toBeUndefined()
+  })
+
+  it('Google and Meta read it in their own queries', async () => {
+    const { fetchProductsForPush } = await import('@/lib/merchant/product-fetch')
+    const { listSyncableProducts, loadCatalogItems } = await import('@/lib/social/catalog')
+    const { searchAdProducts } = await import('@/lib/meta-ads/creative')
+    expect((await fetchProductsForPush({ productIds: [ids.plain] })).map((p: any) => p.id)).toEqual([ids.plain])
+    expect(await fetchProductsForPush({ productIds: [] })).toEqual([])
+
+    const mine = (list: { id: string }[]) => list.map(p => p.id).filter(p => Object.values(ids).includes(p)).sort()
+    expect(mine(await listSyncableProducts())).toEqual([ids.plain, ids.options].sort())
+    await choice.setListed('meta_ads', { productIds: [ids.plain] }, false, actor)
+    expect(mine(await listSyncableProducts())).toEqual([ids.options])
+    expect(mine(await searchAdProducts(tag))).toEqual([ids.options, ids.digital].sort())
+    expect((await loadCatalogItems([ids.plain, ids.options])).off).toEqual([`choice-plain-${tag}`])
   })
 
   it('new products wait once the store says so, and the ones it has stay', async () => {

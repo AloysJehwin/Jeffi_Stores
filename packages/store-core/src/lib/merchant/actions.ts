@@ -4,6 +4,7 @@ import { moneyText } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
+import { listedSql } from '@/lib/channels/product-choice'
 import type { ChangeActor } from '@/lib/channels/types'
 import { GMC_PUSH_DISABLED, merchantConfigured } from './client'
 import {
@@ -191,7 +192,7 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
   const notConnected = async () => ((await merchantConfigured()) ? [] : ['Connect Google Merchant Center first.'])
   switch (a.action) {
     case 'product.repush': {
-      const p = await queryOne<{ name: string }>(`SELECT name FROM products WHERE id = $1`, [a.productId])
+      const p = await queryOne<{ name: string; listed: boolean }>(`SELECT p.name, ${listedSql('gmc')} AS listed FROM products p WHERE p.id = $1`, [a.productId])
       return runChange(
         {
           channel: 'gmc',
@@ -199,7 +200,12 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
           entityType: 'product',
           entityId: a.productId,
           summary: `Re-sent "${p?.name ?? a.productId}" to Google`,
-          validate: async () => [...(p ? [] : ['Product not found']), ...pushBlocked(), ...(await notConnected())],
+          validate: async () => [
+            ...(p ? [] : ['Product not found']),
+            ...(p?.listed === false ? ['Your store does not list this product on Google. Switch it on first.'] : []),
+            ...pushBlocked(),
+            ...(await notConnected()),
+          ],
           apply: () => syncProductToMerchant(a.productId),
         },
         actor,

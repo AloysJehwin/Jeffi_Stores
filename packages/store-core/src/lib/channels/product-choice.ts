@@ -1,5 +1,4 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { writeSettings } from '@/lib/google-ads/notify'
 import { runChange, type ChangeOutcome } from './change-log'
 import { productChannel, type ProductChannel } from './product-channels'
 import type { ChangeActor } from './types'
@@ -209,15 +208,14 @@ export async function setNewProductsRule(channel: ProductChannel, rule: NewProdu
       before: { newProducts: now.rule },
       after: { newProducts: rule },
       apply: async () => {
-        if (rule === 'list' || now.rule === 'wait') await writeSettings({ [newProductsKey(channel)]: rule })
-        else
-          await query(
-            `WITH kept AS (
-               INSERT INTO channel_products (channel, product_id, listed, updated_by) SELECT $1, p.id, true, $2 FROM products p WHERE ${NOT_DECIDED(channel)}
-               ON CONFLICT DO NOTHING)
-             INSERT INTO site_settings (key, value, updated_at) VALUES ($3, 'wait', now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-            [channel, actor.email, newProductsKey(channel)]
-          )
+        await query(
+          `WITH kept AS (
+             INSERT INTO channel_products (channel, product_id, listed, updated_by)
+             SELECT $1, p.id, true, $2 FROM products p WHERE $3::boolean AND ${NOT_DECIDED(channel)}
+             ON CONFLICT DO NOTHING)
+           INSERT INTO site_settings (key, value, updated_at) VALUES ($4, $5, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+          [channel, actor.email, rule === 'wait' && now.rule === 'list', newProductsKey(channel), rule]
+        )
         return rule
       },
     },
