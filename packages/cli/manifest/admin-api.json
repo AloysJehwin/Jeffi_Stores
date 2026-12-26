@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "4043d53d59857e427ad504b4d182712f711421ed3b110c37e49d4bb6363323f6",
+ "manifestHash": "a38b7a858c26cfbdded097ec55fe173f18eeae31a671dcc5d01517fab2f333ef",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -59888,6 +59888,165 @@
    "noBody": true,
    "summary": "DELETE ?draft=<id> — discard (holder, an unclaimed draft, or an owner role)",
    "command": "suppliers draft-delete"
+  },
+  {
+   "id": "admin GET /api/admin/suppliers/{id}/products",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/suppliers/{id}/products",
+   "gatewayPath": "/v1/admin/suppliers/{id}/products",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/products/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "count",
+    "limit",
+    "page",
+    "pick",
+    "q",
+    "suggested"
+   ],
+   "queryParams": [
+    {
+     "name": "count",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "page",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "pick",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "suggested",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "One page of the supplier's products (?page, ?limit, ?q). ?count=1 answers how many there are, ?suggested=1 those to order again now, ?pick=1 a page of all products for choosing new ones.",
+   "command": "suppliers products"
+  },
+  {
+   "id": "admin POST /api/admin/suppliers/{id}/products",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/suppliers/{id}/products",
+   "gatewayPath": "/v1/admin/suppliers/{id}/products",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/products/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {}
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Puts products on the supplier's list: { items: [{ product_id, variant_id, sub_variant_id }] }.",
+   "command": "suppliers products-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/suppliers/{id}/products",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/suppliers/{id}/products",
+   "gatewayPath": "/v1/admin/suppliers/{id}/products",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/products/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "product_id",
+    "sub_variant_id",
+    "variant_id"
+   ],
+   "queryParams": [
+    {
+     "name": "product_id",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "sub_variant_id",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "variant_id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Takes one product off the list (?product_id, ?variant_id, ?sub_variant_id). It stays off until somebody adds it again.",
+   "command": "suppliers products-delete"
   },
   {
    "id": "admin POST /api/admin/suppliers/{id}/publish",

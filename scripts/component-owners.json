@@ -2372,6 +2372,7 @@
   "packages/store-core/src/lib/purchasing/purchase-units.ts": ["admin"],
   "packages/store-core/src/lib/purchasing/reorder.ts": ["admin"],
   "packages/store-core/src/lib/purchasing/supplier-catalogue.ts": ["admin"],
+  "packages/store-core/src/lib/purchasing/supplier-products.ts": ["admin"],
   "packages/store-core/src/lib/push/broadcast.ts": ["controller","admin"],
   "packages/store-core/src/lib/push/copy.ts": ["controller","admin"],
   "packages/store-core/src/lib/push/devices.ts": ["controller","storefront","admin","business","showcase"],
