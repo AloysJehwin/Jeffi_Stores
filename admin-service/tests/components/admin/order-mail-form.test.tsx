@@ -183,6 +183,13 @@ describe('OrderMailForm for one order (the order page)', () => {
     expect(body.count).toBeUndefined()
   })
 
+  it('says in words which state the order is in when a template is meant for another', async () => {
+    fetchMock.mockImplementation(() => ok({ order: { status: 'return_requested', paymentStatus: 'paid', email: 'alice@example.com' }, items: [], templates: [{ ...DELAY, fits: false }] }))
+    mount(ORDER)
+    fireEvent.click(await screen.findByRole('button', { name: 'Shipping delay' }))
+    expect(await screen.findByText('This template is meant for orders in a different state (Return requested).')).toBeTruthy()
+  })
+
   it('hides Send from an administrator who cannot write', async () => {
     canWrite = false
     fetchMock.mockImplementation(() => ok({ order: { status: 'shipped', paymentStatus: 'paid', email: 'a@b.c' }, items: [], templates: [] }))

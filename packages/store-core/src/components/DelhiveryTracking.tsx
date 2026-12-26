@@ -285,7 +285,7 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
                   {(isShipmentStatus(scan.status) ? t(`tracking.status.${SHIPMENT_STATUS_LABELS[scan.status].key}`) : scan.activity) || '—'}
                 </p>
                 {scan.location && <p className="text-xs text-foreground-secondary">{scan.location}</p>}
-                {scan.instructions && <p className="text-xs text-foreground-muted italic">{scan.instructions}</p>}
+                {scan.instructions && <p dir="auto" className="text-xs text-foreground-muted italic">{scan.instructions}</p>}
               </div>
             ))}
           </div>
@@ -730,7 +730,7 @@ export default function DelhiveryTracking({
       </div>
 
       {tracking.manual
-        ? tracking.instructions && <p className="whitespace-pre-line text-sm text-foreground leading-relaxed [overflow-wrap:anywhere]">{tracking.instructions}</p>
+        ? tracking.instructions && <p dir="auto" className="whitespace-pre-line text-sm text-foreground leading-relaxed [overflow-wrap:anywhere]">{tracking.instructions}</p>
         : tracking.status && <p className="text-sm text-foreground leading-relaxed">{tracking.status.replace(/<br\s*\/?>/gi, ' ')}</p>}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">

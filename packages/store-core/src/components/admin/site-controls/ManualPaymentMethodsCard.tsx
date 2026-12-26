@@ -138,24 +138,27 @@ export default function ManualPaymentMethodsCard({ initial, switchOn, hiddenType
             const hints = region && !region.isIndia ? payeeHints(m, region.country) : {}
             return (
               <li key={m.id} className="rounded-lg border border-border-default">
-                <div className="flex flex-wrap items-center gap-2 p-3">
+                <div className="flex flex-wrap items-center gap-2 p-3 max-md:gap-y-0">
                   <button
                     type="button"
                     onClick={() => setOpen(expanded ? null : m.id)}
                     aria-expanded={expanded}
                     aria-controls={fid}
-                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-start max-md:min-h-11"
+                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-start max-md:min-h-11 max-md:basis-full"
                   >
                     <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
-                    <span className="min-w-0 truncate text-sm font-medium text-foreground" title={title}>{title}</span>
-                    <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-secondary">{typeLabel(m.type)}</span>
-                    {hiddenTypes?.includes(m.type) && (
-                      <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-muted" data-testid="manual-hidden-by-paypal">{tpp('manualHidden')}</span>
-                    )}
-                    {problem && m.enabled && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{t('manualPay.incomplete')}</span>}
+                    {/* On phones the tags go below a name that leaves them no room. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 md:contents">
+                      <span className="min-w-0 truncate text-sm font-medium text-foreground" title={title}>{title}</span>
+                      <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-secondary max-md:shrink">{typeLabel(m.type)}</span>
+                      {hiddenTypes?.includes(m.type) && (
+                        <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-muted max-md:shrink" data-testid="manual-hidden-by-paypal">{tpp('manualHidden')}</span>
+                      )}
+                      {problem && m.enabled && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{t('manualPay.incomplete')}</span>}
+                    </span>
                   </button>
                   <Toggle size="sm" checked={m.enabled} onChange={v => set(m.id, { enabled: v })} disabled={!canWrite} ariaLabel={t('manualPay.enabledLabel', { name: title })} />
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 gap-1 max-md:ms-auto">
                     <button type="button" onClick={() => move(i, -1)} disabled={!canWrite || i === 0} className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30 max-md:h-11 max-md:w-11" aria-label={t('manualPay.moveUp', { name: title })}>
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>

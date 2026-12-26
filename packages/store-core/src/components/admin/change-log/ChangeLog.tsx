@@ -99,7 +99,7 @@ function FieldRow({ entityType, c }: { entityType: string; c: FieldChange }) {
     <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-relaxed">
       <span className="text-foreground-muted">{fieldLabel(c.field, fmt.isIndia)}:</span>
       <Value v={showValue(entityType, c.field, c.from, c.fromLabel, fmt)} strike />
-      <span className="text-foreground-muted">→</span>
+      <span aria-hidden className="inline-block rtl:-scale-x-100 text-foreground-muted">→</span>
       <Value v={showValue(entityType, c.field, c.to, c.toLabel, fmt)} />
     </span>
   )
@@ -112,14 +112,19 @@ function lineOf(t: Translator, item: ChangeItem, noun: string, fmt: ShowFormat):
   return auditSummaryText(t, { action: parent?.action ?? 'update', entity_type: parent?.entityType ?? '', summary: item.summary, metadata: item.i18n ? { i18n: item.i18n } : null })
 }
 
-function oneLine(t: Translator, item: ChangeItem, noun: string, fmt: ShowFormat): string {
+function oneLine(t: Translator, item: ChangeItem, noun: string, fmt: ShowFormat): ReactNode {
   const parent = item.parts.find(p => !p.child)
   if (!item.summary && parent?.action === 'update' && parent.changes.length) {
     const c = parent.changes[0]
     const more = parent.changes.length - 1 + item.parts.length - 1
     const to = showValue(parent.entityType, c.field, c.to, c.toLabel, fmt)
     const text = to.kind === 'status' ? (statusMap(to.domain)?.[to.status]?.label ?? textOf(to)) : textOf(to)
-    return `${fieldLabel(c.field, fmt.isIndia)} → ${text}${more > 0 ? ` +${more}` : ''}`
+    return (
+      <>
+        {fieldLabel(c.field, fmt.isIndia)} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span> {text}
+        {more > 0 ? ` +${more}` : ''}
+      </>
+    )
   }
   const h = lineOf(t, item, noun, fmt)
   return h.charAt(0).toUpperCase() + h.slice(1)

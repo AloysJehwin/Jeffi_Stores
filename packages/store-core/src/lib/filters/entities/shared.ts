@@ -1,8 +1,26 @@
-import { escapeLike, type ExportColumn, type SearchClause } from '@jeffi/list-filters'
+import { escapeLike, type ExportColumn, type FilterEntity, type FilterOption, type KeyedField, type SearchClause } from '@jeffi/list-filters'
 
 // Small builders shared by the simpler entities.
 
 export const col = (key: string, label: string, sql: string): ExportColumn => ({ key, label, sql })
+
+/** A stored code in the words of the list's filters ("cod_collected" → "COD collected"); a code they don't know as it is. */
+export const worded = (sql: string, options: readonly FilterOption[]) =>
+  `CASE ${sql}::text ${options.map(o => `WHEN '${o.value}' THEN '${o.label.replace(/'/g, "''")}'`).join(' ')} ELSE ${sql}::text END`
+
+/** What a list's filter offers for one of its fields. */
+export const choicesOf = <K extends string>(fields: readonly KeyedField<K>[], key: K): FilterOption[] => fields.find(f => f.key === key)?.options ?? []
+
+/** A list of the shared package whose export writes these columns' codes in words. */
+export function exportInWords<K extends string>(e: FilterEntity<K>, words: Record<string, readonly FilterOption[]>): FilterEntity<K> {
+  const say = (key: string, sql: string) => (words[key] ? worded(sql, words[key]) : sql)
+  const sayAll = (columns: Record<string, string>) => Object.fromEntries(Object.entries(columns).map(([key, sql]) => [key, say(key, sql)]))
+  return {
+    ...e,
+    export: e.export && { ...e.export, columns: e.export.columns.map(c => ({ ...c, sql: say(c.key, c.sql) })) },
+    branches: e.branches?.map(b => (b.export ? { ...b, export: { ...b.export, columns: sayAll(b.export.columns) } } : b)),
+  }
+}
 
 /** The store's clock in SQL, read once a query ('Asia/Kolkata' for an Indian store, and while none is set). */
 export const STORE_TZ = '(SELECT public.store_tz())'

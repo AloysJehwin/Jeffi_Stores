@@ -1,5 +1,5 @@
 import 'server-only'
-import { INVOICES_ENTITY, PURCHASE_ORDERS_ENTITY, QUOTATIONS_ENTITY, type FilterEntity } from '@jeffi/list-filters'
+import { INVOICES_ENTITY, PO_FIELDS, PURCHASE_ORDERS_ENTITY, QUOTATIONS_ENTITY, type FilterEntity } from '@jeffi/list-filters'
 import { ORDERS_ENTITY } from './entities/orders'
 import { REPLACEMENTS_ENTITY, RETURNS_ENTITY } from './entities/returns'
 import { PACKING_ENTITY } from './entities/packing-slips'
@@ -25,6 +25,9 @@ import { AUDIT_ENTITY, EMAIL_LOG_ENTITY, SMS_LOG_ENTITY, WHATSAPP_LOG_ENTITY } f
 import { AGENT_LOG_ENTITY } from './entities/agent'
 import { PLATFORM_AUDIT_ENTITY } from './entities/platform-audit'
 import { OUTREACH_CONTACTS_ENTITY } from './entities/outreach-contacts'
+import { choicesOf, exportInWords } from './entities/shared'
+import { CASH_SALE_FIELDS } from './fields/cash-sale'
+import { ORDER_FIELDS, ORDER_SOURCE_OPTIONS, ORDER_STATUS_OPTIONS, PAYMENT_STATUS_OPTIONS } from './fields/orders'
 
 // Every filterable admin list, by key. Field definitions (client-safe) live in ./fields.
 export const FILTER_ENTITIES: Record<string, FilterEntity> = {
@@ -45,9 +48,14 @@ export const FILTER_ENTITIES: Record<string, FilterEntity> = {
   coupons: COUPONS_ENTITY as unknown as FilterEntity,
   subscriptions: SUBSCRIPTIONS_ENTITY as unknown as FilterEntity,
   // Lists served by document-service; their registries live in the package so both services share them.
-  invoices: INVOICES_ENTITY as unknown as FilterEntity,
+  invoices: exportInWords(INVOICES_ENTITY, {
+    source: ORDER_SOURCE_OPTIONS,
+    payment_status: PAYMENT_STATUS_OPTIONS,
+    status: [...ORDER_STATUS_OPTIONS, ...choicesOf(CASH_SALE_FIELDS, 'status')],
+    irn_status: choicesOf(ORDER_FIELDS, 'irn_status'),
+  }) as unknown as FilterEntity,
   quotations: QUOTATIONS_ENTITY as unknown as FilterEntity,
-  'purchase-orders': PURCHASE_ORDERS_ENTITY as unknown as FilterEntity,
+  'purchase-orders': exportInWords(PURCHASE_ORDERS_ENTITY, { status: choicesOf(PO_FIELDS, 'status') }) as unknown as FilterEntity,
   brands: BRANDS_ENTITY as unknown as FilterEntity,
   categories: CATEGORIES_ENTITY as unknown as FilterEntity,
   reviews: REVIEWS_ENTITY as unknown as FilterEntity,

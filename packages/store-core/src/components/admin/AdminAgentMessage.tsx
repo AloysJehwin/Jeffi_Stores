@@ -439,7 +439,13 @@ export function AdminAgentUserMessage({ text }: { text: string }) {
                 {it.requestedText || t('agent.message.item', { number: i + 1 })}
               </span>
               <span className="shrink-0 tabular-nums opacity-90">
-                {it.skipped ? t('agent.message.skipped') : `→ ${fmtQty(it.quantity)} ${it.buyUnit || t('agent.pcs')}`}
+                {it.skipped ? (
+                  t('agent.message.skipped')
+                ) : (
+                  <>
+                    <span aria-hidden className="inline-block rtl:-scale-x-100">→</span> {`${fmtQty(it.quantity)} ${it.buyUnit || t('agent.pcs')}`}
+                  </>
+                )}
               </span>
             </li>
           ))}

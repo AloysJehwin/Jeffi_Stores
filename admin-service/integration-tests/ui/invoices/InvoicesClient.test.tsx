@@ -316,6 +316,15 @@ describe('InvoicesClient', () => {
       expect(screen.queryByText(/Taxable/)).not.toBeInTheDocument()
     })
 
+    it("has no column for India's e-invoice number, not while the list loads either", async () => {
+      render(asAdmin(<InvoicesClient canWrite />))
+      expect(screen.getAllByText('Source').length).toBeGreaterThan(0)
+      expect(screen.queryAllByText('IRN').length).toBe(0)
+      const row = (await screen.findByRole('link', { name: 'INV-100' })).closest('tr')!
+      expect(screen.queryAllByText('IRN').length).toBe(0)
+      expect(row.cells).toHaveLength(screen.getAllByRole('columnheader').length)
+    })
+
     it('the new invoice takes cash, card or credit and a tax ID, and posts card', async () => {
       sp = new URLSearchParams('view=create')
       render(asAdmin(<InvoicesClient canWrite />))

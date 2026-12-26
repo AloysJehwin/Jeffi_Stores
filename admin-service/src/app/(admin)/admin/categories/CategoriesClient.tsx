@@ -24,6 +24,7 @@ import CategoryIcon from '@/components/visitor/CategoryIcon'
 import HoverCard from '@/components/ui/HoverCard'
 import Toggle from '@/components/ui/Toggle'
 import { ap } from '@/lib/shared/admin-path'
+import { categoryUrl } from '@/lib/social/product-url'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { ACTIVE_STATUS, Dialog, EmptyState, Field, Fields, StatusBadge, badgeCls, useActionToast } from '@/components/admin/kit'
@@ -80,7 +81,7 @@ function ViewModal({
       footer={
         <>
           <a
-            href={`/categories/${category.slug}`}
+            href={categoryUrl(category.slug)}
             target="_blank"
             rel="noreferrer"
             className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
@@ -460,7 +461,7 @@ function SortableRow({
                 </span>
               </div>
               <a
-                href={`/categories/${category.slug}`}
+                href={categoryUrl(category.slug)}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-1 text-xs text-accent-500 hover:text-accent-600 pt-1"

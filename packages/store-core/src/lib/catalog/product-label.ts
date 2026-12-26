@@ -1,3 +1,5 @@
+import { optionsNotInName } from '@jeffi/api-contracts/src/line-name'
+
 /**
  * One way to name a product line across the three grains.
  *
@@ -14,23 +16,17 @@ export interface GrainNames {
   sub_variant_name?: string | null
 }
 
-/** "Wire / Red / 10mm" — omits absent grains, never leaves a dangling separator. */
+/** "Wire / Red / 10mm" — omits absent grains and those a saved name ends with, never leaves a dangling separator. */
 export function productLabel(names: GrainNames, separator = ' / '): string {
-  return [names.product_name, names.variant_name, names.sub_variant_name]
-    .map(part => (part ?? '').trim())
-    .filter(Boolean)
-    .join(separator)
+  return [(names.product_name ?? '').trim(), ...optionsNotInName(names)].filter(Boolean).join(separator)
 }
 
-/** Just the grain suffix, for callers that already render the product name. */
+/** Just the grain suffix, for callers that already render the product name; '' where that name holds it. */
 export function variantLabel(names: GrainNames, separator = ' / '): string {
-  return [names.variant_name, names.sub_variant_name]
-    .map(part => (part ?? '').trim())
-    .filter(Boolean)
-    .join(separator)
+  return optionsNotInName(names).join(separator)
 }
 
 /** True when the line names a grain below the product. */
 export function hasVariantGrain(names: GrainNames): boolean {
-  return variantLabel(names).length > 0
+  return [names.variant_name, names.sub_variant_name].some(part => !!part?.trim())
 }

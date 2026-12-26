@@ -12,7 +12,8 @@ vi.mock('@/components/admin/RowActions', () => ({
   default: ({ actions }: any) => <div>{actions.map((a: any) => <button key={a.key} onClick={() => a.onSelect()}>{a.label}</button>)}</div>,
 }))
 vi.mock('@/components/visitor/CategoryIcon', () => ({ default: () => <i /> }))
-vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <div>{trigger}</div> }))
+const hover = vi.hoisted(() => ({ open: false }))
+vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger, children }: any) => <div>{trigger}{hover.open && children}</div> }))
 vi.mock('@/components/ui/Toggle', () => ({
   default: ({ id, checked, onChange, label }: any) => <input type="checkbox" aria-label={label} id={id} checked={checked} onChange={e => onChange(e.target.checked)} />,
 }))
@@ -103,10 +104,17 @@ describe('CategoriesClient', () => {
   it('opens the view dialog with counts and the return policy when a row is clicked', async () => {
     draw()
     fireEvent.click(screen.getByText('power-tools'))
-    expect(await screen.findByText('View on Store')).toHaveAttribute('href', '/categories/power-tools')
+    expect(await screen.findByText('View on Store')).toHaveAttribute('href', 'https://jeffistores.in/categories/power-tools')
     expect(screen.getByRole('link', { name: 'View Category' })).toHaveAttribute('href', expect.stringContaining('/admin/categories/c1'))
     expect(screen.getByText('Products')).toBeInTheDocument()
     expect(screen.getAllByText('7 days').length).toBe(2)
+  })
+
+  it("the hover card's link opens the shop, not the admin's address", () => {
+    hover.open = true
+    draw()
+    hover.open = false
+    expect(screen.getAllByRole('link', { name: 'View on store' })[0]).toHaveAttribute('href', 'https://jeffistores.in/categories/power-tools')
   })
 
   it('toggles the status optimistically and PATCHes the new value', async () => {

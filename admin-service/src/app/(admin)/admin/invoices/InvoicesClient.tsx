@@ -176,7 +176,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   // i18n-keys: admin.commerce.invoices.cols.*
   const draftCols = DRAFT_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   // i18n-keys: admin.commerce.invoices.cols.*
-  const invoiceCols = INVOICE_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
+  const invoiceCols = INVOICE_SORT_COLS.filter(c => india || c.key !== 'irn_status').map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   const { showToast } = useToast()
   const confirm = useConfirm()
   const searchParams = useSearchParams()
@@ -2147,7 +2147,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                             {inv.status === 'cancelled' && <span className={badgeCls('red')}>{tc('status.cancelled')}</span>}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
+                        {india && <td className="px-3 py-2.5">
                           {inv.irn ? (
                             <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
                               {inv.irn_status === 'generated' ? (
@@ -2162,7 +2162,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                           ) : (
                             <span className="text-xs text-foreground-muted">—</span>
                           )}
-                        </td>
+                        </td>}
                         <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
                           <RowActions
                             size="sm"
