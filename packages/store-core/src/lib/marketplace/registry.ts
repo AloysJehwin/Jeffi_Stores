@@ -5,6 +5,7 @@ import { ajioAdapter } from './ajio'
 import { flipkartAdapter } from './flipkart'
 import { mockAdapter, mockTestOrder } from './mock'
 import { myntraAdapter } from './myntra'
+import { ebayKit } from './ebay/kit'
 import { AMAZON_PUSH_DISABLED } from '@/lib/amazon/client'
 import { amazonOrdersMode } from './amazon'
 import { orderNumberFor } from './upsert'
@@ -64,6 +65,7 @@ const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
       { key: 'location_id', label: 'Location ID', placeholder: 'LOC…' },
     ],
   },
+  ebay: ebayKit,
 }
 
 export const MARKETPLACE_FIELDS = Object.fromEntries(Object.entries(KITS).map(([c, k]) => [c, k.fields])) as Record<MarketplaceChannel, MarketplaceField[]>

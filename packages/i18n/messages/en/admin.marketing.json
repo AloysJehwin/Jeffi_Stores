@@ -2671,6 +2671,27 @@
             "label": "Location ID",
             "placeholder": "LOC…"
           }
+        },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "eBay developer account › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (eBay Redirect URL name)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "eBay sites",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "Ship-from location name",
+            "placeholder": "Created on eBay when you first list; letters and digits"
+          }
         }
       },
       "template": {
@@ -2990,6 +3011,9 @@
       },
       "flipkart": {
         "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+      },
+      "ebay": {
+        "description": "eBay orders from every site you sell on, prices in each site's currency, tracking, returns and payouts"
       }
     },
     "console": {

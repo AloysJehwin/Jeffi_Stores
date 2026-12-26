@@ -128,6 +128,25 @@ const BUILT_IN = [
     mark: { letters: 'F', color: '#2874F0' },
     own: true,
   },
+  {
+    id: 'ebay',
+    name: 'eBay',
+    orderPrefix: 'EBY',
+    provider: 'ebay_seller',
+    // Good for stores abroad, and for Indian stores selling abroad.
+    countries: 'all',
+    connection: 'api',
+    brandApproval: false,
+    subOptions: true,
+    couriers: ['self'],
+    orders: ['poll', 'push'],
+    tabs: ['overview', 'orders', 'returns', 'listings', 'conversions', 'inventory', 'settlements', 'alerts', 'changes', 'runs'],
+    plans: ['pro', 'enterprise'],
+    orderUrl: 'https://www.ebay.com/sh/ord/details?orderid={orderId}',
+    // Longest side at least 500 px, up to 12 MB, 24 pictures (fewer on some sites), on https addresses.
+    images: { width: 500, height: null, minBytes: 1, maxBytes: 12 * 1024 * 1024, maxImages: 24, publicUrls: true },
+    mark: { letters: 'eb', color: '#E53238' },
+  },
 ] as const satisfies readonly SalesChannelSpec[]
 
 export type SalesChannelId = (typeof BUILT_IN)[number]['id']

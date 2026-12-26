@@ -1,0 +1,31 @@
+import type { MarketplaceKit } from '../registry'
+import { ebayAdapter, type EbayAdapter } from './adapter'
+
+// eBay in the marketplace registry: what the connect form asks for, and the adapter tied to the store's
+// region (currency, country) and its SKU table. Settings beyond keys (policies, price rules) have their own form.
+
+export const EBAY_FIELDS: MarketplaceKit['fields'] = [
+  { key: 'client_id', label: 'App ID (Client ID)', placeholder: 'eBay developer account › Application keys' },
+  { key: 'client_secret', label: 'Cert ID (Client Secret)', secret: true },
+  { key: 'ru_name', label: 'RuName (eBay Redirect URL name)', placeholder: 'User Tokens › Get a Token from eBay via Your Application' },
+  { key: 'sites', label: 'eBay sites', placeholder: 'EBAY_US,EBAY_GB,EBAY_DE' },
+  { key: 'location_key', label: 'Ship-from location name', optional: true, placeholder: 'Created on eBay when you first list; letters and digits' },
+]
+
+export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]): EbayAdapter {
+  return ebayAdapter(creds, {
+    standing: async () => {
+      const { getStoreRegion } = await import('@/lib/region/store-region-server')
+      const region = await getStoreRegion()
+      // An Indian store's export terms are written by the order upsert (GST export), not here.
+      return { storeCurrency: region.currency, storeCountry: region.country, lutOnFile: false }
+    },
+    skuRows: async ourSkus => {
+      const { skuRows } = await import('./store')
+      const want = new Set(ourSkus)
+      return (await skuRows()).filter(r => want.has(r.ourSku))
+    },
+  })
+}
+
+export const ebayKit: MarketplaceKit = { fields: EBAY_FIELDS, adapter: ebayKitAdapter }

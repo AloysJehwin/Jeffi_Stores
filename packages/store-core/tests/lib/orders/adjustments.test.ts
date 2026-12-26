@@ -48,6 +48,7 @@ import { recalcOrderTotals } from '@/lib/orders/order-totals'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { logActivity } from '@/lib/shared/activity'
 import { lineDiscounts } from '@/lib/orders/discount-share'
+import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -331,7 +332,8 @@ describe('applyAdjustment', () => {
     const cleared = mockClient.query.mock.calls.filter(c => /UPDATE invoices i SET pdf_url = NULL/.test(c[0]))
     expect(cleared).toHaveLength(1)
     expect(cleared[0][0]).toMatch(/\(o\.irn IS NULL OR o\.irn_status = 'cancelled'\) AND NOT \(COALESCE\(o\.source, ''\) = ANY\(\$2::text\[\]\)\)/)
-    expect(cleared[0][1]).toEqual(['o1', ['amazon', 'flipkart', 'myntra', 'ajio']])
+    expect(cleared[0][1]).toEqual(['o1', ORDER_CHANNELS])
+    expect(ORDER_CHANNELS).toEqual(expect.arrayContaining(['amazon', 'flipkart', 'myntra', 'ajio']))
   })
 })
 
