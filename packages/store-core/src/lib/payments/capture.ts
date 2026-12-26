@@ -332,8 +332,8 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
     )
     flipped = (upd.rowCount ?? 0) > 0
     await client.query(
-      `INSERT INTO payments (order_id, payment_gateway, transaction_id, amount, status, gateway_response)
-       VALUES ($1, 'razorpay_link', $2, $3, 'completed', $4)
+      `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
+       VALUES ($1, 'razorpay', 'razorpay_link', $2, $3, 'completed', $4)
        ON CONFLICT DO NOTHING`,
       [order.id, paymentId || linkId, parseFloat(order.total_amount), JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
     )
@@ -392,8 +392,8 @@ export async function applyQrPayment(qr: any, payment: any, store: Store): Promi
   // The QR entity has no payment list; the event's payment entity names the payment.
   const paymentId = payment?.id || qr.payments?.[0]?.razorpay_payment_id || null
   await query(
-    `INSERT INTO payments (order_id, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, 'razorpay_qr', $2, $3, 'completed', $4)
+    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
+     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4)
      ON CONFLICT DO NOTHING`,
     [order.id, paymentId || qrId, parseFloat(order.total_amount), JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
   )
