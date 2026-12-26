@@ -2442,6 +2442,7 @@
   "packages/store-core/src/lib/shared/upload-limits.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/shared/validate.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/whatsapp.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/shared/with-resolvers.ts": ["controller","admin"],
   "packages/store-core/src/lib/shipping/aggregators/ship24-account.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shipping/aggregators/ship24-status.ts": ["storefront"],
   "packages/store-core/src/lib/shipping/aggregators/ship24-webhook.ts": ["storefront"],
