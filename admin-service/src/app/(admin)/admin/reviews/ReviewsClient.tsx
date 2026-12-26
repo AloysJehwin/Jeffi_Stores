@@ -8,6 +8,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
+import { productUrl } from '@/lib/social/product-url'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { Dialog, EmptyState, InfiniteFooter, ListBusy, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList, useListNav } from '@/components/admin/kit'
@@ -314,7 +315,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
                         <Stars rating={review.rating} />
                         <a
-                          href={`/products/${review.products.slug}`}
+                          href={productUrl(review.products.slug)}
                           target="_blank"
                           rel="noopener noreferrer"
                           title={review.products.name}
