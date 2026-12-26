@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const m = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), pay: vi.fn(), toast: vi.fn() }))
@@ -14,7 +14,7 @@ import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
 
 const theme = { primary: '#1f3a5f', accent: '#d08c2e', neutral: '#57534e', fontDisplay: 'Fraunces', fontBody: 'Inter', radius: 'lg', buttonShape: 'pill' }
 const direction = { id: 'd1', name: 'Ink and paper', theme, feel: 'editorial', layoutFeel: 'Wide rows', rationale: 'Paper colours', fontsHref: '' }
-const line = (listInr: number, priceInr: number, gstInr: number) => ({ listInr, priceInr, gstInr, creditInr: 0, totalInr: priceInr })
+const line = (listInr: number, priceInr: number, gstInr: number) => ({ listInr, priceInr, gstInr, creditInr: 0, couponInr: null, couponCode: null, totalInr: priceInr })
 const quote = { pay: 'india', ai: line(2000, 1000, 152.54), theme: line(1000, 500, 76.27) }
 const session = {
   id: 's1', product: 'store', status: 'direction', answers: {}, brief: { storeName: 'Asha Silks', references: [] }, directions: [direction], direction, pages: {},
@@ -61,6 +61,61 @@ describe('Your site', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,000 and build' }))
     expect(await screen.findByText('The build')).toBeInTheDocument()
     expect(m.pay).toHaveBeenLastCalledWith('ai', expect.objectContaining({ pay: 'india' }))
+  })
+
+  describe('with a coupon', () => {
+    const coupon = { claimId: 'c1', code: 'START50', usableUntil: null, benefits: [{ benefit: { kind: 'design', design: 'ai', percentOff: 50 }, state: 'open' }] }
+    /** The studio once a coupon takes `off` rupees from the AI's design. */
+    const less = (off: number, gstInr: number) => ({ ...unpaid, quote: { ...quote, ai: { ...quote.ai, couponInr: off, couponCode: 'START50', totalInr: 1000 - off, gstInr } } })
+    const toPayment = async () => fireEvent.click(await screen.findByRole('button', { name: /Build my site with this look/ }))
+
+    beforeEach(() => {
+      vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(init?.method === 'POST' ? { coupon } : { coupons: [], offer: null }))))
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('a code taken at the payment: the price is read again, and only what is left is asked for', async () => {
+      m.get.mockResolvedValueOnce(unpaid)
+      draw()
+      await toPayment()
+      m.get.mockResolvedValue(less(500, 76.27))
+      fireEvent.change(screen.getByLabelText('Coupon code'), { target: { value: 'start50' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+      expect(await screen.findByText('₹500, including ₹76.27 GST.')).toBeInTheDocument()
+      expect(screen.getByText('Coupon START50: −₹500')).toBeInTheDocument()
+      expect(vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body).toBe(JSON.stringify({ code: 'START50', from: 'your_site' }))
+
+      m.pay.mockResolvedValueOnce(building)
+      fireEvent.click(screen.getByRole('button', { name: 'Pay ₹500 and build' }))
+      expect(await screen.findByText('The build')).toBeInTheDocument()
+      expect(m.pay).toHaveBeenLastCalledWith('ai', expect.objectContaining({ total: 500 }))
+    })
+
+    it('free with it: said on the choice too, no word of paying, and one press builds the site', async () => {
+      m.get.mockResolvedValue(less(1000, 0))
+      draw()
+      expect(await screen.findByText(/yours for ₹1,000 as a welcome gift\. Coupon START50: −₹1,000$/)).toBeInTheDocument()
+      await toPayment()
+      expect(screen.getByText('With your coupon there is nothing to pay.')).toBeInTheDocument()
+      expect(screen.queryByText(/As soon as you pay/)).toBeNull()
+      m.pay.mockResolvedValueOnce(building)
+      fireEvent.click(screen.getByRole('button', { name: 'Build my site for free' }))
+      expect(await screen.findByText('The build')).toBeInTheDocument()
+      expect(m.pay).toHaveBeenLastCalledWith('ai', expect.objectContaining({ total: 0 }))
+    })
+
+    it('used in another tab meanwhile: the new price is shown, and nothing is paid until the owner presses again', async () => {
+      m.get.mockResolvedValueOnce(less(500, 76.27))
+      draw()
+      await toPayment()
+      m.pay.mockRejectedValueOnce(new StudioError('The price has changed.', 409, 'price_changed'))
+      m.get.mockResolvedValue(unpaid)
+      fireEvent.click(screen.getByRole('button', { name: 'Pay ₹500 and build' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('The price is now ₹1,000. Press the button again to go ahead.')
+      expect(screen.getByRole('button', { name: 'Pay ₹1,000 and build' })).toBeEnabled()
+      expect(screen.queryByText(/Coupon START50/)).toBeNull()
+      expect(m.pay).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('goes straight to a running build, and does not call a generation free beside one paid for', async () => {

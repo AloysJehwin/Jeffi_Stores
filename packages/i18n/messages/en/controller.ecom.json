@@ -4097,7 +4097,12 @@
       "checkoutTheme": "Ready-made site theme",
       "checkoutFailed": "The payment window didn’t open. Check your connection and try again.",
       "themeUse": "Use for {price}",
-      "first": "Your site design isn’t paid for yet. Try again to pay for it first."
+      "first": "Your site design isn’t paid for yet. Try again to pay for it first.",
+      "coupon": "Coupon {code}: −{amount}",
+      "nothing": "With your coupon there is nothing to pay.",
+      "bodyFree": "The AI starts designing your home, product, cart and checkout pages right here, with sample products so you see it for real. Watch it being built, or carry on with the other steps.",
+      "buildFree": "Build my site for free",
+      "themeFree": "Use for free"
     },
     "paidUsed": "Your paid AI design has been used. Another full generation is available from Site Builder after your store is live, charged to your AI wallet."
   },
