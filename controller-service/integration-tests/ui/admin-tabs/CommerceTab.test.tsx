@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => () => Promise.resolve(true) }))
@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import CommerceTab from '@controller/components/admin/ecom/tabs/CommerceTab'
+import type { StoreCoupon } from '@controller/lib/platform-coupons/admin'
 
 const paging = { page: 1, pageSize: 20, param: 'tp' }
 const billing = (over: Record<string, unknown> = {}) =>
@@ -25,7 +26,7 @@ const billing = (over: Record<string, unknown> = {}) =>
 const bank = (over: Record<string, unknown> = {}) =>
   ({ verification_status: 'verified', holder_name: 'Acme Traders', verified_name: 'ACME TRADERS', account_number: '123456789012', ifsc: 'HDFC0001234', upi_id: null, ...over }) as any
 
-const view = (b: any, k: any) => render(<CommerceTab tenant={{ id: 't1' } as any} billing={b} bank={k} txPage={paging} ledgerPage={{ ...paging, param: 'lp' }} />)
+const view = (b: any, k: any, coupons: StoreCoupon[] = []) => render(<CommerceTab tenant={{ id: 't1' } as any} billing={b} bank={k} coupons={coupons} txPage={paging} ledgerPage={{ ...paging, param: 'lp' }} />)
 
 describe('CommerceTab', () => {
   it('summarises money, prepaid vs COD and a positive settlement balance', () => {
@@ -70,5 +71,19 @@ describe('CommerceTab', () => {
   it('warns that settlements cannot be released without a payout account', () => {
     view(billing(), null)
     expect(screen.getByText(/No payout account on file/)).toBeInTheDocument()
+  })
+
+  it('lists the coupons its owner took, and says nothing without one', () => {
+    const { unmount } = view(billing(), bank())
+    expect(screen.queryByText('Coupons')).toBeNull()
+    unmount()
+    const benefits: StoreCoupon['benefits'] = [
+      { benefit: { kind: 'design', design: 'ai', percentOff: 100 }, state: 'used' },
+      { benefit: { kind: 'plan', percentOff: 50, amountOffInr: null, months: 3, plans: null }, state: 'open' },
+    ]
+    view(billing(), bank(), [{ claimId: 'k1', couponId: 'c1', code: 'START50', takenAt: '2026-12-20T06:00:00Z', usableUntil: null, benefits, discountInr: 1000 }])
+    const row = within(screen.getByRole('link', { name: 'START50' }).closest('tr')!)
+    expect(screen.getByRole('link', { name: 'START50' })).toHaveAttribute('href', '/marketing/coupons/c1')
+    for (const text of ['20 Dec 2026', 'Used', 'Free AI design', 'Open', '50% off the plan for 3 months', '₹1,000', 'No limit']) expect(row.getByText(text)).toBeInTheDocument()
   })
 })

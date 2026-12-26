@@ -5,7 +5,8 @@ vi.mock('server-only', () => ({}))
 import { benefitWords, designOffInr, firstPeriod, planOffPaise } from '@controller/lib/platform-coupons/terms'
 import { cleanCouponCode, COUPON_CODE, type CouponBenefit, type PlatformCoupon } from '@controller/lib/platform-coupons/types'
 import { whyNot, type CouponOwner } from '@controller/lib/platform-coupons/claims'
-import en from '../../../../packages/i18n/messages/en/controller.ecom.json'
+import portal from '../../../../packages/i18n/messages/en/controller.ecom.json'
+import consoleTexts from '../../../../packages/i18n/messages/en/controller.console.json'
 
 const design = (percentOff: number, d: 'ai' | 'theme' | 'any' = 'ai'): CouponBenefit => ({ kind: 'design', design: d, percentOff })
 const plan = (o: Partial<Extract<CouponBenefit, { kind: 'plan' }>>): CouponBenefit => ({ kind: 'plan', percentOff: null, amountOffInr: null, months: 1, plans: null, ...o })
@@ -38,7 +39,7 @@ describe('what a coupon is worth', () => {
     expect(firstPeriod({ interval: 'yearly', monthlyPaise: 200_000, offPaise: 100_000, months: 12, yearMonths: 10 }).paise).toBe(1_000_000)
   })
 
-  it('has words for every benefit in the portal', () => {
+  it('has words for every benefit in the portal and the console', () => {
     const benefits: CouponBenefit[] = [
       ...(['ai', 'theme', 'any'] as const).flatMap(d => [design(100, d), design(30, d)]),
       plan({ percentOff: 100 }), plan({ percentOff: 30 }), plan({ amountOffInr: 200 }),
@@ -47,9 +48,11 @@ describe('what a coupon is worth', () => {
     ]
     for (const b of benefits) {
       const { key, values } = benefitWords(b, n => `₹${n}`)
-      const text = key.split('.').reduce<any>((o, k) => o?.[k], en.coupons.gives)
-      expect(typeof text, key).toBe('string')
-      for (const name of Object.keys(values)) expect(text, key).toContain(`{${name}`)
+      for (const words of [portal.coupons.gives, consoleTexts.coupons.gives]) {
+        const text = key.split('.').reduce<any>((o, k) => o?.[k], words)
+        expect(typeof text, key).toBe('string')
+        for (const name of Object.keys(values)) expect(text, key).toContain(`{${name}`)
+      }
     }
   })
 })
