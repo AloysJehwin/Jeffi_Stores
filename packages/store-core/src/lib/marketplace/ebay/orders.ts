@@ -1,0 +1,238 @@
+import { eventKey, type PushEvent } from '../adapter'
+import type { MarketStatus, NormalizedLine, NormalizedOrder } from '../types'
+import type { EbayClient } from './client'
+import { buyerRef } from './notifications'
+
+// Orders from eBay's Fulfillment API, polled by last change (a notice only makes the poll sooner). The
+// order is kept in the store's currency at the day's rate with eBay's original beside it. Tax eBay
+// collects and pays itself (US sales tax, UK/EU VAT under IOSS) is not the store's income: it is carried
+// for display and customs, never counted. Unpaid, failed or fully refunded orders are never shippable.
+
+type Obj = Record<string, any>
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+const arr = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : [])
+const num = (v: unknown): number => {
+  const n = Number(isObj(v) ? v.value : v)
+  return Number.isFinite(n) ? n : 0
+}
+/** Cents, then back: sums stay exact. */
+export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+const cur = (v: unknown): string | null => (isObj(v) && typeof v.currency === 'string' ? v.currency : null)
+
+export const ORDER_PAGE = 200
+export const MAX_ORDER_PAGES = 25
+
+/** `lastmodifieddate:[<iso>..]`; eBay wants milliseconds and Z. */
+export function orderFilter(since: Date): string {
+  return `lastmodifieddate:[${since.toISOString()}..]`
+}
+
+export function orderEvent(order: Obj, type = 'order'): PushEvent {
+  const id = String(order.orderId ?? '')
+  return { key: eventKey('ebay', type, id, order.lastModifiedDate ?? order.creationDate ?? ''), type, externalOrderId: id || null, occurredAt: order.lastModifiedDate ?? order.creationDate ?? null, payload: order }
+}
+
+/** Every order changed since `since`, page by page (offset counts orders here). */
+export async function pollEbayOrders(client: EbayClient, since: Date): Promise<PushEvent[]> {
+  const out: PushEvent[] = []
+  for (let page = 0; page < MAX_ORDER_PAGES; page++) {
+    const body = await client.json({ api: 'fulfillment', path: '/sell/fulfillment/v1/order', query: { filter: orderFilter(since), limit: ORDER_PAGE, offset: page * ORDER_PAGE, fieldGroups: 'TAX_BREAKDOWN' } })
+    const orders = arr(body?.orders)
+    for (const o of orders) out.push(orderEvent(o))
+    const total = Number(body?.total)
+    if (orders.length < ORDER_PAGE || (Number.isFinite(total) && (page + 1) * ORDER_PAGE >= total)) break
+  }
+  return out
+}
+
+/** One order, the only read that fills cancelStatus.cancelRequests. */
+export async function readEbayOrder(client: EbayClient, orderId: string): Promise<Obj> {
+  return client.json({ api: 'fulfillment', path: `/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, query: { fieldGroups: 'TAX_BREAKDOWN' } })
+}
+
+const UNPAID = new Set(['PENDING', 'FAILED', 'FULLY_REFUNDED'])
+
+/** May this order go out? Never on PENDING, FAILED or FULLY_REFUNDED, nor once cancelled. */
+export function shippable(order: Obj): boolean {
+  if (UNPAID.has(String(order.orderPaymentStatus ?? ''))) return false
+  return String(order.cancelStatus?.cancelState ?? '') !== 'CANCELED'
+}
+
+const LINE_STATUS: Record<string, MarketStatus> = { NOT_STARTED: 'accepted', IN_PROGRESS: 'accepted', FULFILLED: 'shipped' }
+
+export function ebayOrderStatus(order: Obj): MarketStatus {
+  const pay = String(order.orderPaymentStatus ?? '')
+  const ful = String(order.orderFulfillmentStatus ?? '')
+  if (String(order.cancelStatus?.cancelState ?? '') === 'CANCELED') return 'cancelled'
+  if (pay === 'FAILED') return 'cancelled'
+  if (pay === 'FULLY_REFUNDED' && ful !== 'FULFILLED') return 'cancelled'
+  if (ful === 'FULFILLED') return 'shipped'
+  // A paid eBay order is binding: there is no accept step.
+  return pay === 'PENDING' ? 'created' : 'accepted'
+}
+
+export interface CustomsRef {
+  /** IOSS, OSS, VOEC, ABN, … as eBay names it. */
+  name: string
+  value: string
+}
+
+export interface EbayShipTo {
+  fullName: string | null
+  line1: string | null
+  line2: string | null
+  city: string | null
+  state: string | null
+  postalCode: string | null
+  country: string | null
+  phone: string | null
+  email: string | null
+  /** eBay's partner warehouse (eBay International Shipping): print this on the label. */
+  referenceId: string | null
+}
+
+export interface EbayOrderExtra {
+  site: string | null
+  /** eBay's own currency and sums, before conversion. */
+  foreign: { currency: string; subtotal: number; shipping: number; total: number; ebayTax: number }
+  /** Store currency for one unit of the order's currency; 1 when they are the same. */
+  rate: number
+  storeCurrency: string
+  /** Tax eBay collected and pays itself, in the store's currency: shown, never income. */
+  ebayTaxStore: number
+  customs: CustomsRef[]
+  buyerCountry: string | null
+  /** Full address for our own courier's label; forgotten on an account deletion notice. */
+  shipTo: EbayShipTo | null
+  buyerRef: string | null
+  shippable: boolean
+  paymentStatus: string | null
+  /** 'lut' or 'igst' for an Indian store's sale abroad; null otherwise. */
+  exportType: 'lut' | 'igst' | null
+  marketplaceFee: number | null
+}
+
+export type EbayNormalizedOrder = Omit<NormalizedOrder, 'channel'> & { channel: 'ebay'; ebay: EbayOrderExtra }
+
+export interface OrderContext {
+  storeCurrency: string
+  /** Store currency for one unit of `currency`, at the day's rate. */
+  rate: number
+  storeCountry: string
+  /** A letter of undertaking is on file in the store's GST settings. */
+  lutOnFile: boolean
+}
+
+/** An Indian store's sale to a buyer abroad is an export: under LUT without IGST, or with IGST paid. */
+export function exportTypeFor(storeCountry: string, buyerCountry: string | null, lutOnFile: boolean): 'lut' | 'igst' | null {
+  if (storeCountry !== 'IN' || !buyerCountry || buyerCountry === 'IN') return null
+  return lutOnFile ? 'lut' : 'igst'
+}
+
+export function customsRefs(order: Obj): CustomsRef[] {
+  const seen = new Map<string, CustomsRef>()
+  for (const li of arr(order.lineItems))
+    for (const t of arr(li.ebayCollectAndRemitTaxes)) {
+      const ref = t.ebayReference
+      if (isObj(ref) && ref.value) seen.set(`${ref.name}:${ref.value}`, { name: String(ref.name ?? ''), value: String(ref.value) })
+    }
+  return [...seen.values()]
+}
+
+function shipToOf(order: Obj): EbayShipTo | null {
+  const step = arr(order.fulfillmentStartInstructions)[0]?.shippingStep
+  const t = step?.shipTo
+  if (!isObj(t)) return null
+  const a = isObj(t.contactAddress) ? t.contactAddress : {}
+  const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  return {
+    fullName: s(t.fullName),
+    line1: s(a.addressLine1),
+    line2: s(a.addressLine2),
+    city: s(a.city),
+    state: s(a.stateOrProvince),
+    postalCode: s(a.postalCode),
+    country: s(a.countryCode),
+    phone: s(t.primaryPhone?.phoneNumber),
+    email: s(t.email),
+    referenceId: s(step?.shipToReferenceId),
+  }
+}
+
+/** The order in our shape. `ctx` carries the day's rate and the store's GST standing (hydrate reads them). */
+export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: string | null): EbayNormalizedOrder | null {
+  const externalOrderId = String(order.orderId ?? '')
+  if (!externalOrderId) return null
+  const rate = ctx.rate > 0 ? ctx.rate : 1
+  const conv = (n: number) => r2(n * rate)
+  const items = arr(order.lineItems)
+  const currency = cur(order.pricingSummary?.total) ?? cur(items[0]?.lineItemCost) ?? ctx.storeCurrency
+
+  // With fieldGroups=TAX_BREAKDOWN the total includes collect-and-remit tax: take it back out.
+  const ebayTax = r2(items.reduce((s, li) => s + arr(li.ebayCollectAndRemitTaxes).reduce((t, x) => t + num(x.amount), 0), 0))
+  const total = r2(num(order.pricingSummary?.total) - ebayTax)
+  const subtotal = r2(num(order.pricingSummary?.priceSubtotal))
+  const shipping = r2(num(order.pricingSummary?.deliveryCost))
+
+  const status = ebayOrderStatus(order)
+  const cancelled = status === 'cancelled'
+  const lines: NormalizedLine[] = items.map(li => {
+    const qty = Math.max(1, Number(li.quantity) || 1)
+    const aspects = arr(li.variationAspects)
+    const aspect = (re: RegExp) => aspects.find(a => re.test(String(a.name ?? '')))?.value ?? null
+    return {
+      lineId: String(li.lineItemId ?? ''),
+      sku: String(li.sku ?? ''),
+      styleId: li.legacyItemId != null ? String(li.legacyItemId) : null,
+      title: typeof li.title === 'string' ? li.title : null,
+      size: aspect(/size|größe|taille|taglia|talla/i),
+      colour: aspect(/colou?r|farbe|couleur|colore/i),
+      quantity: qty,
+      unitPrice: conv(num(li.lineItemCost) / qty),
+      unitTax: null,
+      mrp: null,
+      status: cancelled ? 'cancelled' : (LINE_STATUS[String(li.lineItemFulfillmentStatus ?? '')] ?? null),
+    }
+  })
+
+  const shipTo = shipToOf(order)
+  const buyerCountry = shipTo?.country ?? null
+  const shipBy = items.map(li => li.lineItemFulfillmentInstructions?.shipByDate).filter((d): d is string => typeof d === 'string').sort()[0] ?? null
+
+  return {
+    channel: 'ebay',
+    logistics: 'self',
+    externalOrderId,
+    status,
+    rawStatus: `${order.orderPaymentStatus ?? ''}/${order.orderFulfillmentStatus ?? ''}`,
+    eventAt: order.lastModifiedDate ?? occurredAt ?? null,
+    placedAt: order.creationDate ?? null,
+    acceptBy: null,
+    dispatchBy: shipBy,
+    currency: ctx.storeCurrency,
+    total: conv(total),
+    // City, region, postcode and country only here: enough for tax; the full address stays in `ebay.shipTo`.
+    shipping: shipTo ? { city: shipTo.city, state: shipTo.state, postalCode: shipTo.postalCode, country: shipTo.country } : null,
+    buyerCancelRequested: arr(order.cancelStatus?.cancelRequests).some(r => String(r.cancelRequestState ?? '') === 'REQUESTED') || null,
+    lines,
+    raw: { orderId: externalOrderId, lastModifiedDate: order.lastModifiedDate ?? null, buyerRef: buyerRef(order.buyer?.username) },
+    ebay: {
+      site: items[0]?.listingMarketplaceId ?? order.salesRecordReference?.marketplaceId ?? null,
+      foreign: { currency, subtotal, shipping, total, ebayTax },
+      rate: ctx.rate > 0 ? ctx.rate : 1,
+      storeCurrency: ctx.storeCurrency,
+      ebayTaxStore: conv(ebayTax),
+      customs: customsRefs(order),
+      buyerCountry,
+      shipTo,
+      buyerRef: buyerRef(order.buyer?.username),
+      shippable: shippable(order),
+      paymentStatus: order.orderPaymentStatus ?? null,
+      exportType: exportTypeFor(ctx.storeCountry, buyerCountry, ctx.lutOnFile),
+      marketplaceFee: order.totalMarketplaceFee ? conv(num(order.totalMarketplaceFee)) : null,
+    },
+  }
+}
+
+/** The currency an order is in, before hydrate fetches the rate. */
+export const orderCurrency = (order: Obj): string | null => cur(order?.pricingSummary?.total) ?? cur(arr(order?.lineItems)[0]?.lineItemCost)
