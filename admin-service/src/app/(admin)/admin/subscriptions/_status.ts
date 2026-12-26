@@ -1,4 +1,5 @@
 import { createFormatters } from '@jeffi/i18n'
+import type { UnitWord } from '@jeffi/api-contracts/src/sold-as'
 import type { StatusMap } from '@/components/admin/kit/status'
 import { isSubscriptionInterval } from '@/lib/subscriptions/intervals'
 import { INDIA_REGION } from '@/lib/region/store-region'
@@ -25,6 +26,10 @@ export const statusMap = (t: Translate): StatusMap =>
 // i18n-keys: admin.commerce.subscriptions.interval.*
 export const intervalText = (t: Translate, interval: unknown, fallback: string) =>
   isSubscriptionInterval(interval) ? t(`subscriptions.interval.${interval}`) : fallback
+
+/** What each delivery holds, after the plan: "× 2", or "× 2 box" when billed by the pack. Nothing for one piece. */
+export const countText = (quantity: unknown, unit: unknown, word: UnitWord) =>
+  unit ? ` × ${Number(quantity)} ${word(String(unit))}` : Number(quantity) > 1 ? ` × ${Number(quantity)}` : ''
 
 // Razorpay subscriptions run only in India (their scopes are masked elsewhere), so rupees and India's clock.
 export function formatters(locale: string) {

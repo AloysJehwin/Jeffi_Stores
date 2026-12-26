@@ -23,6 +23,9 @@ export interface SubscriptionRow {
   variant_id: string | null
   sub_variant_id: string | null
   quantity: string | number
+  /** What quantity and price count: the unit's name and the pieces in it; null = single pieces. */
+  buy_unit?: string | null
+  unit_factor?: string | number | null
   interval: string | null
   interval_count: number | null
   period: string | null

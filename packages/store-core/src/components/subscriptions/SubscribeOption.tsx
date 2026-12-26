@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { usePackPrice } from '@/components/visitor/PackNote'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -25,11 +27,17 @@ interface Quote {
   oneTimePrice?: number
   totalCycles?: number | null
   minCycles?: number | null
+  /** The pack that price and quantity count; null = single pieces. */
+  pack?: SoldPack | null
   quantity: number
+  /** What can be chosen per cycle. */
+  quantities?: number[]
   shipping: number
   amount: number
   intervalLabel: string
 }
+
+const UP_TO_TEN = Array.from({ length: 10 }, (_, i) => i + 1)
 
 interface SubscribeOptionProps {
   productId: string
@@ -76,6 +84,7 @@ export default function SubscribeOption({
 }: SubscribeOptionProps) {
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
+  const packPrice = usePackPrice()
   const masterOn = useStoreConfig().flags.subscriptionsEnabled
   const { user } = useAuth()
   const router = useLocaleRouter()
@@ -85,8 +94,9 @@ export default function SubscribeOption({
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteError, setQuoteError] = useState<string | null>(null)
   const [quoting, setQuoting] = useState(false)
-  // Per-interval unit prices for the current item; kept across interval switches.
+  // Per-interval unit prices for the current item, with the pack they are for; kept across interval switches.
   const [chipPrices, setChipPrices] = useState<Partial<Record<string, number>>>({})
+  const [pack, setPack] = useState<SoldPack | null>(null)
   const quantity = digital ? 1 : qty
 
   useEffect(() => {
@@ -106,6 +116,7 @@ export default function SubscribeOption({
         if (ok) {
           setQuote(data)
           if (data?.intervalPrices) setChipPrices(data.intervalPrices)
+          setPack(data?.pack ?? null)
         } else {
           setQuote(null)
           setQuoteError(data?.error || t('subscribeOption.priceFailed'))
@@ -122,15 +133,21 @@ export default function SubscribeOption({
     }
   }, [mode, interval, quantity, productId, variantId, subVariantId, user, needsChoice, isBusiness, t])
 
-  useEffect(() => setChipPrices({}), [productId, variantId, subVariantId])
+  useEffect(() => {
+    setChipPrices({})
+    setPack(null)
+  }, [productId, variantId, subVariantId])
 
   if (allowed.length === 0) return null
 
   const quoted = quote ? intervalOfLabel(quote.intervalLabel) : undefined
+  // A pack can have a least quantity: the server answers with what it takes.
+  const choices = quote?.quantities ?? UP_TO_TEN
+  const chosen = choices.includes(qty) ? qty : (quote?.quantity ?? qty)
 
   const subscribe = () => {
     if (!interval || needsChoice) return
-    const qs = new URLSearchParams({ product: productId, interval, qty: String(quantity) })
+    const qs = new URLSearchParams({ product: productId, interval, qty: String(digital ? 1 : chosen) })
     if (variantId) qs.set('variant', variantId)
     if (subVariantId) qs.set('subVariant', subVariantId)
     router.push(isBusiness ? bp(`/business/subscribe?${qs}`) : `/subscribe?${qs}`)
@@ -178,7 +195,7 @@ export default function SubscribeOption({
                   {t(`subscribeOption.interval.${iv}`)}
                   {chipPrices[iv] != null && (
                     <span className="ms-1 opacity-80" data-testid={`interval-price-${iv}`}>
-                      · {fmt.money(Number(chipPrices[iv]!), { fractionDigits: Number.isInteger(Number(chipPrices[iv]!)) ? 0 : 2 })}
+                      · {packPrice(fmt.money(Number(chipPrices[iv]!), { fractionDigits: Number.isInteger(Number(chipPrices[iv]!)) ? 0 : 2 }), pack)}
                     </span>
                   )}
                 </button>
@@ -191,11 +208,11 @@ export default function SubscribeOption({
               {t('subscribeOption.qtyPerCycle')}
               <select
                 aria-label={t('subscribeOption.qtyPerCycle')}
-                value={qty}
+                value={chosen}
                 onChange={e => setQty(Number(e.target.value))}
                 className="ui-input min-h-11 max-md:min-h-control border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground lg:min-h-0"
               >
-                {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
+                {choices.map(n => (
                   <option key={n} value={n}>
                     {n}
                   </option>
@@ -203,6 +220,7 @@ export default function SubscribeOption({
               </select>
             </label>
           )}
+          <PackNote pack={pack} />
 
           <div className="text-sm" data-testid="subscribe-quote">
             {needsChoice ? (

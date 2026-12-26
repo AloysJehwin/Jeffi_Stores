@@ -108,6 +108,22 @@ describe('SubscribeOption (render + branches)', () => {
     expect(url).toContain('/subscribe?')
   })
 
+  it('says the price of the pack, what it holds, and lets choose only what it is sold in', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 'u1' } })
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 5, qty_step: 5 }
+    const quote = { unitPrice: 200, oneTimePrice: 236, intervalPrices: { weekly: 200, monthly: 236 }, pack, quantity: 5, quantities: [5, 10], shipping: 0, amount: 1000, intervalLabel: 'Weekly' }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => quote })))
+    render(<SubscribeOption {...baseProps} mode="subscribe" />)
+    expect(await screen.findByRole('button', { name: 'Weekly · ₹200 / box' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Monthly · ₹236 / box' })).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc · Min: 5')).toBeInTheDocument()
+    const select = screen.getByLabelText('Quantity per cycle')
+    expect(select).toHaveValue('5')
+    expect([...select.querySelectorAll('option')].map(o => o.textContent)).toEqual(['5', '10'])
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }))
+    expect(push.mock.calls[0][0]).toContain('qty=5')
+  })
+
   it('does not navigate when a variant choice is still required', () => {
     useAuthMock.mockReturnValue({ user: { id: 'u1' } })
     render(<SubscribeOption {...baseProps} mode="subscribe" needsChoice="Pick a size" />)

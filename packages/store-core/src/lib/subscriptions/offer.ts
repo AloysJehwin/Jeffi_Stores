@@ -2,6 +2,9 @@ import 'server-only'
 import { platformBrandName } from '@/lib/catalog/brand'
 import { queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
+import { boughtUnit, type SoldUnit } from '@/lib/catalog/bought-unit'
+import { buyableQuantity, type SellingUnit } from '@/lib/catalog/selling-unit'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { resolveBuyNowItem, quoteShipping, loadAddress } from '@/lib/orders/order-commit'
 import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
@@ -29,6 +32,8 @@ export interface OfferInput {
   interval: unknown
   quantity: unknown
   addressId?: string | null
+  /** The pack the page named beside its price. */
+  buyUnit?: string | null
 }
 
 export interface SubscriptionProduct {
@@ -59,6 +64,10 @@ export interface SubscriptionOffer {
   /** Razorpay total_count: totalCycles, else the interval's default cap. */
   totalCount: number
   minCycles: number | null
+  /** The pack that the product page sells; prices and quantity count it. Null = single pieces. */
+  unit: SoldUnit | null
+  /** What a shopper can choose from per cycle. */
+  quantities: number[]
   quantity: number
   unitPrice: number
   /** Per-unit price for every interval the product offers (same GST basis as unitPrice). */
@@ -96,6 +105,22 @@ export function assertIndianAddress(a: Record<string, any>) {
   if (c && !/^(india|in|ind)$/i.test(c)) throw new SubscriptionError('Subscriptions are available in India only')
 }
 
+/** Whole numbers up to MAX_SUBSCRIPTION_QTY; of a pack those its least, step and most allow, and its least when that is more. */
+export function quantitiesPerCycle(unit: SellingUnit | null): number[] {
+  const upTo = Array.from({ length: MAX_SUBSCRIPTION_QTY }, (_, i) => i + 1)
+  if (!unit) return upTo
+  const sold = (n: number) => buyableQuantity(n, unit) === n && (unit.max_qty == null || n <= unit.max_qty)
+  const fit = upTo.filter(sold)
+  return fit.length ? fit : [buyableQuantity(1, unit)].filter(n => Number.isInteger(n) && sold(n))
+}
+
+/** The page has to have named the pack it is charged for: one that was open since before it was sold that way showed another sum. */
+export function assertPackShown(offer: SubscriptionOffer, input: OfferInput) {
+  if (offer.unit && offer.unit.unit !== input.buyUnit) {
+    throw new SubscriptionError('Cart changed since checkout was started. Please review and try again.', 409)
+  }
+}
+
 /** Price, interval and collecting account come ONLY from the product row — never the client. */
 export async function deriveSubscriptionOffer(input: OfferInput): Promise<SubscriptionOffer> {
   const flags = await getFeatureFlags()
@@ -125,13 +150,15 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
 
   const isDigital = product.is_digital === true
   const rawQty = Number(input.quantity ?? 1)
-  if (!Number.isInteger(rawQty) || rawQty < 1 || rawQty > MAX_SUBSCRIPTION_QTY) {
-    throw new SubscriptionError(`Quantity must be between 1 and ${MAX_SUBSCRIPTION_QTY}`)
-  }
-  const quantity = isDigital ? 1 : rawQty
-
   const variantId = input.variantId || null
   const subVariantId = input.subVariantId || null
+  const unit = isDigital ? null : (await boughtUnit({ productId: product.id, variantId, subVariantId })).unit
+  const quantities = quantitiesPerCycle(unit)
+  if (!quantities.length) throw new SubscriptionError('This product is not available on subscription')
+  const most = Math.max(MAX_SUBSCRIPTION_QTY, ...quantities)
+  if (!Number.isInteger(rawQty) || rawQty < 1 || rawQty > most) throw new SubscriptionError(`Quantity must be between 1 and ${most}`)
+  const quantity = isDigital ? 1 : (quantities.find(n => n >= rawQty) ?? quantities[quantities.length - 1])
+
   const sellable = await queryOne<{
     has_variants: boolean
     variant_has_subs: boolean
@@ -158,8 +185,6 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
     subVariantId,
     qty: quantity,
     gstEnabled: flags.gstEnabled,
-    // Subscription prices and the orders of each cycle are by the piece.
-    byPiece: true,
   })
   if (!resolved.ok) throw new SubscriptionError(resolved.error)
 
@@ -170,10 +195,10 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
     : variantId
       ? [sellable?.variant_sub_prices, sellable?.variant_sub_price]
       : [product.subscription_prices, product.subscription_price]
-  // Subscription prices are GST-inclusive like `price`; GST off charges the ex-GST value.
+  // Subscription prices are GST-inclusive and for one piece, like `price`; GST off charges the ex-GST value.
   const priceFor = (iv: SubscriptionInterval) => {
     const p = pickSubscriptionPrice(prices, legacy, iv)
-    return p != null ? (flags.gstEnabled ? round2(p) : round2(p / (1 + gstRate / 100))) : oneTimePrice
+    return p != null ? round2(sellingUnitPrice(flags.gstEnabled ? p : p / (1 + gstRate / 100), unit?.factor)) : oneTimePrice
   }
   const intervalPrices: Partial<Record<SubscriptionInterval, number>> = {}
   for (const iv of product.subscription_intervals ?? []) if (isSubscriptionInterval(iv)) intervalPrices[iv] = priceFor(iv)
@@ -192,7 +217,7 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
   if (!isDigital && address) {
     const q = await quoteShipping({
       destinationPin: String(address.postal_code ?? ''),
-      items: [{ productId: product.id, variantId, subVariantId, quantity }],
+      items: [{ productId: product.id, variantId, subVariantId, quantity, buyUnit: unit?.unit ?? null }],
       subtotal,
     })
     shipping = q.shipping
@@ -217,6 +242,8 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
     totalCycles,
     totalCount,
     minCycles,
+    unit,
+    quantities: isDigital ? [1] : quantities,
     quantity,
     unitPrice,
     intervalPrices,

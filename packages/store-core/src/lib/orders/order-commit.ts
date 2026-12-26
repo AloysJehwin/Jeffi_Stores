@@ -181,8 +181,6 @@ export async function resolveBuyNowItem(input: {
   checkStock?: boolean
   /** Picked services / warranty; ids not offered on this leaf are dropped. */
   addonIds?: string[] | null
-  /** The price of one piece, also of a product sold only in packs. */
-  byPiece?: boolean
 }): Promise<
   | {
       ok: true
@@ -291,7 +289,7 @@ export async function resolveBuyNowItem(input: {
   if (!variant && !subVariant) price = ownUnitPrice(product, gstEnabled)
   const { currency } = await getStoreRegion()
   const { buyMode, buyUnit, unit, chosen } =
-    isDigital || input.byPiece ? { buyMode: 'unit', buyUnit: null, unit: null, chosen: false } : await boughtUnit({ ...input, variantId })
+    isDigital ? { buyMode: 'unit', buyUnit: null, unit: null, chosen: false } : await boughtUnit({ ...input, variantId })
   if (unit) price = roundStoreMoney(sellingUnitPrice(price, unit.factor), currency)
   // Whoever named no unit didn't see its least quantity either.
   if (unit && chosen) qty = buyableQuantity(qty, unit)

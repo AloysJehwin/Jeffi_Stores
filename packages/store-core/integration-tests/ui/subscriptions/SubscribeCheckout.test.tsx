@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
 const searchGet = vi.fn<(k: string) => string | null>()
@@ -99,5 +99,34 @@ describe('SubscribeCheckout (render + branches)', () => {
     expect(screen.getByText('Coffee Beans')).toBeInTheDocument()
     // Pay button carries the formatted cycle amount.
     expect(screen.getByRole('button', { name: /Pay ₹499\.00 & subscribe/ })).toBeInTheDocument()
+  })
+
+  it('says the pack it bills, names it when paying, and asks for the price again when the goods changed', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 'u1' }, isLoading: false })
+    params({ product: 'p1', interval: 'monthly', qty: '2' })
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    const quote = {
+      productName: 'Nails', unitPrice: 236, oneTimePrice: 236, interval: 'monthly', pack, quantity: 2, quantities: [1, 2], shipping: 0, amount: 472,
+      intervalLabel: 'Monthly', isDigital: false, collectingAccount: 'platform', merchantLabel: 'Jeffi',
+    }
+    const address = { id: 'a1', full_name: 'A', phone: '0', address_line1: 'x', city: 'y', state: 'TN', postal_code: '1', is_default: true }
+    const refused = 'Cart changed since checkout was started. Please review and try again.'
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/quote')) return { ok: true, status: 200, json: async () => quote }
+      if (init?.method === 'POST') return { ok: false, status: 409, json: async () => ({ error: refused }) }
+      return { ok: true, status: 200, json: async () => ({ addresses: [address] }) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<SubscribeCheckout isBusiness={false} />)
+    expect(await screen.findByText('₹236.00 / box × 2')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+    const quotes = () => fetchMock.mock.calls.filter(c => String(c[0]).includes('/quote')).length
+    const before = quotes()
+    fireEvent.click(screen.getByLabelText('I agree to the auto-debit terms'))
+    fireEvent.click(screen.getByRole('button', { name: /Pay ₹472\.00 & subscribe/ }))
+    expect(await screen.findByText(refused)).toBeInTheDocument()
+    const paid = fetchMock.mock.calls.find(c => c[0] === '/api/subscriptions')!
+    expect(JSON.parse(String(paid[1]!.body))).toMatchObject({ quantity: 2, buyUnit: 'box' })
+    await waitFor(() => expect(quotes()).toBe(before + 1))
   })
 })

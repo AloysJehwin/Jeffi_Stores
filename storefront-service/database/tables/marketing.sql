@@ -53,6 +53,9 @@ CREATE TABLE public.subscriptions (
     variant_id uuid,
     sub_variant_id uuid,
     quantity numeric(10,3) DEFAULT 1 NOT NULL,
+    -- The selling unit that quantity and price count, and what one of it holds. NULL: single pieces.
+    buy_unit character varying(20),
+    unit_factor numeric(14,6),
     interval character varying(12),
     interval_count integer DEFAULT 1 NOT NULL,
     period character varying(10),

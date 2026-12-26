@@ -4,7 +4,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { INTERVAL_SPEC } from './intervals'
-import { deriveSubscriptionOffer, snapshotAddress, type OfferInput } from './offer'
+import { assertPackShown, deriveSubscriptionOffer, snapshotAddress, type OfferInput } from './offer'
 import { getOrCreatePlan } from './plans'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { SubscriptionError } from './types'
@@ -40,6 +40,7 @@ export async function createCustomerSubscription(
   input: OfferInput & { addressId: string }
 ): Promise<CreateSubscriptionResult> {
   const offer = await deriveSubscriptionOffer(input)
+  assertPackShown(offer, input)
   if (!offer.address) throw new SubscriptionError('Address is required')
 
   const user = await queryOne<{ email: string; phone: string | null; first_name: string | null; last_name: string | null }>(
@@ -89,11 +90,12 @@ export async function createCustomerSubscription(
          razorpay_subscription_id, razorpay_plan_id, variant_id, sub_variant_id, quantity,
          interval, interval_count, period, unit_price_paise, unit_price_ex_gst, shipping_paise,
          gst_rate, hsn_code, is_digital, address_id, address_snapshot, collecting_account,
-         linked_account_id, current_cycle, total_count, min_cycles, term_cycles, consent_version, consent_at, locked_price_at
+         linked_account_id, current_cycle, total_count, min_cycles, term_cycles, consent_version, consent_at, locked_price_at,
+         buy_unit, unit_factor
        ) VALUES (
          $1, $2, $3, 'created', $4, NOW() + make_interval(mins => $4), 'razorpay',
          $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21,
-         $22, 0, $23, $25, $26, $24, NOW(), NOW()
+         $22, 0, $23, $25, $26, $24, NOW(), NOW(), $27, $28
        )`,
       [
         localId,
@@ -122,6 +124,8 @@ export async function createCustomerSubscription(
         CONSENT_VERSION,
         offer.minCycles,
         offer.totalCycles,
+        offer.unit?.unit ?? null,
+        offer.unit?.factor ?? null,
       ]
     )
   } catch (err) {

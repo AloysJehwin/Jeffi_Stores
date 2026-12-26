@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(), getStoreIdentity: vi.fn() }))
@@ -9,13 +9,16 @@ vi.mock('@/lib/orders/order-commit', () => ({
 }))
 vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstanceFor: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+// The unit the product page sells; null = by the piece.
+const sold = vi.hoisted(() => ({ unit: null as any }))
+vi.mock('@/lib/catalog/bought-unit', () => ({ boughtUnit: async () => ({ unit: sold.unit }) }))
 
 import { queryOne } from '@/lib/shared/db'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { resolveBuyNowItem, quoteShipping, loadAddress } from '@/lib/orders/order-commit'
 import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { deriveSubscriptionOffer } from '@/lib/subscriptions/offer'
+import { assertPackShown, deriveSubscriptionOffer } from '@/lib/subscriptions/offer'
 import { SubscriptionError } from '@/lib/subscriptions/types'
 import { platformBrandName } from '@/lib/catalog/brand'
 
@@ -77,6 +80,58 @@ function setup(
 }
 
 const base = { userId: 'u1', productId: PID, interval: 'monthly', quantity: 2 }
+
+describe('a product sold by the pack', () => {
+  const box = { unit: 'box', factor: 10, min_qty: 1, max_qty: null, qty_step: 1 }
+  const ask = (quantity: number, extra: Record<string, unknown> = {}) =>
+    deriveSubscriptionOffer({ userId: 'u1', productId: PID, interval: 'monthly', quantity, addressId: 'a1', ...extra } as any)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    sold.unit = box
+  })
+  afterEach(() => {
+    sold.unit = null
+  })
+
+  it('is billed by the pack, at the price its page says', async () => {
+    setup(product(), { price: 236 })
+    expect(await ask(2)).toMatchObject({ unit: box, quantity: 2, unitPrice: 236, oneTimePrice: 236, amount: 532, amountPaise: 53200 })
+    expect(vi.mocked(resolveBuyNowItem).mock.calls[0][0]).toEqual({ productId: PID, variantId: null, subVariantId: null, qty: 2, gstEnabled: true })
+    expect(vi.mocked(quoteShipping).mock.calls[0][0]).toMatchObject({ items: [{ quantity: 2, buyUnit: 'box' }], subtotal: 472 })
+  })
+
+  it("counts the merchant's own subscription price by the piece, whatever its size", async () => {
+    setup(product({ subscription_prices: { monthly: 20, quarterly: 200 } }), { price: 236 })
+    expect(await ask(1)).toMatchObject({ unitPrice: 200, oneTimePrice: 236, intervalPrices: { monthly: 200, quarterly: 2000 } })
+    setup(product({ subscription_prices: { monthly: 23.6 } }), { price: 200, flags: { gstEnabled: false } })
+    expect(await ask(1)).toMatchObject({ unitPrice: 200 })
+  })
+
+  it('takes as many as the pack is sold in', async () => {
+    const chosen = async (unit: object, quantity: number) => {
+      sold.unit = { ...box, ...unit }
+      setup(product(), { price: 10 })
+      const o = await ask(quantity)
+      return [o.quantity, o.quantities]
+    }
+    expect(await chosen({ min_qty: 5, qty_step: 5 }, 1)).toEqual([5, [5, 10]])
+    expect(await chosen({ min_qty: 5, qty_step: 5 }, 6)).toEqual([10, [5, 10]])
+    expect(await chosen({ min_qty: 12 }, 1)).toEqual([12, [12]])
+    expect(await chosen({ max_qty: 3 }, 8)).toEqual([3, [1, 2, 3]])
+    expect(await chosen({ min_qty: 0.5, qty_step: 2.5 }, 1)).toEqual([5, [5, 10]])
+    await expect(chosen({ min_qty: 2.5, qty_step: 2.5, max_qty: 2.5 }, 1)).rejects.toThrow('not available on subscription')
+  })
+
+  it('is sold only to a page that named the pack', async () => {
+    setup(product(), { price: 236 })
+    const offer = await ask(1)
+    expect(() => assertPackShown(offer, { buyUnit: 'box' } as any)).not.toThrow()
+    for (const buyUnit of [undefined, null, 'case']) expect(() => assertPackShown(offer, { buyUnit } as any)).toThrow(/Cart changed/)
+    sold.unit = null
+    expect(() => assertPackShown({ ...offer, unit: null }, {} as any)).not.toThrow()
+  })
+})
 
 describe('deriveSubscriptionOffer', () => {
   beforeEach(() => vi.clearAllMocks())

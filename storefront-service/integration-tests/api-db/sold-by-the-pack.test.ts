@@ -12,6 +12,14 @@ vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail: vi.fn(async () => {}
 vi.mock('@/lib/shared/sms', () => ({ sendOrderConfirmedSMS: vi.fn(async () => {}) }))
 vi.mock('@/lib/documents/invoice', () => ({ createDraftInvoice: vi.fn(async () => {}) }))
 vi.mock('@/lib/orders/placement', async original => ({ ...(await original<object>()), afterOrderPlaced: vi.fn(async () => {}) }))
+vi.mock('@/lib/email/subscription', () => ({ sendSubscriptionStartedEmail: vi.fn(async () => {}) }))
+vi.mock('@/lib/payments/razorpay', async original => ({
+  ...(await original<object>()),
+  getRazorpayInstanceFor: async () => ({
+    creds: { key_id: 'rzp_test_pack', key_secret: 's', isOwn: true },
+    instance: { plans: { create: async () => ({ id: 'plan_pack' }) }, subscriptions: { create: async () => ({ id: 'sub_pack' }), cancel: async () => ({}) } },
+  }),
+}))
 vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn(async () => {}) }))
 vi.mock('@/lib/catalog/site-controls', async original => {
   const real = await original<typeof import('@/lib/catalog/site-controls')>()
@@ -133,7 +141,10 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     await db.query('DELETE FROM pending_payment_intents WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
     await db.query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE user_id = ANY($1::uuid[]))', [users]).catch(() => {})
     await db.query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id = ANY($1::uuid[]))', [users]).catch(() => {})
+    await db.query('DELETE FROM subscription_cycle_orders WHERE subscription_id IN (SELECT id FROM subscriptions WHERE user_id = ANY($1::uuid[]))', [users]).catch(() => {})
     await db.query('DELETE FROM orders WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM subscriptions WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM subscription_plans_cache WHERE product_id = ANY($1::uuid[])', [PRODUCTS]).catch(() => {})
     await db.query('DELETE FROM addresses WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
     await db.query('DELETE FROM products WHERE id = ANY($1::uuid[])', [PRODUCTS]).catch(() => {})
     await db.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [users]).catch(() => {})
@@ -402,10 +413,40 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     expect(await booked()).toEqual({ sold_unit: null, factor: 1, pieces: 1 })
   })
 
-  it('a subscription stays by the piece, in what it says and in what it charges', async () => {
-    expect(await commit.resolveBuyNowItem({ productId: BOXED, qty: 2, gstEnabled: true, byPiece: true })).toMatchObject({
-      ok: true, item: { qty: 2, buyMode: 'unit', buyUnit: null, price: 23.6 },
-    })
+  it('a new subscription is by the pack, in what it says, charges and takes from stock; one from before goes on by the piece', async () => {
+    const quote = await import('@storefront/app/api/(public)/subscriptions/quote/route')
+    const start = await import('@storefront/app/api/(public)/subscriptions/route')
+    const { commitCycle } = await import('@/lib/subscriptions/cycle')
+    const { resolveLineUnit } = await import('@/lib/orders/inventory-deduct')
+    await db.query(
+      `UPDATE products SET is_subscription = TRUE, subscription_intervals = '{monthly,yearly}', subscription_prices = '{"yearly": 20}' WHERE id = ANY($1::uuid[])`,
+      [[BOXED, FIVES, PLAIN]]
+    )
+    const asked = async (productId: string, quantity: number, interval = 'monthly') => {
+      const { status, body } = await call(quote.POST, 'POST', '/api/subscriptions/quote', { productId, interval, quantity })
+      return status === 200 ? [body.pack?.unit ?? null, body.quantity, body.unitPrice, body.oneTimePrice, body.amount] : body
+    }
+    expect(await asked(BOXED, 2)).toEqual(['box', 2, 236, 236, 472])
+    expect(await asked(BOXED, 1, 'yearly')).toEqual(['box', 1, 200, 236, 200])
+    expect(await asked(FIVES, 1)).toEqual(['pack', 5, 94.4, 94.4, 472])
+    expect(await asked(PLAIN, 2)).toEqual([null, 2, 23.6, 23.6, 47.2])
+
+    // A page that was open since before shows the price of a piece and names no pack.
+    const agreed = { productId: BOXED, interval: 'monthly', quantity: 1, addressId: ADDRESS, consent: true }
+    expect(await call(start.POST, 'POST', '/api/subscriptions', agreed)).toMatchObject({ status: 409, body: { error: expect.stringMatching(/^Cart changed/) } })
+    expect(await call(start.POST, 'POST', '/api/subscriptions', { ...agreed, buyUnit: 'box' })).toMatchObject({ status: 200, body: { amount: 236 } })
+    const begun = await db.queryOne<any>('SELECT id, quantity::float AS qty, unit_price_paise::int AS paise, buy_unit, unit_factor::float AS factor FROM subscriptions WHERE user_id = $1', [USER])
+    expect(begun).toMatchObject({ qty: 1, paise: 23600, buy_unit: 'box', factor: 10 })
+
+    const delivered = async (paymentId: string, amountPaise: number) => {
+      const { orderId } = await commitCycle({ subscriptionId: begun.id, paymentId: `${paymentId}_${tag}`, amountPaise })
+      const line = await db.queryOne<any>('SELECT * FROM order_items WHERE order_id = $1', [orderId])
+      const { baseQty } = await resolveLineUnit(db, line)
+      return [Number(line.quantity), Number(line.unit_price), line.buy_unit, line.sold_unit, baseQty]
+    }
+    expect(await delivered('pay_box', 23600)).toEqual([1, 236, 'box', 'box', 10])
+    await db.query('UPDATE subscriptions SET buy_unit = NULL, unit_factor = NULL, unit_price_paise = 2360, quantity = 2 WHERE id = $1', [begun.id])
+    expect(await delivered('pay_piece', 4720)).toEqual([2, 23.6, null, null, 2])
   })
 
   it('a line from before joins the box beside it, and leaves the boxes saved for later as they are', async () => {
