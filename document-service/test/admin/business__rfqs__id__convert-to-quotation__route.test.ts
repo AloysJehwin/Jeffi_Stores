@@ -369,6 +369,29 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect(await quoted({})).toEqual({ rate: 0, discount: 10, amount: 0 })
   })
 
+  it('takes the GST out of a cheap MRP too, and leaves one kept before tax as it is', async () => {
+    const quoted = async (item: object) => {
+      vi.mocked(query).mockClear()
+      vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => qty * rate * (1 - pct / 100))
+      vi.mocked(stackDiscounts).mockReturnValueOnce(0)
+      vi.mocked(queryOne).mockReset()
+      vi.mocked(queryOne).mockResolvedValueOnce(BASE_RFQ as any).mockResolvedValueOnce(null as any).mockResolvedValueOnce({ max_seq: '0' } as any).mockResolvedValueOnce(QUOTATION_ROW as any)
+      vi.mocked(queryMany).mockReset()
+      vi.mocked(queryMany).mockResolvedValueOnce([] as any)
+        .mockResolvedValueOnce([{ ...RFQ_ITEMS[0], quantity: '100', requested_price: null, product_discount_pct: '0', product_gst: '18', ...item }] as any)
+      expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+      return (vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))![1] as unknown[])[15]
+    }
+    // A hundred screws at their MRP of 5.00, 4.24 before tax: 500.00, not 590.00.
+    const screw = { product_mrp: '5.00', product_price: '4.24', product_incl: '5.00' }
+    expect(await quoted(screw)).toBe('500.0000')
+    expect(await quoted({ ...screw, product_incl: null })).toBe('500.0000')
+    // One box of a hundred.
+    expect(await quoted({ ...screw, quantity: '1', unit_factor: '100' })).toBe('500.0000')
+    // An MRP column that holds the price before tax: 100.00, and 118.00 in the shop.
+    expect(await quoted({ quantity: '1', product_mrp: '100.00', product_price: '100.00', product_incl: '118.00' })).toBe('118.0000')
+  })
+
   it('saves its total to the paisa, as a typed quotation: three boxes at an accepted 220.00', async () => {
     vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => Math.round(qty * rate * (1 - pct / 100) * 100) / 100)
     vi.mocked(queryOne).mockReset()

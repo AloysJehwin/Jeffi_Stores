@@ -110,13 +110,14 @@ function resolveItemMrp(item: RFQItem, india: boolean): number | null {
   const mrp = Number(rawMrp) * unitFactor
   // Abroad the list price is on the selling price's basis.
   if (!india) return round2(mrp)
-  // Detect Unbrako-style data: MRP column stores ex-GST value (equals price_ex_gst).
-  // In that case convert to incl-GST so it's comparable to selling price.
+  // Detect Unbrako-style data: MRP column stores ex-GST value (equals price_ex_gst, and is below the selling price as
+  // no MRP is). In that case convert to incl-GST so it's comparable to selling price.
   const rawPriceExGst = item.sub_variant_price ?? item.variant_price ?? item.base_price ?? null
   const sellingInclGst = rawPriceExGst != null ? Number(rawPriceExGst) * unitFactor : null
   const gstRate = item.product_gst != null ? Number(item.product_gst) : 18
   const priceExGstFromVariant = sellingInclGst != null ? sellingInclGst / (1 + gstRate / 100) : null
-  if (priceExGstFromVariant != null && Math.abs(Number(rawMrp) - priceExGstFromVariant / unitFactor) < 1) {
+  const belowPrice = sellingInclGst != null && mrp < sellingInclGst - 0.01 * unitFactor
+  if (belowPrice && priceExGstFromVariant != null && Math.abs(Number(rawMrp) - priceExGstFromVariant / unitFactor) < 1) {
     return round2(Number(rawMrp) * (1 + gstRate / 100) * unitFactor)
   }
   return round2(mrp)

@@ -83,6 +83,13 @@ describe('RFQDetailClient', () => {
     expect(screen.getByRole('link', { name: 'View customer profile' })).toHaveAttribute('href', expect.stringContaining('/admin/business/customers/u1/view'))
   })
 
+  it("shows a cheap product's MRP as it is: 6.00, near as it is to the price before tax, holds the GST", async () => {
+    state.items = [item({ requested_price: null, base_price: 6, product_mrp: 6 })]
+    const { container } = draw()
+    expect((await screen.findAllByText('₹6.00')).length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/7\.08|off MRP/)
+  })
+
   it('names a product asked for by its own name once, with its option', async () => {
     state.items = [item({ description: 'Drill Pro — 18V Kit' })]
     draw()

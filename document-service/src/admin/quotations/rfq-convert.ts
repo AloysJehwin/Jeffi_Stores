@@ -162,8 +162,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         : item.product_price
           ? Number(item.product_price)
           : 0
-    // If mrp equals price_ex_gst (within 1 rupee), it's already ex-GST — use as-is
-    const mrpIsAlreadyExGst = rawMrp > 0 && rawPriceExGst > 0 && Math.abs(rawMrp - rawPriceExGst) < 1
+    // Within 1 rupee of price_ex_gst and below the selling price, as no MRP is: already ex-GST, use as-is.
+    // A screw of ₹5.00 is that near to its ₹4.24 before tax too, and its MRP holds the GST.
+    const sellingIncl = Number(item.sv_incl || item.variant_incl || item.product_incl) || rawPriceExGst * (1 + gstRate / 100)
+    const mrpIsAlreadyExGst = rawMrp > 0 && rawPriceExGst > 0 && Math.abs(rawMrp - rawPriceExGst) < 1 && rawMrp < sellingIncl - 0.01
     // If the selling unit has a factor (e.g. box=50 pieces), the DB price is
     // per base unit: scaled up, as the prices asked for and offered are per selling unit.
     const unitFactor = item.unit_factor != null ? Number(item.unit_factor) : 1
