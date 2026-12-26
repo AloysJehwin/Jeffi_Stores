@@ -139,7 +139,8 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
     more of speech (or any speech after an STT error) that never gets a transcript (`stt_error` / `stt_timeout`);
   - the LLM breaks: any LLM error (the SDK has already retried), a completion timeout, or no first token within 8 s
     (`llm_error` / `llm_timeout`);
-  - no reply has started 9 s after the person's turn (`no_reply`).
+  - no reply has started 9 s after the person's turn (`no_reply`). An answer without a word (it happens after a tool's
+    result) is asked for again at once, twice at most, and shows in the trace as `empty_reply`.
 
   The apology is the session's `apology` if given, else "sorry, the line's breaking up, we'll call you back later";
   it promises a WhatsApp message only when the session says `consentWhatsApp: true`. If TTS is what broke, it hangs

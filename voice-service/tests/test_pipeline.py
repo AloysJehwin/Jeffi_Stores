@@ -238,6 +238,53 @@ async def test_voicemail_ends_immediately_without_a_message(settings: Settings) 
     assert rt.worker.frames == []  # nothing was said
 
 
+async def test_an_answer_without_words_is_asked_for_again(settings: Settings) -> None:
+    from pipecat.frames.frames import LLMFullResponseEndFrame, LLMFullResponseStartFrame, LLMTextFrame
+
+    rt = runtime(settings)
+    rt.llm, rt.tts = object(), FakeTTS()
+    rt.greeting.finished_at = 0.0
+    now = time.monotonic()
+    notes: list[str] = []
+    rt.note = lambda kind, **_: notes.append(kind)  # type: ignore[method-assign]
+
+    async def run(*words: str) -> None:
+        await seen(rt, LLMFullResponseStartFrame(), *(LLMTextFrame(text=w) for w in words), LLMFullResponseEndFrame(), source=rt.llm)
+
+    async def asked() -> int:
+        await pl.tick(rt, now)
+        return sum(getattr(f, "messages", [{}])[0].get("content") == pl.EMPTY_REPLY_NOTE for f in rt.worker.frames)
+
+    await run(" ")
+    assert await asked() == 0  # nobody waits for an answer
+    rt.turn.awaiting_reply_since = now - 5
+    await run()
+    assert await asked() == 1 and rt.turn.awaiting_reply_since == now
+    await run()
+    await run()
+    assert await asked() == 2
+    await run()
+    assert await asked() == 2  # twice in a row at most: now the silence decides
+    await run("It is on its way.")
+    rt.turn.awaiting_reply_since, rt.told = None, True  # the line was said, and a tool's result came after it
+    await run()
+    assert await asked() == 3
+    assert notes.count("empty_reply") == 3
+
+
+async def test_a_reply_they_cut_off_is_not_an_empty_one(settings: Settings) -> None:
+    from pipecat.frames.frames import LLMFullResponseEndFrame, LLMFullResponseStartFrame, UserStartedSpeakingFrame
+
+    rt = runtime(settings)
+    rt.llm = object()
+    rt.greeting.finished_at = 0.0
+    rt.turn.awaiting_reply_since = time.monotonic()
+    await seen(rt, LLMFullResponseStartFrame(), source=rt.llm)
+    await seen(rt, UserStartedSpeakingFrame())
+    await seen(rt, LLMFullResponseEndFrame(), source=rt.llm)
+    assert rt.mute is False
+
+
 async def test_filler_and_check_in_actions(settings: Settings) -> None:
     from pipecat.frames.frames import LLMMessagesAppendFrame, TTSSpeakFrame
 
@@ -521,6 +568,7 @@ async def test_the_pipeline_wires_up_with_a_workflow_calls_speech_and_model(sett
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     assert seen == [("stt", speech["stt"]), ("tts", speech["tts"])]
     assert rt.call.usage["llm"]["model"] == "claude-sonnet-5-5"
+    assert rt.llm._settings.effort == "medium" and rt.llm._settings.thinking.type == "between_tools"
     assert rt.call.usage["stt"]["model"] == "saaras:v4"
     assert rt.tts._settings.voice == "ritu" and rt.tts._settings.pace == 1.3
 

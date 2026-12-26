@@ -57,6 +57,8 @@ BROKEN_NOTE = (
     "carry on.]"
 )
 BACKGROUND_RESULT_NOTE = "[A task you started in the background has finished. When it fits, tell the caller the result in one short sentence, then carry on.]"
+EMPTY_REPLY_NOTE = "[Your answer had no words, and the person is waiting on the line. Say your next line now, in one or two short sentences.]"
+MAX_EMPTY_REPLIES = 2  # in a row that are asked for again; then the silence ends the call as `no_reply`
 RESULT_MAX_WAIT_S = 15.0
 INTRODUCE_AFTER_S = 0.5  # of quiet: they may be about to speak themselves
 CONNECT_WAIT_S = 2.5  # for the voice's connection, when a call's first line has no audio yet: 6 s of silence with START_S
@@ -80,6 +82,11 @@ def llm_settings(over: Any, cfg: VoiceConfig, s: Any) -> tuple[str, str, int]:
     except (TypeError, ValueError):
         cap = 0
     return model, effort, (min(1000, max(100, cap)) if cap > 0 else s.llm_max_tokens)
+
+
+# On a call nobody waits for thinking, and it counts toward the reply's cap: a run that spent it all comes back without a word.
+# These models take a lower setting next to the effort (Pipecat sends its own only without one); the others refuse one.
+THINKING = {"claude-haiku-5-5": "disabled", "claude-sonnet-5-5": "between_tools"}
 
 
 def pipecat_language(code: str) -> Any:
@@ -161,6 +168,10 @@ class CallRuntime:
     greeting: Greeting = field(default_factory=Greeting)  # what was made of it while the phone rang, and its cue
     introduce: bool = False  # it broke off: the model is still to say who is calling
     replied: bool = False  # the model has begun a reply
+    worded: bool = True  # its run has written words or called a tool; True as well when none is going
+    mute: bool = False  # a run ended with neither: asked again with the next tick
+    mutes: int = 0  # such runs in a row
+    told: bool = False  # it was handed a tool's result, and has said nothing since
     turn_params: Any = None  # the user aggregator's parameters
 
     def note(self, kind: str, **detail: Any) -> None:
@@ -331,6 +342,7 @@ class CallObserver:
                     if rt.turn.bot_speaking and rt.gate.open:
                         rt.cut_in = True
                     rt.watch.on_interrupted()
+                    rt.worded, rt.mute, rt.mutes, rt.told = True, False, 0, False
                     if not rt.turn.user_speaking:
                         rt.watch.on_user_turn_started()
                         rt.turn.on_user_started(now)
@@ -343,7 +355,7 @@ class CallObserver:
                             ask_after_empty_turns(rt)
                 elif isinstance(f, InterruptionFrame):
                     rt.watch.on_interrupted()
-                    rt.unsaid = False
+                    rt.unsaid, rt.worded = False, True
                 elif isinstance(f, TranscriptionFrame):
                     rt.watch.on_transcript()
                     if rt.dispatcher is not None:
@@ -365,11 +377,16 @@ class CallObserver:
                 elif rt.llm is not None and data.source is rt.llm:
                     if isinstance(f, LLMFullResponseStartFrame):
                         rt.replied = True
+                        rt.worded = False
                         rt.watch.on_llm_started(now)
                     elif isinstance(f, (LLMTextFrame, LLMThoughtStartFrame, FunctionCallsStartedFrame, LLMFullResponseEndFrame)):
                         rt.watch.on_llm_output()
                         if isinstance(f, LLMTextFrame) and f.text.strip() and (rt.turn.filler_speaking or not rt.turn.bot_speaking):
                             rt.unsaid = True
+                        if isinstance(f, FunctionCallsStartedFrame) or (isinstance(f, LLMTextFrame) and f.text.strip()):
+                            rt.worded, rt.mutes, rt.told = True, 0, False
+                        elif isinstance(f, LLMFullResponseEndFrame) and not rt.worded:
+                            rt.worded, rt.mute = True, True
 
         return _Observer()
 
@@ -546,6 +563,19 @@ async def introduce(rt: CallRuntime, now: float) -> None:
         await rt.nudge(BROKEN_NOTE)
 
 
+async def ask_again(rt: CallRuntime, now: float) -> None:
+    """The model's run brought no words and no tool, as happens after a tool's result. When the person waits for an answer it is
+    asked for the line again: left alone, the silence would end the call."""
+    rt.mute = False
+    owed = rt.turn.awaiting_reply_since is not None or rt.told
+    if not owed or rt.turn.user_speaking or rt.turn.tools_in_flight or rt.mutes >= MAX_EMPTY_REPLIES:
+        return
+    rt.mutes += 1
+    rt.note("empty_reply")
+    rt.turn.awaiting_reply_since = now
+    await rt.nudge(EMPTY_REPLY_NOTE)
+
+
 async def tick(rt: CallRuntime, now: float) -> bool:
     """One ticker step. Returns True when the pipeline should stop now."""
     post_trace(rt)
@@ -575,6 +605,8 @@ async def tick(rt: CallRuntime, now: float) -> bool:
     if rt.introduce:
         await introduce(rt, now)
         return False
+    if rt.mute:
+        await ask_again(rt, now)
     await flush_results(rt, now)
     action = rt.turn.tick(now)
     if action is not None:
@@ -735,6 +767,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
             enable_prompt_caching=True,
             max_tokens=llm_max_tokens,
             effort=llm_effort,
+            **({"thinking": AnthropicLLMService.ThinkingConfig(type=THINKING[llm_model])} if llm_model in THINKING else {}),
         ),
     )
 
@@ -774,6 +807,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     async def on_tool(params: FunctionCallParams) -> None:
         call_id = getattr(params, "tool_call_id", None)
         outcome = await dispatcher.dispatch(params.function_name, dict(params.arguments or {}), call_id if isinstance(call_id, str) else None)
+        rt.told = outcome.run_llm
         await params.result_callback(outcome.result, properties=FunctionCallResultProperties(run_llm=outcome.run_llm))
 
     llm.register_function(None, on_tool)
