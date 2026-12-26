@@ -89,6 +89,22 @@ describe('InvoiceDetailClient', () => {
     expect(screen.getByText('Services').nextSibling).toHaveTextContent('₹236.00')
   })
 
+  it("a line's price less its discount is its total, though the discount is kept without the GST", async () => {
+    detail = { order, items: [{ ...items[0], quantity: '2.000', unit_price: '500', mrp: '500', discount_pct: '10', discount_amount: '84.75', total_price: '900' }] }
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText('−₹100.00')).toBeInTheDocument()
+    expect(screen.getByText('Qty 2 × ₹500.00 −₹100.00')).toBeInTheDocument()
+  })
+
+  it("an amendment's draft is headed as one and leads to the invoice it corrects, dated as that one", async () => {
+    setup({ status: 'draft', invoice_number: null, invoice_date: null, order_number: 'AMD-9', created_at: '2026-03-09', amends: { id: 'o7', invoice_number: 'INV-77', invoice_date: '2026-02-01' } })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText('Draft AMD-9')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'INV-77' })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/o7/view'))
+    expect(screen.getAllByText(/Feb 2026/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Mar 2026/)).not.toBeInTheDocument()
+  })
+
   it('shows IGST instead of CGST/SGST for an inter-state invoice, and the IRN stub', async () => {
     setup({ is_igst: true, igst_amount: '180', irn_status: 'pending' })
     render(asAdmin(<InvoiceDetailClient id="i1" />))

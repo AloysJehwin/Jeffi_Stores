@@ -3,12 +3,14 @@ import { countText, displayText } from '../format'
 import { cellsOf } from '../region'
 import type { ExportColumn } from '../types'
 import type { ExportRow } from '../define'
-import { alignOf, generatedAtText, headerLines, makeTotals, totalsLabelKey, truncationNote, type ExportDocument, type Rendered, CONTENT_TYPES } from './common'
+import { alignOf, columnGroups, generatedAtText, headerLines, makeTotals, totalsLabelKey, truncationNote, type ExportDocument, type Rendered, CONTENT_TYPES } from './common'
 
 // PowerPoint via pptxgenjs (16:9): a title slide (logo, title, store, period, generated, filters),
 // a summary slide (totals and key figures per section), then the tables a dozen rows a slide.
 
 const ROWS_PER_SLIDE = 12
+/** Counted by the columns' weights (1 = a short one). */
+const COLUMNS_PER_SLIDE = 16
 const INK = '0F172A'
 const MUTED = '64748B'
 const ACCENT = '4F46E5'
@@ -81,26 +83,33 @@ export async function renderPptx(doc: ExportDocument, run: <T>(fn: () => Promise
   }
 
   for (const s of sections) {
-    const total = s.columns.reduce((n, c) => n + (c.width ?? 1), 0) || 1
-    const colW = s.columns.map(c => ((c.width ?? 1) / total) * 12.3)
-    const fontSize = s.columns.length > 10 ? 7 : s.columns.length > 7 ? 8 : 10
-    const head = s.columns.map(c => ({ text: c.label, options: { bold: true, color: 'FFFFFF', fill: { color: HEAD_BG }, align: alignOf(c.type) } }))
+    // More columns than one slide can show go on over the next, rows and first column alike.
+    const groups = columnGroups(s.columns, s.columns.map(c => c.width ?? 1), COLUMNS_PER_SLIDE)
     const cell = (c: ExportColumn, v: unknown, extra: Record<string, unknown> = {}) => ({ text: displayText(v, c.type, cells), options: { align: alignOf(c.type), color: INK, ...extra } })
     const pages = Math.max(1, Math.ceil(s.rows.length / ROWS_PER_SLIDE))
+    let slideNo = 0
     for (let p = 0; p < pages; p++) {
-      const slide = pptx.addSlide()
       const chunk = s.rows.slice(p * ROWS_PER_SLIDE, (p + 1) * ROWS_PER_SLIDE)
       const range = s.rows.length ? ` · rows ${p * ROWS_PER_SLIDE + 1}–${p * ROWS_PER_SLIDE + chunk.length} of ${countText(s.rows.length, cells)}` : ''
-      slide.addText(`${s.title}${range}`, { x: 0.5, y: 0.25, w: 12.3, h: 0.5, fontSize: 18, bold: true, color: INK })
-      const body = chunk.map((r, k) => s.columns.map(c => cell(c, r[c.key], k % 2 ? { fill: { color: 'F8FAFC' } } : {})))
-      if (!chunk.length) body.push(s.columns.map((c, i) => cell(c, i === 0 ? 'No rows' : '')))
-      if (p === pages - 1 && s.totals) {
-        const labelKey = totalsLabelKey(s.columns, s.totals)
-        body.push(s.columns.map(c => cell(c, c.key === labelKey ? 'Total' : s.totals![c.key], { bold: true, fill: { color: 'EEF2FF' } })))
+      for (const [k, group] of groups.entries()) {
+        const columns = group.map(i => s.columns[i])
+        const total = columns.reduce((n, c) => n + (c.width ?? 1), 0) || 1
+        const colW = columns.map(c => ((c.width ?? 1) / total) * 12.3)
+        const fontSize = columns.length > 10 ? 7 : columns.length > 7 ? 8 : 10
+        const head = columns.map(c => ({ text: c.label, options: { bold: true, color: 'FFFFFF', fill: { color: HEAD_BG }, align: alignOf(c.type) } }))
+        const slide = pptx.addSlide()
+        const part = groups.length > 1 ? ` · part ${k + 1} of ${groups.length}` : ''
+        slide.addText(`${s.title}${range}${part}`, { x: 0.5, y: 0.25, w: 12.3, h: 0.5, fontSize: 18, bold: true, color: INK })
+        const body = chunk.map((r, i) => columns.map(c => cell(c, r[c.key], i % 2 ? { fill: { color: 'F8FAFC' } } : {})))
+        if (!chunk.length) body.push(columns.map((c, i) => cell(c, i === 0 ? 'No rows' : '')))
+        if (p === pages - 1 && s.totals) {
+          const labelKey = totalsLabelKey(columns, s.totals)
+          body.push(columns.map(c => cell(c, c.key === labelKey ? 'Total' : s.totals![c.key], { bold: true, fill: { color: 'EEF2FF' } })))
+        }
+        slide.addTable([head, ...body], { x: 0.5, y: 0.85, w: 12.3, colW, fontSize, border: { type: 'solid', pt: 0.5, color: 'E2E8F0' }, valign: 'middle' })
+        if (footer) slide.addText(footer, { x: 0.5, y: 7.0, w: 9, h: 0.3, fontSize: 9, color: MUTED })
+        if (b.pageNumbers) slide.addText(String(++slideNo), { x: 11.8, y: 7.0, w: 1.0, h: 0.3, fontSize: 9, color: MUTED, align: 'right' })
       }
-      slide.addTable([head, ...body], { x: 0.5, y: 0.85, w: 12.3, colW, fontSize, border: { type: 'solid', pt: 0.5, color: 'E2E8F0' }, valign: 'middle' })
-      if (footer) slide.addText(footer, { x: 0.5, y: 7.0, w: 9, h: 0.3, fontSize: 9, color: MUTED })
-      if (b.pageNumbers) slide.addText(String(p + 1), { x: 11.8, y: 7.0, w: 1.0, h: 0.3, fontSize: 9, color: MUTED, align: 'right' })
     }
   }
 

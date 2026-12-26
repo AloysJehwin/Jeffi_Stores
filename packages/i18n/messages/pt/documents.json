@@ -245,10 +245,10 @@
       "purchaseorder": "Pedido de compra"
     },
     "paymentStatus": {
-      "paid": "pago",
-      "pending": "pendente",
-      "failed": "falhou",
-      "refunded": "reembolsado"
+      "paid": "Pago",
+      "pending": "Pendente",
+      "failed": "Falhou",
+      "refunded": "Reembolsado"
     },
     "cashReceiptTitle": "RECIBO DE VENDA À VISTA",
     "taxInvoiceTitle": "FATURA COM IMPOSTO",

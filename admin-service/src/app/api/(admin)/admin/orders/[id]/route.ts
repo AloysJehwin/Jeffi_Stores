@@ -50,7 +50,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const order = await queryOne<any>(
       `
       SELECT o.*,
-        ${orderAddressSql('o')} AS shipping_address
+        ${orderAddressSql('o')} AS shipping_address,
+        (SELECT json_build_object('id', a.id, 'invoice_number', a.invoice_number, 'invoice_date', a.invoice_date) FROM orders a WHERE a.id = o.draft_of_id) AS amends
       FROM orders o
       WHERE o.id = $1
     `,

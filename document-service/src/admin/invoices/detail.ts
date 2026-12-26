@@ -28,6 +28,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         COALESCE(NULLIF(o.tracking_number, ''), o.awb_number) AS tracking_number,
         COALESCE(CASE WHEN o.shipping_provider = 'manual' THEN o.courier_name END, o.shipping_method) AS shipping_method, o.shipped_at,
         o.irn, o.irn_status, o.eway_bill_no, o.draft_of_id,
+        (SELECT json_build_object('id', a.id, 'invoice_number', a.invoice_number, 'invoice_date', a.invoice_date)
+           FROM orders a WHERE a.id = o.draft_of_id) AS amends,
         o.razorpay_qr_id, o.razorpay_qr_image_url, o.needs_delivery,
         a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country, a.country_code, a.phone AS address_phone,
         inv.pdf_url,
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const items = await queryMany<any>(
       `SELECT oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.sub_variant_name, oi.hsn_code, oi.gst_rate,
-              oi.quantity, oi.unit_price, oi.total_price, oi.discount_amount,
+              oi.quantity, oi.unit_price, oi.mrp, oi.total_price, oi.discount_amount, oi.discount_pct, oi.sold_unit_factor,
               oi.taxable_amount, oi.cgst_amount, oi.sgst_amount, oi.igst_amount, oi.tax_amount,
               oi.buy_unit, oi.buy_mode,
               su.factor AS sell_unit_factor, su.dimension AS sell_unit_dimension

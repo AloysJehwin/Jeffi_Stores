@@ -7,7 +7,7 @@ vi.mock('../src/lib/mail-template', () => ({
   applyMailTheme: vi.fn((html: string) => `themed:${html}`),
   mailShell: vi.fn(() => '<shell/>'),
 }))
-vi.mock('../src/lib/reply-context', () => ({ recordEmailSend: vi.fn() }))
+vi.mock('../src/lib/reply-context', () => ({ recordEmailSend: vi.fn(), dropUnasked: vi.fn() }))
 vi.mock('../src/lib/brand', () => ({
   currentBrandNameAsync: vi.fn(async () => 'Acme'),
   customerMailFromAsync: vi.fn(async () => '"Acme" <noreply@acme.test>'),
@@ -28,7 +28,7 @@ import {
   sendPOReceiveNotificationEmail,
 } from '../src/lib/mail.js'
 import { currentTenant } from '@jeffi/tenancy'
-import { recordEmailSend } from '../src/lib/reply-context'
+import { dropUnasked, recordEmailSend } from '../src/lib/reply-context'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 import { mailShell } from '../src/lib/mail-template'
 import { currentBrandNameAsync, storeContactLine } from '../src/lib/brand'
@@ -102,6 +102,7 @@ describe('mail send() plumbing', () => {
       replyTo: 'reply+t@reply.test',
     })
     expect(recordEmailSend).not.toHaveBeenCalled()
+    expect(dropUnasked).toHaveBeenCalledWith({ contextId: 'ctx2', replyTo: 'reply+t@reply.test' })
   })
 
   it('returns an error Result when fetch throws', async () => {

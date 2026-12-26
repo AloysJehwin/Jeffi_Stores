@@ -245,10 +245,10 @@
       "purchaseorder": "Einkaufsbestellung"
     },
     "paymentStatus": {
-      "paid": "bezahlt",
-      "pending": "ausstehend",
-      "failed": "fehlgeschlagen",
-      "refunded": "erstattet"
+      "paid": "Bezahlt",
+      "pending": "Ausstehend",
+      "failed": "Fehlgeschlagen",
+      "refunded": "Erstattet"
     },
     "cashReceiptTitle": "BARVERKAUFSBELEG",
     "taxInvoiceTitle": "STEUERRECHNUNG",

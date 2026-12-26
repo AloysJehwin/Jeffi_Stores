@@ -264,7 +264,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       rfq.gst_number || null,
       rfq.email,
       rfq.phone || null,
-      rfq.notes ? `${rfq.notes}\n\nConverted from RFQ ${rfq.rfq_number}` : `Converted from RFQ ${rfq.rfq_number}`,
+      // Printed on the quotation: the customer's own words, and which request it answers.
+      [rfq.notes, `Request ${rfq.rfq_number}`].filter(Boolean).join('\n\n'),
       subtotal.toFixed(4),
       cgst.toFixed(4),
       sgst.toFixed(4),

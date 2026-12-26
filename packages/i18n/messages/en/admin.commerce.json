@@ -2132,8 +2132,6 @@
       "searchCustomer": "Search existing customer…",
       "name": "Name",
       "namePlaceholder": "Full name or company",
-      "phoneEmail": "Phone & Email",
-      "emailPlaceholder": "email",
       "addressLine1": "Address Line 1",
       "addressLine1Placeholder": "Street address",
       "addressLine2": "Address Line 2",
@@ -2259,7 +2257,9 @@
       "method": "Method",
       "tracking": "Tracking",
       "shipped": "Shipped",
-      "registeredNote": "This invoice is registered for e-invoicing, so it can’t be changed. Raise a credit note for the difference instead."
+      "registeredNote": "This invoice is registered for e-invoicing, so it can’t be changed. Raise a credit note for the difference instead.",
+      "draftTitle": "Draft {number}",
+      "amends": "This draft corrects invoice <b>{number}</b>."
     },
     "mobile": {
       "viewSale": "View sale",

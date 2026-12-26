@@ -291,6 +291,8 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
         .mockResolvedValueOnce(QUOTATION_ROW as any)
       expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
       const insert = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))!
+      // The customer reads the notes on the paper.
+      expect((insert[1] as unknown[])[11]).toBe('Request RFQ/24-25/APR/1')
       return (insert[1] as unknown[]).slice(3, 8)
     }
     expect(await saved({ business_address: 'Musterstr. 1, 2. OG, 10115 Berlin, Germany' })).toEqual(['Musterstr. 1', '2. OG', 'Berlin', '', '10115'])

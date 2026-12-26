@@ -16,7 +16,7 @@ import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filter
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
 import { isInterState, round2 } from '@/lib/catalog/gst'
 import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
-import { round3 } from '@/lib/shared/number-display'
+import { fmtQty, round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signOf } from '@/components/admin/kit/format'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -1407,7 +1407,7 @@ export default function LineItemsSection({
                             const su = getSelectedUnit(item)
                             const factor = su && su.dimension === 'count' && su.factor > 1 ? su.factor : 1
                             const stockInUnits =
-                              factor > 1 ? Math.floor(item.inventory_quantity / factor) : item.inventory_quantity
+                              factor > 1 ? Math.floor(item.inventory_quantity / factor) : Number(item.inventory_quantity)
                             const unitLabel = factor > 1 ? (su?.display_label ?? item.buy_unit ?? t('lineItems.units')) : t('lineItems.pcs')
                             const isOut = stockInUnits === 0
                             const isLow = !isOut && stockInUnits <= 5
@@ -1417,11 +1417,11 @@ export default function LineItemsSection({
                                 onClick={() => onStockBadgeClick(item)}
                                 className={`${badgeCls(isLow ? 'amber' : 'green')} cursor-pointer hover:opacity-80 transition-opacity`}
                               >
-                                {t('lineItems.stock', { count: stockInUnits, unit: unitLabel })}
+                                {t('lineItems.stock', { count: fmtQty(stockInUnits), unit: unitLabel })}
                               </button>
                             ) : (
                               <span className={badgeCls(isOut ? 'red' : isLow ? 'amber' : 'green')}>
-                                {isOut ? t('lineItems.outOfStock') : t('lineItems.stock', { count: stockInUnits, unit: unitLabel })}
+                                {isOut ? t('lineItems.outOfStock') : t('lineItems.stock', { count: fmtQty(stockInUnits), unit: unitLabel })}
                               </span>
                             )
                           })()
@@ -1758,7 +1758,7 @@ export default function LineItemsSection({
                                     : ''
                                 }
                               >
-                                {' · '}{t('lineItems.stockPcs', { count: item.inventory_quantity })}
+                                {' · '}{t('lineItems.stockPcs', { count: fmtQty(item.inventory_quantity) })}
                               </span>
                             )}
                           </p>

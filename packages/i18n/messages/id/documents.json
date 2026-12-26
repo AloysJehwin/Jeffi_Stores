@@ -245,10 +245,10 @@
       "purchaseorder": "Pesanan Pembelian"
     },
     "paymentStatus": {
-      "paid": "sudah dibayar",
-      "pending": "menunggu",
-      "failed": "gagal",
-      "refunded": "dana dikembalikan"
+      "paid": "Sudah dibayar",
+      "pending": "Menunggu",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan"
     },
     "cashReceiptTitle": "BUKTI PEMBAYARAN PENJUALAN TUNAI",
     "taxInvoiceTitle": "FAKTUR PAJAK",

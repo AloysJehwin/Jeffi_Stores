@@ -4138,7 +4138,6 @@
   "admin.commerce.invoices.form.detailsHeading": "claude-opus-5-5",
   "admin.commerce.invoices.form.editDescription": "claude-opus-5-5",
   "admin.commerce.invoices.form.editTitle": "claude-opus-5-5",
-  "admin.commerce.invoices.form.emailPlaceholder": "claude-opus-5-5",
   "admin.commerce.invoices.form.finalizing": "claude-opus-5-5",
   "admin.commerce.invoices.form.invoiceDate": "claude-opus-5-5",
   "admin.commerce.invoices.form.lineItems": "claude-opus-5-5",
@@ -4149,7 +4148,6 @@
   "admin.commerce.invoices.form.notes": "claude-opus-5-5",
   "admin.commerce.invoices.form.notesPlaceholder": "claude-opus-5-5",
   "admin.commerce.invoices.form.paymentMode": "claude-opus-5-5",
-  "admin.commerce.invoices.form.phoneEmail": "claude-opus-5-5",
   "admin.commerce.invoices.form.postalCode": "claude-opus-5-5",
   "admin.commerce.invoices.form.price": "claude-opus-5-5",
   "admin.commerce.invoices.form.product": "claude-opus-5-5",
@@ -31980,5 +31978,7 @@
   "ui.chat.composer.sharedRecords": "claude (session translation)",
   "documents.page.holder": "claude (session translation)",
   "email.orderStatus.carrier": "claude (session translation)",
-  "email.orderStatus.trackingNumber": "claude (session translation)"
+  "email.orderStatus.trackingNumber": "claude (session translation)",
+  "admin.commerce.invoices.detail.draftTitle": "claude (session translation)",
+  "admin.commerce.invoices.detail.amends": "claude (session translation)"
 }

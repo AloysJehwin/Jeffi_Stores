@@ -245,10 +245,10 @@
       "purchaseorder": "Purchase Order"
     },
     "paymentStatus": {
-      "paid": "paid",
-      "pending": "pending",
-      "failed": "failed",
-      "refunded": "refunded"
+      "paid": "Paid",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded"
     },
     "cashReceiptTitle": "CASH SALE RECEIPT",
     "taxInvoiceTitle": "TAX INVOICE",

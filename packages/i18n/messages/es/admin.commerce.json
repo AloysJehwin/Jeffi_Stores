@@ -2129,8 +2129,6 @@
       "searchCustomer": "Buscar cliente existente…",
       "name": "Nombre",
       "namePlaceholder": "Nombre completo o empresa",
-      "phoneEmail": "Teléfono y correo electrónico",
-      "emailPlaceholder": "correo electrónico",
       "addressLine1": "Línea 1 de la dirección",
       "addressLine1Placeholder": "Dirección",
       "addressLine2": "Línea 2 de la dirección",
@@ -2256,7 +2254,9 @@
       "method": "Método",
       "tracking": "Seguimiento",
       "shipped": "Enviado",
-      "registeredNote": "Esta factura está registrada para facturación electrónica, así que no se puede modificar. En su lugar, emite una nota de crédito por la diferencia."
+      "registeredNote": "Esta factura está registrada para facturación electrónica, así que no se puede modificar. En su lugar, emite una nota de crédito por la diferencia.",
+      "draftTitle": "Borrador {number}",
+      "amends": "Este borrador corrige la factura <b>{number}</b>."
     },
     "mobile": {
       "viewSale": "Ver venta",

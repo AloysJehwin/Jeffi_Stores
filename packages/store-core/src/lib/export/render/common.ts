@@ -90,6 +90,24 @@ export function totalsLabelKey(cols: ExportColumn[], totals: ExportRow): string 
   return free?.key ?? null
 }
 
+/** Columns split into the groups that fit across one page (indexes); every later group starts with the first identifying
+ *  column again, so its rows stay recognisable. */
+export function columnGroups(cols: ExportColumn[], need: number[], room: number): number[][] {
+  if (need.reduce((n, w) => n + w, 0) <= room) return [cols.map((_, i) => i)]
+  const lead = Math.max(cols.findIndex(c => c.id), 0)
+  const groups: number[][] = [[]]
+  let used = 0
+  cols.forEach((_, i) => {
+    if (used && used + need[i] > room) {
+      groups.push(i > lead ? [lead] : [])
+      used = i > lead ? need[lead] : 0
+    }
+    groups[groups.length - 1].push(i)
+    used += need[i]
+  })
+  return groups
+}
+
 export const alignOf = (t: ColumnType | undefined): 'left' | 'right' => (isNumeric(t) ? 'right' : 'left')
 
 export const truncationNote = (doc: ExportDocument) =>

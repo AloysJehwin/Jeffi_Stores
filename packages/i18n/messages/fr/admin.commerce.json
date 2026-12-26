@@ -2129,8 +2129,6 @@
       "searchCustomer": "Rechercher un client existant…",
       "name": "Nom",
       "namePlaceholder": "Nom complet ou société",
-      "phoneEmail": "Téléphone et e-mail",
-      "emailPlaceholder": "e-mail",
       "addressLine1": "Ligne d'adresse 1",
       "addressLine1Placeholder": "Adresse",
       "addressLine2": "Ligne d'adresse 2",
@@ -2256,7 +2254,9 @@
       "method": "Moyen",
       "tracking": "Suivi",
       "shipped": "Expédiée",
-      "registeredNote": "Cette facture est enregistrée pour la facturation électronique : elle ne peut donc plus être modifiée. Émettez plutôt un avoir pour la différence."
+      "registeredNote": "Cette facture est enregistrée pour la facturation électronique : elle ne peut donc plus être modifiée. Émettez plutôt un avoir pour la différence.",
+      "draftTitle": "Brouillon {number}",
+      "amends": "Ce brouillon corrige la facture <b>{number}</b>."
     },
     "mobile": {
       "viewSale": "Voir la vente",

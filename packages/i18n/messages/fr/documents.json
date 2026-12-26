@@ -245,10 +245,10 @@
       "purchaseorder": "Bon de commande"
     },
     "paymentStatus": {
-      "paid": "payé",
-      "pending": "en attente",
-      "failed": "échoué",
-      "refunded": "remboursé"
+      "paid": "Payé",
+      "pending": "En attente",
+      "failed": "Échoué",
+      "refunded": "Remboursé"
     },
     "cashReceiptTitle": "REÇU DE VENTE AU COMPTANT",
     "taxInvoiceTitle": "FACTURE FISCALE",

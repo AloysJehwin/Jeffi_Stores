@@ -4,9 +4,10 @@ import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()
 const back = vi.fn()
+const replace = vi.fn()
 let sp = new URLSearchParams()
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, back, replace: vi.fn() }),
+  useRouter: () => ({ push, back, replace }),
   usePathname: () => '/admin/invoices',
   useSearchParams: () => sp,
 }))
@@ -142,6 +143,33 @@ describe('InvoicesClient', () => {
     render(asAdmin(<InvoicesClient canWrite />))
     expect(await screen.findByText('2 box at 500/500 less 10%, 2 box at 500/500 less 20%')).toBeInTheDocument()
     expect(screen.getByText('50 130 60 0 236')).toBeInTheDocument()
+  })
+
+  it('opens an issued invoice as one, also from its address: only a draft can be saved as a draft', async () => {
+    const lists = fetchMock.getMockImplementation()!
+    const open = async (order: object, publish: object = {}) => {
+      fetchMock.mockImplementation(async (url: string, init?: any) => {
+        if (url.endsWith('/publish')) return json(true, publish)
+        return url.startsWith('/api/admin/orders/i1') ? json(true, { order: { customer_name: 'Biz', ...order }, items: [] }) : lists(url, init)
+      })
+      sp = new URLSearchParams('view=edit&edit=i1')
+      return render(asAdmin(<InvoicesClient canWrite />))
+    }
+    const issued = await open({ status: 'confirmed' })
+    expect(await screen.findByRole('button', { name: 'Save Changes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save as Draft' })).not.toBeInTheDocument()
+    issued.unmount()
+    const saved = await open({ status: 'draft' })
+    expect(await screen.findByRole('button', { name: 'Save as Draft' })).toBeInTheDocument()
+    saved.unmount()
+    // The published amendment's draft is gone: on to the invoice it corrected.
+    await open({ status: 'draft', order_number: 'AMD-9', amends: { invoice_number: 'INV-77', invoice_date: '2026-02-01T00:00:00Z' } }, { success: true, orderId: 'orig-1' })
+    expect((await screen.findByText('INV-77')).parentElement).toHaveTextContent('This draft corrects invoice INV-77.')
+    expect(screen.getByLabelText('date')).toHaveValue('2026-02-01')
+    fireEvent.click(await screen.findByText('fill-line'))
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Amendment' }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(expect.stringContaining('/admin/invoices/orig-1/view')))
+    expect(back).not.toHaveBeenCalled()
   })
 
   it('an offline invoice registered for e-invoicing offers no Edit', async () => {

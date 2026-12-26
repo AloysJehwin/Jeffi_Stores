@@ -25,6 +25,7 @@ vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await
 import { batches, defineExport, type ExportDefinition, type ExportRunContext } from '@/lib/export/define'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
 import { DEFAULT_BRANDING, defaultColumns, describeFilterValues, narrowed, sanitizeOptions, type ExportOptions, type FilterValues } from '@/lib/export/types'
+import { columnGroups } from '@/lib/export/render/common'
 import { Totals, csvText, displayText, toDate, xlsxNumFmt, xlsxValue } from '@/lib/export/format'
 import { regionColumns, regionLabel } from '@/lib/export/region'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
@@ -430,6 +431,21 @@ describe('a store outside India', () => {
       vi.useRealTimers()
     }
   })
+
+  it('a table with more columns than a page holds goes on over the next, its identifying column again in front', async () => {
+    const cols = ['no', 'b', 'c', 'd', 'e'].map(key => ({ key, label: key, id: key === 'no' }))
+    expect(columnGroups(cols, [10, 10, 10, 10, 10], 50)).toEqual([[0, 1, 2, 3, 4]])
+    expect(columnGroups(cols, [10, 10, 10, 10, 10], 30)).toEqual([[0, 1, 2], [0, 3, 4]])
+
+    const wide = Array.from({ length: 24 }, (_, i) => ({ key: `c${i}`, label: `Amount ${i}`, type: 'money' as const }))
+    const list = defineExport({ ...def, columns: [def.columns[1], ...wide], sections: async () => [{ key: 'sales', rows: batches([{ no: 'INV-1', ...Object.fromEntries(wide.map(c => [c.key, 1234567.89])) }]) }] })
+    const pages = async (columns: string[]) => {
+      const out = await bytes((await runExport(list, admin, { options: opts({ format: 'pdf', columns }) })).body)
+      return out.toString('latin1').match(/\/Type \/Page\b(?!s)/g)!.length
+    }
+    expect(await pages(['no', 'c0', 'c1', 'c2'])).toBe(1)
+    expect(await pages(['no', ...wide.map(c => c.key)])).toBe(2)
+  }, 20_000)
 
   it('renders a PDF in euros', async () => {
     store.region = GERMANY

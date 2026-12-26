@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { variantLabel } from '@/lib/catalog/product-label'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { isRegistered } from '@jeffi/gst/src/e-invoice'
 import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
@@ -16,6 +17,7 @@ import { addressInOneLine } from '@/lib/site/address-lines'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { fmtQty } from '@/lib/shared/number-display'
+import { savedLinePrice } from '@/lib/documents/saved-line'
 import {
   ActionButton,
   Badge,
@@ -202,7 +204,6 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
 
   const o = data.order
   const items: any[] = data.items || []
-  const hasItemDiscount = items.some((it: any) => parseFloat(it.discount_amount || '0') > 0)
   const isVoided = o.status === 'cancelled' || o.status === 'returned'
   const showQrSection = o.payment_mode === 'upi_qr' && o.payment_status !== 'paid'
 
@@ -225,12 +226,22 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
     return fmtQty(orderedQty)
   }
 
+  // Price and discount of one kind, so that a row comes to its total; discount_amount is kept without the GST.
+  const priceOf = (item: any) => {
+    if (!(parseFloat(item.discount_amount || '0') > 0)) return { price: parseFloat(item.unit_price), off: 0 }
+    const { price } = savedLinePrice(item, region?.currency ?? DEFAULT_CURRENCY)
+    return { price, off: price * Number(item.quantity) * Math.max(Number(item.sold_unit_factor) || 1, 1) - parseFloat(item.total_price) }
+  }
+
   const totalsRow = (label: string, value: React.ReactNode, cls = 'text-foreground') => (
     <div className="flex justify-between gap-8">
       <span className="text-foreground-muted">{label}</span>
       <span className={`tabular-nums ${cls}`}>{value}</span>
     </div>
   )
+
+  const hasItemDiscount = items.some(it => priceOf(it).off > 0)
+  const dated = day(o.invoice_date || o.amends?.invoice_date || o.created_at)
 
   return (
     <>
@@ -256,7 +267,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
         header={
           <DetailHeader
             back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }}
-            title={<span className="font-mono [overflow-wrap:anywhere]">{o.ajio_invoice ? t('invoices.detail.ajioTitle', { number: o.invoice_number || '' }) : t('invoices.detail.title', { number: o.invoice_number || '' })}</span>}
+            title={<span className="font-mono [overflow-wrap:anywhere]">{o.ajio_invoice ? t('invoices.detail.ajioTitle', { number: o.invoice_number || '' }) : o.invoice_number ? t('invoices.detail.title', { number: o.invoice_number }) : t('invoices.detail.draftTitle', { number: o.order_number })}</span>}
             status={
               <>
                 {isVoided && <Badge tone="red">{o.status === 'cancelled' ? t('invoices.detail.statusCancelled') : t('invoices.detail.statusReturned')}</Badge>}
@@ -265,7 +276,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
             }
             identifiers={[
               { label: t('invoices.modal.order'), value: o.order_number, copy: true },
-              { label: t('invoices.cols.date'), value: day(o.invoice_date || o.created_at) },
+              { label: t('invoices.cols.date'), value: dated },
             ]}
             secondary={secondary}
             actions={
@@ -286,13 +297,20 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
         notices={
           correctable && isRegistered(o) ? (
             <p className="rounded-xl border border-border-default bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">{t('invoices.detail.registeredNote')}</p>
-          ) : amendDraft && (
+          ) : amendDraft ? (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-500/40 bg-blue-500/5 px-4 py-3 text-sm text-foreground">
               <span>{t('invoices.detail.amendPending')}</span>
               <a href={ap(`/admin/invoices/${amendDraft.id}/view`)} className="shrink-0 font-semibold text-accent-500 hover:underline">
                 {t('invoices.detail.viewDraft', { number: amendDraft.order_number })}
               </a>
             </div>
+          ) : o.amends?.invoice_number && (
+            <p className="rounded-xl border border-blue-500/40 bg-blue-500/5 px-4 py-3 text-sm text-foreground">
+              {t.rich('invoices.detail.amends', {
+                number: o.amends.invoice_number,
+                b: chunks => <a href={ap(`/admin/invoices/${o.amends.id}/view`)} className="font-semibold text-accent-500 hover:underline">{chunks}</a>,
+              })}
+            </p>
           )
         }
         main={
@@ -316,7 +334,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                       <span className="shrink-0 whitespace-nowrap text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</span>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
-                      <span className="tabular-nums">{t('invoices.detail.qtyPrice', { qty: qty(item), price: f.money(parseFloat(item.unit_price)) })}</span>
+                      <span className="tabular-nums">{t('invoices.detail.qtyPrice', { qty: qty(item), price: f.money(priceOf(item).price) })}{priceOf(item).off > 0 && ` −${f.money(priceOf(item).off)}`}</span>
                       {india && <span>GST {Number(item.gst_rate)}%</span>}
                     </div>
                   </div>
@@ -360,10 +378,10 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                         {india && <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>}
                         {india && <td className="px-4 py-3 text-end text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
                         <td className="px-4 py-3 text-end tabular-nums text-foreground">{qty(item)}</td>
-                        <td className="px-4 py-3 text-end tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
+                        <td className="px-4 py-3 text-end tabular-nums text-foreground">{f.money(priceOf(item).price)}</td>
                         {hasItemDiscount && (
                           <td className="px-4 py-3 text-end text-xs tabular-nums text-green-700 dark:text-green-400">
-                            {parseFloat(item.discount_amount || '0') > 0 ? `−${f.money(parseFloat(item.discount_amount))}` : '—'}
+                            {priceOf(item).off > 0 ? `−${f.money(priceOf(item).off)}` : '—'}
                           </td>
                         )}
                         {india && <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{f.money(parseFloat(item.taxable_amount || '0'))}</td>}
@@ -414,7 +432,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
               <Fields cols={1}>
                 <Field label={o.ajio_invoice ? t('invoices.detail.ajioHash') : t('invoices.detail.invoiceHash')} value={o.invoice_number} mono copy={o.invoice_number || undefined} />
                 <Field label={t('invoices.detail.orderHash')} value={o.order_number} mono />
-                <Field label={t('invoices.cols.date')} value={day(o.invoice_date || o.created_at)} />
+                <Field label={t('invoices.cols.date')} value={dated} />
                 <Field label={t('invoices.cols.source')} value={<span className="capitalize">{['online', 'offline', 'business'].includes(o.source) ? t(`invoices.source.${o.source}`) : o.source}</span>} />
                 {o.irn && (
                   <Field

@@ -2129,8 +2129,6 @@
       "searchCustomer": "Cari pelanggan yang ada…",
       "name": "Nama",
       "namePlaceholder": "Nama lengkap atau perusahaan",
-      "phoneEmail": "Telepon & Email",
-      "emailPlaceholder": "email",
       "addressLine1": "Alamat Baris 1",
       "addressLine1Placeholder": "Alamat jalan",
       "addressLine2": "Alamat Baris 2",
@@ -2256,7 +2254,9 @@
       "method": "Metode",
       "tracking": "Pelacakan",
       "shipped": "Dikirim",
-      "registeredNote": "Faktur ini sudah terdaftar untuk e-faktur, jadi tidak bisa diubah. Sebagai gantinya, terbitkan nota kredit untuk selisihnya."
+      "registeredNote": "Faktur ini sudah terdaftar untuk e-faktur, jadi tidak bisa diubah. Sebagai gantinya, terbitkan nota kredit untuk selisihnya.",
+      "draftTitle": "Draf {number}",
+      "amends": "Draf ini memperbaiki faktur <b>{number}</b>."
     },
     "mobile": {
       "viewSale": "Lihat penjualan",

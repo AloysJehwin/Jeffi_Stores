@@ -18,21 +18,24 @@ function newToken(len = 20): string {
 export interface ReplyTarget {
   contextId: string
   replyTo: string
+  /** Opened for this very mail: no earlier one has asked. */
+  fresh?: boolean
 }
 
 /** The open question for this record, or a new one (30 days). Never throws: mail goes out regardless. */
 async function openReplyContext(i: { scenario: string; entityType: string; entityId: string; userId: string | null; email: string | null; phone: string | null }): Promise<ReplyTarget | null> {
   try {
     const phone = i.phone ? i.phone.replace(/\D/g, '').slice(-10) || null : null
+    const known = await queryOne<{ id: string; token: string }>(
+      `UPDATE reply_contexts SET last_sent_at = now(), expires_at = now() + interval '30 days',
+              contact_email = COALESCE($4, contact_email), contact_phone = COALESCE($5, contact_phone)
+        WHERE id = (SELECT id FROM reply_contexts WHERE entity_type = $1 AND entity_id = $2 AND scenario = $3 AND status = 'open'
+                     ORDER BY created_at DESC LIMIT 1)
+        RETURNING id, token`,
+      [i.entityType, i.entityId, i.scenario, i.email, phone]
+    )
     const row =
-      (await queryOne<{ id: string; token: string }>(
-        `UPDATE reply_contexts SET last_sent_at = now(), expires_at = now() + interval '30 days',
-                contact_email = COALESCE($4, contact_email), contact_phone = COALESCE($5, contact_phone)
-          WHERE id = (SELECT id FROM reply_contexts WHERE entity_type = $1 AND entity_id = $2 AND scenario = $3 AND status = 'open'
-                       ORDER BY created_at DESC LIMIT 1)
-          RETURNING id, token`,
-        [i.entityType, i.entityId, i.scenario, i.email, phone]
-      )) ??
+      known ??
       (await queryOne<{ id: string; token: string }>(
         `INSERT INTO reply_contexts (token, user_id, contact_email, contact_phone, scenario, entity_type, entity_id, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, now() + interval '30 days') RETURNING id, token`,
@@ -41,7 +44,7 @@ async function openReplyContext(i: { scenario: string; entityType: string; entit
     if (!row) return null
     const t = currentTenant()
     const slug = t && t.tenantId !== PLATFORM_TENANT_ID ? t.slug : null
-    return { contextId: row.id, replyTo: `reply+${slug ? `${slug}.` : ''}${row.token}@${DOMAIN}` }
+    return { contextId: row.id, replyTo: `reply+${slug ? `${slug}.` : ''}${row.token}@${DOMAIN}`, ...(known ? {} : { fresh: true }) }
   } catch (err) {
     console.error('[reply-context] open failed', err instanceof Error ? err.message : err)
     return null
@@ -68,6 +71,11 @@ export async function invoiceReply(orderId: string): Promise<ReplyTarget | null>
   ).catch(() => null)
   if (!o?.email) return null
   return openReplyContext({ scenario: 'invoice_payment', entityType: 'invoices', entityId: orderId, userId: o.user_id, email: o.email.toLowerCase(), phone: o.phone })
+}
+
+/** The mail that would have asked was refused: its question goes again. One an earlier mail asked stays open. */
+export async function dropUnasked(reply: ReplyTarget): Promise<void> {
+  if (reply.fresh) await query(`DELETE FROM reply_contexts WHERE id = $1 AND status = 'open'`, [reply.contextId]).catch(() => {})
 }
 
 /** The sent mail's SES id, so a reply quoting it (In-Reply-To) finds the question without the token. */

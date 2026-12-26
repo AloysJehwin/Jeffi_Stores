@@ -4,7 +4,7 @@ import { resilientFetch } from '@jeffi/resilience'
 import { signServiceToken } from '@jeffi/service-auth'
 import { currentTenant, queryOne, PLATFORM_TENANT_ID } from '@jeffi/tenancy'
 import { applyMailTheme, mailShell } from './mail-template'
-import { recordEmailSend, type ReplyTarget } from './reply-context'
+import { dropUnasked, recordEmailSend, type ReplyTarget } from './reply-context'
 import { documentLocale, localeColumns, type LocaleFields } from './doc-text'
 import { currentBrandNameAsync, customerMailFromAsync, storeAddressLine, storeContactLine, storeMailTheme } from './brand'
 import { pageMoney } from './doc-region'
@@ -31,9 +31,10 @@ async function send(to: string, subject: string, html: string, templateName: str
       body: JSON.stringify({ channel: 'email', to, subject, body: html, from: await customerMailFromAsync(), reference: templateName, metadata, reply_to: reply?.replyTo }),
     })
     const d: any = await res.json().catch(() => ({}))
+    const went = res.ok && d.status !== 'failed'
+    if (reply) await (went ? recordEmailSend(reply.contextId, d.provider_ref) : dropUnasked(reply))
     if (!res.ok) return { success: false, error: d?.message ?? res.statusText, status: res.status }
-    if (reply && d.status !== 'failed') await recordEmailSend(reply.contextId, d.provider_ref)
-    return { success: d.status !== 'failed', messageId: d.id, error: d.error ?? undefined }
+    return { success: went, messageId: d.id, error: d.error ?? undefined }
   } catch (error) {
     return { success: false, error }
   }
