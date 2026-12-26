@@ -18,6 +18,7 @@ const LARGE_PATHS = [
   /^\/api\/admin\/data-source\/import$/,
   /^\/api\/admin\/ajio\/(reports|stock\/file)$/,
   /^\/api\/admin\/(ajio|flipkart|myntra)\/(listings|listings\/export|settlements\/import)$/,
+  /^\/api\/admin\/marketplaces\/[a-z][a-z_]{1,31}\/(listings|listings\/export|settlements\/import|reports|stock\/file)$/,
   /^\/api\/admin\/ecom\/outreach\/(lists|lists\/preview|agents\/[^/]+\/jobs\/import)$/,
   /^\/api\/support\/sessions\/[^/]+\/attachments$/,
   /^\/api\/gallery\/upload$/,

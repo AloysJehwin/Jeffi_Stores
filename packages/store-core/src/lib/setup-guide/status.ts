@@ -25,6 +25,7 @@ import { legalPhone } from '@/lib/legals/eu-phone'
 import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import type { StoreRegion } from '@/lib/region/store-region'
+import { sharedRouteSpecs } from '@/lib/marketplace/channels'
 
 // Step status from real state. Each resolver reads the facts it needs from a memoised context, so the
 // resolvers run in parallel and share queries. Detected states are cached ~30 s per store; manual
@@ -330,6 +331,7 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   myntra: ctx => marketplaceStep(ctx, 'myntra'),
   ajio: ctx => marketplaceStep(ctx, 'ajio'),
   flipkart: ctx => marketplaceStep(ctx, 'flipkart'),
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, (ctx: StatusContext) => marketplaceStep(ctx, c.id as MarketChannel)])),
 
   async 'google-ads'(ctx) {
     const g = await ctx.googleAds()

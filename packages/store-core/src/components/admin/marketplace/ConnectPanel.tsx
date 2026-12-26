@@ -11,11 +11,13 @@ import { fieldInputCls } from '@/components/admin/kit'
 import { useActionToast } from '@/components/admin/kit/toast'
 import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
+import { CHANNEL_LABEL } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
 type Channel = MarketplaceConnectionStatus['channel']
 type Mode = 'mock' | 'sandbox' | 'live'
 
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 const MODES: Mode[] = ['mock', 'sandbox', 'live']
 // AJIO has no seller API: live means its real reports and files, with nothing sent to AJIO.
 const FILE_MODES: Mode[] = ['mock', 'live']
@@ -60,7 +62,7 @@ export default function ConnectPanel({
 }) {
   const ch = status.channel
   const name = LABEL[ch]
-  const url = `/api/admin/${ch}/connection`
+  const url = `${consoleApiBase(ch)}/connection`
   const byFile = ch === 'ajio'
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')

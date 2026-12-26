@@ -3,6 +3,7 @@ import { queryOne } from '@/lib/shared/db'
 import type { ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { listedSql } from '@/lib/channels/product-choice'
 import { errorText } from '@/lib/channels/sync-run'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { savedCatalog } from '@/lib/social/catalog'
@@ -139,12 +140,14 @@ export async function audienceEstimate(graph: MetaGraph, account: string, s: Mad
   }
 }
 
-async function brandProblem(s: MadsCampaignSpec): Promise<string | null> {
+async function productProblem(s: MadsCampaignSpec): Promise<string | null> {
   if (s.creative.kind !== 'image' || !s.creative.productId) return null
-  const row = await queryOne<{ brand_id: string | null; brand: string | null }>(
-    `SELECT p.brand_id::text AS brand_id, b.name AS brand FROM products p LEFT JOIN brands b ON b.id = p.brand_id WHERE p.id = $1`,
+  const row = await queryOne<{ brand_id: string | null; brand: string | null; listed: boolean; name: string }>(
+    `SELECT p.brand_id::text AS brand_id, b.name AS brand, p.name, ${listedSql('meta_ads')} AS listed
+       FROM products p LEFT JOIN brands b ON b.id = p.brand_id WHERE p.id = $1`,
     [s.creative.productId]
   )
+  if (row?.listed === false) return `Your store does not list ${row.name} on Meta (the product's Channels tab).`
   if (!row?.brand_id) return null
   return (await loadBrandGate('meta_ads')).allows(row.brand_id) ? null : `${row.brand ?? 'This brand'} is not approved for Meta ads (Brands tab).`
 }
@@ -216,8 +219,8 @@ export async function createMetaCampaign(
       after,
       validate: async () => {
         const p = specProblems(s, { pixelId: ecom ? undefined : pixelId, hasPage: !!page, hasInstagram: !!page?.igUserId, hasCatalog: s.creative.kind === 'catalog' ? !!catalog : undefined })
-        const brand = ecom ? null : await brandProblem(s)
-        if (brand) p.push(brand)
+        const product = ecom ? null : await productProblem(s)
+        if (product) p.push(product)
         if (postId && page) {
           const post = await loadedPost()
           const e = await postEligibility(socialOwnerFor(owner), post)

@@ -1,4 +1,5 @@
 import type { OAuthProvider } from '@/lib/integrations/oauth'
+import { channelPagePath, sharedRouteSpecs } from '../marketplace/channels'
 
 // Setup guide content: sections, steps and the "use your own credentials" guides. Pure data;
 // status.ts checks each step and fills the live values (redirect URIs, the store's own URLs).
@@ -550,6 +551,17 @@ export const STEPS: SetupStep[] = [
       paste: { fields: ['Location ID'], href: '/admin/flipkart?connect=1', label: 'Open the Flipkart connect panel' },
     },
   },
+  // Channels on the shared routes: their console has the connect panel and its help.
+  ...sharedRouteSpecs().map((c): SetupStep => ({
+    id: c.id,
+    section: 'marketplaces',
+    title: c.name,
+    why: `Brings ${c.name} orders in and keeps its listings, stock and payouts in step.`,
+    scope: `${c.id}:read`,
+    href: `/admin${channelPagePath(c)}`,
+    connect: `/admin${channelPagePath(c)}?connect=1`,
+    optional: true,
+  })),
 
   // ── Advertise ────────────────────────────────────────────────────────────
   {

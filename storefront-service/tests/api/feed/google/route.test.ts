@@ -311,6 +311,23 @@ describe('GET /api/feed/google', () => {
     expect((xml.match(/<g:identifier_exists>yes<\/g:identifier_exists>/g) || []).length).toBe(2)
   })
 
+  it('leaves out what the store does not list, per channel', async () => {
+    const off: Record<string, unknown[]> = {
+      gmc: [{ product_id: 'prod-1', variant_id: null, sub_variant_id: null, listed: false }],
+      meta_ads: [
+        { product_id: 'prod-2', variant_id: null, sub_variant_id: null, listed: false },
+        { product_id: 'prod-2', variant_id: 'var-2', sub_variant_id: null, listed: true },
+      ],
+    }
+    queryManyMock.mockImplementation(async (sql: string, params: string[]) =>
+      sql.includes('FROM channel_products') ? off[params[0]] : sql.includes('FROM products p') ? [simpleProduct, variantProduct] : []
+    )
+    const ids = async (url: string) => [...(await (await GET(new Request(url) as any)).text()).matchAll(/<g:id>(.*?)<\/g:id>/g)].map(m => m[1])
+
+    expect(await ids('http://localhost/api/feed/google')).toEqual(['SCS-M6-10', 'SCS-M8-20'])
+    expect(await ids('http://localhost/api/feed/google?channel=meta_ads')).toEqual(['HB-M8', 'SCS-M8-20'])
+  })
+
   it('adds no delivery line for an Indian store', async () => {
     queryManyMock.mockResolvedValue([simpleProduct, variantProduct])
     const xml = await (await GET(makeReq() as any)).text()

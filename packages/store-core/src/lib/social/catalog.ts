@@ -8,6 +8,7 @@ import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-media'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { listedPart, listedSql, loadProductGate } from '@/lib/channels/product-choice'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { clipTitle, listedPrices } from '@/lib/merchant/item-rules'
 import { INDIA_FEED, feedAmount } from '@/lib/merchant/feed-target'
@@ -217,9 +218,11 @@ export function mapProductsToItems(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Store products (all active ones, or just `productIds`) as catalog items, honouring the Meta brand approvals. */
-export async function loadCatalogItems(productIds?: string[]): Promise<Array<Record<string, unknown>>> {
-  const ids = [...new Set((productIds ?? []).filter(x => UUID.test(x)))].slice(0, 500)
+/** Store products (all active ones, or just `productIds`) as catalog items, honouring the Meta brand approvals and the
+ *  store's choice of products; `off` are the SKUs it doesn't list on Meta. */
+export async function loadCatalogItems(productIds?: string[]): Promise<{ items: Array<Record<string, unknown>>; off: string[] }> {
+  const ids = [...new Set((productIds ?? []).filter(x => UUID.test(x)))]
+  if (productIds && !ids.length) return { items: [], off: [] }
   const rows = await queryMany(
     `SELECT p.*,
        json_build_object('id', b.id, 'name', b.name) AS brands,
@@ -231,10 +234,13 @@ export async function loadCatalogItems(productIds?: string[]): Promise<Array<Rec
      ORDER BY p.created_at DESC`,
     [ids.length > 0, ids]
   )
-  const gate = await loadBrandGate('meta_ads')
-  const products = await attachPriorPrices(rows.filter((p: any) => gate.allows(p.brand_id)))
+  const [gate, choice] = await Promise.all([loadBrandGate('meta_ads'), loadProductGate('meta_ads')])
+  const listed = rows.map((p: any) => listedPart(p, choice))
+  const skus = (p: any): string[] => (p?.has_variants && p.product_variants?.length ? p.product_variants : [p]).map((x: any) => x?.sku).filter(Boolean)
+  const off = rows.flatMap((p: any, i: number) => (listed[i] === p ? [] : skus(p).filter(s => !skus(listed[i]).includes(s))))
+  const products = await attachPriorPrices(listed.filter((p: any) => p && gate.allows(p.brand_id)))
   const [baseUrl, media, target] = await Promise.all([catalogBaseUrl(), loadProductMediaMany(products.map((p: any) => p.id)), loadFeedTarget()])
-  return mapProductsToItems(products, baseUrl, media, target.currency)
+  return { items: mapProductsToItems(products, baseUrl, media, target.currency), off }
 }
 
 export interface SavedCatalog {
@@ -260,16 +266,21 @@ export async function saveCatalog(c: SavedCatalog): Promise<void> {
   )
 }
 
-/** Pushes products to the catalog (create or update). */
-export async function syncProducts(catalogId: string, token: string, productIds?: string[]): Promise<BatchOutcome> {
-  const items = await loadCatalogItems(productIds)
-  if (!items.length) return { sent: 0, handles: [] }
-  return batchCatalog(catalogId, token, items.map(data => ({ method: 'UPDATE' as const, data })))
+/** Pushes products to the catalog (create or update), and takes down the ones the store doesn't list on Meta. */
+export async function syncProducts(catalogId: string, token: string, productIds?: string[]): Promise<BatchOutcome & { removed: number }> {
+  const { items, off } = await loadCatalogItems(productIds)
+  if (!items.length && !off.length) return { sent: 0, removed: 0, handles: [] }
+  const { handles } = await batchCatalog(catalogId, token, [
+    ...items.map(data => ({ method: 'UPDATE' as const, data })),
+    ...off.map(id => ({ method: 'DELETE' as const, data: { id } })),
+  ])
+  return { sent: items.length, removed: off.length, handles }
 }
 
 /** Active store products for the picker. */
 export async function listSyncableProducts(): Promise<Array<{ id: string; name: string; sku: string | null }>> {
   return queryMany(
-    `SELECT id, name, sku FROM products WHERE is_draft = false AND is_digital = false AND is_active IS DISTINCT FROM false ORDER BY created_at DESC LIMIT 300`
+    `SELECT p.id, p.name, p.sku FROM products p WHERE p.is_draft = false AND p.is_digital = false AND p.is_active IS DISTINCT FROM false
+        AND ${listedSql('meta_ads')} ORDER BY p.created_at DESC LIMIT 300`
   )
 }

@@ -53,7 +53,7 @@ const COMMON: Record<SettlementField, string[]> = {
   net: ['net payable', 'net settlement amount', 'seller payout', 'payout amount', 'settled amount', 'amount settled', 'net amount', 'final payable', 'net receivable', 'bank settlement value'],
 }
 
-export const SETTLEMENT_SYNONYMS: Record<MarketplaceChannel, Record<SettlementField, string[]>> = {
+export const SETTLEMENT_SYNONYMS: Partial<Record<MarketplaceChannel, Record<SettlementField, string[]>>> = {
   myntra: { ...COMMON, order_id: ['order release id', 'store order id', ...COMMON.order_id], line_id: ['order line id', 'packet id', ...COMMON.line_id] },
   ajio: { ...COMMON, order_id: ['cust order no', 'customer order number', 'customer order no', ...COMMON.order_id], line_id: ['shipment id', ...COMMON.line_id] },
   // The "(Rs.)" names come first so "Commission Rate (%)" is not taken for the commission.
@@ -68,7 +68,7 @@ export const SETTLEMENT_SYNONYMS: Record<MarketplaceChannel, Record<SettlementFi
 }
 
 export function suggestSettlementColumns(channel: MarketplaceChannel, headers: string[]): SettlementMapping {
-  return suggestColumns(headers, SETTLEMENT_SYNONYMS[channel])
+  return suggestColumns(headers, SETTLEMENT_SYNONYMS[channel] ?? COMMON)
 }
 
 const cols = (v: string | string[] | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : [])

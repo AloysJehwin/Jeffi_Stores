@@ -2,6 +2,7 @@
 // guide and the admin nav apply them with. Client-safe.
 import { countryInfo } from '@jeffi/i18n'
 import type { FeatureFlags } from '@/lib/catalog/site-controls'
+import { channelScopes, sharedRouteSpecs } from '../marketplace/channels'
 import { INDIA_REGION, type StoreRegion } from './store-region'
 
 type BooleanFlag = { [K in keyof FeatureFlags]: FeatureFlags[K] extends boolean ? K : never }[keyof FeatureFlags]
@@ -19,6 +20,10 @@ export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'amazon_ads:read', 'amazon_ads:write', 'flipkart_ads:read', 'flipkart_ads:write',
   'myntra_ads:read', 'myntra_ads:write', 'ajio_ads:read', 'ajio_ads:write',
   'subscriptions:read', 'subscriptions:write',
+  // Sales channels of the description offered in India only, after the first ones above.
+  ...sharedRouteSpecs()
+    .filter(c => c.countries === 'IN')
+    .flatMap(c => Object.values(channelScopes(c.id))),
 ])
 
 // Built for India first and not yet ready elsewhere. Google Ads: the admin's account form and campaign wizard still default

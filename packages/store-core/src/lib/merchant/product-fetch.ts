@@ -59,11 +59,13 @@ export async function fetchAllActiveProducts() {
   return queryMany(`${PRODUCT_SELECT} ORDER BY p.created_at DESC`)
 }
 
-/** Products for a push, limited to some brands and/or categories (a category includes its sub-categories). */
-export async function fetchProductsForPush(scope?: { brandIds?: string[]; categoryIds?: string[] } | null) {
+/** Products for a push, limited to some brands and/or categories (a category includes its sub-categories), or to
+ * exactly some products (none given: nothing, never the whole catalogue). */
+export async function fetchProductsForPush(scope?: { brandIds?: string[]; categoryIds?: string[]; productIds?: string[] } | null) {
+  if (scope?.productIds && !scope.productIds.length) return []
   const brandIds = scope?.brandIds?.length ? scope.brandIds : null
   const categoryIds = scope?.categoryIds?.length ? scope.categoryIds : null
-  if (!brandIds && !categoryIds) return fetchAllActiveProducts()
+  if (!brandIds && !categoryIds && !scope?.productIds) return fetchAllActiveProducts()
   return queryMany(
     `${PRODUCT_SELECT}
      WHERE ($1::uuid[] IS NULL OR p.brand_id = ANY($1::uuid[]))
@@ -71,8 +73,9 @@ export async function fetchProductsForPush(scope?: { brandIds?: string[]; catego
          WITH RECURSIVE d AS (SELECT id FROM categories WHERE id = ANY($2::uuid[])
                               UNION SELECT k.id FROM categories k JOIN d ON k.parent_category_id = d.id)
          SELECT id FROM d))
+       AND ($3::uuid[] IS NULL OR p.id = ANY($3::uuid[]))
      ORDER BY p.created_at DESC`,
-    [brandIds, categoryIds]
+    [brandIds, categoryIds, scope?.productIds ?? null]
   )
 }
 

@@ -1,25 +1,33 @@
-// Shared shapes for the Myntra, AJIO and Flipkart integrations. Adapters turn each marketplace's payloads into
-// these; everything downstream (upsert, stock, pages) only sees the normalised form.
+// Shared shapes for the marketplace integrations. Adapters turn each marketplace's payloads into these; everything
+// downstream (upsert, stock, pages) only sees the normalised form. Which channels exist: channels.ts.
+import { marketplaceSpecs, salesChannels, type MarketplaceChannelId, type SalesChannelId } from './channels'
 
-export type MarketplaceChannel = 'myntra' | 'ajio' | 'flipkart'
+export type MarketplaceChannel = MarketplaceChannelId
 export type MarketplaceMode = 'live' | 'sandbox' | 'mock'
 
-export const MARKETPLACE_CHANNELS: readonly MarketplaceChannel[] = ['myntra', 'ajio', 'flipkart']
+export const MARKETPLACE_CHANNELS: readonly MarketplaceChannel[] = marketplaceSpecs().map(c => c.id as MarketplaceChannel)
 
-export const isMarketplaceChannel = (s: unknown): s is MarketplaceChannel => s === 'myntra' || s === 'ajio' || s === 'flipkart'
+export const isMarketplaceChannel = (s: unknown): s is MarketplaceChannel => marketplaceSpecs().some(c => c.id === s)
 
 /** Channels whose orders run through this pipeline. Amazon joins for orders and fulfilment only; listings, stock,
  *  ads and settlements stay on MarketplaceChannel and lib/amazon. */
-export type OrderChannel = MarketplaceChannel | 'amazon'
+export type OrderChannel = SalesChannelId
 
-export const ORDER_CHANNELS: readonly OrderChannel[] = ['amazon', 'flipkart', 'myntra', 'ajio']
+// Amazon and Flipkart lead, as the order screens have always listed them.
+export const ORDER_CHANNELS: readonly OrderChannel[] = [
+  'amazon',
+  'flipkart',
+  ...salesChannels()
+    .map(c => c.id as OrderChannel)
+    .filter(c => c !== 'amazon' && c !== 'flipkart'),
+]
 
-export const isOrderChannel = (s: unknown): s is OrderChannel => s === 'amazon' || isMarketplaceChannel(s)
+export const isOrderChannel = (s: unknown): s is OrderChannel => salesChannels().some(c => c.id === s)
 
-export const CHANNEL_LABEL: Record<OrderChannel, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+export const CHANNEL_LABEL = Object.fromEntries(salesChannels().map(c => [c.id, c.name])) as Record<OrderChannel, string>
 
 /** Order number prefix on our orders (AMZ-…, MYN-…, AJI-…, FKT-…). */
-export const ORDER_PREFIX: Record<OrderChannel, string> = { amazon: 'AMZ', myntra: 'MYN', ajio: 'AJI', flipkart: 'FKT' }
+export const ORDER_PREFIX = Object.fromEntries(salesChannels().map(c => [c.id, c.orderPrefix])) as Record<OrderChannel, string>
 
 /** Who carries the parcel: the marketplace's courier (Easy Ship, E-kart), our own courier, or Amazon's warehouse. */
 export type Logistics = 'marketplace' | 'self' | 'fba'

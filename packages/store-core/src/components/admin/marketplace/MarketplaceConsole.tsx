@@ -19,6 +19,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
+import { consoleApiBase, consolePagePath, salesChannel } from '@/lib/marketplace/channels'
+import { CHANNEL_LABEL } from '@/lib/marketplace/types'
 import AjioReportImport from './AjioReportImport'
 import ConnectPanel, { modeBadge } from './ConnectPanel'
 import InventoryPanel from './InventoryPanel'
@@ -38,9 +40,9 @@ const TABS: Tab[] = ['overview', 'orders', 'returns', 'listings', 'conversions',
 const OPEN_TABS: Tab[] = ['listings', 'conversions', 'brands']
 
 // AJIO has no seller API, so its reports are imported here.
-const tabsFor = (channel: Channel): Tab[] => (channel === 'ajio' ? ['overview', 'import', ...TABS.slice(1)] : TABS)
+const tabsFor = (channel: Channel): Tab[] => [...(salesChannel(channel)?.tabs ?? TABS)]
 
-const TITLE: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+const TITLE: Record<Channel, string> = CHANNEL_LABEL
 
 /** Console shell for Myntra, AJIO and Flipkart: the connection lives in the gear; tabs fill in as they land. */
 export default function MarketplaceConsole({ channel }: { channel: Channel }) {
@@ -59,7 +61,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   const toast = useActionToast()
 
   const load = useCallback(async () => {
-    const r = await api<MarketplaceConnectionStatus>(`/api/admin/${channel}/connection`)
+    const r = await api<MarketplaceConnectionStatus>(`${consoleApiBase(channel)}/connection`)
     if (r.ok) {
       setStatus(r.data)
       setError(null)
@@ -106,7 +108,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
     setTabState(next)
     const params = new URLSearchParams(sp.toString())
     params.set('tab', next)
-    router.push(`${ap(`/admin/${channel}`)}?${params.toString()}`, { scroll: false })
+    router.push(`${ap(consolePagePath(channel))}?${params.toString()}`, { scroll: false })
   }
 
   const state: ConnectionState = status?.connected ? 'connected' : 'none'
