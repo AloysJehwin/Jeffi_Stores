@@ -13,11 +13,12 @@ import { getPayablesOverview } from '@/lib/finance/payables'
 import { getReceivablesOverview } from '@/lib/finance/receivables'
 import { getTransactionsOverview } from '@/lib/finance/transactions'
 import { hasScope } from '@/lib/auth/scopes'
-import { AI_CAPABILITY_LABEL, aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { AI_CAPABILITY_LABEL, AI_PROVIDER_LABEL, aiFeatureLabel, aiProviderLabel } from '@/lib/ai/feature-labels'
 import { loadMarketplaceSettlementsOverview } from '@/lib/marketplace/settlements'
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { routeOverview } from '@/lib/payments/rzp-route-report'
 import { awaitingSettlement, settlementOverview } from '@/lib/payments/rzp-settlement-report'
+import { messageKindLabel } from '@/lib/shared/messaging/kind-labels'
 import { defineExport, formatRange, type ExportDefinition, type ExportRow, type ExportRunContext, type ExportSection } from '../define'
 import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '../types'
 
@@ -297,7 +298,7 @@ export const CASHFLOW_EXPORT = defineExport({
 
 const AGING: Record<string, string> = { d0_30: '0-30 days', d31_60: '31-60 days', d60_plus: '60+ days' }
 const RCV_AGING_FILTER = multi('aging', 'Aging', AGING, 'Untick a bucket to leave its invoices out of the unpaid invoices list and the aging table.')
-const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the unpaid invoices list; the summaries cover every unpaid and partly paid invoice.')
+const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partially paid' }, 'Applies to the unpaid invoices list; the summaries cover every unpaid and partially paid invoice.')
 
 export const RECEIVABLES_EXPORT = defineExport({
   key: 'financial.receivables',
@@ -411,7 +412,7 @@ export const TRANSACTIONS_EXPORT = defineExport({
 
 // ── Payables ────────────────────────────────────────────────────────────────
 
-const PAY_STATUS: Record<string, string> = { unpaid: 'Unpaid', partial: 'Partly paid' }
+const PAY_STATUS: Record<string, string> = { unpaid: 'Unpaid', partial: 'Partially paid' }
 const PAY_STATUS_FILTER = multi('status', 'Bill status', PAY_STATUS, 'Applies to the open bills list; the supplier and aging tables cover every open bill.')
 const PAY_OVERDUE_FILTER: ExportFilter = { key: 'overdue', label: 'Overdue bills only', kind: 'toggle', help: 'Open bills list only.' }
 
@@ -761,8 +762,7 @@ export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({
 
 // ── AI costs ────────────────────────────────────────────────────────────────
 
-const PROVIDERS: Record<string, string> = { anthropic: 'Anthropic (Claude)', ollama: 'Razer (Ollama)', razer: 'Razer (SD)', google: 'Google', replicate: 'Replicate', openai: 'OpenAI' }
-const AI_PROVIDER_FILTER = multi('providers', 'Providers', PROVIDERS, 'Narrowing providers leaves only the By provider table; the others cannot be split by provider.')
+const AI_PROVIDER_FILTER = multi('providers', 'Providers', AI_PROVIDER_LABEL, 'Narrowing providers leaves only the By provider table; the others cannot be split by provider.')
 
 export const AI_COSTS_EXPORT = defineExport({
   key: 'financial.ai-costs',
@@ -786,7 +786,7 @@ export const AI_COSTS_EXPORT = defineExport({
     const providers = keep(d.by_provider, picked, r => r.key)
     const out: ExportSection[] = []
     if (!picked) out.push({ key: 'features', title: 'By feature', rows: rowsOf(d.by_feature, aiFeatureLabel) })
-    out.push({ key: 'providers', title: 'By provider', columns: cols('Provider'), rows: rowsOf(providers, k => PROVIDERS[k] ?? k) })
+    out.push({ key: 'providers', title: 'By provider', columns: cols('Provider'), rows: rowsOf(providers, aiProviderLabel) })
     if (!picked) {
       out.push({ key: 'capabilities', title: 'By capability', columns: cols('Capability'), rows: rowsOf(d.by_capability, k => AI_CAPABILITY_LABEL[k] ?? k) })
       if (d.top_refs.length)
@@ -850,7 +850,7 @@ export const MESSAGING_SPEND_EXPORT = defineExport({
         key: 'templates',
         title: 'By template',
         columns: [{ key: 'slug', label: 'Template', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
-        rows: named(d.by_template),
+        rows: named(d.by_template).map(r => ({ ...r, slug: messageKindLabel(r.slug) })),
       },
       {
         key: 'campaigns',

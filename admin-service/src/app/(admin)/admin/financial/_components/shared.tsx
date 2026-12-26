@@ -71,9 +71,9 @@ export function agingBadge(bucket: string) {
 
 // Receivable/payable settlement statuses (paid | partial | unpaid).
 export const settlementStatus = (t: T): StatusMap => ({
-  paid: { label: t('financial.settlement.paid'), tone: 'green' },
-  partial: { label: t('financial.settlement.partial'), tone: 'amber' },
-  unpaid: { label: t('financial.settlement.unpaid'), tone: 'red' },
+  paid: { label: t('orders.paymentStatus.paid'), tone: 'green' },
+  partial: { label: t('orders.paymentStatus.partial'), tone: 'amber' },
+  unpaid: { label: t('orders.paymentStatus.unpaid'), tone: 'red' },
 })
 
 export function StatusBadge({ status }: { status: string }) {

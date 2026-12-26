@@ -68,6 +68,7 @@ export interface ByDirectionRow {
 }
 
 export interface ByTemplateRow {
+  /** The template, or what the message was logged as when it had none; named by messageKindLabel. */
   slug: string
   channel: ChannelKey
   sends: number
@@ -179,7 +180,7 @@ async function byTemplate(p: Period): Promise<ByTemplateRow[]> {
   const r = await rates()
   const [smsWa, email] = await Promise.all([
     queryMany<Record<string, string>>(
-      `SELECT COALESCE(NULLIF(kind, ''), '-') AS slug, channel, COUNT(*) AS sends,
+      `SELECT COALESCE(kind, '') AS slug, channel, COUNT(*) AS sends,
          COALESCE(SUM(${SMS_WA_COST}), 0) AS spent
        FROM message_logs
        WHERE direction = 'outbound' AND channel IN ('sms','whatsapp') AND ${inRange('sent_at')}
@@ -187,7 +188,7 @@ async function byTemplate(p: Period): Promise<ByTemplateRow[]> {
       [p.from, p.to, r.sms, r.whatsapp]
     ).catch(() => []),
     queryMany<Record<string, string>>(
-      `SELECT COALESCE(NULLIF(template_name, ''), '-') AS slug, 'email'::text AS channel, COUNT(*) AS sends,
+      `SELECT COALESCE(NULLIF(NULLIF(template_name, ''), 'messaging/custom'), kind, '') AS slug, 'email'::text AS channel, COUNT(*) AS sends,
          COALESCE(SUM(${EMAIL_COST}), 0) AS spent
        FROM email_logs WHERE ${inRange('sent_at')}
        GROUP BY 1 ORDER BY 4 DESC, 3 DESC LIMIT 50`,
