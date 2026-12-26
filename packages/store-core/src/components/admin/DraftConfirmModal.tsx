@@ -61,6 +61,7 @@ export default function DraftConfirmModal({
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
   const lockType = LOCK_TYPE[entity] ?? entity
+  const writeScope = `${lockType === 'review_form' ? 'review_forms' : lockType === 'supplier' ? 'inventory' : entity}:write`
   const lockApi = `/api/admin/draft-locks/${lockType}/${productId}`
   const editUrl = `${apPrefix}/admin/${entity}/${productId}/edit${backUrl ? `?back=${encodeURIComponent(backUrl)}` : ''}`
 
@@ -178,9 +179,7 @@ export default function DraftConfirmModal({
             >
               {t('drafts.confirm.openReadOnly')}
             </button>
-            <RequireWrite
-              scope={`${lockType === 'review_form' ? 'review_forms' : lockType === 'supplier' ? 'inventory' : entity}:write`}
-            >
+            <RequireWrite scope={writeScope}>
               <button
                 onClick={() => setAsking(a => !a)}
                 aria-expanded={asking}
@@ -209,7 +208,7 @@ export default function DraftConfirmModal({
             >
               {tc('actions.cancel')}
             </button>
-            <RequireWrite scope="orders:write">
+            <RequireWrite scope={writeScope}>
               <button
                 onClick={existingDraftId ? () => router.push(editUrl) : createDraft}
                 disabled={loading}
