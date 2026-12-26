@@ -126,6 +126,8 @@
     "near": "Near: {landmark}",
     "pin": "PIN: {code}",
     "noAddress": "No shipping address on file",
+    "shipToReference": "Reference: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ORDER ITEMS",
     "product": "PRODUCT",
     "qty": "QTY",

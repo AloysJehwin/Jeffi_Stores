@@ -53,6 +53,19 @@ describe.skipIf(!API_DB_ENABLED)('eBay rows (real DB)', () => {
     expect((await store.contactFor(a))!.shipTo.fullName).toBeNull()
   })
 
+  it('gives the slip the full address and customs numbers, and the town once the buyer is forgotten', async () => {
+    const { orderAddressSql } = await import('@jeffi/gst')
+    const id = await order()
+    await db.query(`UPDATE orders SET shipping_address_snapshot = '{"city":"Berlin","postal_code":"10115","country_code":"DE"}'::jsonb WHERE id = $1`, [id])
+    const ref = `s${tag}`
+    await store.saveContact(id, { ...ship, city: 'Berlin', postalCode: '10115', country: 'DE', referenceId: 'EBAY-GSP-5309' }, ref, [{ name: 'IOSS', value: 'IM2760000742' }])
+    const slip = async () =>
+      store.withEbayAddress((await db.queryOne(`SELECT ${orderAddressSql('o')} AS shipping_address, ${store.ebayAddressSql('o')} AS ebay_address, ${store.ebayParcelSql('o')} FROM orders o WHERE o.id = $1`, [id]))!)
+    expect(await slip()).toMatchObject({ shipping_address: { full_name: 'Pat Buyer', address_line1: '1 Market St', country_code: 'DE' }, customs_refs: [{ name: 'IOSS', value: 'IM2760000742' }], ship_to_reference: 'EBAY-GSP-5309' })
+    await store.forgetBuyer(ref)
+    expect((await slip()).shipping_address).toEqual({ city: 'Berlin', postal_code: '10115', country_code: 'DE' })
+  })
+
   it('keeps the dollars beside the store currency', async () => {
     const id = await order()
     const ebay = { foreign: { currency: 'USD', subtotal: 49.8, shipping: 12, total: 67.21, ebayTax: 5.41 }, storeCurrency: 'INR', rate: 85.25, shipTo: ship, buyerRef: `q${tag}`, customs: [] }

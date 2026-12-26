@@ -148,3 +148,21 @@ export async function recordOrderExtras(orderId: string, o: Pick<EbayNormalizedO
   )
   await saveContact(orderId, e.shipTo, e.buyerRef, e.customs)
 }
+
+/** For documents of any order (`o` is the alias of orders): the eBay buyer's full address for our courier's label,
+ *  null for other orders and once the buyer was forgotten (the order's own copy with the town is used then). */
+export const ebayAddressSql = (o: string) =>
+  `(SELECT jsonb_build_object('full_name', c.full_name, 'address_line1', c.address_line1, 'address_line2', c.address_line2, 'city', c.city,
+      'state', c.state, 'postal_code', c.postal_code, 'country_code', c.country, 'phone', c.phone)
+      FROM ebay_order_contacts c WHERE c.order_id = ${o}.id AND c.full_name IS NOT NULL)`
+
+/** A document row read with ebayAddressSql AS ebay_address: the eBay address for the label where there is one. */
+export function withEbayAddress<T extends { shipping_address?: unknown; ebay_address?: unknown }>(row: T): Omit<T, 'ebay_address'> {
+  const { ebay_address, ...rest } = row
+  return ebay_address ? { ...rest, shipping_address: ebay_address } : rest
+}
+
+/** Select-list columns customs_refs (IOSS, UK VAT, …) and ship_to_reference (eBay's warehouse) for the parcel. */
+export const ebayParcelSql = (o: string) =>
+  `(SELECT c.customs FROM ebay_order_contacts c WHERE c.order_id = ${o}.id) AS customs_refs,
+   (SELECT c.ship_to_reference FROM ebay_order_contacts c WHERE c.order_id = ${o}.id) AS ship_to_reference`
