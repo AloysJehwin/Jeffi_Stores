@@ -64,6 +64,8 @@ export interface LineItem {
   discount_pct: number
   mrp: number
   inventory_quantity: number | null
+  /** Pieces of it a saved invoice already took from the stock; counted in inventory_quantity. */
+  held_quantity?: number
   serialized?: boolean
   perishable?: boolean
   /** Ad-hoc line not in the store: free-text name/unit, never touches inventory. */
@@ -194,6 +196,12 @@ export function apiErrorMessage(res: Response, data: any, fallback: string, t?: 
   const ref = res.status >= 500 ? res.headers.get('x-trace-id') : null
   if (!ref) return msg
   return t ? t('lineItems.issues.withRef', { message: msg, ref }) : `${msg} (ref ${ref})`
+}
+
+/** A saved invoice's line may use the pieces it already holds as well as those on hand. */
+export function withHeldStock(stock: number | string | null | undefined, held: number | string | null | undefined) {
+  const h = Math.max(0, Number(held) || 0)
+  return { inventory_quantity: stock == null ? null : Number(stock) + h, held_quantity: h }
 }
 
 /** Shortfall lines returned by the invoice APIs when stock is short. */
@@ -1762,7 +1770,10 @@ export default function LineItemsSection({
                                     : ''
                                 }
                               >
-                                {' · '}{t('lineItems.stockPcs', { count: fmtQty(item.inventory_quantity) })}
+                                {' · '}
+                                {item.held_quantity
+                                  ? t('lineItems.stockPcsHeld', { count: fmtQty(item.inventory_quantity), held: fmtQty(item.held_quantity) })
+                                  : t('lineItems.stockPcs', { count: fmtQty(item.inventory_quantity) })}
                               </span>
                             )}
                           </p>

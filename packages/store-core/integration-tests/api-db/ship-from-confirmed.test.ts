@@ -2,6 +2,7 @@
 //
 // DB-backed (jeffi_test): an order sent with the store's own carrier straight from confirmed leaves the stock and gets
 // its invoice number first, as on the move to processing. What can't leave stays confirmed, without a tracking number.
+// One on processing whose goods never left takes them first, here and when its invoice is made (the document service).
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
@@ -14,10 +15,21 @@ vi.mock('@/lib/catalog/site-controls', async orig => {
 const invoice = vi.hoisted(() => ({ assignInvoiceNumber: vi.fn(async () => null) }))
 vi.mock('@/lib/documents/invoice', () => invoice)
 vi.mock('@/lib/email', () => ({ sendOrderStatusUpdate: vi.fn(async () => {}) }))
+vi.mock('../../../../document-service/src/lib/site-controls', async orig => ({
+  ...(await orig<typeof import('../../../../document-service/src/lib/site-controls')>()),
+  getFeatureFlags: async () => ({ ...flags }),
+}))
+// The document service's transaction, on the test database without a tenant in scope.
+vi.mock('@jeffi/tenancy', async orig => ({
+  ...(await orig<typeof import('@jeffi/tenancy')>()),
+  withTransaction: async (fn: (c: any) => Promise<unknown>) => (await import('@/lib/shared/db')).withTransaction(fn),
+}))
 
 describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
   let tracking: typeof import('@/lib/shipping/manual-tracking')
+  let placement: typeof import('@/lib/orders/placement')
+  let invoiceStock: typeof import('../../../../document-service/src/lib/invoice-stock')
   const tag = uniqueSuffix()
   const productIds: string[] = []
   const orderIds: string[] = []
@@ -50,6 +62,8 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
     requireTestDb()
     db = await import('@/lib/shared/db')
     tracking = await import('@/lib/shipping/manual-tracking')
+    placement = await import('@/lib/orders/placement')
+    invoiceStock = await import('../../../../document-service/src/lib/invoice-stock')
   })
   beforeEach(() => {
     flags.inventoryValidationEnabled = true
@@ -101,9 +115,57 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
     const id = await order(p)
     expect(await ship(id)).toEqual({ ok: true, created: true })
     expect(await now(id, p)).toMatchObject({ status: 'shipped', stock: 5, sales: 0 })
+    const unkept = await order(p, 'processing')
+    expect(await ship(unkept)).toEqual({ ok: true, created: true })
+    expect(await now(unkept, p)).toMatchObject({ status: 'shipped', stock: 5, sales: 0 })
     flags.inventoryValidationEnabled = true
-    const packed = await order(p, 'processing')
-    expect(await ship(packed)).toEqual({ ok: true, created: true })
-    expect(await now(packed, p)).toMatchObject({ status: 'shipped', stock: 5, sales: 0 })
+    const p2 = await product(30)
+    const started = await order(p2)
+    expect(await placement.startProcessing(started)).toBeNull()
+    expect(await ship(started)).toEqual({ ok: true, created: true })
+    expect(await now(started, p2)).toMatchObject({ status: 'shipped', stock: 6, sales: 1 })
+  })
+
+  it('takes the goods an order on processing never took before it ships, once, and refuses what is not there', async () => {
+    const p = await product(23)
+    const id = await order(p, 'processing')
+    expect(await ship(id)).toEqual({ ok: false, status: 409, key: 'startProcessing.stock', values: { items: 'Bolt (23/24)' } })
+    expect(await now(id, p)).toEqual({ status: 'processing', awb_number: null, stock: 23, sales: 0 })
+    await db.query(`UPDATE products SET inventory_quantity = 30 WHERE id = $1`, [p])
+    expect(await ship(id)).toEqual({ ok: true, created: true })
+    expect(await now(id, p)).toEqual({ status: 'shipped', awb_number: `TK${tag}`, stock: 6, sales: 1 })
+    expect(await ship(id)).toEqual({ ok: true, created: false })
+    expect(await now(id, p)).toMatchObject({ stock: 6, sales: 1 })
+    expect(invoice.assignInvoiceNumber).not.toHaveBeenCalled()
+
+    const serial = await product(30, true)
+    const numbered = await order(serial, 'processing')
+    expect(await ship(numbered)).toEqual({ ok: false, status: 409, key: 'startProcessing.serialsNotTaken' })
+    expect(await now(numbered, serial)).toEqual({ status: 'processing', awb_number: null, stock: 30, sales: 0 })
+    // A marketplace order's stock follows the marketplace's events.
+    const amazon = await order(await product(30), 'processing')
+    await db.query(`UPDATE orders SET source = 'amazon' WHERE id = $1`, [amazon])
+    expect(await placement.takeMissingStock(amazon)).toBeNull()
+    expect(await placement.readyToShip(amazon, 'shipped')).toBeNull()
+    expect((await now(amazon, productIds[productIds.length - 1])).sales).toBe(0)
+  })
+
+  it('takes them the same way before the invoice of an order on processing is made (document service)', async () => {
+    const p = await product(23)
+    const id = await order(p, 'processing')
+    expect(await invoiceStock.takeMissingStock(id)).toBe('There is not enough stock for this order: Bolt (23/24). Add the stock first, then ship the order.')
+    expect(await now(id, p)).toMatchObject({ status: 'processing', stock: 23, sales: 0 })
+    await db.query(`UPDATE products SET inventory_quantity = 30 WHERE id = $1`, [p])
+    expect(await invoiceStock.takeMissingStock(id)).toBeNull()
+    expect(await invoiceStock.takeMissingStock(id)).toBeNull()
+    expect(await now(id, p)).toMatchObject({ status: 'processing', stock: 6, sales: 1 })
+
+    const serial = await product(30, true)
+    expect(await invoiceStock.takeMissingStock(await order(serial, 'processing'))).toMatch(/^This order has products with serial numbers that never left the stock\./)
+    const confirmed = await order(p)
+    expect(await invoiceStock.takeMissingStock(confirmed)).toBeNull()
+    flags.inventoryValidationEnabled = false
+    expect(await invoiceStock.takeMissingStock(await order(p, 'processing'))).toBeNull()
+    expect(await now(confirmed, p)).toMatchObject({ stock: 6 })
   })
 })

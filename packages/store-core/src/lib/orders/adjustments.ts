@@ -13,15 +13,20 @@ import { recalcOrderTotals } from './order-totals'
 import { LINE_BUSINESS_PCT, lineBusinessShares, lineDiscounts } from './discount-share'
 import { soldUnitPrice } from './unit-price'
 import { ORDER_CHANNELS } from '@/lib/marketplace/types'
+import { bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from './stock-correction'
+import { isPaid } from './unpaid'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
 // product / variant / sub-variant / selling unit, change its quantity, or remove it. The customer approves;
-// the net difference is refunded, collected, absorbed into the COD total, or waived. Shipping stays as paid. The coupon is
+// the net difference is refunded, collected, absorbed into the COD total, or waived; an order not paid yet moves no money, the
+// customer pays the new total. Shipping stays as paid. The coupon is
 // prorated by value (a removed or reduced line takes its share with it; it never grows); the business discount goes line by
 // line, as a return gives it back: a kept line keeps its share, a changed quantity takes it pro rata, a removed line takes it
 // along, a switched line keeps the old line's rate.
-// Stock isn't touched: it is deducted when the order moves to processing.
+// Stock: an order whose goods were not taken yet has them deducted when it moves to processing. One whose goods already
+// left (set back to Confirmed) books the difference when the change applies; staff are told when they make the change if
+// the stock can't give it, in the sale's words, and the customer when they agree to it if it no longer can.
 
 export type AdjAction = 'switch' | 'remove' | 'quantity'
 export type Settlement = 'refund' | 'collect' | 'cod_adjust' | 'none'
@@ -102,6 +107,8 @@ export interface AdjustmentPreview {
   newTotal: number
   netDiff: number
   settlementType: Settlement
+  /** Not paid yet: nothing is refunded or collected, the customer pays newTotal instead of oldTotal. */
+  unpaid: boolean
 }
 
 const ORDER_COLS = `id, order_number, user_id, status, payment_status, payment_mode, awb_number, is_igst,
@@ -116,6 +123,8 @@ export class AdjustmentError extends Error {
     super(message)
   }
 }
+
+export const CHANGE_OUT_OF_STOCK = 'There is not enough stock for this change any more.'
 
 /** Only Razorpay and UPI collect a difference so far, and they take rupees. */
 export const CANNOT_COLLECT =
@@ -270,11 +279,15 @@ export async function previewAdjustment(
   const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount) - goneAddons + (taxed ? addedTax - Number(order.tax_amount) : 0))
 
   const isCod = order.payment_mode === 'cod' && order.payment_status !== 'paid'
+  const unpaid = !isPaid(order.payment_status)
   const settlementType: Settlement =
-    !settlePayment || netDiff === 0 ? 'none' : isCod ? 'cod_adjust' : netDiff < 0 ? 'refund' : 'collect'
+    !settlePayment || netDiff === 0 ? 'none' : isCod ? 'cod_adjust' : unpaid ? 'none' : netDiff < 0 ? 'refund' : 'collect'
   if (settlementType === 'refund' && order.payment_status !== 'paid')
     throw new AdjustmentError('This order is not paid online, so there is nothing to refund — turn off "Settle payment".')
   if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) throw new AdjustmentError(CANNOT_COLLECT)
+  const asRows = input.map(l => ({ action: l.action, order_item_id: l.orderItemId, new_line: newLines.get(l.orderItemId) ?? null }))
+  const short = await correctionRefusal(orderId, asRows, gstEnabled, order.is_igst)
+  if (short) throw new AdjustmentError(short, 409)
 
   // Each line's part of the discount before and after, as a return gives it back; a switched line keeps the old line's rate.
   const before = lineDiscounts(order, items)
@@ -298,7 +311,7 @@ export async function previewAdjustment(
   })
   return {
     lines, oldSubtotal, newSubtotal, oldDiscount, newDiscount, newCouponDiscount, newBusinessDiscount,
-    oldTotal, newTotal, netDiff, settlementType,
+    oldTotal, newTotal, netDiff, settlementType, unpaid,
   }
 }
 
@@ -343,6 +356,82 @@ export async function createAdjustment(params: {
   return { id, preview }
 }
 
+type AdjRow = { action: AdjAction; order_item_id: string; new_line: NewLine | null }
+
+// An adjustment's lines written onto the order.
+async function writeLines(client: PoolClient, orderId: string, lines: AdjRow[], gstEnabled: boolean, isIgst: boolean) {
+  for (const l of lines) {
+    if (l.action === 'remove') {
+      await client.query(`DELETE FROM order_items WHERE id = $1 AND order_id = $2`, [l.order_item_id, orderId])
+      continue
+    }
+    const n = l.new_line as NewLine
+    const gstRate = Number(n.gstRate ?? 0)
+    const gst = gstEnabled && gstRate > 0 ? calculateGST(n.total, gstRate, isIgst) : null
+    const tax = [gst ? gst.taxableAmount : gstEnabled ? n.total : 0, gst?.cgst ?? 0, gst?.sgst ?? 0, gst?.igst ?? 0, gst?.totalTax ?? 0]
+    if (l.action === 'quantity') {
+      await client.query(
+        `UPDATE order_items SET quantity = $1, total_price = $2, taxable_amount = $3, cgst_amount = $4, sgst_amount = $5,
+           igst_amount = $6, tax_amount = $7, base_quantity = $8 * COALESCE(sold_unit_factor, 1)
+         WHERE id = $9 AND order_id = $10`,
+        [n.quantity, n.total, ...tax, n.quantity, l.order_item_id, orderId]
+      )
+      continue
+    }
+    await client.query(
+      `UPDATE order_items SET product_id = $1, variant_id = $2, sub_variant_id = $3, product_name = $4, product_sku = $5,
+         variant_name = $6, sub_variant_name = $7, quantity = $8, unit_price = $9, total_price = $10, mrp = $11,
+         gst_rate = $12, hsn_code = COALESCE($13, hsn_code), taxable_amount = $14, cgst_amount = $15, sgst_amount = $16,
+         igst_amount = $17, tax_amount = $18, buy_mode = $19, buy_unit = $20, sold_unit = $21, sold_unit_factor = $22,
+         base_quantity = $23, discount_amount = 0, discount_pct = 0, applied_rules = NULL,
+         weight_grams = $24, package_type = $25, length_cm = $26, breadth_cm = $27, height_cm = $28
+       WHERE id = $29 AND order_id = $30`,
+      [n.productId, n.variantId, n.subVariantId, n.productName, n.sku, n.variantName, n.subVariantName, n.quantity,
+        n.unitPrice, n.total, n.mrp, gstEnabled ? gstRate : null, n.hsn, ...tax, n.unit || 'unit', n.unit, n.unit,
+        n.factor, n.quantity * n.factor, n.weightGrams, n.packageType, n.lengthCm, n.breadthCm, n.heightCm,
+        l.order_item_id, orderId]
+    )
+  }
+}
+
+const UNDONE = Symbol('undone')
+
+/** For an order whose goods already left: the sale's refusal when the stock can't give what these lines add, found by
+ *  writing them and their correction and undoing it all. Null when it can, or when the goods were never taken. */
+async function correctionRefusal(orderId: string, lines: AdjRow[], gstEnabled: boolean, isIgst: boolean): Promise<string | null> {
+  try {
+    await withTransaction(async client => {
+      const held = await piecesOnLines(client, orderId)
+      if (held) {
+        await writeLines(client, orderId, lines, gstEnabled, isIgst)
+        await bookStockCorrection(client, orderId, held)
+      }
+      throw UNDONE
+    })
+  } catch (e) {
+    if (e === UNDONE) return null
+    const short = stockCorrectionRefusal(e)
+    if (short) return short.error
+    throw e
+  }
+  return null
+}
+
+/** Before the customer pays for a change: the sale's refusal when the stock no longer gives what it adds. */
+export async function adjustmentStockRefusal(adjId: string): Promise<string | null> {
+  const { gstEnabled } = await getFeatureFlags()
+  const adj = await queryOne<any>(`SELECT a.order_id, o.is_igst FROM order_adjustments a JOIN orders o ON o.id = a.order_id WHERE a.id = $1`, [adjId])
+  if (!adj) return null
+  const lines = await queryMany<AdjRow>(`SELECT action, order_item_id, new_line FROM order_adjustment_lines WHERE adjustment_id = $1`, [adjId])
+  return correctionRefusal(adj.order_id, lines, gstEnabled, adj.is_igst)
+}
+
+// The goods already left and the stock no longer gives what the change adds: nothing was written.
+function stockRefused(e: unknown): { applied: boolean; reason?: string } {
+  if (stockCorrectionRefusal(e)) return { applied: false, reason: 'out_of_stock' }
+  throw e
+}
+
 /** Apply an approved adjustment to the order (idempotent; re-checks the order is still adjustable). */
 export async function applyAdjustment(adjId: string, actorAdminId?: string | null): Promise<{ applied: boolean; reason?: string }> {
   const { gstEnabled } = await getFeatureFlags()
@@ -355,39 +444,10 @@ export async function applyAdjustment(adjId: string, actorAdminId?: string | nul
     if (!order) return { applied: false, reason: 'order_not_found' }
     if (!eligible(order)) return { applied: false, reason: 'order_not_eligible' }
 
+    const held = await piecesOnLines(client, adj.order_id)
     const lines = (await client.query(`SELECT * FROM order_adjustment_lines WHERE adjustment_id = $1`, [adjId])).rows
-    for (const l of lines) {
-      if (l.action === 'remove') {
-        await client.query(`DELETE FROM order_items WHERE id = $1 AND order_id = $2`, [l.order_item_id, adj.order_id])
-        continue
-      }
-      const n = l.new_line as NewLine
-      const gstRate = Number(n.gstRate ?? 0)
-      const gst = gstEnabled && gstRate > 0 ? calculateGST(n.total, gstRate, order.is_igst) : null
-      const tax = [gst ? gst.taxableAmount : gstEnabled ? n.total : 0, gst?.cgst ?? 0, gst?.sgst ?? 0, gst?.igst ?? 0, gst?.totalTax ?? 0]
-      if (l.action === 'quantity') {
-        await client.query(
-          `UPDATE order_items SET quantity = $1, total_price = $2, taxable_amount = $3, cgst_amount = $4, sgst_amount = $5,
-             igst_amount = $6, tax_amount = $7, base_quantity = $8 * COALESCE(sold_unit_factor, 1)
-           WHERE id = $9 AND order_id = $10`,
-          [n.quantity, n.total, ...tax, n.quantity, l.order_item_id, adj.order_id]
-        )
-        continue
-      }
-      await client.query(
-        `UPDATE order_items SET product_id = $1, variant_id = $2, sub_variant_id = $3, product_name = $4, product_sku = $5,
-           variant_name = $6, sub_variant_name = $7, quantity = $8, unit_price = $9, total_price = $10, mrp = $11,
-           gst_rate = $12, hsn_code = COALESCE($13, hsn_code), taxable_amount = $14, cgst_amount = $15, sgst_amount = $16,
-           igst_amount = $17, tax_amount = $18, buy_mode = $19, buy_unit = $20, sold_unit = $21, sold_unit_factor = $22,
-           base_quantity = $23, discount_amount = 0, discount_pct = 0, applied_rules = NULL,
-           weight_grams = $24, package_type = $25, length_cm = $26, breadth_cm = $27, height_cm = $28
-         WHERE id = $29 AND order_id = $30`,
-        [n.productId, n.variantId, n.subVariantId, n.productName, n.sku, n.variantName, n.subVariantName, n.quantity,
-          n.unitPrice, n.total, n.mrp, gstEnabled ? gstRate : null, n.hsn, ...tax, n.unit || 'unit', n.unit, n.unit,
-          n.factor, n.quantity * n.factor, n.weightGrams, n.packageType, n.lengthCm, n.breadthCm, n.heightCm,
-          l.order_item_id, adj.order_id]
-      )
-    }
+    await writeLines(client, adj.order_id, lines, gstEnabled, order.is_igst)
+    await bookStockCorrection(client, adj.order_id, held)
     const resummed = await recalcOrderTotals(client, adj.order_id, gstEnabled, {
       coupon: Number(adj.new_discount),
       business: Number(adj.new_business_discount),
@@ -414,7 +474,7 @@ export async function applyAdjustment(adjId: string, actorAdminId?: string | nul
       }).catch(() => {})
     }
     return { applied: true }
-  })
+  }).catch(stockRefused)
 }
 
 /**

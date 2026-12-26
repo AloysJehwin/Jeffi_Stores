@@ -255,9 +255,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const saveAsDraft = insufficientItems.length > 0
       // A paid QR conversion can't become a draft.
       if (saveAsDraft && qr) throw new InsufficientStockError(`Not enough stock: ${insufficientItems.join('; ')}`, 'Not enough stock')
+      // Short with delivery: the order waits at confirmed, as a shop order does, until its goods can leave.
       const orderStatus = saveAsDraft
         ? enableDelivery
-          ? 'processing'
+          ? 'confirmed'
           : 'draft'
         : enableDelivery
           ? 'processing'

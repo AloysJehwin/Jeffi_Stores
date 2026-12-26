@@ -16,6 +16,7 @@ import { loadAddonRows, withAddonLines } from '../../lib/invoice-addons'
 import { invoiceDispatch } from '../../lib/invoice-dispatch'
 import { businessBuyer } from '../../lib/business-buyer'
 import { correctedAtSql } from '../../lib/invoice-correction'
+import { takeMissingStock } from '../../lib/invoice-stock'
 
 // On its way: cash and credit orders get their number at Processing and are paid later.
 const UNDER_WAY = ['processing', 'shipped', 'out_for_delivery', 'delivered']
@@ -232,6 +233,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (order.invoice_number) {
       return NextResponse.json({ message: 'Invoice already exists', invoiceNumber: order.invoice_number })
     }
+
+    // An order on processing whose goods never left the stock takes them first, as shipping it does.
+    const short = order.status === 'processing' ? await takeMissingStock(orderId) : null
+    if (short) return NextResponse.json({ error: short }, { status: 409 })
 
     if (order.payment_status !== 'paid') {
       if (!UNDER_WAY.includes(order.status)) {

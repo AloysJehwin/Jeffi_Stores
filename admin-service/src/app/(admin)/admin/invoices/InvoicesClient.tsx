@@ -39,6 +39,7 @@ import LineItemsSection, {
   lineItemPayload,
   apiErrorMessage,
   insufficientMessage,
+  withHeldStock,
 } from '@/components/admin/LineItemsSection'
 import BatchPickerModal, { type BatchPickerItem } from '@/components/admin/BatchPickerModal'
 import SerialEntryModal, {
@@ -716,8 +717,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
               unit_price: price,
               discount_pct: discountPct,
               mrp: price,
-              inventory_quantity:
-                it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.inventory_quantity ?? null,
+              ...withHeldStock(it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.inventory_quantity ?? null, it.held_quantity),
             }
           })
           : [newLineItem(india)]

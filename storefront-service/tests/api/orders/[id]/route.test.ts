@@ -237,6 +237,19 @@ describe('GET /api/orders/[id]', () => {
     expect(res.status).toBe(200)
   })
 
+  it('hands the card a change waiting on an order not paid yet as unpaid, with the total before it', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    const change = { id: 'adj-1', status: 'pending_customer', settlement_type: 'none', net_diff: '-250', old_total: '500.00', new_total: '250.00', razorpay_order_id: null, lines: [] }
+    const open = async (order: any) => {
+      // The order, no variant change, the change.
+      vi.mocked(db.queryOne).mockResolvedValueOnce(order).mockResolvedValueOnce(null).mockResolvedValueOnce({ ...change })
+      vi.mocked(db.queryMany).mockResolvedValueOnce([])
+      return (await (await GET(makeReq('GET') as any, PARAMS)).json()).order.pendingAdjustment
+    }
+    expect(await open(BASE_ORDER)).toMatchObject({ old_total: '500.00', new_total: '250.00', unpaid: true })
+    expect((await open({ ...BASE_ORDER, payment_status: 'paid' })).unpaid).toBe(false)
+  })
+
   it('handles Date object estimated_delivery_date', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce({

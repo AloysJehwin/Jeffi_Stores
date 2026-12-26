@@ -33,6 +33,13 @@ describe('POST /api/orders/[id]/adjustments/[adjId]/confirm', () => {
     expect(await res.json()).toEqual({ error: 'Already decided' })
   })
 
+  it("tells the customer in the shop's words that the stock can't give the change any more", async () => {
+    confirmAdjustment.mockResolvedValue({ ok: false, status: 409, error: 'There is not enough stock for this change any more.' })
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: "There isn't enough stock for this change any more. Please contact the store." })
+  })
+
   it('confirms and reports a non-collect settlement', async () => {
     const res = await post()
     expect(await res.json()).toEqual({ success: true, settlement: 'refund' })

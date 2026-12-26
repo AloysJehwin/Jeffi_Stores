@@ -371,6 +371,11 @@ export async function sendOrderAdjustmentEmail(params: {
   netDiff: number
   settlementType: 'refund' | 'collect' | 'cod_adjust' | 'none'
   newTotal: number
+  /** Not paid yet: what they pay instead of oldTotal. */
+  oldTotal?: number
+  unpaid?: boolean
+  /** No account: the order page won't open for them, so they answer by reply or phone. */
+  guest?: boolean
 }): Promise<{ success: boolean; messageId?: string; error?: unknown }> {
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
@@ -386,7 +391,9 @@ export async function sendOrderAdjustmentEmail(params: {
         ? t.markup('orderAdjustment.collect', { amount, strong })
         : params.settlementType === 'cod_adjust'
           ? t.markup('orderAdjustment.codAdjust', { amount: f.money(params.newTotal), strong })
-          : t('orderAdjustment.noChange')
+          : params.unpaid && params.oldTotal != null && params.oldTotal !== params.newTotal
+            ? t.markup('orderAdjustment.unpaidPays', { amount: f.money(params.newTotal), before: f.money(params.oldTotal), strong })
+            : t('orderAdjustment.noChange')
   const rows = params.changes
     .map(c =>
       c.action === 'remove'
@@ -404,8 +411,10 @@ export async function sendOrderAdjustmentEmail(params: {
       <p>${t.markup('orderAdjustment.intro', { number: params.orderNumber, strong })}</p>
       <div class="card">${rows}</div>
       <p>${money}</p>
-      <div class="cta"><a href="${orderUrl}" class="button">${escapeHtml(t('variantChange.cta'))}</a></div>
-      <p class="muted" style="text-align:center;">${t('orderAdjustment.later')}</p>
+      ${params.guest
+        ? `<p>${t('orderAdjustment.answerNoAccount')}</p>`
+        : `<div class="cta"><a href="${orderUrl}" class="button">${escapeHtml(t('variantChange.cta'))}</a></div>
+      <p class="muted" style="text-align:center;">${t('orderAdjustment.later')}</p>`}
     `,
   })
   try {

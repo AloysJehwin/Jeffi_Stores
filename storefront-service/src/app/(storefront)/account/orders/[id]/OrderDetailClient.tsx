@@ -139,7 +139,10 @@ interface OrderDetails {
     status: string
     settlement_type: 'refund' | 'collect' | 'cod_adjust' | 'none'
     net_diff: string | number
+    old_total?: string | number
     new_total: string | number
+    /** Not paid yet: they pay new_total instead of old_total. */
+    unpaid?: boolean
     lines: Array<{
       action: 'switch' | 'remove' | 'quantity'
       old: { name: string; quantity: number; unit: string | null }
@@ -1354,7 +1357,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {a.settlement_type === 'refund' ? t.rich('orderDetail.settlement.refund', { amount: amt, b: bold })
                       : a.settlement_type === 'collect' ? t.rich('orderDetail.settlement.collect', { amount: amt, b: bold })
                       : a.settlement_type === 'cod_adjust' ? t.rich('orderDetail.settlement.codTotal', { amount: f.money(Number(a.new_total)), b: bold })
-                      : t('orderDetail.settlement.nonePay')}
+                      : a.unpaid && Number(a.old_total) !== Number(a.new_total)
+                        ? t.rich('orderDetail.settlement.unpaidPays', { amount: f.money(Number(a.new_total)), before: f.money(Number(a.old_total)), b: bold })
+                        : t('orderDetail.settlement.nonePay')}
                   </p>
                   {a.settlement_type === 'collect' && upiEnabled && (
                     <div className="mt-3 max-w-md">

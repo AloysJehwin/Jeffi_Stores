@@ -46,8 +46,8 @@ vi.mock('@/lib/payments/wallet', () => ({ checkWalletForShipment: vi.fn(), charg
 vi.mock('@/lib/shipping/courier-edd', () => ({ applyCourierEdd: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/auto-tasks', () => ({ completeAutoTask: vi.fn(async () => {}) }))
 vi.mock('@/lib/packing/boxes', () => ({ attachPackSpecs: vi.fn(async () => {}) }))
-const startProcessing = vi.hoisted(() => vi.fn(async (_id: string) => null as null | { why: string; values?: Record<string, string> }))
-vi.mock('@/lib/orders/placement', () => ({ startProcessing }))
+const readyToShip = vi.hoisted(() => vi.fn(async (_id: string, _status: string) => null as null | { why: string; values?: Record<string, string> }))
+vi.mock('@/lib/orders/placement', () => ({ readyToShip }))
 vi.mock('@/lib/i18n/api-text', () => ({ adminApi: async (key: string, values?: object) => `${key} ${JSON.stringify(values)}` }))
 
 import { createOrderShipment, contentsOf } from '@/lib/shipping/create-shipment'
@@ -104,20 +104,24 @@ describe('createOrderShipment for a store abroad', () => {
     expect(india.origin).toEqual({ pin: '492001', address: 'Raipur', phone: '9999999999', sellerName: 'Seller', city: 'Raipur', state: 'CG' })
   })
 
-  it('takes the goods out of stock before it books an order that is only confirmed, and books nothing without them', async () => {
+  it('takes the goods out of stock before it books an order, confirmed or on processing, and books nothing without them', async () => {
     db.order = { ...order('411001'), status: 'confirmed' }
-    startProcessing.mockResolvedValueOnce({ why: 'stock', values: { items: 'Bolt (1/2)' } })
+    readyToShip.mockResolvedValueOnce({ why: 'stock', values: { items: 'Bolt (1/2)' } })
     expect(await createOrderShipment('o1')).toEqual({ ok: false, status: 409, body: { error: 'startProcessing.stock {"items":"Bolt (1/2)"}' } })
     expect(createShipment).not.toHaveBeenCalled()
 
-    startProcessing.mockClear()
+    readyToShip.mockClear()
     expect((await createOrderShipment('o1')).ok).toBe(true)
-    expect(startProcessing).toHaveBeenCalledExactlyOnceWith('o1')
+    expect(readyToShip).toHaveBeenCalledExactlyOnceWith('o1', 'confirmed')
 
-    startProcessing.mockClear()
+    readyToShip.mockClear()
+    createShipment.mockClear()
     db.order = { ...order('411001'), status: 'processing' }
+    readyToShip.mockResolvedValueOnce({ why: 'stock', values: { items: 'Bolt (0/2)' } })
+    expect(await createOrderShipment('o1')).toEqual({ ok: false, status: 409, body: { error: 'startProcessing.stock {"items":"Bolt (0/2)"}' } })
+    expect(readyToShip).toHaveBeenCalledExactlyOnceWith('o1', 'processing')
+    expect(createShipment).not.toHaveBeenCalled()
     expect((await createOrderShipment('o1')).ok).toBe(true)
-    expect(startProcessing).not.toHaveBeenCalled()
   })
 
   it.each([
