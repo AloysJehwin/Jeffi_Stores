@@ -133,13 +133,14 @@ const BUILT_IN = [
 export type SalesChannelId = (typeof BUILT_IN)[number]['id']
 export type MarketplaceChannelId = Exclude<(typeof BUILT_IN)[number], { ordersOnly: true }>['id']
 
-export const CHANNEL_ID = /^[a-z][a-z_]{1,31}$/
+// The channel columns are varchar(16), and their checks (constraints.sql, *_channel_format) take small letters and _.
+export const CHANNEL_ID = /^[a-z][a-z_]{1,15}$/
 
 const LIST: SalesChannelSpec[] = [...BUILT_IN]
 
 /** Made-up channels of the tests join here, before anything that reads the list is imported. */
 export function registerSalesChannel(spec: SalesChannelSpec): void {
-  if (!CHANNEL_ID.test(spec.id)) throw new Error(`Channel id "${spec.id}" must be 2 to 32 small letters or _`)
+  if (!CHANNEL_ID.test(spec.id)) throw new Error(`Channel id "${spec.id}" must be 2 to 16 small letters or _`)
   if (!LIST.some(c => c.id === spec.id)) LIST.push(spec)
 }
 

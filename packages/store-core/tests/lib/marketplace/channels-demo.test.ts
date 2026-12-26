@@ -127,5 +127,6 @@ describe('a made-up channel in the description', () => {
 
   it('refuses an id the database would not take', () => {
     expect(() => registerSalesChannel({ ...DEMO, id: 'Demo-1' })).toThrow(/small letters/)
+    expect(() => registerSalesChannel({ ...DEMO, id: 'a_channel_too_long' })).toThrow(/2 to 16/)
   })
 })
