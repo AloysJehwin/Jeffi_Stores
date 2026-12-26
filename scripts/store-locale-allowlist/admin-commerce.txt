@@ -29,8 +29,6 @@ admin-service/src/app/(admin)/admin/products/page.tsx money  # India-only: its R
 admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersMobileList.tsx money time  # DATE columns read in India's zone keep their day in any store
 admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersTab.tsx money time  # DATE columns read in India's zone keep their day in any store
 admin-service/src/app/(admin)/admin/purchase-orders/new/page.tsx money  # India-only: its rupee and GST figures, abroad the store formatter
-admin-service/src/app/(admin)/admin/replacements/AdminReplacementsClient.tsx money  # India-only: its whole-rupee figures, otherwise the order's currency
-admin-service/src/app/(admin)/admin/returns/AdminReturnsClient.tsx money  # India-only: its whole-rupee figures, otherwise the order's currency
 admin-service/src/app/(admin)/admin/scan/ScanClient.tsx money  # India-only: its Rs. figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueHistoryDialog.tsx money time  # DATE columns read in India's zone keep their day in any store
 admin-service/src/app/api/(admin)/admin/delhivery/overview/route.ts time  # India-only: Delhivery
