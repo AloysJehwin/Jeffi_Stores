@@ -46,6 +46,8 @@ export interface EbayAdapterOptions {
 export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize' | 'afterOrder'> & {
   readonly channel: 'ebay'
   readonly client: EbayClient
+  /** Calls made with the store's app alone (categories, notices' keys). */
+  readonly appClient: EbayClient
   normalize(event: PushEvent): EbayNormalizedOrder | null
   afterOrder(orderId: string, order: Pick<EbayNormalizedOrder, 'ebay'>): Promise<void>
   /** The signature of a notice, checked against eBay's public key (kept an hour). */
@@ -84,6 +86,7 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     channel: 'ebay',
     mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
     client,
+    appClient,
 
     async test() {
       // Before the owner signs in at eBay there is no user token: the keys are checked on their own.

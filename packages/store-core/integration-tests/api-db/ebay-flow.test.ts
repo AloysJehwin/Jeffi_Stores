@@ -227,7 +227,13 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(rejected.map(r => r.status)).toEqual(['rejected', 'rejected'])
     expect(rejected[0].issues).toEqual([expect.stringMatching(/^EBAY_DE: Confirm eBay's category/)])
 
-    await saveCategoryChoice(null, 'EBAY_DE', choice)
+    const { categoriesToConfirm, confirmCategory } = await import('@/lib/marketplace/ebay/categories')
+    const { parseSites } = await import('@/lib/marketplace/ebay/config')
+    const mine = (await categoriesToConfirm(parseSites('EBAY_US,EBAY_DE'))).filter(r => r.categoryId === null)
+    expect(mine.map(r => [r.site, r.choice?.ebayCategoryId ?? null])).toEqual([['EBAY_US', '57991'], ['EBAY_DE', null]])
+    fake.on('GET', '/commerce/taxonomy/v1/category_tree/77/get_item_aspects_for_category', () => ({ aspects: [{ localizedAspectName: 'Marke', aspectConstraint: { aspectRequired: false, aspectMode: 'FREE_TEXT' } }] }))
+    const kept = await confirmCategory(a.appClient, { categoryId: null, site: 'EBAY_DE', ebayCategoryId: '57991', ebayCategoryName: 'Freizeithemden' })
+    expect(kept).toMatchObject({ ebayCategoryId: '57991', condition: 'NEW', aspects: [{ name: 'Marke', required: false }] })
     await db.query(`UPDATE products SET manufacturer_name = 'Example Pvt Ltd', manufacturer_address = '1 Road, Chennai', importer_name = 'Example GmbH', importer_address = 'Hauptstr. 1, Berlin' WHERE id = $1`, [productId])
     const second = fake.calls.length
     await submitUnits('ebay', a, creds.get('ebay'), keys)

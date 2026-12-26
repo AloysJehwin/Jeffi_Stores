@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import ConnectPanel from '@/components/admin/marketplace/ConnectPanel'
 import EbaySetup from '@/components/admin/marketplace/EbaySetup'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
+import { res, routeFetch } from './marketplace-kit'
 
 vi.mock('@/contexts/ToastContext', () => ({ useToastOptional: () => ({ showToast: vi.fn() }), useToast: () => ({ showToast: vi.fn() }) }))
 
@@ -32,6 +33,7 @@ describe('eBay setup steps', () => {
   })
 
   it('saved and signed in: the token to copy, sign in again, and until when', () => {
+    routeFetch([[/categories$/, res({ rows: [] })]])
     render(<EbaySetup status={status({ connected: true, mode: 'live', signedIn: true, shown: { verification_token: 'tok_abcdefghijklmnopqrstuvwxyz0123456789', signed_in_until: '2028-06-25T12:00:00.000Z' } })} canWrite />)
     expect(screen.getByText('tok_abcdefghijklmnopqrstuvwxyz0123456789')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy the verification token' })).toBeInTheDocument()

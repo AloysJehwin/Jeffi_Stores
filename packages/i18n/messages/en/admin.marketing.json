@@ -3094,7 +3094,16 @@
         "saveFirst": "Save the keys before signing in.",
         "choose": "Choose the products that go to eBay. Nothing is listed until you choose.",
         "signedIn": "Signed in with eBay.",
-        "signedInUntil": "Signed in with eBay until {date}."
+        "signedInUntil": "Signed in with eBay until {date}.",
+        "categories": {
+          "title": "eBay categories",
+          "none": "Choose products for eBay first: their categories appear here.",
+          "uncategorised": "Without a category",
+          "notChosen": "Not chosen yet: products of this category are not listed on this site.",
+          "find": "Find eBay's category",
+          "change": "Change",
+          "noSuggestions": "eBay suggests nothing for these words."
+        }
       },
       "ajio": {
         "title": "How AJIO connects",
