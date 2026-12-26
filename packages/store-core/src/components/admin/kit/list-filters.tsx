@@ -41,8 +41,6 @@ export interface ListFiltersProps {
   search?: { placeholder: string; param?: string; suggestType?: string }
   /** On an Overview tab: the PeriodBar owns from / to, so the date field is hidden. */
   period?: boolean
-  /** The list reads only its last N days until dates are picked: those are lit, and there is no All time to pick. */
-  windowDays?: number
   noun?: string
   /** Pins ?tab, so filtering (or clearing) on a URL without one never flips the page's tab. */
   tab?: string
@@ -53,6 +51,9 @@ export interface ListFiltersProps {
   exportable?: boolean
   /** Area key of the list's own KPI cards ('customers.list.kpis'): drawn above it once the shop adds some. */
   cards?: string
+  /** A list that reads only its last N days while no date is picked (its entity's defaultWindowDays): the bar shows
+   *  those days, and offers no All time it could not show. */
+  windowDays?: number
   /** Extra controls at the toolbar's right end. */
   children?: ReactNode
 }
@@ -66,13 +67,13 @@ export function ListFilters({
   aliases,
   search,
   period,
-  windowDays,
   noun,
   tab,
   views = true,
   share = true,
   exportable = false,
   cards,
+  windowDays,
   children,
 }: ListFiltersProps) {
   const sp = useSearchParams()
@@ -82,7 +83,6 @@ export function ListFilters({
   const t = useTranslations('admin.kit')
   // A store abroad sees its own currency sign and words, and no Indian tax filters.
   const region = useStoreConfig().region
-  const { today } = useStoreDay()
   const allFields = useMemo(() => regionFields(listFields, region), [listFields, region])
   const searchBox = useMemo(() => search && { ...search, placeholder: regionPlaceholder(search.placeholder, region) }, [search, region])
   const [open, setOpen] = useState(false)
@@ -115,7 +115,8 @@ export function ListFilters({
   const from = sp.get(fromKey)
   const to = sp.get(toKey)
   const listPeriod = isDate(from) && isDate(to) && from <= to ? { from, to } : null
-  const shown = listPeriod ?? (windowDays && !from && !to ? { from: addDays(today, 1 - windowDays), to: today } : null)
+  const { today } = useStoreDay()
+  const shownPeriod = listPeriod ?? (windowDays && !from && !to ? { from: addDays(today, 1 - windowDays), to: today } : null)
   const setPeriod = (p: Period | null, next = basis) => {
     if (!basis || !next) return
     const q = new URLSearchParams(sp.toString())
@@ -172,10 +173,10 @@ export function ListFilters({
 
   return (
     <div className="space-y-2">
-      {cards && <ListCards area={cards} opener={opener} period={shown} />}
+      {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
       {basis && (
         <ListPeriodBar
-          value={shown}
+          value={shownPeriod}
           onChange={p => setPeriod(p)}
           allowAll={!windowDays}
           bases={dates.map(f => ({ id: idOf(f), label: f.label }))}

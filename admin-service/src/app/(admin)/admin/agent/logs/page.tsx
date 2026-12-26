@@ -84,7 +84,7 @@ export default function AgentLogsPage() {
       />
 
       <div data-tour="agentLogs.filters">
-        <ListFilters entity="agent.actions" cards="agent.logs.kpis" fields={AGENT_LOG_FIELDS} windowDays={AGENT_LOG_DEFAULT_DAYS} noun={t('agent.logs.noun')} exportable={canExport} />
+        <ListFilters entity="agent.actions" cards="agent.logs.kpis" windowDays={AGENT_LOG_DEFAULT_DAYS} fields={AGENT_LOG_FIELDS} noun={t('agent.logs.noun')} exportable={canExport} />
       </div>
       {(meta?.window || meta?.capped) && (
         <p className="text-xs text-foreground-muted">

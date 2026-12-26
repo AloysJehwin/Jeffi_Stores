@@ -92,6 +92,7 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
   // This tab's own release/handover already has its success toast.
   const ownAction = useRef(false)
   const [me, setMe] = useState<string | null>(null)
+  const meRef = useRef<string | null>(null)
   const onLostRef = useRef(onLost)
   onLostRef.current = onLost
   const flushRef = useRef(flush)
@@ -100,7 +101,10 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
 
   const apply = useCallback(
     (next: DraftLockState & { viewers?: DraftViewer[]; me?: string; requests?: DraftRequestsView }) => {
-      if (next.me) setMe(next.me)
+      if (next.me) {
+        setMe(next.me)
+        meRef.current = next.me
+      }
       if (next.requests) setRequests(next.requests)
       setState({
         lock: next.lock,
@@ -115,10 +119,11 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
       if (wasMine.current && !next.isMine) {
         if (ownAction.current) {
           /* released or handed over from this tab */
-        } else if (l?.closedAt && l.closedById && l.closedById === next.me) {
-          /* one's own publishing or discarding has said so itself */
-        } else if (l?.closedAt) toast.info(t('draftLock.closedToast', { name: l.closedByName ?? t('draftLock.someone'), reason: closedReasonText(t, l.closedReason) }))
-        else if (l?.via === 'takeover') {
+        } else if (l?.closedAt) {
+          // Closed by this admin (the editor's own Publish has its own message): no second one naming them.
+          if (!l.closedById || l.closedById !== meRef.current)
+            toast.info(t('draftLock.closedToast', { name: l.closedByName ?? t('draftLock.someone'), reason: closedReasonText(t, l.closedReason) }))
+        } else if (l?.via === 'takeover') {
           const name = l.ownerName ?? t('draftLock.anOwner')
           toast.warning(l.reason ? t('draftLock.tookOverReasonToast', { name, reason: l.reason }) : t('draftLock.tookOverToast', { name }))
         } else if (l?.via === 'handover' && l.ownerName) toast.info(t('draftLock.nowHolds', { name: l.ownerName }))
