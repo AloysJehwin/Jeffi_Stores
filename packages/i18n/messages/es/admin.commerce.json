@@ -4176,6 +4176,16 @@
       "title": "Transferencia bancaria",
       "waiting": "Esperando a que el cliente envíe el comprobante de la transferencia."
     },
+    "export": {
+      "title": "Exportación",
+      "billNo": "Número de la declaración de exportación (Shipping Bill)",
+      "billHint": "La da la aduana cuando el paquete ya ha salido. El GSTR-1 la indica en la tabla 6A.",
+      "billDate": "Fecha de la declaración de exportación (Shipping Bill)",
+      "portCode": "Código del puerto",
+      "portHint": "Seis caracteres, por ejemplo INMAA4.",
+      "badPort": "Un código de puerto tiene seis letras y cifras.",
+      "saved": "Declaración de exportación (Shipping Bill) guardada"
+    },
     "tracking": {
       "addTracking": "Añadir seguimiento",
       "addDescription": "Para un pedido que envías con tu propio transportista. El cliente ve el transportista, el número de seguimiento y cada actualización que añadas.",

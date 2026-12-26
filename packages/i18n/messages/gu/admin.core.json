@@ -641,6 +641,7 @@
       "businessCustomers": "બિઝનેસ ગ્રાહકો",
       "businessRfqs": "બિઝનેસ RFQ",
       "enquiries": "પૂછપરછ",
+      "enquirySites": "પૂછપરછ સાઇટ",
       "support": "સહાય",
       "campaigns": "કેમ્પેઇન",
       "programs": "પ્રોગ્રામ",
@@ -671,7 +672,8 @@
       "glossary": "શબ્દકોશ",
       "myDrafts": "મારા ડ્રાફ્ટ",
       "analytics": "એનાલિટિક્સ",
-      "home": "હોમ"
+      "home": "હોમ",
+      "addASalesChannel": "વેચાણ ચેનલ ઉમેરો"
     },
     "groups": {
       "overview": "ઓવરવ્યૂ",
@@ -817,6 +819,7 @@
       "ads": "ઍડ",
       "audiencePlacement": "ઑડિયન્સ અને પ્લેસમેન્ટ",
       "catalogueBrands": "કૅટલૉગ બ્રાન્ડ",
+      "catalogueProducts": "કૅટલૉગ પ્રોડક્ટ",
       "productsSync": "પ્રોડક્ટ અને સિંક",
       "issues": "સમસ્યાઓ",
       "performance": "પર્ફોર્મન્સ",
@@ -1598,6 +1601,8 @@
     },
     "quiet": {
       "grossMargin": "ગ્રોસ માર્જિન",
+      "costedLines": "{percent} GST વગર, પડતર કિંમતવાળી લાઇન પર",
+      "costCoverage": "વેચાયેલા {percent}% યુનિટ પર પડતર કિંમત સેટ છે",
       "noRevenue": "હજી કોઈ ચૂકવાયેલી આવક નથી",
       "paidOrders": "ચૂકવાયેલા ઑર્ડર",
       "prev": "પાછલું: {value}",
@@ -2984,6 +2989,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart ઑર્ડર (લખવા)",
       "description": "Flipkart શિપમેન્ટ પેક, ડિસ્પેચ અને રદ કરો, તથા Flipkart રિટર્ન સંભાળો"
+    },
+    "jiomartRead": {
+      "label": "JioMart (વાંચવા)",
+      "description": "JioMart ઑર્ડર, રિટર્ન, લિસ્ટિંગ, સ્ટોક, પેઆઉટ અને એલર્ટ જુઓ"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (લખવા)",
+      "description": "JioMart કનેક્ટ કરો, લિસ્ટિંગ મેપ કરો, કિંમત અને સ્ટોક મોકલો અને તેની ફાઇલો ઇમ્પોર્ટ કરો"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart ઑર્ડર (લખવા)",
+      "description": "JioMart ઑર્ડર સ્વીકારો, પેક, ડિસ્પેચ અને રદ કરો, તથા રિટર્ન તપાસો"
     },
     "ordersRead": {
       "label": "ઑર્ડર (વાંચવા)",

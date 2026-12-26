@@ -649,6 +649,7 @@
       "businessCustomers": "Clients professionnels",
       "businessRfqs": "Demandes de devis professionnelles",
       "enquiries": "Demandes",
+      "enquirySites": "Sites de demandes",
       "support": "Assistance",
       "campaigns": "Campagnes",
       "programs": "Programmes",
@@ -679,7 +680,8 @@
       "glossary": "Glossaire",
       "myDrafts": "Mes brouillons",
       "analytics": "Statistiques",
-      "home": "Accueil"
+      "home": "Accueil",
+      "addASalesChannel": "Ajouter un canal de vente"
     },
     "groups": {
       "overview": "Aperçu",
@@ -825,6 +827,7 @@
       "ads": "Pubs",
       "audiencePlacement": "Audience et emplacement",
       "catalogueBrands": "Marques du catalogue",
+      "catalogueProducts": "Produits du catalogue",
       "productsSync": "Produits et synchronisation",
       "issues": "Problèmes",
       "performance": "Performances",
@@ -1608,6 +1611,8 @@
     },
     "quiet": {
       "grossMargin": "Marge brute",
+      "costedLines": "{percent} hors GST, lignes avec prix de revient",
+      "costCoverage": "Le prix de revient est renseigné pour {percent} % des unités vendues",
       "noRevenue": "Aucun chiffre d’affaires encaissé pour le moment",
       "paidOrders": "Commandes payées",
       "prev": "Préc. : {value}",
@@ -2994,6 +2999,18 @@
     "flipkartOrdersWrite": {
       "label": "Commandes Flipkart (écriture)",
       "description": "Emballer, expédier et annuler les expéditions Flipkart, et gérer les retours Flipkart"
+    },
+    "jiomartRead": {
+      "label": "JioMart (lecture)",
+      "description": "Consulter les commandes, retours, annonces, stocks, versements et alertes JioMart"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (écriture)",
+      "description": "Connecter JioMart, associer les annonces, envoyer les prix et les stocks, et importer ses fichiers"
+    },
+    "jiomartOrdersWrite": {
+      "label": "Commandes JioMart (écriture)",
+      "description": "Accepter, emballer, expédier et annuler les commandes JioMart, et contrôler les retours"
     },
     "ordersRead": {
       "label": "Commandes (lecture)",

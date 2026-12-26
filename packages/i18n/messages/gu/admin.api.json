@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from અને to તારીખ પેરામીટર જરૂરી છે (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "રિફ્રેશ પહેલેથી ચાલુ છે",
   "invoiceNotGeneratedYet": "ઇન્વૉઇસ હજી બન્યું નથી",
+  "einvoiceNeedsGstin": "ખરીદદાર પાસે GSTIN નથી. ઇ-ઇન્વૉઇસ ફક્ત GSTIN ધરાવતા ખરીદદાર માટે અથવા નિકાસ માટે બને છે.",
   "noOrdersMatchTheseFilters": "આ ફિલ્ટર સાથે મેળ ખાતા કોઈ ઑર્ડર નથી.",
   "chooseAtLeastOneDocument": "ઓછામાં ઓછો એક દસ્તાવેજ પસંદ કરો",
   "orderIdsRequired": "order_ids જરૂરી છે",

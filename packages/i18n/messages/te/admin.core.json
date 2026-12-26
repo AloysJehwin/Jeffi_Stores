@@ -641,6 +641,7 @@
       "businessCustomers": "బిజినెస్ కస్టమర్లు",
       "businessRfqs": "బిజినెస్ RFQ లు",
       "enquiries": "విచారణలు",
+      "enquirySites": "విచారణ సైట్‌లు",
       "support": "సపోర్ట్",
       "campaigns": "క్యాంపెయిన్‌లు",
       "programs": "ప్రోగ్రామ్‌లు",
@@ -671,7 +672,8 @@
       "glossary": "పదకోశం",
       "myDrafts": "నా డ్రాఫ్ట్‌లు",
       "analytics": "అనలిటిక్స్",
-      "home": "హోమ్"
+      "home": "హోమ్",
+      "addASalesChannel": "సేల్స్ ఛానెల్ జోడించండి"
     },
     "groups": {
       "overview": "ఓవర్‌వ్యూ",
@@ -817,6 +819,7 @@
       "ads": "యాడ్స్",
       "audiencePlacement": "ఆడియన్స్ & ప్లేస్‌మెంట్",
       "catalogueBrands": "కేటలాగ్ బ్రాండ్‌లు",
+      "catalogueProducts": "కేటలాగ్ ఉత్పత్తులు",
       "productsSync": "ఉత్పత్తులు & సింక్",
       "issues": "సమస్యలు",
       "performance": "పనితీరు",
@@ -1598,6 +1601,8 @@
     },
     "quiet": {
       "grossMargin": "స్థూల మార్జిన్",
+      "costedLines": "{percent} GST లేకుండా, కొనుగోలు ధర ఉన్న లైన్‌లపై",
+      "costCoverage": "అమ్మిన యూనిట్‌లలో {percent}% కు కొనుగోలు ధర సెట్ చేశారు",
       "noRevenue": "ఇంకా చెల్లింపు ఆదాయం లేదు",
       "paidOrders": "చెల్లించిన ఆర్డర్లు",
       "prev": "మునుపు: {value}",
@@ -2984,6 +2989,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart ఆర్డర్లు (మార్చడం)",
       "description": "Flipkart షిప్‌మెంట్‌లను ప్యాక్ చేయడం, డిస్పాచ్ చేయడం, రద్దు చేయడం, Flipkart రిటర్న్‌లను నిర్వహించడం"
+    },
+    "jiomartRead": {
+      "label": "JioMart (చూడటం)",
+      "description": "JioMart ఆర్డర్లు, రిటర్న్‌లు, లిస్టింగ్‌లు, స్టాక్, పేఅవుట్‌లు మరియు అలర్ట్‌లను చూడటం"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (మార్చడం)",
+      "description": "JioMart ను కనెక్ట్ చేయడం, లిస్టింగ్‌లను మ్యాప్ చేయడం, ధర, స్టాక్ పంపడం, దాని ఫైల్‌లను ఇంపోర్ట్ చేయడం"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart ఆర్డర్లు (మార్చడం)",
+      "description": "JioMart ఆర్డర్లను అంగీకరించడం, ప్యాక్ చేయడం, డిస్పాచ్ చేయడం, రద్దు చేయడం, రిటర్న్‌లను తనిఖీ చేయడం"
     },
     "ordersRead": {
       "label": "ఆర్డర్లు (చూడటం)",

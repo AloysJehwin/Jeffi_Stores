@@ -686,6 +686,9 @@
       "sent": "Terkirim",
       "failed": "Gagal"
     },
+    "audienceCode": {
+      "specific_user": "satu pelanggan"
+    },
     "table": {
       "createFirst": "Buat yang pertama."
     },
@@ -889,6 +892,34 @@
           "app_id": {
             "label": "ID Aplikasi"
           }
+        },
+        "jiomart": {
+          "connect_via": {
+            "label": "Cara menghubungkan",
+            "options": {
+              "konnect": "Otomatis, melalui Fynd Konnect",
+              "files": "Dengan file dari portal penjual JioMart"
+            }
+          },
+          "konnect_username": {
+            "label": "Nama pengguna Konnect",
+            "placeholder": "Konnect extension › Settings, atau selling location › Show Token"
+          },
+          "konnect_password": {
+            "label": "Kata sandi Konnect"
+          },
+          "warehouse_ids": {
+            "label": "ID lokasi penjualan (selling location)",
+            "placeholder": "Pisahkan dengan koma; yang pertama mendapat stok Anda, yang lain 0"
+          },
+          "konnect_host": {
+            "label": "Alamat Konnect",
+            "placeholder": "Hanya jika Fynd memberi Anda alamat sendiri"
+          },
+          "seller_id": {
+            "label": "ID penjual JioMart",
+            "placeholder": "Seperti di portal penjual; tidak ada yang dicek ke JioMart"
+          }
         }
       },
       "template": {
@@ -1021,6 +1052,7 @@
     },
     "tabs": {
       "overview": "Ringkasan",
+      "products": "Produk",
       "orders": "Pesanan",
       "returns": "Pengembalian barang",
       "listings": "Daftar produk",
@@ -1031,6 +1063,30 @@
       "alerts": "Peringatan",
       "changes": "Perubahan",
       "runs": "Eksekusi"
+    },
+    "info": {
+      "myntra": {
+        "needs": "Akun penjual Myntra dengan akses Seller API: ID Merchant dan Secret Key dari Myntra, serta kode toko (gudang) Anda."
+      },
+      "ajio": {
+        "needs": "Akun dropship AJIO dan POB ID-nya. Pesanan, pengembalian barang, dan pembayaran berasal dari laporan yang Anda unduh dari AJIO."
+      },
+      "flipkart": {
+        "needs": "Akun penjual Flipkart dengan akses developer: ID dan secret aplikasi dari Seller Hub, serta ID lokasi Anda."
+      },
+      "jiomart": {
+        "description": "Pesanan, label, dan pengiriman JioMart melalui Fynd Konnect atau file dari portal, juga listing, stok, pengembalian barang, dan pembayaran",
+        "needs": "Akun penjual JioMart. Agar berjalan otomatis: akun Fynd Konnect, nama pengguna dan kata sandinya, serta ID lokasi penjualan (selling location) Anda. Jika tidak, cukup file dari portal penjual JioMart."
+      },
+      "amazon": {
+        "needs": "Akun Amazon Seller Central dan aplikasi SP-API Anda sendiri: LWA client ID dan client secret-nya, serta ID aplikasi."
+      }
+    },
+    "offers": {
+      "description": "Semua marketplace tempat toko ini bisa berjualan. Yang baru masuk ke menu setelah Anda membuka atau menghubungkannya.",
+      "needs": "Yang Anda perlukan",
+      "none": "Belum ada marketplace yang ditawarkan untuk toko di negara Anda.",
+      "open": "Buka"
     },
     "console": {
       "connectButton": "Hubungkan",
@@ -1047,7 +1103,16 @@
       "sending": "Mengirim...",
       "test": "Uji",
       "disconnect": "Putuskan sambungan",
-      "generate": "Buat token"
+      "generate": "Buat token",
+      "jiomart": {
+        "filesTitle": "JioMart dengan file",
+        "report": "Unduh Order & Return Report dari portal penjual JioMart lalu impor di tab impor: pesanan dan pengembalian barang pun masuk.",
+        "stock": "Unduh file harga dan stok dari portal, isi di tab impor, lalu unggah salinannya ke portal.",
+        "payouts": "Impor file pembayaran (disbursement) di tab Penyelesaian dana: pembayaran masuk ke Keuangan.",
+        "noticeAddress": "Alamat notifikasi untuk Fynd Konnect (berisi token)",
+        "copyNoticeAddress": "Salin alamat notifikasi",
+        "steps": "Tempel alamat notifikasi sebagai webhook di Fynd Konnect. Notifikasi hanya membuat kami membaca ulang pesanan itu; pesanan juga dibaca setiap 10 menit."
+      }
     },
     "queue": {
       "loadFailed": "Tidak dapat memuat pesanan",
@@ -1258,11 +1323,68 @@
       "brand": "Merek",
       "products": "Produk",
       "set": "Atur"
+    },
+    "channelFiles": {
+      "leftOut": "{count} pesanan dari sebelum Anda mengganti cara menghubungkan dilewati: pesanan itu hanya diperbarui, tidak pernah ditambahkan lagi.",
+      "title": "File dari portal penjual",
+      "needsAccess": "Untuk mengimpor dan mengisi file, Anda perlu akses tulis ke saluran ini.",
+      "readFailed": "File tidak bisa dibaca",
+      "fillFailed": "File tidak bisa diisi",
+      "filled": "{count} baris diisi.",
+      "unmatched": "{count} tidak diubah (tidak ada listing yang terpetakan).",
+      "aboveMrp": "Harga tidak diubah karena melebihi MRP: {skus}.",
+      "marked": "{count} listing ditandai ditolak, beserta alasannya.",
+      "imported": "Diimpor: {imported} baru atau berubah, {unchanged} sudah ada, {failed} gagal.",
+      "importFailed": "Belum semua diimpor: {imported} selesai, {failed} gagal, {pending} masih menunggu.",
+      "download": "Unduh file yang sudah diisi",
+      "read": "Impor {count} data",
+      "kinds": {
+        "order_report": {
+          "title": "Laporan pesanan dan pengembalian barang",
+          "intro": "Laporan dari portal penjual JioMart: pesanan, pembatalan, dan pengembalian barang masuk seolah-olah dikirim oleh JioMart."
+        },
+        "qc_log": {
+          "title": "Log QC",
+          "intro": "Log QC setelah file kategori: setiap produk yang ditolak ditandai di tab Daftar produk beserta alasan dari JioMart."
+        },
+        "stock_file": {
+          "title": "File harga dan stok",
+          "intro": "File harga dan stok yang Anda unduh dari portal, diisi dengan stok dan harga Anda di kolomnya sendiri. Unggah salinannya ke portal."
+        }
+      }
+    },
+    "listingState": {
+      "title": "Di JioMart",
+      "intro": "Setiap produk yang terpetakan seperti yang tampil di Fynd Konnect, beserta apa yang perlu dilakukan.",
+      "refresh": "Periksa ulang",
+      "product": "Produk",
+      "sku": "SKU",
+      "stateLabel": "Status",
+      "todo": "Yang perlu dilakukan",
+      "empty": "Belum ada produk yang dipetakan ke saluran ini.",
+      "state": {
+        "active": "Aktif",
+        "inactive": "Nonaktif",
+        "unmatched": "Tidak cocok",
+        "unknown": "Tidak diketahui"
+      }
+    },
+    "returnPieces": {
+      "title": "Periksa barang",
+      "intro": "Hitung setiap barang yang kembali. Yang baik masuk lagi ke stok, yang rusak tidak, dalam satu langkah.",
+      "good": "Baik",
+      "bad": "Rusak",
+      "remarks": "Catatan",
+      "tooMany": "Jumlahnya melebihi isi pengembalian ini.",
+      "saveGood": "Semua baik: loloskan QC",
+      "saveBad": "Catat pemeriksaan: barang yang baik kembali ke stok",
+      "saved": "Pemeriksaan sudah dicatat."
     }
   },
   "amazon": {
     "tabs": {
       "overview": "Ringkasan",
+      "products": "Produk",
       "sales": "Penjualan & pencairan dana",
       "orders": "Pesanan & stok",
       "returns": "Pengembalian barang",
@@ -1310,7 +1432,7 @@
       "status": "Status",
       "started": "Dimulai",
       "closed": "Tutup",
-      "state": "Negara bagian",
+      "state": "Status",
       "transfer": "Transfer",
       "amount": "Jumlah",
       "other": "Lainnya",
@@ -1402,7 +1524,7 @@
       "clicks": "Klik",
       "orders": "Pesanan",
       "campaign": "Kampanye",
-      "state": "Negara bagian",
+      "state": "Status",
       "dailyBudget": "Anggaran harian",
       "searchTerm": "Kata kunci pencarian",
       "product": "Produk",
@@ -1449,6 +1571,7 @@
       "adsets": "Set iklan",
       "ads": "Iklan",
       "breakdowns": "Audiens & penempatan",
+      "products": "Produk katalog",
       "brands": "Merek katalog",
       "alerts": "Peringatan",
       "changes": "Riwayat perubahan",
@@ -1592,7 +1715,8 @@
     },
     "tabs": {
       "overview": "Ringkasan",
-      "products": "Produk & sinkronisasi",
+      "choice": "Produk",
+      "products": "Listing & pengiriman data",
       "issues": "Masalah",
       "performance": "Performa",
       "competitiveness": "Daya saing harga",
@@ -1629,7 +1753,7 @@
       "status": "Status",
       "policy": "Kebijakan",
       "page": "Halaman",
-      "state": "Negara bagian",
+      "state": "Status",
       "title": "Judul"
     },
     "overview": {
@@ -1741,6 +1865,86 @@
       "add": "Tambah",
       "adding": "Menambahkan...",
       "removing": "Menghapus..."
+    }
+  },
+  "channelProducts": {
+    "noun": "produk",
+    "empty": "Tidak ada produk yang sesuai dengan filter ini",
+    "notConnected": "Anda sudah bisa memilih produk. Produk dikirim ke {channel} setelah akun terhubung.",
+    "atOnce": "Sakelar langsung berlaku, tanpa perlu menyimpan produk.",
+    "on": "Di {channel}",
+    "onChannel": "{product} di {channel}",
+    "options": "{listed} dari {all} varian",
+    "notListed": "Belum ditayangkan",
+    "inactive": "Produk ini tidak aktif.",
+    "send": "Kirim ke {channel}",
+    "sendNow": "Kirim sekarang",
+    "cards": {
+      "chosen": "Dipilih",
+      "chosenOf": "{chosen} dari {all}",
+      "live": "Aktif",
+      "problem": "Masalah",
+      "waiting": "Menunggu dikirim"
+    },
+    "state": {
+      "live": "Aktif",
+      "sent": "Terkirim",
+      "problem": "Masalah",
+      "not_sent": "Belum dikirim",
+      "blocked": "Tidak bisa dikirim"
+    },
+    "still": "Masih dijual di sana",
+    "off": {
+      "stock": "Stok di sana menjadi 0 pada pengiriman stok berikutnya.",
+      "inactive": "Pada pengiriman stok berikutnya, stok di sana menjadi 0 dan listing dinonaktifkan.",
+      "file": "File stok berikutnya menjadikan stok di sana 0.",
+      "feed": "Pada pengiriman berikutnya, penawaran di sana diturunkan."
+    },
+    "theirs": "{count, plural, other {{shown} di antaranya disimpan dan dikirim oleh {channel}. Stoknya di sana tidak bisa dijadikan 0 dari sini.}}",
+    "theirsOptions": "{count, plural, other {{shown} varian disimpan dan dikirim oleh {channel}. Stoknya di sana tidak bisa dijadikan 0 dari sini.}}",
+    "theirsOne": "{channel} yang menyimpan dan mengirimnya, jadi stoknya di sana tidak bisa dijadikan 0 dari sini.",
+    "next": {
+      "connect": "Tidak ada yang dikirim sebelum akun terhubung.",
+      "push": "Yang baru dikirim pada pengiriman berikutnya.",
+      "send": "Tidak ada yang dikirim sampai Anda menekan Kirim.",
+      "export": "Ekspor berikutnya di tab Daftar produk memuat yang baru."
+    },
+    "pick": {
+      "product": "Pilih {product}",
+      "matching": "Pilih semua {count} yang sesuai dengan filter",
+      "all": "Semua {count} yang sesuai dengan filter sudah dipilih",
+      "on": "Tayangkan di {channel}",
+      "off": "Turunkan dari {channel}"
+    },
+    "question": {
+      "title": "{count, plural, other {Turunkan {shown} produk dari {channel}?}}",
+      "titleOne": "Turunkan {product} dari {channel}?",
+      "there": "{count, plural, other {{shown} di antaranya sekarang ada di {channel}.}}",
+      "thereOne": "Produk ini sekarang ada di {channel}.",
+      "atOnce": "Dengan Kirim sekarang, ini langsung dilakukan.",
+      "after": "Tidak ada lagi yang dikirim sampai Anda memilihnya lagi. Pesanan yang masih masuk tetap diterima seperti biasa.",
+      "remove": "Hapus juga listing di {channel}",
+      "removeHint": "Jika tidak, listing tetap ada di sana dengan stok 0, dan dijual lagi begitu Anda memilih produknya."
+    },
+    "done": {
+      "on": "{count, plural, other {{shown} produk dipilih untuk {channel}.}}",
+      "onOne": "{product} dipilih untuk {channel}.",
+      "off": "{count, plural, other {{shown} produk diturunkan dari {channel}.}}",
+      "offOne": "{product} diturunkan dari {channel}.",
+      "same": "Tidak ada yang berubah.",
+      "sending": "Mengirim ke {channel}…",
+      "sent": "{count, plural, other {{shown} listing dikirim ke {channel}.}}",
+      "gone": "{count, plural, other {{shown} listing tidak lagi dijual di sana.}}",
+      "upToDate": "{channel} sudah punya semuanya.",
+      "failed": "{count, plural, other {{shown} tidak bisa dikirim. {reason}}}",
+      "started": "{count, plural, other {{shown} produk sedang dikirim. Hasilnya bisa dilihat di riwayat perubahan.}}"
+    },
+    "rule": {
+      "title": "Produk baru",
+      "toggle": "Pilih produk baru secara otomatis",
+      "on": "Produk yang Anda tambahkan ke toko otomatis dipilih untuk {channel}.",
+      "off": "Produk yang Anda tambahkan ke toko menunggu sampai Anda memilihnya. Yang sudah dipilih hari ini tetap dipilih.",
+      "undecided": "{count, plural, other {Jika ini diaktifkan, {shown} produk yang belum diputuskan siapa pun ikut dipilih.}}"
     }
   }
 }

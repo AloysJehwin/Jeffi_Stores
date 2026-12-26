@@ -181,6 +181,9 @@
     }
   },
   "coupons": {
+    "cost": {
+      "planAndServers": "Esto cuenta el plan y los servidores: {plan} cuesta {amount} al mes, GST incluido."
+    },
     "view": {
       "pause": "Pausar",
       "resume": "Reanudar"

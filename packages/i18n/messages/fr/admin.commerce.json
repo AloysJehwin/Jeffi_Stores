@@ -4176,6 +4176,16 @@
       "title": "Virement bancaire",
       "waiting": "En attente de la preuve de virement du client."
     },
+    "export": {
+      "title": "Exportation",
+      "billNo": "Numéro de la déclaration d'exportation (Shipping Bill)",
+      "billHint": "Fournie par la douane une fois le colis parti. Le GSTR-1 la mentionne dans le tableau 6A.",
+      "billDate": "Date de la déclaration d'exportation (Shipping Bill)",
+      "portCode": "Code du port",
+      "portHint": "Six caractères, par exemple INMAA4.",
+      "badPort": "Un code de port comporte six lettres et chiffres.",
+      "saved": "Déclaration d'exportation (Shipping Bill) enregistrée"
+    },
     "tracking": {
       "addTracking": "Ajouter un suivi",
       "addDescription": "Pour une commande que vous expédiez avec votre propre transporteur. Le client voit le transporteur, le numéro de suivi et chaque mise à jour que vous ajoutez.",

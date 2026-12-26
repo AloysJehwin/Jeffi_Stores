@@ -8124,9 +8124,11 @@
     "until": "Úsalo hasta el {date}",
     "failed": "No se ha podido comprobar el cupón. Inténtalo de nuevo.",
     "notHere": "Guardado para más tarde: aquí no cambia nada. Te da: {gives}",
+    "inWallet": "Tienes {amount} en <link>tu monedero</link>.",
     "link": {
       "taken": "El cupón {code} es tuyo",
-      "refused": "El cupón {code} no se puede usar"
+      "refused": "El cupón {code} no se puede usar",
+      "waiting": "Has llegado con el cupón {code}. <link>Regístrate</link> para usarlo."
     },
     "gives": {
       "design": {

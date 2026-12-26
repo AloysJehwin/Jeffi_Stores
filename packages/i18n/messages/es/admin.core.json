@@ -649,6 +649,7 @@
       "businessCustomers": "Clientes empresariales",
       "businessRfqs": "Solicitudes de presupuesto de empresas",
       "enquiries": "Consultas",
+      "enquirySites": "Sitios de consultas",
       "support": "Soporte",
       "campaigns": "Campañas",
       "programs": "Programas",
@@ -679,7 +680,8 @@
       "glossary": "Glosario",
       "myDrafts": "Mis borradores",
       "analytics": "Analíticas",
-      "home": "Inicio"
+      "home": "Inicio",
+      "addASalesChannel": "Añadir un canal de venta"
     },
     "groups": {
       "overview": "Resumen",
@@ -825,6 +827,7 @@
       "ads": "Anuncios",
       "audiencePlacement": "Audiencia y ubicación",
       "catalogueBrands": "Marcas del catálogo",
+      "catalogueProducts": "Productos del catálogo",
       "productsSync": "Productos y sincronización",
       "issues": "Problemas",
       "performance": "Rendimiento",
@@ -1608,6 +1611,8 @@
     },
     "quiet": {
       "grossMargin": "Margen bruto",
+      "costedLines": "{percent} sin GST, líneas con precio de coste",
+      "costCoverage": "El precio de coste está definido en el {percent}% de las unidades vendidas",
       "noRevenue": "Aún no hay ingresos pagados",
       "paidOrders": "Pedidos pagados",
       "prev": "Anterior: {value}",
@@ -2994,6 +2999,18 @@
     "flipkartOrdersWrite": {
       "label": "Pedidos de Flipkart (Escritura)",
       "description": "Empaquetar, despachar y cancelar envíos de Flipkart, y gestionar devoluciones de Flipkart"
+    },
+    "jiomartRead": {
+      "label": "JioMart (Lectura)",
+      "description": "Ver pedidos, devoluciones, publicaciones, stock, pagos y alertas de JioMart"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (Escritura)",
+      "description": "Conectar JioMart, vincular publicaciones, enviar precio y stock, e importar sus archivos"
+    },
+    "jiomartOrdersWrite": {
+      "label": "Pedidos de JioMart (Escritura)",
+      "description": "Aceptar, empaquetar, despachar y cancelar pedidos de JioMart, y comprobar las devoluciones"
     },
     "ordersRead": {
       "label": "Pedidos (Lectura)",

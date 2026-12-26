@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from, to തീയതി പാരാമീറ്ററുകൾ ആവശ്യമാണ് (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "റിഫ്രഷ് ഇതിനകം പുരോഗമിക്കുന്നു",
   "invoiceNotGeneratedYet": "ഇൻവോയ്സ് ഇതുവരെ സൃഷ്ടിച്ചിട്ടില്ല",
+  "einvoiceNeedsGstin": "വാങ്ങുന്നയാൾക്ക് GSTIN ഇല്ല. GSTIN ഉള്ള വാങ്ങുന്നയാൾക്കോ കയറ്റുമതിക്കോ മാത്രമേ ഇ-ഇൻവോയ്സ് ഉണ്ടാക്കൂ.",
   "noOrdersMatchTheseFilters": "ഈ ഫിൽട്ടറുകൾക്ക് ചേരുന്ന ഓർഡറുകളില്ല.",
   "chooseAtLeastOneDocument": "കുറഞ്ഞത് ഒരു രേഖയെങ്കിലും തിരഞ്ഞെടുക്കുക",
   "orderIdsRequired": "order_ids ആവശ്യമാണ്",

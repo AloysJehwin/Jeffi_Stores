@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from ಮತ್ತು to ದಿನಾಂಕ ನಿಯತಾಂಕಗಳು ಅಗತ್ಯವಿದೆ (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "ರಿಫ್ರೆಶ್ ಈಗಾಗಲೇ ನಡೆಯುತ್ತಿದೆ",
   "invoiceNotGeneratedYet": "ಇನ್‌ವಾಯ್ಸ್ ಇನ್ನೂ ರಚಿಸಲಾಗಿಲ್ಲ",
+  "einvoiceNeedsGstin": "ಖರೀದಿದಾರರಿಗೆ GSTIN ಇಲ್ಲ. GSTIN ಇರುವ ಖರೀದಿದಾರರಿಗೆ ಅಥವಾ ರಫ್ತಿಗೆ ಮಾತ್ರ ಇ-ಇನ್‌ವಾಯ್ಸ್ ಮಾಡಲಾಗುತ್ತದೆ.",
   "noOrdersMatchTheseFilters": "ಈ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.",
   "chooseAtLeastOneDocument": "ಕನಿಷ್ಠ ಒಂದು ದಾಖಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
   "orderIdsRequired": "order_ids ಅಗತ್ಯವಿದೆ",

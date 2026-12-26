@@ -641,6 +641,7 @@
       "businessCustomers": "बिझनेस ग्राहक",
       "businessRfqs": "बिझनेस RFQ",
       "enquiries": "चौकशा",
+      "enquirySites": "चौकशी साइट",
       "support": "सहाय्य",
       "campaigns": "कॅम्पेन",
       "programs": "प्रोग्राम",
@@ -671,7 +672,8 @@
       "glossary": "शब्दसूची",
       "myDrafts": "माझे ड्राफ्ट",
       "analytics": "अॅनालिटिक्स",
-      "home": "होम"
+      "home": "होम",
+      "addASalesChannel": "विक्री चॅनेल जोडा"
     },
     "groups": {
       "overview": "आढावा",
@@ -817,6 +819,7 @@
       "ads": "जाहिराती",
       "audiencePlacement": "ऑडियन्स आणि प्लेसमेंट",
       "catalogueBrands": "कॅटलॉग ब्रँड",
+      "catalogueProducts": "कॅटलॉग उत्पादने",
       "productsSync": "उत्पादने आणि सिंक",
       "issues": "समस्या",
       "performance": "कामगिरी",
@@ -1598,6 +1601,8 @@
     },
     "quiet": {
       "grossMargin": "ग्रॉस मार्जिन",
+      "costedLines": "{percent} GST वगळून, खरेदी किंमत असलेल्या ओळींवर",
+      "costCoverage": "विकलेल्या नगांपैकी {percent}% वर खरेदी किंमत सेट आहे",
       "noRevenue": "अजून पेमेंट मिळालेला महसूल नाही",
       "paidOrders": "पेमेंट झालेल्या ऑर्डर",
       "prev": "मागील: {value}",
@@ -2984,6 +2989,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart ऑर्डर (बदल)",
       "description": "Flipkart शिपमेंट पॅक, डिस्पॅच आणि रद्द करा, आणि Flipkart रिटर्न हाताळा"
+    },
+    "jiomartRead": {
+      "label": "JioMart (वाचणे)",
+      "description": "JioMart ऑर्डर, रिटर्न, लिस्टिंग, स्टॉक, पेआउट आणि अलर्ट पहा"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (बदल)",
+      "description": "JioMart कनेक्ट करा, लिस्टिंग मॅप करा, किंमत आणि स्टॉक पुश करा आणि त्याच्या फाइल्स इंपोर्ट करा"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart ऑर्डर (बदल)",
+      "description": "JioMart ऑर्डर स्वीकारा, पॅक करा, डिस्पॅच करा आणि रद्द करा, आणि रिटर्न तपासा"
     },
     "ordersRead": {
       "label": "ऑर्डर (वाचणे)",

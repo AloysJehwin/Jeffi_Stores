@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from మరియు to తేదీ పారామితులు అవసరం (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "రిఫ్రెష్ ఇప్పటికే జరుగుతోంది",
   "invoiceNotGeneratedYet": "ఇన్‌వాయిస్ ఇంకా రూపొందలేదు",
+  "einvoiceNeedsGstin": "కొనుగోలుదారుకు GSTIN లేదు. GSTIN ఉన్న కొనుగోలుదారుకు లేదా ఎగుమతికి మాత్రమే ఇ-ఇన్‌వాయిస్ తయారవుతుంది.",
   "noOrdersMatchTheseFilters": "ఈ ఫిల్టర్‌లకు సరిపోయే ఆర్డర్‌లు లేవు.",
   "chooseAtLeastOneDocument": "కనీసం ఒక పత్రాన్ని ఎంచుకోండి",
   "orderIdsRequired": "order_ids అవసరం",

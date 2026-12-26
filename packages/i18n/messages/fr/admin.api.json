@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "Les paramètres de date from et to sont requis (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "Une actualisation est déjà en cours",
   "invoiceNotGeneratedYet": "La facture n'a pas encore été générée",
+  "einvoiceNeedsGstin": "L'acheteur n'a pas de GSTIN. Une facture électronique n'est établie que pour un acheteur avec un GSTIN ou pour une exportation.",
   "noOrdersMatchTheseFilters": "Aucune commande ne correspond à ces filtres.",
   "chooseAtLeastOneDocument": "Veuillez choisir au moins un document",
   "orderIdsRequired": "order_ids est requis",

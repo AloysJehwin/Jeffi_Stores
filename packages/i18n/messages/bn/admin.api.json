@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from ও to তারিখ প্যারামিটার প্রয়োজন (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "রিফ্রেশ ইতিমধ্যে চলছে",
   "invoiceNotGeneratedYet": "ইনভয়েস এখনও তৈরি হয়নি",
+  "einvoiceNeedsGstin": "ক্রেতার GSTIN নেই। ই-ইনভয়েস শুধু GSTIN আছে এমন ক্রেতার জন্য বা রপ্তানির জন্য তৈরি হয়।",
   "noOrdersMatchTheseFilters": "এই ফিল্টারের সাথে মেলে এমন কোনো অর্ডার নেই।",
   "chooseAtLeastOneDocument": "কমপক্ষে একটি নথি বেছে নিন",
   "orderIdsRequired": "order_ids প্রয়োজন",

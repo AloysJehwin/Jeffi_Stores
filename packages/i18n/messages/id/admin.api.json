@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "Parameter tanggal from dan to wajib diisi (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "Pembaruan sedang berlangsung",
   "invoiceNotGeneratedYet": "Faktur belum dibuat",
+  "einvoiceNeedsGstin": "Pembeli tidak punya GSTIN. E-faktur hanya dibuat untuk pembeli yang punya GSTIN atau untuk ekspor.",
   "noOrdersMatchTheseFilters": "Tidak ada pesanan yang sesuai dengan filter ini.",
   "chooseAtLeastOneDocument": "Pilih setidaknya satu dokumen",
   "orderIdsRequired": "order_ids wajib diisi",

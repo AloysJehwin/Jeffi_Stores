@@ -641,6 +641,7 @@
       "businessCustomers": "বিজনেস গ্রাহক",
       "businessRfqs": "বিজনেস RFQ",
       "enquiries": "অনুসন্ধান",
+      "enquirySites": "অনুসন্ধানের সাইট",
       "support": "সহায়তা",
       "campaigns": "ক্যাম্পেইন",
       "programs": "প্রোগ্রাম",
@@ -671,7 +672,8 @@
       "glossary": "শব্দকোষ",
       "myDrafts": "আমার ড্রাফট",
       "analytics": "অ্যানালিটিক্স",
-      "home": "হোম"
+      "home": "হোম",
+      "addASalesChannel": "বিক্রয় চ্যানেল যোগ করুন"
     },
     "groups": {
       "overview": "ওভারভিউ",
@@ -817,6 +819,7 @@
       "ads": "বিজ্ঞাপন",
       "audiencePlacement": "অডিয়েন্স ও প্লেসমেন্ট",
       "catalogueBrands": "ক্যাটালগ ব্র্যান্ড",
+      "catalogueProducts": "ক্যাটালগ পণ্য",
       "productsSync": "পণ্য ও সিঙ্ক",
       "issues": "সমস্যা",
       "performance": "পারফরম্যান্স",
@@ -1598,6 +1601,8 @@
     },
     "quiet": {
       "grossMargin": "গ্রস মার্জিন",
+      "costedLines": "{percent} GST বাদে, কেনা দাম দেওয়া লাইনে",
+      "costCoverage": "বিক্রি হওয়া ইউনিটের {percent}%-এর কেনা দাম দেওয়া আছে",
       "noRevenue": "এখনও কোনও পরিশোধিত আয় নেই",
       "paidOrders": "পরিশোধিত অর্ডার",
       "prev": "আগে: {value}",
@@ -2984,6 +2989,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart অর্ডার (লেখা)",
       "description": "Flipkart শিপমেন্ট প্যাক, ডিসপ্যাচ ও বাতিল করা এবং Flipkart রিটার্ন সামলানো"
+    },
+    "jiomartRead": {
+      "label": "JioMart (পড়া)",
+      "description": "JioMart অর্ডার, রিটার্ন, লিস্টিং, স্টক, পেআউট ও অ্যালার্ট দেখা"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (লেখা)",
+      "description": "JioMart কানেক্ট করা, লিস্টিং ম্যাপ করা, দাম ও স্টক পাঠানো ও তার ফাইল ইমপোর্ট করা"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart অর্ডার (লেখা)",
+      "description": "JioMart অর্ডার গ্রহণ, প্যাক, ডিসপ্যাচ ও বাতিল করা এবং রিটার্ন যাচাই করা"
     },
     "ordersRead": {
       "label": "অর্ডার (পড়া)",

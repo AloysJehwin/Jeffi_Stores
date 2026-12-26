@@ -8124,9 +8124,11 @@
     "until": "À utiliser jusqu'au {date}",
     "failed": "Le bon de réduction n'a pas pu être vérifié. Réessayez.",
     "notHere": "Conservé pour plus tard, il ne change rien ici. Il vous donne : {gives}",
+    "inWallet": "Vous avez {amount} dans <link>votre portefeuille</link>.",
     "link": {
       "taken": "Le bon de réduction {code} est à vous",
-      "refused": "Le bon de réduction {code} ne peut pas être utilisé"
+      "refused": "Le bon de réduction {code} ne peut pas être utilisé",
+      "waiting": "Vous venez avec le bon de réduction {code}. <link>Créez un compte</link> pour l'utiliser."
     },
     "gives": {
       "design": {

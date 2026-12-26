@@ -696,13 +696,14 @@
       "failed": "Error"
     },
     "audienceCode": {
-      "all": "todos"
+      "all": "todos",
+      "specific_user": "un cliente"
     },
     "table": {
       "createFirst": "Crea el primero."
     },
     "mobile": {
-      "recipients": "{count} destinatarios"
+      "recipients": "{count, plural, one {{count} destinatario} many {{count} destinatarios} other {{count} destinatarios}}"
     },
     "insights": {
       "unit": "mensajes",
@@ -902,6 +903,34 @@
           "app_id": {
             "label": "ID de la aplicación"
           }
+        },
+        "jiomart": {
+          "connect_via": {
+            "label": "Cómo conectar",
+            "options": {
+              "konnect": "Automáticamente, mediante Fynd Konnect",
+              "files": "Con archivos del portal de vendedores de JioMart"
+            }
+          },
+          "konnect_username": {
+            "label": "Nombre de usuario de Konnect",
+            "placeholder": "Konnect extension › Settings, o selling location › Show Token"
+          },
+          "konnect_password": {
+            "label": "Contraseña de Konnect"
+          },
+          "warehouse_ids": {
+            "label": "ID de los puntos de venta (selling location)",
+            "placeholder": "Separados por comas; el primero recibe tu stock, los demás 0"
+          },
+          "konnect_host": {
+            "label": "Dirección de Konnect",
+            "placeholder": "Solo si Fynd te ha dado una dirección propia"
+          },
+          "seller_id": {
+            "label": "ID de vendedor de JioMart",
+            "placeholder": "Como aparece en el portal de vendedores; no se comprueba nada con JioMart"
+          }
         }
       },
       "template": {
@@ -1034,6 +1063,7 @@
     },
     "tabs": {
       "overview": "Resumen",
+      "products": "Productos",
       "orders": "Pedidos",
       "returns": "Devoluciones",
       "listings": "Publicaciones",
@@ -1044,6 +1074,30 @@
       "alerts": "Alertas",
       "changes": "Cambios",
       "runs": "Ejecuciones"
+    },
+    "info": {
+      "myntra": {
+        "needs": "Una cuenta de vendedor de Myntra con acceso a la Seller API: el ID de comerciante y la clave secreta que da Myntra, y tus códigos de tienda (almacén)."
+      },
+      "ajio": {
+        "needs": "Una cuenta dropship de AJIO y su POB ID. Los pedidos, las devoluciones y los pagos salen de los informes que descargas de AJIO."
+      },
+      "flipkart": {
+        "needs": "Una cuenta de vendedor de Flipkart con acceso de desarrollador: el ID y el secreto de la aplicación, que están en Seller Hub, y tu ID de ubicación."
+      },
+      "jiomart": {
+        "description": "Pedidos, etiquetas y despacho de JioMart mediante Fynd Konnect o con los archivos del portal, además de publicaciones, stock, devoluciones y pagos",
+        "needs": "Una cuenta de vendedor de JioMart. Para que funcione de forma automática: una cuenta de Fynd Konnect, su nombre de usuario y contraseña, y los ID de tus puntos de venta (selling location). Si no, solo los archivos del portal de vendedores de JioMart."
+      },
+      "amazon": {
+        "needs": "Una cuenta de Amazon Seller Central y una app de SP-API propia: su client ID y client secret de LWA, y el ID de la app."
+      }
+    },
+    "offers": {
+      "description": "Todos los marketplaces en los que puede vender esta tienda. Uno nuevo se añade al menú cuando lo abres o lo conectas.",
+      "needs": "Qué necesitas",
+      "none": "Todavía no se ofrece ningún marketplace para las tiendas de tu país.",
+      "open": "Abrir"
     },
     "console": {
       "connectButton": "Conectar",
@@ -1060,7 +1114,16 @@
       "sending": "Enviando...",
       "test": "Probar",
       "disconnect": "Desconectar",
-      "generate": "Generar token"
+      "generate": "Generar token",
+      "jiomart": {
+        "filesTitle": "JioMart con archivos",
+        "report": "Descarga el Order & Return Report del portal de vendedores de JioMart e impórtalo en la pestaña de importación: así entran los pedidos y las devoluciones.",
+        "stock": "Descarga del portal el archivo de precios y stock, rellénalo en la pestaña de importación y sube la copia al portal.",
+        "payouts": "Importa el archivo de pagos (disbursement) en la pestaña Liquidaciones: los pagos pasan a Finanzas.",
+        "noticeAddress": "Dirección de avisos para Fynd Konnect (contiene el token)",
+        "copyNoticeAddress": "Copiar la dirección de avisos",
+        "steps": "Pega la dirección de avisos como webhook en Fynd Konnect. Un aviso solo hace que volvamos a leer ese pedido; además, los pedidos se leen cada 10 minutos."
+      }
     },
     "queue": {
       "loadFailed": "No se pudieron cargar los pedidos",
@@ -1271,11 +1334,68 @@
       "brand": "Marca",
       "products": "Productos",
       "set": "Establecer"
+    },
+    "channelFiles": {
+      "leftOut": "Se han omitido {count} pedidos anteriores al cambio de forma de conexión: solo se actualizan, nunca se añaden de nuevo.",
+      "title": "Archivos del portal de vendedores",
+      "needsAccess": "Para importar y rellenar archivos necesitas acceso de escritura a este canal.",
+      "readFailed": "No se pudo leer el archivo",
+      "fillFailed": "No se pudo rellenar el archivo",
+      "filled": "Filas rellenadas: {count}.",
+      "unmatched": "Sin cambios: {count} (sin publicación asignada).",
+      "aboveMrp": "Precio sin cambiar porque superaba el MRP: {skus}.",
+      "marked": "Publicaciones marcadas como rechazadas, con los motivos: {count}.",
+      "imported": "Importados: {imported} nuevos o modificados, {unchanged} ya conocidos, {failed} fallidos.",
+      "importFailed": "No se ha importado todo: {imported} listos, {failed} fallidos, {pending} aún en espera.",
+      "download": "Descargar el archivo relleno",
+      "read": "Importar registros ({count})",
+      "kinds": {
+        "order_report": {
+          "title": "Informe de pedidos y devoluciones",
+          "intro": "El informe del portal de vendedores de JioMart: los pedidos, las cancelaciones y las devoluciones entran como si los hubiera enviado JioMart."
+        },
+        "qc_log": {
+          "title": "Registro de control de calidad (QC log)",
+          "intro": "El registro de control de calidad que llega tras un archivo de categoría: cada producto rechazado queda marcado en la pestaña Publicaciones con los motivos de JioMart."
+        },
+        "stock_file": {
+          "title": "Archivo de precios y stock",
+          "intro": "El archivo de precios y stock que has descargado del portal, relleno con tu stock y tus precios en sus propias columnas. Sube la copia al portal."
+        }
+      }
+    },
+    "listingState": {
+      "title": "En JioMart",
+      "intro": "Cada producto asignado tal como lo muestra Fynd Konnect, con lo que hay que hacer.",
+      "refresh": "Comprobar de nuevo",
+      "product": "Producto",
+      "sku": "SKU",
+      "stateLabel": "Estado",
+      "todo": "Qué hacer",
+      "empty": "Todavía no hay ningún producto asignado a este canal.",
+      "state": {
+        "active": "Activo",
+        "inactive": "Desactivado",
+        "unmatched": "Sin coincidencia",
+        "unknown": "Desconocido"
+      }
+    },
+    "returnPieces": {
+      "title": "Comprobar las piezas",
+      "intro": "Cuenta cada pieza que ha vuelto. Las buenas vuelven al stock y las dañadas no, todo en un solo paso.",
+      "good": "Buenas",
+      "bad": "Dañadas",
+      "remarks": "Observaciones",
+      "tooMany": "Son más piezas de las que tiene la devolución.",
+      "saveGood": "Todo bien: aprobar el control de calidad",
+      "saveBad": "Registrar la comprobación: las piezas buenas vuelven al stock",
+      "saved": "La comprobación ha quedado registrada."
     }
   },
   "amazon": {
     "tabs": {
       "overview": "Resumen",
+      "products": "Productos",
       "sales": "Ventas y pagos",
       "orders": "Pedidos y stock",
       "returns": "Devoluciones",
@@ -1462,6 +1582,7 @@
       "adsets": "Conjuntos de anuncios",
       "ads": "Anuncios",
       "breakdowns": "Audiencia y ubicación",
+      "products": "Productos del catálogo",
       "brands": "Marcas del catálogo",
       "alerts": "Alertas",
       "changes": "Historial de cambios",
@@ -1607,7 +1728,8 @@
     },
     "tabs": {
       "overview": "Resumen",
-      "products": "Productos y sincronización",
+      "choice": "Productos",
+      "products": "Publicaciones y envío",
       "issues": "Problemas",
       "performance": "Rendimiento",
       "competitiveness": "Competitividad de precios",
@@ -1758,6 +1880,86 @@
       "add": "Añadir",
       "adding": "Añadiendo...",
       "removing": "Eliminando..."
+    }
+  },
+  "channelProducts": {
+    "noun": "productos",
+    "empty": "Ningún producto coincide con estos filtros",
+    "notConnected": "Ya puedes elegir los productos. Pasan a {channel} en cuanto la cuenta esté conectada.",
+    "atOnce": "Un interruptor actúa al momento, sin guardar el producto.",
+    "on": "En {channel}",
+    "onChannel": "{product} en {channel}",
+    "options": "{listed} de {all} variantes",
+    "notListed": "No publicado",
+    "inactive": "El producto está inactivo.",
+    "send": "Enviar a {channel}",
+    "sendNow": "Enviar ahora",
+    "cards": {
+      "chosen": "Elegidos",
+      "chosenOf": "{chosen} de {all}",
+      "live": "Activos",
+      "problem": "Problemas",
+      "waiting": "Pendientes de envío"
+    },
+    "state": {
+      "live": "Activo",
+      "sent": "Enviado",
+      "problem": "Problema",
+      "not_sent": "Aún no enviado",
+      "blocked": "No se puede enviar"
+    },
+    "still": "Allí sigue a la venta",
+    "off": {
+      "stock": "El stock allí pasa a 0 con el próximo envío de stock.",
+      "inactive": "Con el próximo envío de stock, el stock allí pasa a 0 y la publicación se desactiva.",
+      "file": "El próximo archivo de stock pone allí el stock a 0.",
+      "feed": "Con el próximo envío se retiran de allí las ofertas."
+    },
+    "theirs": "{count, plural, one {{channel} almacena y envía {shown} de ellos. Su stock allí no se puede poner a 0 desde aquí.} many {{channel} almacena y envía {shown} de ellos. Su stock allí no se puede poner a 0 desde aquí.} other {{channel} almacena y envía {shown} de ellos. Su stock allí no se puede poner a 0 desde aquí.}}",
+    "theirsOptions": "{count, plural, one {{channel} almacena y envía {shown} variante. Su stock allí no se puede poner a 0 desde aquí.} many {{channel} almacena y envía {shown} variantes. Su stock allí no se puede poner a 0 desde aquí.} other {{channel} almacena y envía {shown} variantes. Su stock allí no se puede poner a 0 desde aquí.}}",
+    "theirsOne": "{channel} lo almacena y lo envía, así que su stock allí no se puede poner a 0 desde aquí.",
+    "next": {
+      "connect": "No se envía nada antes de conectar la cuenta.",
+      "push": "Lo nuevo sale con el próximo envío.",
+      "send": "No se envía nada hasta que pulses Enviar.",
+      "export": "La próxima exportación en la pestaña Publicaciones incluye lo nuevo."
+    },
+    "pick": {
+      "product": "Seleccionar {product}",
+      "matching": "Seleccionar los {count} que coinciden con los filtros",
+      "all": "Los {count} que coinciden con los filtros están seleccionados",
+      "on": "Publicar en {channel}",
+      "off": "Quitar de {channel}"
+    },
+    "question": {
+      "title": "{count, plural, one {¿Quitar {shown} producto de {channel}?} many {¿Quitar {shown} productos de {channel}?} other {¿Quitar {shown} productos de {channel}?}}",
+      "titleOne": "¿Quitar {product} de {channel}?",
+      "there": "{count, plural, one {{shown} de ellos está ahora en {channel}.} many {{shown} de ellos están ahora en {channel}.} other {{shown} de ellos están ahora en {channel}.}}",
+      "thereOne": "Ahora está en {channel}.",
+      "atOnce": "Con Enviar ahora se hace al momento.",
+      "after": "No se envía nada más hasta que lo elijas de nuevo. Los pedidos que aún lleguen se aceptan como siempre.",
+      "remove": "Eliminar también la publicación en {channel}",
+      "removeHint": "Si no, la publicación se queda allí con stock 0 y vuelve a estar a la venta cuando elijas el producto."
+    },
+    "done": {
+      "on": "{count, plural, one {Has elegido {shown} producto para {channel}.} many {Has elegido {shown} productos para {channel}.} other {Has elegido {shown} productos para {channel}.}}",
+      "onOne": "Has elegido {product} para {channel}.",
+      "off": "{count, plural, one {Has quitado {shown} producto de {channel}.} many {Has quitado {shown} productos de {channel}.} other {Has quitado {shown} productos de {channel}.}}",
+      "offOne": "Has quitado {product} de {channel}.",
+      "same": "No ha cambiado nada.",
+      "sending": "Enviando a {channel}…",
+      "sent": "{count, plural, one {{shown} publicación enviada a {channel}.} many {{shown} publicaciones enviadas a {channel}.} other {{shown} publicaciones enviadas a {channel}.}}",
+      "gone": "{count, plural, one {{shown} publicación ya no está a la venta allí.} many {{shown} publicaciones ya no están a la venta allí.} other {{shown} publicaciones ya no están a la venta allí.}}",
+      "upToDate": "{channel} ya lo tiene todo.",
+      "failed": "{count, plural, one {No se pudo enviar {shown}. {reason}} many {No se pudieron enviar {shown}. {reason}} other {No se pudieron enviar {shown}. {reason}}}",
+      "started": "{count, plural, one {Se está enviando {shown} producto. El historial de cambios muestra el resultado.} many {Se están enviando {shown} productos. El historial de cambios muestra el resultado.} other {Se están enviando {shown} productos. El historial de cambios muestra el resultado.}}"
+    },
+    "rule": {
+      "title": "Productos nuevos",
+      "toggle": "Elegir los productos nuevos automáticamente",
+      "on": "Los productos que añades a la tienda se eligen automáticamente para {channel}.",
+      "off": "Los productos que añades a la tienda esperan hasta que los elijas. Lo que hoy está elegido sigue elegido.",
+      "undecided": "{count, plural, one {Al activarlo también se elige {shown} producto sobre el que nadie ha decidido.} many {Al activarlo también se eligen {shown} productos sobre los que nadie ha decidido.} other {Al activarlo también se eligen {shown} productos sobre los que nadie ha decidido.}}"
     }
   }
 }

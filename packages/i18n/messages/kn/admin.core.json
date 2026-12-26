@@ -641,6 +641,7 @@
       "businessCustomers": "ಬಿಸಿನೆಸ್ ಗ್ರಾಹಕರು",
       "businessRfqs": "ಬಿಸಿನೆಸ್ RFQ ಗಳು",
       "enquiries": "ವಿಚಾರಣೆಗಳು",
+      "enquirySites": "ವಿಚಾರಣೆ ಸೈಟ್‌ಗಳು",
       "support": "ಬೆಂಬಲ",
       "campaigns": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
       "programs": "ಪ್ರೋಗ್ರಾಂಗಳು",
@@ -671,7 +672,8 @@
       "glossary": "ಪದಕೋಶ",
       "myDrafts": "ನನ್ನ ಡ್ರಾಫ್ಟ್‌ಗಳು",
       "analytics": "ಅನಾಲಿಟಿಕ್ಸ್",
-      "home": "ಮುಖಪುಟ"
+      "home": "ಮುಖಪುಟ",
+      "addASalesChannel": "ಮಾರಾಟ ಚಾನಲ್ ಸೇರಿಸಿ"
     },
     "groups": {
       "overview": "ಅವಲೋಕನ",
@@ -817,6 +819,7 @@
       "ads": "ಜಾಹೀರಾತುಗಳು",
       "audiencePlacement": "ಪ್ರೇಕ್ಷಕರು ಮತ್ತು ಪ್ಲೇಸ್‌ಮೆಂಟ್",
       "catalogueBrands": "ಕ್ಯಾಟಲಾಗ್ ಬ್ರ್ಯಾಂಡ್‌ಗಳು",
+      "catalogueProducts": "ಕ್ಯಾಟಲಾಗ್ ಉತ್ಪನ್ನಗಳು",
       "productsSync": "ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಸಿಂಕ್",
       "issues": "ಸಮಸ್ಯೆಗಳು",
       "performance": "ಕಾರ್ಯಕ್ಷಮತೆ",
@@ -1598,6 +1601,8 @@
     },
     "quiet": {
       "grossMargin": "ಒಟ್ಟು ಮಾರ್ಜಿನ್",
+      "costedLines": "{percent} GST ಹೊರತುಪಡಿಸಿ, ವೆಚ್ಚ ಬೆಲೆ ಇರುವ ಸಾಲುಗಳ ಮೇಲೆ",
+      "costCoverage": "ಮಾರಾಟವಾದ {percent}% ಯೂನಿಟ್‌ಗಳಿಗೆ ವೆಚ್ಚ ಬೆಲೆ ಹೊಂದಿಸಲಾಗಿದೆ",
       "noRevenue": "ಇನ್ನೂ ಪಾವತಿಯಾದ ಆದಾಯವಿಲ್ಲ",
       "paidOrders": "ಪಾವತಿಯಾದ ಆರ್ಡರ್‌ಗಳು",
       "prev": "ಹಿಂದಿನದು: {value}",
@@ -2984,6 +2989,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart ಆರ್ಡರ್‌ಗಳು (ಬರೆಯುವುದು)",
       "description": "Flipkart ಶಿಪ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಪ್ಯಾಕ್ ಮಾಡಿ, ಡಿಸ್‌ಪ್ಯಾಚ್ ಮಾಡಿ ಮತ್ತು ರದ್ದುಮಾಡಿ, ಹಾಗೂ Flipkart ರಿಟರ್ನ್‌ಗಳನ್ನು ನಿಭಾಯಿಸಿ"
+    },
+    "jiomartRead": {
+      "label": "JioMart (ಓದುವುದು)",
+      "description": "JioMart ಆರ್ಡರ್‌ಗಳು, ರಿಟರ್ನ್‌ಗಳು, ಲಿಸ್ಟಿಂಗ್‌ಗಳು, ಸ್ಟಾಕ್, ಪೇಔಟ್‌ಗಳು ಮತ್ತು ಅಲರ್ಟ್‌ಗಳನ್ನು ನೋಡಿ"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (ಬರೆಯುವುದು)",
+      "description": "JioMart ಕನೆಕ್ಟ್ ಮಾಡಿ, ಲಿಸ್ಟಿಂಗ್‌ಗಳನ್ನು ಮ್ಯಾಪ್ ಮಾಡಿ, ಬೆಲೆ ಮತ್ತು ಸ್ಟಾಕ್ ಕಳುಹಿಸಿ ಮತ್ತು ಅದರ ಫೈಲ್‌ಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart ಆರ್ಡರ್‌ಗಳು (ಬರೆಯುವುದು)",
+      "description": "JioMart ಆರ್ಡರ್‌ಗಳನ್ನು ಸ್ವೀಕರಿಸಿ, ಪ್ಯಾಕ್ ಮಾಡಿ, ಡಿಸ್‌ಪ್ಯಾಚ್ ಮಾಡಿ ಮತ್ತು ರದ್ದುಮಾಡಿ, ಹಾಗೂ ರಿಟರ್ನ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ"
     },
     "ordersRead": {
       "label": "ಆರ್ಡರ್‌ಗಳು (ಓದುವುದು)",

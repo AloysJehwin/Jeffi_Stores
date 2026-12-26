@@ -641,6 +641,7 @@
       "businessCustomers": "ബിസിനസ് ഉപഭോക്താക്കൾ",
       "businessRfqs": "ബിസിനസ് RFQ-കൾ",
       "enquiries": "അന്വേഷണങ്ങൾ",
+      "enquirySites": "അന്വേഷണ സൈറ്റുകൾ",
       "support": "പിന്തുണ",
       "campaigns": "ക്യാമ്പെയ്‌നുകൾ",
       "programs": "പ്രോഗ്രാമുകൾ",
@@ -671,7 +672,8 @@
       "glossary": "പദാവലി",
       "myDrafts": "എന്റെ ഡ്രാഫ്റ്റുകൾ",
       "analytics": "അനലിറ്റിക്സ്",
-      "home": "ഹോം"
+      "home": "ഹോം",
+      "addASalesChannel": "വിൽപ്പന ചാനൽ ചേർക്കുക"
     },
     "groups": {
       "overview": "അവലോകനം",
@@ -817,6 +819,7 @@
       "ads": "പരസ്യങ്ങൾ",
       "audiencePlacement": "പ്രേക്ഷകരും പ്ലേസ്‌മെന്റും",
       "catalogueBrands": "കാറ്റലോഗ് ബ്രാൻഡുകൾ",
+      "catalogueProducts": "കാറ്റലോഗ് ഉൽപ്പന്നങ്ങൾ",
       "productsSync": "ഉൽപ്പന്നങ്ങളും സിങ്കും",
       "issues": "പ്രശ്നങ്ങൾ",
       "performance": "പ്രകടനം",
@@ -1598,6 +1601,8 @@
     },
     "quiet": {
       "grossMargin": "ഗ്രോസ് മാർജിൻ",
+      "costedLines": "{percent} GST ഒഴികെ, കോസ്റ്റ് വിലയുള്ള ലൈനുകളിൽ",
+      "costCoverage": "വിറ്റ യൂണിറ്റുകളുടെ {percent}%-ന് കോസ്റ്റ് വില ചേർത്തിട്ടുണ്ട്",
       "noRevenue": "ഇതുവരെ അടച്ച വരുമാനമില്ല",
       "paidOrders": "പണമടച്ച ഓർഡറുകൾ",
       "prev": "മുമ്പ്: {value}",
@@ -2984,6 +2989,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart ഓർഡറുകൾ (എഴുത്ത്)",
       "description": "Flipkart ഷിപ്പ്‌മെന്റുകൾ പാക്ക് ചെയ്യുക, ഡിസ്പാച്ച് ചെയ്യുക, റദ്ദാക്കുക, Flipkart റിട്ടേണുകൾ കൈകാര്യം ചെയ്യുക"
+    },
+    "jiomartRead": {
+      "label": "JioMart (വായന)",
+      "description": "JioMart ഓർഡറുകൾ, റിട്ടേണുകൾ, ലിസ്റ്റിംഗുകൾ, സ്റ്റോക്ക്, പേഔട്ടുകൾ, അലേർട്ടുകൾ എന്നിവ കാണുക"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (എഴുത്ത്)",
+      "description": "JioMart കണക്റ്റ് ചെയ്യുക, ലിസ്റ്റിംഗുകൾ മാപ്പ് ചെയ്യുക, വിലയും സ്റ്റോക്കും പുഷ് ചെയ്യുക, അതിന്റെ ഫയലുകൾ ഇംപോർട്ട് ചെയ്യുക"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart ഓർഡറുകൾ (എഴുത്ത്)",
+      "description": "JioMart ഓർഡറുകൾ സ്വീകരിക്കുക, പാക്ക് ചെയ്യുക, ഡിസ്പാച്ച് ചെയ്യുക, റദ്ദാക്കുക, റിട്ടേണുകൾ പരിശോധിക്കുക"
     },
     "ordersRead": {
       "label": "ഓർഡറുകൾ (വായന)",

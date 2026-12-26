@@ -4176,6 +4176,16 @@
       "title": "Transfer bank",
       "waiting": "Menunggu pelanggan mengirimkan bukti transfer."
     },
+    "export": {
+      "title": "Ekspor",
+      "billNo": "Nomor Pemberitahuan Ekspor (Shipping Bill)",
+      "billHint": "Dari bea cukai, setelah paket berangkat. GSTR-1 mencantumkannya di Tabel 6A.",
+      "billDate": "Tanggal Pemberitahuan Ekspor (Shipping Bill)",
+      "portCode": "Kode pelabuhan",
+      "portHint": "Enam karakter, misalnya INMAA4.",
+      "badPort": "Kode pelabuhan terdiri dari enam huruf dan angka.",
+      "saved": "Pemberitahuan Ekspor (Shipping Bill) disimpan"
+    },
     "tracking": {
       "addTracking": "Tambahkan pelacakan",
       "addDescription": "Untuk pesanan yang Anda kirim dengan kurir Anda sendiri. Pelanggan dapat melihat kurir, nomor resi, dan setiap pembaruan yang Anda tambahkan.",

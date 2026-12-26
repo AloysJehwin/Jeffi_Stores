@@ -649,6 +649,7 @@
       "businessCustomers": "Pelanggan bisnis",
       "businessRfqs": "RFQ bisnis",
       "enquiries": "Pertanyaan",
+      "enquirySites": "Situs pertanyaan",
       "support": "Bantuan",
       "campaigns": "Kampanye",
       "programs": "Program",
@@ -679,7 +680,8 @@
       "glossary": "Glosarium",
       "myDrafts": "Draf saya",
       "analytics": "Analitik",
-      "home": "Beranda"
+      "home": "Beranda",
+      "addASalesChannel": "Tambah saluran penjualan"
     },
     "groups": {
       "overview": "Ringkasan",
@@ -825,6 +827,7 @@
       "ads": "Iklan",
       "audiencePlacement": "Audiens & penempatan",
       "catalogueBrands": "Merek katalog",
+      "catalogueProducts": "Produk katalog",
       "productsSync": "Produk & sinkronisasi",
       "issues": "Masalah",
       "performance": "Performa",
@@ -1608,6 +1611,8 @@
     },
     "quiet": {
       "grossMargin": "Margin kotor",
+      "costedLines": "{percent} belum termasuk GST, baris dengan harga pokok",
+      "costCoverage": "Harga pokok telah diatur pada {percent}% unit yang terjual",
       "noRevenue": "Belum ada pendapatan yang dibayar",
       "paidOrders": "Pesanan dibayar",
       "prev": "Sebelumnya: {value}",
@@ -2994,6 +2999,18 @@
     "flipkartOrdersWrite": {
       "label": "Pesanan Flipkart (Tulis)",
       "description": "Kemas, kirim, dan batalkan pengiriman Flipkart, serta tangani pengembalian barang Flipkart"
+    },
+    "jiomartRead": {
+      "label": "JioMart (Baca)",
+      "description": "Lihat pesanan, pengembalian barang, listing, stok, pembayaran, dan peringatan JioMart"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (Tulis)",
+      "description": "Hubungkan JioMart, petakan listing, kirim harga dan stok, serta impor file-nya"
+    },
+    "jiomartOrdersWrite": {
+      "label": "Pesanan JioMart (Tulis)",
+      "description": "Terima, kemas, kirim, dan batalkan pesanan JioMart, serta periksa pengembalian barang"
     },
     "ordersRead": {
       "label": "Pesanan (Baca)",

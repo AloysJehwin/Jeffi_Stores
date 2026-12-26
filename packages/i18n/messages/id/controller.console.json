@@ -181,6 +181,9 @@
     }
   },
   "coupons": {
+    "cost": {
+      "planAndServers": "Ini menghitung paket dan server: {plan} biayanya {amount} per bulan, termasuk GST."
+    },
     "view": {
       "pause": "Jeda",
       "resume": "Lanjutkan"

@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from மற்றும் to தேதி அளவுருக்கள் தேவை (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "புதுப்பிப்பு ஏற்கெனவே நடந்துகொண்டிருக்கிறது",
   "invoiceNotGeneratedYet": "இன்வாய்ஸ் இன்னும் உருவாக்கப்படவில்லை",
+  "einvoiceNeedsGstin": "வாங்குபவருக்கு GSTIN இல்லை. GSTIN உள்ள வாங்குபவருக்கு அல்லது ஏற்றுமதிக்கு மட்டுமே இ-இன்வாய்ஸ் உருவாக்கப்படும்.",
   "noOrdersMatchTheseFilters": "இந்த வடிகட்டிகளுக்குப் பொருந்தும் ஆர்டர்கள் இல்லை.",
   "chooseAtLeastOneDocument": "குறைந்தது ஒரு ஆவணத்தைத் தேர்ந்தெடுக்கவும்",
   "orderIdsRequired": "order_ids தேவை",
