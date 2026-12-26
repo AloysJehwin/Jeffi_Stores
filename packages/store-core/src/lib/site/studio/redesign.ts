@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { googleFontsHref, normalizeTheme, type PageDoc, type PageKey, type SiteAudience, type SiteSurface, type ThemeTokens } from '@jeffi/site-blocks'
 import { currencySymbol } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
+import { shownPriceSql } from '@/lib/queries/shared'
 import { metered, runMetered } from '@/lib/ai/cost-meter'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { getBusinessValues, getStorefrontContent, getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -275,7 +276,7 @@ async function catalogue() {
     queryMany<{ name: string }>(`SELECT name FROM categories WHERE is_active = true AND parent_category_id IS NULL ORDER BY display_order NULLS LAST, name LIMIT 12`).catch(() => []),
     queryMany<{ name: string }>(`SELECT name FROM brands WHERE is_active = true ORDER BY name LIMIT 10`).catch(() => []),
     queryMany<{ name: string }>(`SELECT name FROM products WHERE is_active = true ORDER BY is_featured DESC NULLS LAST, created_at DESC LIMIT 12`).catch(() => []),
-    queryOne<{ n: string; median: string | null }>(`SELECT count(*) AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY base_price) AS median FROM products WHERE is_active = true`).catch(() => null),
+    queryOne<{ n: string; median: string | null }>(`SELECT count(*) AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY ${shownPriceSql(true)}) AS median FROM products p WHERE is_active = true`).catch(() => null),
     getStoreRegion(),
   ])
   const median = stats?.median != null ? Number(stats.median) : null

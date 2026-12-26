@@ -9,7 +9,7 @@ import { alsoViewedWith } from '@/lib/catalog/product-affinity'
 import { FEED_MAX_CATEGORIES, FEED_MAX_ROWS, FEED_ROW_SIZE_RANGE, FEED_KINDS, homeFeedConfig, shapeOf, type FeedKind, type FeedMix, type FeedShape, type HomeFeedConfig } from '@/lib/catalog/home-feed-config'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { CATEGORY_LINK, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL } from '@/lib/queries'
+import { SHOWN_SAVING_SQL, shownOffSql, shownPriceSql } from '@/lib/queries/shared'
 
 export type { FeedKind, FeedShape } from '@/lib/catalog/home-feed-config'
 
@@ -161,7 +161,6 @@ export function inStock(row: { has_variants?: boolean; variant_stock_total?: unk
 
 const POOLED: StoreReadOptions = { ttl: 60, swr: 60, domains: ['catalog'], keep: rows => rows.length > 0 }
 const IN_CATEGORY = 'p.category_id IN (SELECT ch.id FROM categories ch WHERE ch.id = $1::uuid OR ch.parent_category_id = $1::uuid)'
-const PRICE_SQL = `(CASE WHEN p.has_variants THEN COALESCE(${VARIANT_MIN_PRICE_INCL_GST_SQL}, p.base_price) ELSE p.base_price END)`
 
 interface PoolQuery {
   where: string
@@ -171,14 +170,14 @@ interface PoolQuery {
   live?: boolean
 }
 
-function poolQuery(slot: FeedSlot): PoolQuery | null {
+function poolQuery(slot: FeedSlot, gstEnabled: boolean): PoolQuery | null {
   switch (slot.kind) {
     case 'best':
       return { where: 'p.is_active = true', orderBy: 'total_sold DESC, p.created_at DESC', live: true }
     case 'new':
       return { where: 'p.is_active = true', orderBy: 'p.created_at DESC' }
     case 'deals':
-      return { where: 'p.is_active = true AND p.mrp > p.base_price', orderBy: '(p.mrp - p.base_price) / p.mrp DESC, p.created_at DESC' }
+      return { where: `p.is_active = true AND ${SHOWN_SAVING_SQL} > 0`, orderBy: `${shownOffSql(gstEnabled)} DESC, p.created_at DESC` }
     case 'rated':
       return {
         where: `p.is_active = true AND p.id IN (SELECT r.product_id FROM product_reviews r WHERE r.is_approved = true GROUP BY r.product_id HAVING AVG(r.rating) >= 4)`,
@@ -189,14 +188,14 @@ function poolQuery(slot: FeedSlot): PoolQuery | null {
     case 'picks':
       return slot.category ? { where: `p.is_active = true AND ${IN_CATEGORY}`, orderBy: 'total_sold DESC, p.created_at DESC', params: [slot.category.id], live: true } : null
     case 'price':
-      return slot.band ? { where: `p.is_active = true AND ${PRICE_SQL} <= $1`, orderBy: 'p.is_featured DESC, p.created_at DESC', params: [slot.band] } : null
+      return slot.band ? { where: `p.is_active = true AND ${shownPriceSql(gstEnabled)} <= $1`, orderBy: 'p.is_featured DESC, p.created_at DESC', params: [slot.band] } : null
     default:
       return null
   }
 }
 
 async function pool(slot: FeedSlot, gstEnabled: boolean): Promise<any[]> {
-  const q = poolQuery(slot)
+  const q = poolQuery(slot, gstEnabled)
   if (!q) return []
   const load = () => getProductCards({ where: q.where, orderBy: q.orderBy, params: q.params, limit: POOL, gstEnabled })
   if (q.live) return load()
@@ -240,15 +239,15 @@ async function feedBrands(): Promise<FeedBrand[]> {
 }
 
 /** Price bands that pick out part of the catalog: some products under them, not all. */
-async function feedBands(bands: number[]): Promise<number[]> {
-  const rows = await cachedStoreRead('home.feed.bands', { bands }, SHELL, () =>
+async function feedBands(bands: number[], gstEnabled: boolean): Promise<number[]> {
+  const rows = await cachedStoreRead('home.feed.bands', { bands, gstEnabled }, SHELL, () =>
     queryMany<{ band: number; n: number; total: number }>(
-      `SELECT b.band::int AS band,
-              COUNT(p.id) FILTER (WHERE ${PRICE_SQL} <= b.band)::int AS n,
-              COUNT(p.id)::int AS total
+      `WITH priced AS MATERIALIZED (SELECT ${shownPriceSql(gstEnabled)} AS price FROM products p WHERE p.is_active = true)
+       SELECT b.band::int AS band,
+              COUNT(*) FILTER (WHERE priced.price <= b.band)::int AS n,
+              COUNT(*)::int AS total
          FROM unnest($1::int[]) AS b(band)
-         CROSS JOIN products p
-        WHERE p.is_active = true
+         CROSS JOIN priced
         GROUP BY b.band
         ORDER BY b.band`,
       [bands]
@@ -349,7 +348,7 @@ export async function loadFeedPage(rawCursor: unknown, config: HomeFeedConfig = 
   const [rawCategories, brands, bands, rawRecent] = await Promise.all([
     feedCategories(config.categoryIds),
     feedBrands(),
-    feedBands(config.bands),
+    feedBands(config.bands, gstEnabled),
     cursor.recent.length ? getProductCardsByIds(cursor.recent, gstEnabled).then(withCardStock) : Promise.resolve([]),
   ])
   const [categories, recent] = await Promise.all([

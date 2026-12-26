@@ -17,73 +17,73 @@ import { buildProductFilterClauses, getFilterFacets } from '@/lib/catalog/produc
 
 describe('buildProductFilterClauses', () => {
   it('returns empty clauses for empty params', () => {
-    const res = buildProductFilterClauses({}, 1)
+    const res = buildProductFilterClauses({}, 1, true)
     expect(res.conditions).toEqual([])
     expect(res.params).toEqual([])
     expect(res.nextIdx).toBe(1)
   })
 
   it('adds minPrice clause when present', () => {
-    const res = buildProductFilterClauses({ minPrice: '100' }, 1)
+    const res = buildProductFilterClauses({ minPrice: '100' }, 1, true)
     expect(res.conditions[0]).toContain('>= $1::numeric')
     expect(res.params).toEqual(['100'])
     expect(res.nextIdx).toBe(2)
   })
 
   it('skips minPrice when empty string', () => {
-    const res = buildProductFilterClauses({ minPrice: '' }, 1)
+    const res = buildProductFilterClauses({ minPrice: '' }, 1, true)
     expect(res.conditions).toEqual([])
     expect(res.nextIdx).toBe(1)
   })
 
   it('adds maxPrice clause when present', () => {
-    const res = buildProductFilterClauses({ maxPrice: '500' }, 1)
+    const res = buildProductFilterClauses({ maxPrice: '500' }, 1, true)
     expect(res.conditions[0]).toContain('<= $1::numeric')
     expect(res.params).toEqual(['500'])
     expect(res.nextIdx).toBe(2)
   })
 
   it('skips maxPrice when empty string', () => {
-    const res = buildProductFilterClauses({ maxPrice: '' }, 3)
+    const res = buildProductFilterClauses({ maxPrice: '' }, 3, true)
     expect(res.conditions).toEqual([])
     expect(res.nextIdx).toBe(3)
   })
 
   it('adds both minPrice and maxPrice, incrementing index', () => {
-    const res = buildProductFilterClauses({ minPrice: '10', maxPrice: '99' }, 1)
-    expect(res.conditions).toHaveLength(2)
+    const res = buildProductFilterClauses({ minPrice: '10', maxPrice: '99' }, 1, true)
+    expect(res.conditions).toHaveLength(1)
     expect(res.conditions[0]).toContain('$1')
-    expect(res.conditions[1]).toContain('$2')
+    expect(res.conditions[0]).toContain('$2')
     expect(res.params).toEqual(['10', '99'])
     expect(res.nextIdx).toBe(3)
   })
 
   it('adds inStock clause when inStock === "1"', () => {
-    const res = buildProductFilterClauses({ inStock: '1' }, 1)
+    const res = buildProductFilterClauses({ inStock: '1' }, 1, true)
     expect(res.conditions).toContain(`p.stock_status != 'Out of Stock'`)
   })
 
   it('does not add inStock clause when inStock !== "1"', () => {
-    const res = buildProductFilterClauses({ inStock: '0' }, 1)
+    const res = buildProductFilterClauses({ inStock: '0' }, 1, true)
     expect(res.conditions).toEqual([])
   })
 
   it('adds onSale clause when onSale === "1"', () => {
-    const res = buildProductFilterClauses({ onSale: '1' }, 1)
-    expect(res.conditions).toContain(`p.discount_pct > 0`)
+    const res = buildProductFilterClauses({ onSale: '1' }, 1, true)
+    expect(res.conditions[0]).toContain('p.discount_pct > 0')
   })
 
   it('does not add onSale clause when onSale !== "1"', () => {
-    const res = buildProductFilterClauses({ onSale: 'yes' }, 1)
+    const res = buildProductFilterClauses({ onSale: 'yes' }, 1, true)
     expect(res.conditions).toEqual([])
   })
 
   it("adds the onSale clause for 'true', as older theme links and push messages wrote it", () => {
-    expect(buildProductFilterClauses({ onSale: 'true' }, 1).conditions).toEqual(buildProductFilterClauses({ onSale: '1' }, 1).conditions)
+    expect(buildProductFilterClauses({ onSale: 'true' }, 1, true).conditions).toEqual(buildProductFilterClauses({ onSale: '1' }, 1, true).conditions)
   })
 
   it('adds brand clause for a single brand', () => {
-    const res = buildProductFilterClauses({ brand: 'acme' }, 1)
+    const res = buildProductFilterClauses({ brand: 'acme' }, 1, true)
     expect(res.conditions[0]).toContain('p.brand_id IN')
     expect(res.params).toEqual(['acme'])
     // one placeholder consumed (reused in both IN lists)
@@ -91,13 +91,13 @@ describe('buildProductFilterClauses', () => {
   })
 
   it('adds brand clause for multiple brands', () => {
-    const res = buildProductFilterClauses({ brand: 'acme, globex ,' }, 1)
+    const res = buildProductFilterClauses({ brand: 'acme, globex ,' }, 1, true)
     expect(res.params).toEqual(['acme', 'globex'])
     expect(res.conditions[0]).toContain('IN')
   })
 
   it('skips brand when it resolves to only empties', () => {
-    const res = buildProductFilterClauses({ brand: ' , , ' }, 1)
+    const res = buildProductFilterClauses({ brand: ' , , ' }, 1, true)
     expect(res.conditions).toEqual([])
     expect(res.nextIdx).toBe(1)
   })
@@ -112,7 +112,8 @@ describe('buildProductFilterClauses', () => {
         compliance: 'ISO',
         origin: 'IN',
       },
-      1
+      1,
+      true
     )
     expect(res.conditions.some(c => c.includes('p.color IN'))).toBe(true)
     expect(res.conditions.some(c => c.includes('p.grade IN'))).toBe(true)
@@ -125,42 +126,42 @@ describe('buildProductFilterClauses', () => {
   })
 
   it('skips an IN filter when the raw value is empty', () => {
-    const res = buildProductFilterClauses({ color: '' }, 1)
+    const res = buildProductFilterClauses({ color: '' }, 1, true)
     expect(res.conditions).toEqual([])
   })
 
   it('skips an IN filter when values are only whitespace/commas (inClause returns null)', () => {
-    const res = buildProductFilterClauses({ color: ' , ' }, 1)
+    const res = buildProductFilterClauses({ color: ' , ' }, 1, true)
     expect(res.conditions).toEqual([])
     expect(res.nextIdx).toBe(1)
   })
 
   it('adds variant EXISTS clause when both variantType and variantValue present', () => {
-    const res = buildProductFilterClauses({ variantType: 'size', variantValue: 'L' }, 1)
+    const res = buildProductFilterClauses({ variantType: 'size', variantValue: 'L' }, 1, true)
     expect(res.conditions[0]).toContain('product_variants pv')
     expect(res.params).toEqual(['size', 'L'])
     expect(res.nextIdx).toBe(3)
   })
 
   it('skips variant clause when only variantType present', () => {
-    const res = buildProductFilterClauses({ variantType: 'size' }, 1)
+    const res = buildProductFilterClauses({ variantType: 'size' }, 1, true)
     expect(res.conditions).toEqual([])
   })
 
   it('skips variant clause when only variantValue present', () => {
-    const res = buildProductFilterClauses({ variantValue: 'L' }, 1)
+    const res = buildProductFilterClauses({ variantValue: 'L' }, 1, true)
     expect(res.conditions).toEqual([])
   })
 
   it('adds spec clause when both specKey and specValue present', () => {
-    const res = buildProductFilterClauses({ specKey: 'voltage', specValue: '12V' }, 1)
+    const res = buildProductFilterClauses({ specKey: 'voltage', specValue: '12V' }, 1, true)
     expect(res.conditions[0]).toContain('jsonb_build_object')
     expect(res.params).toEqual(['voltage', '12V'])
     expect(res.nextIdx).toBe(3)
   })
 
   it('skips spec clause when only specKey present', () => {
-    const res = buildProductFilterClauses({ specKey: 'voltage' }, 1)
+    const res = buildProductFilterClauses({ specKey: 'voltage' }, 1, true)
     expect(res.conditions).toEqual([])
   })
 
@@ -178,7 +179,8 @@ describe('buildProductFilterClauses', () => {
         specKey: 'k',
         specValue: 'v',
       },
-      1
+      1,
+      true
     )
     expect(res.conditions.length).toBeGreaterThan(5)
     expect(res.params.length).toBeGreaterThan(0)
@@ -218,7 +220,7 @@ describe('getFilterFacets', () => {
 
   it('maps all facet groups from query results', async () => {
     primeQueries()
-    const facets = await getFilterFacets(["p.color = 'red'"], ['red'])
+    const facets = await getFilterFacets(["p.color = 'red'"], ['red'], true)
 
     expect(facets.brands).toEqual([{ id: 'b1', name: 'Acme', count: 3 }])
     expect(facets.colors).toEqual([{ value: 'red', hex: '#f00', count: 2 }])
@@ -248,7 +250,7 @@ describe('getFilterFacets', () => {
 
   it('uses TRUE as baseWhere when no base conditions given', async () => {
     primeQueries()
-    await getFilterFacets([], [])
+    await getFilterFacets([], [], true)
     // brands query is the first queryMany call
     const brandSql = mockQueryMany.mock.calls[0][0] as string
     expect(brandSql).toContain('TRUE')
@@ -256,7 +258,7 @@ describe('getFilterFacets', () => {
 
   it('joins base conditions with AND when provided', async () => {
     primeQueries()
-    await getFilterFacets(['a = 1', 'b = 2'], [])
+    await getFilterFacets(['a = 1', 'b = 2'], [], true)
     const brandSql = mockQueryMany.mock.calls[0][0] as string
     expect(brandSql).toContain('a = 1 AND b = 2')
   })
@@ -275,7 +277,7 @@ describe('getFilterFacets', () => {
       .mockResolvedValueOnce([]) // specRows
     mockQueryOne.mockResolvedValueOnce(null) // aggregates null
 
-    const facets = await getFilterFacets([], [])
+    const facets = await getFilterFacets([], [], true)
     expect(facets.colors).toEqual([{ value: 'green', hex: null, count: 1 }])
     expect(facets.inStockCount).toBe(0)
     expect(facets.onSaleCount).toBe(0)
@@ -298,7 +300,7 @@ describe('getFilterFacets', () => {
       .mockResolvedValueOnce([]) // specRows
     mockQueryOne.mockResolvedValueOnce({ in_stock_count: '0', on_sale_count: '0', price_min: null, price_max: null })
 
-    const facets = await getFilterFacets([], [])
+    const facets = await getFilterFacets([], [], true)
     expect(facets.colors[0].hex).toBeNull()
     expect(facets.priceMin).toBe(0)
     expect(facets.priceMax).toBe(0)

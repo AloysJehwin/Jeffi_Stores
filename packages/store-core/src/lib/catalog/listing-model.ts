@@ -1,5 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, PRIOR_PRICE_SQL, soldAsSql } from '@/lib/queries'
+import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_MIN_MRP_SQL, PRIOR_PRICE_SQL, soldAsSql } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildProductFilterClauses, getFilterFacets, type FilterFacets } from '@/lib/catalog/product-filters'
@@ -26,7 +26,7 @@ export type ListingSearchParams = { [key: string]: string | undefined }
 
 export * from '@/lib/catalog/product-sort'
 
-function buildListingConditions(searchParams: any) {
+function buildListingConditions(searchParams: any, gstEnabled: boolean) {
   const conditions: string[] = ['p.is_active = true']
   const params: any[] = []
   let paramIndex = 1
@@ -64,7 +64,7 @@ function buildListingConditions(searchParams: any) {
     params.push(...brandVals)
   }
 
-  const filterClauses = buildProductFilterClauses(searchParams, paramIndex)
+  const filterClauses = buildProductFilterClauses(searchParams, paramIndex, gstEnabled)
   conditions.push(...filterClauses.conditions)
   params.push(...filterClauses.params)
   paramIndex = filterClauses.nextIdx
@@ -82,7 +82,8 @@ function buildListingConditions(searchParams: any) {
 const gstFlag = async () => (await getFeatureFlags()).gstEnabled
 
 async function getProducts(searchParams: any, gst?: boolean) {
-  const { conditions, params, paramIndex } = buildListingConditions(searchParams)
+  const gstEnabled = gst ?? (await gstFlag())
+  const { conditions, params, paramIndex } = buildListingConditions(searchParams, gstEnabled)
 
   const whereClause = conditions.join(' AND ')
 
@@ -98,7 +99,6 @@ async function getProducts(searchParams: any, gst?: boolean) {
   // Relevance ranking for search. buildProductSearchRank needs its own bound
   // params, which are appended AFTER the clause params (the count query above
   // used only the clause params, so its placeholder numbering is unaffected).
-  const gstEnabled = gst ?? (await gstFlag())
   const rankParams: unknown[] = []
   let fallback: string | undefined
   if (searchParams.search && !productSortSql(searchParams, gstEnabled)) {
@@ -123,17 +123,7 @@ async function getProducts(searchParams: any, gst?: boolean) {
       FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), 0) AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
       ${soldAsSql(gstEnabled)} AS sold_as,
-      (SELECT MIN(mrp) FROM (
-        SELECT pv.mrp
-        FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.is_active = true AND pv.mrp IS NOT NULL AND pv.mrp > 0
-          AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-        UNION ALL
-        SELECT sv.mrp
-        FROM product_sub_variants sv
-        JOIN product_variants pv ON pv.id = sv.variant_id
-        WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-      ) AS combined_mrps) AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
+      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN categories pc ON c.parent_category_id = pc.id
@@ -293,7 +283,7 @@ export async function buildListingModel(
   }
   // Cached counts hold the raw values; labels in the shopper's language go beside them.
   const facets = await labelFacets(
-    await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () => getFilterFacets(facetBaseConditions, facetBaseParams)),
+    await cachedFacets(resolvedSearchParams, gstEnabled, facetBaseConditions, facetBaseParams, () => getFilterFacets(facetBaseConditions, facetBaseParams, gstEnabled)),
     locale
   )
 

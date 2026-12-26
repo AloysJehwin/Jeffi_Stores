@@ -2,6 +2,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStorefrontContent, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { copyDefaultsFor, defaultAboutCopy, resolveAboutStats, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
+import { SHOWN_SAVING_SQL } from '@/lib/queries/shared'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import type { SectionCopy, SectionType } from '@/lib/catalog/homepage-sections'
 
@@ -70,10 +71,10 @@ export async function loadSectionOptions(
        count(*) FILTER (WHERE is_featured = true)          AS featured,
        count(*)                                            AS new_arrivals,
        count(*)                                            AS best_sellers,
-       count(*) FILTER (WHERE mrp IS NOT NULL AND mrp > base_price) AS on_sale,
+       count(*) FILTER (WHERE ${SHOWN_SAVING_SQL} > 0)     AS on_sale,
        count(*) FILTER (WHERE is_bundle = true)            AS bundles,
        (SELECT count(*) FROM product_reviews WHERE is_approved = true) AS approved_reviews
-     FROM products WHERE is_active = true`
+     FROM products p WHERE is_active = true`
   ).catch(() => null)
   const topCategories = await queryMany<{ id: string; name: string }>(
     `SELECT id, name FROM categories WHERE parent_category_id IS NULL AND is_active = true ORDER BY display_order ASC, name ASC`

@@ -20,6 +20,7 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: `INCL_SQL`,
   soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: `EX_SQL`,
+  VARIANT_MIN_MRP_SQL: `MRP_SQL`,
   PRIOR_PRICE_SQL: `PRIOR_SQL`,
 }))
 vi.mock('@/lib/catalog/site-controls', () => ({

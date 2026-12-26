@@ -51,72 +51,41 @@ export const VARIANT_INVENTORY_TOTAL_SQL = `
   ) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), 0)
 `
 
-export const VARIANT_MIN_PRICE_SQL = `
-  (SELECT MIN(price) FROM (
-    SELECT pv.price
-    FROM product_variants pv
-    WHERE pv.product_id = p.id AND pv.is_active = true AND pv.price IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-    UNION ALL
-    SELECT sv.price
-    FROM product_sub_variants sv
-    JOIN product_variants pv ON pv.id = sv.variant_id
-    WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.price IS NOT NULL
-  ) AS combined_prices)
+// Every option `pv` with its active sub-options `sv`, and a value of what is sold there: the sub-option's where it has any.
+const OPTIONS = `product_variants pv LEFT JOIN product_sub_variants sv ON sv.variant_id = pv.id AND sv.is_active = true`
+const sold = (value: (row: string) => string) => `CASE WHEN sv.id IS NULL THEN ${value('pv')} ELSE ${value('sv')} END`
+const PRICE = sold(o => `${o}.price`)
+const PRICE_EX_GST = sold(o => `CASE WHEN ${o}.price IS NOT NULL THEN COALESCE(NULLIF(${o}.price_ex_gst, 0), ${o}.price) END`)
+const MRP = sold(o => `CASE WHEN ${o}.mrp > 0 THEN ${o}.mrp END`)
+
+// The lowest of it over product `p`'s active options, null when none has it.
+const lowestOf = (value: string) => `
+  (SELECT MIN(${value}) FROM ${OPTIONS} WHERE pv.product_id = p.id AND pv.is_active = true)
 `
 
-export const VARIANT_MIN_PRICE_INCL_GST_SQL = `
-  (SELECT MIN(price) FROM (
-    SELECT pv.price
-    FROM product_variants pv
-    WHERE pv.product_id = p.id AND pv.is_active = true AND pv.price IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-    UNION ALL
-    SELECT sv.price
-    FROM product_sub_variants sv
-    JOIN product_variants pv ON pv.id = sv.variant_id
-    WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.price IS NOT NULL
-  ) AS combined_prices)
-`
+export const VARIANT_MIN_PRICE_SQL = lowestOf(PRICE)
+
+export const VARIANT_MIN_PRICE_INCL_GST_SQL = VARIANT_MIN_PRICE_SQL
 
 // Ex-GST variant of the min-price SQL: prefer the stored ex-GST column, fall
 // back to the inclusive price when it is NULL/0. Used by listing pages when the
 // GST feature flag is OFF so displayed prices match what checkout will charge.
-export const VARIANT_MIN_PRICE_EX_GST_SQL = `
-  (SELECT MIN(price) FROM (
-    SELECT COALESCE(NULLIF(pv.price_ex_gst, 0), pv.price) AS price
-    FROM product_variants pv
-    WHERE pv.product_id = p.id AND pv.is_active = true AND pv.price IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-    UNION ALL
-    SELECT COALESCE(NULLIF(sv.price_ex_gst, 0), sv.price) AS price
-    FROM product_sub_variants sv
-    JOIN product_variants pv ON pv.id = sv.variant_id
-    WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.price IS NOT NULL
-  ) AS combined_prices)
-`
+export const VARIANT_MIN_PRICE_EX_GST_SQL = lowestOf(PRICE_EX_GST)
 
-export const VARIANT_MIN_MRP_SQL = `
-  (SELECT MIN(mrp) FROM (
-    SELECT pv.mrp
-    FROM product_variants pv
-    WHERE pv.product_id = p.id AND pv.is_active = true AND pv.mrp IS NOT NULL AND pv.mrp > 0
-      AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-    UNION ALL
-    SELECT sv.mrp
-    FROM product_sub_variants sv
-    JOIN product_variants pv ON pv.id = sv.variant_id
-    WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-  ) AS combined_mrps)
-`
+export const VARIANT_MIN_MRP_SQL = lowestOf(MRP)
 
 // Prior price (rule 4(13)) of the card's shown price; product_prior_price() is in admin-service/database/functions.sql.
 export const PRIOR_PRICE_SQL = `public.product_prior_price(p.id, NULL, NULL)`
 
+// The units of product `p`, of an option or of a sub-option of it hold no single piece: something of it is sold only by the pack.
+const PACKS_ONLY_SQL = `EXISTS (SELECT 1 FROM product_units hp WHERE hp.product_id = p.id AND hp.factor <> 1 AND NOT EXISTS (
+    SELECT 1 FROM product_units h1 WHERE h1.product_id = hp.product_id AND h1.factor = 1
+      AND COALESCE(h1.sub_variant_id, h1.variant_id, h1.product_id) = COALESCE(hp.sub_variant_id, hp.variant_id, hp.product_id)))`
+
 // What of product `p` can be bought: each option on sale, else the product itself, with the pack it is sold by where no unit
-// in force holds one piece. Read only for products that have a unit of another size, so the others cost one index look.
+// in force holds one piece. Read only for products that have such packs, so the others cost one index look.
 const boughtSql = (gstEnabled: boolean, what: string) => `
-  CASE WHEN EXISTS (SELECT 1 FROM product_units hp WHERE hp.product_id = p.id AND hp.factor <> 1) THEN (
+  CASE WHEN ${PACKS_ONLY_SQL} THEN (
     SELECT ${what} FROM (
       SELECT NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.base_price AS price, p.price_ex_gst, p.mrp WHERE p.has_variants IS NOT TRUE
       UNION ALL
@@ -139,7 +108,7 @@ const boughtSql = (gstEnabled: boolean, what: string) => `
 
 /**
  * The cheapest thing of product `p` that can be bought, for a list's `sold_as` column (asSold puts it on the row): null for a
- * product with no unit of another size. Its `pack` is null where one piece can be bought.
+ * product sold by the piece throughout. Its `pack` is null where one piece can be bought.
  */
 export const soldAsSql = (gstEnabled: boolean) => `(${boughtSql(
   gstEnabled,
@@ -148,6 +117,60 @@ export const soldAsSql = (gstEnabled: boolean) => `(${boughtSql(
       'pack', CASE WHEN u.id IS NOT NULL THEN json_build_object('unit', u.unit, 'display_label', u.display_label, 'dimension', u.dimension,
         'factor', u.factor, 'min_qty', u.min_qty, 'qty_step', u.qty_step) END)`
 )})`
+
+// What the card of product `p` goes by (productCardProps after asSold): the price and MRP of one piece on the store's basis, and
+// how many pieces are sold as one. Lists compare it across the shop, so products with options or packs are worked out together,
+// once per query, as a map by product: with a subquery for each, Postgres takes the query for so expensive that it compiles it first (JIT).
+const shownSql = (gstEnabled: boolean, expr: (price: string, mrp: string, pieces: string) => string) => {
+  const own = (row: string) => (gstEnabled ? `${row}.base_price` : `COALESCE(NULLIF(${row}.price_ex_gst, 0), ${row}.base_price)`)
+  const mrp = (row: string, value: string) => (gstEnabled ? value : `round(${value} / (1 + COALESCE(${row}.gst_percentage, 0) / 100.0), 2)`)
+  return `COALESCE(((
+    WITH sets AS (
+      SELECT COALESCE(pu.sub_variant_id, pu.variant_id, pu.product_id) AS scope, (array_agg(pu.product_id))[1] AS product_id,
+             CASE WHEN NOT bool_or(pu.factor = 1) THEN (array_agg(pu.factor ORDER BY ${unitDefaultOrderSql('pu')}))[1] END AS pieces
+        FROM product_units pu GROUP BY 1
+    ), goods AS (
+      SELECT pv.product_id, ${gstEnabled ? PRICE : PRICE_EX_GST} AS price, ${PRICE} > 0 AS priced, ${MRP} AS mrp,
+             CASE WHEN us.scope IS NOT NULL THEN us.pieces WHEN uv.scope IS NOT NULL THEN uv.pieces ELSE up.pieces END AS pieces
+        FROM products s JOIN ${OPTIONS} ON pv.product_id = s.id
+        LEFT JOIN sets us ON us.scope = sv.id
+        LEFT JOIN sets uv ON uv.scope = pv.id
+        LEFT JOIN sets up ON up.scope = pv.product_id
+       WHERE s.has_variants = true AND pv.is_active = true
+      UNION ALL
+      SELECT s.id, ${own('s')}, s.base_price > 0, s.mrp, up.pieces
+        FROM products s JOIN sets up ON up.scope = s.id
+       WHERE s.has_variants IS NOT TRUE AND up.pieces IS NOT NULL
+    )
+    SELECT jsonb_object_agg(q.id, ${expr(
+      `COALESCE(pack.price, NULLIF(o.price, 0), ${own('q')})`,
+      mrp('q', 'CASE WHEN pack.price IS NULL THEN COALESCE(NULLIF(q.mrp, 0), o.mrp) ELSE pack.mrp END'),
+      'COALESCE(pack.pieces, 1)'
+    )})
+      FROM products q
+      JOIN (SELECT product_id, MIN(price) AS price, MIN(mrp) AS mrp FROM goods GROUP BY 1) o ON o.product_id = q.id
+      LEFT JOIN (
+        SELECT DISTINCT ON (product_id) * FROM goods WHERE priced AND product_id IN (SELECT product_id FROM sets WHERE pieces IS NOT NULL)
+         ORDER BY product_id, price * COALESCE(pieces, 1), pieces NULLS FIRST
+      ) pack ON pack.product_id = q.id AND (pack.pieces IS NOT NULL OR pack.price <> o.price)
+  ) ->> p.id::text)::numeric, ${expr(own('p'), mrp('p', 'NULLIF(p.mrp, 0)'), '1')})`
+}
+
+/** The price a card says for product `p`: its lowest option's, a pack's where only packs are sold. The shop sorts, filters and compares by it. */
+export const shownPriceSql = (gstEnabled: boolean) => shownSql(gstEnabled, (price, _mrp, pieces) => `${price} * ${pieces}`)
+
+/** That price is no less than `from` and no more than `to` (placeholders; null: no limit), with one look at it for both. */
+export const shownWithinSql = (gstEnabled: boolean, from: string | null, to: string | null) => {
+  const price = shownPriceSql(gstEnabled)
+  if (from && to) return `abs(2 * ${price} - (${from}::numeric + ${to}::numeric)) <= ${to}::numeric - ${from}::numeric`
+  return from ? `${price} >= ${from}::numeric` : to ? `${price} <= ${to}::numeric` : 'true'
+}
+
+/** What product `p` costs less than its MRP, 0 without one; both with GST. */
+export const SHOWN_SAVING_SQL = shownSql(true, (price, mrp, pieces) => `GREATEST(${mrp} - ${price}, 0) * ${pieces}`)
+
+/** The same as a share of the MRP, the "% off" of a card. */
+export const shownOffSql = (gstEnabled: boolean) => shownSql(gstEnabled, (price, mrp) => `GREATEST(1 - ${price} / NULLIF(${mrp}, 0), 0)`)
 
 export const EFFECTIVE_STOCK_SQL = `
   CASE

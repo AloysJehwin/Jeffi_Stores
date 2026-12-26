@@ -5,6 +5,7 @@ import type { PdpCard } from '@/components/visitor/pdp/pdp'
 import { bundleWith } from '@/lib/catalog/product-affinity'
 import { cardPropsFor, getProductCardsByIds } from '@/lib/catalog/product-cards'
 import { withCardStock } from '@/lib/catalog/live-stock'
+import { smallestBuyPrice } from '@/lib/catalog/smallest-buy'
 import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import { money } from '@/lib/site/data/format'
@@ -30,7 +31,7 @@ function pageBundle(parts: ProductPartsData): Promise<PdpCard[]> {
   if (!hit) {
     hit = (async () => {
       const p = parts.product
-      const ids = await bundleWith({ id: String(p.id), categoryId: p.category_id ?? null, price: Number(p.base_price) || 0 }, MAX * 2)
+      const ids = await bundleWith({ id: String(p.id), categoryId: p.category_id ?? null, price: smallestBuyPrice(p, true) }, MAX * 2)
       if (!ids.length) return []
       const rows = await localizedCards(await withCardStock(await getProductCardsByIds(ids, parts.gstEnabled)))
       const order = new Map(ids.map((id, i) => [id, i]))

@@ -28,9 +28,10 @@ const FIVES = uid(14) // only by the pack of 4, at least 5 packs
 const HALF = uid(15) // ₹23.60 a piece but only by the dozen, or ₹50.00 by the piece
 const PACKS = uid(16) // ₹10.00 by the box of 10, or ₹30.00 by the pair
 const SUBS = uid(17) // sub-options: ₹12.00 by the five, ₹15.00 by the three
-const [DOZEN, SINGLE, TENS, PAIRS, SIZE] = [uid(21), uid(22), uid(23), uid(24), uid(25)]
+const OWN = uid(18) // a box of 10 for the product, but its options, ₹14.00 and ₹20.00 (MRP ₹22.00), are sold by the piece
+const [DOZEN, SINGLE, TENS, PAIRS, SIZE, LESS, MORE] = [uid(21), uid(22), uid(23), uid(24), uid(25), uid(26), uid(27)]
 const [SUB_FIVE, SUB_THREE] = [uid(31), uid(32)]
-const ALL = [BOXED, MIXED, PLAIN, FIVES, HALF, PACKS, SUBS]
+const ALL = [BOXED, MIXED, PLAIN, FIVES, HALF, PACKS, SUBS, OWN]
 const slug = (id: string) => `sold-${id}`
 
 // [price, MRP, has options, [pack, size, least quantity]]
@@ -42,6 +43,7 @@ const WITH_GST: Record<string, unknown[]> = {
   [HALF]: [50, 60, true, null],
   [PACKS]: [60, null, true, ['pair', 2, 1]],
   [SUBS]: [45, null, true, ['three', 3, 1]],
+  [OWN]: [14, 22, true, null],
 }
 const WITHOUT_GST: Record<string, unknown[]> = {
   [BOXED]: [200, 254.24, false, ['box', 10, 1]],
@@ -51,6 +53,7 @@ const WITHOUT_GST: Record<string, unknown[]> = {
   [HALF]: [42.37, 50.85, true, null],
   [PACKS]: [50.84, null, true, ['pair', 2, 1]],
   [SUBS]: [38.13, null, true, ['three', 3, 1]],
+  [OWN]: [11.86, 18.64, true, null],
 }
 
 describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
@@ -74,7 +77,7 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
     await db.query(`INSERT INTO users (id, email, first_name, last_name) VALUES ($1, $2, 'Price', 'Tester')`, [USER, `apitest-price-${tag}@jeffi.test`])
     for (const [id, parent] of [[PARENT, null], [CATEGORY, PARENT]])
       await db.query(`INSERT INTO categories (id, name, slug, parent_category_id, display_order, is_active) VALUES ($1::uuid, 'Sold ' || $1::text, 'sold-' || $1::text, $2, -1000, TRUE)`, [id, parent])
-    const options = [HALF, PACKS, SUBS]
+    const options = [HALF, PACKS, SUBS, OWN]
     await db.query(
       `INSERT INTO products (id, sku, name, slug, category_id, base_price, price_ex_gst, mrp, gst_percentage, has_variants, is_featured, is_active, stock_status)
        SELECT id, 'SOLD-' || id, 'Soldas ' || id, 'sold-' || id, $2::uuid, CASE WHEN id = ANY($3::uuid[]) THEN 0 ELSE 23.60 END, CASE WHEN id = ANY($3::uuid[]) THEN NULL ELSE 20.00 END,
@@ -91,6 +94,8 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
     await option(TENS, PACKS, 10, 8.47, null)
     await option(PAIRS, PACKS, 30, 25.42, null)
     await option(SIZE, SUBS, 1, 0.85, null) // its sub-options are what is sold
+    await option(LESS, OWN, 14, 11.86, null)
+    await option(MORE, OWN, 20, 16.95, 22)
     await db.query(
       `INSERT INTO product_sub_variants (id, product_id, variant_id, sub_variant_name, sku, price, price_ex_gst, is_active, stock_status)
        VALUES ($1::uuid, $3, $4, 'Five', 'SOLD-' || $1::text, 12.00, 10.17, TRUE, 'In Stock'), ($2::uuid, $3, $4, 'Three', 'SOLD-' || $2::text, 15.00, 12.71, TRUE, 'In Stock')`,
@@ -111,6 +116,8 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
     await unit('pair', 2, { product: PACKS, variant: PAIRS })
     await unit('five', 5, { product: SUBS, variant: SIZE, sub: SUB_FIVE })
     await unit('three', 3, { product: SUBS, variant: SIZE, sub: SUB_THREE })
+    await unit('box', 10, { product: OWN })
+    for (const variant of [LESS, MORE]) await unit('pc', 1, { product: OWN, variant })
     const auth = await import('@/lib/auth/auth-sessions')
     ;({ sid } = await makeCustomerSession(auth, USER))
   })
@@ -140,6 +147,30 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
   ])('the cards of homepage rows, carousels and picks, %s', async (_name, on, expected) => {
     gst.on = on
     expect(onCards(await cards.getProductCardsByIds(ALL))).toEqual(expected)
+  })
+
+  it.each([
+    ['with GST', true, WITH_GST],
+    ['without GST', false, WITHOUT_GST],
+  ])('what the shop sorts, filters and compares by is what the card says, %s', async (_name, on, expected) => {
+    const { SHOWN_SAVING_SQL, shownOffSql, shownPriceSql, shownWithinSql } = await import('@/lib/queries/shared')
+    const rows = await db.queryMany<any>(
+      `SELECT p.id, ${shownPriceSql(on)} AS price, ${shownOffSql(on)} AS off, ${SHOWN_SAVING_SQL} AS saving, ${shownWithinSql(on, '$2', '$3')} AS within
+         FROM products p WHERE p.id = ANY($1::uuid[])`,
+      [ALL, 45, 60]
+    )
+    const off = ([price, mrp]: any) => (mrp > price ? mrp - price : 0)
+    for (const r of rows) {
+      const card = expected[r.id] as any
+      expect([r.id, Number(r.price), Number(r.off).toFixed(2), Number(r.saving), r.within]).toEqual([
+        r.id,
+        card[0],
+        (off(card) / (card[1] ?? 1)).toFixed(2),
+        Number(off(WITH_GST[r.id]).toFixed(2)),
+        card[0] >= 45 && card[0] <= 60,
+      ])
+    }
+    expect(rows).toHaveLength(ALL.length)
   })
 
   it.each([
