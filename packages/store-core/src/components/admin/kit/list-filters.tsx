@@ -91,7 +91,8 @@ export function ListFilters({
   // Old links: rewrite their param names to the canonical ones.
   useEffect(() => {
     const { params, changed } = normalizeParams(sp, aliases)
-    const pin = !!tab && !params.get('tab')
+    // Behind a closing editor (?view=edit) the address is already on its way to where the editor sends it.
+    const pin = !!tab && !params.get('tab') && !/^(create|edit|editor)$/.test(params.get('view') ?? '')
     if (pin) params.set('tab', tab)
     if (changed || pin) router.replace(`${pathname}?${params}`, { scroll: false })
   }, [sp, aliases, tab, router, pathname])

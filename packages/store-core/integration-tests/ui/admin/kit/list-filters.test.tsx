@@ -122,6 +122,12 @@ describe('ListFilters', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it('leaves the address alone while an editor over the list closes', () => {
+    search = 'view=edit&edit=i1'
+    render(<ListFilters entity="invoices" fields={fields} tab="list" />)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
   it('shows an N selected option for a multi-value quick filter', () => {
     search = 'status=paid|cod'
     render(<ListFilters entity="orders" fields={fields} />)
