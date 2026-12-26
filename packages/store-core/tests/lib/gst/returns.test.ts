@@ -259,6 +259,12 @@ describe('services and product add-ons in the returns', () => {
     expect(rows.map(r => [r.hsnCode, r.uqc]).sort()).toEqual([['6109', 'NOS'], ['9987', 'NA']])
   })
 
+  it('counts the pieces of a pack only where the unit code counts pieces', () => {
+    const boxes = (uqc: string) => ({ ...item(1000), uqc, quantity: 3, pieces: 30 })
+    const rows = buildHsnSummary([{ ...inv('JS/10', 'online', 3000), items: [boxes('NOS'), boxes('pcs'), boxes('BOX')] }])
+    expect(rows.map(r => [r.uqc, r.qty])).toEqual([['NOS', 30], ['pcs', 30], ['BOX', 3]])
+  })
+
   it('reads order_item_addons into the order lines, with SAC lines as NA', async () => {
     mockMany.mockResolvedValue([] as any)
     await loadGstInvoices('2026-11-01', '2026-11-30')

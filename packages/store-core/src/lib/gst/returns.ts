@@ -27,7 +27,7 @@ export interface GstItem {
   uqc: string
   gst_rate: number | string
   quantity: number | string
-  /** The quantity in the unit the UQC counts: a box of 10 is 10 pieces (order lines; others give the quantity). */
+  /** The single pieces in it: a box of 10 is 10 (order lines; others give the quantity). */
   pieces?: number | string
   taxable_amount: number | string
   cgst_amount: number | string
@@ -131,6 +131,9 @@ export function summarizeGstr1(rows: GstInvoice[]): Gstr1Summary {
   }
 }
 
+// The codes that count single pieces. A category with another one (BOX, KGS…) sells by that unit: the quantity stands.
+const PIECE_UQC = new Set(['NOS', 'PCS', 'UNT'])
+
 export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
   const map: Record<string, { hsnCode: string; gstRate: number; uqc: string; qty: number; taxableVal: number; igst: number; cgst: number; sgst: number }> = {}
   for (const row of rows) {
@@ -140,7 +143,7 @@ export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
       if (!map[key]) {
         map[key] = { hsnCode: item.hsn_code || '9999', gstRate: parseFloat(String(item.gst_rate || '18')), uqc, qty: 0, taxableVal: 0, igst: 0, cgst: 0, sgst: 0 }
       }
-      map[key].qty += num(item.pieces ?? item.quantity)
+      map[key].qty += num(PIECE_UQC.has(uqc.toUpperCase()) ? (item.pieces ?? item.quantity) : item.quantity)
       map[key].taxableVal += num(item.taxable_amount)
       map[key].igst += num(item.igst_amount)
       map[key].cgst += num(item.cgst_amount)
