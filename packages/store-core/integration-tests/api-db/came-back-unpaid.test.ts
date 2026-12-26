@@ -90,7 +90,7 @@ describe.skipIf(!API_DB_ENABLED)('goods that came back unpaid, in the GST return
         o.lines[line][1],
         r2(qty * o.lines[line][1]),
       ])
-    await sql(`UPDATE orders SET status = $2 WHERE id = $1`, [o.id, status === 'completed' ? 'returned' : 'return_received'])
+    await sql(`UPDATE orders SET status = $2 WHERE id = $1`, [o.id, { completed: 'returned', rejected: 'return_rejected' }[status] ?? 'return_received'])
   }
 
   const gstr1 = async ([from, to]: Period) => (await import('@/lib/gst/returns')).getGstr1(from, to)
@@ -195,6 +195,14 @@ describe.skipIf(!API_DB_ENABLED)('goods that came back unpaid, in the GST return
     await comesBack(o, '2001-12-20T10:00:00Z', [[0, 10]], { status: 'received' })
     expect(await listed(DEC)).toEqual([])
     expect(await totals(DEC)).toEqual([1, 180])
+  })
+
+  it('counts nothing for a return that was refused, and the one asked for after it', async () => {
+    const o = await order('2001-12-05T10:00:00Z', [[10, 118]])
+    await comesBack(o, '2001-12-10T10:00:00Z', [[0, 10]], { status: 'rejected' })
+    expect([await totals(DEC), await listed(DEC), await leftOut(o)]).toEqual([[1, 180], [], false])
+    await comesBack(o, '2001-12-20T10:00:00Z', [[0, 4]])
+    expect([await totals(DEC), await listed(DEC), await leftOut(o)]).toEqual([[1, 180], [[o.no, '2001-12-20', 472, [[18, 400, 72]], 'unpaid']], false])
   })
 
   it('counts a return that names no lines as all of the order', async () => {
