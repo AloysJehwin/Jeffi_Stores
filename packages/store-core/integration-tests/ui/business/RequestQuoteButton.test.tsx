@@ -86,6 +86,16 @@ describe('RequestQuoteButton', () => {
     expect(JSON.parse(init.body).items[0]).toMatchObject({ quantity: 5, requested_price: null, notes: null })
   })
 
+  it('opens as a dialog named by its title, with fields a screen reader can name', () => {
+    render(<RequestQuoteButton items={[item()]} />)
+    open()
+    expect(screen.getByRole('dialog', { name: 'Request a Quote' })).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByRole('group', { name: /Quantity/ })).toBeInTheDocument()
+    expect(screen.getByLabelText(/% discount/)).toHaveAttribute('type', 'number')
+    expect(screen.getByLabelText(/Item Notes/).tagName).toBe('INPUT')
+    expect(screen.getByLabelText(/Additional Notes/).tagName).toBe('TEXTAREA')
+  })
+
   it('closes with Cancel', () => {
     render(<RequestQuoteButton items={[item()]} />)
     open()

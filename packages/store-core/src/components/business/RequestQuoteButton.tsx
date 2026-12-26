@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { FileText, Package, X } from 'lucide-react'
@@ -246,6 +246,7 @@ export default function RequestQuoteButton({
 
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const uid = useId()
   const [activeIdx, setActiveIdx] = useState(0)
 
   const [fields, setFields] = useState<FieldState[]>(() =>
@@ -454,11 +455,11 @@ export default function RequestQuoteButton({
             />
 
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
-              <div className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
+              <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 ps-4 pe-2 sm:ps-5 sm:pe-3 py-2 sm:py-3 border-b border-border-default shrink-0">
                   <div className="min-w-0">
-                    <h2 className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
+                    <h2 id={`${uid}-title`} className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
                     {multiItem && (
                       <p className="text-xs text-foreground-muted mt-0.5">
                         {t('itemsHint', { count: items.length })}
@@ -595,10 +596,11 @@ export default function RequestQuoteButton({
                         {hasVariantSelector && (
                           <div className="space-y-2">
                             <div>
-                              <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                              <label htmlFor={`${uid}-variant`} className="block text-xs font-medium text-foreground-secondary mb-1">
                                 {t('variant')} <span className="text-red-500">*</span>
                               </label>
                               <CustomSelect
+                                id={`${uid}-variant`}
                                 value={activeField.selectedVariantId}
                                 options={activeItem.variants!.map(v => ({ value: v.id, label: v.variant_name }))}
                                 onChange={varId => updateVariantSelection(activeIdx, varId, '')}
@@ -607,10 +609,11 @@ export default function RequestQuoteButton({
                             </div>
                             {activeSubVariants.length > 0 && (
                               <div>
-                                <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                                <label htmlFor={`${uid}-size`} className="block text-xs font-medium text-foreground-secondary mb-1">
                                   {t('sizeOption')}
                                 </label>
                                 <CustomSelect
+                                  id={`${uid}-size`}
                                   value={activeField.selectedSubVariantId}
                                   options={activeSubVariants.map(sv => ({ value: sv.id, label: sv.sub_variant_name }))}
                                   onChange={svId =>
@@ -693,8 +696,8 @@ export default function RequestQuoteButton({
                       )}
 
                       {/* Quantity + Unit */}
-                      <div>
-                        <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                      <div role="group" aria-labelledby={`${uid}-qty`}>
+                        <label id={`${uid}-qty`} className="block text-xs font-medium text-foreground-secondary mb-1">
                           {t('quantity')} <span className="text-red-500">*</span>
                         </label>
                         <QuantityInput
@@ -727,7 +730,7 @@ export default function RequestQuoteButton({
                         </p>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[11px] text-foreground-muted mb-1">
+                            <label htmlFor={`${uid}-price`} className="block text-[11px] text-foreground-muted mb-1">
                               {t('perUnit', { unit: activeField.unit || t('unit'), currency: symbol })}
                             </label>
                             <div className="relative">
@@ -738,6 +741,7 @@ export default function RequestQuoteButton({
                                 type="number"
                                 min={0}
                                 step={0.01}
+                                id={`${uid}-price`}
                                 value={activeField.requested_price}
                                 onChange={e => updateField(activeIdx, 'requested_price', e.target.value)}
                                 placeholder={
@@ -750,13 +754,14 @@ export default function RequestQuoteButton({
                             </div>
                           </div>
                           <div>
-                            <label className="block text-[11px] text-foreground-muted mb-1">{t('percentDiscount')}</label>
+                            <label htmlFor={`${uid}-discount`} className="block text-[11px] text-foreground-muted mb-1">{t('percentDiscount')}</label>
                             <div className="relative">
                               <input
                                 type="number"
                                 min={0}
                                 max={MAX_DISCOUNT_PCT}
                                 step={0.1}
+                                id={`${uid}-discount`}
                                 value={activeField.discount_pct}
                                 onChange={e => updateField(activeIdx, 'discount_pct', e.target.value)}
                                 placeholder={t('example', { amount: '10' })}
@@ -780,12 +785,13 @@ export default function RequestQuoteButton({
 
                       {/* Item notes */}
                       <div>
-                        <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                        <label htmlFor={`${uid}-item-notes`} className="block text-xs font-medium text-foreground-secondary mb-1">
                           {t('itemNotes')}{' '}
                           <span className="text-foreground-muted font-normal">{t('itemNotesHint')}</span>
                         </label>
                         <input
                           type="text"
+                          id={`${uid}-item-notes`}
                           value={activeField.notes}
                           onChange={e => updateField(activeIdx, 'notes', e.target.value)}
                           placeholder={t('itemNotesPlaceholder')}
@@ -818,13 +824,14 @@ export default function RequestQuoteButton({
 
                       {/* Overall notes (always visible in right panel) */}
                       <div className="pt-2 border-t border-border-default">
-                        <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                        <label htmlFor={`${uid}-notes`} className="block text-xs font-medium text-foreground-secondary mb-1">
                           {t('additionalNotes')}{' '}
                           <span className="text-foreground-muted font-normal">
                             {t('additionalNotesHint')}
                           </span>
                         </label>
                         <textarea
+                          id={`${uid}-notes`}
                           value={overallNotes}
                           onChange={e => setOverallNotes(e.target.value)}
                           rows={2}
