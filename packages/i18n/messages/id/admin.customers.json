@@ -1130,7 +1130,8 @@
         "label": "Cari produk"
       },
       "get_featured_products": {
-        "label": "Produk unggulan"
+        "label": "Produk unggulan",
+        "description": "Produk yang ditandai sebagai unggulan"
       },
       "get_recent_orders": {
         "label": "Pesanan terbaru"

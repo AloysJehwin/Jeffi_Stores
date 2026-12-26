@@ -49,10 +49,18 @@ function swap(label: string, re: RegExp, opening: string, inner = opening.toLowe
   return label.replace(re, (_m: string, at: number) => (at === 0 ? opening : inner))
 }
 
+/** Whether a store abroad has its own tax inside its prices. */
+export const pricesHoldTax = (region?: Pick<StoreRegion, 'taxRegime' | 'pricesIncludeTax'>): boolean =>
+  region?.taxRegime === 'simple' && region.pricesIncludeTax !== false
+
+// The valuation takes the selling price less GST, abroad less the store's own tax: without its "ex-GST" it would pass for a cost.
+const STOCK_AT_PRICE = 'Stock value (ex-GST)'
+
 /** A column, section or summary label in the store's words; a filter's hint too, which has its label in lower case ("Any pincode"). */
 export function regionLabel(label: string, region: StoreRegion): string {
   if (region.isIndia) return label
   if (WAY_BACK[label]) return WAY_BACK[label]
+  if (label === STOCK_AT_PRICE) return `Stock value at price${pricesHoldTax(region) ? ' (excl. tax)' : ''}`
   let out = unqualified(label).split(INDIA_SIGN).join(currencySymbol(region.currency))
   out = swap(out, /\bGSTIN\b/gi, 'Tax ID', 'tax ID')
   out = swap(out, /\bMRP\b/gi, 'List price')

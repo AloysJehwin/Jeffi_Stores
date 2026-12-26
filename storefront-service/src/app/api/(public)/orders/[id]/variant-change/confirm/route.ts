@@ -3,6 +3,7 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, query, resolveRequestTenant } from '@/lib/shared/db'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyVariantChange } from '@/lib/orders/variant-change'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 import { logActivity } from '@/lib/shared/activity'
 import { getTranslations } from 'next-intl/server'
 import { signedAmount } from '@/components/visitor/prices'
@@ -32,7 +33,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [orderId]
     )
     if (!vcr) return NextResponse.json({ error: t('errors.orders.noPendingVariant') }, { status: 404 })
-    if (vcr.user_id && vcr.user_id !== authUser.userId) {
+    const business = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
+    if (!(await canAnswerForOrder(orderId, authUser.userId, business))) {
       return NextResponse.json({ error: t('errors.orders.notYourOrder') }, { status: 403 })
     }
     if (vcr.order_status !== 'confirmed' || vcr.awb_number) {

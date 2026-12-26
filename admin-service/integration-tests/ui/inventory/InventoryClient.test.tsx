@@ -27,6 +27,13 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+
 import InventoryClient from '@admin/app/(admin)/admin/inventory/InventoryClient'
 
 const tx = (over: Record<string, unknown> = {}) => ({
@@ -50,6 +57,7 @@ describe('InventoryClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     hover.open = false
+    region = undefined
     sp = new URLSearchParams()
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     confirm.mockResolvedValue(true)
@@ -161,6 +169,23 @@ describe('InventoryClient', () => {
     expect(screen.getAllByText(/1,000/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1,180/).length).toBeGreaterThan(0)
     expect(screen.getByText('18%')).toBeInTheDocument()
+  })
+
+  it('abroad says the stock is valued at the selling price, and where the tax is left out of it', async () => {
+    valuation = { products: [valRow({ cost_price: '100.00', selling_price: '119.00', gst_percentage: '0' })], total: 1, totalValue: 1000, totalValueInclGst: 1190, inStockCount: 1 }
+    sp = new URLSearchParams('tab=valuation')
+    const shown = async (store: Record<string, unknown>) => {
+      region = store
+      const { unmount } = render(asAdmin(<InventoryClient />))
+      await screen.findByRole('link', { name: 'Power Drill' })
+      const out = { heads: screen.getAllByRole('columnheader').map(h => h.textContent).slice(5, 7), cards: screen.getAllByText(/^Stock value/).length, price: screen.queryByText('€100.00') }
+      expect(document.body).not.toHaveTextContent(/\bcost\b|GST/i)
+      unmount()
+      return out
+    }
+    expect(await shown(GERMANY)).toEqual({ heads: ['Price', 'Stock value at price'], cards: 2, price: expect.anything() })
+    expect((await shown({ ...GERMANY, taxRegime: 'simple', pricesIncludeTax: true })).heads).toEqual(['Price (excl. tax)', 'Stock value at price (excl. tax)'])
+    expect((await shown({ ...GERMANY, taxRegime: 'simple', pricesIncludeTax: false })).heads).toEqual(['Price', 'Stock value at price'])
   })
 
   it('valuation empty state', async () => {

@@ -7,6 +7,7 @@ import { currentReplyScope, recordScopedSend, sesMessageId } from '@/lib/replies
 import { applyMailTheme } from '@/lib/shared/mail-template'
 import { storeMailTheme } from '@/lib/catalog/brand'
 import { pacedSesSend, sesTierFor } from '@/lib/shared/ses-pace'
+import { redactOtpBody } from '@/lib/shared/message-log'
 import { sesConnections } from '@jeffi/mail-shell'
 
 // Single chokepoint for outbound mail. Wraps transporter.sendMail and writes
@@ -43,8 +44,8 @@ export interface SendAuditedMailOptions {
   metadata?: Record<string, unknown> | null
   /** The language the mail was written in: recorded on its log row as metadata.locale. */
   locale?: string
-  // When true the body (html + text) is not written to email_logs. Use for
-  // sensitive mails like OTP where storing the body would be a security risk.
+  // A private mail (a sign-in code, an invite link): email_logs keeps no body and
+  // a masked code in the subject, and messaging-service never stores it.
   redactBody?: boolean
 }
 
@@ -168,6 +169,10 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
   const to = Array.isArray(o.to) ? o.to.join(', ') : o.to
   const cc = joinAddrs(o.cc)
   const bcc = joinAddrs(o.bcc)
+  // What the log keeps of the mail; the mail itself goes out unchanged.
+  const kept = o.redactBody
+    ? { subject: redactOtpBody(o.subject) ?? '', html: null, text: null }
+    : { subject: o.subject, html: o.html ?? null, text: o.text ?? null }
 
   // Local kill-switch: when MAIL_DISABLED=true (dev), do NOT hit SES — but still
   // write the audit row so you can see what would have been sent in /admin/audit.
@@ -177,9 +182,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       from,
       cc,
       bcc,
-      subject: o.subject,
-      html: o.redactBody ? null : (o.html ?? null),
-      text: o.redactBody ? null : (o.text ?? null),
+      ...kept,
       kind: o.kind,
       entityType: o.entityType ?? null,
       entityId: o.entityId ?? null,
@@ -200,9 +203,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
         from,
         cc,
         bcc,
-        subject: o.subject,
-        html: o.redactBody ? null : (o.html ?? null),
-        text: o.redactBody ? null : (o.text ?? null),
+        ...kept,
         kind: o.kind,
         entityType: o.entityType ?? null,
         entityId: o.entityId ?? null,
@@ -215,10 +216,10 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       })
       return {}
     }
-    if (!messagingInline() && !o.cc && !o.bcc && !o.amp && !o.attachments?.length && typeof o.to === 'string') {
+    if (!messagingInline() && !o.redactBody && !o.cc && !o.bcc && !o.amp && !o.attachments?.length && typeof o.to === 'string') {
       // The HTML is final here: messaging-service must not wrap it in its own layout again.
       const r = await remoteSend({ channel: 'email', to: o.to, from, subject: o.subject, body: o.html ?? o.text ?? '', layout: 'none', reply_to: o.replyTo, in_reply_to: o.inReplyTo, metadata: { kind: o.kind, ...(o.locale && { locale: o.locale }) } })
-      await logMail({ to, from, cc, bcc, subject: o.subject, html: o.redactBody ? null : (o.html ?? null), text: o.redactBody ? null : (o.text ?? null), kind: o.kind, entityType: o.entityType ?? null, entityId: o.entityId ?? null, userId: o.userId ?? null, templateName: o.templateName ?? null, metadata: { ...(o.metadata ?? {}), via: 'messaging-service' }, status: r.ok ? 'sent' : 'failed', error: r.error ?? null, messageId: r.providerRef ?? null })
+      await logMail({ to, from, cc, bcc, ...kept, kind: o.kind, entityType: o.entityType ?? null, entityId: o.entityId ?? null, userId: o.userId ?? null, templateName: o.templateName ?? null, metadata: { ...(o.metadata ?? {}), via: 'messaging-service' }, status: r.ok ? 'sent' : 'failed', error: r.error ?? null, messageId: r.providerRef ?? null })
       if (!r.ok) throw new Error(r.error ?? 'messaging-service send failed')
       await recordScopedSend({ channel: 'email', emailMessageIds: [r.providerRef && (r.providerRef.includes('@') ? r.providerRef : `${r.providerRef}@email.amazonses.com`)] })
       return { messageId: r.providerRef }
@@ -243,9 +244,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       from,
       cc,
       bcc,
-      subject: o.subject,
-      html: o.redactBody ? null : (o.html ?? null),
-      text: o.redactBody ? null : (o.text ?? null),
+      ...kept,
       kind: o.kind,
       entityType: o.entityType ?? null,
       entityId: o.entityId ?? null,
@@ -266,9 +265,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
       from,
       cc,
       bcc,
-      subject: o.subject,
-      html: o.redactBody ? null : (o.html ?? null),
-      text: o.redactBody ? null : (o.text ?? null),
+      ...kept,
       kind: o.kind,
       entityType: o.entityType ?? null,
       entityId: o.entityId ?? null,

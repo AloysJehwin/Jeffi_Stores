@@ -132,6 +132,7 @@
       "refund": "Te <b>reembolsaremos {amount}</b> en tu método de pago original.",
       "collect": "Hay un importe adicional de <b>{amount}</b> por pagar; lo pagarás de forma segura al confirmar.",
       "codTotal": "Tu nuevo total es de <b>{amount}</b>, a pagar en la entrega.",
+      "unpaidPays": "Pagas <b>{amount}</b> en lugar de {before}.",
       "nonePay": "El importe que pagas no cambia."
     },
     "processingShort": "Procesando…",
@@ -177,6 +178,8 @@
       "itemLine": "Cant.: {quantity} · {price}",
       "refundTotal": "Reembolso: {amount}",
       "refundLessCharge": "Reembolso: {gross} menos un cargo por devolución de {charge}: {net}",
+      "wholeWithdrawal": "Desistes de todo el pedido, así que se te devuelve todo lo que pagaste, incluidos los gastos de entrega.",
+      "withdrawalNote": "Dentro del plazo de 14 días puedes desistir de tu compra sin indicar ningún motivo ni añadir una foto. También puedes usar nuestro <link>formulario de desistimiento</link>.",
       "reason": "Motivo",
       "reasonPlaceholder": "Selecciona un motivo…",
       "reasons": {
@@ -184,7 +187,8 @@
         "wrongItem": "Se envió un artículo equivocado",
         "notAsDescribed": "No es como se describe",
         "damaged": "Dañado durante el transporte",
-        "other": "Otros"
+        "other": "Otros",
+        "withdrawal": "Desistimiento, sin indicar motivo"
       },
       "description": "Descripción",
       "optional": "(opcional)",
@@ -194,6 +198,7 @@
       "add": "Añadir",
       "uploading": "Subiendo fotos...",
       "submit": "Enviar solicitud",
+      "photoMissing": "Para enviarla, añade una foto del artículo",
       "cancel": "Cancelar",
       "removePhoto": "Eliminar foto"
     },
@@ -321,6 +326,7 @@
       "notYourOrder": "Este pedido no te pertenece.",
       "changeClosed": "Este cambio ya no está abierto.",
       "movedToFulfilment": "Este pedido ya no se puede modificar (ya está en preparación).",
+      "changeOutOfStock": "Ya no hay stock suficiente para este cambio. Ponte en contacto con la tienda.",
       "applyChangeFailed": "No se pudo aplicar el cambio: {reason}",
       "gatewayNotConfigured": "La pasarela de pago no está configurada.",
       "confirmChangeFailed": "No se pudo confirmar el cambio",

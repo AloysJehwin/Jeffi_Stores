@@ -1133,7 +1133,8 @@
         "label": "Rechercher des produits"
       },
       "get_featured_products": {
-        "label": "Produits à la une"
+        "label": "Produits à la une",
+        "description": "Produits marqués en vedette"
       },
       "get_recent_orders": {
         "label": "Commandes récentes"

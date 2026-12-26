@@ -13,9 +13,9 @@ import {
   BOUNDS,
   CANCEL_REASON_LABELS,
   CANCEL_REASON_SQL,
-  NEEDS_SHIP_SQL,
   PIPELINE,
   SOURCE_LABELS,
+  TO_SHIP_SQL,
   boundArgs,
   bucketSeriesSql,
   bucketSql,
@@ -101,8 +101,8 @@ export async function GET(request: NextRequest) {
         `SELECT COUNT(*) FILTER (WHERE o.status = 'pending') AS to_confirm,
                 COUNT(*) FILTER (WHERE o.status = 'pending' AND o.created_at < NOW() - interval '1 day') AS to_confirm_stale,
                 MIN(o.created_at) FILTER (WHERE o.status = 'pending') AS oldest_pending,
-                COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}) AS to_ship,
-                COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
+                COUNT(*) FILTER (WHERE ${TO_SHIP_SQL}) AS to_ship,
+                COUNT(*) FILTER (WHERE ${TO_SHIP_SQL}
                                    AND COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => $1::int)) AS late_to_ship,
                 COUNT(*) FILTER (WHERE o.status = 'cancel_requested') AS cancel_requests,
                 COUNT(*) FILTER (WHERE o.status = 'return_requested') AS return_requests,

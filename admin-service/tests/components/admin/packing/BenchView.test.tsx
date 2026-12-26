@@ -222,6 +222,21 @@ describe('BenchView', () => {
     expect(sent(/\/hold$/)!.body).toEqual({ reason: 'damaged', note: '' })
   })
 
+  it('marks an order that goes out unpaid, in the queue and on the bench', async () => {
+    queue = [{ ...queueRow, isCod: false, unpaid: true }]
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload(), order: { ...benchPayload().order, isCod: false, codAmount: 0, unpaid: true } } }
+        : undefined
+    mount()
+    const row = await screen.findByRole('button', { name: /ORD-1/ })
+    expect(row.textContent).toContain('Unpaid')
+    expect(row.textContent).not.toContain('COD')
+    fireEvent.click(row)
+    await screen.findByText('Travel pouch')
+    expect(screen.getAllByText('Unpaid')).toHaveLength(2)
+  })
+
   it('shows an empty state when nothing is waiting', async () => {
     queue = []
     mount()

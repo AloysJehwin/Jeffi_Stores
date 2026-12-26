@@ -62,7 +62,7 @@ export function amountMismatch(totalInr: number, qr: QrPayment): NextResponse | 
 /** The paid-by-QR marks on an order and its completed payment row (transaction_id is unique: once only). */
 export async function recordQrPayment(client: { query: (sql: string, params?: any[]) => Promise<any> }, orderId: string, qr: QrPayment) {
   await client.query(
-    `UPDATE orders SET payment_status = 'paid', payment_mode = 'upi_qr', razorpay_qr_id = COALESCE($2, razorpay_qr_id), updated_at = NOW() WHERE id = $1`,
+    `UPDATE orders SET payment_status = 'paid', payment_mode = 'upi_qr', paid_at = NOW(), razorpay_qr_id = COALESCE($2, razorpay_qr_id), updated_at = NOW() WHERE id = $1`,
     [orderId, qr.razorpayQrId]
   )
   await client.query(

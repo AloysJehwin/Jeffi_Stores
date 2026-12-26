@@ -98,7 +98,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           buyer_gstin = $4, is_igst = $5,
           subtotal = $6, tax_amount = $7, taxable_amount = $8,
           cgst_amount = $9, sgst_amount = $10, igst_amount = $11,
-          total_amount = $12, payment_status = $13, notes = $14,
+          total_amount = $12, payment_status = $13, notes = $14, paid_via = $16,
           updated_at = NOW()
         WHERE id = $15`,
         [
@@ -117,6 +117,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           paymentMode === 'credit' ? 'unpaid' : 'paid',
           notes || null,
           id,
+          paymentMode === 'credit' ? null : paymentMode,
         ]
       )
 

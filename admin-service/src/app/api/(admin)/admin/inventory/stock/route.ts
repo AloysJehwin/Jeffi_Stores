@@ -13,6 +13,7 @@ import { zonedToday } from '@jeffi/i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { LEDGER_ENTITY, VALUATION_ENTITY } from '@/lib/filters/entities/inventory'
 import { LEDGER_DEFAULT_DAYS } from '@/lib/filters/fields/inventory'
+import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeForStaff, STAFF_PRODUCT_LINE, STAFF_VALUATION_ROW } from '@/lib/i18n/content/staff'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
           p.name AS product_name,
           p.sku AS product_sku,
           p.serialized,
-          ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS unit_cost,
+          ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS unit_cost,
           pv.id AS variant_id,
           pv.variant_name,
           sl.display_code AS location,

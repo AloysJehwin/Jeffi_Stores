@@ -211,6 +211,21 @@ describe('SelectControl', () => {
     // AdminSelect shows the selected option's label on its trigger.
     expect(screen.getByText('Twilio')).toBeInTheDocument()
   })
+
+  it('stands under its label where a form asks for it, and has the page read again what it saved', async () => {
+    refresh.mockReset()
+    const fetchMock = okFetch()
+    global.fetch = fetchMock as any
+    const options = ['2025-26', '2026-27', '2027-28'].map(y => ({ value: y, label: y }))
+    render(<SelectControl stacked refreshOnSave settingKey="business_lut_year" label="LUT valid for" hint="Until 31 March" initial="2025-26" options={options} />)
+    const list = screen.getByRole('combobox', { name: 'LUT valid for' })
+    expect(list.closest('[data-anchor="field"]')).toHaveTextContent('LUT valid forUntil 31 March2025-26')
+    expect(list.closest('[data-list-card]')).toBeNull()
+    fireEvent.click(list)
+    fireEvent.click(screen.getByRole('option', { name: '2026-27' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ key: 'business_lut_year', value: '2026-27' })
+  })
 })
 
 describe('every field is named by its label', () => {

@@ -53,17 +53,20 @@ function buildGSTR3BCSV(data: Gstr3bReport): string {
   lines.push('Taxable Value,Integrated Tax,Central Tax,State/UT Tax,Cess')
   const t = data.table31.outwardTaxable
   lines.push(`${t.taxableValue},${t.integratedTax},${t.centralTax},${t.stateTax},${t.cess}`)
+  const z = data.table31.zeroRated
+  if (z.taxableValue) lines.push('', '3.1(b) Zero Rated Supplies (Exports)', 'Taxable Value,Integrated Tax,Cess', `${z.taxableValue},${z.integratedTax},${z.cess}`)
   lines.push('')
   lines.push('Tax Breakup by GST Rate')
   lines.push('GST Rate,Supply Type,Taxable,CGST,SGST,IGST')
   for (const r of data.summary.byGstRate) {
-    lines.push(`${r.gstRate}%,${r.isIgst ? 'Inter-State' : 'Intra-State'},${r.taxable},${r.cgst},${r.sgst},${r.igst}`)
+    lines.push(`${r.gstRate}%,${r.exported ? 'Export' : r.isIgst ? 'Inter-State' : 'Intra-State'},${r.taxable},${r.cgst},${r.sgst},${r.igst}`)
   }
   lines.push('')
   lines.push('6. Tax Payable')
-  lines.push('Tax Head,Tax,Cash to Pay')
-  lines.push(`IGST,${data.table6.igst.tax},${data.table6.igst.cashPaid}`)
-  lines.push(`CGST,${data.table6.cgst.tax},${data.table6.cgst.cashPaid}`)
-  lines.push(`SGST,${data.table6.sgst.tax},${data.table6.sgst.cashPaid}`)
+  lines.push('Tax Head,Tax')
+  lines.push(`IGST,${data.table6.igst.tax}`)
+  lines.push(`CGST,${data.table6.cgst.tax}`)
+  lines.push(`SGST,${data.table6.sgst.tax}`)
+  lines.push(`Note (Table 4 - ITC),${data.table4.note}`)
   return lines.join('\n')
 }

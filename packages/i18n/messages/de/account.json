@@ -132,6 +132,7 @@
       "refund": "Wir <b>erstatten {amount}</b> auf Ihr ursprüngliches Zahlungsmittel.",
       "collect": "Ein zusätzlicher Betrag von <b>{amount}</b> ist fällig – Sie bezahlen ihn sicher bei der Bestätigung.",
       "codTotal": "Ihre neue Gesamtsumme beträgt <b>{amount}</b>, zahlbar bei Lieferung.",
+      "unpaidPays": "Sie zahlen <b>{amount}</b> statt {before}.",
       "nonePay": "Der zu zahlende Betrag ändert sich nicht."
     },
     "processingShort": "Wird verarbeitet…",
@@ -177,6 +178,8 @@
       "itemLine": "Menge: {quantity} · {price}",
       "refundTotal": "Rückerstattung: {amount}",
       "refundLessCharge": "Rückerstattung: {gross} abzüglich einer Rücksendegebühr von {charge}: {net}",
+      "wholeWithdrawal": "Sie widerrufen die gesamte Bestellung, deshalb erhalten Sie alles zurück, was Sie bezahlt haben, einschließlich der Lieferkosten.",
+      "withdrawalNote": "Innerhalb der 14 Tage können Sie Ihren Kauf widerrufen, ohne einen Grund anzugeben oder ein Foto hinzuzufügen. Sie können auch unser <link>Widerrufsformular</link> nutzen.",
       "reason": "Grund",
       "reasonPlaceholder": "Grund auswählen…",
       "reasons": {
@@ -184,7 +187,8 @@
         "wrongItem": "Falscher Artikel geliefert",
         "notAsDescribed": "Nicht wie beschrieben",
         "damaged": "Beim Transport beschädigt",
-        "other": "Sonstiges"
+        "other": "Sonstiges",
+        "withdrawal": "Widerruf, ohne Angabe von Gründen"
       },
       "description": "Beschreibung",
       "optional": "(optional)",
@@ -194,6 +198,7 @@
       "add": "Hinzufügen",
       "uploading": "Fotos werden hochgeladen...",
       "submit": "Anfrage absenden",
+      "photoMissing": "Zum Absenden ein Foto des Artikels hinzufügen",
       "cancel": "Abbrechen",
       "removePhoto": "Foto entfernen"
     },
@@ -220,7 +225,7 @@
     "totals": {
       "subtotal": "Zwischensumme",
       "inclGst": "Inkl. GST",
-      "inclTax": "Inkl. Steuer",
+      "inclTax": "Inkl. MwSt.",
       "discount": "Rabatt",
       "delivery": "Lieferung",
       "codFee": "Nachnahmegebühr",
@@ -321,6 +326,7 @@
       "notYourOrder": "Diese Bestellung gehört nicht zu Ihrem Konto.",
       "changeClosed": "Diese Änderung ist nicht mehr offen.",
       "movedToFulfilment": "Diese Bestellung kann nicht mehr geändert werden (sie befindet sich bereits in der Abwicklung).",
+      "changeOutOfStock": "Für diese Änderung ist nicht mehr genug Bestand vorhanden. Bitte wenden Sie sich an den Shop.",
       "applyChangeFailed": "Die Änderung konnte nicht übernommen werden: {reason}",
       "gatewayNotConfigured": "Das Zahlungs-Gateway ist nicht konfiguriert.",
       "confirmChangeFailed": "Die Änderung konnte nicht bestätigt werden",

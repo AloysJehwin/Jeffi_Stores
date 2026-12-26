@@ -894,7 +894,11 @@
     "set": "সেট",
     "pair": "জোড়া",
     "roll": "রোল",
-    "dozen": "ডজন"
+    "dozen": "ডজন",
+    "sheet": "শিট",
+    "bundle": "বান্ডিল",
+    "case": "কেস",
+    "kit": "কিট"
   },
   "languagePicker": {
     "search": "ভাষা খুঁজুন",

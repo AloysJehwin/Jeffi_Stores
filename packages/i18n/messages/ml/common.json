@@ -167,6 +167,9 @@
     "including": "{tax} ഉൾപ്പെടെ",
     "included": "നികുതി ഉൾപ്പെടെ",
     "atCheckout": "ചെക്ക്ഔട്ടിൽ നികുതി ചേർക്കും",
+    "includedDelivery": "നികുതി ഉൾപ്പെടെ, <link>ഡെലിവറി ചാർജ്</link> വേറെ",
+    "atCheckoutDelivery": "ചെക്ക്ഔട്ടിൽ നികുതിയും <link>ഡെലിവറി ചാർജും</link> ചേർക്കും",
+    "delivery": "<link>ഡെലിവറി ചാർജ്</link> വേറെ",
     "working": "നികുതി കണക്കാക്കുന്നു…"
   }
 }

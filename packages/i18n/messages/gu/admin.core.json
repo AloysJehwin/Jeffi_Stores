@@ -2131,6 +2131,7 @@
       "order_delivered": "ઑર્ડર ડિલિવર થયો",
       "order_shipped": "ઑર્ડર મોકલાયો",
       "order_cancelled": "ઑર્ડર રદ થયો",
+      "edd_update": "ડિલિવરી તારીખ અપડેટ",
       "inbound": "ઇનબાઉન્ડ",
       "provisioning_alert": "સેટઅપ એલર્ટ",
       "automation": "ઑટોમેશન",
@@ -2144,7 +2145,19 @@
       "address_change_approved": "સરનામાનો ફેરફાર મંજૂર",
       "merchant_sync_report": "Merchant સિંક રિપોર્ટ",
       "amazon_alert": "Amazon એલર્ટ",
-      "abandoned_cart": "છોડેલી કાર્ટ"
+      "abandoned_cart": "છોડેલી કાર્ટ",
+      "admin_otp": "એડમિન સાઇન-ઇન કોડ",
+      "admin_cert_invite": "એડમિન સર્ટિફિકેટનું આમંત્રણ",
+      "admin_cert_downloaded": "એડમિન સર્ટિફિકેટ ડાઉનલોડ થયું",
+      "order_confirmation": "ઑર્ડરની પુષ્ટિ",
+      "order_status_update": "ઑર્ડર સ્ટેટસ અપડેટ",
+      "order_adjustment_requested": "ઑર્ડર બદલવાની વિનંતી",
+      "payment_status": "પેમેન્ટ સ્ટેટસ",
+      "return_status": "રિટર્ન સ્ટેટસ",
+      "invoice_finalized": "ઇન્વૉઇસ ફાઇનલ થયું",
+      "quotation_finalized": "ક્વોટેશન ફાઇનલ થયું",
+      "new_order_admin": "નવો ઑર્ડર (ટીમ)",
+      "restock": "ફરી સ્ટોકમાં"
     },
     "summary": {
       "anotherAdmin": "બીજો એડમિન",
@@ -2171,6 +2184,7 @@
       "importQueued": "ઉત્પાદનોની બલ્ક આયાત કતારમાં ({rows, plural, one {{rows} પંક્તિ} other {{rows} પંક્તિઓ}})",
       "stockAdjusted": "\"{product}\" નો સ્ટૉક {before} થી {after} કર્યો{entered, select, none {} other { (દાખલ કરેલ: {entered})}}{scope, select, sub { (સબ-વેરિઅન્ટ)} variant { (વેરિઅન્ટ)} other {}}",
       "invoiceCancelled": "ઇન્વૉઇસ {number} રદ કર્યું",
+      "orderChangeAgreed": "ગ્રાહક ઑર્ડર {number} ના ફેરફારો માટે સંમત થયા",
       "paymentStatus": "{override, select, yes {{number} પર પેમેન્ટ સ્ટેટસ ઓવરરાઇડ: {before} → {after}} other {{number} નું પેમેન્ટ સ્ટેટસ: {before} → {after}}}",
       "vaultAccess": "{number} પર વૉલ્ટ એક્સેસ {action, select, grant {ફરી આપ્યો} other {રદ કર્યો}} ({count, plural, one {{count} લાઇન} other {{count} લાઇન}})",
       "deliveryCharge": "ડિલિવરી ચાર્જ {kind, select, corrected {સુધારવામાં આવ્યો} other {નક્કી કરવામાં આવ્યો}}: ₹{total} (ઉલ્લેખિત ₹{quoted}) — {basis, select, entered {દાખલ કરેલ} other {{kg} કિગ્રા માટે ગણતરી કરેલ}}",
@@ -4648,6 +4662,13 @@
       "state": "રાજ્ય",
       "stateCode": "રાજ્ય કોડ",
       "stateCodeHint": "GST રાજ્ય કોડ (દા.ત. 22 = છત્તીસગઢ). CGST/SGST લાગશે કે IGST તે નક્કી કરવા માટે વપરાય છે.",
+      "lutNumber": "બાંહેધરી પત્ર (LUT)",
+      "lutNumberHint": "GST પોર્ટલ પરના RFD-11 ફોર્મનો નંબર (ARN). LUT હોય તો નિકાસ પર GST લાગતો નથી.",
+      "lutYear": "LUT કયા વર્ષ માટે માન્ય",
+      "lutYearHint": "નાણાકીય વર્ષ, 31 માર્ચ સુધી.",
+      "lutNoYear": "વર્ષ પણ પસંદ કરો. ત્યાં સુધી નિકાસ પર IGST લાગશે.",
+      "lutRanOut": "આ LUT ની મુદત પૂરી થઈ ગઈ છે. નવા LUT નો નંબર અને વર્ષ દાખલ કરો ત્યાં સુધી નિકાસ પર IGST લાગશે.",
+      "lutNotYet": "આ LUT હજી માન્ય નથી. 1 એપ્રિલે તેનું વર્ષ શરૂ થાય ત્યાં સુધી નિકાસ પર IGST લાગશે.",
       "invoicePrefix": "ઇન્વૉઇસ નંબરનો પ્રીફિક્સ",
       "sealAlt": "સિક્કો",
       "seal": "સિક્કા / સહીનું URL",
@@ -7568,6 +7589,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {કરારમાંથી ખસી જવાની {count} જાણ રાહમાં, સૌથી જૂની {oldest} ની} other {કરારમાંથી ખસી જવાની {count} જાણ રાહમાં, સૌથી જૂની {oldest} ની}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} રિટર્ન 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે} other {{count} રિટર્ન 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે}}"
       },

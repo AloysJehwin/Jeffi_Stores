@@ -1,4 +1,5 @@
 export * from './states'
+export * from './gstin'
 
 export interface GSTBreakdown {
   taxableAmount: number
@@ -33,6 +34,19 @@ export function calculateGST(inclusivePrice: number, gstRate: number, isIGST: bo
   return { taxableAmount, cgst, sgst, igst: 0, totalTax }
 }
 
+/**
+ * CGST and SGST of an invoice's rounded taxes, one pair for each: a pair adds up to its tax. The odd paise go to CGST and
+ * SGST in turn, so over the whole invoice the two are equal or CGST has one paisa more.
+ */
+export function halveTaxes(taxes: number[]): { cgst: number; sgst: number }[] {
+  let odd = 0
+  return taxes.map(tax => {
+    const paise = Math.round(tax * 100)
+    const cgst = paise % 2 && odd++ % 2 ? (paise - 1) / 2 : Math.ceil(paise / 2)
+    return { cgst: cgst / 100, sgst: (paise - cgst) / 100 }
+  })
+}
+
 export function getFinancialYear(date: Date = new Date()): string {
   const year = date.getFullYear()
   const month = date.getMonth() // 0-indexed, so March = 2, April = 3
@@ -53,3 +67,4 @@ export * from './e-invoice'
 export * from './simple-tax'
 export * from './order-address'
 export * from './order-tax'
+export * from './export'

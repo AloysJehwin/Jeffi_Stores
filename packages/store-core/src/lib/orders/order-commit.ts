@@ -19,7 +19,7 @@ import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribu
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
-import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { moneyCurrency, roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
@@ -286,7 +286,7 @@ export async function resolveBuyNowItem(input: {
       [input.productId, buyMode, effectiveVariantId, effectiveSubVariantId]
     )
     if (unitRow) {
-      price = roundStoreMoney(price * Number(unitRow.factor), currency)
+      price = roundStoreMoney(sellingUnitPrice(price, unitRow.factor), currency)
     }
   }
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }

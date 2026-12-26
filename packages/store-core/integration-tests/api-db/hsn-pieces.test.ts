@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): the HSN summary of the GST returns counts in the unit of its UQC. Three boxes of ten pencils
-// are 30 pieces, not 3, on an order and at the counter. An order billed apart to a registered buyer is supplied in that
-// buyer's state. Each case runs in a transaction that is rolled back.
+// are 30 pieces, not 3, on an order and at the counter, where stock and Finance count the same. An order billed apart to
+// a registered buyer is supplied in that buyer's state. Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
@@ -88,6 +88,37 @@ describe.skipIf(!API_DB_ENABLED)('HSN summary in pieces (real DB)', () => {
     const day = await today()
     const mine = (await loadGstInvoices(day, day)).filter(i => i.invoice_number === `CTR-${tag}`)
     expect(buildHsnSummary(mine).map(h => [h.hsnCode, h.qty])).toEqual([['9609', 35], ['1006', 2]])
+  })
+
+  it('counts a counter line as stock and Finance do, also in a unit smaller than a piece: three halves are 1.5', async () => {
+    const { loadGstInvoices, buildHsnSummary } = await import('@/lib/gst/returns')
+    const { counterCost } = await import('@/lib/finance/money-back')
+    const { resolveLineUnit } = await import('@/lib/orders/inventory-deduct')
+    // A piece costs the store one rupee, so the cost is the number of pieces.
+    const [p] = await sql<{ id: string }>(`INSERT INTO products (name, slug, sku, base_price, cost_price) VALUES ($1, $1, $1, 40, 1) RETURNING id`, [`hsn-loaf-${tag}`])
+    await sql(
+      `INSERT INTO product_units (product_id, unit, factor, is_base, dimension)
+       VALUES ($1, 'pcs', 1, true, 'count'), ($1, 'half', 0.5, false, 'count'), ($1, 'TRAY', 12, false, 'count')`,
+      [p.id]
+    )
+    const pieces: [string | null, number, number][] = [['half', 3, 1.5], ['tray', 2, 24], ['unit', 4, 4], [null, 5, 5]]
+    for (const [i, [unit, qty, expected]] of pieces.entries()) {
+      const no = `HALF-${tag}-${i}`
+      const [s] = await sql<{ id: string }>(
+        `INSERT INTO cash_sales (sale_number, invoice_number, subtotal, total_amount, taxable_amount) VALUES ($1, $1, 120, 120, 114.29) RETURNING id`,
+        [no]
+      )
+      await sql(
+        `INSERT INTO cash_sale_items (sale_id, product_id, product_name, quantity, unit_price, total_price, hsn_code, gst_rate, taxable_amount, buy_unit)
+         VALUES ($1, $2, 'Loaf', $3, 40, 120, '1905', 5, 114.29, $4)`,
+        [s.id, p.id, qty, unit]
+      )
+      const day = await today()
+      const mine = (await loadGstInvoices(day, day)).filter(inv => inv.invoice_number === no)
+      const [{ cost }] = await sql<{ cost: string }>(`SELECT ${counterCost('$1::uuid')} AS cost`, [s.id])
+      const stock = await resolveLineUnit(c, { product_id: p.id, quantity: qty, buy_unit: unit }, { defaultUnitFallback: true })
+      expect([unit, buildHsnSummary(mine)[0].qty, Number(cost), stock.baseQty]).toEqual([unit, expected, expected, expected])
+    }
   })
 
   it("supplies an order billed apart to a registered buyer in that buyer's state, else where the goods go", async () => {

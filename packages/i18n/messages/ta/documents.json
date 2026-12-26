@@ -38,6 +38,12 @@
     "termsOfDelivery": "விநியோக விதிமுறைகள்",
     "expectedDelivery": "எதிர்பார்க்கும் விநியோகம்: {date}",
     "ewayBillNo": "இ-வே பில் எண்",
+    "export": {
+      "country": "சேரும் நாடு",
+      "lutNo": "LUT எண்",
+      "shippingBill": "ஷிப்பிங் பில்",
+      "foreignValue": "வாங்குபவரின் நாணயத்தில் மதிப்பு"
+    },
     "ewayBill": "இ-வே பில் எண்",
     "consignee": "சரக்கு பெறுபவர் (அனுப்பும் இடம்)",
     "buyer": "வாங்குபவர் (பில் பெறுபவர்)",
@@ -329,6 +335,7 @@
     "qty": "அளவு",
     "unitCost": "அலகு விலை",
     "amountDue": "செலுத்த வேண்டிய தொகை:",
+    "amountPaid": "செலுத்திய தொகை:",
     "grnNumber": "GRN எண்:",
     "status": "நிலை:",
     "qtyReceived": "பெற்ற அளவு",

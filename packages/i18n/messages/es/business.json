@@ -49,6 +49,8 @@
       "nonReplaceableTitle": "Sin reemplazo",
       "replacementSub": "Garantía de {days} días",
       "nonReplaceableSub": "Este producto no admite reemplazo",
+      "faultyTitle": "Si algo está defectuoso",
+      "faultySub": "La tienda lo repara o lo reemplaza. Se aplican tus derechos legales sobre productos defectuosos.",
       "genuineTitle": "100 % original",
       "genuineSub": "Productos auténticos verificados"
     },
@@ -150,6 +152,7 @@
     "additionalNotesHint": "— entrega, urgencia, contexto del proyecto",
     "additionalPlaceholder": "Cualquier otro requisito o contexto para esta cotización…",
     "overLimit": "El precio objetivo supera el límite de descuento del {percent}%. Ajústalo antes de enviar.",
+    "badPrice": "{item}: introduce el precio como importe, por ejemplo, {example}, o déjalo vacío.",
     "submitting": "Enviando…",
     "submit": "Enviar cotización",
     "submitMany": "{count, plural, one {Enviar cotización ({count} artículo)} many {Enviar cotización ({count} artículos)} other {Enviar cotización ({count} artículos)}}"

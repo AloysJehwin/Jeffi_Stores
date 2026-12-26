@@ -8166,6 +8166,37 @@
       "region": "Este cupón no es para tiendas de tu país.",
       "taken": "Ya has usado este cupón.",
       "tooManyTries": "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {Cupón {code}: {first} por el primer mes, después {then} al mes} many {Cupón {code}: {first} por los primeros {months} meses, después {then} al mes} other {Cupón {code}: {first} por los primeros {months} meses, después {then} al mes}}",
+      "planFree": "{months, plural, one {Cupón {code}: el primer mes es gratis, después {then} al mes} many {Cupón {code}: los primeros {months} meses son gratis, después {then} al mes} other {Cupón {code}: los primeros {months} meses son gratis, después {then} al mes}}",
+      "planFirstYear": "Cupón {code}: {first} por el primer año ({months, plural, one {{months} mes} many {{months} meses} other {{months} meses}} a un precio más bajo), después {then} al año",
+      "planFreeYear": "Cupón {code}: el primer año es gratis, después {then} al año",
+      "planBack": "Cupón {code}: {months, plural, one {se te devuelven {off} después del próximo cargo} many {se te devuelven {off} después de cada uno de los próximos {months} cargos} other {se te devuelven {off} después de cada uno de los próximos {months} cargos}}",
+      "planBackYear": "Cupón {code}: se te devuelven {off} después del próximo cargo anual",
+      "planNotFor": "El cupón {code} no es para este plan: no te devuelve nada mientras lo tengas.",
+      "prepaid": "Los meses de tu cupón están pagados hasta el {date}. Hasta entonces, un precio más alto solo cuesta la diferencia; un precio más bajo empieza el {date}.",
+      "addonFree": "Gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}} con el cupón {code}",
+      "freeUntil": "Gratis con el cupón {code} hasta el {date}",
+      "freeNext": "Gratis con el cupón {code} en {months, plural, one {tu próximo cargo} many {tus próximos {months} cargos} other {tus próximos {months} cargos}}",
+      "freeNextYear": "{months, plural, one {Cupón {code}: después de tu próximo cargo anual se te devuelve {months} mes} many {Cupón {code}: después de tu próximo cargo anual se te devuelven {months} meses} other {Cupón {code}: después de tu próximo cargo anual se te devuelven {months} meses}}",
+      "nextBack": "Se te devuelven {amount} con el cupón {codes}",
+      "paidUntil": "Pagado con el cupón {code} hasta el {date}",
+      "payFirst": "{months, plural, one {Tu primer pago de {first} cubre el primer mes (cupón {code}).} many {Tu primer pago de {first} cubre los primeros {months} meses (cupón {code}).} other {Tu primer pago de {first} cubre los primeros {months} meses (cupón {code}).}}",
+      "payFirstYear": "Tu primer pago de {first} cubre el primer año (cupón {code}).",
+      "payFree": "{months, plural, one {Tu primer mes es gratis con el cupón {code}: ahora solo tienes que aprobar el pago automático.} many {Tus primeros {months} meses son gratis con el cupón {code}: ahora solo tienes que aprobar el pago automático.} other {Tus primeros {months} meses son gratis con el cupón {code}: ahora solo tienes que aprobar el pago automático.}}",
+      "payFreeYear": "Tu primer año es gratis con el cupón {code}: ahora solo tienes que aprobar el pago automático.",
+      "payThen": "Después, {then} al mes a partir del {date}.",
+      "payThenYear": "Después, {then} al año a partir del {date}.",
+      "payAddonBack": "{months, plural, one {{addon}: se te devuelven {amount} después de tu primer cargo con el cupón {code}.} many {{addon}: se te devuelven {amount} después de cada uno de tus primeros {months} cargos con el cupón {code}.} other {{addon}: se te devuelven {amount} después de cada uno de tus primeros {months} cargos con el cupón {code}.}}",
+      "payAddonBackThen": "{months, plural, one {{addon}: luego se te devuelven {amount} después de tu próximo cargo con el cupón {code}.} many {{addon}: luego se te devuelven {amount} después de cada uno de tus próximos {months} cargos con el cupón {code}.} other {{addon}: luego se te devuelven {amount} después de cada uno de tus próximos {months} cargos con el cupón {code}.}}",
+      "payAddonBackYear": "{addon}: se te devuelven {amount} después de tu primer cargo anual con el cupón {code}.",
+      "payAddonBackYearThen": "{addon}: luego se te devuelven {amount} después de tu próximo cargo anual con el cupón {code}.",
+      "pickSite": "Con el cupón {code}, un sitio Showcase es gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}. Elige el sitio:",
+      "pickMultilingual": "Con el cupón {code}, los idiomas adicionales de Showcase son gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}. Elige el sitio:",
+      "pickSiteLabel": "Sitio para el cupón {code}",
+      "useOnSite": "Usar el cupón",
+      "pickFailed": "No se ha podido usar el cupón en este sitio. Inténtalo de nuevo."
     }
   }
 }

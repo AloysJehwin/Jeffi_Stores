@@ -5,7 +5,7 @@ vi.mock('@/lib/catalog/product-label', () => ({ productLabel: (i: any) => i.prod
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(), getBusinessValues: vi.fn(async () => ({ businessStateCode: '33' })) }))
 vi.mock('@/lib/catalog/digital-guard', () => ({ findDigitalProductIds: vi.fn(async () => []) }))
 vi.mock('@/lib/shared/db', () => ({ withTransaction: vi.fn() }))
-vi.mock('@/lib/catalog/gst', () => ({ isInterState: vi.fn(() => false), round2: (n: number) => Math.round(n * 100) / 100 }))
+vi.mock('@/lib/catalog/gst', () => ({ round2: (n: number) => Math.round(n * 100) / 100 }))
 vi.mock('@/lib/orders/issue-invoice', () => ({ issueOrderInvoice: vi.fn(async () => ({ invoiceNumber: 'JS/26-27/001' })) }))
 vi.mock('@/lib/orders/inventory-deduct', () => ({
   deductOrderStock: vi.fn(async () => {}),
@@ -111,14 +111,13 @@ describe('createOfflineInvoice', () => {
   })
 
   it("splits GST by the buyer's state, GSTIN or not; with no state recorded the store's own", async () => {
-    const { isInterState } = await import('@/lib/catalog/gst')
-    vi.mocked(isInterState).mockReturnValueOnce(true)
-    await createOfflineInvoice({ ...data, state: 'Karnataka' }, none, { dryRun: true })
-    expect(isInterState).toHaveBeenLastCalledWith('Karnataka', '33')
-    expect(vi.mocked(priceInvoiceLines).mock.calls.at(-1)?.[1]).toMatchObject({ orderIsIgst: true })
-    await createOfflineInvoice(data, none, { dryRun: true })
-    expect(isInterState).toHaveBeenLastCalledWith('', '33')
-    expect(vi.mocked(priceInvoiceLines).mock.calls.at(-1)?.[1]).toMatchObject({ orderIsIgst: false })
+    const igst = async (order: object) => {
+      await createOfflineInvoice({ ...data, ...order }, none, { dryRun: true })
+      return (vi.mocked(priceInvoiceLines).mock.calls.at(-1)?.[1] as { orderIsIgst: boolean }).orderIsIgst
+    }
+    expect(await igst({ state: 'Karnataka' })).toBe(true)
+    expect(await igst({ state: 'Tamil Nadu' })).toBe(false)
+    expect(await igst({})).toBe(false)
   })
 
   it('prices a counter order abroad at its typed price, in the store currency; an Indian one as before', async () => {

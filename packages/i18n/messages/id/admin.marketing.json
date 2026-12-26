@@ -737,6 +737,8 @@
       "schedule": {
         "over": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir."
       },
+      "rateSeconds": "Email yang akan dikirim: {shown}. Dengan sekitar {rate} per detik, agar tetap dalam batas Amazon SES Anda, ini memakan waktu sekitar {seconds, plural, other {{seconds} detik}}.",
+      "rateMinutes": "Email yang akan dikirim: {shown}. Dengan sekitar {rate} per detik, agar tetap dalam batas Amazon SES Anda, ini memakan waktu sekitar {minutes, plural, other {{minutes} menit}}.",
       "badge": {
         "optedOutLabel": "Berhenti berlangganan"
       },

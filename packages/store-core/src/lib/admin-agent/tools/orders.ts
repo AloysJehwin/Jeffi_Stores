@@ -21,6 +21,7 @@ import {
   type ExternalRefundMethod,
 } from '@/lib/payments/external-refund'
 import { roundStoreCents } from '@/lib/orders/store-money'
+import { isDate } from '@/lib/overview/period'
 import {
   MANUAL_CARRIERS,
   MAX_CARRIER_NAME,
@@ -534,7 +535,7 @@ const propose_set_payment_status: ToolDef = {
 const propose_mark_invoice_paid: ToolDef = {
   name: 'propose_mark_invoice_paid',
   description:
-    'Propose marking an invoice (an order with an invoice number) as paid, the way Finance → Receivables "Mark paid" does. Records the payment mode and date in the audit log. Admin must approve.',
+    'Propose marking an invoice (an order with an invoice number) as paid, the way Finance → Receivables "Mark paid" does. Finance counts the money on the date it was paid, by the payment mode. Admin must approve.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -542,7 +543,7 @@ const propose_mark_invoice_paid: ToolDef = {
       invoiceNumber: { type: 'string', description: 'Alternative to invoiceId.' },
       orderNumber: { type: 'string', description: 'Alternative to invoiceId.' },
       paymentMode: { type: 'string', description: `One of: ${PAYMENT_MODES.join(', ')}` },
-      paidAt: { type: 'string', description: 'ISO date (YYYY-MM-DD). Defaults to today.' },
+      paidAt: { type: 'string', description: 'ISO date (YYYY-MM-DD) the money came in, not a future one. Defaults to today.' },
     },
     required: ['paymentMode'],
   },
@@ -554,7 +555,8 @@ const propose_mark_invoice_paid: ToolDef = {
     if (!modes.includes(mode)) return err(`paymentMode must be one of: ${modes.join(', ')}`)
     const by = HOSTED[mode] ?? label(mode)
     const paidAt = str(input.paidAt)
-    if (paidAt && !/^\d{4}-\d{2}-\d{2}$/.test(paidAt)) return err('paidAt must be YYYY-MM-DD')
+    const today = zonedToday((await storeRegion()).timeZone)
+    if (paidAt && (!isDate(paidAt) || paidAt > today)) return err('paidAt must be a YYYY-MM-DD date, today or earlier')
     if (!str(input.invoiceId) && !str(input.invoiceNumber) && !str(input.orderNumber)) {
       return err('Provide invoiceId or invoiceNumber')
     }
@@ -565,7 +567,7 @@ const propose_mark_invoice_paid: ToolDef = {
       orderLockedError(o.status) || manualPaymentStatusError(o.payment_status, 'paid', false, [...PAYMENT_STATUSES, 'partial'])
     if (ruleError) return err(`Invoice ${o.invoice_number} can't be marked paid: ${ruleError}`)
 
-    const on = paidAt || zonedToday((await storeRegion()).timeZone)
+    const on = paidAt || today
     return proposal(
       'mark_invoice_paid',
       {
@@ -584,7 +586,7 @@ const propose_mark_invoice_paid: ToolDef = {
           { field: 'Payment status', from: label(o.payment_status), to: 'paid', tone: 'success' },
           { field: 'Payment', to: `${money(o.total_amount, o.currency)} by ${by} on ${on}` },
         ],
-        ['Removes the invoice from receivables', 'Records the payment mode and date in the audit log'],
+        ['Removes the invoice from receivables', `Finance counts the money on ${on} by ${by}`],
         ['No receipt or payment record is created and the customer is not emailed.']
       )
     )

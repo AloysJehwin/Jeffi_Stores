@@ -483,7 +483,9 @@
     "refund": "Kami akan melakukan <strong>pengembalian dana sebesar {amount}</strong> ke metode pembayaran awal Anda setelah Anda mengonfirmasi.",
     "collect": "Terdapat tambahan biaya sebesar <strong>{amount}</strong> — Anda akan membayarnya dengan aman saat mengonfirmasi.",
     "codAdjust": "Total pesanan Anda menjadi <strong>{amount}</strong>, dibayar saat pengantaran.",
+    "unpaidPays": "Anda membayar <strong>{amount}</strong>, bukan {before}.",
     "noChange": "Tidak ada perubahan pada jumlah yang Anda bayar.",
+    "answerNoAccount": "Untuk menjawab, cukup balas email ini — \"ya, lanjutkan\" atau \"tidak, terima kasih\" sudah cukup — atau telepon kami. Tidak ada yang berubah sampai Anda setuju.",
     "later": "Tidak ada yang berubah sampai Anda mengonfirmasi. Anda juga dapat menolak, atau cukup membalas email ini — \"ya, lanjutkan\" atau \"tidak, terima kasih\" sudah cukup."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "Barang yang dikirim salah",
       "not_as_described": "Tidak sesuai deskripsi",
       "damaged": "Rusak selama pengiriman",
-      "other": "Lainnya"
+      "other": "Lainnya",
+      "withdrawal": "Pembatalan, tanpa alasan"
     },
     "closedUnpaid": {
       "subject": "Pengembalian Barang Anda Selesai — Pesanan #{number}",
@@ -753,7 +756,19 @@
         "subject": "Disetujui: selesaikan pembayaran Anda untuk meluncurkan toko",
         "instructions": "Selesaikan pembayaran langganan Anda untuk meluncurkan toko. Anda akan diarahkan ke halaman checkout aman Razorpay.",
         "cta": "Selesaikan pembayaran",
-        "afterwards": "Toko Anda akan disiapkan secara otomatis setelah pembayaran dikonfirmasi, dan biasanya siap dalam beberapa menit."
+        "afterwards": "Toko Anda akan disiapkan secara otomatis setelah pembayaran dikonfirmasi, dan biasanya siap dalam beberapa menit.",
+        "coupon": {
+          "first": "{months, plural, =1 {Pembayaran pertama Anda sebesar <strong>{first}</strong>: mencakup bulan pertama dengan kupon <strong>{code}</strong>.} other {Pembayaran pertama Anda sebesar <strong>{first}</strong>: mencakup {months} bulan pertama dengan kupon <strong>{code}</strong>.}}",
+          "firstYear": "Pembayaran pertama Anda sebesar <strong>{first}</strong>: mencakup tahun pertama dengan kupon <strong>{code}</strong>.",
+          "free": "{months, plural, =1 {Bulan pertama Anda gratis dengan kupon <strong>{code}</strong>: sekarang Anda hanya perlu menyetujui pembayaran otomatis.} other {{months} bulan pertama Anda gratis dengan kupon <strong>{code}</strong>: sekarang Anda hanya perlu menyetujui pembayaran otomatis.}}",
+          "freeYear": "Tahun pertama Anda gratis dengan kupon <strong>{code}</strong>: sekarang Anda hanya perlu menyetujui pembayaran otomatis.",
+          "then": "Setelah itu, <strong>{then}</strong> per bulan mulai {date}.",
+          "thenYear": "Setelah itu, <strong>{then}</strong> per tahun mulai {date}.",
+          "addonBack": "{months, plural, =1 {{addon}: <strong>{amount}</strong> dikembalikan setelah tagihan pertama Anda dengan kupon <strong>{code}</strong>.} other {{addon}: <strong>{amount}</strong> dikembalikan setelah tiap tagihan untuk {months} tagihan pertama Anda dengan kupon <strong>{code}</strong>.}}",
+          "addonBackThen": "{months, plural, =1 {{addon}: lalu <strong>{amount}</strong> dikembalikan setelah tagihan Anda berikutnya dengan kupon <strong>{code}</strong>.} other {{addon}: lalu <strong>{amount}</strong> dikembalikan setelah tiap tagihan untuk {months} tagihan berikutnya dengan kupon <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: <strong>{amount}</strong> dikembalikan setelah tagihan tahunan pertama Anda dengan kupon <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: lalu <strong>{amount}</strong> dikembalikan setelah tagihan tahunan berikutnya dengan kupon <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {

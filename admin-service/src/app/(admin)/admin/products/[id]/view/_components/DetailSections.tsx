@@ -3,7 +3,6 @@ import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Badge, Field } from '@/components/admin/kit'
-import UnitsManager from '@/components/admin/UnitsManager'
 import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
 import { SubscriptionDetails } from './SubscriptionDetails'
 import { GREEN, ORANGE, RED, listOrNull } from './product-view'
@@ -332,9 +331,6 @@ export function DetailSections({ p, variants }: { p: any; variants: any[] }) {
           <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">{p.description}</p>
         </CollapsibleCard>
       )}
-      <CollapsibleCard title={t('products.view.sections.sellingUnits')}>
-        <UnitsManager productId={p.id} basePrice={p.base_price} readOnly />
-      </CollapsibleCard>
       <PhysicalCompliance p={p} />
       <Commercial p={p} />
       <LegalMetrology p={p} />

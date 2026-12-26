@@ -3,8 +3,12 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { afterPaidByHand } from '@/lib/orders/awaits-payment'
 import { PAYMENT_STATUSES, manualPaymentStatusError, orderLockedError } from '@/lib/orders/status-flow'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { receivedOn } from '@/lib/finance/money-in'
+import { isDate, istToday } from '@/lib/overview/period'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +17,8 @@ const ALLOWED = [...PAYMENT_STATUSES, 'partial']
 
 // Hand-set payment status (receivables "mark paid", the admin agent). Same rules as the order
 // status endpoint: the normal moves only, never a bare "refunded" (that is the refund flow's job),
-// and anything else needs a store owner override with a reason.
+// and anything else needs a store owner override with a reason. `payment_mode` and `paid_on` (YYYY-MM-DD, today without
+// one) say how and when the money came in: Finance counts it there (lib/finance/money-in).
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
@@ -30,9 +35,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const reason = typeof body?.override_reason === 'string' ? body.override_reason.trim() : ''
     const paymentMode = typeof body?.payment_mode === 'string' ? body.payment_mode.trim().slice(0, 50) : ''
     const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 500) : ''
+    const paidOn = payment_status === 'paid' && body?.paid_on ? String(body.paid_on) : null
 
     if (!ALLOWED.includes(payment_status)) {
       return NextResponse.json({ error: 'Invalid payment_status' }, { status: 400 })
+    }
+    let paidAt: Date | null = null
+    if (paidOn) {
+      const { timeZone } = await getStoreRegion()
+      if (!isDate(paidOn) || paidOn > istToday(new Date(), timeZone)) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
+      paidAt = receivedOn(paidOn, timeZone)
     }
     if (override) {
       if (!isPlatformOwner(admin.role)) {
@@ -46,8 +58,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    const order = await queryOne<{ id: string; order_number: string; status: string; payment_status: string }>(
-      'SELECT id, order_number, status, payment_status FROM orders WHERE id = $1',
+    const order = await queryOne<{ id: string; order_number: string; status: string; payment_status: string; payment_mode?: string | null }>(
+      'SELECT id, order_number, status, payment_status, payment_mode FROM orders WHERE id = $1',
       [id]
     )
     if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
@@ -59,8 +71,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (ruleError) return NextResponse.json({ error: ruleError }, { status: 400 })
     if (order.payment_status === payment_status) return NextResponse.json({ success: true, payment_status })
 
-    await query('UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE id = $2', [payment_status, id])
-    if (payment_status === 'paid') void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(id)).catch(() => {})
+    await query(
+      'UPDATE orders SET payment_status = $1, paid_via = COALESCE($3, paid_via), paid_at = COALESCE($4, paid_at), updated_at = NOW() WHERE id = $2',
+      [payment_status, id, (payment_status === 'paid' && paymentMode) || null, paidAt]
+    )
+    if (payment_status === 'paid') {
+      await afterPaidByHand(id, order)
+      void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(id)).catch(() => {})
+    }
 
     await logAdminAudit({
       adminId: admin.adminId,
@@ -73,6 +91,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       metadata: {
         ...(override ? { override: true, reason, role: admin.role } : {}),
         ...(paymentMode ? { payment_mode: paymentMode } : {}),
+        ...(paidOn ? { paid_on: paidOn } : {}),
         ...(note ? { note } : {}),
       },
       request,

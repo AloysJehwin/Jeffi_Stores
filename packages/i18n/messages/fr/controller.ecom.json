@@ -8166,6 +8166,37 @@
       "region": "Ce bon de réduction n'est pas destiné aux boutiques de votre pays.",
       "taken": "Vous avez déjà utilisé ce bon de réduction.",
       "tooManyTries": "Trop d'essais. Attendez une minute et réessayez."
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {Bon de réduction {code} : {first} pour le premier mois, puis {then} par mois} many {Bon de réduction {code} : {first} pour les {months} premiers mois, puis {then} par mois} other {Bon de réduction {code} : {first} pour les {months} premiers mois, puis {then} par mois}}",
+      "planFree": "{months, plural, one {Bon de réduction {code} : le premier mois est offert, puis {then} par mois} many {Bon de réduction {code} : les {months} premiers mois sont offerts, puis {then} par mois} other {Bon de réduction {code} : les {months} premiers mois sont offerts, puis {then} par mois}}",
+      "planFirstYear": "Bon de réduction {code} : {first} pour la première année (dont {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}} au prix réduit), puis {then} par an",
+      "planFreeYear": "Bon de réduction {code} : la première année est offerte, puis {then} par an",
+      "planBack": "Bon de réduction {code} : {months, plural, one {{off} remboursés après le prochain prélèvement} many {{off} remboursés après chacun des {months} prochains prélèvements} other {{off} remboursés après chacun des {months} prochains prélèvements}}",
+      "planBackYear": "Bon de réduction {code} : {off} remboursés après le prochain prélèvement annuel",
+      "planNotFor": "Le bon de réduction {code} n'est pas destiné à ce forfait : il ne vous rembourse rien tant que vous gardez ce forfait.",
+      "prepaid": "Les mois de votre bon de réduction sont payés jusqu'au {date}. D'ici là, un prix plus élevé ne vous coûte que la différence ; un prix plus bas commence le {date}.",
+      "addonFree": "Offert pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}} avec le bon de réduction {code}",
+      "freeUntil": "Offert avec le bon de réduction {code} jusqu'au {date}",
+      "freeNext": "Offert avec le bon de réduction {code} pour {months, plural, one {votre prochain prélèvement} many {vos {months} prochains prélèvements} other {vos {months} prochains prélèvements}}",
+      "freeNextYear": "{months, plural, one {Bon de réduction {code} : {months} mois de votre prochain prélèvement annuel vous est remboursé ensuite} many {Bon de réduction {code} : {months} mois de votre prochain prélèvement annuel vous sont remboursés ensuite} other {Bon de réduction {code} : {months} mois de votre prochain prélèvement annuel vous sont remboursés ensuite}}",
+      "nextBack": "Dont {amount} remboursés avec le bon de réduction {codes}",
+      "paidUntil": "Payé avec le bon de réduction {code} jusqu'au {date}",
+      "payFirst": "{months, plural, one {Votre premier paiement de {first} couvre le premier mois (bon de réduction {code}).} many {Votre premier paiement de {first} couvre les {months} premiers mois (bon de réduction {code}).} other {Votre premier paiement de {first} couvre les {months} premiers mois (bon de réduction {code}).}}",
+      "payFirstYear": "Votre premier paiement de {first} couvre la première année (bon de réduction {code}).",
+      "payFree": "{months, plural, one {Votre premier mois est offert avec le bon de réduction {code} : il vous suffit maintenant d'approuver le paiement automatique.} many {Vos {months} premiers mois sont offerts avec le bon de réduction {code} : il vous suffit maintenant d'approuver le paiement automatique.} other {Vos {months} premiers mois sont offerts avec le bon de réduction {code} : il vous suffit maintenant d'approuver le paiement automatique.}}",
+      "payFreeYear": "Votre première année est offerte avec le bon de réduction {code} : il vous suffit maintenant d'approuver le paiement automatique.",
+      "payThen": "Ensuite, {then} par mois à partir du {date}.",
+      "payThenYear": "Ensuite, {then} par an à partir du {date}.",
+      "payAddonBack": "{months, plural, one {{addon} : {amount} vous sont remboursés après votre premier prélèvement avec le bon de réduction {code}.} many {{addon} : {amount} vous sont remboursés après chacun de vos {months} premiers prélèvements avec le bon de réduction {code}.} other {{addon} : {amount} vous sont remboursés après chacun de vos {months} premiers prélèvements avec le bon de réduction {code}.}}",
+      "payAddonBackThen": "{months, plural, one {{addon} : {amount} vous sont ensuite remboursés après votre prochain prélèvement avec le bon de réduction {code}.} many {{addon} : {amount} vous sont ensuite remboursés après chacun de vos {months} prochains prélèvements avec le bon de réduction {code}.} other {{addon} : {amount} vous sont ensuite remboursés après chacun de vos {months} prochains prélèvements avec le bon de réduction {code}.}}",
+      "payAddonBackYear": "{addon} : {amount} vous sont remboursés après votre premier prélèvement annuel avec le bon de réduction {code}.",
+      "payAddonBackYearThen": "{addon} : {amount} vous sont ensuite remboursés après votre prochain prélèvement annuel avec le bon de réduction {code}.",
+      "pickSite": "Avec le bon de réduction {code}, un site Showcase est offert pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}. Choisissez le site :",
+      "pickMultilingual": "Avec le bon de réduction {code}, les langues supplémentaires de Showcase sont offertes pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}. Choisissez le site :",
+      "pickSiteLabel": "Site pour le bon de réduction {code}",
+      "useOnSite": "Utiliser le bon de réduction",
+      "pickFailed": "Le bon de réduction n'a pas pu être utilisé sur ce site. Réessayez."
     }
   }
 }

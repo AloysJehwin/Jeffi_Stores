@@ -894,7 +894,11 @@
     "set": "set",
     "pair": "pasang",
     "roll": "gulung",
-    "dozen": "lusin"
+    "dozen": "lusin",
+    "sheet": "lembar",
+    "bundle": "bundel",
+    "case": "peti",
+    "kit": "kit"
   },
   "languagePicker": {
     "search": "Cari bahasa",

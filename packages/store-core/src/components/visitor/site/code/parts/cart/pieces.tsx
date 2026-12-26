@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import LocaleLink from '@/components/i18n/LocaleLink'
@@ -84,7 +85,7 @@ export function lineInfo(item: CartLine, updatingItems: Set<string>, gstEnabled 
   const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
   const unitFactor = !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
   const inclusive = item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price
-  const price = !gstEnabled ? cartLineUnitPrice(item, false, currency) : isCustomQty ? item.price_at_addition : inclusive * unitFactor
+  const price = !gstEnabled ? cartLineUnitPrice(item, false, currency) : isCustomQty ? item.price_at_addition : sellingUnitPrice(inclusive, unitFactor)
   const piecePrice = gstEnabled ? inclusive : price / unitFactor
   const mrp = cartLineMrp(item, gstEnabled)
   const isOutOfStock =

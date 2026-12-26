@@ -38,6 +38,12 @@
     "termsOfDelivery": "Terms of Delivery",
     "expectedDelivery": "Expected Delivery: {date}",
     "ewayBillNo": "E-Way Bill No",
+    "export": {
+      "country": "Country of Destination",
+      "lutNo": "LUT No",
+      "shippingBill": "Shipping Bill",
+      "foreignValue": "Value in the buyer's currency"
+    },
     "ewayBill": "e-Way Bill No.",
     "consignee": "Consignee (Ship to)",
     "buyer": "Buyer (Bill to)",
@@ -331,6 +337,7 @@
     "qty": "Qty",
     "unitCost": "Unit Cost",
     "amountDue": "Amount Due:",
+    "amountPaid": "Amount paid:",
     "grnNumber": "GRN Number:",
     "status": "Status:",
     "qtyReceived": "Qty Received",

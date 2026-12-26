@@ -2,6 +2,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
+import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
@@ -238,7 +239,7 @@ export async function getDashboardInsights(
           SELECT 1 FROM return_requests rr WHERE rr.order_id = orders.id AND rr.status NOT IN ('rejected', 'cancelled'))) AS returned_cur,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND user_id IS NULL) AS guest_cur,
         COUNT(*) FILTER (WHERE status = 'pending' AND created_at < NOW() - INTERVAL '24 hours') AS pending_over_24h,
-        COUNT(*) FILTER (WHERE status IN ('confirmed', 'processing') AND COALESCE(confirmed_at, created_at) < NOW() - INTERVAL '48 hours') AS unshipped_over_48h,
+        COUNT(*) FILTER (WHERE status IN ('confirmed', 'processing') AND NOT ${awaitsPayment('orders')} AND COALESCE(confirmed_at, created_at) < NOW() - INTERVAL '48 hours') AS unshipped_over_48h,
         COUNT(*) FILTER (WHERE shipment_status = 'delivery_attempted') AS delivery_attempted,
         COUNT(*) FILTER (WHERE status = 'cancel_requested') AS cancel_requested,
         COUNT(*) FILTER (WHERE payment_status <> 'paid' AND COALESCE(payment_mode, '') NOT ILIKE '%cod%' AND COALESCE(source, 'online') = 'online' AND status NOT IN ('cancelled', 'returned')) AS unpaid_online,

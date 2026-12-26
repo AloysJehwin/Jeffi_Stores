@@ -98,7 +98,7 @@ describe('GiftCard', () => {
     expect(heard).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Got it' })).toHaveFocus()
-    expect(onSeen).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onSeen).toHaveBeenCalledTimes(1))
   })
 
   it('offers it to somebody who saw the gift before, once, and says when something else than the design was taken', async () => {

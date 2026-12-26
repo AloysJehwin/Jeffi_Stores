@@ -18,6 +18,7 @@ export interface ResolvedSection {
   rows: AsyncIterable<ExportRow[]>
   totals: 'auto' | ExportRow | null
   summary?: ExportSection['summary']
+  note?: string
 }
 
 export interface ExportDocument {

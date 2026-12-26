@@ -91,6 +91,15 @@ describe('what a store in Germany reads', () => {
     expect(at(await messagesFor('business', GERMANY), 'business.about.support.body')).toBe('We are happy to help.')
   })
 
+  it('the help page: its link to the complaints page, in the shop, the portal and while it loads', async () => {
+    const link = async (region: typeof GERMANY) => {
+      const [shop, portal] = [await messagesFor('storefront', region), await messagesFor('business', region)]
+      return [at(shop, 'marketing.support.policies.grievance'), at(shop, 'storefront.skeleton.support.policies.grievance'), at(portal, 'business.support.policies.grievance')]
+    }
+    expect(await link(GERMANY)).toEqual(Array(3).fill('Complaints'))
+    expect(await link(INDIA_REGION)).toEqual(Array(3).fill('Grievance Redressal'))
+  })
+
   it("a mail: the phone code mail prints the number as typed, India's adds +91", async () => {
     const enterCode = async (region: typeof GERMANY) => {
       m.region.mockResolvedValue(region)

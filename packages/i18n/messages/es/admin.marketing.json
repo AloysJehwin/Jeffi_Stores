@@ -749,6 +749,8 @@
       "schedule": {
         "over": "Esa hora ya pasó. Elige una posterior."
       },
+      "rateSeconds": "Correos por enviar: {shown}. A unos {rate} por segundo, para no superar tu límite de Amazon SES, se tarda aproximadamente {seconds, plural, one {{seconds} segundo} many {{seconds} segundos} other {{seconds} segundos}}.",
+      "rateMinutes": "Correos por enviar: {shown}. A unos {rate} por segundo, para no superar tu límite de Amazon SES, se tarda aproximadamente {minutes, plural, one {{minutes} minuto} many {{minutes} minutos} other {{minutes} minutos}}.",
       "badge": {
         "optedOutLabel": "Baja voluntaria"
       },

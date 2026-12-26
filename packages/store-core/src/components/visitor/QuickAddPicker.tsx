@@ -21,7 +21,7 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
-import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import { ownWayText } from '@jeffi/i18n'
 import { TaxNote } from '@/components/shared/CheckoutTax'
 
@@ -298,12 +298,9 @@ export default function QuickAddPicker({
   const qtyMin = sellUnit?.min_qty != null ? Number(sellUnit.min_qty) : 1
   const qtyMax = sellUnit?.max_qty != null ? Number(sellUnit.max_qty) : undefined
 
-  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  const baseUnitLabel =
-    baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
-  const showPerBasePrice = unitFactor !== 1
-  const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel
-  const showPerUnit = !!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase())
+  // What a pack holds; null for a unit that holds one. The price is the whole unit's, so its own name stands after it.
+  const baseUnitLabel = contentLabel(unitSet, sellUnit)
+  const showPerUnit = !!effectiveUnitLabel && (!!baseUnitLabel || !GENERIC_UNITS.has(effectiveUnitLabel.trim().toLowerCase()))
 
   const effectivePrice = useMemo(() => {
     if (selectedSubVariant) {
@@ -576,11 +573,17 @@ export default function QuickAddPicker({
 
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-              {priceText(effectivePrice * unitFactor)}
+              {priceText(sellingUnitPrice(effectivePrice, unitFactor))}
             </span>
             {showPerUnit && (
               <span className="text-xs text-foreground-secondary">
-                / <UnitLabel label={perUnitLabel} />
+                / <UnitLabel label={effectiveUnitLabel} />
+              </span>
+            )}
+            {baseUnitLabel && (
+              <span className="text-xs text-foreground-muted">
+                (1 <UnitLabel label={effectiveUnitLabel} /> = {prices.number(unitFactor, { maximumFractionDigits: 6 })}{' '}
+                <UnitLabel label={baseUnitLabel} /> · {priceText(effectivePrice)} / <UnitLabel label={baseUnitLabel} />)
               </span>
             )}
           </div>

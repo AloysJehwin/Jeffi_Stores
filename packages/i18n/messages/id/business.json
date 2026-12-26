@@ -49,6 +49,8 @@
       "nonReplaceableTitle": "Tidak Dapat Diganti",
       "replacementSub": "Garansi {days} hari",
       "nonReplaceableSub": "Produk ini tidak dapat diganti",
+      "faultyTitle": "Jika ada yang cacat",
+      "faultySub": "Toko akan memperbaiki atau menggantinya. Hak hukum Anda atas barang cacat tetap berlaku.",
       "genuineTitle": "100% Asli",
       "genuineSub": "Produk asli terverifikasi"
     },
@@ -150,6 +152,7 @@
     "additionalNotesHint": "— pengantaran, tingkat urgensi, konteks proyek",
     "additionalPlaceholder": "Persyaratan atau konteks lain untuk penawaran ini…",
     "overLimit": "Harga target melebihi batas diskon {percent}% — harap sesuaikan sebelum mengirim.",
+    "badPrice": "{item}: masukkan harga sebagai jumlah uang, misalnya {example}, atau kosongkan.",
     "submitting": "Mengirim…",
     "submit": "Kirim Penawaran",
     "submitMany": "{count, plural, other {Kirim Penawaran ({count} item)}}"

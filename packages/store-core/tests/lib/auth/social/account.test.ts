@@ -52,6 +52,14 @@ describe('completeSocialSignup in an Indian store', () => {
     expect(await signUp({ phone: '9876543210', ...company, gstNumber: '33aaaaa0000a1z5' }, 'business')).toMatchObject({ ok: true })
     expect(inserted('business_profiles')?.[2]).toBe('33AAAAA0000A1Z5')
   })
+
+  it('turns a GST number away that is none, before anything is saved', async () => {
+    const error = "This isn't a valid GSTIN. It has 15 characters, like 29ABCDE1234F1Z5."
+    expect(await signUp({ phone: '9876543210', ...company, gstNumber: 'ABC123' }, 'business')).toEqual({ ok: false, status: 400, error })
+    expect(db.queryOne).not.toHaveBeenCalled()
+    // A shopper has no GST number to give.
+    expect(await signUp({ phone: '9876543210', gstNumber: 'ABC123' })).toMatchObject({ ok: true })
+  })
 })
 
 describe('the language of the page', () => {
@@ -102,8 +110,11 @@ describe('completeSocialSignup in a store abroad', () => {
     expect(await signUp({ phone: '123' })).toEqual({ ok: false, status: 400, error: 'Enter a valid mobile number' })
   })
 
-  it('takes a business without a tax number', async () => {
+  it('takes a business without a tax number, and any tax number as it is', async () => {
     expect(await signUp({ phone: '+4915112345678', ...company }, 'business')).toMatchObject({ ok: true })
     expect(inserted('business_profiles')?.[2]).toBe('')
+    db.query.mockClear()
+    expect(await signUp({ phone: '+4915112345678', ...company, gstNumber: 'de123456789' }, 'business')).toMatchObject({ ok: true })
+    expect(inserted('business_profiles')?.[2]).toBe('DE123456789')
   })
 })

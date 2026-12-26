@@ -126,7 +126,7 @@ export function CodRemittanceTabSkeleton() {
   return (
     <Body>
       <LoadingKpis labels={[t('financial.kpi.collected'), t('financial.kpi.pending'), t('financial.kpi.remitted')]} />
-      <ChartRow chart={t('financial.section.weeklyCollection')} donut={t('financial.section.byStatus')} />
+      <ChartRow chart={t('financial.method.cod')} donut={t('financial.section.byStatus')} />
       <TableSection title={t('financial.section.orders')} columns={cols('order', 'customer', 'amount', 'status', 'delivered', 'remitted')} numeric={cols('amount')} />
     </Body>
   )

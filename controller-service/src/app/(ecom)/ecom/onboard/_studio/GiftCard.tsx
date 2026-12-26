@@ -75,7 +75,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
       const fresh = found && recall(OFFERED_KEY) !== found.code ? found : null
       if (cancelled || (giftSeen && !fresh)) return
       const v = await studioGet().catch(() => null)
-      if (cancelled || !v || v.allowance.free !== 'available' || v.allowance.designPaid) return
+      if (cancelled || v?.allowance?.free !== 'available' || v.allowance.designPaid) return
       const q = quoteOf(v)
       // One for the design only is no use to an owner who pays nothing for it here.
       const offered = fresh && !couponOn(q) && (q || fresh.benefits.some(b => b.kind !== 'design')) ? fresh : null

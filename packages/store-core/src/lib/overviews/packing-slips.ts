@@ -6,6 +6,7 @@ import { previousPeriod, type Period } from '@/lib/overview/period'
 import {
   BOUNDS,
   NEEDS_SHIP_SQL,
+  TO_SHIP_SQL,
   boundArgs,
   byPeriod,
   inBoth,
@@ -67,7 +68,7 @@ export async function loadPackingStrip(period: Period, handlingDays: number, sco
               COUNT(*) FILTER (WHERE COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => $1::int)) AS late,
               MIN(COALESCE(o.confirmed_at, o.created_at)) AS oldest
        FROM orders o
-       WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}${s2.sql}`,
+       WHERE ${TO_SHIP_SQL}${s2.sql}`,
       [handlingDays, ...s2.params]
     ),
     (s1.params.length ? (sql: string) => queryOne<Row>(sql, s1.params) : (sql: string) => queryOne<Row>(sql))(

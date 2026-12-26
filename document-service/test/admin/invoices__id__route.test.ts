@@ -230,6 +230,16 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(upd.params[18]).toBe(true)
   })
 
+  it('keeps how a paid invoice was paid; credit says no way', async () => {
+    const kept = async (paymentMode: string) => {
+      const client = useClient()
+      expect((await PATCH(patchReq({ ...VALID_BODY, paymentMode }), params)).status).toBe(200)
+      const [upd] = sqlCalls(client, /UPDATE orders[\s\S]*paid_via = /)
+      return upd.params[Number(/ELSE \$(\d+) END,\s*updated_at/.exec(upd.sql)![1]) - 1]
+    }
+    expect([await kept('card'), await kept('credit')]).toEqual(['card', null])
+  })
+
   it('returns 400 with a field message when customerName is missing', async () => {
     const res = await PATCH(patchReq({ ...VALID_BODY, customerName: '' }), params)
     expect(res.status).toBe(400)
@@ -320,7 +330,8 @@ describe('PATCH /api/admin/invoices/[id]', () => {
       expect.any(Number),
       undefined,
       'https://invoice-acme.jeffistores.in/TOKEN',
-      null
+      null,
+      { paid: true }
     )
   })
 
@@ -445,6 +456,13 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     const json = await res.json()
     expect(json.movedToDraft).toBe(true)
     expect(json.insufficientItems[0]).toMatch(/Blue/)
+  })
+
+  it('names an option the saved name holds once in the shortfall', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
+    useClient({ stock: '1' })
+    const res = await PATCH(patchReq(withItem({ product_name: 'Kaffeebohnen Hausmischung — 250 g', variant_id: VARIANT_ID, variant_name: '250 g' })), params)
+    expect((await res.json()).insufficientItems[0]).toMatch(/^Kaffeebohnen Hausmischung — 250 g — need /)
   })
 
   it('reports insufficient sub_variant stock (moveToDraft)', async () => {

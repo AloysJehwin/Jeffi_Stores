@@ -103,6 +103,20 @@ describe('sendMessage', () => {
     expect(vi.mocked(wallet.debit).mock.calls[0][0].amountInr).toBe(9.8)
   })
 
+  it('sends an otp/ message with its code and keeps the code masked in the row', async () => {
+    vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2(null, '{{code}} is your verification code. It is valid for {{ttl_minutes}} minutes.') as any)
+    const sms = await sendMessage(ctx, { channel: 'sms', to: '+919999999999', template: 'otp/verify', variables: { code: '482913', ttl_minutes: 10 } } as any)
+    expect(vi.mocked(sendSms).mock.calls[0][0]).toMatchObject({ body: '482913 is your verification code. It is valid for 10 minutes.' })
+    expect(sms.body).toBe('•••••• is your verification code. It is valid for 10 minutes.')
+    vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2('Your code: {{otp}}', '<p style="color:#482913">{{otp}}</p>') as any)
+    const mail = await sendMessage(ctx, { channel: 'email', to: 'a@b.com', template: 'otp/verify', variables: { otp: 'K7P2' } } as any)
+    expect(vi.mocked(sendEmail).mock.calls[0][0]).toMatchObject({ subject: 'Your code: K7P2' })
+    expect([mail.subject, mail.body]).toEqual(['Your code: ••••', '<p style="color:#482913">••••</p>'])
+    const own = await sendMessage(ctx, { channel: 'email', to: 'a@b.com', template: 'otp/verify', subject: '4829 is your Acme code', variables: { otp: '4829' } } as any)
+    expect(vi.mocked(sendEmail).mock.calls[1][0]).toMatchObject({ subject: '4829 is your Acme code' })
+    expect(own.subject).toBe('•••• is your Acme code')
+  })
+
   it('422s when template variables are missing', async () => {
     vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2('S', 'Code {{code}}') as any)
     await expect(sendMessage(ctx, { channel: 'email', to: 'a@b.com', template: 'x' } as any)).rejects.toMatchObject({ status: 422, code: 'missing_variables' })

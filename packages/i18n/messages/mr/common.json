@@ -167,6 +167,9 @@
     "including": "{tax} समाविष्ट",
     "included": "कर समाविष्ट",
     "atCheckout": "चेकआउटवर कर जोडला जातो",
+    "includedDelivery": "कर समाविष्ट, <link>डिलिव्हरी शुल्क</link> वेगळे",
+    "atCheckoutDelivery": "चेकआउटवर कर आणि <link>डिलिव्हरी शुल्क</link> जोडले जातात",
+    "delivery": "<link>डिलिव्हरी शुल्क</link> वेगळे",
     "working": "कर मोजत आहोत…"
   }
 }

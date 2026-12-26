@@ -120,6 +120,22 @@ describe('GET /api/admin/gst/gstr3b', () => {
     expect(res.headers.get('Content-Disposition')).toMatch(/GSTR3B/)
   })
 
+  it('writes 3.1(b) and the rates of the exports in a period that has some', async () => {
+    const csv = async (outward: object, rates: object[]) => {
+      mockAuth.mockResolvedValue(superAdmin)
+      mockQueryOne.mockResolvedValue(outward)
+      mockQueryMany.mockResolvedValueOnce(rates).mockResolvedValueOnce(settingsRows)
+      return (await GET(makeReq({ from: '2024-01-01', to: '2024-01-31', format: 'csv' }))).text()
+    }
+    expect(await csv(outwardRow, byRateRows)).not.toMatch(/export/i)
+    const abroad = { gst_rate: '18', is_igst: true, b2c: true, exported: true, taxable: '2297.71', cgst: '0', sgst: '0', igst: '413.59' }
+    const text = await csv({ ...outwardRow, total_taxable: '12297.71', total_igst: '413.59', export_taxable: '2297.71', export_igst: '413.59' }, [...byRateRows, abroad])
+    expect(text).toContain('3.1 Outward Supplies\nTaxable Value,Integrated Tax,Central Tax,State/UT Tax,Cess\n10000,0,900,900,0\n')
+    expect(text).toContain('3.1(b) Zero Rated Supplies (Exports)\nTaxable Value,Integrated Tax,Cess\n2297.71,413.59,0\n')
+    expect(text).toContain('18%,Export,2297.71,0,0,413.59')
+    expect(text).toContain('IGST,413.59')
+  })
+
   it('handles null outward row gracefully', async () => {
     mockAuth.mockResolvedValue(superAdmin)
     mockQueryOne.mockResolvedValue(null)

@@ -13,7 +13,7 @@ import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { financeInsights } from './financial-insights'
-import { payoutStatusLabel, type T } from './shared'
+import { payWay, payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
 import { Badge, Banner, Kpi, Section, pct, type Tone } from '@/components/admin/channels/ui'
 import { MixDonutCard } from '@/components/admin/kit/charts'
@@ -71,15 +71,6 @@ interface Overview extends FinanceOverviewContract<Totals, MixRow> {
   ai?: { amount: number; previous: number; calls: number }
 }
 
-const methodMeta = (t: T): Record<string, { label: string; color: string }> => ({
-  online: { label: t('financial.method.online'), color: 'rgb(59 130 246)' },
-  cod: { label: t('financial.method.cod'), color: 'rgb(234 179 8)' },
-  marketplace: { label: t('financial.col.marketplace'), color: 'rgb(249 115 22)' },
-  upi: { label: t('financial.method.upiQr'), color: 'rgb(16 185 129)' },
-  credit: { label: t('financial.method.credit'), color: 'rgb(168 85 247)' },
-  cash: { label: t('financial.payMethod.cash'), color: 'rgb(100 116 139)' },
-  card: { label: t('financial.method.card'), color: 'rgb(236 72 153)' },
-})
 const MARKETPLACE_COLOR: Record<MarketplaceSource, string> = {
   amazon: 'rgb(249 115 22)',
   myntra: 'rgb(219 39 119)',
@@ -103,8 +94,8 @@ const FALLBACK = 'rgb(148 163 184)'
 const orderHref = (id: string) => `/admin/orders/${id}/view`
 const payableHref = (id: string) => `/admin/financial/payables/${id}`
 const customer = (r: AttRow) => (r.customer_name ? ` · ${r.customer_name}` : '')
-const toSegments = (mix: MixRow[], labels: Record<string, { label: string; color: string }>): OutflowSegment[] =>
-  mix.filter(m => m.amount > 0).map(m => ({ label: labels[m.key]?.label ?? m.key, value: m.amount, color: labels[m.key]?.color ?? FALLBACK }))
+const toSegments = (mix: MixRow[], named: (key: string) => { label: string; color: string }): OutflowSegment[] =>
+  mix.filter(m => m.amount > 0).map(m => ({ ...named(m.key), value: m.amount }))
 const toAgingRows = (aging: AgingBucketRow[]) =>
   aging.filter(b => b.amount > 0).map(b => ({ label: b.label, value: b.amount, color: AGING_ROW[b.key] }))
 
@@ -144,7 +135,8 @@ function Body({ d }: { d: Overview }) {
     { label: t('financial.col.refunds'), value: c.refunds_out, color: 'rgb(234 179 8)' },
   ].filter(s => s.value > 0)
   const trend = d.series ?? []
-  const hasTrend = trend.some(s => Number(s.revenue) || Number(s.cash_out) || Number(s.cogs))
+  const hasTrend = trend.some(s => Number(s.revenue) || Number(s.cash_in) || Number(s.cash_out) || Number(s.cogs))
+  const channels = channelMeta(t)
 
   return (
     <div className="space-y-5 max-md:space-y-4">
@@ -198,8 +190,8 @@ function Body({ d }: { d: Overview }) {
       </WidgetArea>
 
       <WidgetArea area="financial.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <MixDonutCard title={t('financial.section.salesByMethod')} segments={toSegments(d.by_method, methodMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
-        <MixDonutCard title={t('financial.section.salesByChannel')} segments={toSegments(d.by_channel, channelMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
+        <MixDonutCard title={t('financial.section.salesByMethod')} segments={toSegments(d.by_method, k => payWay(t, k))} total={money(c.inflow)} totalLabel={t('financial.kpi.inflow')} />
+        <MixDonutCard title={t('financial.section.salesByChannel')} segments={toSegments(d.by_channel, k => channels[k] ?? { label: k, color: FALLBACK })} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
         <RevenueExpenseCard data={trend} granularity={bucket} />
       </WidgetArea>
 

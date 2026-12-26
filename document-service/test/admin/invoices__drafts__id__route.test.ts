@@ -251,6 +251,17 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     expect(updateCall![1]).toContain('unpaid')
   })
 
+  it('keeps how a paid invoice was paid; credit says no way', async () => {
+    const kept = async (paymentMode: string) => {
+      const client = makeTransactionClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      expect((await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, paymentMode }), { params: Promise.resolve({ id: DRAFT_ID }) })).status).toBe(200)
+      const [sql, values] = client.query.mock.calls.find((c: any[]) => /UPDATE orders SET[\s\S]*paid_via/.test(c[0]))!
+      return values[Number(/paid_via = \$(\d+)/.exec(sql)![1]) - 1]
+    }
+    expect([await kept('upi'), await kept('credit')]).toEqual(['upi', null])
+  })
+
   it('uses IGST when buyer has GSTIN and is inter-state', async () => {
     const { isInterState } = await import('@/lib/catalog/gst')
     vi.mocked(isInterState).mockReturnValue(true)

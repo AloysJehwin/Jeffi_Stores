@@ -17,7 +17,7 @@ import {
   type FinanceOverviewContract,
 } from './finance'
 import { SplitRow } from '@/components/admin/kit'
-import type { T } from './shared'
+import { payWay, type T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
@@ -40,28 +40,6 @@ type TxnOverview = FinanceOverviewContract<Totals> & {
   by_party: PartyRow[]
 }
 
-const methodLabels = (t: T): Record<string, string> => ({
-  bank_transfer: t('financial.txnMethod.bankTransfer'),
-  manual_method: t('manualPay.txnMethod'),
-  upi: 'UPI',
-  cash: t('financial.payMethod.cash'),
-  cheque: t('financial.payMethod.cheque'),
-  card: t('financial.method.card'),
-  online: t('financial.txnMethod.online'),
-  cod: t('financial.method.cod'),
-  wallet: t('financial.txnMethod.wallet'),
-  unknown: t('financial.txnMethod.unknown'),
-})
-const METHOD_COLOR: Record<string, string> = {
-  bank_transfer: 'rgb(59 130 246)',
-  upi: 'rgb(16 185 129)',
-  cash: 'rgb(234 179 8)',
-  cheque: 'rgb(168 85 247)',
-  card: 'rgb(236 72 153)',
-  online: 'rgb(14 165 233)',
-  cod: 'rgb(249 115 22)',
-}
-const FALLBACK = 'rgb(148 163 184)'
 const SERIES_KEYS = ['inflow', 'outflow'] as const
 const kindLabels = (t: T): Record<PartyRow['party_type'], string> => ({
   customer: t('financial.col.customer'),
@@ -69,9 +47,6 @@ const kindLabels = (t: T): Record<PartyRow['party_type'], string> => ({
   cash: t('financial.txn.cashSale'),
   order: t('financial.txn.guestOrder'),
 })
-
-const labelOf = (t: T, m: string) =>
-  methodLabels(t)[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
 function partyHref(r: PartyRow): string | null {
   if (r.party_type === 'customer' && r.user_id) return `/admin/customers/${r.user_id}/view`
@@ -102,15 +77,11 @@ function Body({ d }: { d: TxnOverview }) {
   const c = d.current
   const p = d.previous
   const methodSegments = d.by_method
-    .map(r => ({
-      label: labelOf(t, r.method),
-      value: r.inflow + r.outflow,
-      color: METHOD_COLOR[r.method] ?? FALLBACK,
-    }))
+    .map(r => ({ ...payWay(t, r.method), value: r.inflow + r.outflow }))
     .filter(s => s.value > 0)
 
   const methodCols: Col<MethodRow>[] = [
-    { key: 'method', label: t('financial.col.method'), render: r => labelOf(t, r.method), sort: r => r.method },
+    { key: 'method', label: t('financial.col.method'), render: r => payWay(t, r.method).label, sort: r => r.method },
     { key: 'inflow', label: t('financial.col.inflow'), num: true, render: r => money(r.inflow), sort: r => r.inflow },
     { key: 'outflow', label: t('financial.col.outflow'), num: true, render: r => money(r.outflow), sort: r => r.outflow },
     {

@@ -34,7 +34,7 @@ import ScanClient from '@admin/app/(admin)/admin/scan/ScanClient'
 const order = { id: 'o1', order_number: 'ORD-1', status: 'confirmed', payment_status: 'paid', customer_name: 'Asha Rao' }
 const item = {
   id: 'v1', product_id: 'p1', variant_id: 'v1', name: 'Power Drill', variant_name: '18V', sku: 'DR-18', slug: 'drill', mrp: 1500, price_ex_gst: 1000,
-  base_price: 1000, gst_percentage: 18, brand_name: 'Bosch', category_name: 'Tools', gtin: '8901234567890', stock_status: 'in_stock',
+  base_price: 1180, gst_percentage: 18, brand_name: 'Bosch', category_name: 'Tools', gtin: '8901234567890', stock_status: 'in_stock',
   inventory_quantity: 3, is_active: true, has_variants: true, image_url: 'https://cdn.test/d.png',
 }
 const json = (ok: boolean, body: unknown = {}, status = ok ? 200 : 500) => ({ ok, status, json: async () => body })
@@ -195,7 +195,7 @@ describe('ScanClient', () => {
     expect(screen.getByText('Power Drill')).toBeInTheDocument()
     expect(screen.getByText('18V')).toBeInTheDocument()
     expect(screen.getByText('Rs. 1180.00')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 1770.00')).toBeInTheDocument()
+    expect(screen.getByText('Rs. 1500.00')).toBeInTheDocument()
     expect(screen.getByText('Rs. 1000.00')).toBeInTheDocument()
     expect(screen.getByText('Bosch')).toBeInTheDocument()
     expect(screen.getByText('8901234567890')).toBeInTheDocument()

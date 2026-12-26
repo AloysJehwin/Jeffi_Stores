@@ -4,11 +4,14 @@ import {
   stateFromCode,
   isInterState,
   gstinStateCode,
+  gstinInput,
+  isGstin,
   supplyStateCode,
   isInterStateSupply,
   quotationParties,
   round2,
   calculateGST,
+  halveTaxes,
   getFinancialYear,
   generateInvoiceNumber,
   isRegistered,
@@ -52,6 +55,19 @@ describe('isInterState', () => {
   })
   it('true when buyer and seller differ (inter-state)', () => {
     expect(isInterState('Karnataka', '33')).toBe(true)
+  })
+})
+
+describe('isGstin', () => {
+  it('takes a GSTIN however it is written, a tax deductor’s too', () => {
+    for (const ok of ['29ABCDE1234F1Z5', '27AAPFU0939F1ZV', ' 22aaaaa0000a1z5 ', '33AAAGT1234B2DK', '97AAAAA0000A1Z5']) expect(isGstin(ok), ok).toBe(true)
+  })
+  it('refuses any other text', () => {
+    for (const bad of ['', null, undefined, 'ABC123', '29ABCDE1234F1Z', '29ABCDE1234F1Z55', '29 ABCDE1234F1Z5', '00ABCDE1234F1Z5', '40ABCDE1234F1Z5', '29ABCD11234F1Z5', '29ABCDE1234F0Z5', 'DE123456789'])
+      expect(isGstin(bad), String(bad)).toBe(false)
+  })
+  it('keeps the letters and digits of what is typed or pasted', () => {
+    expect(gstinInput(' 29 abcde-1234 f1z5 and more')).toBe('29ABCDE1234F1Z5')
   })
 })
 
@@ -134,6 +150,29 @@ describe('calculateGST', () => {
     const r = calculateGST(112.03, 12, false)
     expect(round2(r.cgst + r.sgst)).toBe(r.totalTax)
     expect(r.igst).toBe(0)
+  })
+})
+
+describe('halveTaxes', () => {
+  it('halves each tax so that the two add up to it; the odd paise take turns', () => {
+    expect(halveTaxes([36, 17.91, 18.01, 18.03, 0])).toEqual([
+      { cgst: 18, sgst: 18 },
+      { cgst: 8.96, sgst: 8.95 },
+      { cgst: 9, sgst: 9.01 },
+      { cgst: 9.02, sgst: 9.01 },
+      { cgst: 0, sgst: 0 },
+    ])
+  })
+
+  it('keeps CGST and SGST of an invoice within a paisa, however many lines have an odd tax', () => {
+    const paise = Array.from({ length: 3001 }, (_, i) => i * 7 + 1)
+    let apart = 0
+    halveTaxes(paise.map(p => p / 100)).forEach((h, i) => {
+      const [c, s] = [Math.round(h.cgst * 100), Math.round(h.sgst * 100)]
+      expect(c + s).toBe(paise[i])
+      apart += c - s
+      expect([0, 1]).toContain(apart)
+    })
   })
 })
 

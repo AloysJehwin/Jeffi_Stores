@@ -47,5 +47,8 @@
     "poweredBy": "Jeffi Commerce સાથે બનાવેલ · તમારો સ્ટોર બનાવો",
     "accessibility": "ઍક્સેસિબિલિટી"
   },
-  "skipToContent": "સામગ્રી પર જાઓ"
+  "skipToContent": "સામગ્રી પર જાઓ",
+  "meta": {
+    "description": "{name} પર ઑનલાઇન ખરીદી કરો."
+  }
 }

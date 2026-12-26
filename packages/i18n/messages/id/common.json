@@ -167,6 +167,9 @@
     "including": "Termasuk {tax}",
     "included": "Termasuk pajak",
     "atCheckout": "Pajak ditambahkan saat checkout",
+    "includedDelivery": "Termasuk pajak, belum termasuk <link>ongkos kirim</link>",
+    "atCheckoutDelivery": "Pajak dan <link>ongkos kirim</link> ditambahkan saat checkout",
+    "delivery": "Belum termasuk <link>ongkos kirim</link>",
     "working": "Menghitung pajak…"
   }
 }

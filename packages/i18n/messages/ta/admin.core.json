@@ -2131,6 +2131,7 @@
       "order_delivered": "ஆர்டர் டெலிவரி ஆனது",
       "order_shipped": "ஆர்டர் அனுப்பப்பட்டது",
       "order_cancelled": "ஆர்டர் ரத்தானது",
+      "edd_update": "டெலிவரி தேதி அப்டேட்",
       "inbound": "உள்வரும்",
       "provisioning_alert": "அமைவு எச்சரிக்கை",
       "automation": "தானியக்கம்",
@@ -2144,7 +2145,19 @@
       "address_change_approved": "முகவரி மாற்றம் அங்கீகரிக்கப்பட்டது",
       "merchant_sync_report": "Merchant ஒத்திசைவு அறிக்கை",
       "amazon_alert": "Amazon எச்சரிக்கை",
-      "abandoned_cart": "கைவிடப்பட்ட கார்ட்"
+      "abandoned_cart": "கைவிடப்பட்ட கார்ட்",
+      "admin_otp": "அட்மின் உள்நுழைவுக் குறியீடு",
+      "admin_cert_invite": "அட்மின் சான்றிதழ் அழைப்பு",
+      "admin_cert_downloaded": "அட்மின் சான்றிதழ் டவுன்லோட் ஆனது",
+      "order_confirmation": "ஆர்டர் உறுதிப்படுத்தல்",
+      "order_status_update": "ஆர்டர் நிலை அப்டேட்",
+      "order_adjustment_requested": "ஆர்டர் மாற்றம் கோரப்பட்டுள்ளது",
+      "payment_status": "பேமெண்ட் நிலை",
+      "return_status": "ரிட்டர்ன் நிலை",
+      "invoice_finalized": "இன்வாய்ஸ் இறுதி செய்யப்பட்டது",
+      "quotation_finalized": "விலைப்புள்ளி இறுதி செய்யப்பட்டது",
+      "new_order_admin": "புதிய ஆர்டர் (குழு)",
+      "restock": "மீண்டும் ஸ்டாக்கில்"
     },
     "summary": {
       "anotherAdmin": "மற்றொரு நிர்வாகி",
@@ -2171,6 +2184,7 @@
       "importQueued": "தயாரிப்புகளின் மொத்த இறக்குமதி வரிசையில் சேர்க்கப்பட்டது ({rows, plural, one {{rows} வரிசை} other {{rows} வரிசைகள்}})",
       "stockAdjusted": "\"{product}\" இருப்பு {before} இலிருந்து {after} ஆக மாற்றப்பட்டது{entered, select, none {} other { (உள்ளிட்டது: {entered})}}{scope, select, sub { (துணை மாறுபாடு)} variant { (மாறுபாடு)} other {}}",
       "invoiceCancelled": "இன்வாய்ஸ் {number} ரத்து செய்யப்பட்டது",
+      "orderChangeAgreed": "ஆர்டர் {number} இன் மாற்றங்களுக்கு வாடிக்கையாளர் சம்மதித்தார்",
       "paymentStatus": "{override, select, yes {{number} இல் கட்டண நிலை மேலெழுதல்: {before} → {after}} other {{number} இல் கட்டண நிலை: {before} → {after}}}",
       "vaultAccess": "{number} இல் வால்ட் அணுகல் {action, select, grant {மீண்டும் வழங்கப்பட்டது} other {திரும்பப் பெறப்பட்டது}} ({count, plural, one {{count} வரி} other {{count} வரிகள்}})",
       "deliveryCharge": "டெலிவரி கட்டணம் {kind, select, corrected {திருத்தப்பட்டது} other {நிர்ணயிக்கப்பட்டது}}: ₹{total} (மேற்கோள் ₹{quoted}) — {basis, select, entered {உள்ளிடப்பட்டது} other {{kg} கிலோவில் கணக்கிடப்பட்டது}}",
@@ -4648,6 +4662,13 @@
       "state": "மாநிலம்",
       "stateCode": "மாநிலக் குறியீடு",
       "stateCodeHint": "GST மாநிலக் குறியீடு (எ.கா. 22 = சத்தீஸ்கர்). CGST/SGST அல்லது IGST என்பதைத் தீர்மானிக்கப் பயன்படும்.",
+      "lutNumber": "உறுதிமொழிக் கடிதம் (LUT)",
+      "lutNumberHint": "GST தளத்தில் உள்ள RFD-11 படிவத்தின் எண் (ARN). LUT இருந்தால் ஏற்றுமதிக்கு GST இல்லை.",
+      "lutYear": "LUT செல்லுபடியாகும் ஆண்டு",
+      "lutYearHint": "நிதியாண்டு, மார்ச் 31 வரை.",
+      "lutNoYear": "ஆண்டையும் தேர்ந்தெடுக்கவும். அதுவரை ஏற்றுமதிக்கு IGST வசூலிக்கப்படும்.",
+      "lutRanOut": "இந்த LUT காலாவதியாகிவிட்டது. புதிய LUT-இன் எண்ணையும் ஆண்டையும் உள்ளிடும் வரை ஏற்றுமதிக்கு IGST வசூலிக்கப்படும்.",
+      "lutNotYet": "இந்த LUT இன்னும் செல்லுபடியாகவில்லை. ஏப்ரல் 1 அன்று அதன் ஆண்டு தொடங்கும் வரை ஏற்றுமதிக்கு IGST வசூலிக்கப்படும்.",
       "invoicePrefix": "இன்வாய்ஸ் எண் முன்னொட்டு",
       "sealAlt": "முத்திரை",
       "seal": "முத்திரை / கையொப்ப URL",
@@ -7568,6 +7589,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {{count} ஒப்பந்த விலகல் காத்திருக்கிறது, மிகப் பழையது {oldest}} other {{count} ஒப்பந்த விலகல்கள் காத்திருக்கின்றன, மிகப் பழையது {oldest}}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} திருப்பங்கள் 2 நாட்களுக்கு மேலாக முடிவுக்காகக் காத்திருக்கின்றன} other {{count} திருப்பங்கள் 2 நாட்களுக்கு மேலாக முடிவுக்காகக் காத்திருக்கின்றன}}"
       },

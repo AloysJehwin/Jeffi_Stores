@@ -894,7 +894,11 @@
     "set": "juego",
     "pair": "par",
     "roll": "rollo",
-    "dozen": "docena"
+    "dozen": "docena",
+    "sheet": "hoja",
+    "bundle": "lote",
+    "case": "caja",
+    "kit": "kit"
   },
   "languagePicker": {
     "search": "Buscar idiomas",

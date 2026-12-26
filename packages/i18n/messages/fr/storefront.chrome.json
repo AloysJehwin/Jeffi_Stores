@@ -47,5 +47,8 @@
     "poweredBy": "Créé avec Jeffi Commerce · Créez votre boutique",
     "accessibility": "Accessibilité"
   },
-  "skipToContent": "Aller au contenu"
+  "skipToContent": "Aller au contenu",
+  "meta": {
+    "description": "Achetez en ligne chez {name}."
+  }
 }

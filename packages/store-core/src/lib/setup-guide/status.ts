@@ -18,6 +18,7 @@ import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgre
 import { HOW_TO, type HowTo } from './how-to'
 import { HOW_TO_ABROAD } from './how-to-abroad'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { isGstin } from '@jeffi/gst'
 import { moneyText } from '@/lib/orders/store-money'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
@@ -86,7 +87,6 @@ export interface StatusContext {
 export const STARTER_CATEGORY_PREFIX = 'Starter category for '
 export const isStarterCategory = (c: { description: string | null }) => !!c.description?.startsWith(STARTER_CATEGORY_PREFIX)
 
-const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 export const WHATSAPP_CORE_TEMPLATES = ['order/out-of-stock', 'order/payment-reminder', 'order/address-confirm']
 const EXPIRY_WARN_DAYS = 7
 
@@ -182,7 +182,7 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     const s = await ctx.settings()
     const g = (s.business_gstin ?? '').trim().toUpperCase()
     if (!g) return todo()
-    if (!GSTIN_RE.test(g)) return attention('The GSTIN does not look valid. Check it.')
+    if (!isGstin(g)) return attention('The GSTIN does not look valid. Check it.')
     return on(s.feature_gst_enabled) ? done(g) : todo('GST is turned off in Payments & tax')
   },
   async 'invoice-setup'(ctx) {

@@ -483,7 +483,9 @@
     "refund": "Nach Ihrer Bestätigung erhalten Sie eine <strong>Rückerstattung von {amount}</strong> auf Ihre ursprüngliche Zahlungsart.",
     "collect": "Es ist ein zusätzlicher Betrag von <strong>{amount}</strong> zu zahlen – Sie bezahlen ihn sicher bei der Bestätigung.",
     "codAdjust": "Die Gesamtsumme Ihrer Bestellung beträgt dann <strong>{amount}</strong>, zahlbar bei Lieferung.",
+    "unpaidPays": "Sie zahlen <strong>{amount}</strong> statt {before}.",
     "noChange": "Der von Ihnen zu zahlende Betrag ändert sich nicht.",
+    "answerNoAccount": "Antworten Sie einfach auf diese E-Mail – „Ja, bitte“ oder „Nein, danke“ genügt – oder rufen Sie uns an. Es ändert sich nichts, bis Sie zustimmen.",
     "later": "Es ändert sich nichts, bis Sie bestätigen. Sie können auch ablehnen oder einfach auf diese E-Mail antworten – „Ja, bitte“ oder „Nein, danke“ genügt."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "Falscher Artikel geliefert",
       "not_as_described": "Nicht wie beschrieben",
       "damaged": "Beim Transport beschädigt",
-      "other": "Sonstiges"
+      "other": "Sonstiges",
+      "withdrawal": "Widerruf, ohne Angabe von Gründen"
     },
     "closedUnpaid": {
       "subject": "Ihre Rücksendung ist abgeschlossen – Bestellung #{number}",
@@ -753,7 +756,19 @@
         "subject": "Genehmigt: Schließen Sie Ihre Zahlung ab, um Ihren Shop zu starten",
         "instructions": "Schließen Sie die Zahlung für Ihr Abonnement ab, um zu starten. Sie werden zur sicheren Kasse von Razorpay weitergeleitet.",
         "cta": "Zahlung abschließen",
-        "afterwards": "Ihr Shop wird automatisch eingerichtet, sobald die Zahlung bestätigt ist, und ist in der Regel innerhalb weniger Minuten bereit."
+        "afterwards": "Ihr Shop wird automatisch eingerichtet, sobald die Zahlung bestätigt ist, und ist in der Regel innerhalb weniger Minuten bereit.",
+        "coupon": {
+          "first": "{months, plural, one {Ihre erste Zahlung beträgt <strong>{first}</strong> und deckt mit dem Gutschein <strong>{code}</strong> den ersten Monat ab.} other {Ihre erste Zahlung beträgt <strong>{first}</strong> und deckt mit dem Gutschein <strong>{code}</strong> die ersten {months} Monate ab.}}",
+          "firstYear": "Ihre erste Zahlung beträgt <strong>{first}</strong> und deckt mit dem Gutschein <strong>{code}</strong> das erste Jahr ab.",
+          "free": "{months, plural, one {Ihr erster Monat ist mit dem Gutschein <strong>{code}</strong> kostenlos: Sie genehmigen jetzt nur die automatische Zahlung.} other {Ihre ersten {months} Monate sind mit dem Gutschein <strong>{code}</strong> kostenlos: Sie genehmigen jetzt nur die automatische Zahlung.}}",
+          "freeYear": "Ihr erstes Jahr ist mit dem Gutschein <strong>{code}</strong> kostenlos: Sie genehmigen jetzt nur die automatische Zahlung.",
+          "then": "Danach <strong>{then}</strong> pro Monat ab dem {date}.",
+          "thenYear": "Danach <strong>{then}</strong> pro Jahr ab dem {date}.",
+          "addonBack": "{months, plural, one {{addon}: <strong>{amount}</strong> erhalten Sie mit dem Gutschein <strong>{code}</strong> nach Ihrer ersten Abbuchung zurück.} other {{addon}: <strong>{amount}</strong> erhalten Sie mit dem Gutschein <strong>{code}</strong> nach jeder Ihrer ersten {months} Abbuchungen zurück.}}",
+          "addonBackThen": "{months, plural, one {{addon}: Danach erhalten Sie <strong>{amount}</strong> mit dem Gutschein <strong>{code}</strong> nach Ihrer nächsten Abbuchung zurück.} other {{addon}: Danach erhalten Sie <strong>{amount}</strong> mit dem Gutschein <strong>{code}</strong> nach jeder Ihrer nächsten {months} Abbuchungen zurück.}}",
+          "addonBackYear": "{addon}: <strong>{amount}</strong> erhalten Sie mit dem Gutschein <strong>{code}</strong> nach Ihrer ersten jährlichen Abbuchung zurück.",
+          "addonBackYearThen": "{addon}: Danach erhalten Sie <strong>{amount}</strong> mit dem Gutschein <strong>{code}</strong> nach Ihrer nächsten jährlichen Abbuchung zurück."
+        }
       }
     },
     "kycRejected": {

@@ -294,7 +294,7 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     }
 
     // 2 × 100 at 18%, the GST switch on in both stores.
-    expect(await convert()).toEqual(['India', 'IN', 200, 36, 236])
+    expect(await convert()).toEqual(['India', 'IN', 236, 36, 236])
     vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
     vi.mocked(getSiteControls).mockResolvedValue({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
     expect(await convert()).toEqual(['Germany', 'DE', 200, 0, 200])
@@ -417,6 +417,35 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect(withTransaction).not.toHaveBeenCalled()
   })
 
+  it("charges a line its own amount where its rate, kept to four places, falls short: a hundred at an agreed 811.11 is the 81,111.00 quoted and paid", async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    // A typed line its rate gives back keeps the rate's own figure: 2 × 100 with GST.
+    const fitting = { ...QUOT_ITEMS[0], id: 'qi-2', product_id: null, description: 'Fitting', unit: 'JOB', rate: '100', amount: '200.0000' }
+    vi.mocked(queryMany).mockResolvedValue([{ ...QUOT_ITEMS[0], quantity: '100', rate: '687.3814', amount: '68738.1356' }, fitting] as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await POST(finaliser({ qrPayment: { ...QR, amountPaise: 8134700 } }), { params: Promise.resolve({ id: QUOT_ID }) })
+    expect(res.status).toBe(200)
+    const order = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))!
+    expect(order[1][17]).toBe(81347)
+  })
+
+  it("stores the order's subtotal with its GST, as every order holds it: the total the quote charged, a paisa of the lines' rounding included", async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    // Two typed lines of 10.0035 at 18 %: 11.80 each with GST, 23.61 together as the quote rounds once.
+    const line = { ...QUOT_ITEMS[0], product_id: null, description: 'Fitting', unit: 'JOB', quantity: '1', rate: '10.0035', amount: '10.0035' }
+    vi.mocked(queryMany).mockResolvedValue([line, { ...line, id: 'qi-2' }] as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
+    expect(res.status).toBe(200)
+    const order = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))!
+    // subtotal, tax, total
+    expect([order[1][11], order[1][12], order[1][17]]).toEqual([23.61, 3.6, 23.61])
+  })
+
   it('a paid QR conversion short of stock fails instead of saving a draft', async () => {
     vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeTransactionClient(0)))
     const res = await POST(finaliser({ qrPayment: QR }), { params: Promise.resolve({ id: QUOT_ID }) })
@@ -530,6 +559,32 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     flags.gstEnabled = false
     vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
     expect(await line()).toEqual([100, 100, 0])
+  })
+
+  it('splits an odd tax into a CGST and an SGST that add up to it, on each line and on the invoice; the total stays', async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    vi.mocked(queryMany).mockResolvedValue(['99.5', '100.05', '100.15'].map(rate => ({ ...CUSTOM_ITEM, id: rate, rate })) as any)
+    const saved = async () => {
+      const client = makeTransactionClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      expect((await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })).status).toBe(200)
+      const rows = (table: string) =>
+        client.query.mock.calls.filter((c: any[]) => String(c[0]).includes(`INSERT INTO ${table} (`)).map((c: any[]) => c[1])
+      const [o] = rows('orders')
+      // CGST, SGST, IGST and tax of each line; of the invoice, and its taxable value and total.
+      return { lines: rows('order_items').map((l: any[]) => l.slice(17, 21)), invoice: [...o.slice(14, 17), o[12], o[13], o[17]] }
+    }
+    // Over the lines the odd paise take turns.
+    expect(await saved()).toEqual({
+      lines: [[8.96, 8.95, 0, 17.91], [9, 9.01, 0, 18.01], [9.02, 9.01, 0, 18.03]],
+      invoice: [26.98, 26.97, 0, 53.95, 299.7, 353.65],
+    })
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...FINAL_QUOTATION, consignee_state: 'Karnataka' } as any).mockResolvedValueOnce(null as any)
+    expect(await saved()).toEqual({
+      lines: [[0, 0, 17.91, 17.91], [0, 0, 18.01, 18.01], [0, 0, 18.03, 18.03]],
+      invoice: [0, 0, 53.95, 53.95, 299.7, 353.65],
+    })
   })
 
   it("files the order under the buyer's account from the request it answered; a staff quotation has none", async () => {

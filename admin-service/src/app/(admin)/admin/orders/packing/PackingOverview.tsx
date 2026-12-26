@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Card, Kpi } from '@/components/admin/kit'
+import { Card, Kpi, PAYMENT_STATUS, StatusBadge } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import type { HoldRow } from '@/lib/packing/holds'
@@ -51,6 +51,7 @@ export default function PackingOverview({ warehouseId, onOpen }: { warehouseId: 
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5 text-xs text-foreground-muted">
                         {q.isCod && <span className={badgeCls('amber')}>{t('badge.cod')}</span>}
+                        {q.unpaid && <StatusBadge status="unpaid" map={PAYMENT_STATUS} />}
                         {t('queue.items', { count: q.units })}
                         <span>{ageLabel(q.ageMinutes)}</span>
                       </div>

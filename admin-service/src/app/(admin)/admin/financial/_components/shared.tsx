@@ -35,6 +35,28 @@ export const paymentMethodOptions = (t: T, india = true) => [
   { value: 'cheque', label: t('financial.payMethod.cheque') },
 ]
 
+// The ways money comes in and goes out, as lib/finance/money-in.ts names them.
+const payWays = (t: T): Record<string, [label: string, color: string]> => ({
+  bank_transfer: [t('financial.txnMethod.bankTransfer'), 'rgb(59 130 246)'],
+  manual_method: [t('manualPay.txnMethod'), 'rgb(20 184 166)'],
+  upi: ['UPI', 'rgb(16 185 129)'],
+  cash: [t('financial.payMethod.cash'), 'rgb(234 179 8)'],
+  cheque: [t('financial.payMethod.cheque'), 'rgb(168 85 247)'],
+  card: [t('financial.method.card'), 'rgb(236 72 153)'],
+  online: [t('financial.txnMethod.online'), 'rgb(14 165 233)'],
+  cod: [t('financial.method.cod'), 'rgb(249 115 22)'],
+  marketplace: [t('financial.col.marketplace'), 'rgb(132 204 22)'],
+  credit: [t('invoices.paymentModes.credit'), 'rgb(100 116 139)'],
+  wallet: [t('financial.txnMethod.wallet'), 'rgb(148 163 184)'],
+  unknown: [t('financial.txnMethod.unknown'), 'rgb(148 163 184)'],
+})
+
+/** A way of paying with its name and its colour in a chart, the same in the Overview and Transactions. */
+export function payWay(t: T, way: string): { label: string; color: string } {
+  const [label, color] = payWays(t)[way] ?? [way.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), 'rgb(148 163 184)']
+  return { label, color }
+}
+
 /** Whole amounts in the store's currency (whole rupees in India, as before). */
 export function useWholeMoney() {
   const f = useStoreFormatters()
@@ -49,9 +71,9 @@ export function agingBadge(bucket: string) {
 
 // Receivable/payable settlement statuses (paid | partial | unpaid).
 export const settlementStatus = (t: T): StatusMap => ({
-  paid: { label: t('financial.settlement.paid'), tone: 'green' },
-  partial: { label: t('financial.settlement.partial'), tone: 'amber' },
-  unpaid: { label: t('financial.settlement.unpaid'), tone: 'red' },
+  paid: { label: t('orders.paymentStatus.paid'), tone: 'green' },
+  partial: { label: t('orders.paymentStatus.partial'), tone: 'amber' },
+  unpaid: { label: t('orders.paymentStatus.unpaid'), tone: 'red' },
 })
 
 export function StatusBadge({ status }: { status: string }) {

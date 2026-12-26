@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "5ca0ed630e6cfc2eb4770c5e655395ef41bfad9ba69b3aff954398698ddd97d7",
+ "manifestHash": "4ddd7af77bd2a687ffecd61750d14d8c825b612fa21bed7eec821fc46bc89aa9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -4592,10 +4592,7 @@
      "replacement_window_days": {
       "type": "integer"
      }
-    },
-    "required": [
-     "name"
-    ]
+    }
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
@@ -9803,7 +9800,18 @@
     {
      "name": "segment",
      "schema": {
-      "type": "string"
+      "type": "string",
+      "enum": [
+       "vip",
+       "loyal",
+       "repeat",
+       "one_time",
+       "new",
+       "at_risk",
+       "dormant",
+       "b2b",
+       "lead"
+      ]
      }
     }
    ],
@@ -22020,7 +22028,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Input tax credit from received purchase orders in the period. ?format=csv is the legacy download.",
+   "summary": "Input tax credit of the goods received in the period. ?format=csv is the legacy download.",
    "command": "gst itc"
   },
   {
@@ -36261,6 +36269,9 @@
       "type": "string"
      },
      "note": {
+      "type": "string"
+     },
+     "paid_on": {
       "type": "string"
      }
     }

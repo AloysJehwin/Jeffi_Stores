@@ -6,7 +6,7 @@ import { currencySymbol } from '@jeffi/i18n'
 import { displayText, isNumeric } from '../format'
 import { cellsOf } from '../region'
 import type { ExportColumn } from '../types'
-import { alignOf, columnGroups, generatedAtText, makeTotals, taxIdLabel, totalsLabelKey, truncationNote, toWeb, type ExportDocument, type Rendered, CONTENT_TYPES } from './common'
+import { alignOf, columnGroups, generatedAtText, makeTotals, taxIdLabel, totalsLabelKey, truncationNote, toWeb, type ExportDocument, type Rendered, type ResolvedSection, CONTENT_TYPES } from './common'
 
 // PDF via PDFKit: a letterhead on the first page (logo, store, GSTIN, address, title, period,
 // filters), a running title on later pages, tables whose header repeats on every page, a totals row,
@@ -132,15 +132,17 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
     pdf.y = y + 10
   }
 
+  /** Where the text of a page after the first begins. */
+  const pageTop = b.header ? M + 4 : M
+
   function runningHead() {
     pdf.font(body).fontSize(7.5).fillColor(MUTED).text([doc.title, b.storeName ? doc.brand?.name : ''].filter(Boolean).join(' · '), M, M - 14, { width: W(), lineBreak: false })
-    pdf.y = M + 4
   }
 
   function newPage() {
     pdf.addPage()
     if (b.header) runningHead()
-    else pdf.y = M
+    pdf.y = pageTop
   }
 
   const FS = 7.5
@@ -148,6 +150,9 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
   const MAX_LINES = 3
   /** The widest a word or a text column asks for; anything longer wraps. */
   const MAX_TEXT = 150
+  /** Rows that stay with the heading above them and with the closing sums below; up to WHOLE rows a table isn't parted at all. */
+  const KEEP = 3
+  const WHOLE = 8
 
   type Line = { cells: string[]; total?: boolean }
   type Layout = { groups: number[][]; ws: number[][] }
@@ -215,8 +220,10 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
     pdf.y = y + h
   }
 
-  /** The table page by page: the rows that fit, and for a wide table the same rows again with its next columns. */
-  function table(cols: ExportColumn[], lines: Line[]) {
+  const heightOf = (s: string, font: string, size: number, width: number): number => pdf.font(font).fontSize(size).heightOfString(s, { width })
+
+  /** The table page by page: the rows that fit, and for a wide table the same rows again with its next columns. `tail` is the height of what closes it. */
+  function table({ title, columns: cols }: ResolvedSection, nth: number, lines: Line[], tail: number) {
     const { groups, ws } = layout(cols, lines)
     const wide = groups.length > 1
     const pick = <T,>(all: T[], g: number[]) => g.map(i => all[i])
@@ -225,11 +232,25 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
     const headH = tall(labels, bold)
     const top = headH + (wide ? 11 : 0)
     const heights = lines.map(l => tall(l.cells, l.total ? bold : body))
+    const sum = (a: number, z?: number) => heights.slice(a, z).reduce((n, h) => n + h, 0)
+    const page = bottom() - pageTop - top
+    if (title && (doc.sections.length > 1 || nth > 0)) {
+      const gap = nth > 0 ? 8 : 0
+      const head = gap + heightOf(title, bold, 10.5, W()) + 4
+      const together = [head + sum(0, KEEP), lines.length <= WHOLE ? head + sum(0) + (wide ? 0 : tail) : 0]
+      if (nth > 0 && together.some(h => h <= page && pdf.y + top + h > bottom())) newPage()
+      pdf.font(bold).fontSize(10.5).fillColor(INK).text(title, M, pdf.y + gap, { width: W() })
+      pdf.y += 4
+    }
     let from = 0
     do {
       if (pdf.y + top + (heights[from] ?? 0) > bottom()) newPage()
+      const room = bottom() - pdf.y - top
       let to = from
-      for (let y = pdf.y + top; to < lines.length && (to === from || y + heights[to] <= bottom()); to++) y += heights[to]
+      for (let h = 0; to < lines.length && (to === from || h + heights[to] <= room); to++) h += heights[to]
+      // The closing sums, or a row or two, never stand alone on the next page. A wide table's last columns have a page to themselves.
+      const parted = to < lines.length ? lines.length - to < KEEP : sum(from) + tail > (wide ? page : room)
+      if (parted && lines.length - KEEP > from) to = lines.length - KEEP
       groups.forEach((g, k) => {
         if (k) newPage()
         const own = k ? g.slice(1) : g
@@ -258,11 +279,6 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
   const write = async () => {
     letterhead()
     for (const [i, s] of doc.sections.entries()) {
-      if (s.title && (doc.sections.length > 1 || i > 0)) {
-        ensure(40)
-        pdf.font(bold).fontSize(10.5).fillColor(INK).text(s.title, M, pdf.y + (i > 0 ? 8 : 0), { width: W() })
-        pdf.y += 4
-      }
       const totals = makeTotals(doc, s)
       const lines: Line[] = []
       for await (const batch of s.rows) {
@@ -275,21 +291,33 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
       const t = totals.result()
       const labelKey = t && totalsLabelKey(s.columns, t)
       if (t) lines.push({ total: true, cells: s.columns.map(c => (c.key === labelKey ? 'Total' : text(t[c.key], c))) })
-      table(s.columns, lines)
+      const sums = b.summary ? (s.summary ?? []) : []
+      const note = i === doc.sections.length - 1 ? truncationNote(doc) : ''
+      const tail =
+        (empty ? 20 : 0) +
+        (sums.length ? 10 + sums.reduce((h, m) => h + Math.max(12, heightOf(m.label, body, 8, W() * 0.4)), 0) : 0) +
+        (s.note ? 6 + heightOf(s.note, body, 8, W()) : 0) +
+        (note ? 10 + Math.max(20, heightOf(note, body, 8, W())) : 0)
+      table(s, i, lines, tail)
       if (empty) {
         ensure(20)
         pdf.font(body).fontSize(FS).fillColor(MUTED).text('No rows.', M + PAD, pdf.y + PAD)
         pdf.y += 6
       }
-      if (b.summary && s.summary?.length) {
+      if (sums.length) {
         pdf.y += 8
-        for (const m of s.summary) {
+        for (const m of sums) {
           ensure(14)
           const y = pdf.y
           pdf.font(body).fontSize(8).fillColor(MUTED).text(m.label, M, y, { width: W() * 0.4 })
           pdf.font(bold).fontSize(8).fillColor(INK).text(text(m.value, m), M + W() * 0.4, y, { width: W() * 0.3, align: 'right' })
           pdf.y = Math.max(pdf.y, y + 12)
         }
+      }
+      if (s.note) {
+        pdf.font(body).fontSize(8)
+        ensure(pdf.heightOfString(s.note, { width: W() }) + 6)
+        pdf.fillColor(MUTED).text(s.note, M, pdf.y + 6, { width: W() })
       }
       pdf.y += 10
     }

@@ -167,6 +167,9 @@
     "including": "{tax} కలిపి",
     "included": "పన్నుతో కలిపి",
     "atCheckout": "చెక్అవుట్‌లో పన్ను కలుస్తుంది",
+    "includedDelivery": "పన్నుతో కలిపి, <link>డెలివరీ ఛార్జీలు</link> అదనం",
+    "atCheckoutDelivery": "చెక్అవుట్‌లో పన్ను, <link>డెలివరీ ఛార్జీలు</link> కలుస్తాయి",
+    "delivery": "<link>డెలివరీ ఛార్జీలు</link> అదనం",
     "working": "పన్ను లెక్కిస్తున్నాం…"
   }
 }
