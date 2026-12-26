@@ -12,6 +12,8 @@ import type { StudioSiteInput } from './types'
 
 // The listing design serves category and brand pages too, unless the session has its own for them.
 const ALSO: Partial<Record<PageKey, PageKey[]>> = { products: ['category', 'brand'] }
+/** The pages with those that take their design from one of them. */
+export const withShared = (pages: PageKey[]): PageKey[] => [...new Set(pages.flatMap(p => [p, ...(ALSO[p] ?? [])]))]
 const CHROME = new Set<PageKey>(['header', 'footer', 'announcement'])
 
 /** `store:home`, `business:catalog`, a bare page key (store) or a full page ref key, as audience + page. */
@@ -38,6 +40,8 @@ export interface InstallResult {
   draftId: string
   /** Pages installed (each on desktop and phone). */
   pages: number
+  /** The same, layout by layout. */
+  layouts: PageRef[]
   skipped: { key: string; reason: string }[]
   published: boolean
 }
@@ -68,6 +72,7 @@ export async function installStudioSite(
   const draftId = opts.draftId ?? (await createSiteDraft(adminId, `AI Site Studio${session.style ? `: ${session.style}` : ''}`))
   const skipped: InstallResult['skipped'] = []
   const saved = new Set<string>()
+  const layouts: PageRef[] = []
   for (const [key, { audience, page, doc }] of docs) {
     const clean = await recompiled(doc as PageDoc, page).catch((err: Error) => {
       skipped.push({ key, reason: err.message?.slice(0, 200) ?? 'could not compile' })
@@ -79,6 +84,7 @@ export async function installStudioSite(
       try {
         await saveDraftPage(draftId, ref, clean, adminId)
         saved.add(key)
+        layouts.push(ref)
       } catch (err) {
         skipped.push({ key: `${key}:${surface}`, reason: (err as Error).message?.slice(0, 200) ?? 'invalid page' })
       }
@@ -88,12 +94,12 @@ export async function installStudioSite(
     for (const audience of ['store', 'business'] as const) await saveDraftTheme(draftId, audience, session.theme as Partial<ThemeTokens>, adminId)
   }
   const pages = saved.size
-  if (!publish) return { draftId, pages, skipped, published: false }
+  if (!publish) return { draftId, pages, layouts, skipped, published: false }
   if (!pages) throw new Error(`No page could be installed: ${skipped[0]?.reason ?? 'unknown'}`)
   await publishSiteDraft(draftId, adminId)
   await setSiteBuilderEnabled(true)
   // Kept with the site so Site Builder can change its sections the studio way (studio/context.ts).
   await saveStudioContext(session).catch(err => console.warn('[studio] context not saved:', (err as Error).message))
   if (opts.request) await afterSiteChange(opts.request)
-  return { draftId, pages, skipped, published: true }
+  return { draftId, pages, layouts, skipped, published: true }
 }

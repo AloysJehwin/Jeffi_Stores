@@ -689,15 +689,19 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
 
   async function applyPack(tpl: SiteTemplate) {
     if (!draftId) return
+    const packUrl = `/api/admin/site-builder/drafts/${draftId}/pack`
+    const { ok: known, data: look } = await api<{ back?: string[]; error?: string }>(`${packUrl}?packId=${encodeURIComponent(tpl.id)}`)
+    if (!known) return showToast(look.error || t('siteBuilder.editor.pack.failed'), 'error')
+    const back = look.back?.length ?? 0
+    const count = new Set(tpl.pages.map(p => p.page)).size
     const ok = await showConfirm({
       title: t('siteBuilder.editor.pack.title', { name: tpl.name }),
-      message: t('siteBuilder.editor.pack.message', { count: new Set(tpl.pages.map(p => p.page)).size }),
+      message: [t('siteBuilder.editor.pack.message', { count }), back > 0 && t('siteBuilder.editor.pack.back', { count: back })].filter(Boolean).join(' '),
       confirmText: t('siteBuilder.editor.pack.confirm'),
     })
     if (!ok) return
-    const count = new Set(tpl.pages.map(p => p.page)).size
     setWork({ title: t('siteBuilder.editor.pack.applying', { name: tpl.name }), step: t('siteBuilder.editor.pack.writing', { count }) })
-    const { ok: done, data } = await api<{ pages?: number; error?: string }>(`/api/admin/site-builder/drafts/${draftId}/pack`, { method: 'POST', json: { packId: tpl.id } })
+    const { ok: done, data } = await api<{ pages?: number; error?: string }>(packUrl, { method: 'POST', json: { packId: tpl.id } })
     if (!done) {
       setWork(null)
       return showToast(data.error || t('siteBuilder.editor.pack.failed'), 'error')

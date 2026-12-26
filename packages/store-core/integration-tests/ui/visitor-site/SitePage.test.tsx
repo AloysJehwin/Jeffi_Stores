@@ -94,8 +94,11 @@ describe('SitePage', () => {
     expect(container.querySelector('[data-block-id="t"]')).toBeInTheDocument()
     expect(screen.getByTestId('content-t').dataset.always).toBe('true')
     unmount()
-    await render$(SitePage({ doc: ref([]), surface: 'web' as any, audience: 'retail' as any, selectable: true }))
+    const custom = await render$(SitePage({ doc: ref([]), surface: 'web' as any, audience: 'retail' as any, selectable: true, page: 'custom' }))
     expect(screen.getByText('This page has no blocks yet. Add one in Site Builder.')).toBeInTheDocument()
+    custom.unmount()
+    await render$(SitePage({ doc: ref([]), surface: 'web' as any, audience: 'retail' as any, selectable: true, page: 'support' }))
+    expect(screen.getByText('Shoppers see the standard page here. Add a block in Site Builder to design your own.')).toBeInTheDocument()
   })
 
   it('shows no empty-page prompt to live visitors', async () => {

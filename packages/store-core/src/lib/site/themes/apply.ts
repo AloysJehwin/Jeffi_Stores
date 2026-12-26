@@ -1,5 +1,6 @@
 import type { PageDoc } from '@jeffi/site-blocks'
 import type { SampleCatalog } from '../data/types'
+import { clearLeftBehind } from '../left-behind'
 import { getSiteDraft } from '../store'
 import { newSeed, runStudioFunded } from '../studio/ai'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -125,7 +126,8 @@ export async function themeSite(themeId: unknown, product: ThemeProduct, owner: 
 
 /**
  * A theme into a Site Builder draft: its pages (desktop and phone, recompiled) and its palette as the store's and the
- * business portal's theme. Live only when the owner publishes the draft. Null for an unknown or unready theme.
+ * business portal's theme; pages only the design before it had go back to the built-in ones. Live only when the owner
+ * publishes the draft. Null for an unknown or unready theme.
  */
 export async function applyThemeToDraft(draftId: string, themeId: unknown, adminId: string | null): Promise<{ pages: number; name: string; skipped: number } | null> {
   const t = parseThemeId(themeId)
@@ -135,5 +137,6 @@ export async function applyThemeToDraft(draftId: string, themeId: unknown, admin
   if (!pages || !Object.keys(pages).length) return null
   const name = themeName(t.style, t.palette)
   const r = await installStudioSite({ pages, theme: themeTokens(t.style, t.palette), style: name }, adminId, { publish: false, draftId })
+  if (r.layouts.length) await clearLeftBehind(draftId, r.layouts, adminId)
   return { pages: r.pages, name, skipped: r.skipped.length }
 }

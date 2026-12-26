@@ -7099,6 +7099,7 @@
       "pack": {
         "title": "Apply \"{name}\" to the whole site?",
         "message": "Its theme and {count} page layouts (desktop and phone) replace those pages in this draft. Products, categories and brands fill from your catalogue; review the copy, add your pictures, then publish.",
+        "back": "{count, plural, one {# page goes} other {# pages go}} back to the standard look, because this style has no design for {count, plural, one {it} other {them}}; pages you built yourself stay as they are.",
         "confirm": "Apply style",
         "applying": "Applying {name}",
         "writing": "Writing {count} pages… this takes up to a minute",
