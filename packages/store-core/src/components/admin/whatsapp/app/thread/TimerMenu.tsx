@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bot, Timer, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, type StoreRegion } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import Popover from '@/components/ui/Popover'
@@ -23,8 +23,8 @@ export function countdown(iso: string, now = Date.now()): string | null {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
 }
 
-const untilLabel = (iso: string, locale: string, timeZone?: string) =>
-  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }, timeZone)
+const untilLabel = (iso: string, locale: string, region?: StoreRegion) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)
 
 interface Props {
   chat: SupportSession
@@ -40,7 +40,7 @@ interface Props {
 export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'right' }: Props) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const toast = useActionToast()
   const timer = chat.aiTimer
   const [open, setOpen] = useState(false)
@@ -72,7 +72,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300 ps-2 pe-1 py-0.5 text-[11px] font-medium">
         <Bot className="w-3 h-3" />
-        <span data-testid="timer-chip">{timer.until ? t('waThread.timer.until', { status, time: untilLabel(timer.until, locale, timeZone) }) : status}</span>
+        <span data-testid="timer-chip">{timer.until ? t('waThread.timer.until', { status, time: untilLabel(timer.until, locale, region) }) : status}</span>
         {canWrite && (
           <button type="button" disabled={busy} onClick={() => put({ minutes: null })} aria-label={t('waThread.timer.cancel')} title={t('waThread.timer.cancelTitle')} className="h-4 w-4 rounded-full flex items-center justify-center hover:bg-violet-100 dark:hover:bg-violet-900/40">
             <X className="w-3 h-3" />

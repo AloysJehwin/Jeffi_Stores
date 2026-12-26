@@ -47,7 +47,8 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
   const { showToast, showConfirm } = useToast()
   const t = useTranslations('admin.core')
   const locale = useLocale()
-  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
+  const region = useStoreConfig().region
+  const storeTz = region?.timeZone || TIME_ZONE
   const tc = useTranslations('common')
 
   const [selected, setSelected] = useState<ServiceAccount | null>(null)
@@ -161,7 +162,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
               <div>
                 <p className="text-xs text-foreground-muted">{t('serviceAccounts.columns.created')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {formatDate(selected.created_at, locale, DMY, storeTz)}
+                  {formatDate(selected.created_at, locale, DMY, storeTz, region?.country)}
                 </p>
               </div>
               <div>

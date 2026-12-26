@@ -45,7 +45,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
   const t = useTranslations('ui.chat.list')
   const locale = useLocale()
   // The store's clock; with no store config (the controller console) the labels keep India's.
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const box = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
   const lastKey = useRef<string | null>(null)
@@ -118,7 +118,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
               {newDay && (
                 <div className="flex justify-center py-2 sticky top-0 z-[1] pointer-events-none">
                   <span className="text-[11px] font-medium text-foreground-secondary bg-surface-secondary/95 backdrop-blur border border-border-default rounded-full px-3 py-0.5 shadow-sm">
-                    {dayLabel(m.at, undefined, locale, { today: t('today'), yesterday: t('yesterday') }, timeZone)}
+                    {dayLabel(m.at, undefined, locale, { today: t('today'), yesterday: t('yesterday') }, timeZone, country)}
                   </span>
                 </div>
               )}

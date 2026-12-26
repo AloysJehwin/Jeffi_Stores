@@ -52,8 +52,8 @@ describe("a coupon's page", () => {
   })
 
   it("goes by the store's own clock", async () => {
-    region = defaultsForCountry('DE')
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     await show()
-    expect(valueOf('Valid From')).toBe('1 Jan 2027, 12:45 am')
+    expect(valueOf('Valid From')).toBe('1 Jan 2027, 00:45')
   })
 })

@@ -79,7 +79,7 @@ const loadItems = (id: string) =>
 async function mailFormats() {
   const region = await getStoreRegion().catch(() => INDIA_REGION)
   const language = region.isIndia ? DEFAULT_LOCALE : ((await getStoreLocales().catch(() => null))?.defaultLocale ?? DEFAULT_LOCALE)
-  const formats = { currency: region.currency, timeZone: region.timeZone }
+  const formats = { currency: region.currency, timeZone: region.timeZone, country: region.country }
   const money = createFormatters(DEFAULT_LOCALE, formats)
   const dates = createFormatters(language, formats)
   const digits = currencyDigits(region.currency)

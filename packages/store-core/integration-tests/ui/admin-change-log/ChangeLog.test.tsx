@@ -43,6 +43,19 @@ describe('ChangeEntry', () => {
     expect(text()).toMatch(/Tracking number:.*List price:.*Unit price:.*Tax ID:/)
   })
 
+  it("writes the time of a change, and a time among its values, as the store's country does", () => {
+    const item = entry('1', { at: '2026-03-02T16:00:00Z', parts: [{ entityType: 'orders', entityId: 'o1', action: 'update', changes: [{ field: 'paid_at', from: null, to: '2026-03-02T15:30:00Z' }] }] })
+    const shown = () => {
+      const { container, unmount } = render(<ul><ChangeEntry noun="order" item={item as never} /></ul>)
+      const all = `${container.textContent} ${[...container.querySelectorAll('[title]')].map(e => e.getAttribute('title')).join(' ')}`.replace(/\s/g, ' ')
+      unmount()
+      return all
+    }
+    expect(shown()).toMatch(/2 Mar 2026, 9:00 pm.*2 Mar 2026, 9:30 pm/)
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    expect(shown()).toMatch(/2 Mar 2026, 16:30.*2 Mar 2026, 17:00/)
+  })
+
   it('shows actor, field changes and collapses long lists', () => {
     const changes = Array.from({ length: 8 }, (_, i) => ({ field: `field_${i}`, from: `a${i}`, to: `b${i}` }))
     render(<ul><ChangeEntry noun="product" item={entry('1', { parts: [{ entityType: 'products', entityId: 'p1', action: 'update', changes }] }) as never} /></ul>)

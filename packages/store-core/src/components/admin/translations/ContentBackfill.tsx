@@ -102,7 +102,7 @@ export default function ContentBackfill() {
             <Badge tone={backfill.status === 'done' ? 'green' : 'blue'}>{t(`progress.${backfill.status}`)}</Badge>
           </div>
           <p className="text-xs text-foreground-muted">
-            {t('progress.startedAt', { time: new Date(backfill.startedAt).toLocaleString(intlTag('en'), { timeZone: zone }) })} · {backfill.engine === 'free' ? t('progress.free') : t('progress.estimate', { amount: inr(backfill.estimateInr) })}
+            {t('progress.startedAt', { time: new Date(backfill.startedAt).toLocaleString(intlTag('en', region?.country), { timeZone: zone }) })} · {backfill.engine === 'free' ? t('progress.free') : t('progress.estimate', { amount: inr(backfill.estimateInr) })}
           </p>
           <ul className="text-xs text-foreground-muted">
             {estimate.entities.map(e => (

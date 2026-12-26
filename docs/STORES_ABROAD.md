@@ -34,6 +34,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - Money is shown through the formatters above and rounded with `roundStoreMoney` (`packages/store-core/src/lib/orders/store-money.ts`). Amounts for a payment provider go through `toMinorUnits`. `npm run check:store-money` refuses a new `₹`, `INR` or `en-IN`.
 - An amount somebody types is read with `readTypedAmount` ("913,20" and "1,234.50" alike; null means ask again) and a field is filled with `typedAmount`, both in `packages/i18n/src/amount.ts`.
 - A day is the store's own day: `store_tz()` in SQL, the helpers in `packages/i18n/src/tz.ts` in code. `npm run check:store-time` refuses a new Indian time zone.
+- English outside India is written as the store's country writes it: "26 Dec 2026, 07:06" in Germany, "Dec 26, 2026, 7:06 AM" in the US. The formatters above do it. A direct `formatDate()` or `intlTag('en')` takes `region.country` beside the time zone, and never `hour12`.
 - A calendar shows its weekdays in the order of `calendarWeek(country)` (`packages/i18n/src/countries.ts`). An empty date field that shows how a date is written takes `<DatePicker showFormat>` or `dateHint(locale)`, never a typed "dd/mm/yyyy".
 - An address is stored with its country in English ("Germany"). Show it with `countryLine(address, locale)` (`packages/store-core/src/lib/site/address-lines.ts`): "Deutschland" on the German pages.
 - What a file may still keep, with the reason, stands in `scripts/store-locale-allowlist/`. The lists only shrink.

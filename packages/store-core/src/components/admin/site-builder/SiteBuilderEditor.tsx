@@ -175,7 +175,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   // i18n-keys: admin.core.siteBuilder.editor.pages.*
   const pageName = (key: string) => (PAGES.includes(key as PageKey) ? t(`siteBuilder.editor.pages.${key}`) : undefined)
   // i18n-keys: admin.core.siteBuilder.editor.surfaces.*
@@ -827,7 +827,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             {drafts.map(d => (
               <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 max-md:min-h-control text-start text-sm hover:border-accent-500">
                 <span className="min-w-0 break-words text-foreground">{d.title || t('siteBuilder.editor.draft.untitled')}</span>
-                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone)}</span>
+                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)}</span>
               </button>
             ))}
           </div>

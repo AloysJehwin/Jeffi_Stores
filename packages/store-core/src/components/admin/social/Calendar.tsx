@@ -147,7 +147,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                     <span className={`text-xs ${k === todayKey ? 'font-bold text-accent-500' : ''}`}>{c.getDate()}</span>
                     <span className="flex min-w-0 flex-row flex-wrap gap-1 sm:flex-col">
                       {items.slice(0, 3).map(g => {
-                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, timeZone)
+                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, timeZone, region?.country)
                         const platforms = g.map(p => label(p.platform)).join(', ')
                         return (
                           <span key={g[0].group_id ?? g[0].id} className="block min-w-0 text-[11px] leading-tight sm:truncate" title={`${time} ${platforms}`}>

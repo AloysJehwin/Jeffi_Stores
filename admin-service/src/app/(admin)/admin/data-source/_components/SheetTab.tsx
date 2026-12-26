@@ -40,7 +40,7 @@ export async function runSheetSync(sheet: string | undefined, dropped: string) {
 }
 
 export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; reload: () => Promise<void> }) {
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('products')
@@ -148,7 +148,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
             <Field label={t('dataSource.sheet.account')} value={gsheet.account || (state === 'not_connected' ? '-' : t('dataSource.sheet.noEmail'))} />
             {gsheet.connectedVia && <Field label={t('dataSource.sheet.method')} value={via} />}
-            <Field label={t('dataSource.sheet.connected')} value={gsheet.connectedAt ? when(gsheet.connectedAt, tz) : '-'} />
+            <Field label={t('dataSource.sheet.connected')} value={gsheet.connectedAt ? when(gsheet.connectedAt, region) : '-'} />
             <Field
               label={t('dataSource.sheet.sheet')}
               value={
@@ -169,7 +169,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
           {last ? (
             <div className="space-y-3">
               <p className="text-xs text-foreground-muted">
-                {took ? t('dataSource.sheet.startedTook', { date: when(last.createdAt, tz), duration: took }) : t('dataSource.sheet.started', { date: when(last.createdAt, tz) })}
+                {took ? t('dataSource.sheet.startedTook', { date: when(last.createdAt, region), duration: took }) : t('dataSource.sheet.started', { date: when(last.createdAt, region) })}
               </p>
               <JobDetail key={`${last.id}:${last.status}`} id={last.id} />
             </div>

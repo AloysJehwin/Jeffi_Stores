@@ -644,7 +644,7 @@ export const TOOLS: ToolDef[] = [
       const noun = KIND_NOUN[kind] ?? kind
       const region = await storeRegion()
       const rows = items.slice(0, clamp(Number(input.limit) || 10, 1, 20)).map(i => ({
-        at: formatWhen(i.at, false, region.timeZone),
+        at: formatWhen(i.at, false, region.timeZone, region.country),
         by: i.actor.name,
         what: headline(i, noun, region.isIndia),
         changes: i.parts.flatMap(p =>

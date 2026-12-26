@@ -39,8 +39,13 @@ describe('getStoreFormatters', () => {
     const store = await getStoreFormatters('en')
     expect(store.money(1234.5)).toBe('$1,234.50')
     expect(store.number(1234567)).toBe('1,234,567')
-    expect(text(store.time(AFTERNOON))).toBe('10:30 am')
-    expect(store.date(LATE)).toBe('05 Mar 2026')
+    expect(text(store.time(AFTERNOON))).toBe('10:30 AM')
+    expect(store.date(LATE)).toBe('Mar 05, 2026')
+  })
+
+  it("writes the English of the store's country", async () => {
+    getStoreRegion.mockResolvedValue(parseStoreRegion({ store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }))
+    expect((await getStoreFormatters('en')).dateTime(AFTERNOON)).toBe('05 Mar 2026, 16:30')
   })
 
   it('takes the request language when none is given', async () => {

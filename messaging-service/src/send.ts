@@ -213,7 +213,7 @@ async function actionVars(ctx: Ctx, blocks: any, plan: WaSlotPlan, vars: Vars, r
 async function languageVars(locale: Locale, region: StoreRegion): Promise<Vars> {
   if (locale === 'en') return {}
   const t = await getTranslator(locale, 'messaging', region)
-  const date = createFormatters(locale, { currency: region.currency, timeZone: region.timeZone }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = createFormatters(locale, { currency: region.currency, timeZone: region.timeZone, country: region.country }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })
   return { date, customer_first_name: t('fallback.name'), customer_name: t('fallback.name') }
 }
 
@@ -248,7 +248,7 @@ export async function systemVars(tenantId: string): Promise<Vars> {
     store_web: set.business_web || (tenant?.slug && tenantId !== tpl.PLATFORM_TENANT_ID ? `${tenant.slug}.${PLATFORM_DOMAIN}` : ''),
     current_year: String(new Date().getFullYear()),
     // Today in the store's own zone.
-    date: createFormatters('en', { currency: region.currency, timeZone: region.timeZone }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' }),
+    date: createFormatters('en', { currency: region.currency, timeZone: region.timeZone, country: region.country }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' }),
     customer_first_name: 'there',
     customer_name: 'there',
     customer_last_name: '',

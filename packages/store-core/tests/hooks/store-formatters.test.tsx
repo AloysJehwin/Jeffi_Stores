@@ -27,7 +27,7 @@ describe('useStoreFormatters', () => {
   it('formats in the store’s currency and time zone', () => {
     const { result } = renderHook(() => useStoreFormatters(), { wrapper: inStore({ region: US }) })
     expect(result.current.money(1234.5)).toBe('$1,234.50')
-    expect(text(result.current.time(AFTERNOON))).toBe('10:30 am')
+    expect(text(result.current.time(AFTERNOON))).toBe('10:30 AM')
   })
 
   it('reads India for an Indian store, before a region is known and outside a provider', () => {

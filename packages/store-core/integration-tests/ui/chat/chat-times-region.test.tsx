@@ -45,7 +45,9 @@ describe('support chat times by store region', () => {
   it("shows Berlin's clock for a German store", () => {
     store.region = GERMANY
     const { container } = render(<MessageBubble m={msg} mine={false} />)
-    expect(container.querySelector('time')?.textContent).toMatch(/^9:00\s?pm$/i)
+    const time = container.querySelector('time')
+    expect(time).toHaveTextContent(/^21:00$/)
+    expect(time).toHaveAttribute('title', '5 Jan 2026, 21:00')
   })
 
   it("puts the day separator on the store's day", () => {

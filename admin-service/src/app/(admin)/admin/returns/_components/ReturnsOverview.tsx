@@ -254,7 +254,7 @@ export function OldestOpen({
   rows: ReturnsData['oldestOpen']
   title?: string
 }) {
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const t = useTranslations('admin.commerce')
   // i18n-keys: admin.commerce.returns.openStatus.*
   const statusText = (s: string) => (OPEN_STATUS_KEYS[s] ? t(`returns.openStatus.${OPEN_STATUS_KEYS[s]}`) : statusLabel(s))
@@ -279,7 +279,7 @@ export function OldestOpen({
           { key: 'customer', wrap: true, label: t('returns.cols.customer'), hideUnder: 'lg', render: r => r.customer || '-' },
           { key: 'reason', label: t('returns.cols.reason'), hideUnder: 'md', wrap: true, render: r => reasonText(r.reason) },
           { key: 'status', label: t('returns.cols.status'), render: r => <Badge tone="amber">{statusText(r.status)}</Badge> },
-          { key: 'created', label: t('returns.cols.raised'), hideUnder: 'sm', render: r => when(r.createdAt, tz) },
+          { key: 'created', label: t('returns.cols.raised'), hideUnder: 'sm', render: r => when(r.createdAt, region) },
         ]}
       />
     </Section>

@@ -171,4 +171,16 @@ describe('systemVars', () => {
     expect(v.store_name).toBe('Acme')
     expect(v.store_web).toBe('acme.jeffistores.in')
   })
+
+  it("writes today's date as the store's country does", async () => {
+    dbState.tenants.set('ten2', { display_name: 'Birch', slug: 'birch' })
+    const p = pool(vi.fn(async (sql: string) => ({
+      rows: sql.includes('site_settings')
+        ? [{ key: 'store_country', value: 'US' }, { key: 'store_currency', value: 'USD' }, { key: 'store_time_zone', value: 'America/New_York' }]
+        : [],
+    })))
+    vi.mocked(poolsForTenant).mockResolvedValue({ pool: p, pools: { tenant: p, platform: {} } } as any)
+    const today = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/New_York' }).format(new Date())
+    expect((await systemVars('ten2')).date).toBe(today)
+  })
 })

@@ -830,9 +830,9 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
   )
 }
 
-/** A moment on `timeZone`, the store's clock (India's by default, as for the platform). */
-export const when = (v: string | null | undefined, timeZone: string = TIME_ZONE) =>
-  v ? new Date(v).toLocaleString(intlTag('en'), { timeZone, dateStyle: 'medium', timeStyle: 'short' }) : '-'
+/** A moment on the clock of `region`, the store's, in its country's English (India's by default, as for the platform). */
+export const when = (v: string | null | undefined, region?: { timeZone: string; country: string } | null) =>
+  v ? new Date(v).toLocaleString(intlTag('en', region?.country), { timeZone: region?.timeZone ?? TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' }) : '-'
 
 export async function api<T = any>(url: string, init?: RequestInit & { json?: unknown }): Promise<{ ok: boolean; data: T & { error?: string } }> {
   const { json, ...rest } = init ?? {}

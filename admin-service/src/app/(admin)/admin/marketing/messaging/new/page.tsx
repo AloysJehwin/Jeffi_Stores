@@ -1493,7 +1493,7 @@ export default function NewMessagePage() {
                 <p className="text-xs text-foreground-muted">
                   {/* the picker's value is a wall-clock time: shown as typed */}
                   {t('messaging.new.schedule.sendingAt', {
-                    date: formatDate(`${scheduledAt}Z`, locale, { dateStyle: 'medium', timeStyle: 'short' }, 'UTC'),
+                    date: formatDate(`${scheduledAt}Z`, locale, { dateStyle: 'medium', timeStyle: 'short' }, 'UTC', storeRegion?.country),
                   })}
                 </p>
               )}

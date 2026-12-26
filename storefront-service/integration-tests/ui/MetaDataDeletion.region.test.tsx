@@ -25,7 +25,7 @@ describe('data deletion receipt by store zone', () => {
   it('a German store names no zone in the text and dates it on Berlin time', async () => {
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     await mount()
-    expect(receipt()).toHaveTextContent('We received your request through Facebook on 1 Dec 2026, 9:30 pm GMT+1.')
+    expect(receipt()).toHaveTextContent('We received your request through Facebook on 1 Dec 2026, 21:30 CET.')
     expect(receipt()).not.toHaveTextContent('IST')
   })
 })

@@ -34,7 +34,7 @@ interface UploadResult {
 }
 
 export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number; onQueued: () => void }) {
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const t = useTranslations('admin.core')
   const canWrite = useCanWrite('products')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -141,7 +141,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
         ) : (
           lastJob && (
             <Section title={t('dataSource.import.last')} action={<JobBadge status={lastJob.status} errors={lastJob.error_count} />}>
-              <p className="text-xs text-foreground-muted mb-3">{t('dataSource.import.started', { date: when(lastJob.created_at, tz) })}</p>
+              <p className="text-xs text-foreground-muted mb-3">{t('dataSource.import.started', { date: when(lastJob.created_at, region) })}</p>
               <JobDetail id={lastJob.id} />
             </Section>
           )

@@ -36,13 +36,14 @@ type Item = NonNullable<RecurringInput['content']['items']>[number]
 /** A run time in the rule's time zone, with its weekday: rules are set by weekdays. */
 export function useFmt(tz?: string) {
   const locale = useLocale()
+  const country = useStoreConfig().region?.country
   return useCallback(
     (iso: string | null) => {
       if (!iso) return '-'
-      const f = createFormatters(locale, { timeZone: tz })
+      const f = createFormatters(locale, { timeZone: tz, country })
       return `${f.date(iso, { weekday: 'short' })}, ${f.date(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`
     },
-    [locale, tz]
+    [locale, tz, country]
   )
 }
 
