@@ -109,7 +109,7 @@ export default function ShowcaseOnboard({
       <div ref={top} className="w-full min-w-0 scroll-mt-24">
         <StepSlide index={published ? steps.length : step}>
           {published ? (
-            <section className="org-band-burgundy relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 py-12 text-center sm:px-10">
+            <section className="org-band-burgundy relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10">
               <DrawZari className="absolute inset-x-6 top-4" />
               <DrawZari className="absolute inset-x-6 bottom-4" delay={0.3} from="right" />
               <div className="flex flex-col items-center">

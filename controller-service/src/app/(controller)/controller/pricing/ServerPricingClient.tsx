@@ -131,7 +131,7 @@ export default function ComputePricingClient() {
         </table>
       </section>
 
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <section data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <LiveUsdInr fx={view.fx} />
           {SETTINGS.map(s => (
@@ -293,7 +293,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
   const smallOnServer = presetSpec('small')
 
   return (
-    <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+    <section data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.server.margins')}</h2>
       <p className="mt-0.5 text-xs text-foreground-muted">
         {t('pricing.server.marginsHint')}

@@ -2005,6 +2005,7 @@
     "notNow": "Ahora no",
     "adding": "Añadiendo…",
     "addToSubscription": "Añadir a la suscripción · {price}",
+    "addShort": "Añadir a la suscripción",
     "onSubscriptionPrice": "En tu suscripción · {price}.",
     "keepItPrice": "Mantener · {price}",
     "adFree": {
@@ -2034,6 +2035,7 @@
       "confirmRemove": "¿Quitar SMS y WhatsApp? Los envíos seguirán activos hasta que termine el ciclo pagado.",
       "pitch": "{price} en tu suscripción. Los mensajes que envíes se cobran de tu monedero como siempre. Después, Jeffi asigna tus números de envío; cada canal se activa en Site Controls en cuanto su número esté listo.",
       "switchBoth": "Cambiar a SMS y WhatsApp · {price}",
+      "switchBothShort": "Cambiar a SMS y WhatsApp",
       "tierUntil": "{tier} hasta el {date}",
       "endingText": "Eliminado de tu suscripción. Los envíos se desactivarán cuando termine el ciclo pagado.",
       "walletText": "Pagado desde tu monedero. Pásalo a tu suscripción para seguir enviando mensajes.",

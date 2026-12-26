@@ -46,17 +46,20 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
 
 ## Page order
 
-1. **Top bar.** Its icon buttons are 44.
+1. **Top bar.** Its icon buttons are 44. Where a page has a sticky bar of its own (the sign-up wizard's step bar), the
+   site header scrolls away on phones and only that bar stays.
 2. **Header line**, at least 44: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
    keyboard.
-3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them.
+3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them. A stepper
+   (the studios' Brief, Pages, Look, Build) shows its steps as numbers on phones, the current one with its name, with no
+   connectors: one line in every language.
 4. **Tools line.** The period is at the start, the tools at the end.
 5. **Search line** (`DataToolbar`). The field fills the line, then come the filter button and "…".
 6. **KPI cards**, two columns 12 apart. Holding a card opens its settings (`widgets/Adjustable.tsx`); "Add KPI cards"
    and "Customise dashboard" are rows of a "…" menu, never buttons of their own (`data-fold-always` folds even one).
 7. **Blocks**, 16 apart, 16 inside, radius 12. A card inside a card loses its frame: kit cards carry `data-card`, list
-   cards `data-list-card`, and a hand-built frame adds the mark itself. A stack or grid that is wider apart on desktop adds `max-md:space-y-4` or `max-md:gap-4`; a card padded `p-5` or `p-6` adds `max-md:p-4`; `rounded-2xl` adds `max-md:rounded-xl`.
+   cards `data-list-card`, and a hand-built frame adds the mark itself. A stack or grid that is wider apart on desktop adds `max-md:space-y-4` or `max-md:gap-4`; a card padded `p-5` or `p-6` adds `max-md:p-4`; `rounded-2xl` adds `max-md:rounded-xl`. A list that runs to the card's edge follows that padding (`-mx-6 -mb-6` adds `max-md:-mx-4 max-md:-mb-4`, `-m-6` adds `max-md:-m-4`) and its rows' `px-6` adds `max-md:px-4`.
 8. **Sort** at the end of the list's first line, with the count at the start (`SortBar` in `kit/list-sort.tsx`, which
    `DataTable` draws; a hand-built list uses `MobileSort`, the same bar on `?sort&dir`, without the count).
 9. **List cards**, 12 apart (`MobileListCard`).
@@ -65,9 +68,11 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
 Buttons that end a form or a card (`ButtonRow`, dialog footers):
 - one button fills the width;
 - two share it;
-- with more, the main one is full width and the others go two per line.
+- with more, the main one is full width and the others go two per line;
+- a second choice whose words don't fit one line goes under the main button as a text link, 44 high.
 
-Dialogs (`Dialog`, `ConfirmDialog`, `Sheet`) are bottom sheets, with the main button on the last line.
+Dialogs (`Dialog`, `ConfirmDialog`, `Sheet`) are bottom sheets, with the main button on the last line. A notice that
+floats in a corner from md up (the wizard's welcome gift) stands in the page on phones, so it covers no button.
 
 ## Checks
 

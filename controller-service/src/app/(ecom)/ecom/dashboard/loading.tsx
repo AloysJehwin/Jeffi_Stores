@@ -8,7 +8,7 @@ export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <div role="status" aria-busy="true" aria-label={t('console.loading.generic')}>
-      <div className="org-band-burgundy mb-6 rounded-[2rem] px-5 py-7 sm:px-9 sm:py-10">
+      <div className="org-band-burgundy mb-6 max-md:mb-4 rounded-[2rem] px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]">{t('overview.eyebrow')}</p>
         <Sk className="mt-4 h-4 w-40 opacity-25" />
         <Sk className="mt-3 h-9 w-64 max-w-full opacity-25 sm:h-11" />
@@ -19,7 +19,7 @@ export default function Loading() {
           <Sk className="h-11 w-28 !rounded-full opacity-25" />
         </div>
       </div>
-      <div className="space-y-8">
+      <div className="space-y-8 max-md:space-y-4">
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           {[t('overview.walletBalance'), '', '', ''].map((label, i) => (
             <div key={i} className={`${CARD} min-w-0 p-4 sm:p-5`}>

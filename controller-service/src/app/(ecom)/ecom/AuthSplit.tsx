@@ -51,7 +51,7 @@ export default async function AuthSplit({
       {/* Form panel */}
       <div className="flex flex-col justify-center px-4 py-10 sm:px-12 sm:py-12 bg-surface">
         {/* mobile brand */}
-        <Link href="/" className="lg:hidden flex items-center gap-2 font-display font-black text-xl text-foreground mb-8 self-center">
+        <Link href="/" className="lg:hidden flex items-center gap-2 font-display font-black text-xl text-foreground mb-8 self-center max-md:relative max-md:hit-44">
           <span className="ecom-accent-bg inline-flex items-center justify-center w-8 h-8 rounded-full text-white text-sm font-display font-black">
             J
           </span>

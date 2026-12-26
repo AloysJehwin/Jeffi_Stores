@@ -69,7 +69,7 @@ export default function CloudsPanel({ clouds }: { clouds: CloudView[] }) {
               value={
                 c.stores ? (
                   <span className="inline-flex items-center gap-1.5">
-                    <Link href={`/infrastructure?tab=stores`} className="text-accent-600 hover:underline">
+                    <Link href={`/infrastructure?tab=stores`} className="text-accent-600 hover:underline max-md:relative max-md:hit-44">
                       {c.stores}
                     </Link>
                     {c.flagship && <FlagshipBadge />}

@@ -24,7 +24,7 @@ const jobCols = (t: Translate, f: Formatters): Col<Job>[] => [
     render: r => (
       <Link
         href={`/tenants/${r.id}?tab=provisioning`}
-        className="font-medium text-foreground hover:text-accent-600"
+        className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44"
       >
         {r.name}
       </Link>
@@ -51,7 +51,7 @@ const storageCols = (t: Translate): Col<Use>[] => [
     key: 'name',
     label: t('instances.columns.store'),
     render: r => (
-      <Link href={`/instances/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
+      <Link href={`/instances/${r.id}`} className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44">
         {r.name}
       </Link>
     ),

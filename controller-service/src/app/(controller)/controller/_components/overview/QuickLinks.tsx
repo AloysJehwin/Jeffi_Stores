@@ -16,7 +16,7 @@ export const QUICK_LINKS: { label: string; nav: string; href: string; Icon: Luci
 export function QuickLinks() {
   const t = useTranslations('controller.console')
   return (
-    <nav aria-label={t('overview.quickLinks')} className="rounded-xl border border-border-default bg-surface-elevated p-2">
+    <nav aria-label={t('overview.quickLinks')} className="rounded-xl border border-border-default bg-surface-elevated p-2 max-md:p-4">
       <ul className="grid grid-cols-3 gap-1 sm:grid-cols-6">
         {/* i18n-keys: controller.console.nav.* */}
         {QUICK_LINKS.map(({ nav, href, Icon, primary }) => (

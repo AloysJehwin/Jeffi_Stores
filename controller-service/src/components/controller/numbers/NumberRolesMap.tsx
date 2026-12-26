@@ -98,9 +98,9 @@ export default function NumberRolesMap({ map }: { map: NumberMap }) {
               <span className="min-w-0 break-words text-foreground-muted">{t(`numbers.map.uses.${u.role}`)}</span>
               {BIND_HREF[u.holder] ? (
                 BIND_HREF[u.holder]!.startsWith('#') ? (
-                  <a href={BIND_HREF[u.holder]} className={`ms-auto ${linkCls}`}>{t('numbers.map.bind')}</a>
+                  <a href={BIND_HREF[u.holder]} className={`ms-auto max-md:relative max-md:hit-44 ${linkCls}`}>{t('numbers.map.bind')}</a>
                 ) : (
-                  <Link href={BIND_HREF[u.holder]!} className={`ms-auto ${linkCls}`}>{t('numbers.map.setInProviders')}</Link>
+                  <Link href={BIND_HREF[u.holder]!} className={`ms-auto max-md:relative max-md:hit-44 ${linkCls}`}>{t('numbers.map.setInProviders')}</Link>
                 )
               ) : (
                 <span className="ms-auto text-foreground-muted">{t(`numbers.map.setElsewhere.${u.holder}`)}</span>

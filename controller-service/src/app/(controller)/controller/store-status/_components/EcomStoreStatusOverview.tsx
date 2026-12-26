@@ -50,7 +50,7 @@ const incidentCols = (t: Translate, f: Formatters): Col<Incident>[] => [
     render: r => (
       <Link
         href={`/store-status/${r.id}`}
-        className="font-medium text-foreground hover:text-accent-600"
+        className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44"
       >
         {r.name}
       </Link>
@@ -84,7 +84,7 @@ const storeCols = (t: Translate): Col<Store>[] => [
       <span className="inline-flex items-center gap-1.5">
         <Link
           href={`/store-status/${r.id}`}
-          className="font-medium text-foreground hover:text-accent-600"
+          className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44"
         >
           {r.name}
         </Link>
@@ -106,7 +106,7 @@ const probeCols = (t: Translate): Col<Probe>[] => [
       <span className="inline-flex items-center gap-1.5">
         <Link
           href={`/store-status/${r.id}`}
-          className="font-medium text-foreground hover:text-accent-600"
+          className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44"
         >
           {r.name}
         </Link>

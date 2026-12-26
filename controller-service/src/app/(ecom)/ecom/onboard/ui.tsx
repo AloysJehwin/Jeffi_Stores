@@ -15,7 +15,7 @@ export const fieldLabel = 'block text-sm font-medium text-foreground-secondary m
 export const fieldRow = 'ecom-control'
 
 /** The console's in-page banner (as in the dashboard's review notice). */
-export const noteCls = 'rounded-2xl px-5 py-3 text-sm'
+export const noteCls = 'rounded-2xl px-5 max-md:px-4 py-3 text-sm'
 /** Inline errors and error boxes fade in; callers set the text size and spacing. */
 export const errorCls = 'text-red-700 motion-safe:animate-fade-in'
 export const alertCls = 'bg-red-50 text-red-700 motion-safe:animate-fade-in'

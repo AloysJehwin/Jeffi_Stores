@@ -23,7 +23,7 @@ export default function ServiceNotOn({ service, state }: { service: ApiService; 
         ? { title: t('services.notOn.rejectedTitle', { name }), body: state.note || t('services.notOn.rejectedBody'), label: t('services.notOn.requestAgain') }
         : { title: t('services.notOn.offTitle', { name }), body: t('services.notOn.offBody', { reviewTime }), label: t('services.add', { name }) }
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 max-md:space-y-4">
       <Reveal>
         <EmptyState icon={service === 'messaging' ? MessageSquare : FileText} title={copy.title} action={{ href: '/dashboard/services', label: copy.label }}>
           {copy.body}

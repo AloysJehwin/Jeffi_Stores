@@ -156,7 +156,7 @@ export default function MessagingBlocks({ kyb, onKyb, order }: { kyb: KybView; o
               />
             </AIEnrichButton>
           </Field>
-          <div className="rounded-xl bg-surface-secondary p-4">
+          <div data-card="" className="rounded-xl bg-surface-secondary p-4">
             <label className="flex items-start gap-3 text-sm text-foreground">
               <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={usage.accept} onChange={e => setU('accept', e.target.checked)} aria-describedby="kyb-policy" />
               <span>

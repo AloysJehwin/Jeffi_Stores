@@ -22,7 +22,7 @@ export default function DocumentsHero() {
   return (
     <section className="overflow-hidden rounded-[2rem] org-sand">
       <Zari />
-      <div className="grid grid-cols-1 gap-6 max-md:gap-4 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
+      <div className="grid grid-cols-1 gap-6 max-md:gap-4 p-5 max-md:p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-widest org-burgundy-text">{t('site.api.documentsEyebrow')}</p>
           <h2 className="mt-2 font-display text-2xl font-black leading-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.documentsTitle')}</h2>

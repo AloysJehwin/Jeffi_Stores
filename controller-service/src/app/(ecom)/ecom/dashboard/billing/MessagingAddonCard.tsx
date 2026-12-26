@@ -64,7 +64,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
     }
   }
 
-  const btn = 'ecom-focus inline-block max-w-full shrink-0 text-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const btn = 'ecom-focus inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
   const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen`
   const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
 
@@ -84,12 +84,19 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
     </button>
   )
 
+  // On phones the button keeps to one line: the price stands in the text above it.
+  const label = (full: string, short: string) => (
+    <>
+      <span className="block min-w-0 truncate md:hidden">{short}</span>
+      <span className="block truncate max-md:hidden">{full}</span>
+    </>
+  )
   const addLabel = partial ? t('billing.sms.switchBoth', { price }) : t('billing.addToSubscription', { price })
   const add = (
     <div className="space-y-4">
       <p className="text-sm text-foreground-secondary">{t('billing.sms.pitch', { price })}</p>
-      <button onClick={() => act('add')} disabled={busy} title={addLabel} className={primary}>
-        {clip(busy ? t('billing.adding') : addLabel)}
+      <button onClick={() => act('add')} disabled={busy} title={addLabel} className={`${primary} max-md:w-full`}>
+        {busy ? clip(t('billing.adding')) : label(addLabel, partial ? t('billing.sms.switchBothShort') : t('billing.addShort'))}
       </button>
     </div>
   )
@@ -98,12 +105,15 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
   let headline: string = tierLabel
   let sub: string = t('billing.onSubscriptionPrice', { price })
   let control: ReactNode = removeControl
+  // The keep or add button fills the card on phones, its price on a line of its own above it.
+  let wide = false
   if (s.lineStatus === 'ending') {
     headline = s.endsAt ? t('billing.sms.tierUntil', { tier: tierLabel, date: fmtDate(s.endsAt, locale) }) : tierLabel
     sub = t('billing.sms.endingText')
+    wide = true
     control = (
-      <button onClick={() => act('add')} disabled={busy} title={t('billing.keepItPrice', { price })} className={primary}>
-        {clip(t('billing.keepItPrice', { price }))}
+      <button onClick={() => act('add')} disabled={busy} title={t('billing.keepItPrice', { price })} className={`${primary} max-md:w-full`}>
+        {label(t('billing.keepItPrice', { price }), t('billing.keepIt'))}
       </button>
     )
   } else if (s.lineStatus === 'legacy_wallet') {
@@ -117,9 +127,10 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
   } else if (!onBill) {
     // Still entitled from before, with nothing on the subscription.
     sub = s.until ? t('billing.sms.activeUntil', { date: fmtDate(s.until, locale) }) : t('billing.sms.addToKeep')
+    wide = !partial
     control = partial ? null : (
-      <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={primary}>
-        {clip(t('billing.addToSubscription', { price }))}
+      <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={`${primary} max-md:w-full`}>
+        {label(t('billing.addToSubscription', { price }), t('billing.addShort'))}
       </button>
     )
   }
@@ -150,8 +161,9 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
             <div className="min-w-0 flex-1 basis-48">
               <div className="text-lg font-bold text-foreground">{headline}</div>
               <div className="text-sm text-foreground-muted mt-0.5">{sub}</div>
+              {wide && <div className="mt-0.5 text-sm font-semibold text-foreground md:hidden">{price}</div>}
             </div>
-            {control && <div className="ms-auto flex max-w-full flex-wrap justify-end gap-2">{control}</div>}
+            {control && <div className={`ms-auto flex max-w-full flex-wrap justify-end gap-2${wide ? ' max-md:w-full' : ''}`}>{control}</div>}
           </div>
           <ul className="space-y-1.5">
             {covered.map(ch => {

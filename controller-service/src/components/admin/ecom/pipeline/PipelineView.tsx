@@ -83,7 +83,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
   const shown = pipeline?.jobs[shownIdx]
 
   return (
-    <div className="space-y-5 min-w-0">
+    <div className="space-y-5 max-md:space-y-4 min-w-0">
       <div className="flex flex-wrap items-center gap-3">
         <ActionButton action={{ label: t('pipeline.refresh'), icon: RefreshCw, onClick: load }} />
         <label className="flex items-center gap-2 text-sm text-foreground-muted select-none cursor-pointer">

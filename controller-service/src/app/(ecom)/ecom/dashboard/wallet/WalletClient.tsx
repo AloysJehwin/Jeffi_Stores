@@ -94,7 +94,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
   const topSpend = [...spend].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return (
     <div className="space-y-6 max-md:space-y-4">
-      <WidgetArea area="portal.wallet.summary" kind="blocks" cols={1}>
+      <WidgetArea area="portal.wallet.summary" kind="blocks" cols={1} className="max-md:space-y-4">
         <MoneyHero key="balance">
           <HeroLabel>{t('wallet.balance')}</HeroLabel>
           <p className={`mt-2 ${heroFigure}`}><Money value={initial.balance} /></p>
@@ -152,7 +152,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         <UpiManualDialog manual={upi.manual} busy={upi.busy} error={upi.error} onConfirm={upi.confirmUtr} onClose={upi.dismissManual} />
       </Card>
       {topSpend.length > 0 && (
-        <WidgetArea area="portal.wallet.spend" kind="blocks" cols={1}>
+        <WidgetArea area="portal.wallet.spend" kind="blocks" cols={1} className="max-md:space-y-4">
           <Card key="spend" title={t('wallet.spend.title')}>
             <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.spend.note', { count: initial.ledger.length })}</p>
             <div className="space-y-4">
@@ -168,11 +168,11 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
           </EmptyState>
         ) : (
           <>
-            <ul className="-mx-6 -mb-6 divide-y divide-border-default border-t border-border-default sm:hidden">
+            <ul className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 divide-y divide-border-default border-t border-border-default sm:hidden">
               {rows.map((e, i) => {
                 const note = walletEntryNote(t, e)
                 return (
-                  <Rise as="li" key={`${page}-${i}`} i={i} className="flex items-start justify-between gap-3 px-6 py-3">
+                  <Rise as="li" key={`${page}-${i}`} i={i} className="flex items-start justify-between gap-3 px-6 max-md:px-4 py-3">
                     <div className="min-w-0">
                       <p className="break-words text-sm font-medium text-foreground">{walletEntryLabel(t, e)}</p>
                       <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(e.occurred_at, locale, zone)}{note && ` · ${note}`}</p>
@@ -182,7 +182,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                 )
               })}
             </ul>
-            <div className="-mx-6 -mb-6 hidden overflow-x-auto sm:block">
+            <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 hidden overflow-x-auto sm:block">
               <table className="w-full text-sm min-w-[560px]">
                 <thead className="org-sand text-foreground-secondary">
                   {/* i18n-keys: controller.ecom.wallet.col.* */}

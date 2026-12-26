@@ -68,15 +68,15 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
     <DocumentsHero />
     <div>
     <Card title={t('documents.recent')}>
-      {docs === null ? <SandTableLoading columns={headers} edge="-mx-6 -mb-6" minWidth="min-w-[760px]" /> : docs.length === 0 ? (
+      {docs === null ? <SandTableLoading columns={headers} edge="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4" minWidth="min-w-[760px]" /> : docs.length === 0 ? (
         <EmptyState bare icon={FileText} title={t('documents.empty.title')} action={{ href: '/dashboard/api-keys', label: t('documents.empty.action') }}>
           {t.rich('documents.empty.body', { code: chunks => <code className="[overflow-wrap:anywhere]">{chunks}</code> })}
         </EmptyState>
       ) : (
         phone ? (
-        <ul className="-mx-6 -mb-6 divide-y divide-border-default border-t border-border-default">
+        <ul className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 divide-y divide-border-default border-t border-border-default">
           {docs.map(d => (
-            <li key={d.id} className="px-6 py-3">
+            <li key={d.id} className="px-6 max-md:px-4 py-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium capitalize">{typeName(d.type)}</p>
@@ -94,7 +94,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
           ))}
         </ul>
         ) : (
-        <div className="-mx-6 -mb-6 overflow-x-auto rounded-b-2xl"><table className="w-full text-sm min-w-[760px]"><thead className="org-sand text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
+        <div className="-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4 overflow-x-auto rounded-b-2xl"><table className="w-full text-sm min-w-[760px]"><thead className="org-sand text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border-default">{docs.map((d, i) => (
             <motion.tr key={d.id} className="ecom-hover" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: Math.min(i, 10) * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
@@ -120,7 +120,7 @@ function DocumentList({ prices }: { prices: Record<string, number> }) {
     </div>
     {/* LivePrices draws nothing without a price: no area then. */}
     {DOCUMENT_TYPES.some(type => typeof prices[type] === 'number') && (
-      <WidgetArea area="portal.documents.prices" kind="blocks" cols={1}>
+      <WidgetArea area="portal.documents.prices" kind="blocks" cols={1} className="max-md:space-y-4">
         <LivePrices
           key="prices"
           title={t('documents.pricesTitle')}

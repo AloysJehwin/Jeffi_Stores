@@ -315,7 +315,7 @@ export default function TemplatesClient() {
                 <button
                   type="button"
                   onClick={() => load()}
-                  className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700"
+                  className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700 max-md:relative max-md:hit-44"
                 >
                   {tc('actions.retry')}
                 </button>

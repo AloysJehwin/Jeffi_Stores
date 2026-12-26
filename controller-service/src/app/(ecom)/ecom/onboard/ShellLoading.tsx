@@ -47,7 +47,7 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
         <Sk className="h-4 w-32" />
         <span className="w-9" />
       </div>
-      <main className="min-w-0 px-5 sm:px-8 lg:px-12 py-8 lg:py-10">{children}</main>
+      <main className="min-w-0 px-5 max-md:px-4 sm:px-8 lg:px-12 py-8 lg:py-10">{children}</main>
     </div>
   )
 }

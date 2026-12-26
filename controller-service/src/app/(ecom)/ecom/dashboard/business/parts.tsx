@@ -28,7 +28,7 @@ export function Block({ id, order, title, item, description, children }: { id: s
   // Only a problem to fix: what is still to do is the section itself.
   const fix = item?.problem && (item.state === 'invalid' || item.state === 'rejected')
   return (
-    <motion.section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6"
+    <motion.section id={id} data-card="" aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: order * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={`${id}-title`} className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">

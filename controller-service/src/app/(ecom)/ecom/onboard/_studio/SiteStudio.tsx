@@ -385,7 +385,7 @@ export default function SiteStudio({
             </div>
           ) : (
             <>
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 max-md:gap-y-4">
                 {fromTheme ? (
                   <p className="min-w-0 break-words text-sm text-foreground-secondary">
                     {t.rich('studio.site.wears', {
@@ -394,7 +394,8 @@ export default function SiteStudio({
                     })}
                   </p>
                 ) : (
-                <ol className="flex flex-wrap items-center gap-1.5 max-md:gap-y-2.5" aria-label={t('studio.site.stepsLabel')}>
+                <ol className="flex flex-wrap items-center gap-1.5 max-md:gap-x-3 max-md:gap-y-2.5" aria-label={t('studio.site.stepsLabel')}>
+                  {/* On phones the steps are numbers, the current one with its name: one line in every language. */}
                   {PHASES.map((id, i) => {
                     const on = id === phase
                     const done = i < at
@@ -408,32 +409,33 @@ export default function SiteStudio({
                           className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 max-md:relative max-md:hit-44 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                         >
                           {done && <Check className="h-3 w-3" strokeWidth={3} />}
-                          {t(`studio.phase.${id === 'build' && waits ? 'saved' : id}`)}
+                          <span aria-hidden className="md:hidden">{i + 1}</span>
+                          <span className={on ? undefined : 'max-md:sr-only'}>{t(`studio.phase.${id === 'build' && waits ? 'saved' : id}`)}</span>
                         </button>
-                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
+                        {i < PHASES.length - 1 && <span className={`h-px w-3 transition-colors duration-500 max-md:hidden ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
                       </li>
                     )
                   })}
                 </ol>
                 )}
                 {fromTheme || (shown === 'theme' && built) ? (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <button type="button" onClick={() => setGallery(true)} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-md:gap-y-4">
+                    <button type="button" onClick={() => setGallery(true)} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40 max-md:relative max-md:hit-44">
                       <LayoutTemplate className="h-3.5 w-3.5" /> {fromTheme ? t('studio.themes.change') : t('studio.themes.browse')}
                     </button>
                     {fromTheme && view.allowance.free !== 'used' ? (
-                      <button type="button" onClick={designWithAi} disabled={!!busy || s.status === 'building' || aiDown} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
+                      <button type="button" onClick={designWithAi} disabled={!!busy || s.status === 'building' || aiDown} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40 max-md:relative max-md:hit-44">
                         <Sparkles className="h-3.5 w-3.5" /> {t('studio.site.designInstead')}
                       </button>
                     ) : !fromTheme && (s.plan || s.free_used_at) ? (
-                      <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
+                      <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40 max-md:relative max-md:hit-44">
                         <RotateCcw className="h-3.5 w-3.5" /> {t('studio.site.startOver')}
                       </button>
                     ) : null}
                   </div>
                 ) : (
                   (s.plan || s.free_used_at) && (
-                    <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
+                    <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40 max-md:relative max-md:hit-44">
                       <RotateCcw className="h-3.5 w-3.5" /> {t('studio.site.startOver')}
                     </button>
                   )

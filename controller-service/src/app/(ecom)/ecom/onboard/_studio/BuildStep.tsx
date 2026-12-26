@@ -104,7 +104,7 @@ function SectionRow({
 }) {
   const t = useTranslations('controller.ecom')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled })
-  const icon = 'ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30'
+  const icon = 'ecom-focus shrink-0 rounded-full p-1 max-md:grid max-md:size-control max-md:place-items-center text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30'
   return (
     <li
       ref={setNodeRef}
@@ -121,7 +121,7 @@ function SectionRow({
         disabled={disabled}
         aria-label={t('studio.build.dragMove', { section: section.label })}
         title={t('studio.build.dragHint')}
-        className="ecom-focus shrink-0 cursor-grab touch-none rounded-full p-1 text-foreground-muted disabled:cursor-default disabled:opacity-30"
+        className="ecom-focus shrink-0 cursor-grab touch-none rounded-full p-1 text-foreground-muted disabled:cursor-default disabled:opacity-30 max-md:relative max-md:hit-44"
       >
         <GripVertical className="h-3.5 w-3.5" />
       </button>
@@ -842,7 +842,7 @@ export default function BuildStep({
                       onClick={() => void retry([p.key])}
                       aria-label={t('studio.build.tryPage', { page: p.label })}
                       title={t('studio.build.tryFree')}
-                      className="ecom-focus shrink-0 rounded-full p-1.5 text-foreground-muted ecom-hover hover:text-foreground"
+                      className="ecom-focus shrink-0 rounded-full p-1.5 text-foreground-muted ecom-hover hover:text-foreground max-md:grid max-md:size-control max-md:place-items-center"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                     </button>
@@ -919,7 +919,7 @@ export default function BuildStep({
                 <label htmlFor="studio-tweak" className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                   {t('studio.build.changeTitle', { section: picked.label })}
                 </label>
-                <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.cancel')} className="ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground">
+                <button type="button" onClick={() => setPicked(null)} aria-label={t('studio.build.cancel')} className="ecom-focus shrink-0 rounded-full p-1 text-foreground-muted ecom-hover hover:text-foreground max-md:grid max-md:size-control max-md:place-items-center">
                   <X className="h-4 w-4" />
                 </button>
               </div>

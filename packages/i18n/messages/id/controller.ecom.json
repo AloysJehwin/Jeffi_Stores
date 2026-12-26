@@ -2005,6 +2005,7 @@
     "notNow": "Nanti saja",
     "adding": "Menambahkan…",
     "addToSubscription": "Tambahkan ke langganan · {price}",
+    "addShort": "Tambahkan ke langganan",
     "onSubscriptionPrice": "Termasuk dalam langganan Anda · {price}.",
     "keepItPrice": "Pertahankan · {price}",
     "adFree": {
@@ -2034,6 +2035,7 @@
       "confirmRemove": "Hapus SMS & WhatsApp? Pengiriman tetap aktif hingga siklus yang telah dibayar berakhir.",
       "pitch": "{price} di langganan Anda. Pesan yang Anda kirim tetap ditagih dari dompet Anda seperti biasa. Selanjutnya Jeffi akan menetapkan nomor pengirim Anda; setiap saluran akan aktif di Site Controls setelah nomornya tersedia.",
       "switchBoth": "Beralih ke SMS & WhatsApp · {price}",
+      "switchBothShort": "Beralih ke SMS & WhatsApp",
       "tierUntil": "{tier} hingga {date}",
       "endingText": "Telah dihapus dari langganan Anda. Pengiriman akan nonaktif saat siklus yang telah dibayar berakhir.",
       "walletText": "Dibayar dari dompet Anda. Pindahkan ke langganan Anda agar tetap dapat mengirim.",

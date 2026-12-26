@@ -32,7 +32,7 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
   const find = (ch: Channel, a: SenderAudience) => senders.find(s => s.channel === ch && s.audience === a) ?? null
   const audienceName = (a: SenderAudience) => (t.has(`numbers.audiences.${a}`) ? t(`numbers.audiences.${a}`) : AUDIENCE_LABEL[a])
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <p className="text-sm text-foreground-muted">
         {t.rich('numbers.intro', {
           url: 'https://jeffistores.in/api/webhooks/twilio',

@@ -5,7 +5,7 @@ import { ConsoleLoading, LinesLoading, Sk } from '../../_components/Skeleton'
 import { HeroLoading } from '../../wallet/MoneyHero'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
-const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6'
+const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4'
 const h2 = 'text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-4'
 
 export default function Loading() {

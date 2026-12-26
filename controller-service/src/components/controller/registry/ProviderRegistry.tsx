@@ -84,7 +84,7 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
   return (
     <div className="space-y-4">
       {kind === 'ai' && data && !data.gateway.reachable && (
-        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 max-md:rounded-xl max-md:p-4 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
           {t('providers.registry.gatewayDown')}
         </p>
       )}
@@ -98,13 +98,13 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
           onChange={e => setQuery(e.target.value)}
           placeholder={t('providers.registry.search')}
           aria-label={t('providers.registry.search')}
-          className="max-w-xs"
+          className="max-w-xs max-md:min-w-0 max-md:max-w-none max-md:flex-1"
         />
         <button type="button" className={`${iconBtn} relative max-md:hit-44 h-control w-8`} aria-label={t('providers.registry.filters')} title={t('providers.registry.filters')} onClick={() => setFilterOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" />
           {activeFilters > 0 && <span className="absolute -end-1 -top-1 rounded-full bg-accent-500 px-1 text-[10px] text-white">{activeFilters}</span>}
         </button>
-        <div className="flex-1" />
+        <div className="flex-1 max-md:hidden" />
         {canAdd && (
           <FormButton type="button" icon={Plus} onClick={() => setEditing('new')}>
             {t('providers.registry.add')}
@@ -123,9 +123,9 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
             const caps = p.live?.capabilities ?? [...new Set(p.models.flatMap(m => m.capabilities))]
             const result = results[p.id]
             return (
-              <li key={p.id} className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center">
+              <li key={p.id} className={`flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center ${canWrite && !filtered ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
                 {canWrite && !filtered && (
-                  <div className="flex shrink-0 gap-0.5 lg:flex-col">
+                  <div className="flex shrink-0 gap-0.5 lg:flex-col max-md:col-start-2 max-md:row-start-1 max-md:-mt-2.5">
                     <button type="button" className={`${iconBtn} max-md:h-11 max-md:w-11`} aria-label={t('providers.registry.moveUp', { name: p.label })} disabled={i === 0 || !!busy} onClick={() => move(i, -1)}>
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -134,7 +134,7 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
                     </button>
                   </div>
                 )}
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1 max-md:col-start-1 max-md:row-start-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-foreground">{p.label}</span>
                     <code dir="ltr" className="font-mono text-xs text-foreground-muted">{p.slug}</code>
@@ -151,7 +151,7 @@ export default function ProviderRegistry({ kind, canWrite }: { kind: ProviderKin
                   {p.live?.invalid && <p className="text-xs text-red-600 dark:text-red-400">{t('providers.registry.skipped', { reason: p.live.invalid })}</p>}
                   {result && <p role="status" className={`text-xs ${result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>{result.message}</p>}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <div className="flex shrink-0 flex-wrap items-center gap-3 max-md:col-span-2">
                   <HealthBadge provider={p} />
                   <Toggle size="sm" checked={p.enabled} disabled={!canWrite || busy === p.id} ariaLabel={t('providers.registry.switch', { name: p.label })} onChange={v => void toggle(p, v)} />
                   {canWrite && (

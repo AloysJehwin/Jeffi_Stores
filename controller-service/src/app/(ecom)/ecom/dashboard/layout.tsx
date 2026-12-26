@@ -22,7 +22,7 @@ const URGENT = 'org-rose text-[var(--org-burgundy-deep)]'
 
 function Banner({ icon: Icon, tone, children }: { icon: LucideIcon; tone: string; children: React.ReactNode }) {
   return (
-    <div className={`mb-6 flex items-start gap-3 rounded-2xl px-5 py-3 text-sm ${tone} ${RISE}`} style={rise()}>
+    <div className={`mb-6 max-md:mb-4 flex items-start gap-3 rounded-2xl px-5 max-md:px-4 py-3 text-sm ${tone} ${RISE}`} style={rise()}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div className="min-w-0 break-words">{children}</div>
     </div>

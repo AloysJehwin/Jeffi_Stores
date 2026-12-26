@@ -38,7 +38,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
   const migrationStatus = (s: string) => known(tr, 'tenantTabs.infrastructure.migrationStatus', s) ?? s
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       {infra.isFlagship ? (
         <FlagshipInfrastructure d={d} infra={infra} />
       ) : (
@@ -62,7 +62,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
 
       <K8sWorkloadSection d={d} infra={infra} pendingPlan={str(res.k8sPendingPlan)} planError={str(res.k8sPlanError)} />
 
-      <WidgetArea area="console.tenant.infrastructure.resources" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <WidgetArea area="console.tenant.infrastructure.resources" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section key="database" title={tr('tenantTabs.infrastructure.database')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.infrastructure.mode')} value={spec ? known(tr, 'tenantTabs.infrastructure.dbMode', spec.db.mode) : '—'} />

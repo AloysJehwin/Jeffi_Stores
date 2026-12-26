@@ -91,7 +91,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
           usdRate={usdRate}
         />
         {s3CapGb > 0 ? (
-          <WidgetArea area="portal.compute.files" kind="blocks" cols={1}>
+          <WidgetArea area="portal.compute.files" kind="blocks" cols={1} className="max-md:space-y-4">
             <Card key="files">
               <Meter label={t('compute.files.title')} detail={t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })} pct={s3Pct} />
             </Card>

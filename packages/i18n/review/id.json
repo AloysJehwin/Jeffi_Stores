@@ -31770,5 +31770,7 @@
   "admin.core.siteControls.abroad.representative": "claude (session translation)",
   "admin.core.siteControls.abroad.representativeHint": "claude (session translation)",
   "admin.core.siteControls.abroad.register": "claude (session translation)",
-  "admin.core.siteControls.abroad.registerHint": "claude (session translation)"
+  "admin.core.siteControls.abroad.registerHint": "claude (session translation)",
+  "controller.ecom.billing.addShort": "claude (session translation)",
+  "controller.ecom.billing.sms.switchBothShort": "claude (session translation)"
 }

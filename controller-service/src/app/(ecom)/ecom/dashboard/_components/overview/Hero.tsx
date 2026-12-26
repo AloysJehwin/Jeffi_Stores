@@ -33,7 +33,7 @@ export default function Hero({
   actions: HeroAction[]
 }) {
   return (
-    <header className="org-band-burgundy relative isolate mb-6 overflow-hidden rounded-[2rem] px-5 py-7 sm:px-9 sm:py-10">
+    <header className="org-band-burgundy relative isolate mb-6 max-md:mb-4 overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
       <span aria-hidden className="ecom-float-slow absolute -end-16 -top-20 -z-10 h-64 w-64 rounded-full border border-dashed border-[var(--org-gold)] opacity-30" />
       <span aria-hidden className="ecom-float absolute -bottom-10 end-8 -z-10 hidden h-32 w-32 rounded-full bg-[var(--org-burgundy)] opacity-40 sm:block" />
       <span aria-hidden className="ecom-float absolute end-40 top-10 -z-10 hidden h-3 w-3 rounded-full bg-[var(--org-gold)] md:block" />

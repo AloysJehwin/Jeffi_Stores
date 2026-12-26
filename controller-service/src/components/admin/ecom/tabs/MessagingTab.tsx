@@ -43,7 +43,7 @@ function SettingsLoading() {
   const t = useTranslations('controller.console')
   const access = useAccess()
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0" aria-busy="true">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0" aria-busy="true">
       <div className={`${card} space-y-4`}>
         <h3 className={title}>{t('tenantTabs.messaging.customerAccess')}</h3>
         {access.map(a => (
@@ -139,7 +139,7 @@ export default function MessagingTab({ tenantId, storeName }: { tenantId: string
 
   const pending = (reviews ?? []).filter(r => r.review_status === 'pending').length
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <div className="inline-flex max-w-full flex-wrap rounded-lg bg-surface-secondary p-1">
         <button className={tabCls(section === 'settings')} onClick={() => setSection('settings')}>{t('tenantTabs.messaging.settings')}</button>
         <button className={tabCls(section === 'review')} onClick={() => setSection('review')}>{t('tenantTabs.messaging.review')}{pending > 0 && <span className="ms-1.5 rounded-full bg-yellow-500 px-1.5 text-[10px] font-bold text-white">{pending}</span>}</button>
@@ -180,7 +180,7 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
   const count = (c: Channel) => settings.allowed.filter(a => a.channel === c).length
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <div className={`${card} space-y-4`}>
         <h3 className={title}>{t('tenantTabs.messaging.customerAccess')}</h3>
         <Toggle on={settings.editing_enabled} onChange={v => setSettings({ ...settings, editing_enabled: v })} {...access[0]} />
@@ -322,7 +322,7 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
   const shown = (items ?? []).filter(i => `${i.name} ${i.slug}`.toLowerCase().includes(q.toLowerCase()))
   const paged = usePagedRows(shown, undefined, `${channel}|${q}`)
   return (
-    <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 sm:gap-6 max-md:gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       {/* From lg the list stays in view while the editor scrolls with the page (the tenant header above is tall). */}
       <div className={`${box} admin-sticky-pane lg:self-start`}>
         <div className="flex flex-wrap gap-1 border-b border-border-default p-2">{CHANNELS.map(c => <button key={c} className={`${tabCls(channel === c)} max-md:h-control`} onClick={() => { setChannel(c); setSelected(null) }}>{tr(`tenantTabs.messaging.channels.${c}`)}</button>)}</div>

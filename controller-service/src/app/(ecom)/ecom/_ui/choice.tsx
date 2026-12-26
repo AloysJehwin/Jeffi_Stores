@@ -108,8 +108,8 @@ export function ChoiceChips<T extends string>(props: { options: Choice<T>[]; ari
         const on = isOn(props, o.value)
         return (
           <button key={o.value} type="button" aria-pressed={on} disabled={o.disabled} title={o.title} onClick={() => choose(props, o.value)}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold transition-colors disabled:opacity-40 ${pad} ${focusRing} ${on ? 'ecom-sel border-transparent' : 'border-border-secondary text-foreground-secondary ecom-hover hover:text-foreground'}`}>
-            {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap max-md:max-w-full max-md:whitespace-normal max-md:text-start rounded-full border font-semibold transition-colors disabled:opacity-40 ${pad} ${focusRing} ${on ? 'ecom-sel border-transparent' : 'border-border-secondary text-foreground-secondary ecom-hover hover:text-foreground'}`}>
+            {on && <Check className="h-3.5 w-3.5 max-md:shrink-0" strokeWidth={3} />}
             {o.label}
           </button>
         )

@@ -118,7 +118,7 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
   const walletLow = wallet != null && wallet.balance < wallet.minBalance
 
   return (
-    <WidgetArea area={compact ? 'console.support.pane.tenant' : 'console.support.tenant'} kind="blocks" cols={compact ? 1 : 2} className={`grid grid-cols-1 gap-5 ${compact ? '' : 'xl:grid-cols-2'}`}>
+    <WidgetArea area={compact ? 'console.support.pane.tenant' : 'console.support.tenant'} kind="blocks" cols={compact ? 1 : 2} className={`grid grid-cols-1 gap-5 max-md:gap-4 ${compact ? '' : 'xl:grid-cols-2'}`}>
       <Section key="health" title={t('support.tenant360.sections.health')} action={<Badge tone={tone(health.status)}>{valueText(t, health.status)}</Badge>}>
         <Fields>
           <Field label={t('support.tenant360.status')} value={valueText(t, tenant.status)} />

@@ -176,7 +176,7 @@ function Note({ children, spin, warn }: { children: React.ReactNode; spin?: bool
 
 function Back({ onEdit, children }: { onEdit: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onEdit} className="font-semibold text-foreground underline underline-offset-2">
+    <button type="button" onClick={onEdit} className="font-semibold text-foreground underline underline-offset-2 max-md:relative max-md:hit-44">
       {children}
     </button>
   )

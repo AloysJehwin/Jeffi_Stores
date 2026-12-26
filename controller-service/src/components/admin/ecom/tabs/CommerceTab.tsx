@@ -31,7 +31,7 @@ export default function CommerceTab({
   const prepaidGross = (totals?.gross ?? 0) - (totals?.codGross ?? 0)
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <Section title={tr('tenantTabs.commerce.money')}>
         {!billing || billing.transactionCount === 0 ? (
           <p className="text-sm text-foreground-muted">{tr('tenantTabs.commerce.noTransactions')}</p>

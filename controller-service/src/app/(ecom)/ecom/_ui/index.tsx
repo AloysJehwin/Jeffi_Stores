@@ -18,7 +18,7 @@ const PILL: Record<PillTone, string> = {
   onBand: 'border border-[rgb(243_228_204/0.4)] text-[var(--org-band-text)] hover:bg-[rgb(243_228_204/0.12)]',
 }
 export function Pill({ tone = 'solid', href, className = '', children, ...rest }: { tone?: PillTone; href?: string; className?: string; children: ReactNode } & Omit<ComponentProps<'button'>, 'children'>) {
-  const cls = `inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control text-center text-sm font-display font-bold transition-colors ${PILL[tone]} ${className}`
+  const cls = `inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:min-h-control max-md:py-2.5 text-center text-sm font-display font-bold transition-colors ${PILL[tone]} ${className}`
   if (href) return <Link href={href} className={cls}>{children}</Link>
   return <button className={cls} {...rest}>{children}</button>
 }

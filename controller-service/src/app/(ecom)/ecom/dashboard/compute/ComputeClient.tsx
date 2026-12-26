@@ -129,7 +129,7 @@ export default function ComputeClient({
 
   return (
     <div className="space-y-6 max-md:space-y-4">
-      <WidgetArea area="portal.compute.summary" kind="blocks" cols={1}>
+      <WidgetArea area="portal.compute.summary" kind="blocks" cols={1} className="max-md:space-y-4">
         <MoneyHero key="running">
           <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
           <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
@@ -179,7 +179,7 @@ export default function ComputeClient({
               current={current}
             />
             {next && storefront && (
-              <div className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>

@@ -66,7 +66,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
   return (
     <div className="space-y-10">
       <Reveal>
-        <section className="grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8 lg:grid-cols-2 lg:items-center">
+        <section className="grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-8 lg:grid-cols-2 lg:items-center">
           <div className="min-w-0">
             <ul className="space-y-3 text-sm text-foreground-secondary">
               {points.map(p => (
@@ -105,7 +105,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
         <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {STEPS.map((id, i) => (
             <StaggerItem key={id} className="min-w-0">
-              <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6">
+              <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6 max-md:p-4">
                 <NumberBadge n={i + 1} className="!h-11 !w-11 !text-base" />
                 <h3 className="mt-4 font-display text-lg font-black text-foreground">{t(`showcase.home.steps.${id}.title`)}</h3>
                 <p className="mt-1.5 text-sm text-foreground-secondary">{t(`showcase.home.steps.${id}.body`)}</p>
@@ -132,7 +132,7 @@ export function StudioTips() {
       <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         {TIPS.map(({ id, icon: Icon }) => (
           <StaggerItem key={id} className="min-w-0">
-            <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6">
+            <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6 max-md:p-4">
               <span aria-hidden className="org-rose org-burgundy-text inline-flex h-11 w-11 items-center justify-center rounded-full">
                 <Icon className="h-5 w-5" />
               </span>

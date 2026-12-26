@@ -203,7 +203,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
       {noNumber && (
         <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
           <p>{t('teamWa.inbox.noNumber')}</p>
-          <Link href={number.bindHref} className="mt-0.5 inline-block font-medium text-primary-600 hover:underline dark:text-primary-400">
+          <Link href={number.bindHref} className="mt-0.5 inline-block font-medium text-primary-600 hover:underline dark:text-primary-400 max-md:inline-flex max-md:min-h-control max-md:items-center">
             {t('teamWa.inbox.bindNumber')}
           </Link>
         </div>

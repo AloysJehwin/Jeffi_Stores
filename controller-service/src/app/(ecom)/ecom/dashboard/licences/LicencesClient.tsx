@@ -82,7 +82,7 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
   const problem = docProblem(doc, u, today)
   const id = `lic-${docType}`
   return (
-    <div className="mt-3 space-y-3 rounded-xl border border-border-default bg-surface p-4">
+    <div data-card="" className="mt-3 space-y-3 rounded-xl border border-border-default bg-surface p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <FileField
           id={`${id}-file`}
@@ -155,7 +155,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
   const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-burgundy)]' : soon ? 'border-[color:var(--org-gold)]' : 'border-border-default'
   return (
     <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
-      <div className={`ecom-lift rounded-2xl border bg-surface p-4 ${edge}`}>
+      <div data-list-card="" className={`ecom-lift rounded-2xl border bg-surface p-4 ${edge}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 grow basis-60 items-start gap-3">
             <span className="org-gold-soft org-gold-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">

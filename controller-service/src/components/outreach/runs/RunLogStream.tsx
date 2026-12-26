@@ -87,7 +87,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
             </div>
             {l.data != null && (
               <details className="mt-1">
-                <summary className="cursor-pointer text-foreground-muted">{tr('log.data')}</summary>
+                <summary className="cursor-pointer text-foreground-muted max-md:relative max-md:hit-44">{tr('log.data')}</summary>
                 <pre dir="ltr" className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{dataText(l.data)}</pre>
               </details>
             )}

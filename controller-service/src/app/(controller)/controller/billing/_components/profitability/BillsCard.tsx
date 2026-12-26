@@ -35,7 +35,7 @@ export function SourceTile({ s }: { s: BillSource }) {
   const t = useTranslations('controller.console')
   const f = createFormatters(useLocale())
   return (
-    <li className="min-w-0 rounded-xl bg-surface-secondary p-3">
+    <li data-list-card="" className="min-w-0 rounded-xl bg-surface-secondary p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">{s.label}</p>
         <SourceStatus s={s} />
@@ -159,7 +159,7 @@ export function BillsCard({
         {BILL_GAPS.map(g => {
           const gap = (part: 'title' | 'body' | 'needs') => (t.has(`profitability.gaps.${g.key}.${part}`) ? t(`profitability.gaps.${g.key}.${part}`) : g[part])
           return (
-            <li key={g.key} className="min-w-0 rounded-xl border border-border-default p-3">
+            <li key={g.key} data-list-card="" className="min-w-0 rounded-xl border border-border-default p-3">
               <p className="text-sm font-semibold text-foreground">{gap('title')}</p>
               <p className="mt-1 text-xs text-foreground-muted">{gap('body')}</p>
               <p className="mt-2 text-xs text-foreground">{gap('needs')}</p>

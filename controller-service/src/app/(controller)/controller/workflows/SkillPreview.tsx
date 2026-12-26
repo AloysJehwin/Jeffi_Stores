@@ -79,7 +79,7 @@ export default function SkillPreview({ content, versionId, languages }: { conten
                 {out.tools.map(t => (
                   <li key={t.name}>
                     <details className="text-sm">
-                      <summary className="cursor-pointer font-mono text-xs" title={t.description}>{t.name}</summary>
+                      <summary className="cursor-pointer font-mono text-xs max-md:relative max-md:hit-44" title={t.description}>{t.name}</summary>
                       <p className="mt-1 text-xs text-foreground-muted">{t.description}</p>
                     </details>
                   </li>

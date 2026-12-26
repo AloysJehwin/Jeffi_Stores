@@ -101,7 +101,7 @@ export default function DeliveryAccount({
       <RouteLine open={!ownDelhivery || connected} labels={[t('delivery.route.pickup'), 'Delhivery', t('delivery.route.doorstep')]} />
       <Stagger as="ul" className="my-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {facts.map(f => (
-          <StaggerItem as="li" key={f.label} className="min-w-0 rounded-xl border border-border-default/60 bg-surface px-3 py-2.5">
+          <StaggerItem as="li" key={f.label} listCard className="min-w-0 rounded-xl border border-border-default/60 bg-surface px-3 py-2.5">
             <div className="text-xs uppercase tracking-widest text-foreground-muted">{f.label}</div>
             <div className="mt-0.5 break-words text-sm font-semibold text-foreground">{f.value}</div>
           </StaggerItem>

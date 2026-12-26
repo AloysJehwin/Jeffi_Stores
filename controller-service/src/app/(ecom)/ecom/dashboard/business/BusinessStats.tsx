@@ -31,7 +31,7 @@ export default function BusinessStats({ kyb, services }: { kyb: KybView; service
   ] as const
 
   return (
-    <WidgetArea area="portal.business.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <WidgetArea area="portal.business.kpis" className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
       {stats.map((s, i) => (
         <Stat key={s.key} label={t(`business.stats.${s.key}`)} done={s.done} total={s.total} delay={i * 0.07} shown={shown} />
       ))}

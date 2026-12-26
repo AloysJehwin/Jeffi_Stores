@@ -92,7 +92,7 @@ export default function ApproveClient() {
             <p className="text-sm text-foreground">{count ? t('cli.willReceive', { count }) : t('cli.receivesNone')}</p>
             {waiting.sets.map((s) => (
               <details key={s.set} className="rounded-lg border border-border-default px-3 py-2">
-                <summary className="cursor-pointer text-sm text-foreground">{s.set}: {s.names.length}</summary>
+                <summary className="cursor-pointer text-sm text-foreground max-md:-my-2 max-md:py-3">{s.set}: {s.names.length}</summary>
                 <p className="mt-2 break-all font-mono text-xs text-foreground-muted">{s.names.join(', ')}</p>
               </details>
             ))}

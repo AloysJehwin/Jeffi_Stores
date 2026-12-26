@@ -2005,6 +2005,7 @@
     "notNow": "Not now",
     "adding": "Adding…",
     "addToSubscription": "Add to subscription · {price}",
+    "addShort": "Add to subscription",
     "onSubscriptionPrice": "On your subscription · {price}.",
     "keepItPrice": "Keep it · {price}",
     "adFree": {
@@ -2034,6 +2035,7 @@
       "confirmRemove": "Remove SMS & WhatsApp? Sending stays on until the paid cycle ends.",
       "pitch": "{price} on your subscription. Messages you send are charged from your wallet as usual. Jeffi then assigns your sender numbers; each channel switches on in Site Controls once its number is in place.",
       "switchBoth": "Switch to SMS & WhatsApp · {price}",
+      "switchBothShort": "Switch to SMS & WhatsApp",
       "tierUntil": "{tier} until {date}",
       "endingText": "Removed from your subscription. Sending switches off when the paid cycle ends.",
       "walletText": "Paid from your wallet. Move it to your subscription to keep sending.",
