@@ -33,6 +33,8 @@ export interface MarketplaceField {
   optionalWhenSignedIn?: boolean
   /** Asked only while another field holds this value (JioMart: by API or with files). */
   showWhen?: { key: string; value: string }
+  /** A must in live, however `optional` elsewhere: the sentence that asks for it. */
+  askWhenLive?: string
 }
 
 type PushSecret = 'push_token' | 'push_token_prev' | 'push_token_rotated_at'

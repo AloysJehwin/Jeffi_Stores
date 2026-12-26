@@ -32,6 +32,7 @@ export interface MarketplaceFieldStatus {
   value: string | null
   options?: { value: string; label: string }[]
   showWhen?: { key: string; value: string }
+  askWhenLive?: string
 }
 
 export interface MarketplaceConnectionStatus {
@@ -93,7 +94,7 @@ function previousValidUntil(c: MarketplaceCreds | null): string | null {
 function redact(channel: MarketplaceChannel, c: MarketplaceCreds | null) {
   return fieldDefs(channel).map<MarketplaceFieldStatus>(f => {
     const v = c?.fields?.[f.key]
-    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}), ...(f.showWhen ? { showWhen: f.showWhen } : {}) }
+    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}), ...(f.showWhen ? { showWhen: f.showWhen } : {}), ...(f.askWhenLive ? { askWhenLive: f.askWhenLive } : {}) }
   })
 }
 
@@ -163,7 +164,8 @@ function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): st
   const value = (key: string) => creds.fields[key] || defs.find(d => d.key === key)?.options?.[0]?.value || ''
   const asked = (f: (typeof defs)[number]) => !f.showWhen || value(f.showWhen.key) === f.showWhen.value
   const missing = defs.filter(f => !f.optional && !f.options && asked(f) && !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
-  return missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []
+  const live = creds.mode === 'live' ? defs.flatMap(f => (f.askWhenLive && asked(f) && !creds.fields[f.key] ? [f.askWhenLive] : [])) : []
+  return [...(missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []), ...live]
 }
 
 async function testCreds(channel: MarketplaceChannel, creds: MarketplaceCreds): Promise<{ ok: boolean; message?: string }> {

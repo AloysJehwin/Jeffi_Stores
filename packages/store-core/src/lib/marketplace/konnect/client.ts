@@ -9,11 +9,10 @@ import { safeStoreUrl } from '../endpoints'
 // user name and password; the token lasts 24 hours and goes in x-access-token.
 // Anything the specification leaves open (envelope keys, per-row results, date format) is in KONNECT_MAP.
 
-export const KONNECT_HOSTS = {
-  live: 'https://api.konnect.fynd.extensions.fynd.com',
-  test: 'https://api.konnect.uat.fyndx1.de',
-} as const
-export type KonnectEnv = keyof typeof KONNECT_HOSTS
+export const KONNECT_TEST_HOST = 'https://api.konnect.uat.fyndx1.de'
+export type KonnectEnv = 'live' | 'test'
+/** Fynd publishes no live address; it tells each store its own. */
+export const KONNECT_ASK_ADDRESS = 'Ask Fynd for your Konnect address and type it here.'
 
 export const KONNECT_PATHS = {
   token: '/aggregator/v1/token',
@@ -61,7 +60,7 @@ export interface KonnectConfig {
   password: string
   /** orderingChannel, e.g. JIOMART. */
   channel: string
-  /** A host Fynd gave the store instead of the documented one (https only). */
+  /** The host Fynd gave the store (https only): a must in live, in test instead of the documented one. */
   host?: string | null
   /** A token kept from an earlier run. */
   session?: { token: string; expiresAt: number } | null
@@ -99,6 +98,8 @@ export function konnectDate(d: Date, format = KONNECT_MAP.dateFormat): string {
   return format === 'dd-mm-yyyy' ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : iso.slice(0, 19)
 }
 
+const LATER = 'Try again in a few minutes.'
+
 /** What staff read when a Konnect call fails: what is wrong and what to do. Never holds a credential. */
 export function konnectProblem(e: unknown, secrets: string[] = []): string {
   const scrub = (s: string) => secrets.filter(Boolean).reduce((t, x) => t.split(x).join('…'), s)
@@ -114,13 +115,16 @@ export function konnectProblem(e: unknown, secrets: string[] = []): string {
       return `Fynd Konnect refused the sign-in. Copy the user name and password again from the Konnect extension (Settings, or the selling location's Show Token) and check test or live.${tail}`
     if (e.status === 404) return `Fynd Konnect does not know this order or address. Check the order on Konnect, or the host Fynd gave you.${tail}`
     if (e.status === 422 || e.status === 400) return `Fynd Konnect refused the request.${tail || ' Check the order is in the right state on Konnect.'}`
-    if (e.status === 429) return 'Fynd Konnect asked us to slow down. It is tried again on the next run.'
-    if (e.status >= 500) return `Fynd Konnect is not answering properly (HTTP ${e.status}). It is tried again on the next run.`
+    if (e.status === 429) return `Fynd Konnect asked us to slow down. ${LATER}`
+    if (e.status >= 500) return `Fynd Konnect is not answering properly (HTTP ${e.status}). ${LATER}`
     return `Fynd Konnect answered HTTP ${e.status}.${tail}`
   }
-  if (e instanceof Error && /timeout|abort/i.test(e.name + e.message)) return 'Fynd Konnect did not answer in time. It is tried again on the next run.'
-  return 'Fynd Konnect could not be reached. It is tried again on the next run.'
+  if (e instanceof Error && /timeout|abort/i.test(e.name + e.message)) return `Fynd Konnect did not answer in time. ${LATER}`
+  return `Fynd Konnect could not be reached. ${LATER}`
 }
+
+/** The same in a run, where nobody has to press anything again. */
+export const inRun = (said: string): string => said.replace(LATER, 'It is tried again on the next run.')
 
 export class KonnectError extends Error {
   constructor(
@@ -132,14 +136,15 @@ export class KonnectError extends Error {
   }
 }
 
-function hostOf(cfg: Pick<KonnectConfig, 'env' | 'host'>): string {
+/** Null: live without an address. The client can still be made; every call asks for it. */
+function hostOf(cfg: Pick<KonnectConfig, 'env' | 'host'>): string | null {
   const own = (cfg.host ?? '').trim().replace(/\/+$/, '')
   if (own) {
     // The repository's own check (public https host, no private address), and no path.
     if (!safeStoreUrl(own) || new URL(own).pathname !== '/') throw new KonnectError('The Konnect host must be a public https address without a path.', 400)
     return own
   }
-  return KONNECT_HOSTS[cfg.env]
+  return cfg.env === 'test' ? KONNECT_TEST_HOST : null
 }
 
 /** Rows a Konnect answer names as refused; every other row of the batch went through. */
@@ -158,6 +163,10 @@ export type KonnectClient = ReturnType<typeof konnectClient>
 
 export function konnectClient(cfg: KonnectConfig) {
   const base = hostOf(cfg)
+  const at = (path: string) => {
+    if (!base) throw new KonnectError(KONNECT_ASK_ADDRESS, 409)
+    return `${base}${path}`
+  }
   const secrets = [cfg.password]
   const cacheKey = `konnect:${base}:${createHash('sha256').update(`${cfg.username}\u001f${cfg.password}`).digest('hex').slice(0, 16)}`
   let seeded = cfg.session && cfg.session.token ? cfg.session : null
@@ -166,7 +175,7 @@ export function konnectClient(cfg: KonnectConfig) {
   const fetchToken = async () => {
     if (!cfg.username || !cfg.password) throw new KonnectError('Enter the Konnect user name and password.', 400)
     const q = new URLSearchParams({ username: cfg.username, password: cfg.password })
-    const res = await marketplaceJson({ url: `${base}${KONNECT_PATHS.token}?${q}`, timeoutMs: 20_000, retry: cfg.retry }).catch(e => {
+    const res = await marketplaceJson({ url: `${at(KONNECT_PATHS.token)}?${q}`, timeoutMs: 20_000, retry: cfg.retry }).catch(e => {
       throw new KonnectError(konnectProblem(e, secrets), e instanceof MarketplaceApiError ? e.status : 0)
     })
     const token = pickStr(res, KONNECT_MAP.token)
@@ -189,7 +198,7 @@ export function konnectClient(cfg: KonnectConfig) {
   async function call<T = any>(method: string, path: string, opts: { query?: Record<string, string | number | null | undefined>; body?: unknown } = {}): Promise<T> {
     const q = new URLSearchParams()
     for (const [k, v] of Object.entries(opts.query ?? {})) if (v != null && v !== '') q.set(k, String(v))
-    const url = `${base}${path}${q.size ? `?${q}` : ''}`
+    const url = `${at(path)}${q.size ? `?${q}` : ''}`
     try {
       return await marketplaceJson<T>({ url, method, body: opts.body, auth, paceKey, perSecond, retry: cfg.retry })
     } catch (e) {
@@ -234,7 +243,7 @@ export function konnectClient(cfg: KonnectConfig) {
   }
 
   async function pdf(path: string, orderId: string, printSize: 'a4' | 'a6' | 'pos'): Promise<{ contentType: string; body: Buffer } | { url: string }> {
-    const res = await marketplaceRequest({ url: `${base}${path}?printSize=${printSize}`, method: 'POST', body: [{ orderId }], auth, paceKey, perSecond, retry: cfg.retry }).catch(e => {
+    const res = await marketplaceRequest({ url: `${at(path)}?printSize=${printSize}`, method: 'POST', body: [{ orderId }], auth, paceKey, perSecond, retry: cfg.retry }).catch(e => {
       throw new KonnectError(konnectProblem(e, secrets), e instanceof MarketplaceApiError ? e.status : 0)
     })
     const type = res.headers.get('content-type') ?? ''
