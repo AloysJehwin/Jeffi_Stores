@@ -42,15 +42,15 @@ describe('PATCH /api/admin/social-posts/[id]', () => {
     vi.mocked(editPost).mockResolvedValue({ id: 'p1', caption: 'new' } as any)
     const res = await PATCH(req('PATCH'), ctx)
     expect(await res.json()).toEqual({ post: { id: 'p1', caption: 'new' } })
-    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.objectContaining({ caption: 'new' }), false)
+    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.objectContaining({ caption: 'new' }), { mayApprove: false })
   })
 
-  it('says when the editor may approve posts, so the approval stands', async () => {
-    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'admin', scopes: ['social:write', 'social:approve'] } as any)
+  it('tells the edit whether the editor may approve', async () => {
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'super_admin', scopes: ['social:write', 'social:approve'] } as any)
     vi.mocked(readJson).mockResolvedValue({ caption: 'new' })
-    vi.mocked(editPost).mockResolvedValue({ id: 'p1' } as any)
+    vi.mocked(editPost).mockResolvedValue({ id: 'p1', caption: 'new' } as any)
     await PATCH(req('PATCH'), ctx)
-    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.anything(), true)
+    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.objectContaining({ caption: 'new' }), { mayApprove: true })
   })
 
   it('returns 409 when the post is no longer editable', async () => {

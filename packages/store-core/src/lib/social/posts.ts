@@ -91,7 +91,12 @@ function differs(col: string, n: number): string {
 }
 
 /** Changes a post that is not out yet. One that somebody without approval rights changes waits for approval (again). */
-export async function editPost(tenantId: string | null, id: string, patch: z.infer<typeof EditSchema>, mayApprove: boolean): Promise<ScheduledSocialPost | null> {
+export async function editPost(
+  tenantId: string | null,
+  id: string,
+  patch: z.infer<typeof EditSchema>,
+  opts: { mayApprove?: boolean } = {}
+): Promise<ScheduledSocialPost | null> {
   const cols: Record<string, unknown> = {
     caption: patch.caption,
     hashtags: patch.hashtags,
@@ -113,7 +118,7 @@ export async function editPost(tenantId: string | null, id: string, patch: z.inf
     sets.push(`${k} = $${args.length}`)
     if (k !== 'status') changes.push(differs(k, args.length))
   }
-  if (!mayApprove && changes.length)
+  if (!opts.mayApprove && changes.length)
     sets.push(`approval_status = CASE WHEN approval_status IN ('none','approved') AND (${changes.join(' OR ')}) THEN 'pending' ELSE approval_status END`)
   const s = scoped(tenantId, args.length + 1)
   const r = await controlPlanePool().query(

@@ -14,7 +14,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   if (admin instanceof NextResponse) return admin
   const parsed = EditSchema.safeParse(await readJson(request))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid edit' }, { status: 400 })
-  const post = await editPost(await socialOwner(admin), (await params).id, parsed.data, hasScope(admin.role, admin.scopes, 'social:approve'))
+  // A change by someone who may not approve sends an approved post back for approval.
+  const post = await editPost(await socialOwner(admin), (await params).id, parsed.data, { mayApprove: hasScope(admin.role, admin.scopes, 'social:approve') })
   if (!post) return NextResponse.json({ error: 'Only drafts, queued, failed or cancelled posts can be edited' }, { status: 409 })
   return NextResponse.json({ post })
 }

@@ -21,7 +21,7 @@ describe.skipIf(!API_DB_ENABLED)('social posts and approval (real DB)', () => {
   }
   // What the edit form sends when nothing was touched.
   const form = { caption: 'Spring sale', hashtags: null, title: null, linkUrl: null, imageUrl: 'https://cdn.test/a.jpg', videoUrl: null, scheduledAt: '2031-03-01T10:00:00.000Z' }
-  const edited = async (id: string, patch: Parameters<typeof posts.editPost>[2], mayApprove = false) => (await posts.editPost(store, id, patch, mayApprove))?.approval_status
+  const edited = async (id: string, patch: Parameters<typeof posts.editPost>[2], mayApprove = false) => (await posts.editPost(store, id, patch, { mayApprove }))?.approval_status
 
   beforeAll(async () => {
     process.env.CONTROL_PLANE_DATABASE_URL = requireTestDb()
