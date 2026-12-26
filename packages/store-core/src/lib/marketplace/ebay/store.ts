@@ -166,3 +166,8 @@ export function withEbayAddress<T extends { shipping_address?: unknown; ebay_add
 export const ebayParcelSql = (o: string) =>
   `(SELECT c.customs FROM ebay_order_contacts c WHERE c.order_id = ${o}.id) AS customs_refs,
    (SELECT c.ship_to_reference FROM ebay_order_contacts c WHERE c.order_id = ${o}.id) AS ship_to_reference`
+
+/** At first connect nothing is listed on eBay until staff choose it; a rule the store already set is kept. */
+export async function waitForChoice(): Promise<void> {
+  await query(`INSERT INTO site_settings (key, value, updated_at) VALUES ('ebay_new_products', 'wait', now()) ON CONFLICT (key) DO NOTHING`)
+}
