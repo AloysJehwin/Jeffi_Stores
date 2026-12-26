@@ -310,16 +310,44 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice stock checks and nu
     expect(res.status).toBe(200)
   })
 
-  it("splits GST by the buyer's state without a GSTIN too", async () => {
-    vi.mocked(isInterState).mockClear()
+  // The quotation, and what the conversion wrote for it.
+  const convert = async (q: Record<string, unknown>) => {
     vi.mocked(queryOne).mockReset()
-    vi.mocked(queryOne)
-      .mockResolvedValueOnce({ ...FINAL_QUOTATION, consignee_gstin: null, consignee_state: 'Maharashtra' } as any)
-      .mockResolvedValueOnce(null as any)
-    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeTransactionClient()))
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...FINAL_QUOTATION, ...q } as any).mockResolvedValueOnce(null as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
     expect(res.status).toBe(200)
-    expect(isInterState).toHaveBeenCalledWith('Maharashtra', '33')
+    const calls = client.query.mock.calls as any[][]
+    return {
+      order: calls.find(c => String(c[0]).includes('INSERT INTO orders'))![1],
+      billing: calls.find(c => String(c[0]).includes('WITH made AS'))?.[1],
+    }
+  }
+  const BUYER = {
+    buyer_same: false, buyer_name: 'Bengaluru Traders', buyer_phone: '9000000002', buyer_email: 'accounts@traders.test',
+    buyer_addr1: '1 MG Road', buyer_addr2: 'Floor 2', buyer_city: 'Bengaluru', buyer_state: 'Karnataka', buyer_pincode: '560001',
+  }
+
+  it("splits GST by the buyer's state without a GSTIN too", async () => {
+    const { order } = await convert({ consignee_gstin: null, consignee_state: 'Maharashtra' })
+    expect(order[9]).toBe(true)
+  })
+
+  it("bills a separate buyer at its own address, taxed in its GSTIN's state", async () => {
+    const { order, billing } = await convert({ ...BUYER, buyer_gstin: '29AAAPS1234S1ZH' })
+    expect(order.slice(5, 10)).toEqual(['Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true])
+    expect(billing).toEqual(['Bengaluru Traders', '9000000002', '1 MG Road', 'Floor 2', 'Bengaluru', 'Karnataka', '560001', 'order-uuid-1'])
+  })
+
+  it('taxes a separate buyer without a GSTIN where the goods go, not in its own state', async () => {
+    const { order, billing } = await convert(BUYER)
+    expect(order[9]).toBe(false)
+    expect(billing?.[4]).toBe('Bengaluru')
+  })
+
+  it('keeps one address for a buyer who is the consignee', async () => {
+    expect((await convert({ ...BUYER, buyer_same: true })).billing).toBeUndefined()
   })
 
   // --- Error handling ---
