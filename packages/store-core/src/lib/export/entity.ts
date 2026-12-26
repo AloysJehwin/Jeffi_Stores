@@ -150,6 +150,7 @@ export function entityExport(entity: FilterEntity, o: EntityExportOverrides = {}
     noun: o.noun ?? entity.noun,
     scope: entity.scope,
     exportScope: entity.exportScope,
+    alsoScopes: entity.alsoScopes,
     columns: entityColumns(entity, o),
     filters,
     scopes: o.scopes ?? ['filtered', 'page', 'selected', 'all'],

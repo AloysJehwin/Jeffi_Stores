@@ -79,7 +79,7 @@ const ENTITY_ICONS: Record<string, ReactNode> = {
   coupons: <TicketPercent className="h-4 w-4" />,
 }
 // These wear their page's icon in the sidebar.
-const ENTITY_PAGES: Record<string, string> = { cash_sales: 'Cash sale', business_rfqs: 'Business RFQs' }
+const ENTITY_PAGES: Record<string, string> = { cash_sales: 'Cash sale', business_rfqs: 'Business RFQs', enquiries: 'Enquiries' }
 const entityIcon = (type = ''): ReactNode => ENTITY_ICONS[type] ?? (ENTITY_PAGES[type] ? navIconFor(ENTITY_PAGES[type]) : undefined)
 
 const NAV_LIMIT = 8

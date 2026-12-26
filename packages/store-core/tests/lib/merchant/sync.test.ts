@@ -46,6 +46,7 @@ import * as db from '@/lib/shared/db'
 import * as mapper from '@/lib/merchant/mapper'
 import * as client from '@/lib/merchant/client'
 import * as links from '@/lib/shared/customer-links'
+import { productScope } from '@/lib/channels/brand-approvals'
 
 const mockQueryMany = vi.mocked(db.queryMany)
 const mockQueryOne = vi.mocked(db.queryOne)
@@ -258,6 +259,87 @@ describe('merchant/sync', () => {
       const result = await syncAllProductsToMerchant()
       expect(result.deleted).toBe(2)
       expect(mockListProducts).toHaveBeenLastCalledWith('token-page2')
+    })
+  })
+
+  describe('the products the store lists on Google', () => {
+    const plain = { id: 'p1', sku: 'A' }
+    const options = { id: 'p2', sku: 'G', has_variants: true, product_variants: [{ id: 'v1', sku: 'G-1' }, { id: 'v2', sku: 'G-2' }] }
+    const choice = (product_id: string, listed: boolean, variant_id: string | null = null) => ({ product_id, variant_id, sub_variant_id: null, listed })
+    const catalogue = (products: any[], choices: any[], unapproved: string[] = []) => {
+      mockQueryMany.mockImplementation((async (sql: string) =>
+        sql.includes('FROM channel_products')
+          ? choices
+          : sql.includes('FROM channel_brand_approvals')
+            ? unapproved.map(brand_id => ({ brand_id, status: 'not_approved' }))
+            : sql.includes('FROM products p')
+              ? products
+              : []) as any)
+      mockProductToGmcItems.mockImplementation(((p: any) => (p.product_variants ?? [p]).map((x: any) => good(x.sku))) as any)
+    }
+    const pushed = () => mockInsert.mock.calls.map(c => (c[0] as any).offerId)
+    const held = (...ids: string[]) => mockListProducts.mockResolvedValue({ products: ids.map(offerId => ({ offerId, dataSource: DS })), nextPageToken: undefined } as any)
+
+    it('leaves out a product that is off, and takes down the offer Google has', async () => {
+      catalogue([plain, options], [choice('p1', false)])
+      held('A', 'G-1', 'G-2')
+      const result = await syncAllProductsToMerchant()
+      expect(pushed()).toEqual(['G-1', 'G-2'])
+      expect(mockDeleteProductByOfferId.mock.calls.map(c => c[0])).toEqual(['A'])
+      // Nothing was held back against the store's wish.
+      expect(result).toMatchObject({ synced: 2, deleted: 1, skipped: 0 })
+    })
+
+    it('sends a chosen option of a product that is off alone', async () => {
+      catalogue([options], [choice('p2', false), choice('p2', true, 'v2')])
+      held('G-1', 'G-2')
+      await syncAllProductsToMerchant()
+      expect(pushed()).toEqual(['G-2'])
+      expect(mockDeleteProductByOfferId.mock.calls.map(c => c[0])).toEqual(['G-1'])
+    })
+
+    it('a push of a few products takes down only what is off among them', async () => {
+      catalogue([plain], [choice('p1', false)])
+      held('A', 'GONE')
+      await syncAllProductsToMerchant(productScope(['p1']))
+      expect(mockQueryMany.mock.calls.find(c => String(c[0]).includes('FROM products p'))![1]).toEqual([null, null, ['p1']])
+      expect(pushed()).toEqual([])
+      expect(mockDeleteProductByOfferId.mock.calls.map(c => c[0])).toEqual(['A'])
+    })
+
+    it('does not read all of Google\'s offers for a few products with nothing to take down', async () => {
+      catalogue([plain], [])
+      expect(await syncAllProductsToMerchant(productScope(['p1']))).toMatchObject({ synced: 1, deleted: 0, errors: [] })
+      expect(mockListProducts).not.toHaveBeenCalled()
+    })
+
+    it('the lists show what was sent and what was taken down without waiting for Google', async () => {
+      catalogue([plain, options], [choice('p1', false)])
+      held('A')
+      mockInsert.mockImplementation((async (item: any) => {
+        if (item.offerId === 'G-2') throw new Error('refused')
+      }) as any)
+      await syncAllProductsToMerchant()
+      const noted = mockQuery.mock.calls.filter(c => String(c[0]).includes('merchant_gmc_status')).map(c => [String(c[0]).trim().split(' ')[0], c[1]![0]])
+      expect(noted).toEqual([['INSERT', JSON.stringify([{ offer_id: 'G-1', title: 't' }])], ['DELETE', 'A']])
+    })
+
+    it('a push of no products is no push of all of them', async () => {
+      catalogue([plain], [])
+      await syncAllProductsToMerchant(productScope([]))
+      expect(pushed()).toEqual([])
+    })
+
+    it('counts a brand that is not approved as held back, chosen or not', async () => {
+      catalogue([{ ...plain, brand_id: 'b1' }], [choice('p1', true)], ['b1'])
+      expect(await syncAllProductsToMerchant()).toMatchObject({ synced: 0, skipped: 1 })
+    })
+
+    it('saving a product that is off sends nothing', async () => {
+      catalogue([], [choice('p1', false)])
+      mockQueryOne.mockResolvedValue(plain)
+      await syncProductToMerchant('p1')
+      expect(mockInsert).not.toHaveBeenCalled()
     })
   })
 

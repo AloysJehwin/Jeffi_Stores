@@ -440,19 +440,25 @@ export function counts(found = run().found) {
 export const readList = (text = fs.existsSync(path.join(ROOT, LIST)) ? fs.readFileSync(path.join(ROOT, LIST), 'utf8') : null) => (text == null ? null : new Map(Object.entries(JSON.parse(text))))
 const writeList = map => fs.writeFileSync(path.join(ROOT, LIST), `${JSON.stringify(Object.fromEntries([...map].sort(([a], [b]) => (a < b ? -1 : 1))), null, 2)}\n`)
 
+/** Lines whose `hit-44` has no position beside it: its area then covers everything up to the next positioned box. */
+export const looseAreas = text =>
+  text.split('\n').flatMap((l, i) => (/[\s"'`:]hit-44\b/.test(l) && !/^\s*(\/\/|\*|\{?\/\*)/.test(l) && !/\b(relative|absolute|fixed|sticky)\b/.test(l) ? [i + 1] : []))
+
 export function main(argv = process.argv.slice(2)) {
   const write = argv.includes('--write'), json = argv.includes('--json'), quiet = argv.includes('--quiet')
   const given = argv.filter(a => !a.startsWith('--'))
   if (argv.includes('--check') || argv.includes('--prune')) {
     const now = counts(), list = readList()
     if (!list) { writeList(now); console.log(`${LIST}: written, ${now.size} files`); return 0 }
+    const loose = files(ROOTS.map(r => path.join(ROOT, r))).flatMap(f => looseAreas(fs.readFileSync(path.join(ROOT, f), 'utf8')).map(l => `${f}:${l}`))
+    for (const at of loose) console.error(`${at}: hit-44 without a position (add relative): its area covers what lies around it`)
     const over = [...now].filter(([f, n]) => n > (list.get(f) ?? 0))
     for (const [f, n] of over) console.error(`${f}: ${n} raw control(s), ${list.get(f) ?? 0} allowed (node scripts/phone-controls.mjs ${f})`)
     const lower = new Map([...list].map(([f, n]) => [f, Math.min(n, now.get(f) ?? 0)]).filter(([, n]) => n > 0))
     const stale = [...list].filter(([f, n]) => (lower.get(f) ?? 0) < n)
     if (argv.includes('--prune')) { if (stale.length) writeList(lower); console.log(`${LIST}: ${stale.length} lowered`) }
     else for (const [f, n] of stale) console.error(`${LIST}: ${f} has ${now.get(f) ?? 0} left, not ${n} (run with --prune)`)
-    return over.length || (!argv.includes('--prune') && stale.length) ? 1 : 0
+    return over.length || loose.length || (!argv.includes('--prune') && stale.length) ? 1 : 0
   }
   const { found, out } = run(given.length ? given : undefined)
   const totals = {}

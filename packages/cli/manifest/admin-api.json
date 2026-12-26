@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "6040b03529ba223fb7d38dd98ec144abf94406239f0f3067aefa176bcb08a203",
+ "manifestHash": "b34da024fc463ff8df1e61420bf517421ab100b5d6275b9b27c4313051175597",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -8680,6 +8680,283 @@
    "command": "channels field-maps-delete"
   },
   {
+   "id": "admin GET /api/admin/channels/{channel}/products",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/channels/{channel}/products",
+   "gatewayPath": "/v1/admin/channels/{channel}/products",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/products/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "dir",
+    "page",
+    "pageSize",
+    "sort"
+   ],
+   "queryParams": [
+    {
+     "name": "dir",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "page",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "pageSize",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "sort",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The channel's products, by the list's filters: ?<filters>&sort=&dir=&page=&pageSize=.",
+   "command": "channels-products list"
+  },
+  {
+   "id": "admin POST /api/admin/channels/{channel}/products",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/channels/{channel}/products",
+   "gatewayPath": "/v1/admin/channels/{channel}/products",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/products/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "choose",
+        "type": "string"
+       },
+       "listed": {
+        "type": "boolean"
+       },
+       "preview": {
+        "type": "boolean"
+       },
+       "ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "minItems": 1,
+        "maxItems": 5000
+       },
+       "units": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "variantId": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "subVariantId": {
+           "anyOf": [
+            {
+             "type": "string",
+             "format": "uuid"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "productId",
+          "variantId"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 5000
+       },
+       "filter": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "moved": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "channel": {
+           "type": "string"
+          },
+          "batch": {
+           "type": "string",
+           "pattern": "^[\\d :.+-]{19,40}$"
+          }
+         },
+         "required": [
+          "channel",
+          "batch"
+         ]
+        },
+        "maxItems": 100
+       }
+      },
+      "required": [
+       "action",
+       "listed"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "send",
+        "type": "string"
+       },
+       "batch": {
+        "type": "string",
+        "pattern": "^[\\d :.+-]{19,40}$"
+       },
+       "remove": {
+        "type": "boolean"
+       },
+       "ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "minItems": 1,
+        "maxItems": 5000
+       },
+       "filter": {
+        "type": "string",
+        "maxLength": 8000
+       }
+      },
+      "required": [
+       "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "rule",
+        "type": "string"
+       },
+       "rule": {
+        "type": "string",
+        "enum": [
+         "list",
+         "wait"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "rule"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "What the store lists there: { action: 'choose', listed, ids | units | filter + moved? } puts products or options on the channel or takes them off; with `preview` it only answers how many are on sale there.",
+   "command": "channels-products create"
+  },
+  {
+   "id": "admin GET /api/admin/channels/{channel}/products/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/channels/{channel}/products/{id}",
+   "gatewayPath": "/v1/admin/channels/{channel}/products/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/products/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "One product of the channel with every option the channel sells: listed or not, its state there and why.",
+   "command": "channels-products get"
+  },
+  {
+   "id": "admin GET /api/admin/channels/{channel}/products/summary",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/channels/{channel}/products/summary",
+   "gatewayPath": "/v1/admin/channels/{channel}/products/summary",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/[channel]/products/summary/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The numbers above the channel's products, the rule for new ones, and what can be done there from here.",
+   "command": "channels-products summary"
+  },
+  {
    "id": "admin GET /api/admin/channels/{channel}/runs",
    "host": "admin",
    "method": "GET",
@@ -8703,6 +8980,36 @@
    "body": null,
    "summary": "List runs for a channel",
    "command": "channels runs"
+  },
+  {
+   "id": "admin GET /api/admin/channels/products",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/channels/products",
+   "gatewayPath": "/v1/admin/channels/products",
+   "file": "admin-service/src/app/api/(admin)/admin/channels/products/route.ts",
+   "pathParams": [],
+   "query": [
+    "product"
+   ],
+   "queryParams": [
+    {
+     "name": "product",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The sales channels whose products the caller may see, and what can be done there from here. ?product= adds how that product stands on each (null: it can't be sold on a channel, as a draft or a digital product).",
+   "command": "channels products"
   },
   {
    "id": "admin GET /api/admin/check-session",
@@ -14425,6 +14732,546 @@
    "command": "editor-sessions close"
   },
   {
+   "id": "admin GET /api/admin/enquiries/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/enquiries/{id}",
+   "gatewayPath": "/v1/admin/enquiries/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "One enquiry with what stands around it, as far as the caller may see it.",
+   "command": "enquiries get"
+  },
+  {
+   "id": "admin PATCH /api/admin/enquiries/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/enquiries/{id}",
+   "gatewayPath": "/v1/admin/enquiries/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "in_work",
+       "quoted",
+       "won",
+       "lost",
+       "spam"
+      ]
+     },
+     "assignedTo": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "product": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "productId": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "variantId": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "uuid"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "productId"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "customerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Status, who works on it, the note, and what it was matched with.",
+   "command": "enquiries update"
+  },
+  {
+   "id": "admin DELETE /api/admin/enquiries/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/enquiries/{id}",
+   "gatewayPath": "/v1/admin/enquiries/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete an enquiry",
+   "command": "enquiries delete"
+  },
+  {
+   "id": "admin POST /api/admin/enquiries/{id}/mail",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/enquiries/{id}/mail",
+   "gatewayPath": "/v1/admin/enquiries/{id}/mail",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/mail/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write",
+    "mailer:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+     }
+    },
+    "required": [
+     "subject",
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A staff member's answer by mail. Writing to a buyer by hand is the mailer's permission, as on an order.",
+   "command": "enquiries mail"
+  },
+  {
+   "id": "admin POST /api/admin/enquiries/{id}/quotation",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/enquiries/{id}/quotation",
+   "gatewayPath": "/v1/admin/enquiries/{id}/quotation",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/quotation/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write",
+    "quotations:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "\"Make a quotation\": a draft with the buyer and the product, or the one that is there already.",
+   "command": "enquiries quotation"
+  },
+  {
+   "id": "admin POST /api/admin/enquiries/{id}/reminder",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/enquiries/{id}/reminder",
+   "gatewayPath": "/v1/admin/enquiries/{id}/reminder",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/reminder/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write",
+    "tasks:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "raw": true,
+    "description": "the handler reads a body but no fields could be inferred"
+   },
+   "bodyUnknown": true,
+   "summary": "\"Remind me\": a task of the caller's own, linked to the enquiry, with a reminder at that time.",
+   "command": "enquiries reminder"
+  },
+  {
+   "id": "admin GET /api/admin/enquiries/{id}/whatsapp",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/enquiries/{id}/whatsapp",
+   "gatewayPath": "/v1/admin/enquiries/{id}/whatsapp",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/whatsapp/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:read",
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The buyer's chat on the store's own number: whether it can be written to, and its 24-hour window.",
+   "command": "enquiries whatsapp"
+  },
+  {
+   "id": "admin POST /api/admin/enquiries/{id}/whatsapp",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/enquiries/{id}/whatsapp",
+   "gatewayPath": "/v1/admin/enquiries/{id}/whatsapp",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/[id]/whatsapp/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write",
+    "whatsapp:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "template": {
+      "type": "object",
+      "properties": {
+       "slug": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "variables": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string",
+         "maxLength": 1000
+        }
+       }
+      },
+      "required": [
+       "slug"
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Sends the staff member's answer: the text in an open window, else an approved template.",
+   "command": "enquiries whatsapp-create"
+  },
+  {
+   "id": "admin GET /api/admin/enquiries/sources",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/enquiries/sources",
+   "gatewayPath": "/v1/admin/enquiries/sources",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/sources/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:read",
+    "enquiries:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The sources with how they are doing, and who hears of a new enquiry.",
+   "command": "enquiries-sources list"
+  },
+  {
+   "id": "admin PATCH /api/admin/enquiries/sources",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/enquiries/sources",
+   "gatewayPath": "/v1/admin/enquiries/sources",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/sources/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "bell": {
+      "type": "boolean"
+     },
+     "mail": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "The switches of the bell and the mail.",
+   "command": "enquiries-sources bulk-update"
+  },
+  {
+   "id": "admin POST /api/admin/enquiries/sources/{source}",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/enquiries/sources/{source}",
+   "gatewayPath": "/v1/admin/enquiries/sources/{source}",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/sources/[source]/route.ts",
+   "pathParams": [
+    {
+     "name": "source",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "test",
+        "type": "string"
+       }
+      },
+      "required": [
+       "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "new-address",
+        "type": "string"
+       },
+       "keepOld": {
+        "type": "boolean",
+        "default": true
+       }
+      },
+      "required": [
+       "action"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Asks the site now, or makes a new address.",
+   "command": "enquiries-sources post"
+  },
+  {
+   "id": "admin PUT /api/admin/enquiries/sources/{source}",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/enquiries/sources/{source}",
+   "gatewayPath": "/v1/admin/enquiries/sources/{source}",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/sources/[source]/route.ts",
+   "pathParams": [
+    {
+     "name": "source",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "fields": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 500
+      }
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Saves the store's own key, makes the address the site calls, and tries a new key at once.",
+   "command": "enquiries-sources update"
+  },
+  {
+   "id": "admin DELETE /api/admin/enquiries/sources/{source}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/enquiries/sources/{source}",
+   "gatewayPath": "/v1/admin/enquiries/sources/{source}",
+   "file": "admin-service/src/app/api/(admin)/admin/enquiries/sources/[source]/route.ts",
+   "pathParams": [
+    {
+     "name": "source",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "enquiries:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "enquiries:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "The key and the address stop counting; enquiries that came in stay.",
+   "command": "enquiries-sources delete"
+  },
+  {
    "id": "admin GET /api/admin/events",
    "host": "admin",
    "method": "GET",
@@ -15153,9 +16000,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "products:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -30570,6 +31419,935 @@
    "command": "marketing-messaging overview"
   },
   {
+   "id": "admin GET /api/admin/marketplaces/{channel}/connection",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/connection",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/connection",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/connection/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Connection status; credential values and the push token are never returned here.",
+   "command": "marketplaces connection"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/connection",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/connection",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/connection",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/connection/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "action"
+   ],
+   "queryParams": [
+    {
+     "name": "action",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "test",
+       "rotate-token",
+       "test-order"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "mock",
+       "sandbox",
+       "live"
+      ]
+     },
+     "fields": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 2000
+      }
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Save + test, or ?action=test | rotate-token | test-order.",
+   "command": "marketplaces connection-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/marketplaces/{channel}/connection",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/marketplaces/{channel}/connection",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/connection",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/connection/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete connection for a marketplace",
+   "command": "marketplaces connection-delete"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/console",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/console",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/console",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/console/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "bucket",
+    "q",
+    "scope",
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "bucket",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "new",
+       "to_pack",
+       "rtd",
+       "shipped",
+       "closed"
+      ]
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "scope",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "all"
+      ]
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "orders",
+       "returns",
+       "overview"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Overview KPIs and queue counts; ?view=orders&bucket= or ?view=returns for the lists.",
+   "command": "marketplaces console"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/listings",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/listings",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Every sellable unit with its listing on the channel.",
+   "command": "marketplaces listings"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/listings",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/listings",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "action"
+   ],
+   "queryParams": [
+    {
+     "name": "action",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "report"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "?action=report: a SKU report upload (preview, or apply=1).",
+   "command": "marketplaces listings-create"
+  },
+  {
+   "id": "admin PUT /api/admin/marketplaces/{channel}/listings",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/marketplaces/{channel}/listings",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "marketplaceSku": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 120
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "styleId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 120
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "category": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 120
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "listedPrice": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "listedMrp": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "key",
+        "marketplaceSku",
+        "styleId"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 5000
+     }
+    },
+    "required": [
+     "rows"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Saves mappings typed in the table.",
+   "command": "marketplaces listings-update"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/listings/export",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/listings/export",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings/export",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/export/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "action"
+   ],
+   "queryParams": [
+    {
+     "name": "action",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "inspect"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "?action=inspect reads the category sheet's columns; otherwise fills it for the picked units.",
+   "command": "marketplaces-listings export"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/listings/images",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/listings/images",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings/images",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/images/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "keys": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 120
+      },
+      "minItems": 1,
+      "maxItems": 2000
+     }
+    },
+    "required": [
+     "keys"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "The zip of photos shaped to the channel's rules for the picked units.",
+   "command": "marketplaces-listings images"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/listings/submit",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/listings/submit",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings/submit",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/submit/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Get submit (marketplaces listings)",
+   "command": "marketplaces-listings submit"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/listings/submit",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/listings/submit",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings/submit",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/submit/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "keys": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 120
+      },
+      "minItems": 1,
+      "maxItems": 2000
+     }
+    },
+    "required": [
+     "keys"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submits the picked units through the channel's API (the sync cron polls the result).",
+   "command": "marketplaces-listings submit-create"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/manifest",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/manifest",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/manifest",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/manifest/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 1000
+     },
+     "channel": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "The channel's manifest for the ready-to-dispatch shipments.",
+   "command": "marketplaces manifest"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/orders/{id}/document",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/orders/{id}/document",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/orders/{id}/document",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/orders/[id]/document/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "inline",
+    "kind"
+   ],
+   "queryParams": [
+    {
+     "name": "inline",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "kind",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "label",
+       "invoice",
+       "manifest"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "?kind=label|invoice|manifest: the PDF for one of the channel's orders.",
+   "command": "marketplaces-orders document"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/orders/action",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/orders/action",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/orders/action",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/orders/action/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 100
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Accept, reject (with a reason), pack, ship or mark ready to dispatch, one order or many.",
+   "command": "marketplaces-orders action"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/prices",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/prices",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/prices",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/prices/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Push the store's prices now, to a channel that takes them apart from its listings.",
+   "command": "marketplaces prices"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/returns/action",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/returns/action",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/returns/action",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/returns/action/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "action": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "id",
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Approve, reject, received, QC passed (restocks once) or QC failed for a return.",
+   "command": "marketplaces-returns action"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/settlements",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/settlements",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/settlements",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/settlements/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "from",
+    "to"
+   ],
+   "queryParams": [
+    {
+     "name": "from",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "to",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Payouts and their lines; ?from=&to= (90 days by default).",
+   "command": "marketplaces settlements"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/settlements/import",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/settlements/import",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/settlements/import",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/settlements/import/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "A settlement report: preview with the saved or suggested mapping; commit=1 imports.",
+   "command": "marketplaces-settlements import"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/settlements/pull",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/settlements/pull",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/settlements/pull",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/settlements/pull/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "The last 45 days of payouts by API, now.",
+   "command": "marketplaces-settlements pull"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/stock",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/stock",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/stock/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Get stock for a marketplace",
+   "command": "marketplaces stock"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/stock",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/stock",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/stock/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Push now.",
+   "command": "marketplaces stock-create"
+  },
+  {
+   "id": "admin PUT /api/admin/marketplaces/{channel}/stock",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/marketplaces/{channel}/stock",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/stock/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "buffer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+     }
+    },
+    "required": [
+     "buffer"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "The safety buffer.",
+   "command": "marketplaces stock-update"
+  },
+  {
    "id": "admin GET /api/admin/media/videos",
    "host": "admin",
    "method": "GET",
@@ -30981,6 +32759,7 @@
       "type": "string",
       "enum": [
        "overview",
+       "choice",
        "products",
        "issues",
        "performance",
@@ -37786,32 +39565,12 @@
     {
      "name": "channel",
      "schema": {
-      "anyOf": [
-       {
-        "type": "string",
-        "enum": [
-         "all"
-        ]
-       },
-       {
-        "anyOf": [
-         {
-          "type": "string",
-          "enum": [
-           "amazon"
-          ]
-         },
-         {
-          "type": "string",
-          "enum": [
-           "myntra",
-           "ajio",
-           "flipkart"
-          ]
-         }
-        ]
-       }
-      ]
+      "type": "string",
+      "examples": [
+       "all"
+      ],
+      "default": "all",
+      "description": "any JSON value"
      }
     },
     {
@@ -62073,6 +63832,7 @@
        "purchase_order",
        "supplier",
        "rfq",
+       "enquiry",
        "task",
        "coupon",
        "subscription",

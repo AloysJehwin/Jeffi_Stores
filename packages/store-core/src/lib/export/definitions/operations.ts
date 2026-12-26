@@ -908,7 +908,7 @@ function marketplaceExports(channel: MarketplaceChannel): ExportDefinition[] {
     sections: async ctx => {
       await planGate(scope, name)
       const needle = (ctx.query.get('q') ?? '').trim().toLowerCase()
-      const views = (await loadSellableUnits(channel)).map(toListingUnitView)
+      const views = (await loadSellableUnits(channel, { listed: true })).map(toListingUnitView)
       const status = (u: (typeof views)[number]) => u.listing?.status ?? 'unmapped'
       const rows = keep(views, narrowed(LISTING_FILTER, ctx.filters), status)
         .filter(u => !needle || [u.name, u.variantName, u.subVariantName, u.ourSku, u.listing?.marketplaceSku, u.listing?.styleId].some(v => v?.toLowerCase().includes(needle)))

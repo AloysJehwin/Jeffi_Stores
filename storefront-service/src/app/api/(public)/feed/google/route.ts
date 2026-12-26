@@ -10,6 +10,7 @@ import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google
 import { gmcAgeGroup, gmcCondition, gmcGender, gmcMultipack } from '@/lib/merchant/attributes'
 import { clipTitle, hasIdentifiers, listedPrices } from '@/lib/merchant/item-rules'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
 import { loadFeedPlan } from '@/lib/merchant/feed-plan'
 import { feedAmount, feedShipping, type FeedShipping } from '@/lib/merchant/feed-target'
 
@@ -53,10 +54,11 @@ export async function GET(request: NextRequest) {
   const baseUrl = await catalogBaseUrl()
   const plan = await loadFeedPlan()
   const currency = plan.target.currency
-  // ?channel=meta_ads serves the Meta catalogue (its own brand approvals); ?brands= / ?categories=
-  // (comma-separated ids, categories include their sub-categories) narrow the feed.
+  // ?channel=meta_ads serves the Meta catalogue (its own brand approvals and choice of products); ?brands= /
+  // ?categories= (comma-separated ids, categories include their sub-categories) narrow the feed.
   const params = new URL(request.url).searchParams
-  const gate = await loadBrandGate(params.get('channel') === 'meta_ads' ? 'meta_ads' : 'gmc')
+  const channel = params.get('channel') === 'meta_ads' ? 'meta_ads' : 'gmc'
+  const [gate, choice] = await Promise.all([loadBrandGate(channel), loadProductGate(channel)])
   const brandIds = idList(params.get('brands'))
   const categoryIds = idList(params.get('categories'))
 
@@ -92,7 +94,7 @@ export async function GET(request: NextRequest) {
       AND (cardinality($2::uuid[]) = 0 OR p.category_id IN (SELECT id FROM picked))
     ORDER BY p.created_at DESC
   `, [brandIds, categoryIds])
-  const products = await attachPriorPrices(rows.filter((p: any) => gate.allows(p.brand_id)))
+  const products = await attachPriorPrices(rows.flatMap((p: any) => (gate.allows(p.brand_id) && listedPart(p, choice)) || []))
 
   const items: string[] = []
   // product_media images (primary first), with variant / sub-variant inheritance.

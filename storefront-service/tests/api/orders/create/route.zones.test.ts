@@ -141,7 +141,7 @@ function makeRequest(shippingAddress: unknown, headers: Record<string, string> =
   })
 }
 
-function placeOrder(user: Record<string, unknown> = MOCK_USER) {
+function placeOrder(user: Record<string, unknown> = MOCK_USER, gst_number = '') {
   vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
   vi.mocked(db.queryOne).mockResolvedValueOnce(user).mockResolvedValueOnce(null)
   vi.mocked(db.queryMany).mockResolvedValue([LINE])
@@ -153,6 +153,7 @@ function placeOrder(user: Record<string, unknown> = MOCK_USER) {
       if (sql.includes('INSERT INTO orders')) {
         order = { id: 'order-1', order_number: 'ORD-1', status: 'pending', payment_status: 'pending', total_amount: String(params[13]), currency: params[26] }
       }
+      if (sql.includes('SELECT bp.gst_number')) return { rows: [{ gst_number }], rowCount: 1 }
       return order ? { rows: [order], rowCount: 1 } : { rows: [], rowCount: 0 }
     }),
   }
@@ -326,14 +327,16 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
     expect(lookup(client)[1]).toEqual(['user-123', 'Street 1', 'Berlin', '10117', 'DE'])
   })
 
-  it("puts a business buyer's tax ID on the order abroad, and leaves an Indian and a private buyer's alone", async () => {
-    const taxIdStep = async (user_type: string, shippingAddress: unknown) => {
-      const client = placeOrder({ ...MOCK_USER, user_type })
+  it("puts a business buyer's tax ID on the order, in India only a GSTIN, and leaves a private buyer's alone", async () => {
+    const taxIdStep = async (user_type: string, shippingAddress: unknown, gst_number?: string) => {
+      const client = placeOrder({ ...MOCK_USER, user_type }, gst_number)
       expect((await POST(makeRequest(shippingAddress) as any)).status).toBe(200)
       return client.query.mock.calls.find((c: any[]) => String(c[0]).includes('SET buyer_gstin'))?.[1]
     }
     asIndia()
-    expect(await taxIdStep('business', IN_ADDRESS)).toBeUndefined()
+    expect(await taxIdStep('customer', IN_ADDRESS, '33AAAPS1234S1ZH')).toBeUndefined()
+    expect(await taxIdStep('business', IN_ADDRESS, 'Applied for')).toBeUndefined()
+    expect(await taxIdStep('business', IN_ADDRESS, ' 33aaaps1234s1zh ')).toEqual(['order-1', '33AAAPS1234S1ZH'])
 
     asGermany()
     expect(await taxIdStep('customer', DE_ADDRESS)).toBeUndefined()

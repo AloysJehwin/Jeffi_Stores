@@ -151,6 +151,7 @@
     {"page":"/admin/delhivery","id":"section-pickups-not-collected","kind":"section","key":"admin.commerce.delhivery.section.pickupsNotCollected"},
     {"page":"/admin/delhivery","id":"section-shipped-delivered","kind":"section","key":"admin.commerce.delhivery.section.shippedDelivered"},
     {"page":"/admin/delhivery","id":"section-zone-time","kind":"section","key":"admin.commerce.delhivery.section.zoneTime"},
+    {"page":"/admin/enquiries/sources","id":"enquiries-notify","kind":"section","key":"admin.customers.enquiries.notify.title","hint":"admin.customers.enquiries.notify.hint"},
     {"page":"/admin/financial","id":"ai-costs-top-references","kind":"section","key":"admin.commerce.financial.aiCosts.topReferences","tabs":["ai_costs"]},
     {"page":"/admin/financial","id":"bank-lines","kind":"section","key":"admin.commerce.financial.bank.lines.title","tabs":["bank"]},
     {"page":"/admin/financial","id":"bank-months","kind":"section","key":"admin.commerce.financial.bank.months.title","tabs":["bank"]},

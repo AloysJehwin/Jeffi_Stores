@@ -11,6 +11,8 @@ import {
   type SearchField,
 } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
+import { sourceName } from '@/lib/enquiries/sources'
+import { ENQUIRIES_ENTITY, ENQUIRY_PRODUCT } from '@/lib/filters/entities/enquiries'
 import { productQuickClauses } from '@/lib/filters/entities/products'
 import { hasScope } from '@/lib/auth/scopes'
 import { cleanTrackingNumber } from '@/lib/shipping/manual-carriers'
@@ -380,6 +382,17 @@ export async function suggestBusinessRfqs(q: string, o: SuggestOpts = DEFAULT_OP
     [`%${escapeLike(q.trim())}%`]
   )
   return (rows || []).map(r => ({ id: r.id, label: r.rfq_number, sublabel: r.buyer || undefined }))
+}
+
+/** Enquiries of the outside sites by the buyer (name, company, mail, phone) or what he asked for. */
+export async function suggestEnquiries(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const sc = ENQUIRIES_ENTITY.search!.build(q, 1)
+  const rows = await queryMany<{ id: string; source: string; what: string | null; buyer: string | null }>(
+    `SELECT e.id, e.source, ${ENQUIRY_PRODUCT} AS what, COALESCE(e.buyer_company, e.buyer_name) AS buyer
+     FROM channel_enquiries e WHERE ${sc.clause} ORDER BY e.received_at DESC ${page(o)}`,
+    sc.params
+  )
+  return (rows || []).map(r => ({ id: r.id, label: r.what || sourceName(r.source), sublabel: [r.buyer, sourceName(r.source)].filter(Boolean).join(' · ') }))
 }
 
 export async function suggestQuotations(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {

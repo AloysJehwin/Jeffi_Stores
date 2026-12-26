@@ -697,17 +697,16 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       if (!['json', 'csv'].includes(fmt)) throw new Error('format must be json or csv')
       const { from, to } = monthBounds(monthStr)
 
+      // The invoices of the file itself (lib/gst/returns.ts): paid or not, counter sales included.
       const counts = await queryOne<{ rows: number; b2b: number; b2c: number; exports: number; total: string }>(
         `SELECT COUNT(*)::int AS rows,
-                COUNT(*) FILTER (WHERE buyer_gstin IS NOT NULL AND export_type IS NULL)::int AS b2b,
-                COUNT(*) FILTER (WHERE buyer_gstin IS NULL AND export_type IS NULL)::int     AS b2c,
-                COUNT(*) FILTER (WHERE export_type IS NOT NULL)::int                         AS exports,
-                COALESCE(SUM(total_amount), 0)::text                 AS total
-         FROM orders
-         WHERE invoice_date >= $1
-           AND invoice_date < ($2::date + interval '1 day')
-           AND invoice_number IS NOT NULL
-           AND payment_status = 'paid'`,
+                COUNT(*) FILTER (WHERE TRIM(o.buyer_gstin) <> '' AND o.export_type IS NULL)::int               AS b2b,
+                COUNT(*) FILTER (WHERE COALESCE(TRIM(o.buyer_gstin), '') = '' AND o.export_type IS NULL)::int AS b2c,
+                COUNT(o.export_type)::int                                                                     AS exports,
+                COALESCE(SUM(COALESCE(o.total_amount, cs.total_amount)), 0)::text                             AS total
+         FROM (${gstInvoices('$1', '$2')}) g
+         LEFT JOIN orders o ON g.kind = 'order' AND o.id = g.id
+         LEFT JOIN cash_sales cs ON g.kind = 'cash_sale' AND cs.id = g.id`,
         [from, to]
       )
       if (!counts || counts.rows === 0) {

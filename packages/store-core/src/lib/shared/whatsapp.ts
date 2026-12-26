@@ -1,4 +1,5 @@
 import { logMessage } from '@/lib/shared/message-log'
+import { VIA_MESSAGING_SERVICE } from '@/lib/shared/log-columns'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { orderUrlByNumber } from '@/lib/shared/customer-links'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -61,7 +62,7 @@ async function sendBySlug(
       status: ok ? 'sent' : 'failed',
       error: res.error,
       providerSid: res.providerSid ?? null,
-      provider: 'messaging-service',
+      provider: VIA_MESSAGING_SERVICE,
       locale: res.locale,
       entityType: scope?.entityType,
       entityId: scope?.entityId,

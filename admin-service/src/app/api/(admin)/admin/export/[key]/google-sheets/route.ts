@@ -7,6 +7,7 @@ import { ExportError, buildDocument, runContext } from '@/lib/export/pipeline'
 import { cellsOf } from '@/lib/export/region'
 import { getExport } from '@/lib/export/registry'
 import type { ExportRequestBody } from '@/lib/export/types'
+import { readScopes } from '@/lib/filters/scopes'
 import { workspaceFailure } from '@/lib/google-workspace/http'
 import { exportToSheet, sheetLink } from '@/lib/google-workspace/sheets'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -25,7 +26,7 @@ async function load(request: NextRequest, { params }: Params) {
     const t = await getTranslations('admin.core')
     return { error: NextResponse.json({ error: t('api.export.unknownExport') }, { status: 404 }) }
   }
-  const admin = await requireAdminScope(request, def.exportScope ?? def.scope)
+  const admin = await requireAdminScope(request, readScopes(def, true))
   if (admin instanceof NextResponse) return { error: admin }
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return { error: actor }

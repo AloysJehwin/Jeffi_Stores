@@ -1,10 +1,12 @@
 import 'server-only'
 import { queryOne, withTransaction } from '@/lib/shared/db'
-import { calculateGST, isInterState, round2 } from '@/lib/catalog/gst'
+import { calculateGST, round2 } from '@/lib/catalog/gst'
 import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { afterOrderCommitted } from '@/lib/orders/after-commit'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { notifyAccessGranted } from '@/lib/shared/notify'
@@ -161,7 +163,7 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
     const shipping = isDigital ? 0 : round2(Number(sub.shipping_paise ?? 0) / 100)
     const total = round2(itemTotal + shipping)
     const gstRate = Number(sub.gst_rate ?? 0)
-    const isIGST = flags.gstEnabled ? isInterState(String(address.state ?? ''), bv.businessStateCode) : false
+    const isIGST = flags.gstEnabled ? isInterStateOrder(address, bv.businessStateCode) : false
     const gst = flags.gstEnabled ? calculateGST(itemTotal, gstRate, isIGST) : null
 
     const productName = p.sub_variant_name
@@ -270,6 +272,9 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         !isDigital,
       ]
     )
+
+    // India's, as its currency above.
+    await recordBuyerTaxId(client, order.id, user, INDIA_REGION.country)
 
     await client.query(
       `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)

@@ -46,6 +46,16 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'admin-service/src/app/(admin)/admin/tasks/_components/dashboard/DashboardClient.tsx',
   'admin-service/src/app/(admin)/admin/tasks/_components/settings/NotificationSettings.tsx',
   'admin-service/src/app/(admin)/admin/tasks/_components/issue/WatchersReminders.tsx',
+  // An enquiry's answer by WhatsApp or mail and its reminder: EnquiryAsk and EnquiryWork open them only with
+  // useCanWrite('whatsapp' | 'mailer' | 'tasks') beside enquiries; TextOnWhatsAppButton gates the first on an order.
+  'packages/store-core/src/components/admin/whatsapp/WhatsAppTextDialog.tsx',
+  'admin-service/src/app/(admin)/admin/enquiries/[id]/_components/MailBuyerDialog.tsx',
+  'admin-service/src/app/(admin)/admin/enquiries/[id]/_components/RemindDialog.tsx',
+  // The sites enquiries come from: SourcesClient hands both its useCanWrite('enquiries').
+  'admin-service/src/app/(admin)/admin/enquiries/sources/_components/NotifyCard.tsx',
+  'admin-service/src/app/(admin)/admin/enquiries/sources/_components/SourceCard.tsx',
+  // The shipping bill of an export: the order page hands it its own orders:write.
+  'admin-service/src/app/(admin)/admin/orders/[id]/_components/ExportPapers.tsx',
   // Platform control plane: gated by host + isPlatformAdmin, not a tenant scope.
   'controller-service/src/components/admin/ecom/tabs/KycActionButtons.tsx',
   // Approve or reject one licence in the KYC tab: its review route checks isPlatformAdmin.

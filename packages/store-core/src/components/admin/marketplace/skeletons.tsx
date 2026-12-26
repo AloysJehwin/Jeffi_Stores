@@ -1,20 +1,24 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingToolbar, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { sharedRouteSpecs } from '@/lib/marketplace/channels'
+import type { MarketplaceChannel } from '@/lib/marketplace/types'
 
 // Loading shapes for the Myntra / AJIO consoles and their ads consoles. Server-safe (no client
 // imports), so the routes' loading.tsx and the client panels share them.
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
+type Channel = MarketplaceChannel
 type AdsChannel = 'myntra_ads' | 'ajio_ads' | 'flipkart_ads'
 
 export const MARKETPLACE_INFO: Record<Channel, { title: string; description: string }> = {
   myntra: { title: 'Myntra', description: 'Orders pushed by Myntra, listings, stock, returns and settlements' },
   ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, { title: c.name, description: '' }])),
 }
 export const MARKETPLACE_TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'products', label: 'Products' },
   { id: 'orders', label: 'Orders' },
   { id: 'returns', label: 'Returns' },
   { id: 'listings', label: 'Listings' },
@@ -130,6 +134,8 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
   const order = t('marketplace.columns.order')
   const status = t('marketplace.columns.status')
   switch (tab) {
+    case 'products':
+      return <ChannelProductsLoading channel={channel ?? 'flipkart'} />
     case 'import':
       return <LoadingSection title={t('marketplace.ajioReports.title')} lines={3} />
     case 'orders':
@@ -179,7 +185,7 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
 export function MarketplaceBodyLoading({ tab = 'overview', channel }: { tab?: string; channel?: Channel }) {
   const t = useTranslations('admin.marketing')
   const ids = MARKETPLACE_TABS.map(x => x.id)
-  if (channel === 'ajio') ids.splice(1, 0, 'import')
+  if (channel === 'ajio') ids.splice(2, 0, 'import')
   return (
     <>
       {/* i18n-keys: admin.marketing.marketplace.tabs.* */}

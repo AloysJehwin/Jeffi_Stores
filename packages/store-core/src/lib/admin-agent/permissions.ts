@@ -73,6 +73,8 @@ export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   propose_toggle_marketing_opt_out: 'customers:write',
   propose_create_tag_definition: 'customers:write',
   propose_bulk_customer_action: 'customers:write',
+  list_enquiries: 'enquiries:read',
+  propose_update_enquiry: 'enquiries:write',
 
   // Orders, payments, refunds
   get_recent_orders: 'orders:read',
@@ -201,6 +203,7 @@ export const ACTION_SCOPES: Record<string, string | 'owner'> = {
   toggle_marketing_opt_out: 'customers:write',
   create_tag_definition: 'customers:write',
   bulk_customer_action: 'customers:write',
+  update_enquiry: 'enquiries:write',
   create_quotation: 'quotations:write',
   send_quotation_email: 'quotations:write',
   create_pickup_request: 'delhivery:write',
@@ -224,6 +227,7 @@ function satisfies(required: string, actor: AgentActor): boolean {
 const AREA_LABELS: Record<string, string> = {
   orders: 'Orders',
   customers: 'Customers',
+  enquiries: 'Enquiries',
   products: 'Products',
   inventory: 'Inventory',
   brands: 'Brands',
@@ -242,7 +246,7 @@ const AREA_LABELS: Record<string, string> = {
 }
 
 // Areas a store abroad has nothing in; delhivery:read stays with it for the platform wallet.
-const INDIA_AREAS = ['delhivery', 'gst']
+const INDIA_AREAS = ['delhivery', 'gst', 'enquiries']
 
 const areaOf = (scope: string) => scope.split(':')[0]
 const areaLabel = (scope: string) => AREA_LABELS[areaOf(scope)] ?? areaOf(scope).replace(/_/g, ' ')

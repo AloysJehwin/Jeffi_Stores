@@ -81,10 +81,11 @@ export async function deleteCustomerAccount(
     id: string
     email: string
     phone: string | null
+    phone_verified: boolean | null
     user_type: string
     avatar_s3_key: string | null
     deleted_at: string | null
-  }>(`SELECT id, email, phone, user_type, avatar_s3_key, deleted_at FROM users WHERE id = $1`, [userId])
+  }>(`SELECT id, email, phone, phone_verified, user_type, avatar_s3_key, deleted_at FROM users WHERE id = $1`, [userId])
   if (!user) return { ok: false, error: 'Account not found', status: 404 }
   if (user.deleted_at) return { ok: true, alreadyDeleted: true, summary: {} }
   if (user.user_type === 'business') {
@@ -154,7 +155,14 @@ export async function deleteCustomerAccount(
     ]) {
       await run(t, `DELETE FROM ${t} WHERE user_id = $1`)
     }
-    if (phones.length) await run('message_logs', `DELETE FROM message_logs WHERE to_number = ANY($1)`, [phones])
+    // By number only when it is confirmed and no other account holds it: a typed number may be someone else's.
+    if (phones.length && user.phone_verified) {
+      const shared = await client.query(
+        `SELECT 1 FROM users WHERE id <> $1 AND deleted_at IS NULL AND regexp_replace(phone, '\\D', '', 'g') = ANY($2::text[]) LIMIT 1`,
+        [userId, [...new Set(phones.map(p => p.replace(/\D/g, '')))]]
+      )
+      if (!shared.rowCount) await run('message_logs', `DELETE FROM message_logs WHERE to_number = ANY($1)`, [phones])
+    }
     await run('coupons', `DELETE FROM coupons c WHERE c.generated_for_user_id = $1
       AND NOT EXISTS (SELECT 1 FROM coupon_usage u WHERE u.coupon_id = c.id)`)
     await run('referrals', `DELETE FROM referral_signups WHERE referrer_user_id = $1 OR referred_user_id = $1`)

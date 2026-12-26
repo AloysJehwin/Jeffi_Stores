@@ -38,6 +38,7 @@ import {
   createTagDefinition,
   bulkCustomerAction,
 } from './customers'
+import { updateEnquiry } from './enquiries'
 import { createPickupRequest, syncDelhiveryStatuses, payPayable, exportGstr1 } from './ops'
 import { runGoogleAdsAction } from './google-ads'
 import {
@@ -99,6 +100,7 @@ const HANDLERS: Record<string, ActionHandler> = {
   toggle_marketing_opt_out: toggleMarketingOptOut,
   create_tag_definition: createTagDefinition,
   bulk_customer_action: bulkCustomerAction,
+  update_enquiry: updateEnquiry,
   create_pickup_request: createPickupRequest,
   sync_delhivery_statuses: syncDelhiveryStatuses,
   pay_payable: payPayable,

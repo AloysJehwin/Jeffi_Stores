@@ -5,12 +5,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { Badge, type Tone } from '@/components/admin/kit/core'
-import { CHANNEL_LABEL, type Logistics, type OrderChannel } from '@/lib/marketplace/types'
+import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChannel } from '@/lib/marketplace/types'
 import { MARKET_STATUS, RETURN_STATUS } from './status'
 
 // Shared bits of the marketplace Orders / Returns / Overview tabs (client-safe: no server imports).
 
-export type Channel = 'myntra' | 'ajio' | 'flipkart'
+export type Channel = MarketplaceChannel
 /** The queue also runs across channels and for Amazon (the order pipeline's wider channel set). */
 export type QueueChannel = OrderChannel | 'all'
 export const CHANNEL_NAME: Record<OrderChannel, string> = CHANNEL_LABEL

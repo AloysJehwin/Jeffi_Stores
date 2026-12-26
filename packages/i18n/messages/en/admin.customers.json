@@ -3328,6 +3328,14 @@
         "label": "Close customer task",
         "description": "Propose marking a task resolved"
       },
+      "list_enquiries": {
+        "label": "Enquiries",
+        "description": "Enquiries from IndiaMART, TradeIndia and JustDial, by source, status or person"
+      },
+      "propose_update_enquiry": {
+        "label": "Assign or update enquiry",
+        "description": "Propose giving an enquiry to somebody or setting its status"
+      },
       "propose_toggle_marketing_opt_out": {
         "label": "Toggle marketing opt-out",
         "description": "Propose updating a customer's marketing preference"
@@ -5537,6 +5545,232 @@
     "abroad": {
       "amountPerPoint": "Spend per point ({sign})",
       "pointValue": "Value of 1 point ({sign})"
+    }
+  },
+  "enquiries": {
+    "title": "Enquiries",
+    "description": "Buyers who ask on IndiaMART, TradeIndia and JustDial, in one list",
+    "noun": "enquiries",
+    "sourcesLink": "Sites enquiries come from",
+    "status": {
+      "new": "New",
+      "in_work": "In work",
+      "quoted": "Quoted",
+      "won": "Won",
+      "lost": "Lost",
+      "spam": "Spam"
+    },
+    "kind": {
+      "message": "Message",
+      "buy_lead": "Buy lead",
+      "call": "Phone call",
+      "catalogue": "Catalogue view",
+      "whatsapp": "WhatsApp"
+    },
+    "kpi": {
+      "new": "New",
+      "waiting": "Waiting longer than a day",
+      "quoted": "Quoted",
+      "won": "Won this month"
+    },
+    "col": {
+      "received": "Received",
+      "buyer": "Buyer",
+      "product": "Product",
+      "source": "Source",
+      "status": "Status",
+      "assigned": "Assigned to"
+    },
+    "waiting": "Waiting",
+    "waitingHint": "Nobody has touched it for more than a day",
+    "unknownBuyer": "Name not given",
+    "noProduct": "No product named",
+    "quantity": "Quantity: {quantity}",
+    "nobody": "Nobody",
+    "view": "Open enquiry",
+    "openFor": "Open the enquiry of {name}",
+    "call": "Call",
+    "empty": {
+      "none": "No enquiries yet",
+      "noneBody": "New enquiries appear here by themselves.",
+      "notConnected": "Enquiries from other sites land here",
+      "notConnectedBody": "Connect IndiaMART, TradeIndia or JustDial with your own account. Every enquiry comes in by itself and becomes a quotation with one press.",
+      "connect": "Connect a site",
+      "noMatch": "No enquiries match these filters"
+    },
+    "detail": {
+      "from": "Enquiry from {source}",
+      "numberAt": "Number at {source}",
+      "asked": "What they ask for",
+      "quantity": "Quantity",
+      "category": "Category",
+      "subject": "Subject",
+      "message": "Message",
+      "callLength": "Length of the call",
+      "callTime": "{minutes} min {seconds} s",
+      "doNotCall": "{source} marks this number as do not call.",
+      "yourProduct": "In your catalogue",
+      "noProductPick": "No product of yours matches yet. Choose one and the quotation starts with it.",
+      "noProductMatch": "No product of yours matches.",
+      "notOnSale": "Not on sale",
+      "name": "Name",
+      "company": "Company",
+      "phone": "Phone",
+      "otherPhone": "Other phone",
+      "email": "Email",
+      "otherEmail": "Other email",
+      "address": "Address",
+      "account": "Customer account",
+      "accountHidden": "Has an account",
+      "noAccount": "None found",
+      "orders": "Orders of this customer",
+      "ordersCount": "{count, plural, one {{count} order} other {{count} orders}} so far",
+      "others": "Other enquiries of this buyer",
+      "raw": "As sent by {source}",
+      "outcome": "What came of it",
+      "quotation": "Quotation",
+      "quotationMade": "Made",
+      "order": "Order",
+      "makeQuotation": "Make a quotation",
+      "openQuotation": "Open quotation",
+      "quoteFailed": "Could not make the quotation",
+      "saveFailed": "Could not save the change",
+      "deleteTitle": "Delete this enquiry?",
+      "deleteBody": "The buyer's details go with it. It stays away even if {source} sends it again.",
+      "deleted": "Enquiry deleted",
+      "deleteFailed": "Could not delete the enquiry"
+    },
+    "match": {
+      "findProduct": "Search by name or SKU",
+      "pickProduct": "Choose a product",
+      "otherProduct": "Choose another product",
+      "findCustomer": "Search by name, email or phone",
+      "pickCustomer": "Choose an account",
+      "otherCustomer": "Choose another account",
+      "noHit": "Nothing found"
+    },
+    "work": {
+      "title": "Where it stands",
+      "answered": "Answered",
+      "answeredOn": "Answered on {date}",
+      "toMe": "Assign to me",
+      "note": "Note",
+      "noteHint": "For your team only",
+      "remindHint": "Adds a task of your own with a link to this enquiry.",
+      "remindFailed": "Could not set the reminder"
+    },
+    "reply": {
+      "mail": "Send an email",
+      "mailTo": "To {email}",
+      "mailSent": "Email sent",
+      "mailFailed": "Could not send the email",
+      "thanks": "Thank you for your enquiry on {source}.",
+      "thanksFor": "Thank you for your enquiry on {source} about {product}.",
+      "subject": "Your enquiry on {source}",
+      "subjectProduct": "Your enquiry about {product}",
+      "topic": "your enquiry on {source}",
+      "topicProduct": "your enquiry about {product}",
+      "loadFailed": "Could not load the chat for this enquiry",
+      "messageHint": "Edit it before sending.",
+      "noteHint": "Kept as a note in the chat, ready to send once the buyer replies.",
+      "noPhone": "This enquiry has no phone number."
+    },
+    "sources": {
+      "indiamart": {
+        "line": "Enquiries, buy leads and phone calls from your IndiaMART account",
+        "needs": "You need a paid IndiaMART plan with the Lead Manager API.",
+        "steps": {
+          "address": "At IndiaMART open Lead Manager, the three dots, Import/Export Leads and then Push API. Choose Other, type a name, enter the address below and confirm with the code sent to your main mobile number.",
+          "key": "In the same menu open Pull API, press Generate Key and enter the key below. It catches what the first way misses and brings your older enquiries.",
+          "test": "Press the test button on IndiaMART's page. What it sends shows up in your list."
+        },
+        "fields": {
+          "crm_key": "Pull API key"
+        }
+      },
+      "tradeindia": {
+        "line": "Enquiries from your TradeIndia account",
+        "needs": "You need a paid TradeIndia membership.",
+        "steps": {
+          "open": "At TradeIndia open Dashboard, Inquiries & Contacts and then My Inquiry API. In their new portal the page may have moved; their support can tell you where it is.",
+          "copy": "Copy the user ID, the profile ID and the key from there into the fields below."
+        },
+        "fields": {
+          "userid": "User ID",
+          "profile_id": "Profile ID",
+          "key": "Key"
+        }
+      },
+      "justdial": {
+        "line": "Leads from your JustDial listing, as soon as they come in",
+        "needs": "You need a paid JustDial listing. Their staff switch it on for you.",
+        "steps": {
+          "send": "Send the text below to your JustDial account manager. Their team enters the address; there is no page where you can do it yourself.",
+          "test": "Ask them for a test lead. It shows up in your list."
+        }
+      }
+    },
+    "setup": {
+      "title": "Sites enquiries come from",
+      "description": "Connect your own accounts. Every enquiry comes in by itself, once, and your team hears of it.",
+      "off": "Not connected",
+      "attention": "Needs attention",
+      "waiting": "Waiting for the first enquiry",
+      "on": "Connected",
+      "getAddress": "Press Connect and you get an address of your own for {source}.",
+      "how": "What to do at {source}",
+      "openSite": "Open {source}",
+      "address": "Your address for {source}",
+      "addressHint": "Give it to nobody else: whoever knows it can send you enquiries.",
+      "oldAddress": "The old address works until {date}.",
+      "copyAddress": "Copy the address",
+      "text": "Text for your account manager",
+      "copyText": "Copy the text",
+      "justdialText": "Hello,\n\nplease send the leads of our JustDial listing to this web address as soon as they come in, one call per lead, with the usual lead fields:\n\n{address}\n\nThe address answers every lead with RECEIVED. Please tell us when it is switched on and send one test lead.\n\nThank you\n{store}",
+      "keySaved": "Saved. Leave it empty to keep it.",
+      "connect": "Connect",
+      "connected": "{source} is connected",
+      "testKey": "Test the key",
+      "newAddress": "New address",
+      "newTitle": "Make a new address?",
+      "newBody": "Enter the new one at {source}. The old address goes on working for {days} days, so nothing gets lost in between.",
+      "newBodyNow": "The old address stops now. Enquiries don't come in this way until the new one is entered at {source}.",
+      "newNow": "Stop the old address at once",
+      "addressMade": "The new address is ready",
+      "disconnect": "Disconnect",
+      "disconnected": "{source} is disconnected",
+      "offTitle": "Disconnect {source}?",
+      "offBody": "New enquiries stop coming in, and the key and the address are forgotten. The enquiries you have stay."
+    },
+    "health": {
+      "total": "Enquiries so far",
+      "week": "Last 7 days",
+      "lastPush": "Last sent to your address",
+      "lastRead": "Last answer to your key",
+      "none": "Nothing yet",
+      "older": "Older enquiries are still coming in, back to {date}.",
+      "paused": "{source} is asked again at {time}.",
+      "said": "{source} says: {text}"
+    },
+    "problem": {
+      "key": "{source} refuses the key. It is wrong, expired or was replaced by a newer one. Make a new key there and enter it here.",
+      "missing": "{source} says something is missing. Check that all fields are filled in as shown on their page.",
+      "too_often": "{source} was asked too often and wants a pause. It goes on by itself.",
+      "range": "{source} did not take the period it was asked for. It is asked again by itself.",
+      "refused": "{source} refused the request.",
+      "answer": "{source} sent an answer that can't be read. It is asked again by itself.",
+      "down": "{source} can't be reached right now. It is asked again by itself, and nothing gets lost."
+    },
+    "test": {
+      "read": "{source} answered: {count, plural, =0 {no enquiries for this time} one {{count} enquiry} other {{count} enquiries}}.",
+      "waiting": "{source} can only be asked every few minutes. Try again at {time}.",
+      "idle": "There is nothing to ask for right now."
+    },
+    "notify": {
+      "title": "Who hears of a new enquiry",
+      "hint": "Everybody on your team who may read enquiries. Older ones that come in after you connect a site stay quiet.",
+      "bell": "Bell in the admin",
+      "mail": "Email"
     }
   },
   "business": {

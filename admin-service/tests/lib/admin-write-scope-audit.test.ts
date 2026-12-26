@@ -3,10 +3,12 @@ import fs from 'fs'
 import path from 'path'
 import glob from 'fast-glob'
 import { AI_ACTION_SCOPES } from '@/lib/auth/ai-scope'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 import { QR_INTENT_SCOPE } from '@/lib/payments/qr-intents/types'
 import { SCENARIO_DRAFTS } from '@/lib/campaigns/scenario-drafts'
 import { ADS_CAMPAIGN_DRAFTS } from '@/lib/google-ads/campaign-drafts'
 import { MADS_CAMPAIGN_DRAFTS } from '@/lib/meta-ads/campaign-drafts'
+import { channelScopes } from '@/lib/marketplace/channels'
 
 /**
  * Every mutating admin endpoint must gate on a :write scope, so an action is never reachable
@@ -261,10 +263,15 @@ function hasWriteGate(text: string): boolean {
   if (CONTROLLER_WRITE_GATE.test(text)) return true
   // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
   if (/outreachGuard\([^)]*'write'\)/.test(text)) return true
+  // Shared channel routes: channelGate(req, route, 'write' | 'orders') checks the channel's own :write scope
+  // (lib/marketplace/channel-gate; pinned below).
+  if (/channelGate\([^)]*'(?:write|orders)'\)/.test(text)) return true
   // hasScope over a const list/map whose scope literals are all :write (uploads/image EDIT_SCOPES.some(...),
   // editor-sessions WRITE_SCOPE[resourceType], channels WRITE_SCOPE[channel]).
   const lits = text.match(/'[a-z_]+:(?:read|write)'/g) ?? []
   if (/hasScope\(/.test(text) && lits.length > 0 && lits.every(l => l.endsWith(":write'"))) return true
+  // The products of a sales channel: the channel's own scope, from the one list of channels (pinned below).
+  if (/hasScope\([^)]*productChannel\(channel\)\.writeScope\)/.test(text)) return true
   if (/aiDenial\(/.test(text) && /resolveAiScope\(/.test(text)) return true
   if (/CRON_SECRET|verifyCronRequest|authenticateServiceAccount/.test(text)) return true
   return false
@@ -384,6 +391,13 @@ describe('an admin action is never reachable with read-only access', () => {
     expect(adminOnlyRoutesWithoutWriteScope()).toEqual([])
   })
 
+  it("maps the shared channel gate's write needs to the channel's :write scopes", () => {
+    const gate = fs.readFileSync(path.join(process.cwd(), 'packages/store-core/src/lib/marketplace/channel-gate.ts'), 'utf8')
+    expect(gate).toMatch(/const scope = channelScopes\(spec\.id\)\[need\]\n.*requireAdminScope\(request, scope\)/)
+    const s = channelScopes('any_channel')
+    expect([s.write, s.orders].filter(x => !x.endsWith(':write'))).toEqual([])
+  })
+
   it('gates every UPI QR intent kind on a :write scope', () => {
     expect(Object.values(QR_INTENT_SCOPE).filter(s => !s.endsWith(':write'))).toEqual([])
   })
@@ -400,6 +414,10 @@ describe('an admin action is never reachable with read-only access', () => {
 
   it('only gives the JSON draft endpoints :write scopes', () => {
     expect([SCENARIO_DRAFTS.writeScope, ADS_CAMPAIGN_DRAFTS.writeScope, MADS_CAMPAIGN_DRAFTS.writeScope].filter(s => !s.endsWith(':write'))).toEqual([])
+  })
+
+  it("only gives the sales channels' products :write scopes", () => {
+    expect(PRODUCT_CHANNELS.map(c => productChannel(c).writeScope).filter(s => !s.endsWith(':write'))).toEqual([])
   })
 
   it('reads a meaningful number of routes (guards the glob)', () => {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { MarketplaceChannel, MarketplaceMode } from './types'
+import { MARKETPLACE_CHANNELS, type MarketplaceChannel, type MarketplaceMode } from './types'
 
 // Per-channel API addresses, header names, batch sizes and rate limits. The defaults are
 // placeholders until the partner docs arrive; corrections are config, not code:
@@ -48,7 +48,18 @@ export interface ChannelEndpoints {
   tokenTtlSecs: number
 }
 
-const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
+// A channel with no entry here makes its own calls (its client) and starts from NEUTRAL: no paths, a push token header.
+const NEUTRAL: ChannelEndpoints = {
+  baseUrl: '',
+  sandboxBaseUrl: '',
+  paths: Object.fromEntries(ENDPOINT_PATHS.map(p => [p, ''])) as ChannelEndpoints['paths'],
+  headers: { pushToken: 'x-push-token', auth: 'Authorization', authScheme: 'Bearer' },
+  batch: { inventory: 50, listings: 50, manifest: 100 },
+  rateLimit: { perSecond: 5 },
+  tokenTtlSecs: 3600,
+}
+
+const DEFAULTS: Partial<Record<MarketplaceChannel, ChannelEndpoints>> = {
   // Myntra Seller API V4 (https://documenter.getpostman.com/view/34879541/2sA3JNbLQG). The host is the
   // one in the published collection (unconfirmed); there is no published sandbox host. Myntra has no
   // manifest, return-QC or dispatch/deliver calls, so those paths are empty. `listings` takes the
@@ -167,7 +178,9 @@ const channelOverride = z.object({
   rateLimit: z.object({ perSecond: z.number().positive() }).partial().optional(),
   tokenTtlSecs: z.number().int().positive().optional(),
 })
-export const endpointsOverrideSchema = z.object({ myntra: channelOverride.optional(), ajio: channelOverride.optional(), flipkart: channelOverride.optional() })
+export const endpointsOverrideSchema = z.object(Object.fromEntries(MARKETPLACE_CHANNELS.map(c => [c, channelOverride.optional()]))) as unknown as z.ZodType<
+  Partial<Record<MarketplaceChannel, z.infer<typeof channelOverride>>>
+>
 export type EndpointsOverride = z.infer<typeof endpointsOverrideSchema>
 
 let cached: { raw: string | undefined; value: EndpointsOverride } | null = null
@@ -230,7 +243,7 @@ export function resolveEndpoints(
   creds?: { mode?: MarketplaceMode; endpoints?: Record<string, string> } | null,
   override: EndpointsOverride = platformOverride()
 ): ResolvedEndpoints {
-  const ep = merge(DEFAULTS[channel], override[channel])
+  const ep = merge(DEFAULTS[channel] ?? NEUTRAL, override[channel])
   const store = creds?.endpoints ?? {}
   const paths = { ...ep.paths }
   for (const p of ENDPOINT_PATHS) {

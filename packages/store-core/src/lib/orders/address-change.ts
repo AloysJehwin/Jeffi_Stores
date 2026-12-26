@@ -1,12 +1,13 @@
 import type { PoolClient } from 'pg'
-import { isRegistered } from '@jeffi/gst'
+import { isRegistered, orderAddressSql } from '@jeffi/gst'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
-import { isInterState, round2 } from '@/lib/catalog/gst'
+import { round2 } from '@/lib/catalog/gst'
 import { transitDays, eddSettingsFromValues } from '@/lib/shipping/edd'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { taxOrder } from '@/lib/tax/order-tax'
 import { zoneFor, type ShippingZone } from '@/lib/shipping/zones'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { loadShippingZones } from '@/lib/shipping/zones-load'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 
@@ -137,32 +138,34 @@ function zoneTransitDays(zones: readonly ShippingZone[], address: unknown, store
   return (found.zone ? (found.zone.transitDaysMax ?? found.zone.transitDaysMin) : null) ?? restDays
 }
 
-// GST place of supply is where delivery terminates, so the CGST/SGST vs IGST split follows the
-// new state. Taxable value and total tax do not depend on the split, so only the split moves.
+// The order's goods and the services bought with them. Taxable value and total tax do not depend on the
+// CGST/SGST vs IGST split, so only the split moves.
 async function resplitOrderTax(
   client: PoolClient,
   orderId: string,
   order: Record<string, unknown>,
   isIgst: boolean
 ): Promise<void> {
-  const items = await client.query(
-    `SELECT id, cgst_amount, sgst_amount, igst_amount FROM order_items WHERE order_id = $1`,
-    [orderId]
-  )
   let cgst = 0,
     sgst = 0,
     igst = 0
-  for (const it of items.rows) {
-    const split = resplitTax(num(it.cgst_amount) + num(it.sgst_amount) + num(it.igst_amount), isIgst)
-    cgst += split.cgst
-    sgst += split.sgst
-    igst += split.igst
-    await client.query(`UPDATE order_items SET cgst_amount = $1, sgst_amount = $2, igst_amount = $3 WHERE id = $4`, [
-      split.cgst,
-      split.sgst,
-      split.igst,
-      it.id,
-    ])
+  for (const table of ['order_items', 'order_item_addons']) {
+    const items = await client.query(
+      `SELECT id, cgst_amount, sgst_amount, igst_amount FROM ${table} WHERE order_id = $1`,
+      [orderId]
+    )
+    for (const it of items.rows) {
+      const split = resplitTax(num(it.cgst_amount) + num(it.sgst_amount) + num(it.igst_amount), isIgst)
+      cgst += split.cgst
+      sgst += split.sgst
+      igst += split.igst
+      await client.query(`UPDATE ${table} SET cgst_amount = $1, sgst_amount = $2, igst_amount = $3 WHERE id = $4`, [
+        split.cgst,
+        split.sgst,
+        split.igst,
+        it.id,
+      ])
+    }
   }
   const totals =
     cgst + sgst + igst > 0
@@ -199,7 +202,8 @@ export async function applyAddressChange(params: {
 
     const ordRes = await client.query(
       `SELECT id, order_number, user_id, status, awb_number, irn, irn_status, eway_bill_no,
-              is_igst, cgst_amount, sgst_amount, igst_amount
+              is_igst, cgst_amount, sgst_amount, igst_amount, buyer_gstin,
+              ${orderAddressSql('orders', 'billing')} AS billing_address
          FROM orders WHERE id = $1 FOR UPDATE`,
       [orderId]
     )
@@ -245,7 +249,9 @@ export async function applyAddressChange(params: {
     let gstSplitChanged = false
     // No GST split outside India.
     if (gstEnabled && region.isIndia) {
-      const isIgst = isInterState(newAddress.state || '', bv.businessStateCode)
+      // The buyer stays billed where they were: a registered one's order keeps to the state of its GSTIN.
+      const { buyer_gstin, billing_address } = order
+      const isIgst = isInterStateOrder({ ...newAddress, address_phone: newAddress.phone, buyer_gstin, billing_address }, bv.businessStateCode)
       if (isIgst !== !!order.is_igst) {
         await resplitOrderTax(client, orderId, order, isIgst)
         gstSplitChanged = true

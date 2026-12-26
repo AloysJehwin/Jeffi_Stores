@@ -26,6 +26,7 @@ export const MORE_ACTIONS: QuickAction[] = [
   { id: 'aiAgent', path: '/admin/agent', icon: 'AI Agent', scope: 'agent:read' },
   { id: 'traffic', path: '/admin/traffic', icon: 'Traffic', scope: 'dashboard:read' },
   { id: 'rfqs', path: '/admin/business/rfqs', icon: 'Business RFQs', scope: 'business_rfqs:read' },
+  { id: 'enquiries', path: '/admin/enquiries', icon: 'Enquiries', scope: 'enquiries:read', indiaOnly: true },
   { id: 'delhivery', path: '/admin/delhivery', icon: 'Pickup Request', scope: 'orders:read', indiaOnly: true },
   { id: 'settings', path: '/admin/settings', icon: 'Settings', scope: 'settings:read' },
 ]

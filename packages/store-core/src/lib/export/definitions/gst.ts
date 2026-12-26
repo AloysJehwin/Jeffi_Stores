@@ -1,4 +1,5 @@
 import 'server-only'
+import { needsEInvoice } from '@jeffi/gst'
 import { zonedToday } from '@jeffi/i18n'
 import { buildHsnSummary, bySource, getGstr1, getGstr3b, gstSourceLabel, invoicedSources, itcSummary, loadItcRows, summarizeGstr1, type GstInvoice, type GstRefund } from '@/lib/gst/returns'
 import { defineExport, type ExportDefinition, type ExportRunContext, type ExportSection } from '../define'
@@ -117,6 +118,7 @@ const REFUND_COLS: ExportColumn[] = [
   money('sgst', 'SGST'),
   money('igst', 'IGST'),
   { key: 'note', label: 'Note', width: 1.6 },
+  { key: 'buyer_gstin', label: 'Buyer GSTIN', width: 1.4 },
 ]
 
 // One row per refund and rate; the amount and the note sit on its first row, so the amount column adds up.
@@ -135,6 +137,7 @@ const refundRows = (refunds: GstRefund[]) =>
       sgst: l?.sgst ?? null,
       igst: l?.igst ?? null,
       note: i ? '' : note,
+      buyer_gstin: r.buyer_gstin,
     }))
   })
 
@@ -318,8 +321,7 @@ export const IRN_EXPORT = defineExport({
     const p = period(ctx)
     const r = await getGstr1(p.from, p.to, await pickedSources(ctx))
     const statuses = narrowed(IRN_STATUS, ctx.filters)
-    // Only an invoice to a buyer with a GSTIN, and an export, waits for an IRN.
-    const state = (x: GstInvoice) => (x.irn ? 'generated' : x.buyer_gstin || x.export_type ? 'pending' : null)
+    const state = (x: GstInvoice) => (x.irn ? 'generated' : needsEInvoice(x) ? 'pending' : null)
     const rows = [...r.b2b, ...r.b2c, ...r.exports]
       .filter(x => !statuses || statuses.includes(state(x) ?? ''))
       .map(x => ({ ...invoiceRow(x), irn_status: x.irn_status && x.irn ? x.irn_status : x.irn ? 'generated' : 'No IRN' }))

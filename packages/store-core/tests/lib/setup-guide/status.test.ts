@@ -43,6 +43,7 @@ function seededStore(over: Partial<StatusContext> = {}): StatusContext {
     merchant: async () => ({ connected: false, lastStatus: null }),
     amazon: async () => false,
     marketplace: async () => null,
+    enquirySources: async () => [],
     lastImport: async () => null,
     googleAds: async () => ({ connected: false, pendingAccount: false }),
     amazonAds: async () => null,
@@ -131,6 +132,19 @@ describe('setup guide: detected states', () => {
   it('marketplaces in mock mode wait for the first live call', async () => {
     const ctx = seededStore({ marketplace: async () => ({ mode: 'mock' }) })
     expect((await run('myntra', ctx)).status).toBe('in_progress')
+  })
+
+  it('follows the sites enquiries come from: none, not heard of yet, a key they refuse, working', async () => {
+    const site = (name: string, over: { problem?: string; heard?: boolean } = {}) => ({ name, problem: null, heard: false, ...over })
+    const step = (...on: ReturnType<typeof site>[]) => run('enquiries', seededStore({ enquirySources: async () => on }))
+    expect(await step()).toEqual({ status: 'todo', detail: undefined })
+    expect(await step(site('JustDial'))).toEqual({ status: 'in_progress', detail: 'JustDial: waiting for the first enquiry' })
+    expect(await step(site('IndiaMART', { heard: true }), site('TradeIndia', { problem: 'key' }))).toEqual({
+      status: 'needs_attention',
+      detail: 'TradeIndia does not take the key or the details you entered',
+    })
+    // A site that is down for a while is nothing for the store to do.
+    expect(await step(site('IndiaMART', { heard: true, problem: 'down' }), site('JustDial'))).toEqual({ status: 'done', detail: 'IndiaMART' })
   })
 
   it('validates the GSTIN pattern', async () => {
