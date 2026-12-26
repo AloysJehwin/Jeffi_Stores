@@ -5,6 +5,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import { buyerStateCode } from '@/lib/shipping/buyer-state'
 import { orderItemFactorSql, saleItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { itcLines } from './input-tax'
 import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
 
 // GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
@@ -283,10 +284,12 @@ export interface GstRefund {
   refunded_at: string | Date
   amount: number
   source: string
-  /** All of the invoice's money went back. */
+  /** All of the invoice's money went back; of an unpaid one, all of its goods. */
   full: boolean
-  /** The invoice is not in the totals: cancelled, or refunded in full within its month. */
+  /** The invoice is not in the totals: cancelled, or refunded in full (or all back unpaid) within its month. */
   left_out: boolean
+  /** Goods that came back on an order nobody had paid for: no money went back, `amount` is what was charged for them. */
+  unpaid: boolean
   /** The taxable value and tax the refund holds, by rate. */
   lines: RefundLine[]
 }
@@ -303,7 +306,7 @@ export function splitRefund(amount: number, total: number, lines: Partial<Refund
   }))
 }
 
-/** Money that went back in the period on numbered invoices: the accountant enters a credit note for each. */
+/** Money that went back in the period on numbered invoices, and goods that came back unpaid: the accountant enters a credit note for each. */
 export async function loadGstRefunds(from: string, to: string): Promise<GstRefund[]> {
   const rows = await queryMany<any>(refundsInPeriod('$1', '$2'), [from, to])
   return rows.map(r => ({
@@ -314,7 +317,9 @@ export async function loadGstRefunds(from: string, to: string): Promise<GstRefun
     source: r.source ?? 'online',
     full: !!r.full,
     left_out: !!r.left_out,
-    lines: splitRefund(num(r.amount), num(r.total_amount), r.lines),
+    unpaid: !!r.unpaid,
+    // Returned goods bring their own lines; a refund holds its share of the invoice's.
+    lines: r.unpaid ? splitRefund(1, 1, r.lines) : splitRefund(num(r.amount), num(r.total_amount), r.lines),
   }))
 }
 
@@ -327,7 +332,7 @@ export interface Gstr1Report {
   b2b: GstInvoice[]
   b2c: GstInvoice[]
   hsnSummary: HsnRow[]
-  /** Refunded in this period, not taken off above. */
+  /** Refunded (or come back unpaid) in this period, not taken off above. */
   refunds: GstRefund[]
 }
 
@@ -388,6 +393,7 @@ const INVOICE_SET = `
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}`
 
+// Table 6 as the form has it. How the tax is paid is the accountant's to enter: the files show only `tax`.
 const tax = (n: number) => ({ tax: n, interestLate: 0, other: 0, tds: 0, itcIgst: 0, itcCgst: 0, itcSgst: 0, cashPaid: n })
 
 /** Pure: GSTR-3B tables from the outward totals and the per-rate lines. */
@@ -440,8 +446,8 @@ export function computeGstr3b(
     },
     table32: { label: '3.2 Inter-state supplies to unregistered persons', supplies: [...supplies.values()].sort((a, b) => a.gstRate - b.gstRate) },
     table4: {
-      label: '4. Eligible ITC (manual entry required — purchase data not available)',
-      note: 'Purchase cycle module required for auto-population',
+      label: '4. Eligible ITC',
+      note: 'Input Tax Credit values are shown in the ITC Ledger tab of the GST page. ITC is eligible only from received POs. Verify with purchase invoices before filing.',
       itcAvailable: { igst: 0, cgst: 0, sgst: 0, cess: 0 },
     },
     table5: { label: '5. Values exempt/nil-rated/non-GST', exempt: 0, nilRated: 0, nonGst: 0 },
@@ -523,9 +529,14 @@ export function parseSources(raw: string | null): string[] | null {
 export interface ItcRow {
   po_id: string
   po_number: string
-  order_date: string | Date
+  /** The goods receipt; null for pieces only the order calls received. */
+  grn_number: string | null
+  received_date: string
+  supplier_id: string
   supplier_name: string
   supplier_gstin: string | null
+  /** The supplier has a GSTIN: the tax can be claimed. */
+  claimable: boolean
   product_name: string
   sku: string
   quantity: number | string
@@ -540,44 +551,53 @@ export async function loadItcRows(from: string, to: string): Promise<ItcRow[]> {
   return queryMany<ItcRow>(
     `
       SELECT
-        po.id AS po_id,
+        i.po_id,
         po.po_number,
-        po.order_date,
+        g.grn_number,
+        i.received_date::text AS received_date,
+        s.id AS supplier_id,
         s.name AS supplier_name,
         s.gstin AS supplier_gstin,
+        i.claimable,
         poi.product_name,
         COALESCE(poi.sku, '') AS sku,
-        poi.quantity,
-        poi.unit_cost,
-        COALESCE(poi.tax_rate, 0)::numeric AS tax_rate,
-        ROUND(poi.quantity * poi.unit_cost, 2) AS taxable_amount,
-        ROUND(poi.quantity * poi.unit_cost * COALESCE(poi.tax_rate, 0) / 100, 2) AS tax_amount,
+        i.quantity,
+        i.unit_cost,
+        i.tax_rate,
+        i.taxable AS taxable_amount,
+        i.tax AS tax_amount,
         po.status AS po_status
-      FROM purchase_order_items poi
-      JOIN purchase_orders po ON po.id = poi.po_id
+      FROM (${itcLines('$1', '$2')}) i
+      JOIN purchase_order_items poi ON poi.id = i.po_item_id
+      JOIN purchase_orders po ON po.id = i.po_id
       JOIN suppliers s ON s.id = po.supplier_id
-      WHERE po.order_date >= $1
-        AND po.order_date < ($2::date + interval '1 day')
-        AND po.status IN ('received', 'partial')
-      ORDER BY po.order_date ASC, po.po_number ASC
+      LEFT JOIN grns g ON g.id = i.grn_id
+      ORDER BY i.received_date, po.po_number, g.grn_number, poi.product_name, poi.id
     `,
     [from, to]
   )
 }
 
 export function itcSummary(rows: ItcRow[]) {
-  const totalTaxable = rows.reduce((s, r) => s + num(r.taxable_amount), 0)
-  const totalTax = rows.reduce((s, r) => s + num(r.tax_amount), 0)
-  const by: Record<string, { supplierName: string; gstin: string | null; taxable: number; tax: number; pos: Set<string> }> = {}
+  const sum = (of: ItcRow[], k: 'taxable_amount' | 'tax_amount') => round2(of.reduce((s, r) => s + num(r[k]), 0))
+  const noGstin = rows.filter(r => !r.claimable)
+  const by: Record<string, { supplierName: string; gstin: string | null; claimable: boolean; taxable: number; tax: number; pos: Set<string> }> = {}
   for (const r of rows) {
-    const k = r.supplier_name
-    by[k] ??= { supplierName: r.supplier_name, gstin: r.supplier_gstin, taxable: 0, tax: 0, pos: new Set() }
+    const k = r.supplier_id
+    by[k] ??= { supplierName: r.supplier_name, gstin: r.supplier_gstin, claimable: r.claimable, taxable: 0, tax: 0, pos: new Set() }
     by[k].taxable += num(r.taxable_amount)
     by[k].tax += num(r.tax_amount)
     by[k].pos.add(r.po_id)
   }
   return {
-    summary: { lineCount: rows.length, totalTaxable: round2(totalTaxable), totalTax: round2(totalTax) },
-    supplierSummary: Object.values(by).map(s => ({ supplierName: s.supplierName, gstin: s.gstin, poCount: s.pos.size, taxable: round2(s.taxable), tax: round2(s.tax) })),
+    /** totalTax is what can be claimed; noGstinTax the tax of suppliers without a GSTIN, on noGstinTaxable of the total. */
+    summary: {
+      lineCount: rows.length,
+      totalTaxable: sum(rows, 'taxable_amount'),
+      totalTax: sum(rows.filter(r => r.claimable), 'tax_amount'),
+      noGstinTaxable: sum(noGstin, 'taxable_amount'),
+      noGstinTax: sum(noGstin, 'tax_amount'),
+    },
+    supplierSummary: Object.values(by).map(s => ({ supplierName: s.supplierName, gstin: s.gstin, claimable: s.claimable, poCount: s.pos.size, taxable: round2(s.taxable), tax: round2(s.tax) })),
   }
 }

@@ -56,6 +56,7 @@ export function renderCsv(doc: ExportDocument): Rendered {
         tail += '\r\n'
         for (const m of s.summary) tail += line([m.label, csvText(m.value, m.type, cells), ...code([m.type])])
       }
+      if (s.note) tail += `\r\n${line([s.note])}`
       if (tail) yield tail
     }
     const note = truncationNote(doc)

@@ -291,6 +291,11 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
           pdf.y = Math.max(pdf.y, y + 12)
         }
       }
+      if (s.note) {
+        pdf.font(body).fontSize(8)
+        ensure(pdf.heightOfString(s.note, { width: W() }) + 6)
+        pdf.fillColor(MUTED).text(s.note, M, pdf.y + 6, { width: W() })
+      }
       pdf.y += 10
     }
     const note = truncationNote(doc)

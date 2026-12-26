@@ -45,6 +45,8 @@ interface RefundRow {
   amount: number
   full: boolean
   left_out: boolean
+  /** No money went back: goods of an order nobody had paid for. */
+  unpaid?: boolean
   lines: RefundLine[]
 }
 interface HsnRow {
@@ -87,7 +89,8 @@ interface GSTR3BData {
 }
 interface ITCRow {
   po_number: string
-  order_date: string
+  grn_number: string | null
+  received_date: string
   supplier_name: string
   supplier_gstin: string | null
   product_name: string
@@ -96,10 +99,11 @@ interface ITCRow {
   tax_rate: string
   taxable_amount: string
   tax_amount: string
+  claimable: boolean
 }
 interface ITCData {
-  summary: { lineCount: number; totalTaxable: number; totalTax: number }
-  supplierSummary: { supplierName: string; gstin: string | null; poCount: number; taxable: number; tax: number }[]
+  summary: { lineCount: number; totalTaxable: number; totalTax: number; noGstinTaxable: number; noGstinTax: number }
+  supplierSummary: { supplierName: string; gstin: string | null; claimable: boolean; poCount: number; taxable: number; tax: number }[]
   rows: ITCRow[]
 }
 
@@ -195,26 +199,41 @@ const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): 
   { key: 'ackdt', label: t('gst.col.ackDate'), sortType: 'date', sort: r => (r.irn_ack_dt ? new Date(r.irn_ack_dt).getTime() : 0), render: r => <span className="whitespace-nowrap text-xs text-foreground-secondary">{r.irn_ack_dt ? fmtDate(r.irn_ack_dt) : '—'}</span> },
   { key: 'status', label: t('gst.col.status'), sort: r => r.irn_status ?? '', render: r => <StatusBadge status={r.irn_status} map={statuses} label={r.irn_status && statuses[r.irn_status] ? undefined : t('gst.noIrn')} /> },
 ]
+// The tax on goods of a supplier without a GSTIN can't be claimed.
+const itcTax = (t: T, tax: string, claimable: boolean, weight = 'font-medium') =>
+  claimable ? <span className={`${weight} text-green-700 dark:text-green-400`}>{tax}</span> : <span className="text-foreground-muted">{tax}<span className="block text-xs">{t('gst.notClaimable')}</span></span>
 type SupRow = ITCData['supplierSummary'][number] & K
 const supplierCols = (t: T): DataCol<SupRow>[] => [
   { key: 'supplier', label: t('gst.col.supplier'), sort: r => r.supplierName.toLowerCase(), render: r => <span className="block max-w-[220px] truncate font-medium text-foreground" title={r.supplierName}>{r.supplierName}</span> },
-  { key: 'gstin', label: 'GSTIN', sort: r => r.gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary">{r.gstin || <span className="italic text-foreground-muted">{t('gst.col.noGstin')}</span>}</span> },
+  { key: 'gstin', label: 'GSTIN', sort: r => r.gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary">{r.gstin}{!r.claimable && <span className="block italic text-foreground-muted">{r.gstin ? t('gst.col.badGstin') : t('gst.col.noGstin')}</span>}</span> },
   { key: 'pos', label: t('gst.col.pos'), num: true, sort: r => r.poCount, render: r => r.poCount },
   { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => r.taxable, render: r => INR(r.taxable) },
-  { key: 'tax', label: t('gst.col.itcTax'), num: true, sort: r => r.tax, render: r => <span className="font-medium text-green-700 dark:text-green-400">{INR(r.tax)}</span> },
+  { key: 'tax', label: t('gst.col.itcTax'), num: true, sort: r => r.tax, render: r => itcTax(t, INR(r.tax), r.claimable) },
 ]
 const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
-  { key: 'po', label: t('gst.col.poNo'), sort: r => r.po_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.po_number}</Ltr></span> },
-  { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.order_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.order_date)}</span> },
+  {
+    key: 'po',
+    label: t('gst.col.poNo'),
+    sort: r => r.po_number,
+    render: r => (
+      <div className="space-y-0.5 whitespace-nowrap">
+        <span className="font-medium text-foreground"><Ltr>{r.po_number}</Ltr></span>
+        {r.grn_number && <div className="text-xs text-foreground-muted"><Ltr>{r.grn_number}</Ltr></div>}
+      </div>
+    ),
+  },
+  { key: 'date', label: t('gst.col.receivedOn'), sortType: 'date', sort: r => new Date(r.received_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.received_date)}</span> },
   { key: 'supplier', label: t('gst.col.supplier'), sort: r => (r.supplier_name ?? '').toLowerCase(), render: r => <span className="block max-w-[140px] truncate" title={r.supplier_name}>{r.supplier_name}</span> },
   { key: 'product', label: t('gst.col.product'), sort: r => (r.product_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.product_name}>{r.product_name}</span> },
   { key: 'qty', label: t('gst.col.qty'), num: true, sort: r => Number(r.quantity) || 0, render: r => fmtQty(r.quantity) },
   { key: 'unit', label: t('gst.col.unitCost'), num: true, sort: r => parseFloat(r.unit_cost) || 0, render: r => money(r.unit_cost) },
   { key: 'rate', label: t('gst.col.gstPct'), num: true, sort: r => parseFloat(r.tax_rate) || 0, render: r => `${parseFloat(r.tax_rate)}%` },
   { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => parseFloat(r.taxable_amount) || 0, render: r => money(r.taxable_amount) },
-  { key: 'itc', label: 'ITC', num: true, sort: r => parseFloat(r.tax_amount) || 0, render: r => <span className="font-medium text-green-700 dark:text-green-400">{money(r.tax_amount)}</span> },
+  { key: 'itc', label: 'ITC', num: true, sort: r => parseFloat(r.tax_amount) || 0, render: r => itcTax(t, money(r.tax_amount), r.claimable) },
 ]
 
+const refundNote = (r: RefundRow, t: T) =>
+  [r.unpaid ? t(r.full ? 'gst.refunds.allUnpaid' : 'gst.refunds.partUnpaid') : r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')
 // One row per refund; the taxable value and tax it holds, one line per rate.
 const perRate = (r: RefundRow, f: (l: RefundLine) => React.ReactNode) => (
   <div className="space-y-0.5">{r.lines.map((l, i) => <div key={i}>{f(l)}</div>)}</div>
@@ -227,9 +246,7 @@ const refundCols = (t: T, fmtDate: FmtDate): DataCol<RefundRow & K>[] => [
     render: r => (
       <div className="space-y-0.5">
         <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span>
-        {(r.full || r.left_out) && (
-          <div className="text-xs text-foreground-muted">{[r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')}</div>
-        )}
+        {refundNote(r, t) && <div className="text-xs text-foreground-muted">{refundNote(r, t)}</div>}
       </div>
     ),
   },
@@ -286,10 +303,11 @@ export default function GSTPage() {
   const [refunds, setRefunds] = useState<RefundRow[]>([])
   const [gstr3b, setGstr3b] = useState<GSTR3BData | null>(null)
   const [itcData, setItcData] = useState<ITCData | null>(null)
-  // Revenue sources the report covers (null = all) and the period it was fetched for: the export uses both.
+  // Revenue sources the report covers (null = all), every source a period has shown so far, and what was fetched last.
   const [sources, setSources] = useState<string[] | null>(null)
+  const seen = useRef<string[]>([])
   const [bySource, setBySource] = useState<SourceRow[]>([])
-  const [applied, setApplied] = useState({ from: initial.from, to: initial.to })
+  const [applied, setApplied] = useState({ from: initial.from, to: initial.to, sources })
 
   // Only the latest fetch lands: a quick source toggle drops the older answer.
   const fetchSeq = useRef(0)
@@ -307,6 +325,14 @@ export default function GSTPage() {
       if (n !== fetchSeq.current) return
       if (!r1.ok) throw new Error(d1.error || t('gst.gstr1Failed'))
       if (!r3b.ok) throw new Error(d3b.error || t('gst.gstr3bFailed'))
+      // A source that shows for the first time was never unticked: it is in.
+      const fresh = ((d1.bySource || []) as SourceRow[]).map(b => b.source).filter(s => !seen.current.includes(s))
+      seen.current = [...seen.current, ...fresh]
+      if (src && fresh.length) {
+        const wider = [...src, ...fresh]
+        setSources(wider)
+        return void fetchAll(start, end, wider, quiet)
+      }
       setGstr1Summary(d1.summary)
       setGstr1B2B(d1.b2b || [])
       setGstr1B2C(d1.b2c || [])
@@ -314,8 +340,12 @@ export default function GSTPage() {
       setRefunds(d1.refunds || [])
       setBySource(d1.bySource || [])
       setGstr3b(d3b)
-      setApplied({ from: start, to: end })
+      setApplied({ from: start, to: end, sources: src })
       if (itc.ok) setItcData(ditc)
+      else if (!quiet) {
+        setItcData(null)
+        toast.error(ditc.error || t('gst.noItc'))
+      }
     } catch (e: any) {
       if (n === fetchSeq.current && !quiet) toast.error(e.message)
     } finally {
@@ -332,12 +362,12 @@ export default function GSTPage() {
   })
 
   function toggleSource(s: string) {
-    const all = bySource.map(b => b.source)
+    const all = seen.current
     const cur = sources ?? all
     const next = cur.includes(s) ? cur.filter(x => x !== s) : [...cur, s]
     const src = all.every(x => next.includes(x)) ? null : next
     setSources(src)
-    fetchAll(applied.from, applied.to, src)
+    fetchAll(from, to, src)
   }
 
   function applyPreset(p: string) {
@@ -346,6 +376,7 @@ export default function GSTPage() {
       const range = getPresetRange(p)
       setFrom(range.from)
       setTo(range.to)
+      fetchAll(range.from, range.to, sources)
     }
   }
 
@@ -361,6 +392,9 @@ export default function GSTPage() {
   ]
 
   const allInvoices = [...gstr1B2B, ...gstr1B2C]
+  // Typed dates wait for Fetch Report; until then the figures are the old ones.
+  const stale = !loading && (from !== applied.from || to !== applied.to || sources !== applied.sources)
+  const figures = `transition-opacity ${stale ? 'opacity-60' : ''}`
 
   return (
     <PageBody>
@@ -370,7 +404,7 @@ export default function GSTPage() {
         actions={
           <>
             <span data-tour="gst.export" className="inline-flex">
-              <ExportButton exportKey={EXPORT_KEY[tab]} range={applied} filters={sources && tab !== 'itc' ? { sources } : undefined} />
+              <ExportButton exportKey={EXPORT_KEY[tab]} range={{ from, to }} filters={tab === 'itc' ? undefined : { sources: sources ?? undefined }} />
             </span>
             <span data-tour="gst.credentials" className="inline-flex">
               <TaxCredentialsGear />
@@ -413,9 +447,10 @@ export default function GSTPage() {
           {loading ? t('gst.fetching') : t('gst.fetch')}
         </button>
       </div>
+      {stale && <p role="status" className="text-xs text-foreground-muted">{t('gst.selectRange')}</p>}
 
-      {bySource.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('gst.revenueSources')}>
+      {(bySource.length > 1 || sources) && (
+        <div className={`flex flex-wrap items-center gap-1.5 ${figures}`} role="group" aria-label={t('gst.revenueSources')}>
           <span className="me-1 text-xs font-medium text-foreground-muted">{t('gst.revenueSources')}</span>
           {bySource.map(b => {
             const on = !sources || sources.includes(b.source)
@@ -433,7 +468,7 @@ export default function GSTPage() {
             )
           })}
           {sources && (
-            <button type="button" disabled={loading} onClick={() => { setSources(null); fetchAll(applied.from, applied.to, null) }} className="relative hit-44 text-xs text-accent-600 hover:underline">
+            <button type="button" disabled={loading} onClick={() => { setSources(null); fetchAll(from, to, null) }} className="relative hit-44 text-xs text-accent-600 hover:underline">
               {t('gst.allSources')}
             </button>
           )}
@@ -443,7 +478,7 @@ export default function GSTPage() {
       {loading && <GstKpisSkeleton />}
 
       {gstr1Summary && !loading && (
-        <div data-tour="gst.summary">
+        <div data-tour="gst.summary" className={figures}>
         <WidgetArea area="gst.returns.kpis">
           <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount })} highlight />
           <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr1Summary.totalTaxable)} />
@@ -463,7 +498,7 @@ export default function GSTPage() {
       {loading && <GstTabSkeleton tab={tab} />}
 
       {!loading && tab === 'gstr1' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${figures}`}>
           {!gstr1Summary ? (
             <EmptyState title={t('gst.selectRange')} />
           ) : (
@@ -488,7 +523,7 @@ export default function GSTPage() {
       )}
 
       {!loading && tab === 'gstr3b' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${figures}`}>
           {gstr3b ? (
             <>
               <Card title={t('gst.gstr3bSummary')}>
@@ -528,6 +563,7 @@ export default function GSTPage() {
       )}
 
       {!loading && tab === 'irn' && (
+        <div className={figures}>
         <Card
           title={t('gst.irnStatusTitle')}
           hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && r.buyer_gstin).length }) : undefined}
@@ -554,10 +590,11 @@ export default function GSTPage() {
             )}
           />
         </Card>
+        </div>
       )}
 
       {!loading && tab === 'itc' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${figures}`}>
           {itcData ? (
             <>
               <Card title={t('gst.itcLedger')}>
@@ -565,6 +602,7 @@ export default function GSTPage() {
                   <Kpi label={t('gst.kpi.poLineItems')} value={String(itcData.summary.lineCount)} sub={t('gst.kpi.fromReceivedPos')} />
                   <Kpi label={t('gst.kpi.totalTaxablePurchases')} value={INR(itcData.summary.totalTaxable)} />
                   <Kpi label={t('gst.kpi.totalItc')} value={INR(itcData.summary.totalTax)} sub={t('gst.kpi.verifySupplier')} highlight />
+                  <Kpi label={t('gst.kpi.noGstin')} value={INR(itcData.summary.noGstinTax)} sub={`${t('gst.col.taxable')} ${INR(itcData.summary.noGstinTaxable)}`} />
                 </WidgetArea>
               </Card>
               <Card title={t('gst.bySupplier')} flush>
@@ -586,9 +624,12 @@ export default function GSTPage() {
                           <div className="font-medium text-foreground [overflow-wrap:anywhere]"><Ltr>{r.po_number}</Ltr></div>
                           <div className="truncate text-xs text-foreground-secondary" title={r.supplier_name}>{r.supplier_name}</div>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-green-700 dark:text-green-400">{money(r.tax_amount)}</span>
+                        <span className="shrink-0 whitespace-nowrap text-end tabular-nums">{itcTax(t, money(r.tax_amount), r.claimable, 'font-semibold')}</span>
                       </div>
-                      <div className="text-xs text-foreground-muted break-words">{r.product_name}</div>
+                      <div className="flex items-start justify-between gap-3 text-xs text-foreground-muted">
+                        <span className="min-w-0 break-words">{r.product_name}</span>
+                        <span className="shrink-0 whitespace-nowrap">{fmtDate(r.received_date)}</span>
+                      </div>
                     </div>
                   )}
                 />

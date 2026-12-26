@@ -598,6 +598,15 @@ describe('admin-agent/tools/operations', () => {
       expect((result as any).net_tax_payable).toBe(13500)
     })
 
+    it('names the tax of suppliers without a GSTIN beside what can be claimed, and leaves it in the tax payable', async () => {
+      mockQueryOne
+        .mockResolvedValueOnce({ taxable: '1000', cgst: '90', sgst: '90', igst: '0', invoices: 1 })
+        .mockResolvedValueOnce({ taxable: '500', tax: '60', lines: 1, no_gstin_taxable: '40', no_gstin_tax: '7.2', no_gstin_lines: 2 })
+      const result = (await getTool('get_gst_summary').handler({ month: '2024-03' })) as any
+      expect(result.net_tax_payable).toBe(120)
+      expect(result.input_itc).toEqual({ taxable: 500, tax: 60, line_count: 1, not_claimable_supplier_without_gstin: { taxable: 40, tax: 7.2, line_count: 2 } })
+    })
+
     it('handles null rows gracefully', async () => {
       mockQueryOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null)
       const result = await getTool('get_gst_summary').handler({})

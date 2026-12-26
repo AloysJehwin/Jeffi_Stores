@@ -49,7 +49,7 @@ export function GstTabSkeleton({ tab }: { tab: 'gstr1' | 'gstr3b' | 'irn' | 'itc
     return (
       <div className="space-y-4">
         <LoadingSection title={t('gst.itcLedger')}>
-          <LoadingKpis labels={[t('gst.kpi.poLineItems'), t('gst.kpi.totalTaxablePurchases'), t('gst.kpi.totalItc')]} />
+          <LoadingKpis labels={[t('gst.kpi.poLineItems'), t('gst.kpi.totalTaxablePurchases'), t('gst.kpi.totalItc'), t('gst.kpi.noGstin')]} />
         </LoadingSection>
         <LoadingSection title={t('gst.bySupplier')}>
           <LoadingTable bare rows={4} columns={[supplier, 'GSTIN', t('gst.col.pos'), taxable, t('gst.col.itcTax')]} numeric={[t('gst.col.pos'), taxable, t('gst.col.itcTax')]} />
@@ -58,7 +58,7 @@ export function GstTabSkeleton({ tab }: { tab: 'gstr1' | 'gstr3b' | 'irn' | 'itc
           <LoadingTable
             bare
             rows={5}
-            columns={[t('gst.col.poNo'), date, supplier, t('gst.col.product'), t('gst.col.qty'), t('gst.col.unitCost'), t('gst.col.gstPct'), taxable, 'ITC']}
+            columns={[t('gst.col.poNo'), t('gst.col.receivedOn'), supplier, t('gst.col.product'), t('gst.col.qty'), t('gst.col.unitCost'), t('gst.col.gstPct'), taxable, 'ITC']}
             numeric={[t('gst.col.qty'), t('gst.col.unitCost'), t('gst.col.gstPct'), taxable, 'ITC']}
           />
         </LoadingSection>

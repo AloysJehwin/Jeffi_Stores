@@ -96,7 +96,7 @@ const REFUND_COLS: ExportColumn[] = [
   { key: 'invoice_number', label: 'Invoice No', id: true, width: 1.3 },
   { key: 'invoice_date', label: 'Invoice Date', type: 'date', id: true },
   { key: 'refunded_at', label: 'Refunded on', type: 'date' },
-  money('amount', 'Amount refunded'),
+  money('amount', 'Amount'),
   { key: 'gstRate', label: 'GST Rate', type: 'percent' },
   money('taxable', 'Taxable Value'),
   money('cgst', 'CGST'),
@@ -108,7 +108,8 @@ const REFUND_COLS: ExportColumn[] = [
 // One row per refund and rate; the amount and the note sit on its first row, so the amount column adds up.
 const refundRows = (refunds: GstRefund[]) =>
   refunds.flatMap(r => {
-    const note = [r.full && 'Refunded in full', r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
+    const back = r.unpaid ? `${r.full ? 'All' : 'Some'} goods came back unpaid` : r.full && 'Refunded in full'
+    const note = [back, r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
     return (r.lines.length ? r.lines : [null]).map((l, i) => ({
       invoice_number: r.invoice_number,
       invoice_date: r.invoice_date,
@@ -185,7 +186,7 @@ export const GSTR1_EXPORT = defineExport({
         title: `Refunded in this period (${r.refunds.length})`,
         columns: REFUND_COLS,
         rows: refundRows(r.refunds),
-        summary: [{ label: 'Note', value: 'Refunds are not taken off the totals. Your accountant enters a credit note for each.' }],
+        note: 'Refunds are not taken off the totals. Your accountant enters a credit note for each.',
       })
     }
     return out
@@ -205,8 +206,6 @@ const RATE_COLS: ExportColumn[] = [
 const TAX_COLS: ExportColumn[] = [
   { key: 'head', label: 'Tax head', id: true },
   money('tax', 'Tax payable'),
-  money('itc', 'Paid through ITC'),
-  money('cash', 'Paid in cash'),
 ]
 
 export const GSTR3B_EXPORT = defineExport({
@@ -251,12 +250,13 @@ export const GSTR3B_EXPORT = defineExport({
         key: 't6',
         title: '6. Payment of tax',
         columns: TAX_COLS,
-        rows: (['igst', 'cgst', 'sgst', 'cess'] as const).map(k => ({ head: k.toUpperCase(), tax: r.table6[k].tax, itc: 0, cash: r.table6[k].cashPaid })),
+        rows: (['igst', 'cgst', 'sgst', 'cess'] as const).map(k => ({ head: k.toUpperCase(), tax: r.table6[k].tax })),
         summary: [
           { label: 'Invoices', value: r.summary.totalInvoices, type: 'int' },
           { label: 'Taxable value', value: r.summary.totalTaxable, type: 'money' },
           { label: 'Total tax payable', value: r.summary.totalTax, type: 'money' },
         ],
+        note: `Note (Table 4 — ITC): ${r.table4.note}`,
       },
     ]
   },
@@ -308,10 +308,11 @@ export const IRN_EXPORT = defineExport({
   },
 })
 
+const NO_CLAIM = 'Without GSTIN, not claimable'
 const NO_GSTIN: ExportFilter = { key: 'gstin_only', label: 'Only suppliers with a GSTIN (ITC-eligible)', kind: 'toggle', default: false }
 
-// loadItcRows takes received and partly received orders only.
-const PO_STATUS: Record<string, string> = { received: 'Received', partial: 'Partial' }
+// Goods can have come in on an order that was set back since.
+const PO_STATUS: Record<string, string> = { draft: 'Draft', sent: 'Sent', partial: 'Partial', received: 'Received', cancelled: 'Cancelled' }
 
 export const ITC_EXPORT = defineExport({
   key: 'gst.itc',
@@ -320,7 +321,9 @@ export const ITC_EXPORT = defineExport({
   scope: SCOPE,
   columns: [
     { key: 'po_number', label: 'PO No', id: true, width: 1.2 },
-    { key: 'order_date', label: 'Date', type: 'date', id: true },
+    // The day the goods came in; the key is the one saved presets hold.
+    { key: 'order_date', label: 'Received on', type: 'date', id: true },
+    { key: 'grn_number', label: 'Receipt No', optional: true, width: 1.2 },
     { key: 'supplier_gstin', label: 'Supplier GSTIN', id: true, width: 1.4 },
     { key: 'supplier_name', label: 'Supplier', width: 1.4 },
     { key: 'product_name', label: 'Product', width: 1.8 },
@@ -330,6 +333,7 @@ export const ITC_EXPORT = defineExport({
     { key: 'tax_rate', label: 'GST %', type: 'percent' },
     money('taxable_amount', 'Taxable'),
     money('tax_amount', 'ITC'),
+    money('no_gstin_tax', NO_CLAIM),
     { key: 'po_status', label: 'PO status', optional: true },
   ],
   filters: [NO_GSTIN],
@@ -340,10 +344,18 @@ export const ITC_EXPORT = defineExport({
   sections: async ctx => {
     const p = period(ctx)
     let rows = await loadItcRows(p.from, p.to)
-    if (ctx.filters.gstin_only === true) rows = rows.filter(r => r.supplier_gstin)
+    if (ctx.filters.gstin_only === true) rows = rows.filter(r => r.claimable)
     const s = itcSummary(rows)
+    // Tax that can't be claimed has a column of its own, so that both add up.
+    const lines = rows.map(r => ({
+      ...r,
+      po_status: PO_STATUS[r.po_status] ?? r.po_status,
+      order_date: r.received_date,
+      tax_amount: r.claimable ? r.tax_amount : null,
+      no_gstin_tax: r.claimable ? null : r.tax_amount,
+    }))
     return [
-      { key: 'lines', title: 'Line-level detail', rows: rows.map(r => ({ ...r, po_status: PO_STATUS[r.po_status] ?? r.po_status })) },
+      { key: 'lines', title: 'Line-level detail', rows: lines },
       {
         key: 'suppliers',
         title: 'By supplier',
@@ -353,12 +365,14 @@ export const ITC_EXPORT = defineExport({
           { key: 'poCount', label: 'POs', type: 'int', total: 'sum' },
           money('taxable', 'Taxable'),
           money('tax', 'ITC (Tax)'),
+          money('no_gstin_tax', NO_CLAIM),
         ],
-        rows: s.supplierSummary,
+        rows: s.supplierSummary.map(r => ({ ...r, tax: r.claimable ? r.tax : null, no_gstin_tax: r.claimable ? null : r.tax })),
         summary: [
           { label: 'PO line items', value: s.summary.lineCount, type: 'int' },
           { label: 'Total taxable purchases', value: s.summary.totalTaxable, type: 'money' },
           { label: 'Total ITC claimable', value: s.summary.totalTax, type: 'money' },
+          { label: NO_CLAIM, value: s.summary.noGstinTax, type: 'money' },
         ],
       },
     ]
