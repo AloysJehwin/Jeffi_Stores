@@ -27,9 +27,12 @@ export function orderFilter(since: Date): string {
   return `lastmodifieddate:[${since.toISOString()}..]`
 }
 
+/** An order that changed. Only its id and time are kept with the event: hydrate reads the order again, so
+ *  the buyer's name and address never stand in the event log. */
 export function orderEvent(order: Obj, type = 'order'): PushEvent {
   const id = String(order.orderId ?? '')
-  return { key: eventKey('ebay', type, id, order.lastModifiedDate ?? order.creationDate ?? ''), type, externalOrderId: id || null, occurredAt: order.lastModifiedDate ?? order.creationDate ?? null, payload: order }
+  const at = order.lastModifiedDate ?? order.creationDate ?? null
+  return { key: eventKey('ebay', type, id, at ?? ''), type, externalOrderId: id || null, occurredAt: at, payload: { orderId: id, lastModifiedDate: at } }
 }
 
 /** Every order changed since `since`, page by page (offset counts orders here). */
@@ -215,7 +218,7 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
     shipping: shipTo ? { city: shipTo.city, state: shipTo.state, postalCode: shipTo.postalCode, country: shipTo.country } : null,
     buyerCancelRequested: arr(order.cancelStatus?.cancelRequests).some(r => String(r.cancelRequestState ?? '') === 'REQUESTED') || null,
     lines,
-    raw: { orderId: externalOrderId, lastModifiedDate: order.lastModifiedDate ?? null, buyerRef: buyerRef(order.buyer?.username) },
+    raw: { orderId: externalOrderId, lastModifiedDate: order.lastModifiedDate ?? null, site: items[0]?.listingMarketplaceId ?? null },
     ebay: {
       site: items[0]?.listingMarketplaceId ?? order.salesRecordReference?.marketplaceId ?? null,
       foreign: { currency, subtotal, shipping, total, ebayTax },

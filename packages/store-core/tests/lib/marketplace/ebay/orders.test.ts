@@ -44,7 +44,7 @@ describe('eBay orders', () => {
     const o = normalizeEbayOrder(usOrder(), inr(84))!
     expect(o.ebay.shipTo).toMatchObject({ fullName: 'Pat Buyer', line1: '1 Market St', line2: 'Apt 5', country: 'US', phone: '4155550100' })
     expect(JSON.stringify(o.raw)).not.toMatch(/buyer_one|Pat Buyer|Market St/)
-    expect((o.raw as any).buyerRef).toBe(buyerRef('buyer_one'))
+    expect(o.ebay.buyerRef).toBe(buyerRef('buyer_one'))
   })
 
   it('never ships unpaid, failed or fully refunded orders', () => {
@@ -77,6 +77,7 @@ describe('eBay orders', () => {
     expect(again[1].key).toBe(first[1].key)
     expect(again[0].key).not.toBe(first[0].key)
     expect(again[0].occurredAt).toBe('2026-12-22T10:00:00.000Z')
+    expect(JSON.stringify(first)).not.toMatch(/buyer_one|Pat Buyer|Market St|pat@example/)
     const call = fake.calls[0]
     expect(call.url.searchParams.get('filter')).toBe(orderFilter(new Date('2026-12-20T00:00:00.000Z')))
     expect(call.url.searchParams.get('fieldGroups')).toBe('TAX_BREAKDOWN')

@@ -127,8 +127,7 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
       }
       if (event.type === 'cancel_notice' && event.externalOrderId) return adapter.hydrate!({ ...event, type: 'order_notice' })
       if (event.type !== 'order' && event.type !== 'order_notice') return event
-      const p = event.payload as Obj
-      const order = event.type === 'order' ? p : await readEbayOrder(client, String(event.externalOrderId))
+      const order = await readEbayOrder(client, String(event.externalOrderId))
       if (!order?.orderId) throw new EbayError(`eBay returned no order ${event.externalOrderId}.`, 404)
       return { ...event, type: 'order', occurredAt: order.lastModifiedDate ?? event.occurredAt, payload: { order, ctx: await context(order) } }
     },
