@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, TIME_ZONE, formatDate, zonedParts, zonedToday, type MessageValues, type Translate } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, createFormatters, zonedParts, zonedToday, type MessageValues, type Translate } from '@jeffi/i18n'
 import type { Mail } from '@/lib/email/recipient'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
@@ -430,8 +430,9 @@ export type BriefingWords = Pick<Mail, 't' | 'f' | 'frame'>
 
 const say = (t: Translate | undefined, key: string, english: string, values?: MessageValues) => (t ? t(key, values) : english)
 
-/** The day it is about, written as the store's other dates are ("25 Dec 2026"). */
-const briefingDay = (data: BriefingData, words?: BriefingWords) => (words ? words.f.date(data.briefing_date) : formatDate(data.briefing_date))
+/** The day it is about, written as the store's other dates are ("25 Dec 2026"). A bare day is the same in every zone. */
+const briefingDay = (data: BriefingData, words?: BriefingWords) =>
+  (words?.f ?? createFormatters(DEFAULT_LOCALE, { timeZone: 'UTC' })).date(data.briefing_date)
 
 /** Fills {store} {date} {orders} {revenue} in the configured subject. */
 export function briefingSubject(template: string, data: BriefingData, brand: string, words?: BriefingWords): string {
