@@ -515,6 +515,20 @@ describe('GET /api/admin/inventory/po/[id]', () => {
     expect(body.purchase_order).toEqual(po)
     expect(body.items).toEqual(items)
   })
+
+  it('names an option once where the saved name holds it, and beside the name where it does not', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ id: 'po-1' } as any)
+    mockQueryMany
+      .mockResolvedValueOnce([
+        { id: 'l1', product_name: 'Mug — Blue', variant_name: 'Blue' },
+        { id: 'l2', product_name: 'Mug', variant_name: 'Green' },
+      ] as any)
+      .mockResolvedValueOnce([] as any)
+    const { items } = await (await GET(makeGetReq('po-1'), { params: Promise.resolve({ id: 'po-1' }) })).json()
+    expect(items.map((i: any) => i.variant_name)).toEqual([null, 'Green'])
+  })
 })
 
 // ---------------------------------------------------------------------------

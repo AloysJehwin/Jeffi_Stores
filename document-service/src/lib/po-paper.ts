@@ -20,6 +20,10 @@ export function poLineName({ product_name, variant_name, sub_variant_name }: PoN
   return [name, ...[variant_name, sub_variant_name].filter((o): o is string => !!o && !holds(name, o))].join(' / ')
 }
 
+/** The line for a page that writes "name / variant": without the variant where the saved name holds it. */
+export const variantOnce = <T extends PoNames>(line: T): T =>
+  line.variant_name && holds(line.product_name ?? '', line.variant_name) ? { ...line, variant_name: null } : line
+
 export interface PoUnits {
   quantity: unknown
   purchase_unit?: string | null

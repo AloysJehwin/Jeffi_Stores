@@ -7,6 +7,7 @@ import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { sendPurchaseOrderEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
 import { purchaseOrderLines } from '../../lib/po-lines'
+import { variantOnce } from '../../lib/po-paper'
 import { parseBody } from '../../lib/validate'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
@@ -80,7 +81,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    return NextResponse.json({ purchase_order: po, items: items || [], grns: grns || [] })
+    return NextResponse.json({ purchase_order: po, items: (items || []).map(variantOnce), grns: grns || [] })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }
