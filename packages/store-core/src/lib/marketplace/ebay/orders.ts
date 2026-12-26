@@ -224,7 +224,8 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
     const aspect = (re: RegExp) => aspects.find(a => re.test(String(a.name ?? '')))?.value ?? null
     return {
       lineId: String(li.lineItemId ?? ''),
-      sku: String(li.sku ?? ''),
+      // A listing made by hand at eBay may have no SKU: the line stays, matching nothing, and staff are told its stock is theirs to take.
+      sku: String(li.sku ?? '').trim() || `ebay-item-${li.legacyItemId ?? li.lineItemId ?? ''}`,
       styleId: li.legacyItemId != null ? String(li.legacyItemId) : null,
       title: typeof li.title === 'string' ? li.title : null,
       size: aspect(/size|größe|taille|taglia|talla/i),

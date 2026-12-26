@@ -93,6 +93,13 @@ describe('eBay orders', () => {
     expect([before.status, before.returnInfo, before.creditNote]).toEqual(['cancelled', undefined, undefined])
   })
 
+  it('keeps a line without a SKU, under a stand-in that matches nothing', () => {
+    const [l1, l2] = usOrder().lineItems
+    const o = normalizeEbayOrder(usOrder({ lineItems: [{ ...l1, sku: undefined, legacyItemId: '110000000009' }, l2] }), inr(84))!
+    expect(o.lines.map(l => l.sku)).toEqual(['ebay-item-110000000009', l2.sku])
+    expect(o.lines[0]).toMatchObject({ title: l1.title, quantity: 2 })
+  })
+
   it('polls what changed since last time; the same order twice is one event, a change is a new one', async () => {
     const fake = fakeEbay()
     let round = 0

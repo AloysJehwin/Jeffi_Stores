@@ -15,7 +15,22 @@ export interface OfferRow extends SkuRow {
   issues?: string[]
 }
 
+/** A SKU renamed in the store: its eBay offers follow, so the next push finds them under the new one. */
+async function followRenamedSkus(): Promise<void> {
+  await query(
+    `UPDATE ebay_offers o SET our_sku = cur.sku, updated_at = now()
+       FROM (SELECT o2.our_sku AS old, o2.site, COALESCE(sv.sku, v.sku, p.sku) AS sku
+               FROM ebay_offers o2
+               JOIN products p ON p.id = o2.product_id
+               LEFT JOIN product_variants v ON v.id = o2.variant_id
+               LEFT JOIN product_sub_variants sv ON sv.id = o2.sub_variant_id) cur
+      WHERE o.our_sku = cur.old AND o.site = cur.site AND COALESCE(cur.sku, '') <> '' AND cur.sku <> o.our_sku
+        AND NOT EXISTS (SELECT 1 FROM ebay_offers x WHERE x.our_sku = cur.sku AND x.site = o.site)`,
+  )
+}
+
 export async function skuRows(site?: string): Promise<SkuRow[]> {
+  await followRenamedSkus()
   const rows = await queryMany<{ our_sku: string; site: string; ebay_sku: string; offer_id: string | null }>(
     `SELECT our_sku, site, ebay_sku, offer_id FROM ebay_offers WHERE ($1::text IS NULL OR site = $1) ORDER BY our_sku, site`,
     [site ?? null],
@@ -70,6 +85,15 @@ export async function recordSent(rows: PriceStockRow[]): Promise<void> {
          currency = COALESCE($4, currency), sent_at = now(), updated_at = now() WHERE offer_id = $1`,
       [r.offerId, r.quantity ?? null, r.price?.value ?? null, r.price?.currency ?? null],
     )
+    // A number sent here (0 for a unit taken off) is what eBay shows: the shared push learns it, so choosing the unit again sends the right number.
+    if (r.quantity != null)
+      await query(
+        `UPDATE marketplace_inventory_state s SET pushed_qty = $2, pushed_at = now(), updated_at = now()
+           FROM ebay_offers o
+          WHERE o.offer_id = $1 AND s.channel = 'ebay' AND s.product_id = o.product_id
+            AND s.variant_id IS NOT DISTINCT FROM o.variant_id AND s.sub_variant_id IS NOT DISTINCT FROM o.sub_variant_id`,
+        [r.offerId, r.quantity],
+      )
   }
 }
 

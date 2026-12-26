@@ -362,7 +362,17 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     const qty = bulk(off).map((r: any) => [r.sku, r.shipToLocationAvailability.quantity]).sort()
     // M was taken off eBay: it goes out as 0 on both sites.
     expect(qty).toEqual([[ebaySku('L', 'EBAY_DE'), 10], [ebaySku('L', 'EBAY_US'), 10], [ebaySku('M', 'EBAY_DE'), 0], [ebaySku('M', 'EBAY_US'), 0]])
+    // eBay's own step sends the 0 too, and the shared push learns it: chosen again, M's number goes out at the next push.
+    await ebayAfterSync(await adapter(), creds.get('ebay'), 'INR')
+    const pushed = await db.queryMany<{ q: number }>(`SELECT pushed_qty AS q FROM marketplace_inventory_state WHERE channel = 'ebay' AND variant_id = $1`, [variants.M])
+    expect(pushed.length && pushed.every(r => r.q === 0)).toBe(true)
     await setListed('ebay', { units: [{ productId, variantId: variants.M, subVariantId: null }] }, true, { adminId: null, email: 'staff@example.com' })
+    // A SKU renamed in the store: its offers follow it.
+    await db.query(`UPDATE product_variants SET sku = sku || '-R' WHERE id = $1`, [variants.M])
+    const { skuRows } = await import('@/lib/marketplace/ebay/store')
+    expect((await skuRows()).filter(r => r.ourSku === `${sku('M')}-R`).map(r => r.site).sort()).toEqual(['EBAY_DE', 'EBAY_US'])
+    await db.query(`UPDATE product_variants SET sku = $2 WHERE id = $1`, [variants.M, sku('M')])
+    await skuRows()
   })
 
   it('a EUR order twice, then changed, stays one order and follows the change', async () => {
