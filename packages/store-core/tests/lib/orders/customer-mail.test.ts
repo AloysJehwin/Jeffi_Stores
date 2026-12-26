@@ -165,6 +165,17 @@ describe('orderMailVars', () => {
     expect(extra.payment_url).toBe('(a payment link is created when you send)')
   })
 
+  it('names the courier the order was shipped with, and links Delhivery parcels, saved without a link', async () => {
+    const shipped = async (row: object) => {
+      vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ tracking_url: null, ...row }))
+      vi.mocked(queryMany).mockResolvedValueOnce([])
+      await orderMailVars('o1')
+      return vi.mocked(resolveTemplateVariables).mock.calls.at(-1)![0].extra
+    }
+    expect(await shipped({ awb_number: '88', courier_name: 'Xpressbees', shipping_provider: 'shiprocket' })).toMatchObject({ courier: 'Xpressbees', awb: '88', tracking_url: '' })
+    expect(await shipped({ awb_number: '77', shipping_provider: 'delhivery' })).toMatchObject({ courier: 'Delhivery', tracking_url: 'https://www.delhivery.com/track/package/77' })
+  })
+
   it('leaves courier/awb empty when there is no shipment', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ awb_number: null, tracking_number: null, delhivery_shipment_id: null, address: null }))
     vi.mocked(queryMany).mockResolvedValueOnce([])

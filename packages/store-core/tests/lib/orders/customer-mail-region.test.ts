@@ -3,7 +3,9 @@ import { describe, it, expect, vi } from 'vitest'
 
 const db = vi.hoisted(() => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn() }))
 vi.mock('@/lib/shared/db', () => db)
-vi.mock('@/lib/shared/customer-links', () => ({ orderUrl: vi.fn(async () => 'https://acme/orders/o1') }))
+vi.mock('@/lib/shared/customer-links', () => ({ orderUrl: vi.fn(async () => 'https://acme/orders/o1'), orderUrlById: vi.fn(async () => 'https://acme/orders/o1') }))
+const sent = vi.hoisted(() => ({ sendByTemplate: vi.fn(async (_: { variables: Record<string, string> }) => ({ status: 'sent' })) }))
+vi.mock('@/lib/shared/send-by-template', () => sent)
 const vars = vi.hoisted(() => ({ resolveTemplateVariables: vi.fn(async (a: any) => ({ ...a.extra })) }))
 vi.mock('@/lib/templates/variables', () => vars)
 vi.mock('@/lib/templates/variables-shared', () => ({ findTokenKeys: () => [] }))
@@ -15,6 +17,7 @@ vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ def
 
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { orderMailVars } from '@/lib/orders/customer-mail'
+import { sendAddressChangeDecisionEmail } from '@/lib/shared/address-change-email'
 
 const order = {
   id: 'o1', order_number: 'ORD-1', status: 'shipped', payment_status: 'paid', user_id: 'u1',
@@ -65,5 +68,21 @@ describe('orderMailVars in the store region', () => {
     expect((await extraIn(germany)).delivery_address).toBe('')
     const pune = { full_name: 'Asha Rao', address_line1: '1 MG Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001', country: 'India', country_code: 'IN' }
     expect((await extraIn(INDIA_REGION, 'en', pune)).delivery_address).toBe('Asha Rao, 1 MG Road, Pune, Maharashtra, 411001')
+  })
+})
+
+describe('the mail about a changed delivery address', () => {
+  it("writes the town in the country's own order; an Indian address reads as before", async () => {
+    const block = async (region: unknown, address: object) => {
+      store.region = region
+      await sendAddressChangeDecisionEmail({
+        customerEmail: 'c@acme.test', customerName: 'Cara', orderNumber: 'ORD-1', orderId: 'o1', decision: 'approved',
+        newAddress: { full_name: 'Cara Lee', phone: '', address_line2: null, landmark: null, country: null, ...address } as any,
+      })
+      return sent.sendByTemplate.mock.calls.at(-1)![0].variables.address_block
+    }
+    const germany = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    expect(await block(germany, { address_line1: 'Umzugsallee 9', city: 'München', state: '', postal_code: '80331' })).toBe('Cara Lee, Umzugsallee 9, 80331 München')
+    expect(await block(INDIA_REGION, { address_line1: '1 MG Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001' })).toBe('Cara Lee, 1 MG Road, Pune, Maharashtra 411001')
   })
 })

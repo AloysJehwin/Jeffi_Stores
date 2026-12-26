@@ -35149,7 +35149,6 @@
   "email.core.openVault": "claude (session translation)",
   "email.core.orderDate": "claude (session translation)",
   "email.core.orderDetails": "claude (session translation)",
-  "email.core.orderId": "claude (session translation)",
   "email.core.orderItems": "claude (session translation)",
   "email.core.orderNumber": "claude (session translation)",
   "email.core.phone": "claude (session translation)",
@@ -43563,5 +43562,7 @@
   "ui.chat.composer.uploadingFile": "claude (session translation)",
   "ui.chat.composer.cancelUpload": "claude (session translation)",
   "ui.chat.composer.sharedRecords": "claude (session translation)",
-  "documents.page.holder": "claude (session translation)"
+  "documents.page.holder": "claude (session translation)",
+  "email.orderStatus.carrier": "claude (session translation)",
+  "email.orderStatus.trackingNumber": "claude (session translation)"
 }

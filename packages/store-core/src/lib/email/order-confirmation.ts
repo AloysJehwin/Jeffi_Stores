@@ -21,13 +21,15 @@ import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
 import { moneyText } from '@/lib/orders/store-money'
 import { storeGstin } from '@/lib/catalog/brand'
+import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { orderContract } from './contract-terms'
+import { payToBox } from './pay-to'
 
-/** The manual method (PayPal, Wise…) an order pays with, by name; null for every other order. */
-async function manualMethodName(order: any): Promise<string | null> {
+/** The manual method (PayPal, Wise…) an order pays with; null for every other order. */
+async function manualMethodOf(order: any): Promise<PublicManualMethod | null> {
   if (order?.payment_mode !== 'manual_method' || !order.id) return null
   const method = await import('@/lib/payments/manual-methods/settings').then(m => m.orderManualMethod(order.id)).catch(() => null)
-  return method?.name || null
+  return method?.name ? method : null
 }
 
 async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
@@ -99,17 +101,20 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   // A shopper of a store in Europe also reads how they pay, when it comes, each charge and the terms.
   const contract = await orderContract(order, m)
   const unpaid = order.payment_status !== 'paid'
-  const method = contract || unpaid ? await manualMethodName(order) : null
+  const method = contract || unpaid ? await manualMethodOf(order) : null
   const manualMethod = unpaid ? method : null
+  const payTo = manualMethod || awaitingTransfer ? await payToBox(order, manualMethod, m).catch(() => '') : ''
+  // The terms below say the order is accepted when it is dispatched: until then it is received, not confirmed.
+  const received = !!contract && !allDigital
   const nextSteps = manualMethod
-    ? t('manualPay.next', { method: manualMethod })
+    ? t('manualPay.next', { method: manualMethod.name })
     : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : unpaid ? 'nextUnpaid' : 'next'}`)
   const html = mailShell({
     brand,
     ...m.frame,
     kicker: t('orderConfirmation.kicker'),
     title: t('orderConfirmation.title'),
-    preheader: t(`orderConfirmation.${allDigital ? 'preheaderDigital' : 'preheader'}`),
+    preheader: received ? t('orderStatus.states.pending.message') : t(`orderConfirmation.${allDigital ? 'preheaderDigital' : 'preheader'}`),
     extraCss: `
       .order-box { background-color: #e3f2fd; border: 2px solid #2563eb; padding: 20px; border-radius: 8px; margin: 20px 0; }
       .total { background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; text-align: right; }
@@ -122,9 +127,9 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         <h3 style="margin-top: 0;">${t('core.orderDetails')}</h3>
         <p><strong>${t('core.orderNumber')}</strong> ${order.order_number}</p>
         <p><strong>${t('core.orderDate')}</strong> ${f.date(order.created_at)}</p>
-        <p><strong>${t('core.status')}</strong> <span style="color: #16a34a; font-weight: bold;">${t(`orderConfirmation.${allDigital ? 'badgeGranted' : 'badgeConfirmed'}`)}</span></p>
+        ${received ? '' : `<p><strong>${t('core.status')}</strong> <span style="color: #16a34a; font-weight: bold;">${t(`orderConfirmation.${allDigital ? 'badgeGranted' : 'badgeConfirmed'}`)}</span></p>`}
         ${gstin ? `<p><strong>GSTIN:</strong> ${gstin}</p>` : ''}
-        ${contract ? `<p><strong>${t('newOrder.payment')}</strong> ${method ?? t(`newOrder.mode.${paymentModeKey(order)}`)}</p>` : ''}
+        ${contract ? `<p><strong>${t('newOrder.payment')}</strong> ${method?.name ?? t(`newOrder.mode.${paymentModeKey(order)}`)}</p>` : ''}
         ${contract?.due ? `<p><strong>${t('orderConfirmation.expectedDelivery')}</strong> ${f.date(contract.due)}</p>` : ''}
       </div>
 
@@ -179,6 +184,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         <h4 style="margin-top: 0;">${t('orderConfirmation.whatNext')}</h4>
         <p style="margin: 5px 0;">${nextSteps}</p>
       </div>
+      ${payTo}
 
       ${vaultLink ? `<div class="cta"><a href="${vaultLink}" class="button" style="color:#ffffff;">${t('core.openVault')}</a></div>` : ''}
 
@@ -240,7 +246,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
   const statusColor = order.status === 'cancelled' ? '#ef4444' : order.status === 'pending' ? '#d97706' : '#16a34a'
   const mode = paymentModeKey(order)
   const payState = paid ? (isCod ? 'collected' : 'paid') : String(order.payment_status || 'pending')
-  const manualMethod = await manualMethodName(order)
+  const manualMethod = (await manualMethodOf(order))?.name
 
   try {
     const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {

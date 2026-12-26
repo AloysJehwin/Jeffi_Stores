@@ -379,6 +379,29 @@ describe('email.ts', () => {
       expect(html).toContain('Track Your Order')
     })
 
+    it('names the courier and the number of a parcel on its way, with the page it is tracked on', async () => {
+      const parcel = async (row: object | null, status = 'shipped') => {
+        vi.mocked(db.queryOne).mockImplementation(async (sql: string) => (sql.includes('awb_number') ? row : null) as any)
+        await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', status)
+        return mockSendAuditedMail.mock.calls.at(-1)![0].html as string
+      }
+      const own = await parcel({ awb_number: '0123', tracking_url: 'https://my.dpd.de/?action=1&pno=0123', courier_name: 'DPD <x>', shipping_provider: 'manual' })
+      expect(own).toContain('<strong>Courier:</strong> DPD &lt;x&gt;')
+      expect(own).toContain('<strong>Tracking number:</strong> <a href="https://my.dpd.de/?action=1&amp;pno=0123">0123</a>')
+      expect(await parcel({ awb_number: '77', shipping_provider: 'delhivery' }, 'out_for_delivery')).toMatch(/Delhivery<\/p>[\s\S]*delhivery\.com\/track\/package\/77">77</)
+      expect(await parcel({ awb_number: '88', courier_name: 'Xpressbees', shipping_provider: 'shiprocket' })).toMatch(/Xpressbees<\/p>[\s\S]*Tracking number:<\/strong> 88<\/p>/)
+      for (const none of [await parcel(null), await parcel({ shipping_provider: 'delhivery' }), await parcel({ awb_number: '0123' }, 'delivered')]) {
+        expect(none).not.toMatch(/Courier:|Tracking number:/)
+      }
+      vi.mocked(db.queryOne).mockReset()
+    })
+
+    it("leaves the database's own number out", async () => {
+      await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'row-id-1', 'confirmed')
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'row-id-1', 'paid', 1180)
+      for (const [mail] of mockSendAuditedMail.mock.calls) expect(mail.html).not.toMatch(/Order ID|>[^<]*row-id-1/)
+    })
+
     it('sends status update for delivered status', async () => {
       await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'delivered')
       expect(mockSendAuditedMail).toHaveBeenCalledOnce()

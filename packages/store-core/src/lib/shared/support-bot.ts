@@ -1,5 +1,6 @@
 import type { Translate } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
+import { trackingPage } from '@/lib/shipping/parcel'
 
 export interface SupportOrder {
   id: string
@@ -81,13 +82,6 @@ function toCard(o: SupportOrder): BotOrderCard {
     tracking_number: o.tracking_number,
     created_at: o.created_at,
   }
-}
-
-// The order's own carrier link; a Delhivery parcel, which is saved without one, gets Delhivery's.
-function trackUrl(o: SupportOrder): string | null {
-  if (o.tracking_url) return o.tracking_url
-  const delhivery = (o.shipping_provider ?? 'delhivery') === 'delhivery'
-  return o.tracking_number && delhivery ? `https://www.delhivery.com/track/package/${encodeURIComponent(o.tracking_number)}` : null
 }
 
 function extractOrderFromHistory(history: HistoryMessage[], orders: SupportOrder[]): SupportOrder | null {
@@ -178,7 +172,7 @@ export function getBotPayload(
       }
     }
     // If a specific order was picked, always show its detail (don't re-prompt).
-    const track = trackUrl(contextOrder)
+    const track = trackingPage(contextOrder)
     if (!selectedOrder && !track && orders.length > 1) {
       return {
         type: 'order_list',
@@ -303,7 +297,7 @@ export function getBotPayload(
   // ── A specific order was named but no cancel/return/track/payment intent ──
   // (e.g. "details for order #ORD-123" from tapping a card in the all-orders list)
   if (selectedOrder) {
-    const track = trackUrl(selectedOrder)
+    const track = trackingPage(selectedOrder)
     return {
       type: 'order_detail',
       order: toCard(selectedOrder),
@@ -340,7 +334,7 @@ export function getBotPayload(
       order: toCard(latest),
       actions: [
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${latest.id}` },
-        ...(trackUrl(latest) ? [{ label: t('support.bot.action.trackShipment'), url: trackUrl(latest)! }] : []),
+        ...(trackingPage(latest) ? [{ label: t('support.bot.action.trackShipment'), url: trackingPage(latest)! }] : []),
         ...(CANCELLABLE.includes(latest.status)
           ? [{ label: t('support.bot.action.cancelOrder'), url: `/account/orders/${latest.id}` }]
           : []),

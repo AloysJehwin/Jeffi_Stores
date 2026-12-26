@@ -5,11 +5,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const h = vi.hoisted(() => ({
   send: vi.fn(),
   queryOne: vi.fn(),
+  query: vi.fn(),
   legal: vi.fn(),
   localize: vi.fn(),
   region: null as unknown,
 }))
-vi.mock('@/lib/shared/db', () => ({ queryOne: h.queryOne, queryMany: vi.fn(async () => []), query: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ queryOne: h.queryOne, queryMany: vi.fn(async () => []), query: h.query }))
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: h.send }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => h.region }))
 vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en'] }) }))
@@ -31,6 +32,7 @@ const order = {
 const items = [{ product_name: 'Blue mug', quantity: 2, unit_price: '20', total_price: '40' }]
 const buyer = (user_type: string) =>
   h.queryOne.mockImplementation(async (sql: string) => (sql.includes('estimated_delivery_date') ? { due: '2027-01-02', user_type } : null))
+const sepa = { id: 'sepa-1', type: 'sepa', name: 'SEPA transfer', payee: { holder: 'Brezel Haus GmbH', account: 'DE89370400440532013000', swift: 'BEISDEBBXXX' }, link: '', qrUrl: '', instructions: 'Thank you,\nLena & team', requireReference: true, requireScreenshot: false }
 const askedForOrder = () => h.queryOne.mock.calls.some(([sql]) => String(sql).includes('estimated_delivery_date'))
 
 async function html(region: StoreRegion, more: object = {}): Promise<string> {
@@ -90,6 +92,14 @@ describe('order confirmation of a store in Europe', () => {
     expect(mail).not.toMatch(/8912345678|Your Right of Withdrawal|Step 1: Contact us by email/)
   })
 
+  it('calls the order received, not confirmed: the terms below accept it at dispatch', async () => {
+    const mail = await html(abroad('DE'))
+    expect(mail).toContain('Order Received!')
+    expect(mail).not.toMatch(/CONFIRMED|Order confirmed/)
+    buyer('business')
+    expect(await html(abroad('DE'))).toContain('CONFIRMED')
+  })
+
   it('holds for a British store', async () => {
     expect(await html(abroad('GB'))).toContain('Your Right of Withdrawal (14 Days)')
   })
@@ -130,6 +140,29 @@ describe('order confirmation outside Europe', () => {
     for (const added of ['Your contract', 'Payment:</strong>', 'Expected delivery:', 'Shipping:', 'Subtotal:']) expect(mail).not.toContain(added)
     expect(h.legal).not.toHaveBeenCalled()
     expect(askedForOrder()).toBe(false)
+  })
+})
+
+describe('where to pay', () => {
+  const settings = (rows: Record<string, string>) =>
+    h.query.mockImplementation(async (_sql: string, [keys]: [string | string[]]) => ({ rows: Object.entries(rows).filter(([key]) => [keys].flat().includes(key)).map(([key, value]) => ({ key, value })) }))
+
+  it('lists the account of a method paid by hand, as the pay page does, until the money is in', async () => {
+    settings({})
+    h.queryOne.mockImplementation(async (sql: string) => (sql.includes('gateway_response') ? { gateway_response: { method: sepa } } : null))
+    const mail = await html(abroad('DE'), { payment_mode: 'manual_method' })
+    expect(mail).toMatch(/Pay with SEPA transfer<\/h3>[\s\S]*Account holder<\/td><td><strong>Brezel Haus GmbH<[\s\S]*IBAN<\/td><td><strong>DE89 3704 0044 0532 0130 00<[\s\S]*SWIFT \/ BIC<\/td><td><strong>BEISDEBBXXX<[\s\S]*Amount to pay<\/td><td><strong>€39\.90<[\s\S]*<strong>ORD-1</)
+    expect(mail).toContain('Thank you,<br>Lena &amp; team')
+    expect(await html(abroad('DE'), { payment_mode: 'manual_method', payment_status: 'paid' })).not.toContain('Account holder')
+  })
+
+  it("lists an Indian store's own bank account, and nothing while it has none", async () => {
+    settings({ bank_holder_name: 'Asha Rao', bank_account: '12345678901', bank_ifsc: 'hdfc0001234', bank_name: 'HDFC Bank' })
+    const mail = await html(INDIA_REGION)
+    expect(mail).toMatch(/Pay by bank transfer<\/h3>[\s\S]*Account number<\/td><td><strong>12345678901<[\s\S]*IFSC<\/td><td><strong>HDFC0001234<[\s\S]*Amount to transfer<\/td><td><strong>₹39\.90</)
+    expect(mail).not.toContain('>Branch<')
+    settings({})
+    expect(await html(INDIA_REGION)).not.toContain('Pay by bank transfer')
   })
 })
 

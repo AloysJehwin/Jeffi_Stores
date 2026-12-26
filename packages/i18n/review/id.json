@@ -26110,7 +26110,6 @@
   "email.core.openVault": "claude-opus-5-5",
   "email.core.orderDate": "claude-opus-5-5",
   "email.core.orderDetails": "claude-opus-5-5",
-  "email.core.orderId": "claude-opus-5-5",
   "email.core.orderItems": "claude-opus-5-5",
   "email.core.orderNumber": "claude-opus-5-5",
   "email.core.phone": "claude-opus-5-5",
@@ -31806,5 +31805,7 @@
   "ui.chat.composer.uploadingFile": "claude (session translation)",
   "ui.chat.composer.cancelUpload": "claude (session translation)",
   "ui.chat.composer.sharedRecords": "claude (session translation)",
-  "documents.page.holder": "claude (session translation)"
+  "documents.page.holder": "claude (session translation)",
+  "email.orderStatus.carrier": "claude (session translation)",
+  "email.orderStatus.trackingNumber": "claude (session translation)"
 }

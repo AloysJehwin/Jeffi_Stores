@@ -6,6 +6,7 @@ import { orderUrl } from '@/lib/shared/customer-links'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { parcelCarrier, parcelNumber, trackingPage } from '@/lib/shipping/parcel'
 import { countryLine, localityLine } from '@/lib/site/address-lines'
 import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { findTokenKeys } from '@/lib/templates/variables-shared'
@@ -200,10 +201,9 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
       order_date: day(o.created_at),
       total: amount(o.total_amount),
       order_url: orderPage,
-      tracking_url: o.tracking_url ?? '',
-      // An own-carrier shipment names its own carrier.
-      courier: o.shipping_provider === 'manual' ? (o.courier_name ?? '') : o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',
-      awb: o.awb_number || o.tracking_number || '',
+      tracking_url: trackingPage(o) ?? '',
+      courier: parcelCarrier(o),
+      awb: parcelNumber(o),
       expected_delivery: day(o.edd),
       refund_amount: amount(await refundNamed(o)),
       payment_url: paymentUrl,
