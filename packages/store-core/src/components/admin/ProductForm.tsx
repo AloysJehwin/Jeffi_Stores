@@ -363,7 +363,8 @@ function generateSku(name: string, brandName: string): string {
     .filter(t => t.length >= 2 && !SKU_STOP.has(t) && !BRAND_STOP.has(t))
     .slice(0, 3)
 
-  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes]
+  // Without a brand there is no prefix, so the SKU does not begin with a dash.
+  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes].filter(Boolean)
   if (parts.length <= 1) return parts[0] || ''
   return parts.join('-').replace(/--+/g, '-').replace(/-+$/, '').toUpperCase()
 }
