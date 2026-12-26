@@ -19,6 +19,7 @@ import { deadClasses } from '@/lib/site/code/css'
 import { checkGrid, gridTrouble } from '@/lib/site/code/grid'
 import { heroPicture } from '@/lib/site/code/parts/common'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
+import CodeSection from '@/components/visitor/site/code/CodeSection'
 import { makeEnv, renderNode, Resolve } from '@/components/visitor/site/code/interpret'
 import { mosaicItemClass } from '@/components/visitor/site/code/common/tiles'
 import { dbSiteData, sampleSiteData, type SampleCatalog } from '@/lib/site/data'
@@ -144,6 +145,31 @@ describe('ready-made themes: promises', () => {
   it.each(TEMPLATES)('%s promises nothing the store has not set', (_style, file) => {
     const said = Object.entries(file.pages).flatMap(([key, p]) => p.sections.flatMap(s => (PROMISE.test(s.source) ? [`${key} ${s.label}: ${PROMISE.exec(s.source)![0]}`] : [])))
     expect(said).toEqual([])
+  })
+})
+
+describe('ready-made themes: said once', () => {
+  it.each(TEMPLATES)('%s writes no label beside the sort menu and no breadcrumb on the product page, which have their own', (_style, file) => {
+    const twice = Object.entries(file.pages).flatMap(([key, p]) =>
+      p.sections.flatMap(s => (/Sort by[^{}]{0,60}<SortMenu/.test(s.source) || (key === 'store:product' && /<nav\b[\s\S]*?href="\/"/.test(s.source)) ? [`${key} ${s.label}`] : []))
+    )
+    expect(twice).toEqual([])
+  })
+
+  it('a design applied before that loses its breadcrumb on the product page, and only there', async () => {
+    const source = `export default function Section() {
+  return (
+    <section><Store>{s => <div><nav aria-label="Breadcrumb"><Link href="/">Home</Link></nav><nav><Link href="/products">More</Link></nav><p>{s.name}</p></div>}</Store></section>
+  )
+}
+`
+    for (const page of ['product', 'about'] as const) {
+      const r = await compileSection(source, { page })
+      if (!r.ok) throw new Error(JSON.stringify(r.issues))
+      const html = renderToStaticMarkup(createElement('div', null, await resolve(await CodeSection({ section: r.section, page, data: sampleSiteData(BARE) }))))
+      expect(html.includes('>Home<'), page).toBe(page === 'about')
+      expect(html, page).toContain('>More<')
+    }
   })
 })
 

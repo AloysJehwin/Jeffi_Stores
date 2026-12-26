@@ -31,7 +31,7 @@ defineCodeComponent({
   name: 'SortMenu',
   pages: LISTING,
   props: z.object({}),
-  describe: 'The sort dropdown (featured, newest, price, discount, name…).',
+  describe: 'The sort dropdown (featured, newest, price, discount, name…) with its own "Sort by" label: write none beside it.',
   render: (props, ctx) => (listingParts() ? <SortMenuPart className={str(props.className)} /> : renderListingPreview('SortMenu', ctx, props)),
 })
 

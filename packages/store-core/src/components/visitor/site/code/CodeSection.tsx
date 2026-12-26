@@ -38,11 +38,13 @@ function once(src: SiteData): SiteData {
  * Keeps any AI-written section inside the viewport. Zero specificity (:where) so a section's own classes still win;
  * `max-width:100%` also caps a fixed w-[…px]. Clip (not hidden) on the root: it stops decorative overflow without
  * making a scroll container, so sticky headers and inner carousels keep working. Tracks wider than the screen on purpose (w-max, animate-, snap scrollers, translate, %-widths) are left alone.
+ * Words filled with a gradient are painted inside their box only: it reaches below a tight line, for the g and the y.
  */
 export const GUARD_CSS =
   ':where([data-code-section]){max-width:100%;overflow-x:clip}' +
   ':where([data-code-section]) :where(div,section,article,header,footer,nav,aside,main,form,ul,ol,li,figure,p,h1,h2,h3,h4,h5,h6,span,label,blockquote,dl,dt,dd):where(:not([class*="w-max"],[class*="animate-"],[class*="snap-"],[class*="translate-x"],[class*="%]"])){min-width:0;max-width:100%}' +
   ':where([data-code-section]) :where(h1,h2,h3,h4,h5,h6,p,li,a,span,label,blockquote,dd){overflow-wrap:break-word}' +
+  ':where([data-code-section]) :where([class*="bg-clip-text"]:not([class*="pb-"],[class*="py-"])){padding-bottom:.2em;margin-bottom:-.2em}' +
   ':where([data-code-section]) :where(img,video,canvas,picture,iframe,svg,input,select,textarea){max-width:100%}' +
   '@media(max-width:639px){:where([data-code-section]) :where(h1,h2,h3,h4,h5,h6,p,blockquote){overflow-wrap:anywhere}' +
   ':where([data-code-section]) :where(table){display:block;max-width:100%;overflow-x:auto}}'
@@ -79,6 +81,17 @@ async function nothingIn(ast: CodeNode, src: SiteData): Promise<{ data: Set<unkn
   const words = new Set(data)
   const all = wordsOverNothing(ast, words) || (found.data.length > 0 && !found.other && data.size === found.data.length)
   return { data, empty: all ? data : words, all }
+}
+
+/** The breadcrumb a product page's design writes itself (a nav with a link home). The page has its own above the design, linked and in the shopper's language. */
+function writtenTrails(n: unknown): unknown[] {
+  if (!n || typeof n !== 'object') return []
+  const node = n as CodeNode
+  if (node.t === 'el' && node.tag === 'nav') return JSON.stringify(node).includes('"href":{"k":"lit","v":"/"}') ? [node] : []
+  if (node.t === 'el' || node.t === 'frag') return (node.children ?? []).flatMap(writtenTrails)
+  if (node.t === 'cmp') return [...(node.children ?? []), node.render?.body].flatMap(writtenTrails)
+  if (node.t === 'cond') return [node.then, node.else].flatMap(writtenTrails)
+  return []
 }
 
 function hasTag(n: unknown, tag: string, depth = 0): boolean {
@@ -200,7 +213,7 @@ export default async function CodeSection({
   const [nothing, taxonomy] = await Promise.all([nothingIn(s.ast, src), taxonomyFor(s.ast, src)])
   if (!always && nothing.all) return null
   // The editor's canvas shows every word there is to edit.
-  const empty = preview ? nothing.data : nothing.empty
+  const empty = new Set([...(preview ? nothing.data : nothing.empty), ...(page === 'product' ? writtenTrails(s.ast) : [])])
   // CSS saved in an earlier format gets this section's mark here, once per process.
   const css = inertCss(currentCss(s.css, id))
   const rows = page === 'showcase' ? placeholderRows(s.ast) : null
