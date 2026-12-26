@@ -292,11 +292,12 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
       const labelKey = t && totalsLabelKey(s.columns, t)
       if (t) lines.push({ total: true, cells: s.columns.map(c => (c.key === labelKey ? 'Total' : text(t[c.key], c))) })
       const sums = b.summary ? (s.summary ?? []) : []
-      const note = i === doc.sections.length - 1 ? truncationNote(doc) : ''
+      const cut = i === doc.sections.length - 1 ? truncationNote(doc) : ''
       const tail =
         (empty ? 20 : 0) +
         (sums.length ? 10 + sums.reduce((h, m) => h + Math.max(12, heightOf(m.label, body, 8, W() * 0.4)), 0) : 0) +
-        (note ? 10 + Math.max(20, heightOf(note, body, 8, W())) : 0)
+        (s.note ? 6 + heightOf(s.note, body, 8, W()) : 0) +
+        (cut ? 10 + Math.max(20, heightOf(cut, body, 8, W())) : 0)
       table(s, i, lines, tail)
       if (empty) {
         ensure(20)
