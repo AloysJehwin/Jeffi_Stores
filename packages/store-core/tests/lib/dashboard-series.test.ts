@@ -30,7 +30,7 @@ interface Fixture {
 
 function setup(f: Fixture) {
   mockQueryOne.mockImplementation((async (sql: string) => {
-    if (sql.includes('AS rev_prev')) return { rev: '900', rev_prev: '600', ord: '9', ord_prev: '6', cust: '5', cust_prev: '4' }
+    if (sql.includes('AS rev_prev')) return { rev: '900', rev_prev: '600', ord: '9', ord_prev: '6', paid_ord: '9', paid_ord_prev: '6', cust: '5', cust_prev: '4' }
     if (sql.includes('AS cancelled')) return f.flow ?? null
     return null
   }) as never)

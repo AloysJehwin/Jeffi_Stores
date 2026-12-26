@@ -368,6 +368,8 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COALESCE(SUM(total_amount) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr} AND payment_status = 'paid'), 0) AS rev_prev,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr}) AS ord,
         COUNT(*) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}) AS ord_prev,
+        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid') AS paid_ord,
+        COUNT(*) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr} AND payment_status = 'paid') AS paid_ord_prev,
         COUNT(DISTINCT user_id) FILTER (WHERE created_at >= ${startExpr}) AS cust,
         COUNT(DISTINCT user_id) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}) AS cust_prev
       FROM orders WHERE ${NOT_DRAFT}
@@ -541,8 +543,11 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
     ordPrev = int(kpiRow?.ord_prev)
   const cust = int(kpiRow?.cust),
     custPrev = int(kpiRow?.cust_prev)
-  const aov = ord > 0 ? rev / ord : 0
-  const aovPrev = ordPrev > 0 ? revPrev / ordPrev : 0
+  // The average of the orders the revenue comes from: paid revenue over paid orders, as its curve and the orders overview.
+  const paidOrd = int(kpiRow?.paid_ord),
+    paidOrdPrev = int(kpiRow?.paid_ord_prev)
+  const aov = paidOrd > 0 ? rev / paidOrd : 0
+  const aovPrev = paidOrdPrev > 0 ? revPrev / paidOrdPrev : 0
 
   const prevByBucket = new Map((prevRows ?? []).map(r => [String(r.bucket), r]))
   const convByBucket = new Map((convRows ?? []).map(r => [String(r.bucket), r]))

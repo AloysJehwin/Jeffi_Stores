@@ -159,6 +159,16 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         expect(period.recentOrders.map((o: { id: string }) => o.id).sort()).toEqual([sold, cancelled].sort())
         expect((await q.getDashboardMetrics()).recentOrders.map((o: { id: string }) => o.id)).not.toContain(draft)
       })
+
+      it('averages the paid revenue over the paid orders, now and in the period before', async () => {
+        await order(-1, '10:00:00', { total: 911.5 })
+        await order(-1, '11:00:00', { total: 1000 })
+        await order(-1, '12:00:00', { status: 'pending', paid: false, total: 500 })
+        await order(-8, '10:00:00', { total: 800 })
+        await order(-8, '11:00:00', { status: 'cancelled', paid: false, total: 100 })
+        const { kpis } = await q.getDashboardAnalytics('7d')
+        expect(kpis).toMatchObject({ revenue: 1911.5, orders: 3, aov: 956, revenuePrev: 800, ordersPrev: 2, aovPrev: 800 })
+      })
     })
   }
 })
