@@ -351,6 +351,7 @@ export default async function CategoryDetailPage({
                 offers: filterOffers,
               }
             : null,
+          sortMenu: own('SortMenu'),
           grid: GRID,
           category: view,
         }}

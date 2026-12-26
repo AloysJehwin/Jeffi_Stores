@@ -210,7 +210,7 @@ export default async function ProductsPage({
   const params = { preview: resolvedSearchParams.preview, layout: resolvedSearchParams.layout }
   const searching = !!resolvedSearchParams.search?.trim()
   const searchPage = searching ? await renderPartsPage({ audience: 'store', page: 'search' }, params, 'search_main', main, ['ProductResults']) : null
-  const { site, code } = searchPage?.site ? searchPage : await renderPartsPage({ audience: 'store', page: 'products' }, params, 'listing_main', main, ['ProductResults'])
+  const { site, code, parts } = searchPage?.site ? searchPage : await renderPartsPage({ audience: 'store', page: 'products' }, params, 'listing_main', main, ['ProductResults'])
 
   return (
     <div className="bg-surface min-h-screen">
@@ -231,6 +231,7 @@ export default async function ProductsPage({
           categoryBanners: categoryBanners as any[],
           // Only AI code sections' Filters read these (the built-in listing passes its own).
           filters: code ? { facets, categories: allCats, brands: brands as any[], offers: filterOffers } : null,
+          sortMenu: parts?.has('SortMenu'),
           grid: 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6',
           // What SearchQuery shows.
           search: searching ? { term: resolvedSearchParams.search!.trim().slice(0, 100), total } : null,

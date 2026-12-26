@@ -68,6 +68,13 @@ describe('MobileFilterSheet', () => {
     expect(screen.getByRole('button', { name: 'Price: low to high' })).toBeInTheDocument()
   })
 
+  it('without a Sort trigger of its own the sheet still sorts', () => {
+    sheet({ sortButton: false })
+    expect(screen.queryByRole('button', { name: 'Sort' })).toBeNull()
+    open()
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sort' })).toBeInTheDocument()
+  })
+
   it('picks a sort and applies sort + dir', () => {
     sheet()
     fireEvent.click(screen.getByRole('button', { name: 'Sort' }))

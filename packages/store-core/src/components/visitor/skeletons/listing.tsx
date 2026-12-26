@@ -87,7 +87,7 @@ export function SortDropdownSkeleton() {
   const t = useTranslations('storefront.listing.sort')
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-foreground-secondary whitespace-nowrap">{t('label')}</span>
+      <span className="max-md:hidden text-sm text-foreground-secondary whitespace-nowrap">{t('label')}</span>
       <div className="px-3 py-1.5 h-9 bg-surface-elevated border border-border-default rounded-lg flex items-center w-44">
         <Sk className="h-3.5 w-24" />
       </div>

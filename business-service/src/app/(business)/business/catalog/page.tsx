@@ -16,7 +16,7 @@ const cards = (rows: any[], gstEnabled: boolean, eager = 0) =>
 // blocks around it; otherwise it is the page. An AI catalog page lists the catalogue through the listing parts.
 export default async function BusinessCatalogPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | undefined }> }) {
   const sp = await searchParams
-  const { site, code } = await renderPartsPage({ audience: 'business', page: 'catalog' }, { preview: sp.preview, layout: sp.layout }, 'catalog_main', <BusinessCatalogClient />, ['ProductResults'])
+  const { site, code, parts } = await renderPartsPage({ audience: 'business', page: 'catalog' }, { preview: sp.preview, layout: sp.layout }, 'catalog_main', <BusinessCatalogClient />, ['ProductResults'])
   // Bare page: the portal layout gives no side padding, so it brings its own.
   if (!site)
     return (
@@ -49,6 +49,7 @@ export default async function BusinessCatalogPage({ searchParams }: { searchPara
         loadPage,
         sections: null,
         filters: { facets, categories: categories as any[], brands: brands as any[], offers: filterOffers },
+        sortMenu: parts?.has('SortMenu'),
         grid: 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6',
       }}
     >

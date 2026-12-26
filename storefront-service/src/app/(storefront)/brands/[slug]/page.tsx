@@ -334,6 +334,7 @@ export default async function BrandDetailPage({
           brands: [],
           offers: listing.filterOffers,
         },
+        sortMenu: own('SortMenu'),
         grid: GRID,
         brand: view,
       }

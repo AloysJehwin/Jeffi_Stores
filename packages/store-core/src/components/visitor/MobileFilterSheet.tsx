@@ -120,6 +120,7 @@ export default function MobileFilterSheet({
   basePath = '/products',
   offers = [],
   always = false,
+  sortButton = true,
 }: {
   categories: Category[]
   brands: Brand[]
@@ -128,6 +129,8 @@ export default function MobileFilterSheet({
   offers?: { slug: string; title: string }[]
   /** Show the triggers and the sheet at every width, not just below lg. */
   always?: boolean
+  /** False where the page has a sort field of its own; the sheet keeps its Sort tab. */
+  sortButton?: boolean
 }) {
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
@@ -370,7 +373,7 @@ export default function MobileFilterSheet({
           </span>
         )}
       </button>
-      <button
+      {sortButton && <button
         type="button"
         onClick={() => openSheet('sort')}
         aria-haspopup="dialog"
@@ -380,7 +383,7 @@ export default function MobileFilterSheet({
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
         </svg>
         {t('sort.button')}
-      </button>
+      </button>}
 
       {/* Portalled: the trigger sits in a sticky bar whose stacking context would trap the sheet under the header. */}
       {open &&

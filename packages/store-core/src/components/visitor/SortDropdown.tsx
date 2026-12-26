@@ -108,9 +108,10 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <span id={labelId} className="text-sm text-foreground-secondary whitespace-nowrap">{t('sort.label')}</span>
-      <div ref={containerRef} className="relative">
+    <div className="flex min-w-0 items-center gap-2">
+      {/* On phones an icon stands for the words, so the field fits beside the Filters button. */}
+      <span id={labelId} className="max-md:sr-only text-sm text-foreground-secondary whitespace-nowrap">{t('sort.label')}</span>
+      <div ref={containerRef} className="relative min-w-0 max-md:flex-1">
         <button
           type="button"
           role="combobox"
@@ -127,12 +128,15 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
             }
           }}
           onKeyDown={handleKeyDown}
-          className={`ui-input px-3 py-1.5 h-9 max-md:h-control bg-surface-elevated border rounded-lg text-sm text-start transition-all cursor-pointer flex items-center gap-2 w-44
+          className={`ui-input px-3 py-1.5 h-9 max-md:h-control bg-surface-elevated border rounded-lg text-sm text-start transition-all cursor-pointer flex items-center gap-2 w-44 max-md:w-full
             ${isPending ? 'opacity-60' : ''}
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500/20' : 'border-border-secondary hover:border-foreground-muted'}
           `}
         >
-          <span className="text-foreground flex-1">{sortLabel(selectedOption.value, selectedOption.label)}</span>
+          <svg className="w-4 h-4 shrink-0 text-foreground-muted md:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
+          </svg>
+          <span className="text-foreground flex-1 min-w-0 truncate">{sortLabel(selectedOption.value, selectedOption.label)}</span>
           <svg
             className={`w-4 h-4 text-foreground-muted shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
             fill="none"

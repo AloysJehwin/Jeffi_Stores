@@ -42,7 +42,7 @@ export function FiltersPart({ layout = 'sidebar', className }: Cls & { layout?: 
   const f = page?.filters
   if (!page || !f) return null
   const sheet = (always: boolean) => (
-    <MobileFilterSheet basePath={page.basePath} categories={f.categories} brands={f.brands} facets={f.facets} offers={f.offers} always={always} />
+    <MobileFilterSheet basePath={page.basePath} categories={f.categories} brands={f.brands} facets={f.facets} offers={f.offers} always={always} sortButton={!page.sortMenu} />
   )
   if (layout === 'drawer') return <div className={`flex gap-2${className ? ` ${className}` : ''}`}>{sheet(true)}</div>
   if (layout === 'top') {
