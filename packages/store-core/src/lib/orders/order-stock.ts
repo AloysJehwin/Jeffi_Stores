@@ -10,7 +10,8 @@ const LINE_UNIT_SQL = `SELECT pu.factor, pu.dimension FROM (SELECT 1) x
   LIMIT 1`
 
 /**
- * Restores inventory when an order is returned or cancelled.
+ * Restores inventory when an order is returned or cancelled. A return gives the lines that came back
+ * (`only`): just those go back, at the quantity that came back; without them every line goes back.
  * - Tracked products (perishable / serialized): restores the batches the sale
  *   consumed; a batch that the sale emptied (and was therefore deleted) is
  *   recreated from the ledger snapshot so the units keep their lot and expiry
@@ -18,8 +19,8 @@ const LINE_UNIT_SQL = `SELECT pu.factor, pu.dimension FROM (SELECT 1) x
  *   retired grain they are marked returned instead
  * - Syncs shelf_stock for tracked products; puts plain ones back into one bin
  *
- * Safe to call multiple times — uses inventory_transactions to find exactly what
- * was deducted; won't double-restore if already done.
+ * Safe to call multiple times: what earlier runs put back (inventory_transactions) is
+ * never put back again, so a later return or a cancellation brings back only the rest.
  *
  * Returns a `skipped` list of grains whose variant/sub-variant no longer holds
  * stock (retired by a product edit after the order was placed). Those are NOT
@@ -33,9 +34,17 @@ export interface RestoreSkip {
   reason: string
 }
 
+/** A line that came back and how much of it, in the units it was sold in. */
+export interface ReturnedLine {
+  orderItemId: string
+  quantity: number
+}
+
 type Client = { query: (sql: string, params?: any[]) => Promise<{ rows: any[] }> }
 
 const GRAIN = `product_id = $1 AND variant_id IS NOT DISTINCT FROM $2::uuid AND sub_variant_id IS NOT DISTINCT FROM $3::uuid`
+// Stock quantities can be fractions (weights): anything below this is nothing.
+const EPS = 1e-6
 
 // A serial can only return to stock at a grain that still holds stock: an active
 // sub-variant, an active variant without sub-variants, or a product without variants.
@@ -102,23 +111,58 @@ interface SaleMove {
   expiry_date: string | null
 }
 
-// Returns false when the line has no sale movements to reverse.
+// Returns false when the line has no sale movements to reverse. Reverses the sale's units in the order they were sold,
+// past those an earlier run put back (its serials, and as many units without one), up to `want` of them (all that are
+// left when null). The serials it takes back go into `serials`.
 async function restoreTrackedLine(
   client: Client,
   orderId: string,
   productId: string,
   variantId: string | null,
   subVariantId: string | null,
-  skipped: RestoreSkip[]
+  skipped: RestoreSkip[],
+  want: number | null = null,
+  serials: string[] = []
 ): Promise<boolean> {
   const moves = await client.query(
     `SELECT id, batch_id, quantity_change, serial_number, lot_number, expiry_date
        FROM inventory_transactions
-      WHERE reference_type = 'order' AND reference_id = $4 AND transaction_type = 'sale' AND ${GRAIN}`,
+      WHERE reference_type = 'order' AND reference_id = $4 AND transaction_type = 'sale' AND ${GRAIN}
+      ORDER BY created_at, id`,
     [productId, variantId, subVariantId, orderId]
   )
-  const rows = moves.rows as SaleMove[]
-  if (rows.length === 0) return false
+  const sold = moves.rows as SaleMove[]
+  if (sold.length === 0) return false
+
+  const back = (
+    await client.query(
+      `SELECT quantity_change, serial_number FROM inventory_transactions
+        WHERE reference_type = 'order' AND reference_id = $4 AND transaction_type = 'return' AND ${GRAIN}`,
+      [productId, variantId, subVariantId, orderId]
+    )
+  ).rows as Array<{ quantity_change: string; serial_number: string | null }>
+  const serialsBack = new Set(back.filter(r => r.serial_number).map(r => String(r.serial_number)))
+  let skip = back.filter(r => !r.serial_number).reduce((sum, r) => sum + (parseFloat(r.quantity_change) || 0), 0)
+  let room = want ?? Infinity
+  const rows: SaleMove[] = []
+  for (const m of sold) {
+    if (!(room > EPS)) break
+    const q = Math.abs(parseFloat(m.quantity_change) || 0)
+    if (m.serial_number) {
+      if (serialsBack.has(m.serial_number) || q > room + EPS) continue
+      rows.push(m)
+      room -= q
+      continue
+    }
+    const past = Math.min(skip, q)
+    skip -= past
+    const take = Math.min(q - past, room)
+    if (!(take > EPS)) continue
+    rows.push(take === q ? m : { ...m, quantity_change: String(-Math.round(take * 1e6) / 1e6) })
+    room -= take
+  }
+  serials.push(...rows.map(m => m.serial_number).filter((x): x is string => !!x))
+  if (rows.length === 0) return true
 
   if (!(await grainIsLeaf(client, productId, variantId, subVariantId))) {
     skipped.push({
@@ -200,34 +244,38 @@ async function restoreTrackedLine(
   return true
 }
 
-export async function restoreOrderStock(orderId: string, txClient?: PoolClient): Promise<{ skipped: RestoreSkip[] }> {
+export async function restoreOrderStock(orderId: string, txClient?: PoolClient, only?: ReturnedLine[]): Promise<{ skipped: RestoreSkip[] }> {
   const skipped: RestoreSkip[] = []
+  // What came back of each line, in the units it was sold in; without a list, every line in full.
+  const cameBack = only ? new Map(only.map(l => [String(l.orderItemId), Number(l.quantity) || 0])) : null
   const run = async (client: PoolClient) => {
     const itemsResult = await client.query(
-      `SELECT product_id, variant_id, sub_variant_id, quantity, buy_unit,
+      `SELECT id, product_id, variant_id, sub_variant_id, quantity, buy_unit,
               COALESCE(warehouse_id, (SELECT warehouse_id FROM orders WHERE id = $1)) AS warehouse_id
          FROM order_items WHERE order_id = $1 AND is_digital = FALSE`,
       [orderId]
     )
+    const grainOf = (r: any) => `${r.product_id}:${r.variant_id || ''}:${r.sub_variant_id || ''}`
+    // A return touches only the grains of the lines that came back; a cancellation every line.
+    const grains = new Set<string>(itemsResult.rows.filter((r: any) => !cameBack || (cameBack.get(String(r.id)) ?? 0) > 0).map(grainOf))
+    const inPlay = itemsResult.rows.filter((r: any) => grains.has(grainOf(r)))
 
-    // Products returned by an earlier run, read before this run logs its own returns: two lines of one
-    // product (two sizes) must both come back.
-    const restoredBefore = new Set<string>()
-    for (const productId of new Set<string>(itemsResult.rows.map((r: any) => r.product_id))) {
+    // What earlier runs put back of each grain, read before this run logs its own: only the rest can come back.
+    const backBefore = new Map<string, number>()
+    for (const r of inPlay) {
+      const grain = grainOf(r)
+      if (backBefore.has(grain)) continue
       const done = await client.query(
-        `SELECT 1 FROM inventory_transactions
-         WHERE reference_type = 'order' AND reference_id = $1
-           AND product_id = $2
-           AND transaction_type = 'return'
-         LIMIT 1`,
-        [orderId, productId]
+        `SELECT COALESCE(SUM(quantity_change), 0) AS back FROM inventory_transactions
+          WHERE reference_type = 'order' AND reference_id = $4 AND transaction_type = 'return' AND ${GRAIN}`,
+        [r.product_id, r.variant_id || null, r.sub_variant_id || null, orderId]
       )
-      if (done.rows.length > 0) restoredBefore.add(productId)
+      backBefore.set(grain, parseFloat(done.rows[0]?.back) || 0)
     }
-    const trackedDone = new Set<string>()
 
-    for (const item of itemsResult.rows) {
-      if (restoredBefore.has(item.product_id)) continue
+    // Each line in the stock's units: what it took (whole) and what comes back of it now (qty).
+    const plan: Array<{ item: any; variantId: string | null; subVariantId: string | null; grain: string; whole: number; qty: number; tracked: boolean }> = []
+    for (const item of inPlay) {
       const rawQty = parseFloat(item.quantity)
       const variantId: string | null = item.variant_id || null
       const subVariantId: string | null = item.sub_variant_id || null
@@ -239,20 +287,35 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
         subVariantId,
       ])
       const u = unitRow.rows[0]
-      const qty = u?.dimension === 'count' && u?.factor ? rawQty * parseFloat(u.factor) : rawQty
+      const toBase = (q: number) => (u?.dimension === 'count' && u?.factor ? q * parseFloat(u.factor) : q)
 
       const flags = await client.query<{ perishable: boolean; serialized: boolean }>(
         'SELECT perishable, serialized FROM products WHERE id = $1',
         [item.product_id]
       )
       const tracked = !!flags.rows[0]?.perishable || !!flags.rows[0]?.serialized
-      // A tracked restore reverses every sale movement of the grain, so one pass per grain.
-      const grain = `${item.product_id}:${variantId || ''}:${subVariantId || ''}`
+      const back = cameBack ? Math.min(cameBack.get(String(item.id)) ?? 0, rawQty) : rawQty
+      plan.push({ item, variantId, subVariantId, grain: grainOf(item), whole: toBase(rawQty), qty: toBase(back), tracked })
+    }
+    // A grain gives back at most what its lines took, less what went back before.
+    const left = new Map<string, number>()
+    for (const p of plan) left.set(p.grain, (left.get(p.grain) ?? -(backBefore.get(p.grain) ?? 0)) + p.whole)
+    const lines = plan.filter(p => p.qty > 0).map(p => p.item)
+    const trackedDone = new Set<string>()
+    const serials: string[] = []
+
+    for (const { item, variantId, subVariantId, grain, qty: asked, tracked } of plan) {
+      if (!(asked > 0)) continue
+      // A tracked restore reverses the grain's sale movements, so one pass per grain: all that is left, or what came back.
       if (tracked && trackedDone.has(grain)) continue
-      if (tracked && (await restoreTrackedLine(client, orderId, item.product_id, variantId, subVariantId, skipped))) {
+      const want = cameBack ? plan.filter(p => p.grain === grain).reduce((sum, p) => sum + p.qty, 0) : null
+      if (tracked && (await restoreTrackedLine(client, orderId, item.product_id, variantId, subVariantId, skipped, want, serials))) {
         trackedDone.add(grain)
         continue
       }
+      const qty = Math.min(asked, Math.max(0, left.get(grain) ?? 0))
+      if (!(qty > EPS)) continue
+      left.set(grain, (left.get(grain) ?? 0) - qty)
 
       let stockBefore = 0
       if (subVariantId) {
@@ -321,11 +384,13 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
     }
 
     // Serials come back to stock only where stock can still be held; the rest are
-    // marked returned so they never reappear as sellable at a retired grain.
+    // marked returned so they never reappear as sellable at a retired grain. A return takes back only its own.
+    const mine = cameBack ? ` AND ps.serial_number = ANY($2::text[])` : ''
+    const serialParams = cameBack ? [orderId, serials] : [orderId]
     await client.query(
       `UPDATE product_serials ps SET status = 'in_stock', order_id = NULL, sold_at = NULL, updated_at = NOW()
-        WHERE ps.order_id = $1 AND ps.status = 'sold' AND ${SERIAL_GRAIN_IS_LEAF}`,
-      [orderId]
+        WHERE ps.order_id = $1 AND ps.status = 'sold'${mine} AND ${SERIAL_GRAIN_IS_LEAF}`,
+      serialParams
     )
     const retired = await client.query<{
       product_id: string
@@ -333,9 +398,9 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
       sub_variant_id: string | null
     }>(
       `UPDATE product_serials ps SET status = 'returned', returned_at = NOW(), updated_at = NOW()
-        WHERE ps.order_id = $1 AND ps.status = 'sold' AND NOT (${SERIAL_GRAIN_IS_LEAF})
+        WHERE ps.order_id = $1 AND ps.status = 'sold'${mine} AND NOT (${SERIAL_GRAIN_IS_LEAF})
         RETURNING ps.product_id, ps.variant_id, ps.sub_variant_id`,
-      [orderId]
+      serialParams
     )
     const seen = new Set(skipped.map(s => `${s.product_id}:${s.variant_id || ''}:${s.sub_variant_id || ''}`))
     for (const r of retired.rows) {
@@ -352,7 +417,7 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
 
     // Sync shelf_stock for perishable/serialized products
     const synced = new Set<string>()
-    for (const item of itemsResult.rows) {
+    for (const item of lines) {
       if (!item.product_id) continue
       const perishRow = await client.query<{ perishable: boolean; serialized: boolean }>(
         'SELECT perishable, serialized FROM products WHERE id = $1',
@@ -370,7 +435,7 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
     // already re-derived via syncPerishableStock above; this covers plain products
     // and is idempotent for the rest.
     const statusSynced = new Set<string>()
-    for (const item of itemsResult.rows) {
+    for (const item of lines) {
       if (!item.product_id || statusSynced.has(item.product_id)) continue
       statusSynced.add(item.product_id)
       await recomputeStockStatusForProduct(client, item.product_id)

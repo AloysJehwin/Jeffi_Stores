@@ -22,7 +22,7 @@ const order = {
   created_at: '2026-05-01T20:00:00Z', total_amount: '1234567.5',
   customer_name: 'Cara Lee', customer_email: 'c@acme.test', u_email: null, u_first: null, u_last: null,
   tracking_url: null, awb_number: null, tracking_number: null, delhivery_shipment_id: null, courier_name: null, shipping_provider: null,
-  edd: '2026-05-10', address: null, payment_link_url: null, payment_link_status: null, refund: '100',
+  edd: '2026-05-10', address: null, payment_link_url: null, payment_link_status: null, return_status: null, return_asked: null, back: '100',
 }
 
 async function extraIn(region: unknown, locale = 'en', address: object | null = null, over: object = {}) {

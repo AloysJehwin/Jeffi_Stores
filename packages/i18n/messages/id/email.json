@@ -593,6 +593,11 @@
       "not_as_described": "Tidak sesuai deskripsi",
       "damaged": "Rusak selama pengiriman",
       "other": "Lainnya"
+    },
+    "closedUnpaid": {
+      "subject": "Pengembalian Barang Anda Selesai — Pesanan #{number}",
+      "intro": "Pengembalian barang untuk pesanan <strong>#{number}</strong> telah selesai.",
+      "nothingOwed": "Pesanan ini belum dibayar sama sekali, jadi tidak ada yang terutang."
     }
   },
   "paymentRetry": {

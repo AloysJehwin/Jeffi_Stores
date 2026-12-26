@@ -593,6 +593,11 @@
       "not_as_described": "Non conforme à la description",
       "damaged": "Endommagé pendant la livraison",
       "other": "Autre"
+    },
+    "closedUnpaid": {
+      "subject": "Votre retour est terminé — Commande n° {number}",
+      "intro": "Le retour de votre commande <strong>n° {number}</strong> est terminé.",
+      "nothingOwed": "Rien n'a été payé pour cette commande, donc rien n'est dû."
     }
   },
   "paymentRetry": {

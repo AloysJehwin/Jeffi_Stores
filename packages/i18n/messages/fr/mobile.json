@@ -1904,7 +1904,8 @@
       "refunded": "Votre remboursement a été effectué. Il peut s'écouler 5 à 7 jours ouvrés avant qu'il n'apparaisse sur votre compte.",
       "owed": "Votre retour est terminé. La boutique vous doit {amount} et vous enverra cette somme directement.",
       "owedLess": "Votre retour est terminé. La boutique vous doit {net} ({gross} moins des frais de retour de {charge}) et vous enverra cette somme directement.",
-      "owedLater": "Votre retour est terminé. La boutique vous enverra le remboursement directement."
+      "owedLater": "Votre retour est terminé. La boutique vous enverra le remboursement directement.",
+      "nothingOwed": "Votre retour est terminé. Rien n'a été payé pour cette commande, donc rien n'est dû."
     }
   },
   "support": {

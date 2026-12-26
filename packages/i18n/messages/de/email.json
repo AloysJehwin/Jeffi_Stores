@@ -593,6 +593,11 @@
       "not_as_described": "Nicht wie beschrieben",
       "damaged": "Beim Transport beschädigt",
       "other": "Sonstiges"
+    },
+    "closedUnpaid": {
+      "subject": "Ihre Rücksendung ist abgeschlossen – Bestellung #{number}",
+      "intro": "Die Rücksendung zu Ihrer Bestellung <strong>#{number}</strong> ist abgeschlossen.",
+      "nothingOwed": "Für diese Bestellung wurde nichts bezahlt, deshalb ist nichts offen."
     }
   },
   "paymentRetry": {

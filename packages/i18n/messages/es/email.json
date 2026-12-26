@@ -593,6 +593,11 @@
       "not_as_described": "No es como se describe",
       "damaged": "Dañado durante el transporte",
       "other": "Otros"
+    },
+    "closedUnpaid": {
+      "subject": "Tu devolución está completa — Pedido #{number}",
+      "intro": "La devolución de tu pedido <strong>#{number}</strong> está completa.",
+      "nothingOwed": "No se pagó nada por este pedido, así que no se debe nada."
     }
   },
   "paymentRetry": {

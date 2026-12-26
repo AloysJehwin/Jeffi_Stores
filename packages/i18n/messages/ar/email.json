@@ -593,6 +593,11 @@
       "not_as_described": "غير مطابق للوصف",
       "damaged": "تلف أثناء الشحن",
       "other": "أخرى"
+    },
+    "closedUnpaid": {
+      "subject": "اكتمل الإرجاع — الطلب رقم {number}",
+      "intro": "اكتمل إرجاع الطلب رقم <strong>{number}</strong>.",
+      "nothingOwed": "لم يُدفع شيء مقابل هذا الطلب، لذا لا يوجد مبلغ مستحق."
     }
   },
   "paymentRetry": {

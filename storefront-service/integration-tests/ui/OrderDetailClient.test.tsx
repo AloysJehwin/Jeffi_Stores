@@ -288,6 +288,19 @@ describe('OrderDetailClient', () => {
     expect(await screen.findByText('Your refund has been processed. It may take 5–7 business days to reflect in your account.')).toBeInTheDocument()
   })
 
+  it('a closed refund on an order nothing was paid for says nothing is owed', async () => {
+    const request = { id: 'rr1', type: 'refund', status: 'completed', reason: 'defective', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 1, unit_price: 1000, refund_amount: 1000 }] }
+    routes(orderBody({ status: 'returned', paymentStatus: 'unpaid', deliveredAt: '2026-12-20T09:30:00Z' }), {
+      '/api/orders/o1/return': () => ({
+        ok: true,
+        json: async () => ({ returnRequest: request, returnItems: request.items, monthlyLimitReached: false, refundSent: false, nothingPaid: true, refundBreakdown: { grossRefund: 1000, charge: 0, netRefund: 1000 } }),
+      }),
+    })
+    mount()
+    expect(await screen.findByText('Your return is complete. Nothing was paid for this order, so nothing is owed.')).toBeInTheDocument()
+    expect(screen.queryByText(/owes you/)).not.toBeInTheDocument()
+  })
+
   it('shows shipment tracking when there is an AWB', async () => {
     routes(orderBody({ status: 'shipped', awbNumber: 'AWB123' }))
     mount()

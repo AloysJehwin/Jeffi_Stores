@@ -3491,7 +3491,10 @@
       "markRefunded": "Marquer {amount} comme remboursé",
       "abroad": {
         "manualNote": "Remboursez le client directement, par le moyen de paiement qu'il a utilisé, puis enregistrez le remboursement ici."
-      }
+      },
+      "busy": "Un remboursement de cette commande est en cours d'envoi. Patientez un instant, puis rechargez la page pour voir ce qui a été remboursé.",
+      "alreadyRefunded": "Cette commande a été remboursée entre-temps. Rechargez la page pour voir ce qui a été remboursé.",
+      "partSent": "{sent} ont été remboursés au client et {owed} restent dus. Enregistrez le reste sur cette commande une fois remboursé d'une autre manière."
     },
     "mailLogs": {
       "sent": "Envoyé",
@@ -3988,7 +3991,11 @@
         "refundNext": "Retour clôturé. Remboursez maintenant le client directement, selon son mode de paiement, puis enregistrez-le sur cette commande.",
         "closeHint": "Clôturez le retour, puis remboursez le client directement, selon son mode de paiement, et enregistrez-le sur cette commande.",
         "close": "Clôturer le retour"
-      }
+      },
+      "unpaidPart": "Cette commande n'est pas encore payée. Une fois que le client a payé, marquez la commande comme payée dans Créances, terminez le retour ici, puis enregistrez {amount} comme remboursement des articles retournés.",
+      "nothingPaid": "Retour clôturé. Rien n'a été payé pour cette commande, donc rien n'est dû.",
+      "partRefund": "Retour clôturé. {sent} ont été remboursés au client et {owed} restent dus. Enregistrez le reste sur cette commande une fois remboursé d'une autre manière.",
+      "alreadyProcessed": "Ce retour a été traité entre-temps. Rechargez la page pour le voir."
     },
     "view": {
       "recordStatus": {

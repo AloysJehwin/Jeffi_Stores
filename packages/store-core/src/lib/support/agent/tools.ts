@@ -4,7 +4,7 @@ import { getCustomerTool } from '@/lib/customer-agent/tools'
 import { trackOrder } from '@/lib/shipping/track'
 import { checkoutServiceability } from '@/lib/shipping/serviceability'
 import { getOrderItemsPolicy } from '@/lib/catalog/return-policy'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { returnChargeFor } from '@/lib/orders/return-charge'
 import { platformBrandName } from '@/lib/catalog/brand'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { calendarDay, formatMoney, INDIA_REGION, type StoreRegion } from '@jeffi/i18n'
@@ -262,7 +262,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       if (o.status !== 'delivered') return { data: { number: o.order_number, status: o.status, eligible: false, why: 'Only delivered orders can be returned or replaced.' } }
       const delivered = new Date(o.delivered_at || o.updated_at)
       const daysSince = Math.floor((Date.now() - delivered.getTime()) / 86_400_000)
-      const [policies, items, open, monthly, values] = await Promise.all([
+      const [policies, items, open, monthly, charge] = await Promise.all([
         getOrderItemsPolicy(o.id),
         queryMany<any>(`SELECT id AS order_item_id, product_id, product_name, variant_name, quantity::int, is_digital FROM order_items WHERE order_id = $1 ORDER BY id`, [o.id]),
         queryOne<any>(`SELECT id, type, status, created_at FROM return_requests WHERE order_id = $1 AND status NOT IN ('rejected', 'completed') LIMIT 1`, [o.id]),
@@ -271,7 +271,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
             WHERE o.user_id = $1 AND rr.status <> 'rejected' AND date_trunc('month', rr.created_at) = date_trunc('month', now())`,
           [ctx.userId]
         ),
-        getBusinessValues().catch(() => null),
+        returnChargeFor(o.id).catch(() => 0),
       ])
       const byProduct = new Map(policies.map(p => [String(p.product_id), p]))
       const f = await formats()
@@ -282,7 +282,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
           daysSinceDelivery: daysSince,
           openRequest: open ? { type: open.type, status: open.status, since: f.day(open.created_at) } : null,
           monthlyLimitReached: Number(monthly?.n ?? 0) >= Number(process.env.MONTHLY_RETURN_LIMIT || 1) && (await monthlyLimitApplies()),
-          returnCharge: f.money(values?.returnStandardCharge ?? 0),
+          returnCharge: f.money(charge),
           reasons: RETURN_REASONS,
           items: items.map(i => {
             const p = byProduct.get(String(i.product_id))
@@ -311,7 +311,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       const rr = await queryOne<any>(`SELECT id, type, status, reason, created_at, resolved_at, rvp_awb_number, admin_notes FROM return_requests WHERE order_id = $1 ORDER BY created_at DESC LIMIT 1`, [o.id])
       const items = rr ? await queryMany<any>(`SELECT refund_amount FROM return_request_items WHERE return_request_id = $1`, [rr.id]) : []
       const gross = items.reduce((s, i) => s + (Number(i.refund_amount) || 0), 0)
-      const charge = rr?.type === 'refund' ? Math.min((await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0, gross) : 0
+      const charge = rr?.type === 'refund' ? Math.min(await returnChargeFor(o.id).catch(() => 0), gross) : 0
       const f = await formats()
       return {
         data: {

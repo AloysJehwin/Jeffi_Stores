@@ -9,9 +9,11 @@ import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
-import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
-import { refundCapacity } from '@/lib/payments/refund'
+import { REFUND_BUSY, claimRefund, refundCapacity, releaseRefund } from '@/lib/payments/refund'
+import { returnChargeFor } from '@/lib/orders/return-charge'
+import { UNPAID_PART, everythingBack, isPaid, payingStatus } from '@/lib/orders/unpaid'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
@@ -228,47 +230,66 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ? Math.min(returnItems.reduce((sum: number, i: any) => sum + parseFloat(i.refund_amount), 0), Number.isFinite(cost) ? cost : Infinity)
         : cost
 
-      const returnStandardCharge = (await getBusinessValues()).returnStandardCharge
+      // Only a refund keeps the return charge back.
+      const returnStandardCharge = returnRequest.type === 'refund' ? await returnChargeFor(orderId) : 0
       // The charge can only eat what was returnable, never more.
       const appliedCharge = Math.min(returnStandardCharge, refundAmount)
       const netRefundAmount = Math.max(0, Math.round((refundAmount - returnStandardCharge) * 100) / 100)
       const chargeBreakdown = { grossRefund: refundAmount, charge: appliedCharge, netRefund: netRefundAmount }
 
-      if (returnRequest.type === 'refund') {
-        let refundFailed = false
+      // A replacement's money sits on the order it replaced.
+      const paymentOrderId = order.original_order_id || orderId
+      const effectivePaymentStatus = await payingStatus(order)
+      // Only what came back goes on sale again, in the units it was sold in; a legacy whole-order request puts all of it back.
+      const backLines = useItemLevel ? returnItems.map((i: any) => ({ orderItemId: String(i.order_item_id), quantity: Number(i.quantity) })) : undefined
+      const putBack = async (): Promise<string[]> => {
+        if (restock === false) return []
+        const r = await restoreOrderStock(orderId, undefined, backLines).catch(() => ({ skipped: [] as any[] }))
+        return (r?.skipped || []).map((s: any) => s.reason)
+      }
 
-        const paymentOrderId = order.original_order_id || orderId
-        const effectivePaymentStatus = order.original_order_id
-          ? (await queryOne(`SELECT payment_status FROM orders WHERE id = $1`, [paymentOrderId]))?.payment_status
-          : order.payment_status
+      if (returnRequest.type === 'refund') {
+        // Not paid: a return of all of it closes with nothing owed; a part of it waits until the order is paid.
+        const unpaid = !isPaid(effectivePaymentStatus)
+        if (unpaid && useItemLevel && !(await everythingBack(orderId, returnRequest.id))) {
+          return NextResponse.json({ error: UNPAID_PART, code: 'unpaid_part', amount: netRefundAmount }, { status: 409 })
+        }
+        let refundFailed = false
 
         // When the return standard charge covers the whole returnable amount, netRefundAmount is
         // 0: no money goes back, so skip the Razorpay call entirely and fall through to the
         // manual completion below (which leaves payment_status untouched — nothing was refunded).
         if (netRefundAmount > 0 && effectivePaymentStatus === 'paid' && (await isRazorpayEnabled())) {
-          // Refund EVERY completed Razorpay payment on the order — the initial charge AND any
-          // later top-ups (e.g. a variant-change collection) — spreading netRefundAmount across
-          // them. A single LIMIT 1 refund under-refunds the buyer whenever the return spans more
-          // than one payment. Mirrors the direct-refund route.
-          const paymentRecords = await queryMany<any>(
-            `SELECT id, transaction_id, amount, gateway_response, gateway_account FROM payments
-             WHERE order_id = $1 AND payment_gateway = 'razorpay' AND status = 'completed'
-             ORDER BY created_at DESC`,
-            [paymentOrderId]
-          )
-          const refundable = (paymentRecords || []).filter((p: any) => p.transaction_id)
+          // Claimed before the first gateway call, so a second click never refunds twice; let go at the end.
+          const now = await claimRefund(paymentOrderId, orderId)
+          if (!now) return NextResponse.json({ error: REFUND_BUSY, code: 'refund_busy' }, { status: 409 })
+          try {
+            if (now.status !== 'return_received') {
+              return NextResponse.json({ error: 'This return was processed meanwhile. Reload the page to see it.', code: 'already_processed' }, { status: 409 })
+            }
+            // Refund EVERY completed Razorpay payment on the order — the initial charge AND any
+            // later top-ups (e.g. a variant-change collection) — spreading netRefundAmount across
+            // them. A single LIMIT 1 refund under-refunds the buyer whenever the return spans more
+            // than one payment. Mirrors the direct-refund route.
+            const paymentRecords = await queryMany<any>(
+              `SELECT id, transaction_id, amount, gateway_response, gateway_account FROM payments
+               WHERE order_id = $1 AND payment_gateway = 'razorpay' AND status = 'completed'
+               ORDER BY created_at DESC`,
+              [paymentOrderId]
+            )
+            const refundable = (paymentRecords || []).filter((p: any) => p.transaction_id)
 
-          if (refundable.length > 0) {
-            try {
+            if (refundable.length > 0) {
               // Each payment refunds on the account that collected it (getRazorpayForPayment). applyRouteRefund
               // decides own-vs-platform ledger effects itself and claws back the tenant's share proportionally.
               const tenant = await resolveRequestTenant()
 
               // Cap the spread at what was actually captured, so we never ask Razorpay to refund
-              // more than a payment holds.
+              // more than a payment holds. What it can't give back stays owed.
               const capturedTotal = refundable.reduce((s: number, p: any) => s + refundCapacity(p), 0)
               let remaining = Math.min(netRefundAmount, capturedTotal)
-              const perPayment: { record: any; refund: any }[] = []
+              let refunded = 0
+              let stopped: string | null = null
 
               for (const paymentRecord of refundable) {
                 if (remaining <= 0) break
@@ -276,13 +297,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 const thisRefund = Math.min(captured, remaining)
                 if (!(thisRefund > 0)) continue
                 const amountInPaise = Math.round(thisRefund * 100)
-                const razorpay = await getRazorpayForPayment({ tenantId: tenant?.tenantId, paymentId: paymentRecord.transaction_id, account: paymentRecord.gateway_account })
-                const refund = await razorpay.payments.refund(paymentRecord.transaction_id, {
-                  amount: amountInPaise,
-                })
-                perPayment.push({ record: paymentRecord, refund })
+                let refund: any
+                try {
+                  const razorpay = await getRazorpayForPayment({ tenantId: tenant?.tenantId, paymentId: paymentRecord.transaction_id, account: paymentRecord.gateway_account })
+                  refund = await razorpay.payments.refund(paymentRecord.transaction_id, {
+                    amount: amountInPaise,
+                  })
+                } catch (e: any) {
+                  // Refused before anything went back: the refund failed. After: what went back stands and the rest is owed.
+                  if (refunded > 0) stopped = e?.error?.description || e?.message || 'The payment gateway refused the refund.'
+                  else refundFailed = true
+                  break
+                }
                 recordRefund({ refund, paymentRowId: paymentRecord.id, orderId: paymentOrderId, purpose: 'return' }).catch(() => {})
-                remaining = Math.round((remaining - thisRefund) * 100) / 100
 
                 // Claw back the tenant's share of this PARTIAL return. Without this the buyer was
                 // refunded from platform funds while the tenant kept 100% of their share.
@@ -299,90 +326,94 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                       `unrecoveredPaise=${outcome.unrecoveredPaise}`
                   )
                 }
+                // Booked as soon as it went back, so a refusal on a later payment loses none of it.
+                await query(`UPDATE payments SET status = 'refunded', gateway_response = $1, updated_at = NOW() WHERE id = $2`, [
+                  JSON.stringify({
+                    ...(typeof paymentRecord.gateway_response === 'string'
+                      ? JSON.parse(paymentRecord.gateway_response)
+                      : paymentRecord.gateway_response || {}),
+                    refund,
+                  }),
+                  paymentRecord.id,
+                ])
+                refunded = Math.round((refunded + thisRefund) * 100) / 100
+                remaining = Math.round((remaining - thisRefund) * 100) / 100
               }
-              await withTransaction(async client => {
-                await client.query(
-                  `UPDATE orders SET status = 'returned', payment_status = 'refunded', updated_at = NOW() WHERE id = $1`,
-                  [orderId]
-                )
-                if (order.original_order_id) {
+
+              if (!refundFailed) {
+                // Something still owed keeps the order paid, so the rest can be refunded or recorded on it.
+                const stillOwed = Math.max(0, Math.round((netRefundAmount - refunded) * 100) / 100)
+                const settled = stillOwed <= 0.01
+                await withTransaction(async client => {
                   await client.query(
-                    `UPDATE orders SET payment_status = 'refunded', updated_at = NOW() WHERE id = $1`,
-                    [order.original_order_id]
+                    `UPDATE orders SET status = 'returned'${settled ? ", payment_status = 'refunded'" : ''}, updated_at = NOW() WHERE id = $1`,
+                    [orderId]
                   )
-                }
-                for (const { record, refund } of perPayment) {
+                  if (settled && order.original_order_id) {
+                    await client.query(
+                      `UPDATE orders SET payment_status = 'refunded', updated_at = NOW() WHERE id = $1`,
+                      [order.original_order_id]
+                    )
+                  }
                   await client.query(
-                    `UPDATE payments SET status = 'refunded', gateway_response = $1, updated_at = NOW() WHERE id = $2`,
-                    [
-                      JSON.stringify({
-                        ...(typeof record.gateway_response === 'string'
-                          ? JSON.parse(record.gateway_response)
-                          : record.gateway_response || {}),
-                        refund,
-                      }),
-                      record.id,
-                    ]
+                    `UPDATE return_requests SET status = 'completed', reviewed_by = $1, reviewed_at = NOW(), resolved_at = NOW(), updated_at = NOW() WHERE id = $2`,
+                    [admin.adminId, returnRequest.id]
                   )
-                }
-                await client.query(
-                  `UPDATE return_requests SET status = 'completed', reviewed_by = $1, reviewed_at = NOW(), resolved_at = NOW(), updated_at = NOW() WHERE id = $2`,
-                  [admin.adminId, returnRequest.id]
-                )
-                // Digital lines are not returnable, but a legacy whole-order refund (or a digital line
-                // that slipped in) must still lose vault access.
-                const digitalIds = returnItems.filter((i: any) => i.is_digital).map((i: any) => i.order_item_id)
-                if (!useItemLevel || digitalIds.length > 0) {
-                  await revokeOrderEntitlements(client, {
+                  // Digital lines are not returnable, but a legacy whole-order refund (or a digital line
+                  // that slipped in) must still lose vault access.
+                  const digitalIds = returnItems.filter((i: any) => i.is_digital).map((i: any) => i.order_item_id)
+                  if (!useItemLevel || digitalIds.length > 0) {
+                    await revokeOrderEntitlements(client, {
+                      orderId,
+                      orderItemIds: useItemLevel ? digitalIds : undefined,
+                      reason: 'refund',
+                    })
+                  }
+                })
+                await queueAdsConversion(orderId, order)
+
+                const stockWarnings = await putBack()
+
+                // The mail names what went back, never what is still to come.
+                if (userEmail && userName) {
+                  sendPaymentStatusUpdate(
+                    userEmail,
+                    userName,
+                    order.order_number,
                     orderId,
-                    orderItemIds: useItemLevel ? digitalIds : undefined,
-                    reason: 'refund',
-                  })
+                    'refunded',
+                    refunded
+                  ).catch(() => {})
                 }
-              })
-              await queueAdsConversion(orderId, order)
 
-              let stockWarnings: string[] = []
-              if (restock !== false) {
-                const r = await restoreOrderStock(orderId).catch(() => ({ skipped: [] as any[] }))
-                stockWarnings = (r?.skipped || []).map((s: any) => s.reason)
+                completeAutoTask('inspect_refund', orderId, { actorAdminId: admin.adminId }).catch(() => {})
+
+                if (order.user_id) {
+                  logActivity({
+                    userId: order.user_id,
+                    actorId: admin.adminId,
+                    kind: 'return_status',
+                    referenceId: orderId,
+                    referenceType: 'orders',
+                    summary: `Refund of ${signedAmount(refundAmount, order.currency)} processed for #${order.order_number}${settled ? '' : `, ${signedAmount(stillOwed, order.currency)} still owed`}`,
+                    metadata: { return_type: 'refund', status: 'returned', amount: refundAmount, ...(settled ? {} : { refunded, stillOwed }) },
+                  }).catch(() => {})
+                }
+
+                return NextResponse.json({
+                  success: true,
+                  newStatus: 'returned',
+                  refundFailed: false,
+                  refundedAmount: refunded,
+                  stillOwed: settled ? 0 : stillOwed,
+                  ...(stopped ? { refundNote: stopped } : {}),
+                  stockWarnings,
+                  ...chargeBreakdown,
+                })
               }
-
-              if (userEmail && userName) {
-                sendPaymentStatusUpdate(
-                  userEmail,
-                  userName,
-                  order.order_number,
-                  orderId,
-                  'refunded',
-                  netRefundAmount
-                ).catch(() => {})
-              }
-
-              completeAutoTask('inspect_refund', orderId, { actorAdminId: admin.adminId }).catch(() => {})
-
-              if (order.user_id) {
-                logActivity({
-                  userId: order.user_id,
-                  actorId: admin.adminId,
-                  kind: 'return_status',
-                  referenceId: orderId,
-                  referenceType: 'orders',
-                  summary: `Refund of ${signedAmount(refundAmount, order.currency)} processed for #${order.order_number}`,
-                  metadata: { return_type: 'refund', status: 'returned', amount: refundAmount },
-                }).catch(() => {})
-              }
-
-              return NextResponse.json({
-                success: true,
-                newStatus: 'returned',
-                refundFailed: false,
-                stockWarnings,
-                ...chargeBreakdown,
-              })
-            } catch {
-              refundFailed = true
             }
+          } finally {
+            await releaseRefund(paymentOrderId)
           }
         }
 
@@ -405,11 +436,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         })
         await queueAdsConversion(orderId, order)
 
-        let stockWarnings: string[] = []
-        if (restock !== false) {
-          const r = await restoreOrderStock(orderId).catch(() => ({ skipped: [] as any[] }))
-          stockWarnings = (r?.skipped || []).map((s: any) => s.reason)
-        }
+        const stockWarnings = await putBack()
+
+        if (unpaid && userEmail && userName) sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'closed_unpaid').catch(() => {})
 
         completeAutoTask('inspect_refund', orderId, { actorAdminId: admin.adminId }).catch(() => {})
 
@@ -433,6 +462,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           refundFailed,
           // No gateway refund here: the money went back only if the store had already recorded it.
           refunded: effectivePaymentStatus === 'refunded',
+          // Nothing was paid for the order, so nothing is owed for what came back.
+          ...(unpaid ? { nothingPaid: true } : {}),
           stockWarnings,
           ...chargeBreakdown,
         })
@@ -445,6 +476,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           : await queryMany('SELECT * FROM order_items WHERE order_id = $1', [orderId])
 
         const replacementTotal = useItemLevel ? refundAmount : parseFloat(order.total_amount)
+        // Not paid: the order goes back to delivered with its bill standing, and the goods go out again for nothing.
+        const unpaid = !isPaid(effectivePaymentStatus)
+        const paidFor = unpaid ? 0 : replacementTotal
 
         // Resolve the effective grain to ship for each replacement item. If the
         // original variant/sub-variant is gone/inactive, the admin must supply an
@@ -548,6 +582,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         let newOrderId: string
         let newOrderNumber: string
         const { inventoryValidationEnabled } = await getFeatureFlags()
+        // The lines at their price less what their discounts took, so a later return of one gives back what was paid for it.
+        const linesTotal = Math.round(resolvedItems.reduce((sum: number, it: any) => sum + parseFloat((parseFloat(it.quantity) * parseFloat(it.unit_price)).toFixed(2)), 0) * 100) / 100
+        const replacementDiscount = Math.max(0, Math.round((linesTotal - paidFor) * 100) / 100)
 
         await withTransaction(async client => {
           const newOrderResult = await client.query(
@@ -561,7 +598,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               'RPL-' || order_number,
               'confirmed',
               'paid',
-              $2, 0, 0, 0, $2,
+              $2, 0, 0, $3, $4,
               shipping_address_id, ${orderAddressSql('orders')},
               billing_address_id, ${orderAddressSql('orders', 'billing')},
               customer_name, customer_email,
@@ -569,7 +606,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               id, currency
             FROM orders WHERE id = $1
             RETURNING id, order_number`,
-            [orderId, replacementTotal]
+            [orderId, replacementDiscount > 0 ? linesTotal : paidFor, replacementDiscount, paidFor]
           )
 
           const newOrder = newOrderResult.rows[0]
@@ -613,10 +650,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             [newOrderId, admin.adminId, returnRequest.id]
           )
 
-          await client.query(`UPDATE orders SET status = 'returned', updated_at = NOW() WHERE id = $1`, [orderId])
+          await client.query(`UPDATE orders SET status = $2, updated_at = NOW() WHERE id = $1`, [orderId, unpaid ? 'delivered' : 'returned'])
         })
 
-        if (restock !== false) restoreOrderStock(orderId).catch(() => {})
+        if (restock !== false) restoreOrderStock(orderId, undefined, backLines).catch(() => {})
 
         if (userEmail && userName) {
           sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'replacement_created', {
@@ -637,7 +674,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             summary: `Replacement order #${newOrderNumber!} created for return on #${order.order_number}`,
             metadata: {
               return_type: 'replacement',
-              status: 'returned',
+              status: unpaid ? 'delivered' : 'returned',
               replacement_order_id: newOrderId!,
               replacement_order_number: newOrderNumber!,
             },
@@ -646,7 +683,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
         return NextResponse.json({
           success: true,
-          newStatus: 'returned',
+          newStatus: unpaid ? 'delivered' : 'returned',
           replacementOrderId: newOrderId!,
           replacementOrderNumber: newOrderNumber!,
         })

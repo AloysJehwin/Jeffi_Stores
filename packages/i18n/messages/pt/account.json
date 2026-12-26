@@ -158,7 +158,8 @@
       "refunded": "Seu reembolso foi processado. Pode levar de 5 a 7 dias úteis para aparecer na sua conta.",
       "owed": "Sua devolução foi concluída. A loja deve a você {amount} e enviará o valor diretamente a você.",
       "owedLess": "Sua devolução foi concluída. A loja deve a você {net} ({gross} menos uma taxa de devolução de {charge}) e enviará o valor diretamente a você.",
-      "owedLater": "Sua devolução foi concluída. A loja enviará o reembolso diretamente a você."
+      "owedLater": "Sua devolução foi concluída. A loja enviará o reembolso diretamente a você.",
+      "nothingOwed": "Sua devolução foi concluída. Nada foi pago por este pedido, então nada é devido."
     },
     "returnedItems": {
       "replacementTitle": "Itens solicitados para substituição",

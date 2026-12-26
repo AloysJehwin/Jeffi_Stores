@@ -130,6 +130,22 @@ describe('GET /api/orders/[id]/return', () => {
     expect(await ask({ type: 'replacement', order_payment_status: 'paid' })).toBeNull()
   })
 
+  it('says nothing is owed for a refund return closed on an order nothing was paid for', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    const ask = async (request: Record<string, unknown>) => {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'rr-1', order_id: 'order-123', type: 'refund', status: 'completed', ...request }).mockResolvedValueOnce({ cnt: '0' })
+      return (await (await GET(makeGetRequest() as any, PARAMS)).json()).nothingPaid
+    }
+    expect(await ask({ paying_status: 'unpaid' })).toBe(true)
+    expect(await ask({ paying_status: 'cod_pending' })).toBe(true)
+    expect(await ask({ paying_status: 'paid' })).toBe(false)
+    expect(await ask({ paying_status: 'cod_collected' })).toBe(false)
+    expect(await ask({ paying_status: 'refunded' })).toBe(false)
+    // Still under way, or a replacement: nothing to say yet.
+    expect(await ask({ paying_status: 'unpaid', status: 'received' })).toBe(false)
+    expect(await ask({ paying_status: 'unpaid', type: 'replacement' })).toBe(false)
+  })
+
   it('gives the return form what each line of a delivered order gives back, and nothing before delivery', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     const order = { id: 'order-123', currency: 'INR', prices_include_tax: true, discount_amount: '0', business_discount_amount: '0' }

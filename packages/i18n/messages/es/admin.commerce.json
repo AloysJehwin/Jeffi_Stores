@@ -3491,7 +3491,10 @@
       "markRefunded": "Marcar como reembolsado {amount}",
       "abroad": {
         "manualNote": "Reembolsa al cliente directamente, por el mismo medio con el que pagó, y regístralo aquí."
-      }
+      },
+      "busy": "Se está enviando un reembolso de este pedido. Espera un momento y vuelve a cargar la página para ver cuánto se ha devuelto.",
+      "alreadyRefunded": "Este pedido ya se ha reembolsado entretanto. Vuelve a cargar la página para ver cuánto se ha devuelto.",
+      "partSent": "Se han devuelto {sent} al cliente y aún se le deben {owed}. Registra el resto en este pedido cuando se haya devuelto de otra forma."
     },
     "mailLogs": {
       "sent": "Enviado",
@@ -3988,7 +3991,11 @@
         "refundNext": "Devolución cerrada. Ahora reembolsa al cliente directamente, por el mismo medio con el que pagó, y regístralo en este pedido.",
         "closeHint": "Cierra la devolución y luego reembolsa al cliente directamente, por el mismo medio con el que pagó, y regístralo en este pedido.",
         "close": "Cerrar la devolución"
-      }
+      },
+      "unpaidPart": "Este pedido aún no está pagado. Cuando el cliente haya pagado, marca el pedido como pagado en Cuentas por cobrar, termina aquí la devolución y registra {amount} como reembolso por lo devuelto.",
+      "nothingPaid": "Devolución cerrada. No se pagó nada por este pedido, así que no se debe nada.",
+      "partRefund": "Devolución cerrada. Se han devuelto {sent} al cliente y aún se le deben {owed}. Registra el resto en este pedido cuando se haya devuelto de otra forma.",
+      "alreadyProcessed": "Esta devolución ya se ha procesado entretanto. Vuelve a cargar la página para verla."
     },
     "view": {
       "recordStatus": {

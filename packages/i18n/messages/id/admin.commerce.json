@@ -3491,7 +3491,10 @@
       "markRefunded": "Tandai dana telah dikembalikan {amount}",
       "abroad": {
         "manualNote": "Lakukan pengembalian dana langsung kepada pelanggan sesuai metode pembayaran yang digunakan, lalu catat di sini."
-      }
+      },
+      "busy": "Pengembalian dana untuk pesanan ini sedang dikirim. Tunggu sebentar, lalu muat ulang halaman untuk melihat jumlah yang sudah dikembalikan.",
+      "alreadyRefunded": "Sementara itu, dana pesanan ini sudah dikembalikan. Muat ulang halaman untuk melihat jumlah yang dikembalikan.",
+      "partSent": "{sent} sudah dikembalikan kepada pelanggan dan {owed} masih terutang. Catat sisanya pada pesanan ini setelah dikembalikan dengan cara lain."
     },
     "mailLogs": {
       "sent": "Terkirim",
@@ -3988,7 +3991,11 @@
         "refundNext": "Pengembalian barang ditutup. Sekarang berikan pengembalian dana langsung kepada pelanggan, sesuai cara pembayarannya, lalu catat pada pesanan ini.",
         "closeHint": "Tutup pengembalian barang, lalu berikan pengembalian dana langsung kepada pelanggan, sesuai cara pembayarannya, dan catat pada pesanan ini.",
         "close": "Tutup pengembalian barang"
-      }
+      },
+      "unpaidPart": "Pesanan ini belum dibayar. Setelah pelanggan membayar, tandai pesanan lunas di Piutang, selesaikan pengembalian barang di sini, lalu catat {amount} sebagai dana yang dikembalikan untuk barang yang kembali.",
+      "nothingPaid": "Pengembalian barang ditutup. Pesanan ini belum dibayar sama sekali, jadi tidak ada yang terutang.",
+      "partRefund": "Pengembalian barang ditutup. {sent} sudah dikembalikan kepada pelanggan dan {owed} masih terutang. Catat sisanya pada pesanan ini setelah dikembalikan dengan cara lain.",
+      "alreadyProcessed": "Sementara itu, pengembalian barang ini sudah diproses. Muat ulang halaman untuk melihatnya."
     },
     "view": {
       "recordStatus": {

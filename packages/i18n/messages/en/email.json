@@ -593,6 +593,11 @@
       "not_as_described": "Not as described",
       "damaged": "Damaged in transit",
       "other": "Other"
+    },
+    "closedUnpaid": {
+      "subject": "Your Return Is Complete — Order #{number}",
+      "intro": "Your return for order <strong>#{number}</strong> is complete.",
+      "nothingOwed": "Nothing was paid for this order, so nothing is owed."
     }
   },
   "paymentRetry": {

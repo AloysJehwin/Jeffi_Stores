@@ -62,7 +62,7 @@ describe('restoreOrderStock — plain product', () => {
     route([
       [/FROM order_items WHERE order_id/, () => ({ rows: [plainItem] })],
       [/LEFT JOIN product_units/, () => ({ rows: [] })],
-      [/transaction_type = 'return'\s+LIMIT 1/, () => ({ rows: [{ exists: 1 }] })], // already restored
+      [/SUM\(quantity_change\)/, () => ({ rows: [{ back: '5' }] })], // already restored
       [/SELECT perishable, serialized FROM products/, () => ({ rows: [{ perishable: false, serialized: false }] })],
     ])
     await restoreOrderStock('o1')
@@ -235,7 +235,7 @@ describe('restoreOrderStock — serials + shelf sync + txClient', () => {
     route([
       [/FROM order_items WHERE order_id/, () => ({ rows: [{ product_id: 'p2', variant_id: null, sub_variant_id: null, quantity: '1', buy_unit: null }] })],
       [/LEFT JOIN product_units/, () => ({ rows: [] })],
-      [/transaction_type = 'return'\s+LIMIT 1/, () => ({ rows: [{ exists: 1 }] })], // already restored line, skip main loop body
+      [/SUM\(quantity_change\)/, () => ({ rows: [{ back: '1' }] })], // already restored line, skip main loop body
       [/SELECT perishable, serialized FROM products/, () => ({ rows: [{ perishable: false, serialized: false }] })],
       [/UPDATE product_serials ps SET status = 'in_stock'/, () => ({ rows: [] })],
       [/UPDATE product_serials ps SET status = 'returned'/, () => ({ rows: [{ product_id: 'p9', variant_id: 'v9', sub_variant_id: null }] })],
@@ -258,5 +258,92 @@ describe('restoreOrderStock — serials + shelf sync + txClient', () => {
     expect(r.skipped).toEqual([])
     // shelf restore for a plain product ran on the given client
     expect(vi.mocked(restoreNonPerishableShelfStock)).toHaveBeenCalledWith(tx, 'p1', null, null, 5, undefined, 'o1')
+  })
+})
+
+describe('restoreOrderStock — a return puts back only what came back', () => {
+  const lineA = { id: 'a', product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '10', buy_unit: null }
+  const lineB = { id: 'b', product_id: 'p2', variant_id: null, sub_variant_id: null, quantity: '5', buy_unit: null }
+  const plain: [RegExp, () => any] = [/SELECT perishable, serialized FROM products/, () => ({ rows: [{ perishable: false, serialized: false }] })]
+  const bumps = () => mockClient.query.mock.calls.filter(c => /UPDATE products SET inventory_quantity = inventory_quantity \+ \$1/.test(c[0])).map(c => c[1])
+  const batches = () => mockClient.query.mock.calls.filter(c => /UPDATE product_batches SET quantity_remaining = quantity_remaining \+ \$1/.test(c[0])).map(c => c[1])
+
+  it('puts back the returned quantity of the returned line only', async () => {
+    route([
+      [/FROM order_items WHERE order_id/, () => ({ rows: [lineA, lineB] })],
+      plain,
+      [/SELECT inventory_quantity FROM products WHERE id = \$1 FOR UPDATE/, () => ({ rows: [{ inventory_quantity: '20' }] })],
+    ])
+    await restoreOrderStock('o1', undefined, [{ orderItemId: 'a', quantity: 3 }])
+    expect(bumps()).toEqual([[3, 'p1']])
+    expect(vi.mocked(logStockMovement)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(logStockMovement)).toHaveBeenCalledWith(mockClient, expect.objectContaining({ productId: 'p1', transactionType: 'return', quantityChange: 3, referenceType: 'order' }))
+    expect(vi.mocked(recomputeStockStatusForProduct)).toHaveBeenCalledWith(mockClient, 'p1')
+    expect(vi.mocked(recomputeStockStatusForProduct)).not.toHaveBeenCalledWith(mockClient, 'p2')
+  })
+
+  it('counts a line sold in boxes in its pieces', async () => {
+    route([
+      [/FROM order_items WHERE order_id/, () => ({ rows: [{ ...lineA, quantity: '2', buy_unit: 'box' }] })],
+      [/LEFT JOIN product_units/, () => ({ rows: [{ factor: '12', dimension: 'count' }] })],
+      plain,
+    ])
+    await restoreOrderStock('o1', undefined, [{ orderItemId: 'a', quantity: 1 }])
+    expect(bumps()).toEqual([[12, 'p1']])
+  })
+
+  it('never puts back more than the line took, counting what went back before', async () => {
+    route([
+      [/FROM order_items WHERE order_id/, () => ({ rows: [lineA] })],
+      [/SUM\(quantity_change\)/, () => ({ rows: [{ back: '3' }] })],
+      plain,
+    ])
+    await restoreOrderStock('o1', undefined, [{ orderItemId: 'a', quantity: 8 }])
+    expect(bumps()).toEqual([[7, 'p1']])
+  })
+
+  it('a cancellation after part came back puts back the rest of every line', async () => {
+    route([
+      [/FROM order_items WHERE order_id/, () => ({ rows: [lineA, lineB] })],
+      [/SUM\(quantity_change\)/, (_sql, params) => ({ rows: [{ back: params?.[0] === 'p1' ? '3' : '0' }] })],
+      plain,
+    ])
+    await restoreOrderStock('o1')
+    expect(bumps()).toEqual([[7, 'p1'], [5, 'p2']])
+  })
+
+  it('takes back the next serial still out, and frees only that one', async () => {
+    const sale = (n: number) => ({ id: `m${n}`, batch_id: 'b1', quantity_change: '-1', serial_number: `SN${n}`, lot_number: null, expiry_date: null })
+    route([
+      [/FROM order_items WHERE order_id/, () => ({ rows: [{ ...lineA, quantity: '3' }] })],
+      [/SELECT perishable, serialized FROM products/, () => ({ rows: [{ perishable: false, serialized: true }] })],
+      [/FROM inventory_transactions[\s\S]*transaction_type = 'sale'/, () => ({ rows: [sale(1), sale(2), sale(3)] })],
+      [/SELECT quantity_change, serial_number FROM inventory_transactions/, () => ({ rows: [{ quantity_change: '1', serial_number: 'SN1' }] })],
+      [/AS is_leaf/, () => ({ rows: [{ is_leaf: true }] })],
+      [/SELECT quantity_remaining FROM product_batches WHERE id = \$1 FOR UPDATE/, () => ({ rows: [{ quantity_remaining: '4' }] })],
+    ])
+    await restoreOrderStock('o1', undefined, [{ orderItemId: 'a', quantity: 1 }])
+    expect(vi.mocked(logStockMovement)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(logStockMovement)).toHaveBeenCalledWith(mockClient, expect.objectContaining({ serialNumber: 'SN2', quantityChange: 1, batchId: 'b1' }))
+    expect(batches()).toEqual([[1, 'b1']])
+    const freed = mockClient.query.mock.calls.find(c => /UPDATE product_serials ps SET status = 'in_stock'/.test(c[0]))!
+    expect(freed[0]).toMatch(/serial_number = ANY\(\$2::text\[\]\)/)
+    expect(freed[1]).toEqual(['o1', ['SN2']])
+  })
+
+  it('takes batch units in the order they were sold, past those already back', async () => {
+    route([
+      [/FROM order_items WHERE order_id/, () => ({ rows: [lineA] })],
+      [/SELECT perishable, serialized FROM products/, () => ({ rows: [{ perishable: true, serialized: false }] })],
+      [/FROM inventory_transactions[\s\S]*transaction_type = 'sale'/, () => ({ rows: [
+        { id: 'm1', batch_id: 'b1', quantity_change: '-4', serial_number: null, lot_number: 'L1', expiry_date: null },
+        { id: 'm2', batch_id: 'b2', quantity_change: '-6', serial_number: null, lot_number: 'L2', expiry_date: null },
+      ] })],
+      [/SELECT quantity_change, serial_number FROM inventory_transactions/, () => ({ rows: [{ quantity_change: '3', serial_number: null }] })],
+      [/AS is_leaf/, () => ({ rows: [{ is_leaf: true }] })],
+      [/SELECT quantity_remaining FROM product_batches WHERE id = \$1 FOR UPDATE/, () => ({ rows: [{ quantity_remaining: '0' }] })],
+    ])
+    await restoreOrderStock('o1', undefined, [{ orderItemId: 'a', quantity: 5 }])
+    expect(batches()).toEqual([[1, 'b1'], [4, 'b2']])
   })
 })

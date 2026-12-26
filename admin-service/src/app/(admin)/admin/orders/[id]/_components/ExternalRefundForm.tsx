@@ -66,7 +66,7 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || t('orders.externalRefund.failed'))
+      if (!res.ok) throw new Error(data.code === 'refund_busy' ? t('orders.refund.busy') : data.error || t('orders.externalRefund.failed'))
       showToast(t('orders.externalRefund.recorded', { amount: moneyText(amountEditable ? n : amount, currency, {}) }), 'success')
       router.refresh()
       onCancel()

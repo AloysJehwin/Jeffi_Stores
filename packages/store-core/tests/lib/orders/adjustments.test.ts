@@ -41,6 +41,7 @@ import { resolveBuyNowItem } from '@/lib/orders/order-commit'
 import { recalcOrderTotals } from '@/lib/orders/order-totals'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { logActivity } from '@/lib/shared/activity'
+import { lineDiscounts } from '@/lib/orders/discount-share'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -148,6 +149,47 @@ describe('previewAdjustment', () => {
     expect(vi.mocked(resolveBuyNowItem)).toHaveBeenCalled()
     expect(r.lines[0].new?.total).toBe(200) // 100 * 2
     expect(r.lines[0].new?.productName).toBe('New')
+  })
+  it('gives the same figures as before when the order has no business discount', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...order, subtotal: 300, discount_amount: 30, total_amount: 270 })
+    vi.mocked(queryMany).mockResolvedValueOnce([item(), item({ id: 'it2', unit_price: '200', total_price: '200' })] as any)
+    // The coupon's rate (10%) carries over: 20 on the 200 left, 90 back. Lines: 90 paid → 180, 180 paid → gone.
+    const r = await previewAdjustment('o1', [{ orderItemId: 'it1', action: 'quantity', quantity: 2 }, { orderItemId: 'it2', action: 'remove' }], true)
+    expect(r).toMatchObject({ newSubtotal: 200, newDiscount: 20, newCouponDiscount: 20, newBusinessDiscount: 0, newTotal: 180, netDiff: -90, settlementType: 'refund' })
+    expect(r.lines.map(l => [l.old.paid, l.new?.paid ?? 0, l.diff])).toEqual([[90, 180, 90], [180, 0, -180]])
+  })
+  const agreed = () => [
+    item({ id: 'a', quantity: '10', unit_price: '100', total_price: '1000', business_pct: '20' }),
+    item({ id: 'b', unit_price: '1000', total_price: '1000', business_pct: '0' }),
+  ]
+  const business = { ...order, subtotal: 2000, discount_amount: 0, business_discount_amount: 200, total_amount: 1800 }
+  it('carries a business discount agreed per category line by line, as a return gives it back', async () => {
+    // A: 10 × 100 at 20%, B: 1,000 at none; 1,800 paid. A cut to 1 keeps its 20%: 720 back, not 810.
+    vi.mocked(queryOne).mockResolvedValueOnce(business)
+    vi.mocked(queryMany).mockResolvedValueOnce(agreed() as any)
+    const r = await previewAdjustment('o1', [{ orderItemId: 'a', action: 'quantity', quantity: 1 }], true)
+    expect(r).toMatchObject({ newSubtotal: 1100, newBusinessDiscount: 20, newCouponDiscount: 0, newTotal: 1080, netDiff: -720, settlementType: 'refund' })
+    expect(r.lines[0]).toMatchObject({ old: { paid: 800 }, new: { paid: 80 }, diff: -720 })
+    // Returned afterwards, A gives back what was paid for it (it gave -10).
+    const shares = lineDiscounts({ discount_amount: r.newCouponDiscount, business_discount_amount: r.newBusinessDiscount }, [
+      { id: 'a', total_price: 100, business_pct: 20 },
+      { id: 'b', total_price: 1000, business_pct: 0 },
+    ])
+    expect(100 - shares.get('a')!).toBe(80)
+    // A removed takes its 200 along: 800 back, what it cost.
+    vi.mocked(queryOne).mockResolvedValueOnce(business)
+    vi.mocked(queryMany).mockResolvedValueOnce(agreed() as any)
+    expect(await previewAdjustment('o1', [{ orderItemId: 'a', action: 'remove' }], true)).toMatchObject({ newBusinessDiscount: 0, newTotal: 1000, netDiff: -800 })
+  })
+  it("prices a switched line at the old line's business rate", async () => {
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce(business)
+      .mockResolvedValueOnce({ product_name: 'New', variant_name: null, sub_variant_name: null, sku: 'NEW', mrp: 120, gst_percentage: 18, hsn_code: 'H2' })
+    vi.mocked(queryMany).mockResolvedValueOnce(agreed() as any)
+    // A becomes 5 × 100 of another product, still 20% off: 400 + 1,000.
+    const r = await previewAdjustment('o1', [{ orderItemId: 'a', action: 'switch', productId: 'p9', quantity: 5 }], true)
+    expect(r).toMatchObject({ newSubtotal: 1500, newBusinessDiscount: 100, newTotal: 1400, netDiff: -400 })
+    expect(r.lines[0]).toMatchObject({ new: { paid: 400 }, diff: -400 })
   })
   it('switch pricing failure surfaces as an AdjustmentError', async () => {
     vi.mocked(resolveBuyNowItem).mockResolvedValueOnce({ ok: false, error: 'oops' } as any)
@@ -263,7 +305,7 @@ describe('applyAdjustment', () => {
     await applyAdjustment('adj1')
     const cleared = mockClient.query.mock.calls.filter(c => /UPDATE invoices i SET pdf_url = NULL/.test(c[0]))
     expect(cleared).toHaveLength(1)
-    expect(cleared[0][0]).toMatch(/o\.irn IS NULL AND NOT \(COALESCE\(o\.source, ''\) = ANY\(\$2::text\[\]\)\)/)
+    expect(cleared[0][0]).toMatch(/\(o\.irn IS NULL OR o\.irn_status = 'cancelled'\) AND NOT \(COALESCE\(o\.source, ''\) = ANY\(\$2::text\[\]\)\)/)
     expect(cleared[0][1]).toEqual(['o1', ['amazon', 'flipkart', 'myntra', 'ajio']])
   })
 })

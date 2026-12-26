@@ -593,6 +593,11 @@
       "not_as_described": "Não corresponde à descrição",
       "damaged": "Danificado no transporte",
       "other": "Outros"
+    },
+    "closedUnpaid": {
+      "subject": "Sua devolução foi concluída — Pedido nº {number}",
+      "intro": "A devolução do seu pedido <strong>nº {number}</strong> foi concluída.",
+      "nothingOwed": "Nada foi pago por este pedido, então nada é devido."
     }
   },
   "paymentRetry": {

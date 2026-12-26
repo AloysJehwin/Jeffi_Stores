@@ -158,7 +158,8 @@
       "refunded": "Ihre Rückerstattung wurde veranlasst. Es kann 5–7 Werktage dauern, bis der Betrag auf Ihrem Konto erscheint.",
       "owed": "Ihre Rücksendung ist abgeschlossen. Der Shop schuldet Ihnen {amount} und schickt Ihnen den Betrag direkt.",
       "owedLess": "Ihre Rücksendung ist abgeschlossen. Der Shop schuldet Ihnen {net} ({gross} abzüglich einer Rücksendegebühr von {charge}) und schickt Ihnen den Betrag direkt.",
-      "owedLater": "Ihre Rücksendung ist abgeschlossen. Der Shop schickt Ihnen die Rückerstattung direkt."
+      "owedLater": "Ihre Rücksendung ist abgeschlossen. Der Shop schickt Ihnen die Rückerstattung direkt.",
+      "nothingOwed": "Ihre Rücksendung ist abgeschlossen. Für diese Bestellung wurde nichts bezahlt, deshalb ist nichts offen."
     },
     "returnedItems": {
       "replacementTitle": "Artikel, für die Ersatz angefordert wurde",

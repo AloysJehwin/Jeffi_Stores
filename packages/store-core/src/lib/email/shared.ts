@@ -80,4 +80,4 @@ export interface AnnouncementProduct {
   primary_image_url?: string | null
 }
 
-export type ReturnEmailEvent = 'requested_admin' | 'approved' | 'rejected' | 'received' | 'replacement_created'
+export type ReturnEmailEvent = 'requested_admin' | 'approved' | 'rejected' | 'received' | 'replacement_created' | 'closed_unpaid'

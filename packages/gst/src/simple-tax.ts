@@ -104,26 +104,40 @@ export function spread(total: number, weights: number[], currency: string): numb
   return share.map(s => s / unit)
 }
 
+/** spread with no share above its cap: what is over goes to the shares that still have room, by their room; all of it at most the caps. */
+export function spreadWithin(total: number, weights: number[], caps: number[], currency: string): number[] {
+  const unit = 10 ** currencyDigits(currency)
+  const room = caps.map(c => Math.max(0, Math.round(c * unit)))
+  const whole = room.reduce((s, r) => s + r, 0)
+  const share = spread(Math.min(Math.round(total * unit), whole) / unit, weights, currency).map(s => Math.round(s * unit))
+  const over = share.reduce((s, x, i) => s + Math.max(0, x - room[i]), 0)
+  if (!over) return share.map(s => s / unit)
+  const kept = share.map((x, i) => Math.min(x, room[i]))
+  const more = spread(over / unit, room.map((r, i) => r - kept[i]), currency).map(s => Math.round(s * unit))
+  return kept.map((x, i) => (x + more[i]) / unit)
+}
+
 /** Takes a business discount off the lines it is agreed for (a percentage each); off all of them when none has one. */
 export function lessBusiness(amounts: number[], percents: number[], discount: number, currency: string): number[] {
   const agreed = amounts.map((a, i) => a * (percents[i] || 0))
-  const off = spread(discount, agreed.some(w => w > 0) ? agreed : amounts, currency)
+  const off = spreadWithin(discount, agreed.some(w => w > 0) ? agreed : amounts, amounts, currency)
   return amounts.map((a, i) => roundMoney(a - off[i], currency))
 }
 
 /**
  * Each goods line's part of an order's discounts, adding up to them: the business discount as lessBusiness takes it, the
- * coupon by what is left. A returned line gives back what was paid for it less this share; an order change carries it.
+ * coupon by what is left. No line's share is more than the line. A returned line gives back what was paid for it less this
+ * share; an order change carries it.
  */
 export function discountShares(amounts: number[], coupon: number, business: number, currency: string, percents: number[] = []): number[] {
   const left = lessBusiness(amounts, percents, business, currency)
-  const off = spread(coupon, left, currency)
+  const off = spreadWithin(coupon, left, left, currency)
   return amounts.map((a, i) => roundMoney(a - left[i] + off[i], currency))
 }
 
 export function workOutTax({ parts, discount = 0, shipping = 0, rates, to, home, pricesIncludeTax, currency }: TaxInput): OrderTax {
   const money = (n: number) => roundMoney(n, currency)
-  const off = spread(discount, parts.map(p => p.amount), currency)
+  const off = spreadWithin(discount, parts.map(p => p.amount), parts.map(p => p.amount), currency)
   const left = parts.map((p, i) => money(p.amount - off[i]))
   const carriage = spread(shipping, left, currency)
   const standard = ratesFor(rates, to, home, 'standard')

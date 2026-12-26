@@ -43547,5 +43547,17 @@
   "controller.ecom.billing.addShort": "claude (session translation)",
   "controller.ecom.billing.sms.switchBothShort": "claude (session translation)",
   "documents.tally.codFee": "claude (session translation)",
-  "documents.page.codFee": "claude (session translation)"
+  "documents.page.codFee": "claude (session translation)",
+  "admin.commerce.orders.refund.busy": "claude (session translation)",
+  "admin.commerce.orders.refund.alreadyRefunded": "claude (session translation)",
+  "admin.commerce.orders.refund.partSent": "claude (session translation)",
+  "admin.commerce.orders.returnReview.unpaidPart": "claude (session translation)",
+  "admin.commerce.orders.returnReview.nothingPaid": "claude (session translation)",
+  "admin.commerce.orders.returnReview.partRefund": "claude (session translation)",
+  "admin.commerce.orders.returnReview.alreadyProcessed": "claude (session translation)",
+  "account.orderDetail.returnStatus.nothingOwed": "claude (session translation)",
+  "mobile.returns.status.nothingOwed": "claude (session translation)",
+  "email.returnStatus.closedUnpaid.subject": "claude (session translation)",
+  "email.returnStatus.closedUnpaid.intro": "claude (session translation)",
+  "email.returnStatus.closedUnpaid.nothingOwed": "claude (session translation)"
 }

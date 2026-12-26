@@ -14,6 +14,7 @@ import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { resolveRequestTenant, queryMany } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { computeRefundableAmount } from '@/lib/payments/refund'
+import { closedUnpaid, unpaidPart } from '@/lib/orders/unpaid'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -274,6 +275,8 @@ export default async function OrderDetailsPage({
       : []
   )
   const refundableAmount = await computeRefundableAmount(order, returnRequest).catch(() => Number(order.total_amount))
+  const unpaidReturn = await unpaidPart(order, returnRequest).catch(() => null)
+  const nothingPaid = await closedUnpaid(order, returnRequest).catch(() => false)
   const moneyIn = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
   // Razorpay can only refund a captured Razorpay payment; COD, cash and hand-marked payments are recorded.
   // A replacement order's payments sit on the original, which the refund route resolves.
@@ -805,6 +808,8 @@ export default async function OrderDetailsPage({
                     replacementOrderNumber={returnRequest.replacement_order_number || null}
                     currency={orderCurrency}
                     orderTotal={Number(order.total_amount)}
+                    unpaidPart={unpaidReturn}
+                    nothingPaid={nothingPaid}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>

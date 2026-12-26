@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const queryMany = vi.fn<(...a: any[]) => any>()
 const query = vi.fn<(...a: any[]) => any>(async () => ({ rows: [], rowCount: 1 }))
+const queryOne = vi.fn<(...a: any[]) => any>(async () => null)
 const getBusinessValues = vi.fn<(...a: any[]) => any>(async () => ({ returnStandardCharge: 50 }))
 const refundInstance = vi.fn<(...a: any[]) => any>()
 const getRazorpayForPayment = vi.fn<(...a: any[]) => any>()
@@ -11,7 +12,7 @@ const queueAdsConversion = vi.fn<(...a: any[]) => any>(async () => ({ action: 'n
 const phonePeRefund = vi.fn<(...a: any[]) => any>(async () => ({ state: 'COMPLETED', refundId: 'pp_1' }))
 const credsForMerchantOrder = vi.fn<(...a: any[]) => any>(async () => ({ env: 'sandbox' }))
 
-vi.mock('@/lib/shared/db', () => ({ queryMany: (...a: any[]) => queryMany(...a), query: (...a: any[]) => query(...a) }))
+vi.mock('@/lib/shared/db', () => ({ queryMany: (...a: any[]) => queryMany(...a), query: (...a: any[]) => query(...a), queryOne: (...a: any[]) => queryOne(...a) }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: (...a: any[]) => getBusinessValues(...a) }))
 vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayForPayment: (...a: any[]) => getRazorpayForPayment(...a) }))
 vi.mock('@/lib/payments/route-settlement', () => ({ applyRouteRefund: (...a: any[]) => applyRouteRefund(...a) }))
@@ -25,6 +26,7 @@ import { computeRefundableAmount, refundCapacity, refundAcrossPayments, recordEx
 beforeEach(() => {
   vi.clearAllMocks()
   query.mockResolvedValue({ rows: [], rowCount: 1 })
+  queryOne.mockResolvedValue(null)
   getBusinessValues.mockResolvedValue({ returnStandardCharge: 50 })
   refundInstance.mockImplementation(async (_id: string, o: { amount: number }) => ({ id: `rfnd_${o.amount}`, amount: o.amount }))
   getRazorpayForPayment.mockResolvedValue({ payments: { refund: refundInstance } })
@@ -59,13 +61,41 @@ describe('computeRefundableAmount', () => {
     queryMany.mockResolvedValue([{ amount: '2442.90', gateway_response: { partial_refunds: [{ amount: 553.2 }] }, currency: 'EUR' }])
     const old = { items: [{ refund_amount: '1519.00' }, { refund_amount: '1519.00' }] }
     expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
-    expect(queryMany.mock.calls[0][1]).toEqual(['o1'])
+    const ceilingCalls = () => queryMany.mock.calls.filter(c => /FROM payments WHERE order_id = \$1 AND status = 'completed'/.test(c[0]))
+    expect(ceilingCalls()[0][1]).toEqual(['o1'])
     // A replacement's payments sit on the order it replaced.
     await computeRefundableAmount({ id: 'o2', original_order_id: 'o1', status: 'cancelled', total_amount: '10' }, null)
-    expect(queryMany.mock.calls[1][1]).toEqual(['o1'])
+    expect(ceilingCalls()[1][1]).toEqual(['o1'])
     // No payment row (cash, paid by hand): held to the order cost all the same.
     queryMany.mockResolvedValue([])
     expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1889.70', currency: 'EUR' }, old)).toBe(1889.7)
+  })
+
+  it('takes off what already went back for this return, so only the rest is owed', async () => {
+    // 1,000 paid by hand and 200 through the gateway, all of it returned, charge 100: the gateway gave back its 200.
+    getBusinessValues.mockResolvedValue({ returnStandardCharge: 100 })
+    queryMany.mockImplementation(async (sql: string) => (/SUM\(mb\.amount\)/.test(sql) ? [{ back: '200' }] : [{ amount: '1000', gateway_response: {} }]))
+    const request = { created_at: '2026-12-20T10:00:00Z', items: [{ refund_amount: '1200' }] }
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1200' }, request)).toBe(900)
+    const back = queryMany.mock.calls.find(c => /SUM\(mb\.amount\)/.test(c[0]))!
+    expect(back[0]).toMatch(/NOT IN \('order_adjustment', 'variant_change'\)/)
+    expect(back[1]).toEqual(['o1', '2026-12-20T10:00:00.000Z'])
+    // A cancellation counts all that went back on the order; an order still live looks nothing up.
+    queryMany.mockClear()
+    expect(await computeRefundableAmount({ id: 'o1', status: 'cancelled', total_amount: '1200' }, null)).toBe(1000)
+    expect(queryMany.mock.calls.find(c => /SUM\(mb\.amount\)/.test(c[0]))![1]).toEqual(['o1', null])
+    queryMany.mockClear()
+    await computeRefundableAmount({ id: 'o1', status: 'delivered', total_amount: '1200' }, null)
+    expect(queryMany.mock.calls.some(c => /SUM\(mb\.amount\)/.test(c[0]))).toBe(false)
+  })
+
+  it('gives back all that came back once the shopper withdrew from the purchase', async () => {
+    queryMany.mockResolvedValue([])
+    const request = { items: [{ refund_amount: '300' }, { refund_amount: '200' }] }
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1000' }, request)).toBe(450)
+    queryOne.mockResolvedValueOnce({ '?column?': 1 })
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1000' }, request)).toBe(500)
+    expect(queryOne.mock.calls[1]).toEqual([expect.stringContaining('FROM withdrawal_requests'), ['o1']])
   })
 })
 

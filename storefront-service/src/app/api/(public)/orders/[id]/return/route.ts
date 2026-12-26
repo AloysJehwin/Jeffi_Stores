@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { returnChargeFor } from '@/lib/orders/return-charge'
 import { createReturnRequest, monthlyLimitApplies } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
 import { returnableLineSums } from '../../_lib/return-lines'
+import { isPaid } from '@/lib/orders/unpaid'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
@@ -17,7 +18,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const returnRequest = await queryOne(
       `SELECT rr.*, (SELECT total_amount FROM orders WHERE id = rr.order_id) AS order_total,
-              (SELECT payment_status FROM orders WHERE id = rr.order_id) AS order_payment_status
+              (SELECT payment_status FROM orders WHERE id = rr.order_id) AS order_payment_status,
+              (SELECT COALESCE(po.payment_status, o.payment_status) FROM orders o LEFT JOIN orders po ON po.id = o.original_order_id
+                WHERE o.id = rr.order_id) AS paying_status
          FROM return_requests rr WHERE rr.order_id = $1 AND rr.user_id = $2 ORDER BY rr.created_at DESC LIMIT 1`,
       [id, authUser.userId]
     )
@@ -54,8 +57,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     // The return charge comes off a refund once per return, when it is closed: the form names it before the request.
     const refundAsked = returnRequest?.type === 'refund' && Array.isArray(returnItems) && returnItems.length > 0
-    const returnStandardCharge =
-      returnableLines || refundAsked ? Math.max(0, (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0) : 0
+    const returnStandardCharge = returnableLines || refundAsked ? await returnChargeFor(id).catch(() => 0) : 0
 
     // Refund breakdown so the customer sees the actual amount and, when the return charge covers
     // it, an explanation instead of a bare "refund processed".
@@ -72,6 +74,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     // Whether the money went back: a gateway refund, or one the store recorded, marks the order refunded.
     const refundSent = returnRequest?.type === 'refund' ? returnRequest.order_payment_status === 'refunded' : null
+    // A refund return closed on an order nothing was paid for: nothing is owed.
+    const nothingPaid = returnRequest?.type === 'refund' && returnRequest.status === 'completed' && !isPaid(returnRequest.paying_status)
 
     return NextResponse.json({
       returnRequest: returnRequest || null,
@@ -79,6 +83,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       monthlyLimitReached,
       refundBreakdown,
       refundSent,
+      nothingPaid,
       returnableLines,
       returnCharge: returnableLines ? returnStandardCharge : null,
     })

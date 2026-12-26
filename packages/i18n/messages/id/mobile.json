@@ -1904,7 +1904,8 @@
       "refunded": "Pengembalian dana Anda telah diproses. Dana mungkin memerlukan 5–7 hari kerja untuk masuk ke rekening Anda.",
       "owed": "Pengembalian barang Anda selesai. Toko berutang {amount} kepada Anda dan akan mengirimkannya langsung kepada Anda.",
       "owedLess": "Pengembalian barang Anda selesai. Toko berutang {net} kepada Anda ({gross} dikurangi biaya pengembalian barang sebesar {charge}) dan akan mengirimkannya langsung kepada Anda.",
-      "owedLater": "Pengembalian barang Anda selesai. Toko akan mengirimkan pengembalian dana langsung kepada Anda."
+      "owedLater": "Pengembalian barang Anda selesai. Toko akan mengirimkan pengembalian dana langsung kepada Anda.",
+      "nothingOwed": "Pengembalian barang Anda selesai. Pesanan ini belum dibayar sama sekali, jadi tidak ada yang terutang."
     }
   },
   "support": {

@@ -31790,5 +31790,17 @@
   "email.returnStatus.reasons.not_as_described": "claude (session translation)",
   "email.returnStatus.reasons.damaged": "claude (session translation)",
   "email.returnStatus.reasons.other": "claude (session translation)",
-  "email.owner.platformInvoice.preheaderSiteDesign": "claude (session translation)"
+  "email.owner.platformInvoice.preheaderSiteDesign": "claude (session translation)",
+  "admin.commerce.orders.refund.busy": "claude (session translation)",
+  "admin.commerce.orders.refund.alreadyRefunded": "claude (session translation)",
+  "admin.commerce.orders.refund.partSent": "claude (session translation)",
+  "admin.commerce.orders.returnReview.unpaidPart": "claude (session translation)",
+  "admin.commerce.orders.returnReview.nothingPaid": "claude (session translation)",
+  "admin.commerce.orders.returnReview.partRefund": "claude (session translation)",
+  "admin.commerce.orders.returnReview.alreadyProcessed": "claude (session translation)",
+  "account.orderDetail.returnStatus.nothingOwed": "claude (session translation)",
+  "mobile.returns.status.nothingOwed": "claude (session translation)",
+  "email.returnStatus.closedUnpaid.subject": "claude (session translation)",
+  "email.returnStatus.closedUnpaid.intro": "claude (session translation)",
+  "email.returnStatus.closedUnpaid.nothingOwed": "claude (session translation)"
 }

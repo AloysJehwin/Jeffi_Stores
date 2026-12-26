@@ -1,4 +1,4 @@
-import { discountShares } from '@jeffi/gst'
+import { discountShares, lessBusiness } from '@jeffi/gst'
 import { moneyCurrency } from '@/lib/orders/store-money'
 
 /** A business buyer's agreed discount on an order line's category, as the tax reads it (0: none). For a query on order_items. */
@@ -19,4 +19,15 @@ export function lineDiscounts(
     lines.map(l => Number(l.business_pct) || 0)
   )
   return new Map(lines.map((l, k) => [String(l.id), shares[k]]))
+}
+
+/** Each line's part of the business discount alone, by line id, as lineDiscounts takes it before the coupon. */
+export function lineBusinessShares(
+  order: { business_discount_amount?: unknown; currency?: string | null },
+  lines: Array<{ id: string; total_price: unknown; business_pct?: unknown }>
+): Map<string, number> {
+  const currency = moneyCurrency(order.currency)
+  const amounts = lines.map(l => Number(l.total_price) || 0)
+  const left = lessBusiness(amounts, lines.map(l => Number(l.business_pct) || 0), Number(order.business_discount_amount) || 0, currency)
+  return new Map(lines.map((l, k) => [String(l.id), amounts[k] - left[k]]))
 }
