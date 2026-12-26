@@ -2,6 +2,7 @@ import type { FilterScope } from '@jeffi/list-filters'
 import { queryOne, queryMany, type RevenuePeriod } from './shared'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { getStockValuation } from '@/lib/orders/inventory'
+import { customerTotals } from '@/lib/crm/customer-orders'
 
 export interface RevenueTrend {
   months: string[]
@@ -231,14 +232,7 @@ export async function getCustomerSegments(scope?: FilterScope): Promise<Breakdow
         COALESCE(o.lifetime_value, 0) AS ltv,
         o.last_order_at
       FROM users u
-      LEFT JOIN (
-        SELECT user_id,
-               COUNT(*) AS order_count,
-               COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders,
-               SUM(total_amount) AS lifetime_value,
-               MAX(created_at) AS last_order_at
-        FROM orders GROUP BY user_id
-      ) o ON o.user_id = u.id
+      LEFT JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON o.user_id = u.id
       WHERE u.is_guest = false${sc.sql}
     )
     SELECT

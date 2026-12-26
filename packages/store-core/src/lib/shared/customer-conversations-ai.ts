@@ -4,6 +4,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { aiChat } from '@/lib/shared/ai-client'
 import { listConversations } from '@/lib/shared/customer-conversations'
+import { customerTotals } from '@/lib/crm/customer-orders'
 import type { ConversationItem } from '@/lib/shared/customer-conversations-shared'
 
 export interface AiCustomerSummary {
@@ -64,8 +65,8 @@ export async function collectProfileFacts(userId: string): Promise<ProfileFacts>
       [userId]
     ),
     queryOne<{ n: string; ltv: string; last_at: string | Date | null }>(
-      `SELECT count(*)::text AS n, COALESCE(sum(total_amount), 0)::text AS ltv, max(created_at) AS last_at
-       FROM orders WHERE user_id = $1 AND status <> 'cancelled' AND draft_of_id IS NULL`,
+      `SELECT t.order_count::text AS n, t.lifetime_value::text AS ltv, t.last_order_at AS last_at
+       FROM (SELECT ${customerTotals('o')} FROM orders o WHERE o.user_id = $1) t`,
       [userId]
     ),
     queryMany<{ name: string; orders: string; quantity: string }>(

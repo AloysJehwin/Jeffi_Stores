@@ -2,6 +2,7 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { realized } from './customer-orders'
 import { bucketFor, istToday, previousPeriod, type Bucket, type Period } from './period'
 import {
   buildAttention,
@@ -16,8 +17,8 @@ import {
   type CrmOverviewData,
 } from './overview'
 
-// Registered customers only; an order counts once it is paid (or COD collected) and not cancelled or returned.
-const REALIZED = `o.payment_status IN ('paid', 'cod_collected') AND o.status NOT IN ('cancelled', 'returned')`
+// Registered customers only.
+const REALIZED = realized('o')
 
 const BOUNDS = `b AS (
   SELECT ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AS s,
