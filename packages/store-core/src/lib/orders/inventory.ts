@@ -7,6 +7,7 @@ import { LEDGER_COUNT_CAP } from '@/lib/filters/fields/inventory'
 import { LEDGER_SORTS, VAL_SORTS } from '@/lib/filters/entities/inventory'
 import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { round2 } from '@/lib/catalog/gst'
+import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export type TransactionType = 'purchase' | 'sale' | 'return' | 'adjustment'
@@ -417,8 +418,8 @@ export async function getStockValuation(
         COALESCE(p.inventory_quantity, 0) AS inventory_quantity,
         COALESCE(p.gst_percentage, 0) AS gst_percentage,
         COALESCE(p.base_price, 0) AS selling_price,
-        ROUND(COALESCE(p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS cost_price,
-        COALESCE(p.inventory_quantity, 0) * ROUND(COALESCE(p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS stock_value,
+        ROUND(COALESCE(p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS cost_price,
+        COALESCE(p.inventory_quantity, 0) * ROUND(COALESCE(p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS stock_value,
         NULL::uuid AS variant_id,
         NULL AS variant_name,
         NULL::uuid AS sub_variant_id,
@@ -458,8 +459,8 @@ export async function getStockValuation(
         COALESCE(pv.inventory_quantity, 0) AS inventory_quantity,
         COALESCE(p.gst_percentage, 0) AS gst_percentage,
         COALESCE(pv.price, p.base_price, 0) AS selling_price,
-        ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS cost_price,
-        COALESCE(pv.inventory_quantity, 0) * ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS stock_value,
+        ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS cost_price,
+        COALESCE(pv.inventory_quantity, 0) * ROUND(COALESCE(pv.price, p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS stock_value,
         pv.id AS variant_id,
         pv.variant_name,
         NULL::uuid AS sub_variant_id,
@@ -501,8 +502,8 @@ export async function getStockValuation(
         COALESCE(sv.inventory_quantity, 0) AS inventory_quantity,
         COALESCE(p.gst_percentage, 0) AS gst_percentage,
         COALESCE(sv.price, pv.price, p.base_price, 0) AS selling_price,
-        ROUND(COALESCE(sv.price, pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS cost_price,
-        COALESCE(sv.inventory_quantity, 0) * ROUND(COALESCE(sv.price, pv.price, p.base_price, 0) / (1 + COALESCE(p.gst_percentage, 0) / 100), 2) AS stock_value,
+        ROUND(COALESCE(sv.price, pv.price, p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS cost_price,
+        COALESCE(sv.inventory_quantity, 0) * ROUND(COALESCE(sv.price, pv.price, p.base_price, 0) / (1 + ${PRICE_TAX_SQL} / 100), 2) AS stock_value,
         pv.id AS variant_id,
         pv.variant_name,
         sv.id AS sub_variant_id,

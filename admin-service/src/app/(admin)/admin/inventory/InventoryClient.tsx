@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { pricesHoldTax } from '@/lib/export/region'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -82,6 +84,10 @@ function StockTab({ view }: { view: StockView }) {
   const dateCol = createFormatters(useLocale())
   const money0 = (n: number) => f.money(n, { fractionDigits: 0 })
   const india = useStoreIsIndia()
+  // Abroad the stock is valued at the selling price, without the store's own tax where the prices hold one.
+  const exclTax = pricesHoldTax(useStoreConfig().region)
+  const abroadPrice = exclTax ? t('inventory.abroad.priceExclTax') : t('products.abroad.price')
+  const abroadValue = exclTax ? t('inventory.abroad.valueAtPriceExclTax') : t('inventory.abroad.valueAtPrice')
   // India keeps its whole rupees; abroad a unit price keeps its cents.
   const unitMoney = (n: number) => (india ? money0(n) : f.money(n))
   const formatDate = (s: string) => dateCol.date(s) || '—'
@@ -111,12 +117,12 @@ function StockTab({ view }: { view: StockView }) {
     { key: 'sku', label: 'SKU' },
     { key: 'stock', label: t('inventory.columns.stock'), type: 'number' },
     { key: 'unit', label: t('inventory.columns.unit') },
-    { key: 'price', label: india ? t('inventory.columns.priceExGst') : t('inventory.abroad.cost'), type: 'number' },
+    { key: 'price', label: india ? t('inventory.columns.priceExGst') : abroadPrice, type: 'number' },
     { key: 'gst', label: 'GST', type: 'number' },
-    { key: 'value', label: india ? t('inventory.columns.valueExGst') : t('inventory.abroad.stockValue'), type: 'number' },
+    { key: 'value', label: india ? t('inventory.columns.valueExGst') : abroadValue, type: 'number' },
     { key: 'value_incl', label: t('inventory.columns.valueInclGst'), type: 'number' },
   ]
-  // Abroad: one cost and one stock value, no GST columns.
+  // Abroad: one price and one stock value, no GST columns.
   const valCols = india ? VAL_SORT_COLS : VAL_SORT_COLS.filter(c => c.key !== 'gst' && c.key !== 'value_incl')
   const canFinancial = useHasScope('financial:read')
   const { showToast } = useToast()
@@ -1447,14 +1453,14 @@ function StockTab({ view }: { view: StockView }) {
           <ListBusy busy={loading} dim={!loading}>
           {loading ? (
             <>
-              <LoadingKpis labels={india ? [t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')] : [t('inventory.abroad.stockValue'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
+              <LoadingKpis labels={india ? [t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')] : [abroadValue, t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
               <LoadingTable columns={valCols.map(c => c.label)} numeric={valCols.filter(c => c.type === 'number').map(c => c.label)} />
             </>
           ) : valuation ? (
             <>
               <WidgetArea area="inventory.valuation.kpis" className={india ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'}>
                 <SummaryCard
-                  label={india ? t('inventory.valuation.stockValueEx') : t('inventory.abroad.stockValue')}
+                  label={india ? t('inventory.valuation.stockValueEx') : abroadValue}
                   value={money0(valuation.totalValue || 0)}
                   accent
                   sub={t('inventory.valuation.nSkus', { count: valTotal })}
@@ -1539,7 +1545,7 @@ function StockTab({ view }: { view: StockView }) {
                                     </span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span className="text-foreground-secondary">{india ? t('inventory.valuation.priceExGst') : t('inventory.abroad.cost')}</span>
+                                    <span className="text-foreground-secondary">{india ? t('inventory.valuation.priceExGst') : abroadPrice}</span>
                                     <span className="font-medium text-foreground">
                                       {unitMoney(parseFloat(p.cost_price || '0'))}
                                     </span>
