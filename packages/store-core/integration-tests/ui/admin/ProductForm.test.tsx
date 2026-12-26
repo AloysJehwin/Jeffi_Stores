@@ -17,6 +17,8 @@ vi.mock('@/contexts/AdminScopesContext', () => ({
   RequireAi: ({ children }: any) => <>{children}</>,
   useCanWrite: () => true,
   useHasScope: () => true,
+  // None to read: the product's list of sales channels has its own tests.
+  useHasScopes: () => ({}),
   useCanUseAi: () => true,
 }))
 let lockState: any
