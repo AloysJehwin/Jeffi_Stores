@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} आइटम कार्ट में डाला गया!} other {{count} आइटम कार्ट में डाले गए!}}",
       "partlyAdded": "{total} में से {added} आइटम जोड़े गए। {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "जोड़ा नहीं जा सका"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "यह प्रीव्यू है: आपका स्टोर लाइव होने पर कार्ट काम करेगा।",
       "added": "कार्ट में जोड़ा गया!",
       "addedCount": "{count, plural, one {{count} कार्ट में जोड़ा गया!} other {{count} कार्ट में जोड़े गए!}}",
+      "addedAmount": "कार्ट में जोड़ा गया: {amount}!",
       "addFailed": "कार्ट में नहीं डाला जा सका",
       "chooseOptionsFor": "{name} के विकल्प चुनें",
       "buyName": "{name} खरीदें",

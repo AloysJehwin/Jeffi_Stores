@@ -14,7 +14,8 @@
     "points": "ఖర్చు చేయడానికి మీ వద్ద {points} పాయింట్లు ఉన్నాయి",
     "tier": "మీరు {tier} స్థాయికి చేరుకున్నారు!",
     "referral": "స్నేహితుడిని రిఫర్ చేసి {points} పాయింట్లు సంపాదించండి: {url}",
-    "priceDrop": "{product} ఇప్పుడు {price}"
+    "priceDrop": "{product} ఇప్పుడు {price}",
+    "priceDropFrom": "{product} ఇప్పుడు {price} నుండి"
   },
   "campaignSms": {
     "cartLeft": "మీ కార్ట్‌లో {items} ఉంది. అయిపోకముందే ఆర్డర్ పూర్తి చేయండి.",

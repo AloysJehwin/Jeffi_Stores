@@ -11,6 +11,9 @@ import { CompareAddButton, CompareChangeButton } from '../src/components/catalog
 import { useStoreConfig } from '../src/hooks/useStoreConfig'
 import { absUrl } from '../src/lib/links'
 import { money } from '../src/lib/format'
+import { cardPrice } from '../src/lib/pack'
+import { asSold } from '../../../packages/api-contracts/src/sold-as'
+import PackNote from '../src/components/product/PackNote'
 import { currentRegion } from '../src/stores/regionStore'
 import { useCompareStore } from '../src/stores/compareStore'
 import { ImageOff } from 'lucide-react-native'
@@ -131,7 +134,8 @@ async function resolveIds(ids: string[], known: Map<string, string>, qc: QueryCl
   return ids.filter(id => found.has(id)).map(id => ({ id, slug: found.get(id)! }))
 }
 
-function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabled: boolean; ids: string[]; onChange: (e: Entry) => void }) {
+function ProductHead({ p: row, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabled: boolean; ids: string[]; onChange: (e: Entry) => void }) {
+  const p = asSold(row)
   const router = useRouter()
   const t = useTokens()
   const pc = useTranslations('mobile.productCard')
@@ -166,10 +170,11 @@ function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabl
       </Pressable>
       <Text>
         <Text className="text-base font-bold text-primary-600 dark:text-primary-400">
-          {p.has_variants ? pc('fromPrice', { price: money(price) }) : money(price)}
+          {cardPrice(price, { hasVariants: p.has_variants, pack: p.pack }, price => pc('fromPrice', { price }))}
         </Text>
         {mrp && mrp > price ? <Text className="text-xs text-foreground-muted line-through">{`  ${money(mrp)}`}</Text> : null}
       </Text>
+      <PackNote pack={p.pack} />
       <Badge size="sm" tone={inStock ? 'success' : 'danger'} label={inStock ? pc('inStock') : pc('outOfStock')} />
       <CompareChangeButton productId={p.id} currentIds={ids} categoryId={p.category_id ?? null} onChange={r => onChange({ id: r.id, slug: r.slug })} />
     </View>

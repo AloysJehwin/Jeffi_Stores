@@ -12,7 +12,7 @@ import Popover from '@/components/ui/Popover'
 import type { AiInsight, CatalogMatch, OpsContext, OpsOrder, OpsQuotation, SupportNote } from '@/lib/support/inbox-types'
 import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { AcceptedQuotations, InsightCard } from './AiInsightCards'
-import { useMoneyText, useOpsApi, type SendBody } from './ops-api'
+import { useAskedText, useMoneyText, useOpsApi, type SendBody } from './ops-api'
 import { Btn, Pill, Section, statusWord } from './ops-ui'
 import Ltr from '@/components/ui/Ltr'
 
@@ -227,7 +227,7 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
 }
 
 function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canChat: boolean; onSent: () => void }) {
-  const money = useMoneyText()
+  const asked = useAskedText()
   const t = useTranslations('admin.customers')
   const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
@@ -299,7 +299,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
                 className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary"
               >
                 <span className="block text-xs font-medium text-foreground truncate">{p.name}</span>
-                <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{money(p.price)}{p.sku ? ` · ${p.sku}` : ''}</span>
+                <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{asked(p)}{p.sku ? ` · ${p.sku}` : ''}</span>
               </button>
             </li>
           ))}
@@ -307,7 +307,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
       )}
       {chosen && (
         <div className="flex items-center gap-2 rounded-lg border border-primary-300 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-900/10 px-2.5 py-1.5">
-          <p className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">{t('support.ops.confirmSend', { name: chosen.name, price: money(chosen.price) })}</p>
+          <p className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">{t('support.ops.confirmSend', { name: chosen.name, price: asked(chosen) })}</p>
           <Btn primary busy={sending} onClick={send}>{t('support.ops.send')}</Btn>
           <Btn onClick={() => setChosen(null)}>{t('support.ops.cancel')}</Btn>
         </div>

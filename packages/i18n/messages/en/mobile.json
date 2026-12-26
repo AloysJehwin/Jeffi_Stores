@@ -690,6 +690,7 @@
     "checkoutFailed": "Failed to start checkout",
     "movedToCart": "Moved to cart",
     "addedToCart": "Item added to cart!",
+    "addedAmount": "{amount} added to cart!",
     "addFailed": "Failed to add to cart",
     "signInTitle": "Sign in to see your wishlist",
     "hint": "Tap the heart on any product to save it here.",

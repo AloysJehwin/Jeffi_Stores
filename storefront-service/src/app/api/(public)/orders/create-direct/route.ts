@@ -503,8 +503,8 @@ async function post(request: NextRequest) {
           isGSTEnabled && gstForItem ? gstForItem.cgst : 0,
           isGSTEnabled && gstForItem ? gstForItem.sgst : 0,
           isGSTEnabled && gstForItem ? gstForItem.igst : 0,
-          item.buyMode || 'unit',
-          item.buyUnit || null,
+          resolved.item.buyMode,
+          resolved.item.buyUnit,
           itemMrp,
           product.is_digital === true,
           product.is_digital !== true,
@@ -547,8 +547,8 @@ async function post(request: NextRequest) {
         quantity: qty,
         unit_price: unitPrice,
         total_price: itemTotal,
-        buy_mode: item.buyMode || 'unit',
-        buy_unit: item.buyUnit || null,
+        buy_mode: resolved.item.buyMode,
+        buy_unit: resolved.item.buyUnit,
       },
     ]
 

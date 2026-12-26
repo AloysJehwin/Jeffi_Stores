@@ -1,6 +1,7 @@
 import { humanizeLabel } from '@/lib/shared/format'
 import { specValues } from '@/lib/catalog/product-specs'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { asSmallestBuy } from '@/lib/catalog/smallest-buy'
 
 // schema.org Product fields from the catalogue columns, shared by the storefront and business PDPs.
 
@@ -12,6 +13,36 @@ const CONDITION: Record<string, string> = {
 }
 
 export const itemConditionLd = (p: any) => CONDITION[p?.condition] ?? CONDITION.new
+
+const availabilityLd = (stockStatus: unknown) => (stockStatus !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock')
+
+/** What the page at `url` offers: each option, else the product itself, at the price of the smallest amount that can be bought. */
+export function offersLd(product: any, o: { url: string; currency: string; returns?: Record<string, unknown> }): Record<string, unknown> {
+  const p = asSmallestBuy(product)
+  const terms = { itemCondition: itemConditionLd(p), ...(o.returns && { hasMerchantReturnPolicy: o.returns }) }
+  if (!p.has_variants || !p.product_variants?.length) {
+    return { '@type': 'Offer', sku: p.sku, price: Number(p.base_price), priceCurrency: o.currency, availability: availabilityLd(p.stock_status), ...terms, url: o.url }
+  }
+  const offers = p.product_variants.map((v: any) => ({
+    '@type': 'Offer',
+    name: v.variant_name,
+    sku: v.sku,
+    ...(v.mpn && { mpn: v.mpn }),
+    ...(v.gtin && { gtin: v.gtin }),
+    price: v.price != null ? Number(v.price) : undefined,
+    priceCurrency: o.currency,
+    availability: availabilityLd(v.stock_status),
+    ...terms,
+    url: `${o.url}?sku=${encodeURIComponent(v.sku)}`,
+  }))
+  const prices: number[] = offers.map((x: any) => x.price).filter((n: number) => n > 0)
+  return {
+    '@type': 'AggregateOffer',
+    offerCount: offers.length,
+    ...(prices.length && { lowPrice: Math.min(...prices), highPrice: Math.max(...prices), priceCurrency: o.currency }),
+    offers,
+  }
+}
 
 const prop = (name: string, value: unknown) => {
   const v = value == null ? '' : String(value).trim()

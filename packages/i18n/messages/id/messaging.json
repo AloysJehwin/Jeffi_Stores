@@ -14,7 +14,8 @@
     "points": "Anda memiliki {points} poin untuk dibelanjakan",
     "tier": "Anda telah mencapai {tier}!",
     "referral": "Ajak teman dan dapatkan {points} poin: {url}",
-    "priceDrop": "Harga {product} kini {price}"
+    "priceDrop": "Harga {product} kini {price}",
+    "priceDropFrom": "Harga {product} kini mulai {price}"
   },
   "campaignSms": {
     "cartLeft": "Anda meninggalkan {items} di keranjang. Selesaikan pesanan Anda sebelum kehabisan.",

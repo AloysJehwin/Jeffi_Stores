@@ -14,7 +14,8 @@
     "points": "Vous avez {points} points à utiliser",
     "tier": "Vous avez atteint le niveau {tier} !",
     "referral": "Parrainez un ami et gagnez {points} points : {url}",
-    "priceDrop": "{product} est désormais à {price}"
+    "priceDrop": "{product} est désormais à {price}",
+    "priceDropFrom": "{product} désormais à partir de {price}"
   },
   "campaignSms": {
     "cartLeft": "Vous avez laissé {items} dans votre panier. Finalisez votre commande avant qu'il ne soit trop tard.",

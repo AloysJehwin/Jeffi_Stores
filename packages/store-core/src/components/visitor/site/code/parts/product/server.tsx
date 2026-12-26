@@ -34,7 +34,7 @@ export async function currentProduct(ctx: RenderCtx): Promise<ProductDetailView 
     const [t, f] = await Promise.all([getTranslations('storefront.siteProduct'), siteFormat()])
     const pt = await priorText(f.timeZone)
     let v = views.get(parts)
-    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt, f.money)))
+    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt, f)))
     return v
   }
   const [first] = await ctx.data.products({ sort: 'featured', limit: 1 })

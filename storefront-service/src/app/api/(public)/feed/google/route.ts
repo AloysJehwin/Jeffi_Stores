@@ -1,5 +1,4 @@
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
-import { attachPriorPrices } from '@/lib/catalog/prior-price'
 import { feedPrior } from '@/lib/catalog/prior-price-shared'
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
@@ -8,6 +7,7 @@ import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getStorefrontContent } from '@/lib/catalog/site-controls'
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
 import { gmcAgeGroup, gmcCondition, gmcGender, gmcMultipack } from '@/lib/merchant/attributes'
+import { feedRows } from '@/lib/merchant/feed-rows'
 import { clipTitle, hasIdentifiers, listedPrices } from '@/lib/merchant/item-rules'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
       AND (cardinality($2::uuid[]) = 0 OR p.category_id IN (SELECT id FROM picked))
     ORDER BY p.created_at DESC
   `, [brandIds, categoryIds])
-  const products = await attachPriorPrices(rows.flatMap((p: any) => (gate.allows(p.brand_id) && listedPart(p, choice)) || []))
+  const products = await feedRows(rows.flatMap((p: any) => (gate.allows(p.brand_id) && listedPart(p, choice)) || []))
 
   const items: string[] = []
   // product_media images (primary first), with variant / sub-variant inheritance.

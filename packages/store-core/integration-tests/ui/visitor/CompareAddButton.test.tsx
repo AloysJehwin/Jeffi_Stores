@@ -8,7 +8,7 @@ import CompareAddButton from '@/components/visitor/CompareAddButton'
 
 const fetchMock = vi.fn()
 const result = (over: Record<string, any> = {}) => ({
-  id: 'p9', name: 'Gamma', slug: 'gamma', price: 1500, mrp: 2000, image_url: '/g.png', thumbnail_url: null,
+  id: 'p9', name: 'Gamma', slug: 'gamma', price: 1500, shown_price: 1500, has_variants: false, mrp: 2000, image_url: '/g.png', thumbnail_url: null,
   brand_name: 'Halo', category_id: 'c1', ...over,
 })
 
@@ -57,6 +57,16 @@ describe('CompareAddButton', () => {
     expect(screen.getByText('Halo')).toBeInTheDocument()
     expect(screen.getAllByText(/1,500\.00/)).toHaveLength(2)
     expect(screen.getAllByText('Same cat')).toHaveLength(1)
+  })
+
+  it('shows what is sold: the pack with its price, the lowest of several options', async () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    fetchMock.mockResolvedValue({ json: async () => [result({ price: 23.6, shown_price: 236, pack }), result({ id: 'p8', name: 'Delta', shown_price: 60, has_variants: true })] })
+    render(<CompareAddButton currentIds={['a']} categoryId="c1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }))
+    await type('gam')
+    expect(screen.getByText(/₹236\.00 \/ box/)).toBeInTheDocument()
+    expect(screen.getByText(/From ₹60\.00/)).toBeInTheDocument()
   })
 
   it('navigates with the picked id appended and closes', async () => {

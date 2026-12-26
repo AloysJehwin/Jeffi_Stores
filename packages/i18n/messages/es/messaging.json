@@ -14,7 +14,8 @@
     "points": "Tienes {points} puntos para canjear",
     "tier": "¡Alcanzaste el nivel {tier}!",
     "referral": "Recomienda a un amigo y gana {points} puntos: {url}",
-    "priceDrop": "{product} ahora cuesta {price}"
+    "priceDrop": "{product} ahora cuesta {price}",
+    "priceDropFrom": "{product} ahora desde {price}"
   },
   "campaignSms": {
     "cartLeft": "Dejaste {items} en tu carrito. Completa tu pedido antes de que se agote.",

@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} Artikel wurde in den Warenkorb gelegt!} other {{count} Artikel wurden in den Warenkorb gelegt!}}",
       "partlyAdded": "{added} von {total} Artikeln hinzugefügt. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "konnte nicht hinzugefügt werden"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "Dies ist eine Vorschau: Der Warenkorb funktioniert, sobald Ihr Shop online ist.",
       "added": "Zum Warenkorb hinzugefügt!",
       "addedCount": "{count, plural, one {{count} Artikel zum Warenkorb hinzugefügt!} other {{count} Artikel zum Warenkorb hinzugefügt!}}",
+      "addedAmount": "{amount} zum Warenkorb hinzugefügt!",
       "addFailed": "Konnte nicht zum Warenkorb hinzugefügt werden",
       "chooseOptionsFor": "Optionen für {name} auswählen",
       "buyName": "{name} kaufen",

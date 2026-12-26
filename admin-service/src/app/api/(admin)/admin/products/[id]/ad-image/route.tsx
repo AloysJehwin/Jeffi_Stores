@@ -3,6 +3,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { renderProductCard, persistCardToBucket } from '@/lib/social/card'
 import { currentBrandNameAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { productCardProps } from '@/lib/catalog/product-card-props'
+import { VARIANT_MIN_MRP_SQL, VARIANT_MIN_PRICE_SQL, soldAsSql } from '@/lib/queries/shared'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const runtime = 'nodejs'
@@ -12,7 +14,8 @@ async function buildCard(id: string) {
   const product = await queryOne<any>(
     `
     SELECT
-      p.id, p.name, p.slug, p.base_price, p.price_ex_gst,
+      p.id, p.name, p.slug, p.base_price, p.mrp, p.has_variants,
+      ${VARIANT_MIN_PRICE_SQL} AS variant_min_price, ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${soldAsSql(true)} AS sold_as,
       (SELECT pi.image_url FROM product_images pi
        WHERE pi.product_id = p.id
        ORDER BY pi.is_primary DESC, pi.display_order ASC
@@ -25,11 +28,8 @@ async function buildCard(id: string) {
 
   if (!product) return null
 
-  const salePrice = product.price_ex_gst ? Number(product.price_ex_gst) : null
-  const basePrice = product.base_price ? Number(product.base_price) : null
-
-  const displayPrice = salePrice ?? basePrice ?? 0
-  const originalPrice = salePrice && basePrice && basePrice > salePrice ? basePrice : null
+  // The shop card's price and MRP, both with GST, so that the picture's "% OFF" is the card's.
+  const { displayPrice, mrp } = productCardProps(product, true)
 
   const brand = await currentBrandNameAsync()
   const brandUrl = (await storeBaseUrlAsync()).replace(/^https?:\/\//, '')
@@ -39,7 +39,7 @@ async function buildCard(id: string) {
       name: product.name,
       slug: product.slug,
       displayPrice,
-      originalPrice,
+      originalPrice: mrp && mrp > displayPrice ? mrp : null,
       primaryImage: product.primary_image ?? null,
     },
     brand: { name: brand, url: brandUrl },

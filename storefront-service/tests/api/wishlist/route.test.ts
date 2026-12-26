@@ -44,6 +44,7 @@ vi.mock('@/lib/shared/guest-user', () => ({
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_SQL: `(SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = p.id)`,
   VARIANT_MIN_PRICE_INCL_GST_SQL: `(SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = p.id)`,
+  soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: `(SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = p.id)`,
   VARIANT_MIN_MRP_SQL: `(SELECT MIN(pv.mrp) FROM product_variants pv WHERE pv.product_id = p.id)`,
   VARIANT_STOCK_TOTAL_SQL: `(SELECT COALESCE(SUM(pv.inventory_quantity),0) FROM product_variants pv WHERE pv.product_id = p.id)`,
@@ -122,6 +123,7 @@ describe('GET /api/wishlist', () => {
         id: 'wi-1',
         product_id: PRODUCT_ID,
         snapshot_price: '500.00',
+        current_price: '450.00',
         snapshot_in_stock: false,
         inventory_in_stock: true,
         products: { id: PRODUCT_ID },
@@ -131,6 +133,7 @@ describe('GET /api/wishlist', () => {
     const body = await res.json()
     expect(body.items[0]).toMatchObject({
       snapshot_price: '500.00',
+      current_price: '450.00',
       snapshot_in_stock: false,
       inventory_in_stock: true,
     })

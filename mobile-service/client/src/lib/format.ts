@@ -59,9 +59,9 @@ export function inr(n: number | string | null | undefined): string {
   return plain(Number(n ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-/** "1,504.5": the store's number style with Intl's defaults. */
-export function num(n: number | string | null | undefined): string {
-  return plain(Number(n ?? 0), {})
+/** "1,504.5": the store's number style with Intl's defaults, or up to `digits` decimals. */
+export function num(n: number | string | null | undefined, digits?: number): string {
+  return plain(Number(n ?? 0), digits == null ? {} : { maximumFractionDigits: digits })
 }
 
 /** A moment in time, in the app's language and the store's time zone (unless `options.timeZone` says otherwise). */

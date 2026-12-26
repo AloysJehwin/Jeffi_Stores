@@ -10,6 +10,7 @@ import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
 } from '@/lib/queries'
@@ -66,6 +67,7 @@ async function getCategoryProducts(categoryId: string, subcategoryIds: string[],
       ) AS product_images,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
@@ -119,6 +121,7 @@ function categoryItem(product: any, gstEnabled: boolean): PagedNode {
         slug={product.slug}
         hasVariants={hasVariants}
         displayPrice={Number(displayPrice)}
+        pack={product.pack}
         mrp={mrp}
         mrpDiscount={mrpDiscount}
         effectiveStock={effectiveStock}

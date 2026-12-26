@@ -23,6 +23,7 @@ vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 vi.mock('@/lib/catalog/hero-slides', () => ({ heroSlideHref: vi.fn(() => '/hero') }))
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: 'incl',
+  soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: 'excl',
   VARIANT_MIN_MRP_SQL: 'mrp',
   VARIANT_STOCK_TOTAL_SQL: 'stock',

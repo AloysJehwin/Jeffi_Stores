@@ -6,6 +6,7 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite.va
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
 import ProductPicker, { ProductSearchBox, matchKey } from '@/components/admin/whatsapp/app/thread/ProductPicker'
+import { variantMatch } from '@/components/admin/whatsapp/app/thread/picker/types'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 
 const P = (id: string, name: string, price: number, variantId: string | null = null): CatalogMatch => ({ productId: id, variantId, name, sku: null, price, mrp: null, stockStatus: 'in_stock', stockQty: 8, unit: null, imageUrl: null, url: null, score: 1 })
@@ -50,6 +51,16 @@ describe('ProductPicker', () => {
     expect(post[0]).toBe('/api/admin/whatsapp/chats/s1/products')
     expect(JSON.parse(post[1].body)).toEqual({ items: [{ productId: 'p1', variantId: null }, { productId: 'p2', variantId: 'v2' }] })
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('shows the price the message will say', async () => {
+    fetchMock.mockImplementation(() => json({ products: [{ ...HOOK, asked: { price: 1200, pack: 'box' } }, { ...NAIL, asked: { price: 60, varies: true } }], pending: [] }))
+    render(<ProductPicker chatId="s1" windowOpen onClose={vi.fn()} onSent={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Search products'), { target: { value: 'ha' } })
+    expect(await screen.findByText('₹1,200 / box')).toBeTruthy()
+    expect(screen.getByText('From ₹60')).toBeTruthy()
+    // An option has a price of its own.
+    expect(variantMatch({ ...HOOK, asked: { price: 60, varies: true } }, { variantId: 'v1', name: '2 in', sku: null, price: 95, inStock: true })).toMatchObject({ price: 95, asked: undefined })
   })
 
   it('shows the AI suggestions first as Suggested', () => {

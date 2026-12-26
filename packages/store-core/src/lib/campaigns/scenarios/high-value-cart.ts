@@ -3,6 +3,7 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
+import { LINE_PACK_SQL, LINE_PRICE_SQL } from './_cart-base'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -206,17 +207,17 @@ export const highValueCart: ScenarioModule<Params, Row> = {
       product_slug: string | null
       name: string
       quantity: number
+      pack: string | null
       price: number
       image_url: string | null
     }>(
       `
       SELECT p.id::text AS product_id, p.slug AS product_slug, p.name,
-             ci.quantity::float AS quantity,
-             COALESCE(pv.price, p.base_price)::float AS price,
+             ci.quantity::float AS quantity, ${LINE_PACK_SQL} AS pack,
+             ${LINE_PRICE_SQL}::float AS price,
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM cart_items ci
       JOIN products p ON p.id = ci.product_id
-      LEFT JOIN product_variants pv ON pv.id = ci.variant_id
       WHERE ci.user_id = $1 AND ci.saved_for_later = FALSE
       LIMIT $2
     `,
@@ -229,6 +230,7 @@ export const highValueCart: ScenarioModule<Params, Row> = {
       lines.items.map(i => ({
         name: i.name,
         quantity: i.quantity,
+        unitLabel: i.pack ?? undefined,
         price: i.price,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,

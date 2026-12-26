@@ -22,6 +22,8 @@ import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
 import { useShopperPrices } from './useShopperPrices'
 import { TaxNote } from '@/components/shared/CheckoutTax'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { useCardPrice } from './PackNote'
 
 interface ProductCardProps {
   id: string
@@ -29,6 +31,8 @@ interface ProductCardProps {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   mrpDiscount: number
   /** Rule 4(13) prior price, shown with any reduction. */
@@ -71,6 +75,7 @@ export default function ProductCard({
   slug,
   hasVariants,
   displayPrice,
+  pack,
   mrp,
   mrpDiscount,
   priorPrice,
@@ -96,6 +101,7 @@ export default function ProductCard({
   const t = useTranslations('storefront')
   const locale = useLocale()
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -319,6 +325,7 @@ export default function ProductCard({
               brandName={brandName}
               categoryName={categoryName}
               displayPrice={shownPrice}
+              pack={pack}
               mrp={mrp}
               discountPct={bizDiscountPct > 0 ? shownMrpDiscount : (discountPct ?? mrpDiscount)}
               priorPrice={isBusiness ? undefined : priorPrice}
@@ -352,9 +359,7 @@ export default function ProductCard({
           <div className="mt-auto">
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2 mb-0.5 sm:mb-1">
               <span className="text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight">
-                {hasVariants
-                  ? t('product.bundle.from', { price: prices.money(Number(shownPrice)) })
-                  : prices.money(Number(shownPrice))}
+                {cardPrice(prices.money(Number(shownPrice)), { hasVariants, pack })}
               </span>
               {businessPrice ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
@@ -366,6 +371,7 @@ export default function ProductCard({
                 </span>
               ) : null}
             </div>
+            <PackNote pack={pack} className="mb-0.5" />
             {!isBusiness && announcesReduction(displayPrice, mrp, discountPct) && (
               <PriorPriceNote compact prior={priorPrice} className="mb-0.5" />
             )}

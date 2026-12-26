@@ -598,6 +598,17 @@ describe('productToSheetRows — no weight', () => {
 })
 
 describe('productToSheetRows — variant mrp fallbacks', () => {
+  it('prices what is sold only by the box at a box, like the other feeds', async () => {
+    const units = [{ unit: 'box', factor: 10, is_base: true, dimension: 'count', min_qty: 1, qty_step: 1 }]
+    mockQueryMany.mockResolvedValueOnce([{ ...baseProduct, cost_price: 9 }]).mockResolvedValueOnce([{ id: 'p1', units, subs: null }])
+    sheetResponseQueue.push(mockEmptySheetResponse, mockAppendResponse)
+
+    await syncAllProductsToSheet()
+    const appended = mockFetch.mock.calls.find(c => String(c[0]).includes(':append'))
+    const [row] = JSON.parse(String(appended![1].body)).values
+    expect([row[9], row[10], row[39]]).toEqual(['200.00 INR', '150.00 INR', '90.00 INR'])
+  })
+
   it('falls back to product mrp when variant has no mrp', async () => {
     const varNoMrp = {
       ...baseVariantProduct,

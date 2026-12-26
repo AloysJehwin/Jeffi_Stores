@@ -690,6 +690,7 @@
     "checkoutFailed": "Não foi possível finalizar a compra",
     "movedToCart": "Movido para o carrinho",
     "addedToCart": "Item adicionado ao carrinho!",
+    "addedAmount": "Adicionado ao carrinho: {amount}!",
     "addFailed": "Não foi possível adicionar ao carrinho",
     "signInTitle": "Entre para ver sua lista de desejos",
     "hint": "Toque no coração de qualquer produto para salvá-lo aqui.",

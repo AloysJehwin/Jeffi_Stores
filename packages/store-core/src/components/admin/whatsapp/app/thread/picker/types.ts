@@ -12,6 +12,6 @@ export interface StockVariant {
 export type PickerMatch = CatalogMatch & { inStock?: boolean; variants?: StockVariant[] }
 
 /** A variant of the product as its own pick (the catalog sells it under the variant's name and price). */
-export const variantMatch = (m: CatalogMatch, v: StockVariant): CatalogMatch => ({ ...m, variantId: v.variantId, name: `${m.name} (${v.name})`, sku: v.sku ?? m.sku, price: v.price || m.price })
+export const variantMatch = (m: CatalogMatch, v: StockVariant): CatalogMatch => ({ ...m, variantId: v.variantId, name: `${m.name} (${v.name})`, sku: v.sku ?? m.sku, price: v.price || m.price, asked: undefined })
 
 export const alertKey = (productId: string, variantId?: string | null) => `${productId}:${variantId ?? ''}`

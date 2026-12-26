@@ -1,8 +1,10 @@
 import { filterOn } from '@jeffi/api-contracts'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { specObjectSql } from '@/lib/catalog/product-specs'
+import { SHOWN_SAVING_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
 
-const PRICE_SQL = 'COALESCE(p.price_ex_gst, p.base_price)'
+// A product's own discount, or options below their MRP.
+const ON_SALE_SQL = `(p.discount_pct > 0 OR (p.has_variants AND ${SHOWN_SAVING_SQL} > 0))`
 
 export interface ProductFilterParams {
   minPrice?: string
@@ -44,23 +46,18 @@ function inClause(
   return { clause: `${column} IN (${placeholders.join(', ')})`, params: values, nextIdx: i }
 }
 
-export function buildProductFilterClauses(params: ProductFilterParams, paramIndex: number): FilterClauses {
+/** Prices are compared as the cards say them, so with GST or without by the store's flag. */
+export function buildProductFilterClauses(params: ProductFilterParams, paramIndex: number, gstEnabled: boolean): FilterClauses {
   const conditions: string[] = []
   const bound: any[] = []
   let i = paramIndex
 
-  if (params.minPrice != null && params.minPrice !== '') {
-    conditions.push(`${PRICE_SQL}::numeric >= $${i}::numeric`)
-    bound.push(params.minPrice)
-    i++
-  }
-  if (params.maxPrice != null && params.maxPrice !== '') {
-    conditions.push(`${PRICE_SQL}::numeric <= $${i}::numeric`)
-    bound.push(params.maxPrice)
-    i++
-  }
+  const limit = (value?: string) => (value != null && value !== '' ? (bound.push(value), `$${i++}`) : null)
+  const from = limit(params.minPrice)
+  const to = limit(params.maxPrice)
+  if (from || to) conditions.push(shownWithinSql(gstEnabled, from, to))
   if (filterOn(params.inStock)) conditions.push(`p.stock_status != 'Out of Stock'`)
-  if (filterOn(params.onSale)) conditions.push(`p.discount_pct > 0`)
+  if (filterOn(params.onSale)) conditions.push(ON_SALE_SQL)
 
   if (params.brand) {
     const brandVals = params.brand
@@ -178,7 +175,7 @@ function facet<T>(name: string, run: Promise<T>, fallback: T): Promise<T> {
   })
 }
 
-export async function getFilterFacets(baseConditions: string[], baseParams: any[]): Promise<FilterFacets> {
+export async function getFilterFacets(baseConditions: string[], baseParams: any[], gstEnabled: boolean): Promise<FilterFacets> {
   const baseWhere = baseConditions.length ? baseConditions.join(' AND ') : 'TRUE'
 
   const [
@@ -244,12 +241,15 @@ export async function getFilterFacets(baseConditions: string[], baseParams: any[
     facet(
       'aggregates',
       queryOne<{ in_stock_count: string; on_sale_count: string; price_min: string | null; price_max: string | null }>(
-        `SELECT
-           COUNT(*) FILTER (WHERE p.stock_status != 'Out of Stock') AS in_stock_count,
-           COUNT(*) FILTER (WHERE p.discount_pct > 0) AS on_sale_count,
-           MIN(${PRICE_SQL}) AS price_min,
-           MAX(${PRICE_SQL}) AS price_max
-         FROM products p WHERE p.is_active = true AND ${baseWhere}`,
+        `WITH priced AS MATERIALIZED (
+           SELECT p.stock_status, ${ON_SALE_SQL} AS on_sale, ${shownPriceSql(gstEnabled)} AS price
+             FROM products p WHERE p.is_active = true AND ${baseWhere})
+         SELECT
+           COUNT(*) FILTER (WHERE stock_status != 'Out of Stock') AS in_stock_count,
+           COUNT(*) FILTER (WHERE on_sale) AS on_sale_count,
+           MIN(price) AS price_min,
+           MAX(price) AS price_max
+         FROM priced`,
         baseParams
       ),
       null

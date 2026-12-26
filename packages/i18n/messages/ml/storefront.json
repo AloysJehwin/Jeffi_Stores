@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} ഇനം കാർട്ടിൽ ചേർത്തു!} other {{count} ഇനങ്ങൾ കാർട്ടിൽ ചേർത്തു!}}",
       "partlyAdded": "{total} ഇനങ്ങളിൽ {added} എണ്ണം ചേർത്തു. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "ചേർക്കാനായില്ല"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "ഇതൊരു പ്രിവ്യൂ ആണ്: നിങ്ങളുടെ സ്റ്റോർ ലൈവ് ആയാൽ കാർട്ട് പ്രവർത്തിക്കും.",
       "added": "കാർട്ടിൽ ചേർത്തു!",
       "addedCount": "{count, plural, one {{count} എണ്ണം കാർട്ടിൽ ചേർത്തു!} other {{count} എണ്ണം കാർട്ടിൽ ചേർത്തു!}}",
+      "addedAmount": "{amount} കാർട്ടിൽ ചേർത്തു!",
       "addFailed": "കാർട്ടിൽ ചേർക്കാനായില്ല",
       "chooseOptionsFor": "{name} - ഓപ്ഷനുകൾ തിരഞ്ഞെടുക്കുക",
       "buyName": "{name} വാങ്ങുക",

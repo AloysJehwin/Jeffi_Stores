@@ -1,6 +1,7 @@
 import type { useTranslations } from 'next-intl'
 import { calendarWeek, formatNumber } from '@jeffi/i18n'
 import { rs } from '@/components/admin/kit/format'
+import { fillPrices, type PostPrice } from '@/lib/social/post-price'
 import type { Tone } from '@/components/admin/channels/ui'
 
 type T = ReturnType<typeof useTranslations>
@@ -178,19 +179,10 @@ export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : nu
 export const hashtagCount = (s: string) => (s.match(/#[^\s#]+/g) ?? []).length
 
 /** Fills the template placeholders the autopost job also uses. */
-export function fillTemplate(
-  tpl: string,
-  p: { name: string; price: number | null; url: string; oldPrice?: number | null } | null,
-  currency?: string,
-): string {
+export function fillTemplate(tpl: string, p: (PostPrice & { name: string; url: string }) | null, currency?: string, from?: string): string {
   if (!p) return tpl
   // "Rs 1,234" in India, as the autopost job writes it; the store's sign abroad.
-  const price = (v: number | null | undefined) => (v ? rs(v, currency) : '')
-  return tpl
-    .replace(/\{name\}/g, p.name)
-    .replace(/\{price\}/g, price(p.price))
-    .replace(/\{old_price\}/g, price(p.oldPrice))
-    .replace(/\{url\}/g, p.url)
+  return fillPrices(tpl.replace(/\{name\}/g, p.name), p, v => rs(v, currency), from).replace(/\{url\}/g, p.url)
 }
 
 export function metricsLine(p: Post, t: T): string {

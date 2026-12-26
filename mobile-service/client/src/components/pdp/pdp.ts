@@ -31,8 +31,9 @@ export function purchasableNow(launchDate: string | null | undefined, discontinu
   return true
 }
 
-export function sumPrices(items: Pick<CardProduct, 'displayPrice'>[]): number {
-  return items.reduce((cents, p) => cents + Math.round(Number(p.displayPrice) * 100), 0) / 100
+/** What adding one of each costs: of a pack the least quantity goes in (the web's sumPrices). */
+export function sumPrices(items: Pick<CardProduct, 'displayPrice' | 'pack'>[]): number {
+  return items.reduce((cents, p) => cents + Math.round(Number(p.displayPrice) * (p.pack?.min_qty || 1) * 100), 0) / 100
 }
 
 export function stickyBarAction(s: {

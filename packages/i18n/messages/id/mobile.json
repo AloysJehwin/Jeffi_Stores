@@ -690,6 +690,7 @@
     "checkoutFailed": "Gagal memulai checkout",
     "movedToCart": "Dipindahkan ke keranjang",
     "addedToCart": "Item ditambahkan ke keranjang!",
+    "addedAmount": "{amount} ditambahkan ke keranjang!",
     "addFailed": "Gagal menambahkan ke keranjang",
     "signInTitle": "Masuk untuk melihat daftar keinginan Anda",
     "hint": "Ketuk ikon hati pada produk mana pun untuk menyimpannya di sini.",

@@ -2,10 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { wishlistBadges, type WishlistBadgeInput } from '@/components/visitor/account/wishlist-badges'
 
 const BASE: WishlistBadgeInput = {
-  hasVariants: false,
   shownPrice: 1180,
   shownInStock: true,
-  basePrice: '1180.00',
+  currentPrice: '1180.00',
   inventoryInStock: true,
   snapshotPrice: null,
   snapshotInStock: null,
@@ -16,24 +15,20 @@ describe('wishlistBadges', () => {
     expect(wishlistBadges(BASE)).toEqual({ backInStock: false, priceDrop: null })
   })
 
-  it('flags a price drop against the GST-inclusive base price', () => {
+  it('flags a price drop against the GST-inclusive price', () => {
     const b = wishlistBadges({ ...BASE, snapshotPrice: '1475.00' })
     expect(b.priceDrop).toEqual({ was: 1475, pct: 20 })
   })
 
   it('scales the old price onto an ex-GST shown price', () => {
-    const b = wishlistBadges({ ...BASE, shownPrice: 1000, basePrice: '1180.00', snapshotPrice: '1475.00' })
+    const b = wishlistBadges({ ...BASE, shownPrice: 1000, currentPrice: '1180.00', snapshotPrice: '1475.00' })
     expect(b.priceDrop).toEqual({ was: 1250, pct: 20 })
   })
 
   it('ignores price rises, sub-1% moves and missing prices', () => {
     expect(wishlistBadges({ ...BASE, snapshotPrice: '1000.00' }).priceDrop).toBeNull()
     expect(wishlistBadges({ ...BASE, snapshotPrice: '1183.00' }).priceDrop).toBeNull()
-    expect(wishlistBadges({ ...BASE, basePrice: 0, snapshotPrice: '1475.00' }).priceDrop).toBeNull()
-  })
-
-  it('skips variant products, whose shown price is not base_price', () => {
-    expect(wishlistBadges({ ...BASE, hasVariants: true, snapshotPrice: '1475.00' }).priceDrop).toBeNull()
+    expect(wishlistBadges({ ...BASE, currentPrice: 0, snapshotPrice: '1475.00' }).priceDrop).toBeNull()
   })
 
   it('flags back in stock only when out at the snapshot and in stock on both bases now', () => {

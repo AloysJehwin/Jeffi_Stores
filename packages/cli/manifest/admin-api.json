@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "4afdbde15ebcb4436341872a73a2684d37a5254fee4cdacce232a2c21bb505ca",
+ "manifestHash": "88801d980e4bef812006a0aacc912694b79af6884ab3e655dc983946114ac511",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -31346,9 +31346,19 @@
    "file": "admin-service/src/app/api/(admin)/admin/mailer/products/route.ts",
    "pathParams": [],
    "query": [
+    "featured",
     "q"
    ],
    "queryParams": [
+    {
+     "name": "featured",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
     {
      "name": "q",
      "schema": {
@@ -31362,7 +31372,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Products for an email's product block: name, link, image and price as the email shows them.",
+   "summary": "Products for an email: name, link, image and price as the email shows them, a product with options at its lowest one's. ?q=… the ones found, best match first; ?featured=1 the featured ones, for a picker with nothing typed yet.",
    "command": "mailer products"
   },
   {
@@ -69385,6 +69395,17 @@
            "exclusiveMinimum": 0,
            "maximum": 100000
           },
+          "unit": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 20
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
           "name": {
            "type": "string",
            "maxLength": 200
@@ -69447,6 +69468,17 @@
            "type": "number",
            "exclusiveMinimum": 0,
            "maximum": 100000
+          },
+          "unit": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 20
+            },
+            {
+             "type": "null"
+            }
+           ]
           },
           "name": {
            "type": "string",
@@ -69514,6 +69546,17 @@
            "type": "number",
            "exclusiveMinimum": 0,
            "maximum": 100000
+          },
+          "unit": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 20
+            },
+            {
+             "type": "null"
+            }
+           ]
           },
           "name": {
            "type": "string",

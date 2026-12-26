@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
+import { EFFECTIVE_PRICE_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_MIN_PRICE_INCL_GST_SQL, soldAsSql } from '@/lib/queries'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { productCardProps } from '@/lib/catalog/product-card-props'
 import { embedWithModel, runWithHnswTuning, LEGACY_EMBED_MODEL } from '@/lib/shared/rag'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { contentLocaleForRequest, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
@@ -11,7 +14,24 @@ function vec(arr: number[]) {
   return '[' + arr.join(',') + ']'
 }
 
-async function semanticSearch(q: string, limit: number, excludeId: string): Promise<any[]> {
+// `price` is one piece's with GST (a quotation takes it). What a shopper pays, as the cards say it, is worked out in shopperPick.
+const pickColumns = (gstEnabled: boolean) => `p.id, p.name, p.slug, p.has_variants, ${EFFECTIVE_PRICE_SQL} AS price, p.mrp,
+  p.base_price, p.price_ex_gst, ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price, ${soldAsSql(gstEnabled)} AS sold_as,
+  pi.image_url, pi.thumbnail_url, b.name AS brand_name, c.name AS category_name, c.id AS category_id`
+const PICK_FROM = `FROM products p
+  LEFT JOIN brands b ON p.brand_id = b.id
+  LEFT JOIN categories c ON p.category_id = c.id
+  LEFT JOIN LATERAL (
+    SELECT image_url, thumbnail_url FROM product_images
+    WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
+  ) pi ON true`
+
+function shopperPick({ base_price, price_ex_gst, variant_min_price, sold_as, ...row }: any, gstEnabled: boolean) {
+  const { displayPrice, pack } = productCardProps({ ...row, base_price, price_ex_gst, variant_min_price, sold_as }, gstEnabled)
+  return { ...row, shown_price: displayPrice, ...(pack ? { pack } : {}) }
+}
+
+async function semanticSearch(q: string, limit: number, excludeId: string, gstEnabled: boolean): Promise<any[]> {
   try {
     const { vector: v, model } = await embedWithModel(q)
     const hnswResult = await runWithHnswTuning(
@@ -38,17 +58,8 @@ async function semanticSearch(q: string, limit: number, excludeId: string): Prom
     const ids = productIds.slice(0, limit)
     if (!ids.length) return []
     const rows = await queryMany(
-      `SELECT p.id, p.name, p.slug, p.has_variants,
-              COALESCE(pv_min.price, p.base_price) AS price,
-              p.mrp,
-              pi.image_url, pi.thumbnail_url,
-              b.name AS brand_name,
-              c.name AS category_name, c.id AS category_id
-       FROM products p
-       LEFT JOIN brands b ON p.brand_id = b.id
-       LEFT JOIN categories c ON p.category_id = c.id
-       LEFT JOIN LATERAL (SELECT MIN(price) AS price FROM product_variants WHERE product_id = p.id AND is_active = true) pv_min ON true
-       LEFT JOIN LATERAL (SELECT image_url, thumbnail_url FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1) pi ON true
+      `SELECT ${pickColumns(gstEnabled)}
+       ${PICK_FROM}
        WHERE p.is_active = true AND p.is_draft = false AND p.id = ANY($1::uuid[])
          AND ($2::uuid IS NULL OR p.id != $2::uuid)`,
       [ids, excludeId || null]
@@ -77,7 +88,8 @@ export async function GET(req: NextRequest) {
 
   const pattern = `%${q}%`
   const locale = await contentLocaleForRequest(searchParams.get('locale'))
-  const answer = async (rows: any[]) => NextResponse.json(await localizeRows(rows, locale, PICKER_ROW))
+  const { gstEnabled } = await getFeatureFlags()
+  const answer = async (rows: any[]) => NextResponse.json((await localizeRows(rows, locale, PICKER_ROW)).map(r => shopperPick(r, gstEnabled)))
   // A name in the store's other languages matches too, for a shopper reading one or typing in an Indian script.
   const matchTranslated = !!locale || hasNonAsciiWord(q)
 
@@ -93,23 +105,8 @@ export async function GET(req: NextRequest) {
     const nameMatch = tr ? `(p.name ILIKE $1 OR ${tr.clause})` : 'p.name ILIKE $1'
     const sql = `
       (
-        SELECT p.id, p.name, p.slug, p.has_variants,
-          COALESCE(pv_min.price, p.base_price) AS price,
-          p.mrp,
-          pi.image_url, pi.thumbnail_url,
-          b.name AS brand_name,
-          c.name AS category_name, c.id AS category_id,
-          1 AS sort_priority
-        FROM products p
-        LEFT JOIN brands b ON p.brand_id = b.id
-        LEFT JOIN categories c ON p.category_id = c.id
-        LEFT JOIN LATERAL (
-          SELECT MIN(price) AS price FROM product_variants WHERE product_id = p.id AND is_active = true
-        ) pv_min ON true
-        LEFT JOIN LATERAL (
-          SELECT image_url, thumbnail_url FROM product_images
-          WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
-        ) pi ON true
+        SELECT ${pickColumns(gstEnabled)}, 1 AS sort_priority
+        ${PICK_FROM}
         WHERE p.is_active = true AND p.is_draft = false
           AND ${nameMatch}
           AND p.category_id = $3
@@ -118,23 +115,8 @@ export async function GET(req: NextRequest) {
       )
       UNION ALL
       (
-        SELECT p.id, p.name, p.slug, p.has_variants,
-          COALESCE(pv_min.price, p.base_price) AS price,
-          p.mrp,
-          pi.image_url, pi.thumbnail_url,
-          b.name AS brand_name,
-          c.name AS category_name, c.id AS category_id,
-          2 AS sort_priority
-        FROM products p
-        LEFT JOIN brands b ON p.brand_id = b.id
-        LEFT JOIN categories c ON p.category_id = c.id
-        LEFT JOIN LATERAL (
-          SELECT MIN(price) AS price FROM product_variants WHERE product_id = p.id AND is_active = true
-        ) pv_min ON true
-        LEFT JOIN LATERAL (
-          SELECT image_url, thumbnail_url FROM product_images
-          WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
-        ) pi ON true
+        SELECT ${pickColumns(gstEnabled)}, 2 AS sort_priority
+        ${PICK_FROM}
         WHERE p.is_active = true AND p.is_draft = false
           AND ${nameMatch}
           AND p.category_id != $3
@@ -153,22 +135,8 @@ export async function GET(req: NextRequest) {
   const tr = matchTranslated ? translationMatchClause('product', ['name'], 'p.id::text', q, 4) : null
   if (tr) params.push(...tr.params)
   const sql = `
-    SELECT p.id, p.name, p.slug, p.has_variants,
-      COALESCE(pv_min.price, p.base_price) AS price,
-      p.mrp,
-      pi.image_url, pi.thumbnail_url,
-      b.name AS brand_name,
-      c.name AS category_name, c.id AS category_id
-    FROM products p
-    LEFT JOIN brands b ON p.brand_id = b.id
-    LEFT JOIN categories c ON p.category_id = c.id
-    LEFT JOIN LATERAL (
-      SELECT MIN(price) AS price FROM product_variants WHERE product_id = p.id AND is_active = true
-    ) pv_min ON true
-    LEFT JOIN LATERAL (
-      SELECT image_url, thumbnail_url FROM product_images
-      WHERE product_id = p.id ORDER BY is_primary DESC, display_order LIMIT 1
-    ) pi ON true
+    SELECT ${pickColumns(gstEnabled)}
+    ${PICK_FROM}
     WHERE p.is_active = true AND p.is_draft = false
       AND ${tr ? `(p.name ILIKE $1 OR ${tr.clause})` : 'p.name ILIKE $1'}
       AND ($2::uuid IS NULL OR p.id != $2::uuid)
@@ -179,7 +147,7 @@ export async function GET(req: NextRequest) {
   if (rows.length >= 3) return answer(rows)
   if (!(await storefrontAiAllowed().catch(() => false))) return answer(rows)
   // Semantic fallback when ILIKE finds too few results
-  const semantic = await semanticSearch(q, limit, excludeId)
+  const semantic = await semanticSearch(q, limit, excludeId, gstEnabled)
   if (!semantic.length) return answer(rows)
   // Merge: ILIKE results first, then semantic results not already present
   const seen = new Set(rows.map((r: any) => r.id))

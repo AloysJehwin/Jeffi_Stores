@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, other {{count} barang ditambahkan ke keranjang!}}",
       "partlyAdded": "{added} dari {total} barang ditambahkan. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "tidak dapat ditambahkan"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "Ini adalah pratinjau: keranjang akan berfungsi setelah toko Anda aktif.",
       "added": "Berhasil ditambahkan ke keranjang!",
       "addedCount": "{count, plural, other {{count} berhasil ditambahkan ke keranjang!}}",
+      "addedAmount": "{amount} berhasil ditambahkan ke keranjang!",
       "addFailed": "Tidak dapat menambahkan ke keranjang",
       "chooseOptionsFor": "Pilih opsi untuk {name}",
       "buyName": "Beli {name}",

@@ -15,4 +15,8 @@ describe("a mail's picked products", () => {
     expect(draw(pick({ currency: 'EUR', price: '1,299.50', mrp: null }))).toContain('>€1,299.50</strong>')
     expect(draw(pick({ currency: 'CHF', price: '10.00', mrp: null }))).toContain('>CHF 10.00</strong>')
   })
+
+  it("say From before the lowest of its options' prices", () => {
+    expect(draw(pick({ from: true }))).toContain('>From ₹1,299.5</strong>')
+  })
 })

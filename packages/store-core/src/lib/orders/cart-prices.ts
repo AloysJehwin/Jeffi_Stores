@@ -2,14 +2,35 @@ import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
 import { query, queryMany } from '@/lib/shared/db'
 import { roundStoreMoney } from '@/lib/orders/store-money'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
+import { boughtUnits } from '@/lib/catalog/bought-unit'
+import { buyableQuantity } from '@/lib/catalog/selling-unit'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 interface PricedLine {
   product_id: string
   variant_id?: string | null
   sub_variant_id?: string | null
+  quantity?: number | string
   buy_mode?: string | null
+  buy_unit?: string | null
   price_at_addition: number | string
 }
+
+/** What makes two cart rows the same line (the index cart_items_upsert_key). */
+export const CART_LINE_KEY = `user_id, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid),
+         COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid), buy_mode`
+
+/** Adding to a line that is there: the quantities and the picked services add up; one saved for later starts afresh. */
+export const ADD_TO_LINE = `
+         quantity = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.quantity ELSE cart_items.quantity + EXCLUDED.quantity END,
+         price_at_addition = CASE WHEN cart_items.saved_for_later OR (cart_items.variant_id IS NULL AND cart_items.sub_variant_id IS NULL)
+                                  THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END,
+         buy_unit = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.buy_unit ELSE cart_items.buy_unit END,
+         addon_ids = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.addon_ids
+                          ELSE ARRAY(SELECT DISTINCT unnest(cart_items.addon_ids || EXCLUDED.addon_ids)) END,
+         saved_for_later = FALSE,
+         saved_at = NULL,
+         updated_at = NOW()`
 
 const hasNoOption = (l: PricedLine) => !l.variant_id && !l.sub_variant_id
 const keyOf = (l: { product_id: string; buy_mode?: string | null }) => `${l.product_id}:${l.buy_mode || 'unit'}`
@@ -41,11 +62,73 @@ async function ownLinePrices(userId: string, gstEnabled: boolean) {
     .filter(r => r.price > 0)
 }
 
-/** The lines as checkout will charge them: one without an option at today's price, the others as saved. Writes nothing. */
+/**
+ * The lines as checkout will charge them: one without an option at today's price, the others as saved, and one that names
+ * no unit of a product sold only in packs as that pack. Writes nothing.
+ */
 export async function withCurrentPrices<T extends PricedLine>(userId: string, lines: T[], gstEnabled: boolean): Promise<T[]> {
-  if (!lines.some(hasNoOption)) return lines
+  if (!lines.some(hasNoOption)) return inPacks(lines)
   const prices = new Map((await ownLinePrices(userId, gstEnabled)).map(r => [r.key, r.price]))
-  return lines.map(l => (hasNoOption(l) && prices.has(keyOf(l)) ? { ...l, price_at_addition: prices.get(keyOf(l))! } : l))
+  return inPacks(lines.map(l => (hasNoOption(l) && prices.has(keyOf(l)) ? { ...l, price_at_addition: prices.get(keyOf(l))! } : l)))
+}
+
+const namesNoUnit = (l: PricedLine) => !l.buy_mode || l.buy_mode === 'unit'
+const unitRequest = (l: PricedLine) => ({
+  productId: l.product_id,
+  variantId: l.variant_id,
+  subVariantId: l.sub_variant_id,
+  buyUnit: l.buy_unit,
+})
+
+/** A line from before the server chose the unit holds the price of one piece: as many packs, each at what it holds. */
+async function inPacks<T extends PricedLine>(lines: T[]): Promise<T[]> {
+  const pieces = lines.filter(namesNoUnit)
+  const bought = await boughtUnits(pieces.map(unitRequest))
+  if (!bought.some(b => b.unit)) return lines
+  const { currency } = await getStoreRegion()
+  return lines.map(l => {
+    const b = bought[pieces.indexOf(l)]
+    if (!b?.unit) return l
+    return {
+      ...l,
+      quantity: b.chosen ? buyableQuantity(Number(l.quantity), b.unit) : l.quantity,
+      price_at_addition: roundStoreMoney(sellingUnitPrice(Number(l.price_at_addition), b.unit.factor), currency),
+      buy_mode: b.buyMode,
+      buy_unit: b.buyUnit,
+      unit_factor: b.unit.factor,
+      ...('cart_item_unit' in l ? { cart_item_unit: b.unit } : {}),
+    }
+  })
+}
+
+/**
+ * Saves such lines as the packs they are sold by: into the line of the same pack where the cart has one, as adding it
+ * again would. Lines saved for later wait until they are back in the cart. Never while a payment is being confirmed.
+ */
+export async function savePackLines(userId: string): Promise<void> {
+  const cart = await queryMany<PricedLine & { id: string; quantity: string }>(
+    `SELECT id, product_id::text, variant_id::text, sub_variant_id::text, quantity::text, buy_mode, buy_unit, price_at_addition::text
+       FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`,
+    [userId]
+  )
+  const old = (cart ?? []).filter(namesNoUnit)
+  const bought = await boughtUnits(old.map(unitRequest))
+  if (!bought.some(b => b.unit)) return
+  const { currency } = await getStoreRegion()
+  const optionOf = (l: PricedLine) => `${l.product_id}:${l.variant_id ?? ''}:${l.sub_variant_id ?? ''}`
+  for (const [i, l] of old.entries()) {
+    const { unit, buyMode, chosen } = bought[i]
+    if (!unit) continue
+    const beside = cart.find(o => o.buy_mode === buyMode && optionOf(o) === optionOf(l))
+    const quantity = chosen ? buyableQuantity(Number(l.quantity), unit, Number(beside?.quantity ?? 0)) : l.quantity
+    await query(
+      `WITH old AS (DELETE FROM cart_items WHERE id = $1 AND user_id = $2 AND buy_mode = 'unit' RETURNING *)
+       INSERT INTO cart_items (id, user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids, created_at)
+       SELECT id, user_id, product_id, variant_id, sub_variant_id, $3, $4, $5::varchar, $5::varchar, addon_ids, created_at FROM old
+       ON CONFLICT (${CART_LINE_KEY}) DO UPDATE SET ${ADD_TO_LINE}`,
+      [l.id, userId, quantity, roundStoreMoney(sellingUnitPrice(Number(l.price_at_addition), unit.factor), currency), buyMode]
+    )
+  }
 }
 
 /**
@@ -53,6 +136,7 @@ export async function withCurrentPrices<T extends PricedLine>(userId: string, li
  * payment is being confirmed: that compares the cart with the one the payment started from.
  */
 export async function refreshCartPrices(userId: string, gstEnabled: boolean): Promise<void> {
+  await savePackLines(userId)
   const lines = await ownLinePrices(userId, gstEnabled)
   if (!lines.length) return
   await query(

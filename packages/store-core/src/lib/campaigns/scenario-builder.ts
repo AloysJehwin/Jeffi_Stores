@@ -166,29 +166,34 @@ export function compileScenarioSpec(input: unknown, currency?: string): Compiled
   return { sql, productSql: spec.products ? compileProducts(spec.products) : null, summary: describeScenarioSpec(spec, currency), conditionCount, incomplete }
 }
 
+// What the shop asks: a product with options has no price of its own. Sub-options aren't in scenario-tables.json.
+const lowestOption = (col: 'price' | 'mrp') => `(SELECT MIN(NULLIF(v.${col}, 0)) FROM product_variants v WHERE v.product_id = p.id AND v.is_active = TRUE)`
+export const SCENARIO_PRICE_SQL = `COALESCE(CASE WHEN p.has_variants THEN ${lowestOption('price')} END, p.base_price)`
+const MRP = `COALESCE(NULLIF(p.mrp, 0), CASE WHEN p.has_variants THEN ${lowestOption('mrp')} END)`
+
 const IMAGE = '(SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url'
 
 export function compileProducts(p: ProductSpec): string {
   const where = ['p.is_active = TRUE']
   if (p.pick === 'featured') where.push('p.is_featured = TRUE')
-  if (p.pick === 'on_sale') where.push('p.mrp > p.base_price')
+  if (p.pick === 'on_sale') where.push(`${MRP} > ${SCENARIO_PRICE_SQL}`)
   if (p.pick === 'selected') where.push(p.ids?.length ? `p.id IN (${inList(p.ids)})` : 'FALSE')
   if (p.categoryIds?.length) where.push(`p.category_id IN (${inList(p.categoryIds)})`)
   if (p.brandIds?.length) where.push(`p.brand_id IN (${inList(p.brandIds)})`)
-  if (p.minPrice) where.push(`p.base_price >= ${money(p.minPrice)}`)
-  if (p.maxPrice) where.push(`p.base_price <= ${money(p.maxPrice)}`)
+  if (p.minPrice) where.push(`${SCENARIO_PRICE_SQL} >= ${money(p.minPrice)}`)
+  if (p.maxPrice) where.push(`${SCENARIO_PRICE_SQL} <= ${money(p.maxPrice)}`)
   if (p.inStockOnly) where.push('p.inventory_quantity > 0')
   const order = {
     featured: 'p.created_at DESC',
     newest: 'p.created_at DESC',
     bestsellers: `(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = p.id AND ${PAID} AND o.created_at > ${ago(p.bestsellerDays ?? 30)}) DESC, p.sales_count DESC NULLS LAST`,
     trending: 'p.views_count DESC NULLS LAST, p.created_at DESC',
-    on_sale: '(p.mrp - p.base_price) / NULLIF(p.mrp, 0) DESC',
+    on_sale: `(${MRP} - ${SCENARIO_PRICE_SQL}) / ${MRP} DESC`,
     top_rated: '(SELECT AVG(r.rating) FROM product_reviews r WHERE r.product_id = p.id AND r.is_approved = TRUE) DESC NULLS LAST, p.created_at DESC',
     selected: 'p.name ASC',
   }[p.pick]
   return [
-    `SELECT p.id::text AS product_id, p.name AS name, p.slug AS slug, ${IMAGE}, p.base_price::float AS price`,
+    `SELECT p.id::text AS product_id, p.name AS name, p.slug AS slug, ${IMAGE}, ${SCENARIO_PRICE_SQL}::float AS price`,
     'FROM products p',
     `WHERE ${where.join(' AND ')}`,
     `ORDER BY ${order}`,

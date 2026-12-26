@@ -690,6 +690,7 @@
     "checkoutFailed": "Impossible de lancer la validation de la commande",
     "movedToCart": "Déplacé vers le panier",
     "addedToCart": "Article ajouté au panier !",
+    "addedAmount": "Ajouté au panier : {amount} !",
     "addFailed": "Impossible d'ajouter au panier",
     "signInTitle": "Connectez-vous pour voir votre liste d'envies",
     "hint": "Appuyez sur le cœur d'un produit pour l'enregistrer ici.",

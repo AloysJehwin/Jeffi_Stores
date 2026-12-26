@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { announcesReduction } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
+import PackNote from '../product/PackNote'
 import { View, useWindowDimensions, type HostInstance } from 'react-native'
 import { Badge, Button, IconButton, Text } from '../../ui'
 import { Image } from 'expo-image'
@@ -13,6 +14,7 @@ import { Eyebrow } from './layout'
 import { useHomeScrollY } from './scroll-context'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { useImageSource } from '../../hooks/useImageSource'
 import { openQuickAdd } from '../../stores/quickAddStore'
 import { useTokens } from '../../theme'
@@ -118,11 +120,12 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
           ) : null}
           <View className="mt-3 flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <Text className="text-3xl font-black text-primary-600 dark:text-primary-400">
-              {product.hasVariants ? tr('fromPrice', { price: money(product.displayPrice) }) : money(product.displayPrice)}
+              {cardPrice(product.displayPrice, product, price => tr('fromPrice', { price }))}
             </Text>
             {showMrp ? <Text className="text-base text-foreground-muted line-through">{money(product.mrp)}</Text> : null}
             {product.mrpDiscount > 0 ? <Badge label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" solid /> : null}
           </View>
+          <PackNote pack={product.pack} className="mt-1" />
           {announcesReduction(product.displayPrice, product.mrp, product.discountPct) ? <PriorPriceText prior={product.priorPrice} className="mt-1" /> : null}
         </View>
 

@@ -7,8 +7,11 @@ import { queryMany } from '@/lib/shared/db'
 import { moneyCurrency, moneyText } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { fromPriceWords } from '@/lib/i18n/from-price'
+import { PRICE_VARIES_SQL, SAVED_PRICE_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import { authFor, listAccounts } from './accounts'
 import { isReviewRequest } from '@/lib/auth/review-request'
+import { fillPrices, type PostPrice } from './post-price'
 import { networkOf, providerFor } from './providers'
 import type { Network } from './providers/types'
 
@@ -138,7 +141,7 @@ export async function replyToInboxItem(tenantId: string | null, id: string, text
 
 // ── Auto-post rules ──
 
-interface ProductState {
+interface ProductState extends PostPrice {
   id: string
   name: string
   slug: string
@@ -177,14 +180,46 @@ export function postPrice(v: number, currency: string = DEFAULT_CURRENCY): strin
 
 export function fillTemplate(
   tpl: string,
-  p: { name: string; price: number; url: string; oldPrice?: number | null },
-  currency: string = DEFAULT_CURRENCY
+  p: PostPrice & { name: string; url: string },
+  currency: string = DEFAULT_CURRENCY,
+  from?: string
 ): string {
-  return tpl
-    .replace(/\{name\}/g, p.name)
-    .replace(/\{price\}/g, postPrice(p.price, currency))
-    .replace(/\{old_price\}/g, p.oldPrice ? postPrice(p.oldPrice, currency) : '')
-    .replace(/\{url\}/g, p.url)
+  return fillPrices(tpl.replace(/\{name\}/g, p.name), p, v => postPrice(v, currency), from).replace(/\{url\}/g, p.url)
+}
+
+/** A product as the last run left it: its own price, and when that was read in the store's database. */
+interface LastRun extends Seen {
+  seen_at: string
+}
+
+/** The products on sale, and whether an option of each got a new price since the last run. */
+const listedProducts = (seen: Map<string, LastRun>) =>
+  queryMany<Omit<ProductState, 'price'> & { own_price: number; repriced: boolean; read_at: string }>(
+    `SELECT p.id, p.name, p.slug, p.base_price::float AS own_price, (p.stock_status IS DISTINCT FROM 'Out of Stock') AS in_stock, p.created_at,
+       (SELECT i.image_url FROM product_images i WHERE i.product_id = p.id ORDER BY i.is_primary DESC NULLS LAST, i.created_at LIMIT 1) AS image_url,
+       now()::text AS read_at,
+       COALESCE(p.has_variants, false) AND EXISTS (SELECT 1 FROM product_price_history h
+         WHERE h.product_id = p.id AND h.variant_id IS NOT NULL AND h.recorded_at > s.seen_at) AS repriced
+     FROM products p LEFT JOIN unnest($1::uuid[], $2::timestamptz[]) AS s(id, seen_at) ON s.id = p.id
+     WHERE p.is_active`,
+    [[...seen.keys()], [...seen.values()].map(s => s.seen_at)]
+  )
+
+/** Those that changed since the last run, with what the shop asks today and what it asked then for the same options and packs. */
+async function changedProducts(products: Awaited<ReturnType<typeof listedProducts>>, seen: Map<string, LastRun>): Promise<ProductState[]> {
+  const changed = products.filter(p => {
+    const was = seen.get(p.id)
+    return !was || p.repriced || was.in_stock !== p.in_stock || was.price !== p.own_price
+  })
+  if (!changed.length) return []
+  const last = changed.map(p => seen.get(p.id))
+  const rows = await queryMany<PostPrice & { id: string; price: number }>(
+    `SELECT p.id, (${SOLD_PRICE_SQL})::float AS price, (${SAVED_PRICE_SQL})::float AS "oldPrice", ${PRICE_VARIES_SQL} AS varies, ${SOLD_PACK_SQL} AS pack
+     FROM products p JOIN unnest($1::uuid[], $2::numeric[], $3::timestamptz[]) AS wi(product_id, snapshot_price, snapshot_taken_at) ON wi.product_id = p.id`,
+    [changed.map(p => p.id), last.map(s => s?.price ?? null), last.map(s => s?.seen_at ?? null)]
+  )
+  const prices = new Map(rows.map(r => [r.id, r]))
+  return changed.flatMap(p => (prices.has(p.id) ? [{ ...p, ...prices.get(p.id)! }] : []))
 }
 
 export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ posted: number; rules: number; firstRun?: boolean }> {
@@ -194,14 +229,10 @@ export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ po
   if (!rules.length) return { posted: 0, rules: 0 }
   const key = tenantId ?? '00000000-0000-0000-0000-000000000000'
 
-  const products = await queryMany<ProductState>(
-    `SELECT p.id, p.name, p.slug, p.base_price::float AS price, (p.stock_status IS DISTINCT FROM 'Out of Stock') AS in_stock, p.created_at,
-       (SELECT i.image_url FROM product_images i WHERE i.product_id = p.id ORDER BY i.is_primary DESC NULLS LAST, i.created_at LIMIT 1) AS image_url
-     FROM products p WHERE p.is_active`
-  )
-  const seenRows = (await pool.query(`SELECT product_id, in_stock, price::float AS price FROM social_autopost_seen WHERE tenant_id = $1`, [key])).rows
-  const seen = new Map<string, Seen>(seenRows.map((r: any) => [r.product_id, { in_stock: r.in_stock, price: r.price }]))
+  const seenRows = (await pool.query(`SELECT product_id, in_stock, price::float AS price, seen_at::text AS seen_at FROM social_autopost_seen WHERE tenant_id = $1`, [key])).rows
+  const seen = new Map<string, LastRun>(seenRows.map((r: any) => [r.product_id, { in_stock: r.in_stock, price: r.price, seen_at: r.seen_at }]))
   const firstRun = seen.size === 0
+  const products = await listedProducts(seen)
 
   let posted = 0
   if (!firstRun) {
@@ -212,11 +243,14 @@ export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ po
     const templates = new Map<string, any>(
       (await pool.query(`SELECT id, caption, hashtags FROM social_templates WHERE ${t.sql}`, t.args)).rows.map((x: any) => [x.id, x])
     )
+    const from = await fromPriceWords()
+    const changed = await changedProducts(products, seen)
     for (const rule of rules) {
       let n = 0
-      for (const p of products) {
+      for (const p of changed) {
         if (n >= AUTOPOST_PER_RULE) break
-        const prev = seen.get(p.id)
+        const last = seen.get(p.id)
+        const prev = last && { in_stock: last.in_stock, price: p.oldPrice ?? null }
         if (!triggersFor(p, prev, Number(rule.min_drop_pct), Date.now()).includes(rule.trigger)) continue
         if (!p.image_url) continue
         const url = productUrl(p.slug, base)
@@ -228,7 +262,7 @@ export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ po
             tenantId,
             productId: p.id,
             platform,
-            caption: tpl ? fillTemplate(tpl.caption, { name: p.name, price: p.price, url, oldPrice: prev?.price }, currency) : null,
+            caption: tpl ? fillTemplate(tpl.caption, { ...p, url }, currency, from) : null,
             hashtags: tpl?.hashtags ?? null,
             imageUrl: p.image_url,
             groupId,
@@ -247,9 +281,9 @@ export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ po
   if (products.length) {
     await pool.query(
       `INSERT INTO social_autopost_seen (tenant_id, product_id, in_stock, price, seen_at)
-       SELECT $1, u.id, u.in_stock, u.price, now() FROM unnest($2::uuid[], $3::boolean[], $4::numeric[]) AS u(id, in_stock, price)
-       ON CONFLICT (tenant_id, product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock, price = EXCLUDED.price, seen_at = now()`,
-      [key, products.map(p => p.id), products.map(p => p.in_stock), products.map(p => p.price)]
+       SELECT $1, u.id, u.in_stock, u.price, $5::timestamptz FROM unnest($2::uuid[], $3::boolean[], $4::numeric[]) AS u(id, in_stock, price)
+       ON CONFLICT (tenant_id, product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock, price = EXCLUDED.price, seen_at = EXCLUDED.seen_at`,
+      [key, products.map(p => p.id), products.map(p => p.in_stock), products.map(p => p.own_price), products[0].read_at]
     )
   }
   return { posted, rules: rules.length, ...(firstRun ? { firstRun: true } : {}) }

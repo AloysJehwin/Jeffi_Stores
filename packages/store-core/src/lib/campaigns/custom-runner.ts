@@ -4,6 +4,7 @@ import type { Campaign, CampaignKind } from '@/lib/shared/marketing'
 import type { SweepResult } from './types'
 import { SCENARIO_READER_SQL, validateScenarioSql } from './sql-safety'
 import { onStoreClock } from './scenario-builder'
+import { withShopPrices } from './shop-prices'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { cooldownDays as resolveCooldownDays } from './duration'
@@ -97,6 +98,8 @@ export async function runCustomScenario(scenarioKind: string, campaign: Campaign
     slug: string | null
     image_url: string | null
     price: number | null
+    price_varies?: boolean
+    pack?: string | null
   }> = []
 
   // Date rules run on the store's own clock.
@@ -139,6 +142,7 @@ export async function runCustomScenario(scenarioKind: string, campaign: Campaign
   }
 
   result.attempted = userIds.length
+  if (userIds.length) products = await withShopPrices(products)
 
   // Product links follow each recipient's own base (store, or business portal), like the CTA.
   const itemsByBase = new Map<string, string>()
@@ -150,6 +154,8 @@ export async function runCustomScenario(scenarioKind: string, campaign: Campaign
         products.map(p => ({
           name: p.name,
           price: p.price ?? undefined,
+          from: p.price_varies,
+          pack: p.pack,
           imageUrl: p.image_url,
           productUrl: p.slug ? `${baseUrl}/products/${encodeURIComponent(p.slug)}` : null,
         }))

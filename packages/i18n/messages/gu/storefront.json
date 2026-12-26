@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} આઇટમ કાર્ટમાં ઉમેરાઈ!} other {{count} આઇટમ કાર્ટમાં ઉમેરાઈ!}}",
       "partlyAdded": "{total} માંથી {added} આઇટમ ઉમેરાઈ. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "ઉમેરી શકાયું નહીં"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "આ પ્રીવ્યૂ છે: તમારો સ્ટોર લાઇવ થયા પછી કાર્ટ કામ કરશે.",
       "added": "કાર્ટમાં ઉમેરાયું!",
       "addedCount": "{count, plural, one {{count} કાર્ટમાં ઉમેરાયું!} other {{count} કાર્ટમાં ઉમેરાયા!}}",
+      "addedAmount": "કાર્ટમાં ઉમેરાયું: {amount}!",
       "addFailed": "કાર્ટમાં ઉમેરી શકાયું નહીં",
       "chooseOptionsFor": "{name} માટે વિકલ્પો પસંદ કરો",
       "buyName": "{name} ખરીદો",

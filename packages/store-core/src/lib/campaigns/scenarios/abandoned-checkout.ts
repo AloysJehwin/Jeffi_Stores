@@ -3,6 +3,7 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
+import { LINE_PACK_SQL, LINE_PRICE_SQL } from './_cart-base'
 import { minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 import { verifyDraftToken } from '@/lib/orders/order-draft'
@@ -243,6 +244,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
       SELECT oi.product_id::text AS product_id,
              oi.product_name AS name,
              oi.quantity::float AS quantity,
+             CASE WHEN COALESCE(oi.sold_unit_factor, 1) <> 1 THEN oi.sold_unit END AS pack,
              oi.unit_price::float AS unit_price,
              p.slug AS product_slug,
              (SELECT image_url FROM product_images WHERE product_id = oi.product_id ORDER BY display_order ASC LIMIT 1) AS image_url
@@ -259,6 +261,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
       lines.items.map(i => ({
         name: i.name,
         quantity: i.quantity,
+        unitLabel: i.pack ?? undefined,
         price: i.unit_price,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,
@@ -304,6 +307,7 @@ interface CheckoutItem {
   product_id?: string | null
   name: string
   quantity: number
+  pack?: string | null
   unit_price: number
   product_slug: string | null
   image_url: string | null
@@ -318,16 +322,17 @@ async function intentItems(row: Row): Promise<{ mode: 'cart' | 'buyNow'; items: 
   if (draft?.mode === 'buyNow' && draft.buyNowItem) {
     const b = draft.buyNowItem
     const items = await queryMany<CheckoutItem>(
-      `SELECT ${PRODUCT_SQL}, $2::float AS quantity, $3::float AS unit_price FROM products p WHERE p.id = $1::uuid`,
-      [b.productId, b.qty, b.price]
+      `SELECT ${PRODUCT_SQL}, $2::float AS quantity, ${LINE_PACK_SQL} AS pack, $3::float AS unit_price
+       FROM products p, (SELECT $1::uuid AS product_id, $4::uuid AS variant_id, $5::uuid AS sub_variant_id, $6::text AS buy_mode) ci
+       WHERE p.id = ci.product_id`,
+      [b.productId, b.qty, b.price, b.variantId, b.subVariantId, b.buyMode]
     )
     return { mode: 'buyNow', items }
   }
   const items = await queryMany<CheckoutItem>(
-    `SELECT ${PRODUCT_SQL}, ci.quantity::float AS quantity, COALESCE(pv.price, p.base_price)::float AS unit_price
+    `SELECT ${PRODUCT_SQL}, ci.quantity::float AS quantity, ${LINE_PACK_SQL} AS pack, ${LINE_PRICE_SQL}::float AS unit_price
      FROM cart_items ci
      JOIN products p ON p.id = ci.product_id
-     LEFT JOIN product_variants pv ON pv.id = ci.variant_id
      WHERE ci.user_id = $1::uuid AND ci.saved_for_later = FALSE
      LIMIT 8`,
     [row.user_id]

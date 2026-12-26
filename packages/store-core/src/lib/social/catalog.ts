@@ -1,5 +1,4 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
-import { attachPriorPrices } from '@/lib/catalog/prior-price'
 import { feedPrior } from '@/lib/catalog/prior-price-shared'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
@@ -10,6 +9,7 @@ import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-me
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { listedPart, listedSql, loadProductGate } from '@/lib/channels/product-choice'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { feedRows } from '@/lib/merchant/feed-rows'
 import { clipTitle, listedPrices } from '@/lib/merchant/item-rules'
 import { INDIA_FEED, feedAmount } from '@/lib/merchant/feed-target'
 import { loadFeedTarget } from '@/lib/merchant/feed-plan'
@@ -238,7 +238,7 @@ export async function loadCatalogItems(productIds?: string[]): Promise<{ items: 
   const listed = rows.map((p: any) => listedPart(p, choice))
   const skus = (p: any): string[] => (p?.has_variants && p.product_variants?.length ? p.product_variants : [p]).map((x: any) => x?.sku).filter(Boolean)
   const off = rows.flatMap((p: any, i: number) => (listed[i] === p ? [] : skus(p).filter(s => !skus(listed[i]).includes(s))))
-  const products = await attachPriorPrices(listed.filter((p: any) => p && gate.allows(p.brand_id)))
+  const products = await feedRows(listed.filter((p: any) => p && gate.allows(p.brand_id)))
   const [baseUrl, media, target] = await Promise.all([catalogBaseUrl(), loadProductMediaMany(products.map((p: any) => p.id)), loadFeedTarget()])
   return { items: mapProductsToItems(products, baseUrl, media, target.currency), off }
 }

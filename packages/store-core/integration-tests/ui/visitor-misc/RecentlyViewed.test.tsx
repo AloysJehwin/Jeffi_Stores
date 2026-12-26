@@ -79,6 +79,14 @@ describe('RecentlyViewed (render + branches)', () => {
     expect(screen.getByText('40% off')).toBeInTheDocument()
   })
 
+  it('says the pack a price is for and what it holds', () => {
+    seed([item({ price: 236, mrp: null, pack: { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 } }), item({ id: 'p2', name: 'Bowl', price: 60, mrp: null, hasVariants: true })])
+    render(<RecentlyViewed minItems={1} />)
+    expect(screen.getByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+    expect(screen.getByText('From ₹60.00')).toBeInTheDocument()
+  })
+
   it('uses a custom title and base path', () => {
     seed([item({ id: 'x', name: 'Solo', slug: 'solo' })])
     render(<RecentlyViewed minItems={1} title="Seen Lately" basePath="/shop" />)

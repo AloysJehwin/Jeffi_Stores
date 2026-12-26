@@ -76,6 +76,21 @@ describe('customer-agent/tools', () => {
       expect((result as any).products).toHaveLength(2)
     })
 
+    it('says that a price is where the options start, or for which pack, only where it is so', async () => {
+      mockFindSimilar.mockResolvedValueOnce([{ matchedVia: 'products', productId: 'p1', variantId: null, similarity: 0.9 }])
+      mockQueryMany.mockResolvedValueOnce([
+        { id: 'p1', name: 'Mug', slug: 'mug', price: '100.00', price_from: true, price_per: null },
+        { id: 'p2', name: 'Nails', slug: 'nails', price: '236.00', price_from: false, price_per: 'box' },
+        { id: 'p3', name: 'Cup', slug: 'cup', price: '25.00', price_from: false, price_per: null },
+      ])
+      const { products } = (await tool().handler({ query: 'mug' }, ctx)) as any
+      expect(products.map(({ url, ...p }: any) => p)).toEqual([
+        { id: 'p1', name: 'Mug', slug: 'mug', price: '100.00', price_from: true },
+        { id: 'p2', name: 'Nails', slug: 'nails', price: '236.00', price_per: 'box' },
+        { id: 'p3', name: 'Cup', slug: 'cup', price: '25.00' },
+      ])
+    })
+
     it('resolves variant matches to product ids', async () => {
       mockFindSimilar.mockResolvedValueOnce([
         { matchedVia: 'product_variants', productId: '', variantId: 'v1', similarity: 0.9 },

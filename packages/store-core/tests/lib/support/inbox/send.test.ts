@@ -71,6 +71,12 @@ describe('the 24-hour window rule', () => {
     expect(m.joinChat).not.toHaveBeenCalled()
   })
 
+  it("says a whole pack's price for a product sold only in packs", async () => {
+    m.loadMatch.mockResolvedValue({ ...product, asked: { price: 1200, varies: false, pack: 'box' } })
+    await sendToChat(ctx(session()), { kind: 'product', productId: 'p1' })
+    expect(m.postMessage.mock.calls[0][0].text).toBe('Drill bit — ₹1,200 / box\nhttps://shop.example/products/drill')
+  })
+
   it('takes the chat first when the assistant still had it', async () => {
     m.joinChat.mockResolvedValue(session())
     m.getSessionRow.mockResolvedValue(session())

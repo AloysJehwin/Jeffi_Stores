@@ -6,6 +6,7 @@ import { PRODUCT_CHANNELS } from '@/lib/channels/product-channels'
 import { listedSql } from '@/lib/channels/product-choice'
 import { SELLABLE } from '@/lib/channels/product-state'
 import { onChannelParam } from '../fields/channel-products'
+import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL } from '@/lib/queries/shared'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
 import { PRODUCT_QTY_SQL } from './inventory'
 import { localTime } from './shared'
@@ -85,9 +86,7 @@ function clauses(q: FilterQuery, startIdx: number): Clauses {
 export const PRODUCT_SORTS: Record<string, string> = {
   name: 'p.name',
   sku: 'p.sku',
-  // products has no `price` column: the effective display price (min active variant price, else base_price).
-  price:
-    '(COALESCE((SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), p.base_price))',
+  price: EFFECTIVE_PRICE_SQL,
   stock: 'p.stock_status',
   created_at: 'p.created_at',
   category: 'c.name',
@@ -128,7 +127,7 @@ export const PRODUCTS_ENTITY: FilterEntity = {
       { key: 'variants', label: 'Has variants', sql: 'p.has_variants' },
       // A product with options is priced on them: the lowest active one, as the list shows it.
       { key: 'price', label: 'Price', sql: PRODUCT_SORTS.price },
-      { key: 'mrp', label: 'MRP', sql: 'p.mrp' },
+      { key: 'mrp', label: 'MRP', sql: EFFECTIVE_MRP_SQL },
       // 0 is a cost nobody typed, so the cell stays empty; with options, the lowest typed cost of an active one.
       {
         key: 'cost',

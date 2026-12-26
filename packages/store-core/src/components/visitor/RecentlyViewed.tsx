@@ -13,6 +13,8 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { useCardPrice } from './PackNote'
 import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface RecentProduct {
@@ -20,6 +22,8 @@ interface RecentProduct {
   name: string
   slug: string
   price: number
+  hasVariants?: boolean
+  pack?: SoldPack | null
   mrp?: number | null
   prior?: ShownPrior | null
   brand?: string | null
@@ -66,6 +70,7 @@ export default function RecentlyViewed({
   const t = useTranslations('storefront')
   const locale = useLocale()
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   // Abroad we don't know whether a store's prices include tax, so no tax note there.
   const india = useStoreConfig().region?.isIndia !== false
   const [products, setProducts] = useState<RecentProduct[]>([])
@@ -183,9 +188,9 @@ export default function RecentlyViewed({
                     <p className="text-xs text-foreground font-medium line-clamp-2 group-hover:text-accent-600 transition-colors flex-1 leading-snug">
                       {product.name}
                     </p>
-                    <div className="flex items-baseline gap-1 mt-0.5">
+                    <div className="flex flex-wrap items-baseline gap-x-1 mt-0.5">
                       <span className="text-xs font-bold text-primary-600 dark:text-primary-400">
-                        {prices.money(shownPrice)}
+                        {cardPrice(prices.money(shownPrice), product)}
                       </span>
                       {businessPrice ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
@@ -197,6 +202,7 @@ export default function RecentlyViewed({
                         </span>
                       ) : null}
                     </div>
+                    <PackNote pack={product.pack} />
                     {!businessPrice && !!product.mrp && product.mrp > product.price && <PriorPriceNote compact prior={product.prior} />}
                   </div>
                 </div>
@@ -255,7 +261,7 @@ export default function RecentlyViewed({
 
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {prices.money(quickView.price)}
+                {cardPrice(prices.money(quickView.price), quickView)}
               </span>
               {quickView.mrp &&
                 quickView.mrp > quickView.price &&
@@ -275,6 +281,7 @@ export default function RecentlyViewed({
                   )
                 })()}
             </div>
+            <PackNote pack={quickView.pack} className="-mt-3 mb-4" />
             {!!quickView.mrp && quickView.mrp > quickView.price && <PriorPriceNote prior={quickView.prior} className="-mt-3 mb-4" />}
 
             {india && <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>}

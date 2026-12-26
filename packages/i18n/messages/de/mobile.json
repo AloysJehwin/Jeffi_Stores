@@ -690,6 +690,7 @@
     "checkoutFailed": "Kasse konnte nicht geöffnet werden",
     "movedToCart": "In den Warenkorb verschoben",
     "addedToCart": "Artikel wurde in den Warenkorb gelegt!",
+    "addedAmount": "{amount} in den Warenkorb gelegt!",
     "addFailed": "Artikel konnte nicht in den Warenkorb gelegt werden",
     "signInTitle": "Melden Sie sich an, um Ihre Wunschliste zu sehen",
     "hint": "Tippen Sie bei einem Produkt auf das Herz, um es hier zu speichern.",

@@ -6,6 +6,7 @@ vi.mock('@/lib/shared/db', () => ({
 
 import { bundleWith, frequentlyBoughtWith, alsoViewedWith } from '@/lib/catalog/product-affinity'
 import { queryMany } from '@/lib/shared/db'
+import { shownPriceSql } from '@/lib/queries/shared'
 
 beforeEach(() => vi.mocked(queryMany).mockReset())
 
@@ -57,7 +58,7 @@ describe('bundleWith', () => {
     expect(await bundleWith({ id: 'a', categoryId: 'cat', price: 500 }, 3)).toEqual(['b', 'd', 'e'])
     const [sql, params] = vi.mocked(queryMany).mock.calls[1]
     expect(String(sql)).toContain('p.category_id = $1::uuid')
-    expect(String(sql)).toContain('p.base_price <= $3::numeric')
+    expect(String(sql)).toContain(`${shownPriceSql(true)} <= $3::numeric`)
     expect(params).toEqual(['cat', ['a', 'b'], 500, 2])
   })
 

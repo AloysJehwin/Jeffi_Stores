@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { TOTAL_SOLD_SQL } from '@/lib/catalog/product-cards'
-import { positiveInt, FEATURED_ORDER_SQL, productPriceSql, productSortSql, productOrderBy } from '@/lib/catalog/product-sort'
+import { positiveInt, FEATURED_ORDER_SQL, productSortSql, productOrderBy } from '@/lib/catalog/product-sort'
+import { shownOffSql, shownPriceSql } from '@/lib/queries/shared'
 
 describe('positiveInt', () => {
   it('parses a positive integer', () => {
@@ -19,18 +20,6 @@ describe('positiveInt', () => {
   })
 })
 
-describe('productPriceSql', () => {
-  it('GST on: uses base_price and the incl-GST variant min', () => {
-    const sql = productPriceSql(true)
-    expect(sql).toContain('p.base_price')
-    expect(sql).toContain('p.has_variants')
-  })
-  it('GST off: uses the ex-GST fallbacks', () => {
-    const sql = productPriceSql(false)
-    expect(sql).toContain('price_ex_gst')
-  })
-})
-
 describe('productSortSql', () => {
   it('null for an unknown/absent sort', () => {
     expect(productSortSql({}, true)).toBeNull()
@@ -40,17 +29,15 @@ describe('productSortSql', () => {
     expect(productSortSql({ sort: 'name', dir: 'desc' }, true)).toBe('p.name DESC NULLS LAST')
     expect(productSortSql({ sort: 'name' }, true)).toBe('p.name ASC NULLS LAST') // default asc
   })
-  it('alias base_price → price → price SQL', () => {
-    const sql = productSortSql({ sort: 'base_price' }, true)!
-    expect(sql).toContain('p.base_price')
-    expect(sql).toMatch(/ASC NULLS LAST$/)
+  it('sorts by the price the cards say, with GST or without; base_price is its old name', () => {
+    expect(productSortSql({ sort: 'base_price' }, true)).toBe(`${shownPriceSql(true)} ASC NULLS LAST`)
+    expect(productSortSql({ sort: 'price', dir: 'desc' }, false)).toBe(`${shownPriceSql(false)} DESC NULLS LAST`)
   })
   it('category sort groups by category name then product name', () => {
     expect(productSortSql({ sort: 'category', dir: 'desc' }, true)).toBe('c.name DESC NULLS LAST, p.name ASC')
   })
   it('discount sort defaults desc', () => {
-    const sql = productSortSql({ sort: 'discount' }, true)!
-    expect(sql).toMatch(/DESC NULLS LAST$/)
+    expect(productSortSql({ sort: 'discount' }, true)).toBe(`${shownOffSql(true)} DESC NULLS LAST`)
   })
   it('stock sort uses the stock rank', () => {
     const sql = productSortSql({ sort: 'stock' }, true)!

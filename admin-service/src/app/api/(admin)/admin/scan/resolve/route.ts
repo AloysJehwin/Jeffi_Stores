@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL, PRICE_VARIES_SQL } from '@/lib/queries/shared'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -9,15 +10,17 @@ export const dynamic = 'force-dynamic'
 // Shared SELECT for the product/variant "item" shape. Mirrors the columns the
 // line-item suggest query packs (see /api/admin/suggest suggestLineItems) so a
 // scanned line has the SAME pricing/tax/discount/hsn data as a Name selection.
+// A product with options has its lowest one's price; what goes with that price (ex-GST, discount) is worked out from it.
 const PRODUCT_SELECT = `
   p.id, p.id AS product_id, NULL::uuid AS variant_id,
   p.name, NULL AS variant_name,
   p.sku, p.slug,
-  COALESCE(p.mrp, 0)::numeric AS mrp,
-  p.price_ex_gst, p.base_price,
+  COALESCE(${EFFECTIVE_MRP_SQL}, 0)::numeric AS mrp,
+  CASE WHEN p.has_variants THEN NULL ELSE p.price_ex_gst END AS price_ex_gst,
+  ${EFFECTIVE_PRICE_SQL} AS base_price, ${PRICE_VARIES_SQL} AS price_varies,
   COALESCE(p.gst_percentage, 0)::numeric AS gst_percentage,
   p.hsn_code,
-  COALESCE(p.discount_pct, 0)::numeric AS discount_pct,
+  CASE WHEN p.has_variants THEN NULL ELSE COALESCE(p.discount_pct, 0) END::numeric AS discount_pct,
   b.name AS brand_name, c.name AS category_name,
   p.gtin, p.barcode, p.serialized, p.perishable,
   p.stock_status, p.inventory_quantity, p.is_active, p.has_variants,

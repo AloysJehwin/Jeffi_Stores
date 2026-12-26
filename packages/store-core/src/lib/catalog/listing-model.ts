@@ -1,5 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, PRIOR_PRICE_SQL } from '@/lib/queries'
+import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_MIN_MRP_SQL, PRIOR_PRICE_SQL, soldAsSql } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildProductFilterClauses, getFilterFacets, type FilterFacets } from '@/lib/catalog/product-filters'
@@ -9,6 +9,7 @@ import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
 import { publicProducts } from '@/lib/catalog/public-product'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { OFFERS, SHELL, cachedFacets, cachedListingPage } from '@/lib/catalog/catalog-cache'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
@@ -25,7 +26,7 @@ export type ListingSearchParams = { [key: string]: string | undefined }
 
 export * from '@/lib/catalog/product-sort'
 
-function buildListingConditions(searchParams: any) {
+function buildListingConditions(searchParams: any, gstEnabled: boolean) {
   const conditions: string[] = ['p.is_active = true']
   const params: any[] = []
   let paramIndex = 1
@@ -63,7 +64,7 @@ function buildListingConditions(searchParams: any) {
     params.push(...brandVals)
   }
 
-  const filterClauses = buildProductFilterClauses(searchParams, paramIndex)
+  const filterClauses = buildProductFilterClauses(searchParams, paramIndex, gstEnabled)
   conditions.push(...filterClauses.conditions)
   params.push(...filterClauses.params)
   paramIndex = filterClauses.nextIdx
@@ -81,7 +82,8 @@ function buildListingConditions(searchParams: any) {
 const gstFlag = async () => (await getFeatureFlags()).gstEnabled
 
 async function getProducts(searchParams: any, gst?: boolean) {
-  const { conditions, params, paramIndex } = buildListingConditions(searchParams)
+  const gstEnabled = gst ?? (await gstFlag())
+  const { conditions, params, paramIndex } = buildListingConditions(searchParams, gstEnabled)
 
   const whereClause = conditions.join(' AND ')
 
@@ -97,7 +99,6 @@ async function getProducts(searchParams: any, gst?: boolean) {
   // Relevance ranking for search. buildProductSearchRank needs its own bound
   // params, which are appended AFTER the clause params (the count query above
   // used only the clause params, so its placeholder numbering is unaffected).
-  const gstEnabled = gst ?? (await gstFlag())
   const rankParams: unknown[] = []
   let fallback: string | undefined
   if (searchParams.search && !productSortSql(searchParams, gstEnabled)) {
@@ -121,17 +122,8 @@ async function getProducts(searchParams: any, gst?: boolean) {
       COALESCE((SELECT COUNT(CASE WHEN pv.stock_status != 'Out of Stock' THEN 1 END)
       FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), 0) AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
-      (SELECT MIN(mrp) FROM (
-        SELECT pv.mrp
-        FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.is_active = true AND pv.mrp IS NOT NULL AND pv.mrp > 0
-          AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-        UNION ALL
-        SELECT sv.mrp
-        FROM product_sub_variants sv
-        JOIN product_variants pv ON pv.id = sv.variant_id
-        WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-      ) AS combined_mrps) AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
+      ${soldAsSql(gstEnabled)} AS sold_as,
+      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN categories pc ON c.parent_category_id = pc.id
@@ -188,18 +180,18 @@ async function getCategoryBanners(gstEnabled: boolean) {
       const products = await queryMany<any>(
         `
       SELECT p.id, p.name, p.slug, p.has_variants, p.base_price, p.price_ex_gst,
-        MIN(pv.price) FILTER (WHERE pv.is_active) AS variant_min_price,
+        ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as,
         (SELECT json_agg(json_build_object('image_url', pi2.image_url, 'thumbnail_url', pi2.thumbnail_url))
            FROM product_images pi2 WHERE pi2.product_id = p.id LIMIT 1) AS product_images
       FROM products p
       JOIN categories sub ON p.category_id = sub.id AND sub.parent_category_id = $1
-      LEFT JOIN product_variants pv ON pv.product_id = p.id
       WHERE p.is_active = true
-      GROUP BY p.id ORDER BY p.is_featured DESC, p.created_at DESC LIMIT 12
+      ORDER BY p.is_featured DESC, p.created_at DESC LIMIT 12
     `,
         [cat.id]
       )
-      return { ...cat, products }
+      return { ...cat, products: publicProducts(products) }
     })
   )
   return withProducts.filter(c => c.products.length >= 2)
@@ -291,7 +283,7 @@ export async function buildListingModel(
   }
   // Cached counts hold the raw values; labels in the shopper's language go beside them.
   const facets = await labelFacets(
-    await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () => getFilterFacets(facetBaseConditions, facetBaseParams)),
+    await cachedFacets(resolvedSearchParams, gstEnabled, facetBaseConditions, facetBaseParams, () => getFilterFacets(facetBaseConditions, facetBaseParams, gstEnabled)),
     locale
   )
 
@@ -352,7 +344,7 @@ export interface ListingModelJson {
     id: string
     name: string
     slug: string
-    products: { id: string; name: string; slug: string; displayPrice: number; image: { image_url: string; thumbnail_url: string | null } | null }[]
+    products: { id: string; name: string; slug: string; hasVariants: boolean; displayPrice: number; pack?: SoldPack; image: { image_url: string; thumbnail_url: string | null } | null }[]
   }[]
   facets: FilterFacets
   offers: { slug: string; title: string }[]
@@ -413,10 +405,12 @@ export function toListingModelJson(m: ListingModel): ListingModelJson {
           id: p.id,
           name: p.name,
           slug: p.slug,
+          hasVariants: !!p.has_variants,
           displayPrice:
             p.has_variants && p.variant_min_price
               ? Number(p.variant_min_price)
               : pickUnitPrice({ inclusive: Number(p.base_price), exGst: p.price_ex_gst ?? undefined }, m.gstEnabled),
+          ...(p.pack ? { pack: p.pack } : {}),
           image: img?.image_url ? { image_url: img.image_url, thumbnail_url: img.thumbnail_url ?? null } : null,
         }
       }),

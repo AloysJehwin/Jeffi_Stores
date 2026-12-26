@@ -8,9 +8,9 @@ import { SiteCardView } from '@/components/visitor/site/code/common/SiteCard'
 import { ratingsFor, rowViews } from '@/components/visitor/site/code/parts/product/views'
 import { siteCard } from '@/lib/site/card'
 import { money, siteData, type ProductView } from '@/lib/site/data'
-import { priorView, type MoneyFormat, type PriorText } from '@/lib/site/data/format'
+import { priorView, soldPrice, type PriorText } from '@/lib/site/data/format'
 import { priorText } from '@/lib/site/data/prior-text'
-import { siteFormat } from '@/lib/site/data/site-format'
+import { siteFormat, type SiteFormat } from '@/lib/site/data/site-format'
 import { getPageSections, loadSectionData } from '@/lib/catalog/homepage-model'
 import type { HomepageDraftState } from '@/lib/catalog/homepage-draft'
 import { HALF_CELL, HALF_ROW } from '@/components/visitor/home/HomeSections'
@@ -95,8 +95,9 @@ const WRAP =
 type CardProps = ComponentProps<typeof ProductCard>
 const isProductCard = (n: ReactNode): n is ReactElement<CardProps> => isValidElement(n) && n.type === ProductCard
 
-/** A ProductCard's props as the site card's product (no second picture: a listing row's card carries only one). `m`: the store's money format. */
-function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: { rating: number; count: number }, pt?: PriorText, m?: MoneyFormat): ProductView {
+/** A ProductCard's props as the site card's product (no second picture: a listing row's card carries only one). `f`: the store's formats. */
+function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: { rating: number; count: number }, pt?: PriorText, f?: SiteFormat): ProductView {
+  const m = f?.money
   const price = Number(c.displayPrice) || 0
   const mrp = c.mrp && c.mrp > price ? c.mrp : null
   const pct = Number(c.mrpDiscount) || 0
@@ -107,7 +108,7 @@ function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: 
     url: `/products/${c.slug}`,
     image: c.primaryImage?.image_url ?? null,
     hoverImage: null,
-    price: money(price, m),
+    ...soldPrice(price, c.pack, m, f?.pack),
     mrp: mrp ? money(mrp, m) : null,
     discountPct: pct,
     prior: mrp || pct > 0 ? priorView(c.priorPrice, pt, m) : null,
@@ -140,7 +141,7 @@ async function withSiteCards(items: PagedItem[]): Promise<PagedItem[]> {
   return items.map(i => {
     if (!swap.has(i)) return i
     const c = (i.node as ReactElement<CardProps>).props
-    return { ...i, card: true, node: <SiteCardView card={card} product={cardView(c, offBadge, ratings.get(String(c.id)), pt, f.money)} data={data} /> }
+    return { ...i, card: true, node: <SiteCardView card={card} product={cardView(c, offBadge, ratings.get(String(c.id)), pt, f)} data={data} /> }
   })
 }
 

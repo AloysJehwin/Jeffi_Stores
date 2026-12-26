@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} பொருள் கார்ட்டில் சேர்க்கப்பட்டது!} other {{count} பொருட்கள் கார்ட்டில் சேர்க்கப்பட்டன!}}",
       "partlyAdded": "{total} பொருட்களில் {added} சேர்க்கப்பட்டன. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "சேர்க்க முடியவில்லை"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "இது முன்னோட்டம்: உங்கள் ஸ்டோர் லைவ் ஆனதும் கார்ட் வேலை செய்யும்.",
       "added": "கார்ட்டில் சேர்க்கப்பட்டது!",
       "addedCount": "{count, plural, one {{count} கார்ட்டில் சேர்க்கப்பட்டது!} other {{count} கார்ட்டில் சேர்க்கப்பட்டன!}}",
+      "addedAmount": "கார்ட்டில் சேர்க்கப்பட்டது: {amount}!",
       "addFailed": "கார்ட்டில் சேர்க்க முடியவில்லை",
       "chooseOptionsFor": "{name} - விருப்பங்களைத் தேர்வுசெய்க",
       "buyName": "{name} - வாங்கு",

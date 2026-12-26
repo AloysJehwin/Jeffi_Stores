@@ -1,5 +1,18 @@
 import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
-import { queryOne, queryMany, queryCount, entityOrderBy, PRIOR_PRICE_SQL, OPTION_ORDER_SQL, SUB_OPTION_ORDER_SQL } from './shared'
+import {
+  queryOne,
+  queryMany,
+  queryCount,
+  entityOrderBy,
+  OPTION_ORDER_SQL,
+  PRICE_VARIES_SQL,
+  PRIOR_PRICE_SQL,
+  SOLD_PACK_SQL,
+  SOLD_PRICE_SQL,
+  SUB_OPTION_ORDER_SQL,
+  VARIANT_MIN_MRP_SQL,
+  VARIANT_MIN_PRICE_SQL,
+} from './shared'
 import { buildSearchClause, buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
 import { PRODUCTS_ENTITY, onChannelConditions, productQuickClauses } from '@/lib/filters/entities/products'
@@ -38,17 +51,7 @@ export async function getAllProducts() {
         ) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
         0
       ) AS variant_inventory_total,
-      (SELECT MIN(price) FROM (
-        SELECT pv.price
-        FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.is_active = true AND pv.price IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-        UNION ALL
-        SELECT sv.price
-        FROM product_sub_variants sv
-        JOIN product_variants pv ON pv.id = sv.variant_id
-        WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.price IS NOT NULL
-      ) AS combined_prices) AS variant_min_price
+      ${VARIANT_MIN_PRICE_SQL} AS variant_min_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN categories pc ON c.parent_category_id = pc.id
@@ -63,6 +66,7 @@ export async function getProduct(id: string) {
     `
     SELECT
       p.*,
+      (${SOLD_PRICE_SQL})::numeric(12,2) AS sold_price, ${SOLD_PACK_SQL} AS sold_pack, ${PRICE_VARIES_SQL} AS price_varies,
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) AS categories,
       json_build_object('id', b.id, 'name', b.name, 'slug', b.slug) AS brands,
       COALESCE(
@@ -152,17 +156,7 @@ export async function getProduct(id: string) {
         ) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
         0
       ) AS variant_inventory_total,
-      (SELECT MIN(price) FROM (
-        SELECT pv.price
-        FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.is_active = true AND pv.price IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-        UNION ALL
-        SELECT sv.price
-        FROM product_sub_variants sv
-        JOIN product_variants pv ON pv.id = sv.variant_id
-        WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.price IS NOT NULL
-      ) AS combined_prices) AS variant_min_price
+      ${VARIANT_MIN_PRICE_SQL} AS variant_min_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN brands b ON p.brand_id = b.id
@@ -321,28 +315,7 @@ export async function getFilteredProducts(filters: {
           ) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
           0
         ) AS variant_inventory_total,
-        (SELECT MIN(price) FROM (
-          SELECT pv.price
-          FROM product_variants pv
-          WHERE pv.product_id = p.id AND pv.is_active = true AND pv.price IS NOT NULL
-            AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-          UNION ALL
-          SELECT sv.price
-          FROM product_sub_variants sv
-          JOIN product_variants pv ON pv.id = sv.variant_id
-          WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.price IS NOT NULL
-        ) AS combined_prices) AS variant_min_price,
-        (SELECT MIN(mrp) FROM (
-          SELECT pv.mrp
-          FROM product_variants pv
-          WHERE pv.product_id = p.id AND pv.is_active = true AND pv.mrp IS NOT NULL AND pv.mrp > 0
-            AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-          UNION ALL
-          SELECT sv.mrp
-          FROM product_sub_variants sv
-          JOIN product_variants pv ON pv.id = sv.variant_id
-          WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-        ) AS combined_mrps) AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
+        ${VARIANT_MIN_PRICE_SQL} AS variant_min_price, ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
         COALESCE(
           (SELECT json_agg(
             json_build_object(

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import ProductCard from '@/components/visitor/ProductCard'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 interface Product extends RibbonFields {
   is_digital?: boolean
@@ -16,6 +17,7 @@ interface Product extends RibbonFields {
   mrp: number | null
   has_variants: boolean
   variant_min_price: number | null
+  pack?: SoldPack
   variant_min_mrp: number | null
   variant_stock_total: number | null
   stock_status: string | null
@@ -75,6 +77,7 @@ export default function RecommendedProducts({ title, limit = 4 }: RecommendedPro
               slug={product.slug}
               hasVariants={hasVariants}
               displayPrice={displayPrice}
+              pack={product.pack}
               mrp={mrp}
               mrpDiscount={mrpDiscount}
               priorPrice={rowPrior(product, true, displayPrice)}

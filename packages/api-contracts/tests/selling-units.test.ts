@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   contentLabel,
+  packOnlyUnit,
   sellingUnitPrice,
   unitDefaultOrderSql,
   unitInForce,
@@ -56,6 +57,21 @@ describe('unitInForce', () => {
   it('no name (or the generic "unit") → the default', () => {
     expect(unitInForce(rows, 'v1', 's1')?.unit).toBe('pack')
     expect(unitInForce(rows, 'v1', null, 'unit')?.unit).toBe('pc')
+  })
+})
+
+describe('packOnlyUnit', () => {
+  it('names the default pack when no unit in force holds one', () => {
+    const boxes = [{ unit: 'case', factor: '100' }, { unit: 'box', factor: '10.000000' }]
+    expect(packOnlyUnit(boxes)?.unit).toBe('box')
+    expect(packOnlyUnit(rows, 'v1', 's1')?.unit).toBe('pack')
+    expect(packOnlyUnit([{ unit: 'sheet', factor: 2.5 }])?.unit).toBe('sheet')
+  })
+  it('is null when one piece can be bought, or nothing is configured', () => {
+    expect(packOnlyUnit(rows)).toBeNull()
+    expect(packOnlyUnit(rows, 'v1')).toBeNull()
+    expect(packOnlyUnit([{ unit: 'box', factor: '10', is_base: true }, { unit: 'pc', factor: '1.000000' }])).toBeNull()
+    expect(packOnlyUnit([])).toBeNull()
   })
 })
 

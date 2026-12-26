@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {¡{count} artículo añadido al carrito!} many {¡{count} artículos añadidos al carrito!} other {¡{count} artículos añadidos al carrito!}}",
       "partlyAdded": "Se añadieron {added} de {total} artículos. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "no se pudo añadir"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "Esto es una vista previa: el carrito funcionará cuando tu tienda esté activa.",
       "added": "¡Añadido al carrito!",
       "addedCount": "{count, plural, one {¡{count} añadido al carrito!} many {¡{count} añadidos al carrito!} other {¡{count} añadidos al carrito!}}",
+      "addedAmount": "¡Añadido al carrito: {amount}!",
       "addFailed": "No se pudo añadir al carrito",
       "chooseOptionsFor": "Elige las opciones para {name}",
       "buyName": "Comprar {name}",

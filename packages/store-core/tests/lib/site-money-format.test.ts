@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { formatMoney } from '@jeffi/i18n'
-import { money, moneyFormat, priorDate, priorView } from '@/lib/site/data/format'
+import { money, moneyFormat, packText, priorDate, priorView, soldPrice } from '@/lib/site/data/format'
 
 
 describe('theme money format', () => {
@@ -31,6 +31,17 @@ describe('theme money format', () => {
 
   it("falls back to India's for a code that is not a store currency", () => {
     expect(moneyFormat('XYZ')(1299)).toBe('₹1,299')
+  })
+
+  it('a pack: its price with the pack’s name, and what it holds beside it', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    expect(soldPrice(23.6, null)).toEqual({ price: { value: 23.6, formatted: '₹23.60' } })
+    expect(soldPrice(236, pack)).toEqual({ price: { value: 236, formatted: '₹236 / box' }, pack, packNote: '1 box = 10 pc' })
+    const german = packText(unit => ({ box: 'Karton', pc: 'Stück' })[unit ?? ''] ?? '', n => String(n), value => `Mindestens ${value}`)
+    expect(soldPrice(236, { ...pack, min_qty: 5 }, moneyFormat('EUR', 'de'), german)).toMatchObject({
+      price: { formatted: '236\u00a0€ / Karton' },
+      packNote: '1 Karton = 10 Stück · Mindestens 5',
+    })
   })
 
   it('writes a prior price in the same currency', () => {

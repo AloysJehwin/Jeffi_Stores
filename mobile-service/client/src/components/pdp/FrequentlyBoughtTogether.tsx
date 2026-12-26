@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { announcesReduction } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
+import PackNote from '../product/PackNote'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -11,6 +12,7 @@ import { Button, Card, Checkbox, Text } from '../../ui'
 import { canAddDirectly, purchasableNow, sumPrices } from './pdp'
 import { addPdpToCart, getAffinity } from '../../api/pdp'
 import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
 import { useStoreRegion } from '../../stores/regionStore'
@@ -144,11 +146,12 @@ export default function FrequentlyBoughtTogether({
                   )}
                   <View className="mt-0.5 flex-row flex-wrap items-baseline gap-x-2">
                     <Text className="text-sm font-semibold text-foreground">
-                      {p.hasVariants ? tr('price.from', { price: money(p.displayPrice) }) : money(p.displayPrice)}
+                      {cardPrice(p.displayPrice, p, price => tr('price.from', { price }))}
                     </Text>
                     {p.mrp != null && p.mrp > p.displayPrice ? (
                       <Text className="text-xs text-foreground-muted line-through">{money(p.mrp)}</Text>
                     ) : null}
+                    <PackNote pack={p.pack} className="w-full" />
                     {announcesReduction(p.displayPrice, p.mrp, p.discountPct) ? <PriorPriceText compact prior={p.priorPrice} className="w-full" /> : null}
                     {p.hasVariants ? (
                       <Text accessibilityRole="button" onPress={() => (isCurrent ? onChooseOptions() : open(p.slug))} className="text-xs font-semibold text-accent-600 dark:text-accent-400">

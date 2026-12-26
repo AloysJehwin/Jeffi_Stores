@@ -5,7 +5,7 @@ import { Inbox } from 'lucide-react'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL } from '@/lib/queries'
+import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_MIN_MRP_SQL, soldAsSql } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
@@ -27,7 +27,7 @@ import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 const PAGE_SIZE = 60
 
-function buildListingConditions(searchParams: any) {
+function buildListingConditions(searchParams: any, gstEnabled: boolean) {
   const conditions: string[] = ['p.is_active = true']
   const params: any[] = []
   let paramIndex = 1
@@ -65,7 +65,7 @@ function buildListingConditions(searchParams: any) {
     params.push(...brandVals)
   }
 
-  const filterClauses = buildProductFilterClauses(searchParams, paramIndex)
+  const filterClauses = buildProductFilterClauses(searchParams, paramIndex, gstEnabled)
   conditions.push(...filterClauses.conditions)
   params.push(...filterClauses.params)
   paramIndex = filterClauses.nextIdx
@@ -81,7 +81,8 @@ function buildListingConditions(searchParams: any) {
 }
 
 async function getProducts(searchParams: any) {
-  const { conditions, params, paramIndex } = buildListingConditions(searchParams)
+  const { gstEnabled } = await getFeatureFlags()
+  const { conditions, params, paramIndex } = buildListingConditions(searchParams, gstEnabled)
 
   const whereClause = conditions.join(' AND ')
 
@@ -94,7 +95,6 @@ async function getProducts(searchParams: any) {
   const page = positiveInt(searchParams.page, 1)
   const offset = (page - 1) * PAGE_SIZE
 
-  const { gstEnabled } = await getFeatureFlags()
   const rankParams: unknown[] = []
   let fallback: string | undefined
   if (searchParams.search && !productSortSql(searchParams, gstEnabled)) {
@@ -117,17 +117,8 @@ async function getProducts(searchParams: any) {
       COALESCE((SELECT COUNT(CASE WHEN pv.stock_status != 'Out of Stock' THEN 1 END)
       FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), 0) AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
-      (SELECT MIN(mrp) FROM (
-        SELECT pv.mrp
-        FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.is_active = true AND pv.mrp IS NOT NULL AND pv.mrp > 0
-          AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
-        UNION ALL
-        SELECT sv.mrp
-        FROM product_sub_variants sv
-        JOIN product_variants pv ON pv.id = sv.variant_id
-        WHERE pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true AND sv.mrp IS NOT NULL AND sv.mrp > 0
-      ) AS combined_mrps) AS variant_min_mrp
+      ${soldAsSql(gstEnabled)} AS sold_as,
+      ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN categories pc ON c.parent_category_id = pc.id
@@ -168,7 +159,7 @@ async function getBrands() {
   `)
 }
 
-async function getCategoryBanners() {
+async function getCategoryBanners(gstEnabled: boolean) {
   const cats = await queryMany<{ id: string; name: string; slug: string }>(`
     SELECT c.id, c.name, c.slug FROM categories c
     WHERE c.parent_category_id IS NULL AND c.is_active = true
@@ -184,18 +175,18 @@ async function getCategoryBanners() {
       const products = await queryMany<any>(
         `
       SELECT p.id, p.name, p.slug, p.has_variants, p.base_price, p.price_ex_gst,
-        MIN(pv.price) FILTER (WHERE pv.is_active) AS variant_min_price,
+        ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as,
         (SELECT json_agg(json_build_object('image_url', pi2.image_url, 'thumbnail_url', pi2.thumbnail_url))
            FROM product_images pi2 WHERE pi2.product_id = p.id LIMIT 1) AS product_images
       FROM products p
       JOIN categories sub ON p.category_id = sub.id AND sub.parent_category_id = $1
-      LEFT JOIN product_variants pv ON pv.product_id = p.id
       WHERE p.is_active = true
-      GROUP BY p.id ORDER BY p.is_featured DESC, p.created_at DESC LIMIT 12
+      ORDER BY p.is_featured DESC, p.created_at DESC LIMIT 12
     `,
         [cat.id]
       )
-      return { ...cat, products }
+      return { ...cat, products: publicProducts(products) }
     })
   )
   return withProducts.filter(c => c.products.length >= 2)
@@ -236,6 +227,7 @@ function renderProductItem(product: any, gstEnabled: boolean, deferred = false) 
       slug={product.slug}
       hasVariants={hasVariants}
       displayPrice={Number(displayPrice)}
+      pack={product.pack}
       mrp={mrp}
       mrpDiscount={mrpDiscount}
       effectiveStock={effectiveStock}
@@ -307,7 +299,7 @@ export default async function BusinessProductsPage({
   }
   const locale = await contentLocaleForRequest()
   const [categories, brands] = await Promise.all([getCategories().then(rows => localizeRows(rows, locale, CATEGORY)), getBrands()])
-  const categoryBanners = await localizeGroups(await getCategoryBanners(), locale, CATEGORY, 'products', PRODUCT_CARD)
+  const categoryBanners = await localizeGroups(await getCategoryBanners(gstEnabled), locale, CATEGORY, 'products', PRODUCT_CARD)
 
   // Facets against the category+brand base only, so scalar-filter counts stay meaningful.
   const facetBaseConditions: string[] = ['p.is_active = true']
@@ -344,7 +336,7 @@ export default async function BusinessProductsPage({
     facetBaseConditions.push(`p.brand_id IN (SELECT id FROM brands WHERE ${parts.join(' OR ')})`)
     facetBaseParams.push(...brandVals)
   }
-  const facets = await getFilterFacets(facetBaseConditions, facetBaseParams)
+  const facets = await getFilterFacets(facetBaseConditions, facetBaseParams, gstEnabled)
 
   const [liveOffers, activeOffer] = await Promise.all([
     listFilterOffers().then(rows => localizeRows(rows, locale, OFFER)),

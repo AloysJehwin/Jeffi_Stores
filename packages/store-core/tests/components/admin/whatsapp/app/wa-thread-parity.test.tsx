@@ -81,6 +81,15 @@ describe('CartCard', () => {
     expect(onQuote).toHaveBeenCalled()
   })
 
+  it('orders as many as the price in the catalog was for', async () => {
+    fetchMock.mockImplementation(() => json({ lines: [], skipped: [], total: 0 }))
+    const [nails] = CART.items
+    render(<CartCard chatId="s1" cart={{ ...CART, items: [{ ...nails, each: 5 }] }} onQuote={vi.fn()} />)
+    fireEvent.click(screen.getByText('Create order'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).items).toEqual([{ productId: 'p1', variantId: null, qty: 10, name: 'Hex nails' }])
+  })
+
   it('previews with the matched lines, then confirms to create an unpaid order', async () => {
     fetchMock.mockImplementation((_u: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}'))

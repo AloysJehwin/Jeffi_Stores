@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -16,6 +18,7 @@ interface Product {
   price_ex_gst: number | null
   has_variants: boolean
   variant_min_price: number | null
+  pack?: SoldPack
   product_images: Array<{ image_url: string; thumbnail_url: string; is_primary: boolean }>
 }
 
@@ -70,6 +73,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
   const router = useLocaleRouter()
   const t = useTranslations('storefront.search')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const tc = useTranslations('common')
 
   // Keyboard order: categories, then brands, then products.
@@ -528,9 +532,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                                 <Highlight text={product.name} query={query} />
                               </p>
                               <p className="text-xs text-accent-600 dark:text-accent-400 font-semibold mt-0.5">
-                                {product.has_variants
-                                  ? t('fromPrice', { price: prices.money(Number(displayPrice)) })
-                                  : prices.money(Number(displayPrice))}
+                                {cardPrice(prices.money(Number(displayPrice)), { hasVariants: product.has_variants, pack: product.pack })}
                               </p>
                             </div>
                             <svg

@@ -10,6 +10,7 @@ vi.mock('@/lib/shared/rag', () => ({
   runWithHnswTuning: vi.fn(),
 }))
 vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed: vi.fn() }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: true }) }))
 
 import { GET } from '@storefront/app/api/(public)/products/search/route'
 import { queryMany } from '@/lib/shared/db'
@@ -21,11 +22,14 @@ const mockEmbed = vi.mocked(embedWithModel)
 const mockRunWithHnswTuning = vi.mocked(runWithHnswTuning)
 const mockStorefrontAiAllowed = vi.mocked(storefrontAiAllowed)
 
+const raw = { has_variants: false, price: 23.6, base_price: '23.60', price_ex_gst: '20.00', variant_min_price: null, sold_as: null }
 const PRODUCTS = [
-  { id: 'p1', name: 'Widget A', slug: 'widget-a' },
-  { id: 'p2', name: 'Widget B', slug: 'widget-b' },
-  { id: 'p3', name: 'Widget C', slug: 'widget-c' },
+  { ...raw, id: 'p1', name: 'Widget A', slug: 'widget-a' },
+  { ...raw, id: 'p2', name: 'Widget B', slug: 'widget-b' },
+  { ...raw, id: 'p3', name: 'Widget C', slug: 'widget-c' },
 ]
+// `price` is one piece's, which a quotation takes; shown_price what a shopper sees.
+const WIDGET_A = { id: 'p1', name: 'Widget A', slug: 'widget-a', has_variants: false, price: 23.6, shown_price: 23.6 }
 
 function makeReq(params: Record<string, string> = {}) {
   const url = new URL('http://localhost/api/products/search')
@@ -102,7 +106,7 @@ describe('GET /api/products/search', () => {
     const res = await GET(makeReq({ q: 'wid' }))
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body).toEqual(ilikeRow)
+    expect(body).toEqual([WIDGET_A])
   })
 
   it('uses categoryId branch when provided', async () => {
@@ -157,8 +161,16 @@ describe('GET /api/products/search', () => {
 
     const res = await GET(makeReq({ q: 'wid' }))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual([PRODUCTS[0]])
+    expect(await res.json()).toEqual([WIDGET_A])
     expect(mockEmbed).not.toHaveBeenCalled()
+  })
+
+  it('a product sold only by the box shows the box and its price', async () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    const sold_as = { price: 23.6, price_ex_gst: 20, shown: 23.6, mrp: null, prior_price: null, pack }
+    mockQueryMany.mockResolvedValueOnce([{ ...PRODUCTS[0], sold_as }] as any)
+    mockStorefrontAiAllowed.mockResolvedValue(false)
+    expect(await (await GET(makeReq({ q: 'wid' }))).json()).toEqual([{ ...WIDGET_A, shown_price: 236, pack }])
   })
 
   it('returns empty when semantic throws', async () => {

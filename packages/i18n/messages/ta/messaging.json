@@ -14,7 +14,8 @@
     "points": "செலவிட உங்களிடம் {points} புள்ளிகள் உள்ளன",
     "tier": "நீங்கள் {tier} நிலையை அடைந்துவிட்டீர்கள்!",
     "referral": "நண்பரைப் பரிந்துரைத்து {points} புள்ளிகள் பெறுங்கள்: {url}",
-    "priceDrop": "{product} இப்போது {price}"
+    "priceDrop": "{product} இப்போது {price}",
+    "priceDropFrom": "{product} இப்போது {price} முதல்"
   },
   "campaignSms": {
     "cartLeft": "உங்கள் கார்ட்டில் {items} உள்ளது. தீர்ந்துபோகும் முன் ஆர்டரை முடியுங்கள்.",

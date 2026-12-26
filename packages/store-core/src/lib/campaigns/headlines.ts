@@ -1,6 +1,9 @@
 // The headlines the scenarios write in English, and how each is said in a recipient's language.
 import type { Translate } from '@jeffi/i18n'
 
+// A price, with the pack it is for: "₹236 / box".
+const PRICE = String.raw`(?<price>[^\s\d]{1,4}\s?\d[\d,.]*(?: / .+)?)`
+
 // i18n-keys: messaging.headline.*
 const HEADLINES: Array<[string, RegExp]> = [
   ['offer', /^A special offer for you$/],
@@ -12,7 +15,8 @@ const HEADLINES: Array<[string, RegExp]> = [
   ['points', /^You have (?<points>[\d,]+) points to spend$/],
   ['tier', /^You reached (?<tier>.+)!$/],
   ['referral', /^Refer a friend and earn (?<points>[\d,]+) points: (?<url>\S+)$/],
-  ['priceDrop', /^(?<product>.+) is now (?<price>[^\s\d]{1,4}\s?\d[\d,.]*)$/],
+  ['priceDropFrom', new RegExp(`^(?<product>.+) is now from ${PRICE}$`)],
+  ['priceDrop', new RegExp(`^(?<product>.+) is now ${PRICE}$`)],
 ]
 
 /** Undefined when the headline is not one of ours (the store wrote it). `values` replace matched parts

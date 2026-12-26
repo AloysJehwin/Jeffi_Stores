@@ -35,7 +35,7 @@ const generated = {
   validation: { ok: true, tablesReferenced: ['users'] }, productValidation: { ok: true },
   name: 'One-time buyers', kind: 'one_time', description: 'Bought once',
 }
-const dry = { count: 1234, sample: ['u1', 'u2'], productCount: 3, productSample: [{ name: 'Drill', price: 1999.4, image_url: null }], elapsedMs: 42 }
+const dry = { count: 1234, sample: ['u1', 'u2'], productCount: 3, productSample: [{ name: 'Drill', price: 1999.4, image_url: null }, { name: 'Mug', price: 100, price_varies: true, image_url: null }, { name: 'Nails', price: 236, pack: 'box', image_url: null }], elapsedMs: 42 }
 
 function routes(over: Record<string, any> = {}) {
   fetchMock.mockImplementation(async (url: string, init?: any) => {
@@ -115,7 +115,7 @@ describe('NewScenarioClient', () => {
     expect(screen.getByText('(42ms)')).toBeInTheDocument()
     expect(screen.getByText('u1')).toBeInTheDocument()
     expect(screen.getByText('Drill')).toBeInTheDocument()
-    expect(screen.getByText('₹1,999')).toBeInTheDocument()
+    for (const price of ['₹1,999', 'From ₹100', '₹236 / box']) expect(screen.getByText(price)).toBeInTheDocument()
     fireEvent.change(screen.getByPlaceholderText('e.g. One-time buyers'), { target: { value: 'Big Spenders!' } })
     fireEvent.change(screen.getByPlaceholderText('big_spenders'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save scenario (paused)' }))

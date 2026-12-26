@@ -30,6 +30,7 @@ interface BrochureProduct {
   short_description: string | null
   mrp: number | null
   base_price: number | null
+  price_varies?: boolean
   brand_name: string | null
   category_name: string | null
   thumbnail_url: string | null
@@ -792,7 +793,7 @@ function PreviewPageCard({
                       </div>
                     )}
                     <span className="text-[8px] font-bold text-[#3d6b00] dark:text-green-400">
-                      {rs(p.base_price ?? p.mrp, currency)}
+                      {`${p.price_varies ? 'From ' : ''}${rs(p.base_price ?? p.mrp, currency)}`}
                     </span>
                   </div>
                 ) : (
@@ -827,7 +828,7 @@ function PreviewPageCard({
                     <div className="text-[6px] text-gray-400 line-through">{rs(p.mrp, currency)}</div>
                   )}
                   <div className="text-[8px] font-bold text-[#3d6b00] dark:text-green-400">
-                    {rs(p.base_price ?? p.mrp, currency)}
+                    {`${p.price_varies ? 'From ' : ''}${rs(p.base_price ?? p.mrp, currency)}`}
                   </div>
                   {discountPct(p.mrp, p.base_price) > 0 && (
                     <div className="text-[6px] font-bold text-red-600">{discountPct(p.mrp, p.base_price)}% OFF</div>

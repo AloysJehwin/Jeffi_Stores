@@ -192,7 +192,7 @@ async function cartLines(carts: CartPayload[]): Promise<QuoteDraftLine[]> {
     const match = found.get(i.retailerId)
     const name = match?.name ?? i.name ?? i.retailerId
     return {
-      key: `c${n}`, text: name, name, qty: i.quantity, unit: match?.unit ?? null, specs: {},
+      key: `c${n}`, text: name, name, qty: i.quantity * (match?.each ?? 1), unit: match?.unit ?? null, specs: {},
       matches: match ? [match] : [],
       pick: match ? { productId: match.productId, variantId: match.variantId } : null,
       status: match ? 'matched' : 'unmatched',

@@ -76,6 +76,10 @@ export interface AnnouncementProduct {
   name: string
   slug: string
   price: string
+  /** Its options cost differently: the mail says "From …". */
+  price_varies?: boolean
+  /** The pack it is sold by, where no single piece can be bought: "… / box". */
+  pack?: string | null
   short_description: string | null
   primary_image_url?: string | null
 }

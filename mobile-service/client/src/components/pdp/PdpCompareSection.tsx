@@ -5,10 +5,12 @@ import { useRouter } from 'expo-router'
 import { Check, Columns3, ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ListRow, ModalSheet, Text, TextButton } from '../../ui'
-import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { getTranslations } from '../../i18n'
 import { currentRegion } from '../../stores/regionStore'
 import { useTokens } from '../../theme'
+import PackNote from '../product/PackNote'
+import type { SoldPack } from '../../../../../packages/api-contracts/src/sold-as'
 
 // Mirror of controller-service components/visitor/PdpCompareSection.tsx (scrollable table at the mobile breakpoint).
 
@@ -17,6 +19,10 @@ export interface CompareItem {
   name: string
   slug: string
   price: number
+  /** price is the lowest of its options. */
+  hasVariants?: boolean
+  /** Sold only by the pack: price and mrp are one pack's. */
+  pack?: SoldPack
   mrp: number | null
   image: string | null
   brandName: string | null
@@ -163,9 +169,10 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
                       </Pressable>
                     )}
                     <View className="mb-1 flex-row flex-wrap items-baseline justify-center">
-                      <Text className="text-sm font-bold text-primary-600 dark:text-primary-400">{money(p.price)}</Text>
+                      <Text className="text-sm font-bold text-primary-600 dark:text-primary-400">{cardPrice(p.price, p, price => tr('price.from', { price }))}</Text>
                       {discount > 0 ? <Text className="ml-1 text-[11px] font-semibold text-green-600 dark:text-green-400">{tr('price.off', { percent: discount })}</Text> : null}
                     </View>
+                    <PackNote pack={p.pack} className="mb-1 text-center" />
                     {isCurrent ? (
                       <Badge label={tr('compare.viewing')} tone="accent" size="sm" />
                     ) : (
@@ -193,7 +200,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
               <ListRow
                 key={o.id}
                 title={o.name}
-                subtitle={money(o.price)}
+                subtitle={cardPrice(o.price, o, price => tr('price.from', { price }))}
                 leading={<Thumb p={o} size={40} />}
                 trailing={current ? <CurrentTick /> : null}
                 chevron={false}

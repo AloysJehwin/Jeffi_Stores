@@ -2,6 +2,7 @@ import { api, appFetch, appHeaders, authHeaders, BASE_URL, errorText, readableBo
 import type { User } from '../types'
 import { getMe } from './auth'
 import type { CardProduct } from '../types/home'
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
 
 // The account pages' routes, same paths and payloads the storefront calls.
 
@@ -90,6 +91,8 @@ export interface PopularProduct {
   mrp: number | null
   variant_min_price: number | null
   has_variants: boolean
+  /** Sold only by the pack: the prices are one pack's. */
+  pack?: SoldPack
   product_images: Array<{ thumbnail_url: string; is_primary: boolean }>
 }
 

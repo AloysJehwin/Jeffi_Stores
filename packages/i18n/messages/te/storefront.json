@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} వస్తువు కార్ట్‌కు జోడించబడింది!} other {{count} వస్తువులు కార్ట్‌కు జోడించబడ్డాయి!}}",
       "partlyAdded": "{total} వస్తువులలో {added} జోడించబడ్డాయి. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "జోడించలేకపోయాము"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "ఇది ప్రివ్యూ: మీ స్టోర్ లైవ్ అయ్యాక కార్ట్ పని చేస్తుంది.",
       "added": "కార్ట్‌కు జోడించబడింది!",
       "addedCount": "{count, plural, one {{count} కార్ట్‌కు జోడించబడింది!} other {{count} కార్ట్‌కు జోడించబడ్డాయి!}}",
+      "addedAmount": "కార్ట్‌కు జోడించబడింది: {amount}!",
       "addFailed": "కార్ట్‌కు జోడించలేకపోయాం",
       "chooseOptionsFor": "{name} - ఎంపికలను ఎంచుకోండి",
       "buyName": "{name} కొనండి",

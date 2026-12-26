@@ -35,6 +35,7 @@ export function QuickAddPart({
       brandName={p.brand}
       categoryName={p.category}
       displayPrice={p.price}
+      pack={p.pack}
       mrp={p.mrp}
       discountPct={p.discountPct}
       priorPrice={portal === 'business' ? undefined : p.prior}

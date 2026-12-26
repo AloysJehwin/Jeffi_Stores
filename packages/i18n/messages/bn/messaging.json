@@ -14,7 +14,8 @@
     "points": "খরচ করার জন্য আপনার কাছে {points} পয়েন্ট আছে",
     "tier": "আপনি {tier} স্তরে পৌঁছেছেন!",
     "referral": "বন্ধুকে রেফার করুন আর {points} পয়েন্ট পান: {url}",
-    "priceDrop": "{product} এখন {price}"
+    "priceDrop": "{product} এখন {price}",
+    "priceDropFrom": "{product} এখন {price} থেকে শুরু"
   },
   "campaignSms": {
     "cartLeft": "আপনার কার্টে {items} রয়ে গেছে। ফুরিয়ে যাওয়ার আগে অর্ডার সম্পূর্ণ করুন।",

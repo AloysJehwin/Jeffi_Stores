@@ -4,6 +4,7 @@ import { heroSlideHref } from '@/lib/catalog/hero-slides'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -122,6 +123,7 @@ async function getProductsForSource(
   const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
   const sql = buildProductRowSql(source, categorySlug, {
     minPriceSql: MIN_PRICE_SQL,
+    soldAsSql: soldAsSql(gstEnabled),
     variantStockTotalSql: VARIANT_STOCK_TOTAL_SQL,
     variantMinMrpSql: VARIANT_MIN_MRP_SQL,
     totalSoldSql: UNITS_SOLD_SQL,
@@ -232,6 +234,7 @@ async function getDealOfTheDay(gstEnabled: boolean) {
       ) AS product_images,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
@@ -249,7 +252,7 @@ async function getFreeShippingThreshold() {
   return freeThreshold
 }
 
-async function getCategoryShowcase() {
+async function getCategoryShowcase(gstEnabled: boolean) {
   const categories = await queryMany<{ id: string; name: string; slug: string }>(`
     SELECT c.id, c.name, c.slug FROM categories c
     JOIN categories sub ON sub.parent_category_id = c.id
@@ -267,18 +270,17 @@ async function getCategoryShowcase() {
         p.base_price, p.price_ex_gst, p.discount_pct, p.category_id,
         (SELECT json_agg(json_build_object('image_url', pi2.image_url, 'thumbnail_url', pi2.thumbnail_url))
           FROM product_images pi2 WHERE pi2.product_id = p.id LIMIT 1) AS product_images,
-        MIN(pv.price) FILTER (WHERE pv.is_active) AS variant_min_price
+        ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as
       FROM products p
       JOIN categories sub ON p.category_id = sub.id AND sub.parent_category_id = $1
-      LEFT JOIN product_variants pv ON pv.product_id = p.id
       WHERE p.is_active = true
-      GROUP BY p.id
       ORDER BY p.is_featured DESC, p.created_at DESC
       LIMIT 5
     `,
         [cat.id]
       )
-      return { ...cat, products }
+      return { ...cat, products: publicProducts(products) }
     })
   )
   return result.filter(c => c.products.length >= 2)
@@ -512,7 +514,7 @@ export async function loadSectionDataWith(sections: HomepageSection[], base: Hom
           ? listOffersByIds(pickedOfferIds)
           : listActiveOffers()
         : Promise.resolve([]),
-      needs.categoryShowcase ? cachedStoreRead('home.showcase', {}, SHELL, getCategoryShowcase) : Promise.resolve([]),
+      needs.categoryShowcase ? cachedStoreRead('home.showcase', { gstEnabled }, SHELL, () => getCategoryShowcase(gstEnabled)) : Promise.resolve([]),
       needs.topBrands ? cachedStoreRead('home.brands', {}, SHELL, getTopBrands) : Promise.resolve([]),
       needs.dealOfTheDay ? getDealOfTheDay(gstEnabled) : Promise.resolve([]),
       needs.freeShippingThreshold ? getFreeShippingThreshold() : Promise.resolve(0),

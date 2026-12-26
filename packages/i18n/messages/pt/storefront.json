@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} item adicionado ao carrinho!} many {{count} itens adicionados ao carrinho!} other {{count} itens adicionados ao carrinho!}}",
       "partlyAdded": "{added} de {total} itens adicionados. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "não foi possível adicionar"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "Esta é uma pré-visualização: o carrinho funcionará quando sua loja estiver no ar.",
       "added": "Adicionado ao carrinho!",
       "addedCount": "{count, plural, one {{count} item adicionado ao carrinho!} many {{count} itens adicionados ao carrinho!} other {{count} itens adicionados ao carrinho!}}",
+      "addedAmount": "Adicionado ao carrinho: {amount}!",
       "addFailed": "Não foi possível adicionar ao carrinho",
       "chooseOptionsFor": "Escolha as opções de {name}",
       "buyName": "Comprar {name}",

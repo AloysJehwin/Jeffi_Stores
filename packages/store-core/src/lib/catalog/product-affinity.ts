@@ -1,5 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
-import { UNITS_SOLD_SQL } from '@/lib/queries/shared'
+import { UNITS_SOLD_SQL, shownPriceSql } from '@/lib/queries/shared'
 
 /** Active products most often ordered together with any of `productIds`, strongest first. */
 export async function frequentlyBoughtWith(productIds: string[], limit: number): Promise<string[]> {
@@ -54,7 +54,7 @@ export async function bundleWith(product: { id: string; categoryId: string | nul
     `SELECT p.id
      FROM products p
      WHERE p.is_active = true AND p.category_id = $1::uuid AND p.id <> ALL($2::uuid[])
-       AND ($3::numeric <= 0 OR p.base_price <= $3::numeric)
+       AND ($3::numeric <= 0 OR ${shownPriceSql(true)} <= $3::numeric)
      ORDER BY ${UNITS_SOLD_SQL} DESC, p.created_at DESC, p.id
      LIMIT $4`,
     [product.categoryId, [product.id, ...bought], Number(product.price) || 0, limit - bought.length]

@@ -1,7 +1,8 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getProductCards } from '@/lib/catalog/product-cards'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
-import { VARIANT_STOCK_TOTAL_SQL } from '@/lib/queries'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { SHOWN_SAVING_SQL, VARIANT_STOCK_TOTAL_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
 import { walkTree, type ComposedNode, type NodeOf, type ProductQuery } from './composed'
 import type { Locale } from '@jeffi/i18n'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
@@ -13,17 +14,19 @@ import { localizeReviews, readerLocale, withLinkSlugs } from '@/lib/i18n/content
 
 const IN_STOCK_SQL = `((p.has_variants AND (${VARIANT_STOCK_TOTAL_SQL}) > 0) OR (NOT p.has_variants AND p.stock_status IS DISTINCT FROM 'Out of Stock'))`
 
-const SORTS: Record<ProductQuery['sort'], string> = {
+const ON_SALE_SQL = `(COALESCE(p.discount_pct, 0) > 0 OR ${SHOWN_SAVING_SQL} > 0)`
+
+const sorts = (gstEnabled: boolean): Record<ProductQuery['sort'], string> => ({
   featured: 'p.is_featured DESC, p.created_at DESC',
   new: 'p.created_at DESC',
   best_sellers: 'total_sold DESC, p.created_at DESC',
-  price_asc: 'p.base_price ASC',
-  price_desc: 'p.base_price DESC',
-  discount: '(COALESCE(p.mrp, p.base_price) - p.base_price) DESC, p.created_at DESC',
-}
+  price_asc: `${shownPriceSql(gstEnabled)} ASC`,
+  price_desc: `${shownPriceSql(gstEnabled)} DESC`,
+  discount: `${SHOWN_SAVING_SQL} DESC, p.created_at DESC`,
+})
 
-/** WHERE / ORDER BY / params for a product query (card SQL aliases: p products, c categories, b brands). */
-export function productQuerySql(q: ProductQuery): { where: string; orderBy: string; params: unknown[] } {
+/** WHERE / ORDER BY / params for a product query (card SQL aliases: p products, c categories, b brands). Prices as the cards say them. */
+export function productQuerySql(q: ProductQuery, gstEnabled: boolean): { where: string; orderBy: string; params: unknown[] } {
   const params: unknown[] = []
   const $ = (v: unknown) => (params.push(v), `$${params.length}`)
   const where = ['p.is_active = true', 'p.is_draft IS NOT TRUE']
@@ -35,12 +38,14 @@ export function productQuerySql(q: ProductQuery): { where: string; orderBy: stri
     const s = $(q.search)
     where.push(`(p.name ILIKE '%' || ${s} || '%' OR p.search_vector @@ plainto_tsquery('simple', ${s}))`)
   }
-  if (q.minPrice != null) where.push(`p.base_price >= ${$(q.minPrice)}`)
-  if (q.maxPrice != null) where.push(`p.base_price <= ${$(q.maxPrice)}`)
-  if (q.onSale) where.push('(p.mrp > p.base_price OR COALESCE(p.discount_pct, 0) > 0)')
+  if (q.minPrice != null || q.maxPrice != null) {
+    where.push(shownWithinSql(gstEnabled, q.minPrice != null ? $(q.minPrice) : null, q.maxPrice != null ? $(q.maxPrice) : null))
+  }
+  if (q.onSale) where.push(ON_SALE_SQL)
   if (q.inStock) where.push(IN_STOCK_SQL)
   if (q.featured) where.push('p.is_featured = true')
-  let orderBy = SORTS[q.sort] ?? SORTS.new
+  const by = sorts(gstEnabled)
+  let orderBy = by[q.sort] ?? by.new
   if (q.slugs?.length) {
     const s = $(q.slugs)
     where.push(`p.slug = ANY(${s}::text[])`)
@@ -49,8 +54,9 @@ export function productQuerySql(q: ProductQuery): { where: string; orderBy: stri
   return { where: where.join(' AND '), orderBy, params }
 }
 
-export function productsFor(q: ProductQuery, gstEnabled?: boolean) {
-  const { where, orderBy, params } = productQuerySql(q)
+export async function productsFor(q: ProductQuery, gst?: boolean) {
+  const gstEnabled = gst ?? (await getFeatureFlags()).gstEnabled
+  const { where, orderBy, params } = productQuerySql(q, gstEnabled)
   return getProductCards({ where, orderBy, params, limit: q.limit, gstEnabled })
 }
 
@@ -233,14 +239,16 @@ export const DATA_TOOLS = {
     return (await reviewsFor({ minRating: 4, limit })).map(r => ({ product: r.productSlug, rating: r.rating, excerpt: r.comment.slice(0, 160) }))
   },
   async store_stats() {
+    const { gstEnabled } = await getFeatureFlags()
     const r = await queryOne<Record<string, string>>(
-      `SELECT (SELECT count(*) FROM products WHERE is_active = true) AS products,
-              (SELECT count(*) FROM products WHERE is_active = true AND (mrp > base_price OR COALESCE(discount_pct, 0) > 0)) AS on_sale,
+      `WITH shop AS MATERIALIZED (SELECT ${shownPriceSql(gstEnabled)} AS price, ${ON_SALE_SQL} AS on_sale FROM products p WHERE p.is_active = true)
+       SELECT (SELECT count(*) FROM shop) AS products,
+              (SELECT count(*) FROM shop WHERE on_sale) AS on_sale,
               (SELECT count(*) FROM categories WHERE is_active = true) AS categories,
               (SELECT count(*) FROM brands WHERE is_active = true) AS brands,
               (SELECT count(*) FROM product_reviews WHERE is_approved = true) AS reviews,
-              (SELECT min(base_price) FROM products WHERE is_active = true) AS min_price,
-              (SELECT max(base_price) FROM products WHERE is_active = true) AS max_price`
+              (SELECT min(price) FROM shop) AS min_price,
+              (SELECT max(price) FROM shop) AS max_price`
     )
     return Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v ?? 0)]))
   },

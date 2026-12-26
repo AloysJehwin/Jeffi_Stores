@@ -31,7 +31,7 @@ import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 const item = (i: number, over: Record<string, any> = {}, prod: Record<string, any> = {}) => ({
-  id: `w${i}`, product_id: `p${i}`, snapshot_price: null, snapshot_in_stock: null, inventory_in_stock: null,
+  id: `w${i}`, product_id: `p${i}`, snapshot_price: null, current_price: 1180, snapshot_in_stock: null, inventory_in_stock: null,
   products: {
     id: `p${i}`, name: `Product ${i}`, slug: `product-${i}`, base_price: 1180, price_ex_gst: 1000, mrp: 1500, has_variants: false, stock_status: 'In Stock',
     variant_stock_total: 0, variant_min_price: null, variant_min_mrp: null, product_images: [{ thumbnail_url: `/t${i}.png`, is_primary: true }], fragile: null, hazardous: null, flammable: null, ...prod,
@@ -61,6 +61,13 @@ describe('WishlistClient', () => {
     fetchMock.mockRejectedValue(new Error('offline'))
     render(<WishlistClient />)
     expect(await screen.findByText('Your wishlist is empty')).toBeInTheDocument()
+  })
+
+  it('says the pack a price is for and what it holds', async () => {
+    load([item(1, {}, { base_price: 236, price_ex_gst: 200, mrp: null, pack: { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 } })])
+    render(<WishlistClient />)
+    expect(await screen.findByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
   })
 
   it('lists saved products with price (GST included), MRP, discount, stock and the featured strip', async () => {
@@ -114,6 +121,15 @@ describe('WishlistClient', () => {
     expect(addToCart).toHaveBeenCalledWith('p1', 1)
     expect(wl.remove).toHaveBeenCalledWith('p1')
     expect(screen.queryByText('Product 1')).not.toBeInTheDocument()
+  })
+
+  it('says so when the server put a pack into the cart', async () => {
+    load([item(1)])
+    addToCart.mockResolvedValue({ quantity: 1, unit: { unit: 'box', display_label: null, dimension: 'count' } })
+    wl.remove.mockResolvedValue(true)
+    render(<WishlistClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Cart' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('1 box added to cart!', 'success'))
   })
 
   it('when it could not leave the wishlist it just says the item was added', async () => {
@@ -170,6 +186,13 @@ describe('WishlistClient', () => {
     expect(await screen.findByText('Back in stock')).toBeInTheDocument()
     expect(screen.getByText('Price dropped 16%')).toBeInTheDocument()
     expect(screen.getByText(/Was/)).toBeInTheDocument()
+  })
+
+  it('a product with options: the drop of its lowest option', async () => {
+    load([item(1, { snapshot_price: '125.00', current_price: '100.00' }, { base_price: 0, price_ex_gst: null, mrp: null, has_variants: true, variant_stock_total: 2, variant_min_price: 100 })])
+    render(<WishlistClient />)
+    expect(await screen.findByText('Price dropped 20%')).toBeInTheDocument()
+    expect(screen.getByText(/Was/)).toHaveTextContent(/125/)
   })
 
   it('digital products offer Buy Now, which goes to checkout', async () => {

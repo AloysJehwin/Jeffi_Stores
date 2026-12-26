@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl'
 import QuickAddButton from './QuickAddButton'
 import RibbonPill from './RibbonPill'
 import PriorPriceText, { usePriorText } from './PriorPriceText'
+import PackNote from './PackNote'
 import { announcesReduction } from '../../lib/prior-price'
 import { openQuickAdd } from '../../stores/quickAddStore'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
@@ -16,6 +17,7 @@ import { useImageSource } from '../../hooks/useImageSource'
 import { useAuthStore } from '../../stores/authStore'
 import { peekEdd, resolveEdd } from '../../lib/edd'
 import { money, shortDate } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { productLabel } from '../../lib/a11y'
 import { status, useTokens } from '../../theme'
 import { IconButton, Pill, Text, elevationClass, haptic, useElevation, usePressScale } from '../../ui'
@@ -59,6 +61,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
     name: product.name,
     price,
     from: product.hasVariants,
+    pack: product.pack,
     mrp: strike,
     discountPct: offPct || undefined,
     stock,
@@ -194,8 +197,9 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
           <View className="mt-auto">
             <View className="mb-0.5">
               <Text className="text-base font-bold leading-tight text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? tr('fromPrice', { price: money(price) }) : money(price)}
+                {cardPrice(price, product, price => tr('fromPrice', { price }))}
               </Text>
+              <PackNote pack={product.pack} />
               {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">{money(strike)}</Text> : null}
               {showPrior ? <PriorPriceText compact prior={product.priorPrice} /> : null}
             </View>

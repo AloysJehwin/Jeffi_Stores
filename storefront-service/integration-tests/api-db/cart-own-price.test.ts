@@ -67,7 +67,7 @@ describe.skipIf(!API_DB_ENABLED)('price of a product without options (real DB)',
        VALUES ($1, $2, 'Large', $3, 236.00, 200.00, TRUE, 'In Stock', 100)`,
       [OPTION, WITH_OPTIONS, `OWN-${OPTION}`]
     )
-    await db.query(`INSERT INTO product_units (product_id, unit, factor) VALUES ($1, 'box', 10)`, [HAMMER])
+    await db.query(`INSERT INTO product_units (product_id, unit, factor) VALUES ($1, 'pc', 1), ($1, 'box', 10)`, [HAMMER])
     await db.query(
       `INSERT INTO addresses (id, user_id, full_name, phone, address_line1, city, state, postal_code) VALUES ($1, $2, 'Price Tester', '0000000000', 'Test', 'Test', 'Tamil Nadu', '')`,
       [ADDRESS, USER]

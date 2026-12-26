@@ -32529,5 +32529,9 @@
   "documents.packingSlip.shipToReference": "claude (session translation)",
   "documents.packingSlip.customsRef": "claude (session translation)",
   "auth.oauthEmail.placeholder": "claude (session translation)",
-  "storefront.skeleton.auth.emailExample": "claude (session translation)"
+  "storefront.skeleton.auth.emailExample": "claude (session translation)",
+  "mobile.wishlist.addedAmount": "claude (session translation)",
+  "storefront.product.bundle.itemAmount": "claude (session translation)",
+  "storefront.card.quickAdd.addedAmount": "claude (session translation)",
+  "messaging.headline.priceDropFrom": "claude (session translation)"
 }

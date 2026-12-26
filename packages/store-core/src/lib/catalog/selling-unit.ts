@@ -116,6 +116,17 @@ export function validatePurchaseQuantity(qty: number, unit: SellingUnit | null):
 }
 
 /**
+ * What to add to a line that holds `inCart` when `asked` was asked for without naming the unit: the smallest amount that
+ * reaches the unit's least quantity and a whole step. Asked for 1 of a pack sold from 5 up, that is 5.
+ */
+export function buyableQuantity(asked: number, unit: SellingUnit, inCart = 0): number {
+  const step = unit.qty_step > 0 ? unit.qty_step : 1
+  const total = Math.ceil(Math.max(inCart + asked, unit.min_qty) / step - EPS) * step
+  // Cart and order lines keep three decimals.
+  return Math.round((total - inCart) * 1000) / 1000
+}
+
+/**
  * How many serial numbers a serialized-product sale consumes: one serial per
  * qty_step of BASE quantity — i.e. round(baseQty / qty_step).
  *

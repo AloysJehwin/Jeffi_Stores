@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { queryMany } from '@/lib/shared/db'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { PRICE_VARIES_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpec } from './campaign-spec'
 import { filled } from './campaign-spec'
 import { LIMITS, adTextLength, clipAtWord, cleanAdText } from './limits'
@@ -247,16 +248,16 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
        ORDER BY discount_value DESC LIMIT 5`
     ).catch(() => []),
     queryMany<any>(
-      `SELECT p.name, p.slug, p.base_price, c.name AS category, b.name AS brand, SUM(oi.quantity) AS units
+      `SELECT p.name, p.slug, ${SOLD_PRICE_SQL} AS price, ${PRICE_VARIES_SQL} AS varies, c.name AS category, b.name AS brand, SUM(oi.quantity) AS units
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
        JOIN products p ON p.id = oi.product_id
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN brands b ON b.id = p.brand_id
        WHERE ${KEPT} AND o.created_at >= now() - interval '90 days' AND p.is_active IS NOT FALSE
-         AND COALESCE(p.stock_status, 'In Stock') <> 'Out of Stock' AND p.base_price > 0
+         AND COALESCE(p.stock_status, 'In Stock') <> 'Out of Stock'
        GROUP BY p.id, c.name, b.name ORDER BY SUM(oi.quantity) DESC LIMIT 8`
-    ).catch(() => []),
+    ).then(rows => rows.filter(r => Number(r.price) > 0)).catch(() => []),
     queryMany<{ name: string }>(
       `SELECT b.name FROM brands b JOIN products p ON p.brand_id = b.id AND p.is_active IS NOT FALSE
        WHERE b.is_active IS NOT FALSE GROUP BY b.id ORDER BY COUNT(*) DESC LIMIT 10`
@@ -326,11 +327,12 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
       ? [
           {
             type: 'PRODUCT_CATEGORIES',
-            qualifier: null,
+            // One word for the whole list: "From" as soon as one product's options cost differently.
+            qualifier: bestsellers.some((b: any) => b.varies) ? 'FROM' : null,
             offerings: bestsellers.map((b: any) => ({
               header: clip(b.name, LIMITS.priceHeader),
               description: clip(b.brand || b.category || 'Best seller', LIMITS.priceDescription),
-              price: Math.round(Number(b.base_price)),
+              price: Math.round(Number(b.price)),
               finalUrl: `${base}/products/${b.slug}`,
             })),
           },

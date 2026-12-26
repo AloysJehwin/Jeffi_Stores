@@ -8,12 +8,17 @@ import Link from '@/components/i18n/LocaleLink'
 import Popover from '@/components/ui/Popover'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { useCardPrice } from './PackNote'
 
 interface CompareProduct {
   id: string
   name: string
   slug: string
   price: number
+  hasVariants?: boolean
+  /** The pack `price` is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   /** The 30-day prior price on the price's basis (rule 4(13)). */
   prior?: ShownPrior | null
@@ -103,6 +108,7 @@ interface PdpCompareSectionFullProps {
 export default function PdpCompareSection({ currentProduct, relatedProducts, fullComparison = true }: PdpCompareSectionFullProps) {
   const t = useTranslations('storefront')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   // GST rates and HSN codes are Indian, so stores abroad leave those rows out.
   const india = useStoreConfig().region?.isIndia !== false
   // Start with current product + up to 2 related products
@@ -198,11 +204,12 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
                     {/* Price */}
                     <div className="mb-1">
                       <span className="text-sm font-bold text-primary-600 dark:text-primary-400">
-                        {prices.money(p.price)}
+                        {cardPrice(prices.money(p.price), p)}
                       </span>
                       {discount > 0 && (
                         <span className="ms-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
                       )}
+                      <PackNote pack={p.pack} />
                       {discount > 0 && <PriorPriceNote compact prior={p.prior} />}
                     </div>
 
@@ -301,6 +308,7 @@ function SwapSelect({
 }) {
   const t = useTranslations('storefront')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -347,7 +355,7 @@ function SwapSelect({
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{o.name}</p>
                 <p className="text-[10px] text-foreground-muted">
-                  {prices.money(o.price)}
+                  {cardPrice(prices.money(o.price), o)}
                 </p>
               </div>
               {o.id === current.id && (

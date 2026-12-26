@@ -21,6 +21,9 @@ import { AccountSearchProvider } from '@/contexts/AccountSearchContext'
 import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { wishlistBadges } from '@/components/visitor/account/wishlist-badges'
+import { useAddedAmount } from '@/components/visitor/useAddedAmount'
+import PackNote, { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { WishlistSkeleton } from '@/components/visitor/skeletons/account'
 import type { CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
@@ -33,6 +36,7 @@ interface WishlistItem {
   id: string
   product_id: string
   snapshot_price: number | string | null
+  current_price: number | string | null
   snapshot_in_stock: boolean | null
   inventory_in_stock: boolean | null
   products: {
@@ -47,6 +51,7 @@ interface WishlistItem {
     stock_status: string
     variant_stock_total: number
     variant_min_price: number | null
+    pack?: SoldPack
     variant_min_mrp: number | null
     prior_price?: unknown
     product_images: Array<{
@@ -82,6 +87,8 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   // Abroad we don't know whether a store's prices include tax, so no tax note there.
   const india = useStoreConfig().region?.isIndia !== false
   const f = useStoreFormatters()
+  const addedAmount = useAddedAmount()
+  const cardPrice = useCardPrice()
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -151,10 +158,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
     const p = item.products
     const inStock = !!p.is_digital || (p.has_variants ? Number(p.variant_stock_total) > 0 : p.stock_status !== 'Out of Stock')
     return wishlistBadges({
-      hasVariants: p.has_variants,
       shownPrice: priceOf(p),
       shownInStock: inStock,
-      basePrice: p.base_price,
+      currentPrice: item.current_price,
       inventoryInStock: item.inventory_in_stock,
       snapshotPrice: item.snapshot_price,
       snapshotInStock: item.snapshot_in_stock,
@@ -201,13 +207,14 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const handleAddToCart = async (productId: string) => {
     setAddingToCart(prev => new Set(prev).add(productId))
     try {
-      await addToCart(productId, 1)
+      const amount = addedAmount(await addToCart(productId, 1))
+      const packs = amount && t('card.quickAdd.addedAmount', { amount })
       // Moving it to the cart takes it off the wishlist, the way a "move to cart" should.
       if (await removeFromWishlist(productId)) {
         setWishlistItems(prev => prev.filter(item => item.product_id !== productId))
-        showToast(t('wishlist.movedToCart'), 'success')
+        showToast(packs || t('wishlist.movedToCart'), 'success')
       } else {
-        showToast(t('product.actions.added'), 'success')
+        showToast(packs || t('product.actions.added'), 'success')
       }
     } catch (error: any) {
       showToast(error.message || t('product.actions.addFailed'), 'error')
@@ -358,10 +365,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             const mrpDiscount = mrp && mrp > inclPrice ? Math.round(((mrp - inclPrice) / mrp) * 100) : 0
             const isAddingToCart = addingToCart.has(item.product_id)
             const badges = wishlistBadges({
-              hasVariants,
               shownPrice: price,
               shownInStock: isInStock,
-              basePrice: item.products.base_price,
+              currentPrice: item.current_price,
               inventoryInStock: item.inventory_in_stock,
               snapshotPrice: item.snapshot_price,
               snapshotInStock: item.snapshot_in_stock,
@@ -458,9 +464,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   <div className="mt-auto">
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                        {hasVariants
-                          ? t('product.bundle.from', { price: f.money(price) })
-                          : f.money(price)}
+                        {cardPrice(f.money(price), { hasVariants, pack: item.products.pack })}
                       </span>
                       {mrp && mrp > price && (
                         <span className="text-sm text-foreground-muted line-through">
@@ -468,6 +472,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         </span>
                       )}
                     </div>
+                    <PackNote pack={item.products.pack} className="mb-1" />
                     {badges.priceDrop && (
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mb-1">
                         {t.rich('wishlist.was', {

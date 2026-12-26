@@ -1,11 +1,11 @@
 import { queryMany } from '@/lib/shared/db'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import { moneyText } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { cooldownMinutes } from '../duration'
-import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
+import { PRICE_VARIES_SQL, PRODUCT_IN_STOCK_SQL, SAVED_PRICE_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL, SOLD_PRIOR_PRICE_SQL } from '@/lib/queries/shared'
 import {
   fetchUserContext,
   fetchProductImageUrl,
@@ -39,8 +39,12 @@ interface Row {
   product_id: string
   product_name: string
   product_slug: string
+  /** What the shop sells it for, when saved and today: the lowest option's price, a whole pack's where only packs are sold. */
   snapshot_price: string
   current_price: string
+  prior_price?: number | null
+  price_varies?: boolean
+  pack?: string | null
 }
 
 export const priceDrop: ScenarioModule<Params, Row> = {
@@ -48,7 +52,7 @@ export const priceDrop: ScenarioModule<Params, Row> = {
   name: 'Price Drop',
   description: 'Saved product price dropped',
   trigger:
-    "Fires when a product on the wishlist or saved for later in the cart has a base_price drops by at least the configured threshold % below the snapshot price. Only for active products that are in stock. The wishlist snapshot is refreshed once the email is sent, so a further drop notifies again.",
+    "Fires when a product on the wishlist or saved for later in the cart costs at least the configured threshold % less than when it was saved (with options: its lowest price). Only for active products that are in stock. The wishlist snapshot is refreshed once the email is sent, so a further drop notifies again.",
   defaultParams: { priceDropThresholdPct: 5, maxWatchesPerSweep: 100, whatsappEnabled: false, smsEnabled: false, pushEnabled: false },
   paramSchema: {
     priceDropThresholdPct: {
@@ -88,16 +92,17 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     return queryMany<Row>(
       `
       SELECT wi.user_id, wi.product_id, p.name AS product_name, p.slug AS product_slug, ${PRODUCT_CONTENT_SQL},
-             wi.snapshot_price::text AS snapshot_price,
-             p.base_price::text AS current_price
+             cost.saved::numeric(12,2)::text AS snapshot_price,
+             cost.today::numeric(12,2)::text AS current_price,
+             ${SOLD_PRIOR_PRICE_SQL}::float AS prior_price, ${PRICE_VARIES_SQL} AS price_varies, ${SOLD_PACK_SQL} AS pack
       FROM ${SAVED_ITEMS_SQL} wi
       JOIN products p ON p.id = wi.product_id
       JOIN users u ON u.id = wi.user_id
+      CROSS JOIN LATERAL (SELECT ${SAVED_PRICE_SQL} AS saved, ${SOLD_PRICE_SQL} AS today) cost
       WHERE u.marketing_opt_out = FALSE AND u.is_active = TRUE AND u.is_guest = FALSE
         AND p.is_active = TRUE
         AND wi.snapshot_taken_at IS NOT NULL
-        AND wi.snapshot_price IS NOT NULL
-        AND p.base_price < wi.snapshot_price * $2
+        AND cost.today < cost.saved * $2
         AND ${PRODUCT_IN_STOCK_SQL}
         AND ${NOT_RECENTLY_EMAILED_SQL}
       ORDER BY wi.snapshot_taken_at ASC
@@ -120,13 +125,15 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     const { couponCode, discountPercent } = await resolveCoupon(campaign, row.user_id)
     const productImageUrl = await fetchProductImageUrl(row.product_id)
     const productUrl = `${user.baseUrl}/products/${row.product_slug}`
-    const prior = (await getPriorPrice({ productId: row.product_id }))?.price ?? newPrice
+    const prior = row.prior_price ?? newPrice
     const productCard = renderHeroProduct({
       name: mine.product_name,
       imageUrl: productImageUrl,
       productUrl,
       oldPrice,
       newPrice,
+      from: row.price_varies,
+      pack: row.pack,
       priorPrice: prior,
     })
 
@@ -152,7 +159,8 @@ export const priceDrop: ScenarioModule<Params, Row> = {
     await settleWishlistEvent(result, row.user_id, row.product_id)
     // India's headline keeps whole rupees; a store abroad shows its own currency with cents.
     const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
-    const headline = `${name.value} is now ${moneyText(currency === DEFAULT_CURRENCY ? Math.round(newPrice) : newPrice, currency, {})}`
+    const price = moneyText(currency === DEFAULT_CURRENCY ? Math.round(newPrice) : newPrice, currency, {})
+    const headline = `${name.value} is now ${row.price_varies ? 'from ' : ''}${price}${row.pack ? ` / ${unitSymbol(row.pack)}` : ''}`
     if ((params.whatsappEnabled || (params as any).smsEnabled) && result.ok) {
       sendCampaignWhatsApp(campaign.kind, row.user_id, {
         headline,

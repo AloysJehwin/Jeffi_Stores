@@ -1,5 +1,6 @@
 import { TIME_ZONE, calendarDay, zonedToday } from '@jeffi/i18n'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 export const PDP_OPTIONS_ID = 'pdp-options'
 export const PDP_BUY_BUTTONS_ID = 'pdp-buy-buttons'
@@ -11,6 +12,8 @@ export interface PdpCard {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   /** The 30-day prior price on displayPrice's basis (rule 4(13)). */
   priorPrice?: ShownPrior | null
@@ -39,8 +42,9 @@ export function purchasableNow(
   return true
 }
 
-export function sumPrices(items: Pick<PdpCard, 'displayPrice'>[]): number {
-  return items.reduce((cents, p) => cents + Math.round(Number(p.displayPrice) * 100), 0) / 100
+/** What adding one of each costs: a pack with a least quantity goes in that many times. */
+export function sumPrices(items: Pick<PdpCard, 'displayPrice' | 'pack'>[]): number {
+  return items.reduce((cents, p) => cents + Math.round(Number(p.displayPrice) * Number(p.pack?.min_qty ?? 1) * 100), 0) / 100
 }
 
 export function stickyBarAction(s: {

@@ -16,6 +16,8 @@ import {
   sumPrices,
   type PdpCard,
 } from './pdp'
+import PackNote, { useCardPrice } from '../PackNote'
+import { useAddedAmount } from '../useAddedAmount'
 import { useShopperPrices } from '../useShopperPrices'
 import { TaxNote } from '@/components/shared/CheckoutTax'
 
@@ -77,7 +79,10 @@ export default function FrequentlyBoughtTogether({
   const { region, flags } = useStoreConfig()
   const gstEnabled = flags.gstEnabled
   const t = useTranslations('storefront.product')
+  const tCard = useTranslations('storefront.card')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
+  const addedAmount = useAddedAmount()
 
   useEffect(() => {
     if (given) return
@@ -112,9 +117,12 @@ export default function FrequentlyBoughtTogether({
     setAdding(true)
     let added = 0
     let failure: string | null = null
+    // The products that went in by the pack, with how many.
+    const packs: { name: string; amount: string }[] = []
     for (const p of picked) {
       try {
-        await addToCart(p.id, 1)
+        const amount = addedAmount(await addToCart(p.id, 1))
+        if (amount) packs.push({ name: p.name, amount })
         added++
       } catch (err) {
         const reason = err instanceof Error && err.message ? err.message : t('bundle.notAdded')
@@ -122,7 +130,8 @@ export default function FrequentlyBoughtTogether({
       }
     }
     setAdding(false)
-    if (!failure) showToast(added === 1 ? t('actions.added') : t('bundle.itemsAdded', { count: added }), 'success')
+    if (!failure && added === 1) showToast(packs.length ? tCard('quickAdd.addedAmount', { amount: packs[0].amount }) : t('actions.added'), 'success')
+    else if (!failure) showToast([t('bundle.itemsAdded', { count: added }), ...packs.map(p => t('bundle.itemAmount', p))].join(' '), 'success')
     else showToast(added > 0 ? t('bundle.partlyAdded', { added, total: picked.length, failure }) : failure, 'error')
   }
 
@@ -186,9 +195,7 @@ export default function FrequentlyBoughtTogether({
                     </p>
                     <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5">
                       <span className="font-semibold text-foreground">
-                        {p.hasVariants
-                          ? t('bundle.from', { price: prices.money(p.displayPrice) })
-                          : prices.money(p.displayPrice)}
+                        {cardPrice(prices.money(p.displayPrice), p)}
                       </span>
                       {p.mrp != null && p.mrp > p.displayPrice && (
                         <span className="text-xs text-foreground-muted line-through">
@@ -220,6 +227,7 @@ export default function FrequentlyBoughtTogether({
                         <span className="text-xs font-medium text-foreground-muted">{t('bundle.unavailable')}</span>
                       ) : null}
                     </div>
+                    <PackNote pack={p.pack} />
                     {p.mrp != null && p.mrp > p.displayPrice && <PriorPriceNote compact prior={p.priorPrice} />}
                   </div>
                 </li>

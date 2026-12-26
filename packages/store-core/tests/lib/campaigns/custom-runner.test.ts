@@ -267,11 +267,11 @@ describe('runCustomScenario {itemsHtml} order fallback', () => {
   const mockQueryMany = queryMany as ReturnType<typeof vi.fn>
   const mockRenderItemRows = renderItemRows as ReturnType<typeof vi.fn>
 
-  function setup(productSql: string | null) {
+  function setup(productSql: string | null, products: unknown[] = []) {
     mockQueryOne.mockResolvedValue({ kind: 'k', generated_sql: 'SELECT id FROM users LIMIT $3', product_sql: productSql, enabled: true })
     mockValidateSql.mockReturnValue({ ok: true, normalized: 'SELECT 1' })
     mockGetClient.mockResolvedValue(
-      makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [{ id: 'user-1' }] }, { rows: [] }, { rows: [] }])
+      makeDbClient([{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }, { rows: [{ id: 'user-1' }] }, { rows: products }, { rows: [] }])
     )
     mockFetchUserContext.mockResolvedValue({ id: 'user-1', first_name: 'A', email: 'a@x.com', baseUrl: 'https://s.example' })
     mockResolveCoupon.mockResolvedValue({ couponCode: '', discountPercent: 0 })
@@ -316,6 +316,25 @@ describe('runCustomScenario {itemsHtml} order fallback', () => {
     setup(null)
     await runCustomScenario('k', makeCampaign({ body_template: '<p>Hi</p>' }))
     expect(mockQueryMany).not.toHaveBeenCalled()
+  })
+
+  it('says what the shop asks for a product with options or sold by the pack, whatever the saved SQL returns', async () => {
+    const [mug, nails, cup] = [1, 2, 3].map(n => `00000000-0000-4000-8000-00000000000${n}`)
+    const row = (product_id: string, name: string, price: number | null) => ({ product_id, name, slug: null, image_url: null, price })
+    setup('SELECT 1', [row(mug, 'Mug', 0), row(nails, 'Nails', 23.6), row(cup, 'Cup', 25), row('p1', 'Bolt', 10), row(mug, 'No price asked for', null)])
+    mockQueryMany.mockResolvedValue([
+      { id: mug, price: 100, price_varies: true, pack: null },
+      { id: nails, price: 236, price_varies: false, pack: 'box' },
+    ])
+    await runCustomScenario('k', makeCampaign({ body_template: '{itemsHtml}' }))
+    expect(mockQueryMany.mock.calls.map(c => c[1])).toEqual([[[mug, nails, cup, mug]]])
+    expect(mockRenderItemRows.mock.calls[0][0].map((i: any) => [i.name, i.price, !!i.from, i.pack ?? null])).toEqual([
+      ['Mug', 100, true, null],
+      ['Nails', 236, false, 'box'],
+      ['Cup', 25, false, null],
+      ['Bolt', 10, false, null],
+      ['No price asked for', undefined, false, null],
+    ])
   })
 
   it('keeps product SQL items when product SQL is set', async () => {

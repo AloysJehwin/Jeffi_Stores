@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} article ajouté au panier !} many {{count} articles ajoutés au panier !} other {{count} articles ajoutés au panier !}}",
       "partlyAdded": "{added} articles sur {total} ajoutés. {failure}",
       "itemFailure": "{name} : {reason}",
+      "itemAmount": "{name} : {amount}",
       "notAdded": "n'a pas pu être ajouté"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "Ceci est un aperçu : le panier fonctionnera une fois votre boutique en ligne.",
       "added": "Ajouté au panier !",
       "addedCount": "{count, plural, one {{count} article ajouté au panier !} many {{count} articles ajoutés au panier !} other {{count} articles ajoutés au panier !}}",
+      "addedAmount": "Ajouté au panier : {amount} !",
       "addFailed": "Impossible d'ajouter au panier",
       "chooseOptionsFor": "Choisir les options pour {name}",
       "buyName": "Acheter {name}",

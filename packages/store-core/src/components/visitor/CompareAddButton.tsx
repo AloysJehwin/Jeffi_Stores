@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Popover from '@/components/ui/Popover'
 
@@ -15,7 +17,10 @@ interface SearchResult {
   id: string
   name: string
   slug: string
-  price: number
+  has_variants?: boolean
+  /** What a shopper pays: the lowest option's, a pack's where only packs are sold. */
+  shown_price: number
+  pack?: SoldPack
   mrp: number | null
   image_url: string | null
   thumbnail_url: string | null
@@ -26,6 +31,7 @@ interface SearchResult {
 export default function CompareAddButton({ currentIds, categoryId }: CompareAddButtonProps) {
   const t = useTranslations('storefront.compare')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
@@ -154,7 +160,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
                     <p className="text-sm font-medium text-foreground line-clamp-1">{r.name}</p>
                     <p className="text-xs text-foreground-muted">
                       {r.brand_name && <span><bdi>{r.brand_name}</bdi> · </span>}
-                      {prices.money(Number(r.price))}
+                      {cardPrice(prices.money(Number(r.shown_price)), { hasVariants: r.has_variants, pack: r.pack })}
                     </p>
                   </div>
                   {r.category_id === categoryId && (

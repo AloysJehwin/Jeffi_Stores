@@ -4,6 +4,7 @@ import { queryMany } from '@/lib/shared/db'
 import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
+import { atSmallestBuy } from '@/lib/merchant/feed-rows'
 import { resilientFetch } from '@jeffi/resilience'
 
 // Spreadsheet ID is environment-driven: local dev points GOOGLE_SHEET_ID at a test
@@ -328,7 +329,7 @@ export async function syncAllProductsToSheet(
 ): Promise<{ inserted: number; updated: number; skipped: number }> {
   const token = await getAccessToken()
   const baseUrl = await catalogBaseUrl()
-  const products = await fetchAllProducts(testLimit)
+  const products = await atSmallestBuy(await fetchAllProducts(testLimit))
   const gate = await loadProductGate('gmc')
 
   const existingRes = await resilientFetch('google:sheets',
@@ -430,7 +431,8 @@ export async function syncProductToSheet(productId: string): Promise<void> {
       return
     }
 
-    const listed = listedPart(product, await loadProductGate('gmc', [productId]))
+    const [priced] = await atSmallestBuy([product])
+    const listed = listedPart(priced, await loadProductGate('gmc', [productId]))
     const newRows = listed ? productToSheetRows(listed, baseUrl) : []
 
     const existingRes = await resilientFetch('google:sheets',

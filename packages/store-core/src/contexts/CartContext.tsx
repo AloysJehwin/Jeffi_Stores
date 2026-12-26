@@ -86,6 +86,12 @@ interface CartItem {
   } | null
 }
 
+/** What went into the cart. The server takes the pack of a product sold only in packs, and at least its least quantity. */
+export interface AddedToCart {
+  quantity: number
+  unit: { unit: string; display_label: string | null; dimension: string | null } | null
+}
+
 interface CartContextType {
   cartItems: CartItem[]
   savedItems: CartItem[]
@@ -99,7 +105,7 @@ interface CartContextType {
     buyUnit?: string,
     subVariantId?: string,
     addonIds?: string[]
-  ) => Promise<void>
+  ) => Promise<AddedToCart | void>
   removeFromCart: (cartItemId: string) => Promise<void>
   setLineAddons: (cartItemId: string, addonIds: string[]) => Promise<void>
   /** Services and warranty on the active cart (not in the goods subtotal). */
@@ -189,12 +195,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
       })
 
-      if (response.ok) {
-        await fetchCart()
-      } else {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to add to cart')
-      }
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(data?.error || 'Failed to add to cart')
+      await fetchCart()
+      if (data?.added) return { quantity: Number(data.added), unit: data.unit ?? null }
     } catch (error) {
       throw error
     }

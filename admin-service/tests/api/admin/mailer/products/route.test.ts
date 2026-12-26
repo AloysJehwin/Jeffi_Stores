@@ -46,15 +46,27 @@ describe('GET mailer/products', () => {
 
   it('returns product tiles with absolute urls and formatted prices', async () => {
     const j = await (await GET(req('?q=shirt'))).json()
-    expect(j.items).toEqual([{ name: 'Shirt', url: 'https://shop.in/products/shirt', image: 'i.jpg', price: '1,299.5', mrp: null }])
-    expect(vi.mocked(queryMany).mock.calls[0][1]).toEqual(['%shirt%'])
+    expect(j.items).toEqual([{ name: 'Shirt', slug: 'shirt', url: 'https://shop.in/products/shirt', image: 'i.jpg', amount: 1299.5, price: '1,299.5', mrp: null }])
+    expect(vi.mocked(queryMany).mock.calls[0][1]).toContain('%shirt%')
+  })
+
+  it("says that a price is the lowest of its options'", async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ name: 'Shirt', slug: 'shirt', price: '450', varies: true, mrp: null, image: null }] as any)
+    expect((await (await GET(req('?q=shirt'))).json()).items[0]).toMatchObject({ amount: 450, price: '450', from: true })
+  })
+
+  it('lists the featured products while nothing is typed', async () => {
+    expect((await (await GET(req('?featured=1'))).json()).items).toHaveLength(1)
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('p.is_featured = true')
+    expect(params).toEqual([])
   })
 
   it("abroad groups prices as the store's currency and tags each pick with it", async () => {
     region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
     vi.mocked(queryMany).mockResolvedValue([{ name: 'Shirt', slug: 'shirt', price: '1299.5', mrp: '1500', image: null }] as any)
     const j = await (await GET(req('?q=shirt'))).json()
-    expect(j.items).toEqual([{ name: 'Shirt', url: 'https://shop.in/products/shirt', image: null, price: '1,299.50', mrp: '1,500.00', currency: 'EUR' }])
+    expect(j.items).toEqual([{ name: 'Shirt', slug: 'shirt', url: 'https://shop.in/products/shirt', image: null, amount: 1299.5, price: '1,299.50', mrp: '1,500.00', currency: 'EUR' }])
   })
 
   it('propagates a query failure', async () => {

@@ -56,13 +56,19 @@ describe('FeaturedProducts', () => {
     expect(screen.getByAltText('Product 2')).toBeInTheDocument()
   })
 
+  it('names the pack a price is for', async () => {
+    ok([product(1, { base_price: 236, pack: { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 } })])
+    render(<FeaturedProducts />)
+    expect(await screen.findByText('₹236 / box')).toBeInTheDocument()
+  })
+
   it('uses the lowest variant price and a placeholder when there is no image; caps at four', async () => {
     ok([
       product(1, { has_variants: true, variant_min_price: 750, product_images: [] }),
       product(2), product(3), product(4), product(5),
     ])
     render(<FeaturedProducts />)
-    expect(await screen.findByText('₹750')).toBeInTheDocument()
+    expect(await screen.findByText('From ₹750')).toBeInTheDocument()
     expect(screen.queryByAltText('Product 1')).not.toBeInTheDocument()
     expect(screen.queryByText('Product 5')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link')).toHaveLength(4)

@@ -107,6 +107,8 @@ const LEAVES = `(SELECT CASE WHEN p.has_variants THEN NULL ELSE COALESCE(p.inven
 const anyLeaf = (cond: string) => `EXISTS (SELECT 1 FROM ${LEAVES} WHERE l.q IS NOT NULL AND ${cond})`
 export const PRODUCT_QTY_SQL = `(SELECT COALESCE(SUM(l.q), 0) FROM ${LEAVES})`
 export const PRODUCT_VALUE_SQL = `(SELECT COALESCE(SUM(l.q * ROUND(l.price / (1 + ${PRICE_TAX_SQL} / 100), 2)), 0) FROM ${LEAVES})`
+/** The stock of `p` at its selling prices, tax included; an oversold option counts as none. */
+export const PRODUCT_SHELF_SQL = `(SELECT COALESCE(SUM(GREATEST(l.q, 0) * l.price), 0) FROM ${LEAVES})`
 
 const VALUATION_SQL: Record<ValuationKey, FieldSql> = {
   // A product matches when any of its leaves does (the valuation pages by product).

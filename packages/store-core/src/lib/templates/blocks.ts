@@ -33,6 +33,8 @@ export interface EmailProduct {
   url: string
   image?: string | null
   price?: string | null
+  /** Its options cost differently: `price` is the lowest. */
+  from?: boolean
   mrp?: string | null
   /** Picked in a store abroad: price and mrp are in this currency. India's picks never carried one. */
   currency?: string | null
@@ -100,7 +102,7 @@ function productCell(p: EmailProduct, width: number): string {
   // composer shows it.
   const sign = currencySymbol(p.currency || INDIA_REGION.currency).replace(/(\p{L})$/u, '$1 ')
   const price = p.price
-    ? `<div style="margin-top:6px;">${p.mrp && p.mrp !== p.price ? `<span style="color:#999;text-decoration:line-through;font-size:13px;">${sign}${esc(p.mrp)}</span>&nbsp;` : ''}<strong style="color:#1a3a4a;font-size:16px;">${sign}${esc(p.price)}</strong></div>`
+    ? `<div style="margin-top:6px;">${p.mrp && p.mrp !== p.price ? `<span style="color:#999;text-decoration:line-through;font-size:13px;">${sign}${esc(p.mrp)}</span>&nbsp;` : ''}<strong style="color:#1a3a4a;font-size:16px;">${p.from ? 'From ' : ''}${sign}${esc(p.price)}</strong></div>`
     : ''
   const img = p.image ? `<a href="${esc(p.url)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;border-radius:6px;background:#f5f5f5;margin:0 auto 10px;" /></a>` : ''
   return `${img}<a href="${esc(p.url)}" style="color:#1a3a4a;font-weight:600;font-size:15px;text-decoration:none;">${esc(p.name)}</a>${price}
