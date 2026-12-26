@@ -80,7 +80,18 @@ export async function getScopedPost(tenantId: string | null, id: string): Promis
 
 const EDITABLE = ['draft', 'pending', 'failed', 'cancelled']
 
-export async function editPost(tenantId: string | null, id: string, patch: z.infer<typeof EditSchema>): Promise<ScheduledSocialPost | null> {
+// SQL: the new value ($n) says something else than the stored one. The edit form sends every field, its texts trimmed
+// and its time without seconds, so an untouched field may differ in those.
+const BLANKS = "E' \\n\\r\\t'"
+function differs(col: string, n: number): string {
+  if (col === 'scheduled_at') return `date_trunc('minute', scheduled_at) <> date_trunc('minute', $${n}::timestamptz)`
+  if (col === 'image_urls') return `image_urls IS DISTINCT FROM $${n}::text[]`
+  if (col === 'product_tags') return `product_tags IS DISTINCT FROM $${n}::jsonb`
+  return `btrim(COALESCE(${col}, ''), ${BLANKS}) <> btrim(COALESCE($${n}::text, ''), ${BLANKS})`
+}
+
+/** Changes a post that is not out yet. One that somebody without approval rights changes waits for approval (again). */
+export async function editPost(tenantId: string | null, id: string, patch: z.infer<typeof EditSchema>, mayApprove: boolean): Promise<ScheduledSocialPost | null> {
   const cols: Record<string, unknown> = {
     caption: patch.caption,
     hashtags: patch.hashtags,
@@ -95,11 +106,15 @@ export async function editPost(tenantId: string | null, id: string, patch: z.inf
   }
   const sets: string[] = ['updated_at = now()']
   const args: unknown[] = [id]
+  const changes: string[] = []
   for (const [k, v] of Object.entries(cols)) {
     if (v === undefined) continue
     args.push(v)
     sets.push(`${k} = $${args.length}`)
+    if (k !== 'status') changes.push(differs(k, args.length))
   }
+  if (!mayApprove && changes.length)
+    sets.push(`approval_status = CASE WHEN approval_status IN ('none','approved') AND (${changes.join(' OR ')}) THEN 'pending' ELSE approval_status END`)
   const s = scoped(tenantId, args.length + 1)
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET ${sets.join(', ')} WHERE id = $1 AND ${s.sql} AND status = ANY($${args.length + 1 + s.args.length}) RETURNING *`,
@@ -118,16 +133,17 @@ export async function cancelPost(tenantId: string | null, id: string): Promise<b
   return (r.rowCount ?? 0) > 0
 }
 
-/** A failed or cancelled post back in the queue now, with a fresh set of attempts. */
-export async function retryPost(tenantId: string | null, id: string): Promise<boolean> {
+/** A failed or cancelled post back in the queue with a fresh set of attempts. It keeps its time: one that has passed goes
+ *  out now, one that lies ahead then. A rejected post waits for approval again. */
+export async function retryPost(tenantId: string | null, id: string): Promise<ScheduledSocialPost | null> {
   const s = scoped(tenantId, 2)
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET status = 'pending', attempts = 0, last_error = NULL, next_attempt_at = NULL,
-       scheduled_at = LEAST(scheduled_at, now()), updated_at = now()
-     WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled') AND COALESCE(last_error, '') <> 'Deleted from Instagram'`,
+       approval_status = CASE WHEN approval_status = 'rejected' THEN 'pending' ELSE approval_status END, updated_at = now()
+     WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled') AND COALESCE(last_error, '') <> 'Deleted from Instagram' RETURNING *`,
     [id, ...s.args]
   )
-  return (r.rowCount ?? 0) > 0
+  return (r.rows[0] as ScheduledSocialPost) ?? null
 }
 
 /** Claim one post for "Post now": marks it publishing and counts the attempt, like the cron does. */
