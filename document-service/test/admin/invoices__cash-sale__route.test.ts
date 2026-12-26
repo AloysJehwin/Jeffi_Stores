@@ -513,6 +513,32 @@ describe('POST /api/admin/invoices/cash-sale', () => {
     expect(logStockMovement).not.toHaveBeenCalled()
   })
 
+  it('sells the serial number picked for a line, and ties it to the saved row instead of the screen’s line id', async () => {
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: true, inventoryValidationEnabled: true } as any)
+    const product = '111e4567-e89b-12d3-a456-426614174001'
+    const query = vi.fn(async (sql: string, _params?: any[]) => {
+      if (/invoice_prefix/.test(sql)) return { rows: [{ value: 'JS' }] }
+      if (/INSERT INTO cash_sales/.test(sql)) return { rows: [{ id: 'sale-1', sale_number: 'CS-1' }] }
+      if (/serialized/.test(sql)) return { rows: [{ perishable: false, serialized: true }] }
+      if (/FROM product_serials/.test(sql)) return { rows: [{ id: 'serial-1', batch_id: null }] }
+      return { rows: [] }
+    })
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query, release: vi.fn() }))
+    const res = await POST(
+      postReq({
+        ...VALID_BODY,
+        items: [{ ...VALID_BODY.items[0], quantity: 1, product_id: product, temp_id: 'k3x9q1abc' }],
+        serial_assignments: [{ order_item_id: 'k3x9q1abc', serial_number: 'SN-7' }],
+      })
+    )
+    expect(res.status).toBe(200)
+    const params = (sql: RegExp) => query.mock.calls.find(c => sql.test(c[0]))?.[1]
+    expect(params(/FROM product_serials/)).toEqual([product, 'SN-7'])
+    const row = params(/INSERT INTO cash_sale_items/)?.at(-1)
+    expect(row).toMatch(/^[0-9a-f-]{36}$/)
+    expect(params(/UPDATE product_serials/)).toEqual(['sale-1', row, 'serial-1'])
+  })
+
   // --- UPI payment mode ---
 
   it('accepts upi payment mode', async () => {

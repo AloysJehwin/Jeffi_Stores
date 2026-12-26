@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
@@ -264,13 +265,18 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      // A sale has no order_items: stock is taken for its own rows. The ids the screen gave its lines (temp_id), which
+      // the batch and serial assignments name, become those rows' ids.
+      const lines: LineItem[] = []
+      const rowIds = new Map<string, string>()
       for (const item of processedItems) {
+        const id = randomUUID()
         await client.query(
           `INSERT INTO cash_sale_items (
             sale_id, product_id, product_name, product_sku, variant_id, sub_variant_id, variant_name, sub_variant_name,
             hsn_code, gst_rate, quantity, buy_unit, buy_mode, unit_price, discount_amount, tax_amount,
-            total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+            total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount, id
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
           [
             saleId,
             item.product_id,
@@ -293,35 +299,33 @@ export async function POST(request: NextRequest) {
             item.cgst_amount,
             item.sgst_amount,
             item.igst_amount,
+            id,
           ]
         )
-      }
-
-      const taxed = await taxPaperRows(client, 'cash_sales', saleId, region)
-      const total = taxed?.total_amount ?? totalAmount
-
-      // Deduct stock via the shared helper. Cash sale has no order_items, so we
-      // pass the in-memory processed lines directly. Each line's `id` is its
-      // temp_id — the same key the batch/serial assignments reference. The
-      // sale id is recorded on the ledger and product_serials.order_id.
-      const lines: LineItem[] = processedItems
-        .filter(item => item.product_id)
-        .map(item => ({
-          id: item.temp_id ?? '',
-          product_id: item.product_id as string,
+        if (item.temp_id) rowIds.set(item.temp_id, id)
+        if (!item.product_id) continue
+        lines.push({
+          id,
+          product_id: item.product_id,
           variant_id: item.variant_id,
           sub_variant_id: item.sub_variant_id,
           product_name: item.product_name,
           variant_name: item.variant_name,
           quantity: item.quantity,
           buy_unit: item.buy_unit,
-        }))
+        })
+      }
+      const ofRow = <T extends { order_item_id: string }>(a: T): T => ({ ...a, order_item_id: rowIds.get(a.order_item_id) ?? a.order_item_id })
 
+      const taxed = await taxPaperRows(client, 'cash_sales', saleId, region)
+      const total = taxed?.total_amount ?? totalAmount
+
+      // The sale id is recorded on the ledger and product_serials.order_id.
       // Flag OFF ⇒ no inventory module: record the sale without touching stock.
       if (inventoryValidationEnabled) {
         await deductStockForLines(client, saleId, lines, {
-          batchAssignments,
-          serialAssignments,
+          batchAssignments: batchAssignments.map(ofRow),
+          serialAssignments: serialAssignments.map(ofRow),
           requireSerialAssignments: true,
           defaultUnitFallback: true,
         })
