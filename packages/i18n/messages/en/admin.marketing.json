@@ -2065,7 +2065,7 @@
       "order_history": "order history",
       "segment": "segment",
       "tag": "tag",
-      "specific_user": "specific user",
+      "specific_user": "one customer",
       "app_users": "app users",
       "app_installs": "app installs",
       "customer_type": "customer type"
@@ -2084,7 +2084,7 @@
       "viewCampaign": "View campaign",
       "deleteCampaign": "Delete campaign",
       "open": "Open {title}",
-      "recipients": "{count} recipients"
+      "recipients": "{count, plural, one {{count} recipient} other {{count} recipients}}"
     },
     "insights": {
       "title": "Messages sent",
