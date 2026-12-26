@@ -192,7 +192,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
           <button
             type="button"
             onClick={() => setShowCompleted(s => !s)}
-            className="text-[10px] uppercase tracking-wider text-foreground-muted hover:text-foreground transition-colors"
+            className="text-[10px] uppercase tracking-wider text-foreground-muted hover:text-foreground transition-colors max-md:relative max-md:hit-44"
           >
             {showCompleted ? t('customers.tasks.showOpen') : t('customers.tasks.showCompleted')}
           </button>

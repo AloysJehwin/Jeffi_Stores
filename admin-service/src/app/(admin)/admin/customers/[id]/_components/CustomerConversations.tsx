@@ -195,7 +195,7 @@ function ItemBody({ body }: { body: string }) {
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
-          className="text-[11px] font-medium text-accent-500 hover:text-accent-600 mt-1 flex items-center gap-0.5"
+          className="text-[11px] font-medium text-accent-500 hover:text-accent-600 mt-1 flex items-center gap-0.5 max-md:relative max-md:hit-44"
         >
           {expanded ? (
             <>
@@ -259,7 +259,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
           <button
             type="button"
             onClick={() => scrollToId('mailer')}
-            className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1"
+            className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1 max-md:relative max-md:hit-44"
           >
             <Reply className="w-3 h-3" /> {t('customers.conversations.replyEmail')}
           </button>
@@ -267,7 +267,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
             <button
               type="button"
               onClick={() => scrollToId('engagement')}
-              className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1"
+              className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1 max-md:relative max-md:hit-44"
             >
               {/* i18n-ignore */}
               <Send className="w-3 h-3" /> WhatsApp

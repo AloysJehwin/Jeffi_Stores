@@ -135,7 +135,7 @@ function QuietStat({ label, value, sub, href }: { label: string; value: string; 
     </>
   )
   return href ? (
-    <Link {...attrs} href={href} className="text-xs hover:underline">
+    <Link {...attrs} href={href} className="text-xs hover:underline max-md:inline-block max-md:py-3.5">
       {inner}
     </Link>
   ) : (
@@ -306,7 +306,7 @@ export default function AnalyticsDashboardClient({
             <KpiCard label={t('dashboard.kpi.customers')} value={numStr(k.customers)} pct={k.customersPct} spark={data.spark.customers} vsLabel={vsLabel} href={ap('/admin/customers', host)} />
             <KpiCard label={t('dashboard.kpi.conversion')} value={pctStr(conversion.rate, 2)} pct={conversion.ratePct} spark={data.spark.conversion} vsLabel={vsLabel} href={canTraffic ? ap('/admin/traffic', host) : undefined} />
           </WidgetArea>
-          <WidgetArea area="dashboard.quiet.kpis" className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1">
+          <WidgetArea area="dashboard.quiet.kpis" className="flex flex-wrap items-center gap-x-6 gap-y-1.5 max-md:gap-y-0 px-1">
             {canFinancial ? (
               <QuietStat
                 label={t('dashboard.quiet.grossMargin')}

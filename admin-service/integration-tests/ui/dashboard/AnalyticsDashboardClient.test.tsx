@@ -167,6 +167,12 @@ describe('AnalyticsDashboardClient', () => {
     expect(screen.getByText(/Revenue, orders and fulfilment · last 30 days/)).toBeInTheDocument()
   })
 
+  it("gives the cards' links and the quiet lines a finger's room on phones", () => {
+    renderIt(['financial:read', 'inventory:read', 'returns:read', 'traffic:read'])
+    for (const a of screen.getAllByRole('link', { name: /^All orders/ })) expect(a.className).toContain('max-md:hit-44')
+    expect(screen.getByText('Gross margin').closest('a')!.className).toContain('max-md:py-3.5')
+  })
+
   it('hides the financial links without the scope', () => {
     renderIt([])
     expect(screen.queryByRole('link', { name: 'Avg order value' })).not.toBeInTheDocument()
