@@ -33,8 +33,25 @@ import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
 import { trackTranslations } from '@/lib/i18n/content/save'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { storePriceMsg } from '@/lib/catalog/store-price-msg'
+import { extraFieldsSetSql, normalizeExtraFields } from '@/lib/catalog/product-extra-fields'
+import { detailField, insertNewProductSuppliers, pushColumnSets, readProductDetails } from '@/lib/catalog/product-details'
+import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
+import type { StagedMedia } from '@/lib/catalog/product-media-shared'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// Detail columns the INSERT already writes.
+const INSERTED = new Set(['is_digital', 'subscription_price', 'subscription_total_cycles', 'subscription_min_cycles', 'subscription_prices'])
+
+// Media staged in a media tab, which wins over the image tables as on publish; one that does not parse is ignored.
+function stagedMedia(raw: FormDataEntryValue | null): StagedMedia | null {
+  if (typeof raw !== 'string') return null
+  try {
+    const v = JSON.parse(raw)
+    return v && Array.isArray(v.items) ? v : null
+  } catch {
+    return null
+  }
+}
 
 const money = (v: unknown): number | null => {
   const n = toAmount(v as string)
@@ -62,6 +79,14 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   // is_draft = true, is_active = false — Drafts section only, never the live list/storefront.
   const isPublish = intent === 'publish'
   const noRedirect = formData.get('_no_redirect') === '1'
+  if (formData.has('_addons')) {
+    const { normaliseAddons } = await import('@/lib/catalog/product-addons-shared')
+    try {
+      normaliseAddons(JSON.parse(String(formData.get('_addons')) || 'null'))
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) }
+    }
+  }
 
   const rawName = ((formData.get('name') as string) || '').trim()
   const name = rawName || DRAFT_NAME_PLACEHOLDER
@@ -92,7 +117,11 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   let galleryImageRefs: { id: string; isPrimary: boolean }[]
   let imageOrder: string[]
   let variants: any[]
+  let productSuppliers: unknown
+  let specifications: unknown
   try {
+    productSuppliers = parseJsonField(formData.get('product_suppliers_json'), 'suppliers', [])
+    specifications = parseJsonField(formData.get('specifications'), 'specifications', null)
     uploadedImages = parseJsonField(formData.get('uploaded_images'), 'uploaded images', [])
     galleryImageRefs = parseJsonField(formData.get('gallery_image_ids'), 'gallery images', [])
     imageOrder = parseJsonField(formData.get('image_order'), 'image order', [])
@@ -171,6 +200,9 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   const salePrice = money(formData.get('price_ex_gst'))
   const costPrice = money(formData.get('cost_price')) ?? 0
   const discountPct = money(formData.get('discount_pct')) ?? 0
+  const details = readProductDetails(k => formData.get(k), { isDigital, hasVariants, specifications })
+  const extraFields = normalizeExtraFields(k => (formData.has(k) ? formData.get(k) : undefined))
+  const media = stagedMedia(formData.get('_media'))
 
   const clientId = ((formData.get('product_id') as string) || '').trim()
   const productId = UUID_RE.test(clientId) ? clientId : randomUUID()
@@ -301,6 +333,19 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
           isDigital,
         ]
       )
+      // The form's detail fields, written as the edit page writes them; one not posted keeps its default.
+      const sets: string[] = []
+      const params: unknown[] = []
+      const posted = (column: string) => formData.has(detailField(column)) && !INSERTED.has(column)
+      pushColumnSets(sets, params, details.columns, posted)
+      pushColumnSets(sets, params, details.stock, posted)
+      if (sets.length > 0) {
+        params.push(productId)
+        await db.query(`UPDATE products SET ${sets.join(', ')} WHERE id = $${params.length}`, params)
+      }
+      const extraSet = extraFieldsSetSql(Object.keys(extraFields), '$2::jsonb')
+      if (extraSet) await db.query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extraFields)])
+      if (isDigital) await normalizeDigitalProduct(db, productId)
       if (ribbon)
         await db.query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
           productId,
@@ -377,13 +422,17 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
         ])
       }
 
+      // Supplier rows name an option by the SKU typed in the form, which the stored one replaces.
+      const variantIdBySku = new Map<string, string>()
       for (const variant of variants) {
-        await db.query(
+        const variantSku = variantSkuFor(String(variant.variant_name))
+        const inserted = await db.queryOne<{ id: string }>(
           `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)
+           RETURNING id`,
           [
             productId,
-            variantSkuFor(String(variant.variant_name)),
+            variantSku,
             String(variant.variant_name).trim(),
             money(variant.price),
             money(variant.mrp),
@@ -412,6 +461,28 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
             optionDeliveryColumns(variant)?.charge ?? null,
           ]
         )
+        if (inserted)
+          for (const k of [variant.sku, variantSku]) if (k) variantIdBySku.set(String(k).trim().toUpperCase(), inserted.id)
+      }
+
+      await insertNewProductSuppliers(client, productId, productSuppliers, {
+        hasVariants,
+        variantIdBySku,
+        currency: region.currency,
+      })
+      if (media) await (await import('@/lib/catalog/product-media')).applyProductMediaTx(client, productId, media)
+      if (formData.has('_faqs')) {
+        const { applyProductFaqsTx } = await import('@/lib/catalog/product-media')
+        await applyProductFaqsTx(client, productId, JSON.parse(String(formData.get('_faqs')) || 'null'))
+      }
+      if (formData.has('_addons')) {
+        const { applyProductAddonsTx } = await import('@/lib/catalog/product-addons')
+        await applyProductAddonsTx(client, productId, JSON.parse(String(formData.get('_addons')) || 'null'))
+      }
+      // Tracked stock: the status follows the quantities, as publish leaves it.
+      if (details.stock.inventory_sync) {
+        const { recomputeStockStatusForProduct } = await import('@/lib/orders/inventory')
+        await recomputeStockStatusForProduct(client, productId)
       }
     })
   } catch (err: any) {
@@ -419,8 +490,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
     await cleanupS3()
     return { error: productErrorText(t, err, t('products.errors.createFailed')) }
   }
-  // The create form writes product_images; product_media mirrors it (same ids).
-  await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMediaSafe(productId)
+  // The create form writes product_images; product_media mirrors it (same ids). Staged media wrote both.
+  if (!media) await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMediaSafe(productId)
   await translations?.([productId])
   // Only a draft is held: a product published at once is nobody's draft.
   if (!isPublish) await lockNewDraft(await actionActor(), 'product', productId)
