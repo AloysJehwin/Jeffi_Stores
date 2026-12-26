@@ -16,6 +16,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { computeRefundableAmount } from '@/lib/payments/refund'
 import { closedUnpaid, unpaidPart } from '@/lib/orders/unpaid'
 import { ap } from '@/lib/shared/admin-path'
+import { documentUrl } from '@/lib/shared/customer-links'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
@@ -236,6 +237,8 @@ export default async function OrderDetailsPage({
   const manualShipment = hasManualTracking(order) ? { carrier: String(order.courier_name ?? ''), number: String(order.awb_number), url: order.tracking_url ?? null } : null
   const manualUpdates = manualShipment ? await listTrackingUpdates(order.id).catch(() => []) : []
   const canAddTracking = canWrite && !marketplace && !isAllDigital && !order.awb_number && MANUAL_SHIPPABLE.includes(order.status)
+  // The online invoice has a host of its own; an order without a view token gets the PDF.
+  const invoiceHref = order.view_token ? await documentUrl('invoice', order.view_token) : `/api/orders/${order.id}/invoice`
   // Delhivery and Shiprocket ship from India only: abroad staff add the carrier's tracking by hand.
   const region = await getStoreRegion()
   const india = region.isIndia
@@ -424,7 +427,7 @@ export default async function OrderDetailsPage({
             (order.invoice_number ? (
               <span className={phonePair}>
                 <a
-                  href={order.view_token ? `/invoice/${order.view_token}` : `/api/orders/${order.id}/invoice`}
+                  href={invoiceHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={t('orders.view.viewInvoice', { number: String(order.invoice_number) })}
