@@ -3305,6 +3305,8 @@ export default function ProductForm({
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                 {t('productForm.fields.shipWeight')}
+                {/* Publishing asks for it (publishShippingMsg), as for the product's own weight. */}
+                {!isDigital && ' *'}
               </label>
               <input
                 type="number"
