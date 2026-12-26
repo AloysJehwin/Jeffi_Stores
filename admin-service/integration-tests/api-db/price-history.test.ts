@@ -178,11 +178,12 @@ describe.skipIf(!API_DB_ENABLED)('price history records the charged price (real 
 
   it("the admin's view of a product's prices starts with its first price", async () => {
     const { getPriceHistory } = await import('@/lib/catalog/price-history')
-    const id = await draft(db)
+    const c = db as unknown as Pick<PoolClient, 'query'>
+    const id = await draft(c)
     try {
-      await recordZero(db, id)
+      await recordZero(c, id)
       expect(await getPriceHistory(id)).toMatchObject({ levels: [], changes: [] })
-      await publish(db, id)
+      await publish(c, id)
       const seen = await getPriceHistory(id)
       expect([seen!.levels.map(l => [l.price, l.prior?.price]), seen!.changes.map(x => x.price)]).toEqual([[[500, 500]], [500]])
     } finally {
