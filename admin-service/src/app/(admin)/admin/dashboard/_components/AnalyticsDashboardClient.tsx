@@ -18,7 +18,7 @@ import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
-import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { LabelRow, figureFit, figureStep, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -75,7 +75,7 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
   const vs = !look?.hideDelta && !look?.hideSub
   // The sum never breaks and never outgrows the tile (its type gives way to the tile's width); the curve beside it
   // shrinks, then goes under it.
-  const [phone, wide] = KPI_SIZES[value.length >= 12 ? 2 : value.length >= 9 ? 1 : 0]
+  const [phone, wide] = KPI_SIZES[figureStep(value)]
   const body = (
     <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 [container-type:inline-size]">
       <div>
@@ -88,7 +88,7 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
         <p
           data-kpi-value=""
           className={`mt-1 whitespace-nowrap ${sizeOf(look, phone)} ${sizeOf(look, wide)} font-semibold leading-8 tracking-tight tabular-nums text-foreground`}
-          style={{ fontSize: `min(var(--kpi, 22px), ${(100 / (Math.max(value.length, 1) * 0.62)).toFixed(2)}cqi)`, ...valueStyle }}
+          style={{ ...figureFit(value), ...valueStyle }}
         >
           {value}
         </p>

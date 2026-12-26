@@ -73,6 +73,30 @@ describe('Kpi', () => {
     expect(screen.getByText(/10\.0%/)).toBeInTheDocument()
   })
 
+  it('keeps an amount whole on one line, a long one a size or two smaller, and lets words wrap', () => {
+    render(
+      <>
+        <Kpi label="Orders" value="1,234" />
+        <Kpi label="Sales" value="₹12,34,567" />
+        <Kpi label="Taxable value" value="₹3,00,140.71" />
+        <Kpi label="Owed" value="CHF 1,234,567.80" />
+        <Kpi label="Catalogue" value="Spring 2026 for garden and home" />
+        <Kpi label="Period" value="2026-12-01 to 2026-12-26" />
+      </>
+    )
+    const cls = (value: string) => screen.getByText(value).className.split(/\s+/)
+    expect(cls('1,234')).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-lg']))
+    expect(cls('₹12,34,567')).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-base']))
+    for (const long of ['₹3,00,140.71', 'CHF 1,234,567.80']) {
+      expect(cls(long)).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-sm']))
+      expect(screen.getByText(long).parentElement!.className).toContain('[container-type:inline-size]')
+    }
+    for (const words of ['Spring 2026 for garden and home', '2026-12-01 to 2026-12-26']) {
+      expect(cls(words)).toEqual(expect.arrayContaining(['[overflow-wrap:anywhere]', 'text-lg']))
+      expect(cls(words)).not.toContain('whitespace-nowrap')
+    }
+  })
+
   it('KpiGrid wraps its cards', () => {
     const { container } = render(
       <KpiGrid fill>
