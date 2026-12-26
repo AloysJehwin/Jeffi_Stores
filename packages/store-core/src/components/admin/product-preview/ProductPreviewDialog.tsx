@@ -296,7 +296,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   <div>
                     <p className="text-xs text-foreground-muted">{t('shared.productPreview.basePrice')}</p>
                     <p className="text-foreground font-medium">
-                      {p.base_price
+                      {p.base_price && !p.has_variants
                         ? `${rs}${f.number(Number(p.base_price), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                         : '—'}
                     </p>
