@@ -159,6 +159,16 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     expect(lines.rows.map(r => r.product_sku)).toEqual([`coffee-${tag}`, `coffee-250-${tag}`, `coffee-250-ground-${tag}`, ''])
   })
 
+  it('its correction starts with the way it was paid', async () => {
+    const { POST } = await import('../../../../document-service/src/admin/invoices/amendment-draft')
+    const { orderId } = await make()
+    for (const way of ['bank_transfer', 'cheque', null]) {
+      await c.query(`UPDATE orders SET payment_status = $2, paid_via = $3 WHERE id = $1`, [orderId, way ? 'paid' : 'unpaid', way])
+      await doc(POST, orderId)
+      expect(await one(`DELETE FROM orders WHERE draft_of_id = $1 RETURNING payment_status, paid_via`, [orderId])).toEqual({ payment_status: way ? 'paid' : 'unpaid', paid_via: way })
+    }
+  })
+
   describe('its account', () => {
     const account = async (email: string, phone: string | null, more: Record<string, unknown> = {}) => {
       const cols = { email, phone, first_name: 'Ravi', user_type: 'customer', is_guest: false, ...more }
