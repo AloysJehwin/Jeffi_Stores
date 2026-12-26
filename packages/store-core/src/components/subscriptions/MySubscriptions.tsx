@@ -175,7 +175,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
             <SubscriptionCardSkeleton />
           </>
         ) : subs.length === 0 ? (
-          <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-8 text-center">
+          <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-8 max-md:px-4 text-center">
             <p className="text-foreground-secondary mb-3">{t('subscriptions.empty')}</p>
             <LocaleLink href={isBusiness ? bp('/business') : '/'} className="inline-flex min-h-11 items-center text-accent-600 font-medium">
               {t('subscriptions.browse')}

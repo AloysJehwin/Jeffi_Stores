@@ -1211,7 +1211,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6 max-md:space-y-4">
             {/* AI cart recap (silent until the store AI answers) */}
             <CheckoutRecapSummary items={recapItems} total={cartSubtotal} />
             {/* Delivery Address */}
@@ -1615,7 +1615,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {!isBuyNow && (
                 <LocaleLink
                   href={cartPath}
-                  className="block text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
+                  className="block max-md:relative max-md:hit-44 text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
                   <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('modifyCart')}
                 </LocaleLink>

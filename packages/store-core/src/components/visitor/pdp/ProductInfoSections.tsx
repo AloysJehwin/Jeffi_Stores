@@ -47,7 +47,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
   if (!hasUsage && legalShown.length === 0 && faqs.length === 0) return null
 
   return (
-    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8 space-y-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 max-md:p-4 sm:p-8 mb-8 max-md:mb-4 space-y-8">
       {hasUsage ? (
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {box.length > 0 && (

@@ -316,7 +316,7 @@ export const DeliveryInfo = ({
           {items[4].icon}
         </div>
         {/* The narrow column is for the Indian badges beside it; abroad, without them, the words keep one line. */}
-        <span className={`text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight shrink-0 ${abroad ? 'whitespace-nowrap' : 'w-10'}`}>
+        <span className={`text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight shrink-0 ${abroad ? 'whitespace-nowrap' : 'w-10 max-md:w-min max-md:break-normal'}`}>
           {t('payment.label')}
         </span>
         <div className="flex items-center gap-1 flex-wrap ms-2">

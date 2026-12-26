@@ -185,11 +185,11 @@ export default async function BusinessCategoryDetailPage({
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
           <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-3 sm:mb-4">
-            <Link href={bp('/business', host)} className="text-foreground-muted hover:text-accent-500">
+            <Link href={bp('/business', host)} className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {tn('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <Link href={bp('/business/categories', host)} className="text-foreground-muted hover:text-accent-500">
+            <Link href={bp('/business/categories', host)} className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {tn('categories')}
             </Link>
             <span className="text-foreground-muted">/</span>

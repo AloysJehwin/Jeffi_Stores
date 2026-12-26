@@ -133,7 +133,7 @@ export function CheckoutSkeleton() {
         <h1 className={`ui-heading ${H1}`}>{t('title')}</h1>
         <div className={GRID}>
           <div className="lg:col-span-2">
-            <div className={`${CARD} p-4 sm:p-6 mb-8`}>
+            <div className={`${CARD} p-4 sm:p-6 mb-8 max-md:mb-4`}>
               <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('orderItems')}</h2>
               <div className="space-y-4">
                 {Array.from({ length: 2 }).map((_, i) => (
@@ -148,7 +148,7 @@ export function CheckoutSkeleton() {
                 ))}
               </div>
             </div>
-            <div className={`${CARD} p-4 sm:p-6 mb-8`}>
+            <div className={`${CARD} p-4 sm:p-6 mb-8 max-md:mb-4`}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="ui-heading text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
                 <span className="text-accent-500 text-sm font-medium">{t('change')}</span>
@@ -159,20 +159,20 @@ export function CheckoutSkeleton() {
                 <Sk className="h-3.5 w-1/2" />
               </div>
             </div>
-            <div className={`${CARD} p-4 sm:p-6 mb-8`}>
+            <div className={`${CARD} p-4 sm:p-6 mb-8 max-md:mb-4`}>
               <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('notes')}</h2>
               <div className="w-full h-24 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
                 {t('notesPlaceholder')}
               </div>
             </div>
-            <div className={`${CARD} p-4 sm:p-6 mb-8`}>
+            <div className={`${CARD} p-4 sm:p-6 mb-8 max-md:mb-4`}>
               <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('paymentMethod')}</h2>
               <div className="space-y-3">
                 <OptionRow />
                 <OptionRow />
               </div>
             </div>
-            <div className="ui-card mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
+            <div className="ui-card mt-8 max-md:mt-4 bg-surface-elevated rounded-lg border border-border-default p-4">
               <div className="grid grid-cols-2 gap-3">
                 {TRUST.map(([title, sub]) => (
                   <div key={title} className="flex items-center gap-3">
@@ -222,7 +222,7 @@ export function CheckoutReviewSkeleton() {
           <p className="text-foreground-secondary mt-2">{t('subtitle')}</p>
         </div>
         <div className={GRID}>
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6 max-md:space-y-4">
             <div className={`${CARD} p-4 sm:p-6`}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="ui-heading text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>

@@ -627,7 +627,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
       {/* Two-column layout: left = rating summary (sticky), right = sort/write + review list */}
       {!isLoading && reviews.length === 0 ? (
-        <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-8 sm:p-12 flex flex-col items-center gap-4 text-center">
+        <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-8 max-md:px-4 sm:p-12 flex flex-col items-center gap-4 text-center">
           <div className="w-16 h-16 rounded-full bg-surface-secondary flex items-center justify-center">
             <svg
               className="w-8 h-8 text-foreground-muted"

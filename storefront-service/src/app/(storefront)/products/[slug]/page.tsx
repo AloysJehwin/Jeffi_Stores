@@ -606,11 +606,11 @@ export default async function ProductDetailPage({
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm">
-            <Link href="/" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap">
+            <Link href="/" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap max-md:relative max-md:hit-44">
               {t('breadcrumb.home')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <Link href="/products" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap">
+            <Link href="/products" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap max-md:relative max-md:hit-44">
               {t('breadcrumb.products')}
             </Link>
             {cat?.parent_slug && (

@@ -10,7 +10,7 @@ import { BirthdayFormSkeleton } from './BirthdaySkeleton'
 
 type Stage = 'loading' | 'form' | 'saved' | 'already' | 'error'
 
-const CARD = 'bg-surface-elevated rounded-2xl shadow-sm border border-border-default p-6 sm:p-8 max-w-sm w-full text-center'
+const CARD = 'bg-surface-elevated rounded-2xl shadow-sm border border-border-default p-6 max-md:p-4 sm:p-8 max-w-sm w-full text-center'
 
 export default function BirthdayPage() {
   const t = useTranslations('storefront.birthday')

@@ -398,14 +398,14 @@ export default async function ProductDetailPage({
           <nav className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <Link
               href={bp('/business', host)}
-              className="text-foreground-muted hover:text-accent-500 whitespace-nowrap"
+              className="text-foreground-muted hover:text-accent-500 whitespace-nowrap max-md:relative max-md:hit-44"
             >
               {tn('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link
               href={bp('/business/products', host)}
-              className="text-foreground-muted hover:text-accent-500 whitespace-nowrap"
+              className="text-foreground-muted hover:text-accent-500 whitespace-nowrap max-md:relative max-md:hit-44"
             >
               {tn('products')}
             </Link>

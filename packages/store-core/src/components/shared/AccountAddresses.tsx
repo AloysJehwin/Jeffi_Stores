@@ -244,7 +244,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={type}
                   onClick={() => setFilterType(type)}
-                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
+                  className={`ui-btn relative hit-44 px-3 max-md:px-3.5 py-1 max-md:h-control rounded-full text-xs font-medium transition-colors capitalize ${
                     filterType === type
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
