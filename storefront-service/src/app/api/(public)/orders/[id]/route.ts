@@ -15,6 +15,7 @@ import { authenticateAnyUser as authenticateUser, requireAdminScope } from '@/li
 import { listSharedNotesForOrder } from '@/lib/shared/customer-notes'
 import { addressChangeBlockReason, hasPendingAddressChange } from '@/lib/orders/address-change'
 import { afterPaidByHand } from '@/lib/orders/awaits-payment'
+import { paidByHand } from '@/lib/finance/paid-by-hand'
 import { sendOrderStatusUpdate, sendPaymentStatusUpdate } from '@/lib/email'
 import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoice'
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
@@ -56,6 +57,9 @@ import { calendarDay } from '@jeffi/i18n'
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
   payment_status: z.string().nullish(),
+  // With "paid": how and on which day the money came in (lib/finance/paid-by-hand).
+  payment_mode: z.string().nullish(),
+  paid_on: z.string().nullish(),
   batch_assignments: z
     .array(
       z.object({
@@ -442,6 +446,8 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
 
     const statusChanged = status && status !== currentOrder.status
     const paymentStatusChanged = payment_status && payment_status !== currentOrder.payment_status
+    const paid = paymentStatusChanged && payment_status === 'paid' ? await paidByHand(parsed.data) : { via: null, at: null }
+    if (!paid) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
 
     if (!wantsOverride && statusChanged && status === 'processing' && (await hasPendingAddressChange(orderId))) {
       return NextResponse.json(
@@ -505,6 +511,13 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     if (payment_status) {
       updates.push(`payment_status = $${paramIndex}`)
       values.push(payment_status)
+      paramIndex++
+    }
+
+    for (const [column, value] of Object.entries({ paid_via: paid.via, paid_at: paid.at })) {
+      if (!value) continue
+      updates.push(`${column} = $${paramIndex}`)
+      values.push(value)
       paramIndex++
     }
 

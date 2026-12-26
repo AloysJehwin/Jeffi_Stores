@@ -60,6 +60,26 @@ describe('marking an invoice paid', () => {
     db.queryOne.mockReset()
   })
 
+  it('is asked how and when wherever an order is set to paid, and hands both on', async () => {
+    const unpaid = { status: 'shipped', payment_status: 'unpaid', payment_mode: 'credit' }
+    for (const [name, more] of [['propose_set_payment_status', {}], ['propose_update_order_status', { newStatus: 'delivered' }]] as const) {
+      const ask = async (said: Record<string, unknown>, order = invoice(unpaid)) => {
+        db.queryOne.mockResolvedValueOnce(order)
+        return (await tool(name).handler({ orderNumber: 'ORD-1', paymentStatus: 'paid', ...more, ...said }, OWNER)) as any
+      }
+      expect((await ask({})).summary).toBe('paymentMode must be one of: cash, card, upi, bank_transfer, cheque, razorpay')
+      expect((await ask({ paymentMode: 'credit' })).summary).toMatch(/^paymentMode must be one of/)
+      const r = await ask({ paymentMode: 'cheque', paidAt: '2026-12-20' })
+      expect(r.payload).toMatchObject({ paymentStatus: 'paid', paymentMode: 'cheque', paidAt: '2026-12-20' })
+      expect(r.ui_blocks[0].effects).toContain('Finance counts the money on 2026-12-20 by cheque')
+      // The courier's cash is its own way; a refund corrected back to paid keeps what the order knew.
+      const cod = await ask({ ...(name === 'propose_update_order_status' ? { newStatus: 'delivered' } : {}) }, invoice({ status: 'shipped', payment_status: 'cod_collected' }))
+      expect(cod.payload).toMatchObject({ paymentMode: 'cod', paidAt: null })
+      const back = await ask({ override: true, overrideReason: 'Refunded by mistake' }, invoice({ payment_status: 'refunded', status: 'shipped' }))
+      expect(back.payload).not.toHaveProperty('paymentMode')
+    }
+  })
+
   it('takes UPI in India only', async () => {
     db.queryOne.mockResolvedValueOnce(invoice())
     expect(((await markPaid.handler({ invoiceNumber: 'INV-1', paymentMode: 'upi' })) as any).payload.paymentMode).toBe('upi')

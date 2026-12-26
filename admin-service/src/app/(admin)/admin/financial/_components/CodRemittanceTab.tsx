@@ -14,6 +14,7 @@ import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admi
 import { SegmentedControl, badgeCls, useActionToast, SplitRow } from '@/components/admin/kit'
 import { delta } from '@/lib/overview/period'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
+import { PaidDialog, type Paid } from './MarkPaidDialog'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
@@ -60,13 +61,13 @@ export function CodRemittanceTab() {
   const url = `/api/admin/financial/cod-remittance?from=${range.from}&to=${range.to}&status=${status}`
   const { data, error, loading, reload } = useOverviewData<CodOverview>(url)
 
-  async function markRemitted(ids: string[]) {
+  async function markRemitted(ids: string[], paid: Paid) {
     if (!ids.length) return
     setMarking(true)
     const res = await fetch('/api/admin/financial/cod-remittance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderIds: ids }),
+      body: JSON.stringify({ orderIds: ids, ...paid }),
     })
     const j = await res.json().catch(() => ({}))
     setMarking(false)
@@ -122,9 +123,10 @@ function Body({
   selected: Set<string>
   setSelected: Dispatch<SetStateAction<Set<string>>>
   marking: boolean
-  markRemitted: (ids: string[]) => void
+  markRemitted: (ids: string[], paid: Paid) => void
 }) {
   const t = useTranslations('admin.commerce')
+  const [asksPaid, setAsksPaid] = useState(false)
   const f = useStoreFormatters()
   const meta = statusMeta(t)
   const fmtDate = (v: string | null) =>
@@ -143,7 +145,8 @@ function Body({
 
   const eligible = d.top.filter(canSelect)
   // What is booked is in the list: orders ticked in another period stay out.
-  const picked = eligible.filter(r => selected.has(r.id)).map(r => r.id)
+  const pickedRows = eligible.filter(r => selected.has(r.id))
+  const picked = pickedRows.map(r => r.id)
   const allChecked = eligible.length > 0 && picked.length === eligible.length
   const toggleAll = (on: boolean) =>
     setSelected(prev => {
@@ -204,7 +207,7 @@ function Body({
       {picked.length > 0 && (
         <button
           type="button"
-          onClick={() => markRemitted(picked)}
+          onClick={() => setAsksPaid(true)}
           disabled={marking}
           className="control-sm relative hit-44 bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 rounded-md"
         >
@@ -220,6 +223,18 @@ function Body({
 
   return (
     <div className="space-y-5 max-md:space-y-4">
+      {asksPaid && (
+        <PaidDialog
+          about={`${t('financial.counts.orders', { count: count(picked.length) })} · ${money(pickedRows.reduce((sum, r) => sum + r.total_amount, 0), 2)}`}
+          terms="cod"
+          action={t('financial.cod.markCount', { count: picked.length })}
+          onClose={() => setAsksPaid(false)}
+          onSave={paid => {
+            setAsksPaid(false)
+            markRemitted(picked, paid)
+          }}
+        />
+      )}
       <WidgetArea area="financial.cod_remittance.kpis">
         <Kpi label={t('financial.kpi.collected')} value={money(c.collected_amount)} sub={t('financial.counts.orders', { count: count(c.collected_count) })} delta={delta(c.collected_amount, p.collected_amount)} highlight />
         <Kpi label={t('financial.kpi.pending')} value={money(c.pending_amount)} sub={t('financial.counts.orders', { count: count(c.pending_count) })} delta={delta(c.pending_amount, p.pending_amount)} invert />

@@ -6,9 +6,7 @@ import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { afterPaidByHand } from '@/lib/orders/awaits-payment'
 import { PAYMENT_STATUSES, manualPaymentStatusError, orderLockedError } from '@/lib/orders/status-flow'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
-import { receivedOn } from '@/lib/finance/money-in'
-import { isDate, istToday } from '@/lib/overview/period'
-import { getStoreRegion } from '@/lib/region/store-region-server'
+import { paidByHand } from '@/lib/finance/paid-by-hand'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +16,7 @@ const ALLOWED = [...PAYMENT_STATUSES, 'partial']
 // Hand-set payment status (receivables "mark paid", the admin agent). Same rules as the order
 // status endpoint: the normal moves only, never a bare "refunded" (that is the refund flow's job),
 // and anything else needs a store owner override with a reason. `payment_mode` and `paid_on` (YYYY-MM-DD, today without
-// one) say how and when the money came in: Finance counts it there (lib/finance/money-in).
+// one) say how and when the money came in: Finance counts it there (lib/finance/paid-by-hand).
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
@@ -33,19 +31,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const payment_status = typeof body?.payment_status === 'string' ? body.payment_status : ''
     const override = body?.override === true
     const reason = typeof body?.override_reason === 'string' ? body.override_reason.trim() : ''
-    const paymentMode = typeof body?.payment_mode === 'string' ? body.payment_mode.trim().slice(0, 50) : ''
     const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 500) : ''
     const paidOn = payment_status === 'paid' && body?.paid_on ? String(body.paid_on) : null
 
     if (!ALLOWED.includes(payment_status)) {
       return NextResponse.json({ error: 'Invalid payment_status' }, { status: 400 })
     }
-    let paidAt: Date | null = null
-    if (paidOn) {
-      const { timeZone } = await getStoreRegion()
-      if (!isDate(paidOn) || paidOn > istToday(new Date(), timeZone)) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
-      paidAt = receivedOn(paidOn, timeZone)
-    }
+    const paid = await paidByHand({ payment_mode: body.payment_mode, paid_on: paidOn })
+    if (!paid) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
     if (override) {
       if (!isPlatformOwner(admin.role)) {
         return NextResponse.json({ error: 'Only the store owner can override the payment status' }, { status: 403 })
@@ -73,7 +66,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     await query(
       'UPDATE orders SET payment_status = $1, paid_via = COALESCE($3, paid_via), paid_at = COALESCE($4, paid_at), updated_at = NOW() WHERE id = $2',
-      [payment_status, id, (payment_status === 'paid' && paymentMode) || null, paidAt]
+      [payment_status, id, payment_status === 'paid' ? paid.via : null, paid.at]
     )
     if (payment_status === 'paid') {
       await afterPaidByHand(id, order)
@@ -90,7 +83,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       diff: { payment_status: { from: order.payment_status, to: payment_status } },
       metadata: {
         ...(override ? { override: true, reason, role: admin.role } : {}),
-        ...(paymentMode ? { payment_mode: paymentMode } : {}),
+        ...(paid.via ? { payment_mode: paid.via } : {}),
         ...(paidOn ? { paid_on: paidOn } : {}),
         ...(note ? { note } : {}),
       },

@@ -544,6 +544,21 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('sends how and when the money came in with an order set to paid', async () => {
+    mockQueryOne.mockResolvedValueOnce({
+      id: ACTION_ID,
+      admin_id: ADMIN.adminId,
+      conversation_id: 'conv-1',
+      kind: 'set_payment_status',
+      payload: { orderId: 'order-1', paymentStatus: 'paid', paymentMode: 'cheque', paidAt: '2026-12-20', override: false },
+      status: 'proposed',
+    } as any)
+    const fetchMock = mockFetchOk()
+
+    expect((await POST(makeReq(), { params: Promise.resolve({ id: ACTION_ID }) })).status).toBe(200)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ payment_status: 'paid', payment_mode: 'cheque', paid_on: '2026-12-20' })
+  })
+
   // ── mark_invoice_paid ───────────────────────────────────────────────────
 
   it('executes mark_invoice_paid through the payment-status route', async () => {

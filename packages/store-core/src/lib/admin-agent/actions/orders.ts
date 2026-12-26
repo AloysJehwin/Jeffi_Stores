@@ -16,6 +16,8 @@ async function patchOrderStatus(
     orderNumber?: string
     newStatus?: string | null
     paymentStatus?: string | null
+    paymentMode?: string | null
+    paidAt?: string | null
     awbNumber?: string | null
     carrier?: string | null
     trackingUrl?: string | null
@@ -36,6 +38,8 @@ async function patchOrderStatus(
   const body: Record<string, unknown> = {}
   if (p.newStatus) body.status = p.newStatus
   if (p.paymentStatus) body.payment_status = p.paymentStatus
+  if (p.paymentMode) body.payment_mode = p.paymentMode
+  if (p.paidAt) body.paid_on = p.paidAt
   if (p.override) {
     body.override = true
     body.override_reason = p.overrideReason

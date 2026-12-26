@@ -755,7 +755,7 @@ describe('admin-agent/tools', () => {
 
     it('proposes a normal payment move', async () => {
       mockQueryOne.mockResolvedValueOnce(order({ payment_status: 'unpaid' }))
-      const r = (await getTool('propose_set_payment_status')!.handler({ orderId: 'o1', paymentStatus: 'paid' }, ADMIN)) as any
+      const r = (await getTool('propose_set_payment_status')!.handler({ orderId: 'o1', paymentStatus: 'paid', paymentMode: 'cash' }, ADMIN)) as any
       expect(r.proposed).toBe(true)
       expect(r.kind).toBe('set_payment_status')
       expect(r.ui_blocks[0].changes).toEqual([{ field: 'Payment status', from: 'unpaid', to: 'paid', tone: 'success' }])

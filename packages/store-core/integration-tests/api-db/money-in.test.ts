@@ -146,9 +146,10 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     const day = '2019-08-10T10:00:00Z'
     const due = { status: 'delivered', invoice_date: '2019-08-01T10:00:00Z', created_at: '2019-08-01T10:00:00Z' }
     const now = (cols = '') => `payment_status = 'paid', paid_at = '${day}'${cols}`
-    // Sold on credit, then paid by bank transfer; one that nobody said a way of keeps its terms.
+    // Sold on credit, then paid by bank transfer; one that nobody said a way of: credit isn't money that came in.
     await set(await order({ ...due, source: 'offline', payment_mode: 'credit', total_amount: 437.54 }), now(`, paid_via = 'bank_transfer'`))
     await set(await order({ ...due, source: 'offline', payment_mode: 'credit', total_amount: 10 }), now())
+    await set(await order({ ...due, source: 'business', payment_mode: 'credit', total_amount: 5 }), now(`, paid_via = 'credit'`))
     // Typed invoices: the way chosen on the form, else cash as before.
     await order({ ...due, source: 'offline', payment_status: 'paid', paid_via: 'upi', total_amount: 20 })
     await order({ ...due, source: 'offline', payment_status: 'paid', total_amount: 30 })
@@ -174,12 +175,12 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     await order({ ...due, payment_status: 'paid', total_amount: 0, original_order_id: link })
 
     const month = await cameIn('2019-08-01', '2019-08-31')
-    expect(month.ways).toEqual({ bank_transfer: 437.54, credit: 10, upi: 20 + 60, cash: 30 + 80, cheque: 15, online: 40 + 50, cod: 70, card: 90 })
-    expect(month.sales).toEqual({ bank_transfer: 1, credit: 1, upi: 2, cash: 2, cheque: 1, online: 2, cod: 1, card: 1 })
-    expect(month.inflow).toBe(902.54)
+    expect(month.ways).toEqual({ bank_transfer: 437.54, unknown: 10 + 5, upi: 20 + 60, cash: 30 + 80, cheque: 15, online: 40 + 50, cod: 70, card: 90 })
+    expect(month.sales).toEqual({ bank_transfer: 1, unknown: 2, upi: 2, cash: 2, cheque: 1, online: 2, cod: 1, card: 1 })
+    expect(month.inflow).toBe(907.54)
 
     // Money that goes back does so by the same way.
-    await payment(orders[orders.length - 10], 'manual', 100, day, { external_refund: { amount: 100, at: '2019-08-20T10:00:00Z' } }, 'refunded')
+    await payment(orders[orders.length - 11], 'manual', 100, day, { external_refund: { amount: 100, at: '2019-08-20T10:00:00Z' } }, 'refunded')
     const { getTransactionsOverview } = await import('@/lib/finance/transactions')
     expect((await getTransactionsOverview('2019-08-01', '2019-08-31')).by_method.find(m => m.method === 'bank_transfer')).toMatchObject({ inflow: 437.54, outflow: 100 })
   })

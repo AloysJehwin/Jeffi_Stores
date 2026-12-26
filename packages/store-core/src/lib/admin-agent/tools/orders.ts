@@ -205,6 +205,23 @@ function readParcel(input: Record<string, unknown>, country: string): Parcel | s
   return { number, carrier: carrier?.name ?? name, url }
 }
 
+/** How and on which day the money of an order set to paid came in: the two answers the order page and Receivables ask for. */
+async function readPaid(input: Record<string, unknown>, o?: OrderRow) {
+  const region = await storeRegion()
+  const cod = o?.payment_status === 'cod_collected'
+  const mode = str(input.paymentMode).toLowerCase() || (cod ? 'cod' : '')
+  const modes = [...(cod ? ['cod'] : []), ...(region.isIndia ? PAYMENT_MODES : MODES_ABROAD)]
+  if (!modes.includes(mode)) return `paymentMode must be one of: ${modes.join(', ')}`
+  const paidAt = str(input.paidAt)
+  const today = zonedToday(region.timeZone)
+  if (paidAt && (!isDate(paidAt) || paidAt > today)) return 'paidAt must be a YYYY-MM-DD date, today or earlier'
+  const by = HOSTED[mode] ?? (mode === 'cod' ? 'cash on delivery' : label(mode))
+  const on = paidAt || today
+  return { payload: { paymentMode: mode, paidAt: paidAt || null }, by, on, effect: `Finance counts the money on ${on} by ${by}` }
+}
+/** After a refund the order still knows how and when it was paid. */
+const comesIn = (o: OrderRow, payment: string | undefined) => payment === 'paid' && !['paid', 'refunded'].includes(o.payment_status)
+
 interface Plan {
   changes: Array<{ field: string; from?: string | null; to: string; tone?: 'neutral' | 'success' | 'warn' | 'danger' }>
   effects: string[]
@@ -364,6 +381,9 @@ async function proposeStatus(
 
   const plan = await planStatusChange(o, { status: newStatus, paymentStatus, awb, parcel, away, ...ov }, actor)
   if (typeof plan === 'string') return err(plan)
+  const paid = comesIn(o, paymentStatus) ? await readPaid(input, o) : null
+  if (typeof paid === 'string') return err(paid)
+  if (paid) plan.effects.push(paid.effect)
 
   const title = kind === 'cancel_order' ? 'Cancel order' : `Order ${label(o.status)} → ${label(newStatus)}`
   return proposal(
@@ -376,6 +396,7 @@ async function proposeStatus(
       newStatus,
       fromPaymentStatus: o.payment_status,
       paymentStatus: paymentStatus && paymentStatus !== o.payment_status ? paymentStatus : null,
+      ...paid?.payload,
       awbNumber: awb,
       ...(parcel ? { carrier: parcel.carrier, trackingUrl: parcel.url } : {}),
       override: ov.override,
@@ -395,6 +416,12 @@ const OVERRIDE_PROPS = {
     description: 'Store owner only: skip the normal status rules. Needs overrideReason. Only when the user asks to force it.',
   },
   overrideReason: { type: 'string', description: 'Why the override is needed (10–500 characters). Goes in the audit log.' },
+}
+
+const howPaid = (modes: string[]) => `How the money came in, needed with paid: ${modes.join(', ')}. If the user didn't say, ask them.`
+const PAID_PROPS = {
+  paymentMode: { type: 'string', description: howPaid(PAYMENT_MODES) },
+  paidAt: { type: 'string', description: 'With paid: the date (YYYY-MM-DD) the money came in, not a future one. Defaults to today.' },
 }
 
 /** The two shipping tools' words outside India: the store's own carrier, its tracking number and page. */
@@ -428,6 +455,7 @@ const propose_update_order_status: ToolDef = {
         type: 'string',
         description: `Optional new payment status in the same change: ${PAYMENT_STATUSES.filter(s => s !== 'refunded').join(' | ')}.`,
       },
+      ...PAID_PROPS,
       awbNumber: { type: 'string', description: 'Optional AWB to save; only when newStatus is shipped.' },
       ...OVERRIDE_PROPS,
     },
@@ -436,7 +464,7 @@ const propose_update_order_status: ToolDef = {
   mutating: true,
   abroad: (_loc, t) => ({
     inputSchema: describeProp(
-      shipSchemaAbroad(t),
+      describeProp(shipSchemaAbroad(t), 'paymentMode', howPaid(MODES_ABROAD)),
       'paymentStatus',
       `Optional new payment status in the same change: ${STATUSES_ABROAD.filter(s => s !== 'refunded').join(' | ')}.`
     ),
@@ -490,6 +518,7 @@ const propose_set_payment_status: ToolDef = {
       orderId: { type: 'string', description: 'Order UUID.' },
       orderNumber: { type: 'string', description: 'Alternative to orderId.' },
       paymentStatus: { type: 'string', description: PAYMENT_STATUSES.join(' | ') },
+      ...PAID_PROPS,
       ...OVERRIDE_PROPS,
     },
     required: ['paymentStatus'],
@@ -497,7 +526,7 @@ const propose_set_payment_status: ToolDef = {
   mutating: true,
   abroad: (_loc, t) => ({
     description: t.description.replace(', cod_pending → cod_collected or failed, cod_collected → paid', ''),
-    inputSchema: describeProp(t.inputSchema, 'paymentStatus', STATUSES_ABROAD.join(' | ')),
+    inputSchema: describeProp(describeProp(t.inputSchema, 'paymentMode', howPaid(MODES_ABROAD)), 'paymentStatus', STATUSES_ABROAD.join(' | ')),
   }),
   handler: async (input, actor) => {
     const payment = str(input.paymentStatus).toLowerCase()
@@ -516,6 +545,9 @@ const propose_set_payment_status: ToolDef = {
     }
     const plan = await planStatusChange(o, { paymentStatus: payment, ...ov }, actor)
     if (typeof plan === 'string') return err(plan)
+    const paid = comesIn(o, payment) ? await readPaid(input, o) : null
+    if (typeof paid === 'string') return err(paid)
+    if (paid) plan.effects.push(paid.effect)
     return proposal(
       'set_payment_status',
       {
@@ -523,6 +555,7 @@ const propose_set_payment_status: ToolDef = {
         orderNumber: o.order_number,
         fromPaymentStatus: o.payment_status,
         paymentStatus: payment,
+        ...paid?.payload,
         override: ov.override,
         overrideReason: ov.override ? ov.reason : null,
       },
@@ -550,13 +583,8 @@ const propose_mark_invoice_paid: ToolDef = {
   mutating: true,
   abroad: (_loc, t) => ({ inputSchema: describeProp(t.inputSchema, 'paymentMode', `One of: ${MODES_ABROAD.join(', ')}`) }),
   handler: async input => {
-    const mode = str(input.paymentMode).toLowerCase()
-    const modes = COMMON_MODES.includes(mode) || (await storeRegion()).isIndia ? PAYMENT_MODES : MODES_ABROAD
-    if (!modes.includes(mode)) return err(`paymentMode must be one of: ${modes.join(', ')}`)
-    const by = HOSTED[mode] ?? label(mode)
-    const paidAt = str(input.paidAt)
-    const today = zonedToday((await storeRegion()).timeZone)
-    if (paidAt && (!isDate(paidAt) || paidAt > today)) return err('paidAt must be a YYYY-MM-DD date, today or earlier')
+    const paid = await readPaid(input)
+    if (typeof paid === 'string') return err(paid)
     if (!str(input.invoiceId) && !str(input.invoiceNumber) && !str(input.orderNumber)) {
       return err('Provide invoiceId or invoiceNumber')
     }
@@ -567,14 +595,13 @@ const propose_mark_invoice_paid: ToolDef = {
       orderLockedError(o.status) || manualPaymentStatusError(o.payment_status, 'paid', false, [...PAYMENT_STATUSES, 'partial'])
     if (ruleError) return err(`Invoice ${o.invoice_number} can't be marked paid: ${ruleError}`)
 
-    const on = paidAt || today
+    const { by, on } = paid
     return proposal(
       'mark_invoice_paid',
       {
         orderId: o.id,
         invoiceNumber: o.invoice_number,
-        paymentMode: mode,
-        paidAt: paidAt || null,
+        ...paid.payload,
         amount: Number(o.total_amount),
         customerName: o.customer_name || '',
       },
@@ -586,7 +613,7 @@ const propose_mark_invoice_paid: ToolDef = {
           { field: 'Payment status', from: label(o.payment_status), to: 'paid', tone: 'success' },
           { field: 'Payment', to: `${money(o.total_amount, o.currency)} by ${by} on ${on}` },
         ],
-        ['Removes the invoice from receivables', `Finance counts the money on ${on} by ${by}`],
+        ['Removes the invoice from receivables', paid.effect],
         ['No receipt or payment record is created and the customer is not emailed.']
       )
     )

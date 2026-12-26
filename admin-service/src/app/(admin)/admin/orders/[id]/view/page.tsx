@@ -877,6 +877,8 @@ export default async function OrderDetailsPage({
                     currentPaymentStatus={order.payment_status}
                     canOverride={canOverrideStatus}
                     inventoryValidationEnabled={inventoryValidationEnabled}
+                    about={`${order.invoice_number || order.order_number} · ${customerName} · ${rsFixed(order.total_amount)}`}
+                    terms={order.payment_mode}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyStatus')}</p>

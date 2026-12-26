@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { zonedToday } from '@jeffi/i18n'
 import { asAdmin } from '../_support'
 
 const api = vi.hoisted(() => ({ data: null as unknown, reload: vi.fn() }))
@@ -24,7 +25,10 @@ const overview = (top: ReturnType<typeof order>[]) => {
 }
 const collected = Array.from({ length: 73 }, (_, i) => order(`o${i + 1}`, 'cod_collected'))
 const fetchMock = vi.fn()
-const booked = () => fetchMock.mock.calls.filter(([url]) => String(url) === '/api/admin/financial/cod-remittance').map(([, init]) => JSON.parse(init.body).orderIds)
+const booked = () => fetchMock.mock.calls.filter(([url]) => String(url) === '/api/admin/financial/cod-remittance').map(([, init]) => JSON.parse(init.body))
+const today = zonedToday('Asia/Kolkata')
+/** The window that asks how and when the courier paid them over, once for all. */
+const answer = (name: string) => fireEvent.click(within(screen.getByRole('dialog', { name })).getByRole('button', { name }))
 
 describe('CodRemittanceTab', () => {
   beforeEach(() => {
@@ -42,8 +46,13 @@ describe('CodRemittanceTab', () => {
 
     fireEvent.click(screen.getByLabelText('Select all collected'))
     fireEvent.click(screen.getByRole('button', { name: 'Mark 73 remitted' }))
+    const window = screen.getByRole('dialog', { name: 'Mark 73 remitted' })
+    expect(window).toHaveTextContent('73 orders · ₹730.00')
+    expect(within(window).getByRole('combobox')).toHaveTextContent('Cash on delivery')
+    expect(booked()).toEqual([])
+    answer('Mark 73 remitted')
     await waitFor(() => expect(api.reload).toHaveBeenCalled())
-    expect(booked()).toEqual([collected.map(o => o.id)])
+    expect(booked()).toEqual([{ orderIds: collected.map(o => o.id), payment_mode: 'cod', paid_on: today }])
   })
 
   it('leaves out an order ticked in a period that is no longer shown', async () => {
@@ -55,7 +64,8 @@ describe('CodRemittanceTab', () => {
     api.data = overview([collected[1], collected[2]])
     rerender(asAdmin(<CodRemittanceTab />))
     fireEvent.click(screen.getByRole('button', { name: 'Mark 1 remitted' }))
+    answer('Mark 1 remitted')
     await waitFor(() => expect(api.reload).toHaveBeenCalled())
-    expect(booked()).toEqual([['o2']])
+    expect(booked().map(b => b.orderIds)).toEqual([['o2']])
   })
 })
