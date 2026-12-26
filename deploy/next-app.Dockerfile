@@ -81,7 +81,7 @@ RUN mkdir -p /db && for d in database *-service/database packages/*/database; do
 ARG NEXT_BUILD_HEAP_MB=12288
 # `off` leaves lint and types out (next.base.js); only the test store's box sets it.
 ARG NEXT_BUILD_CHECKS
-RUN test -n "$APP" && mkdir -p "$APP/public" && NODE_OPTIONS="--max-old-space-size=$NEXT_BUILD_HEAP_MB" npx next build "$APP"
+RUN test -n "$APP" && mkdir -p "$APP/public" && NEXT_BUILD_CACHE=off NODE_OPTIONS="--max-old-space-size=$NEXT_BUILD_HEAP_MB" npx next build "$APP"
 
 # ---- Runner ----
 FROM base AS runner

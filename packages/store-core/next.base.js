@@ -181,7 +181,10 @@ function baseConfig({ app, headers = [] }) {
         ...headers,
       ]
     },
-    webpack(config, { isServer }) {
+    webpack(config, { isServer, dev }) {
+      // webpack holds all it compiled until the end to write it to its cache: gigabytes on the admin, and an image build
+      // (deploy/next-app.Dockerfile) throws that cache away.
+      if (!dev && process.env.NEXT_BUILD_CACHE === 'off') config.cache = false
       if (!isServer) {
         const ioredisStub = path.join(__dirname, 'src/lib/shared/ioredis-stub.js')
         if (!config.resolve) config.resolve = {}
