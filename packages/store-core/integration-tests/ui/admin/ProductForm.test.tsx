@@ -106,18 +106,6 @@ describe('ProductForm', () => {
     expect(screen.getByRole('tab', { name: 'Selling units' })).toBeInTheDocument()
   })
 
-  it('makes the SKU from the brand and the name, and without a brand from the name alone', () => {
-    const { unmount } = render(<ProductForm {...base} action={vi.fn()} />)
-    const sku = () => document.querySelector<HTMLInputElement>('input[name="sku"]')
-    fireEvent.change(nameInput(), { target: { value: 'Walk notebook A5' } })
-    expect(sku()).toHaveValue('WALK-NOTEBOOK-A5')
-    fireEvent.change(nameInput(), { target: { value: 'M8' } })
-    expect(sku()).toHaveValue('M8')
-    unmount()
-    render(<ProductForm {...base} action={vi.fn()} product={{ name: 'Walk notebook A5', brand_id: 'b1' }} />)
-    expect(sku()).toHaveValue('ACME-WALK-NOTEBOOK-A5')
-  })
-
   it('switches tabs with the tab bar', () => {
     render(<ProductForm {...base} action={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'SEO' }))

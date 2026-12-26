@@ -363,7 +363,7 @@ function generateSku(name: string, brandName: string): string {
     .filter(t => t.length >= 2 && !SKU_STOP.has(t) && !BRAND_STOP.has(t))
     .slice(0, 3)
 
-  const parts = [getBrandPrefix(brandName), typeTokens.join('-'), ...sizes].filter(Boolean)
+  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes]
   if (parts.length <= 1) return parts[0] || ''
   return parts.join('-').replace(/--+/g, '-').replace(/-+$/, '').toUpperCase()
 }
