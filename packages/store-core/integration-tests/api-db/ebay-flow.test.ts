@@ -26,10 +26,12 @@ vi.mock('@/lib/catalog/site-controls', async importOriginal => ({
   getFeatureFlags: async () => ({ gstEnabled: true }),
 }))
 const RATES: Record<string, number> = { USD: 84, EUR: 90 }
-vi.mock('@/lib/marketplace/ebay/rates', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/marketplace/ebay/rates')>()),
-  defaultRateSource: async (from: string, to: string) => (from === to ? 1 : to === 'INR' ? RATES[from] : 1 / RATES[to]),
+// The day's dollar rate; the euro has none, so staff type one in the eBay settings.
+vi.mock('@/lib/billing/fx', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/billing/fx')>()),
+  loadUsdInr: async () => ({ rate: RATES.USD }),
 }))
+const typedEur = (rate: number) => JSON.stringify({ EUR: { rate, on: '2026-12-21' } })
 
 describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
   let db: typeof import('@/lib/shared/db')
@@ -123,6 +125,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(t.ok).toBe(false)
     expect(t.message).toMatch(/sign in again/)
     creds.set('ebay', done)
+    creds.get('ebay').fields.typed_rates = typedEur(RATES.EUR)
     clearTokenCache()
   })
 
@@ -376,12 +379,15 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(once[0]).toMatchObject({ foreign_currency: 'EUR', foreign_total: '38.45', total_amount: '3460.50' })
     orderIds.push(once[0].id)
 
+    // A later rate doesn't change an order already kept: its first rate stays.
+    creds.get('ebay').fields.typed_rates = typedEur(95)
     current = de({ lastModifiedDate: '2026-12-21T16:00:00.000Z', cancelStatus: { cancelState: 'CANCELED', cancelRequests: [] }, orderFulfillmentStatus: 'NOT_STARTED' })
     await sync()
     const after = await read()
     expect(after).toHaveLength(1)
     expect(after[0].id).toBe(once[0].id)
-    expect(after[0].status).toBe('cancelled')
+    expect(after[0]).toMatchObject({ status: 'cancelled', total_amount: '3460.50' })
+    creds.get('ebay').fields.typed_rates = typedEur(RATES.EUR)
     // Sold one, then cancelled: the stock is back.
     const v = await db.queryOne<{ inventory_quantity: string }>(`SELECT inventory_quantity FROM product_variants WHERE id = $1`, [variants.M])
     expect(Number(v!.inventory_quantity)).toBe(3)

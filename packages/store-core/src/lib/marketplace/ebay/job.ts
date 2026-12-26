@@ -1,4 +1,5 @@
 import type { MarketplaceCreds } from '@/lib/integrations/resolve'
+import { queryMany } from '@/lib/shared/db'
 import { loadProductGate } from '@/lib/channels/product-choice'
 import type { Finding } from '@/lib/channels/alerts-engine'
 import { loadSellableUnits } from '../catalog-load'
@@ -8,7 +9,7 @@ import type { EbayClient } from './client'
 import { parseSites, siteById } from './config'
 import { limitLeft } from './limits'
 import { parsePriceRules } from './pricing'
-import { defaultRateSource, type RateSource } from './rates'
+import { ebayRateSource, type RateSource } from './rates'
 import { lastSent, listedTotals, offeredProductIds, recordSent, skuRows, typedPrices } from './store'
 import { planPriceStock, sendPriceStock } from './sync'
 
@@ -23,7 +24,7 @@ export interface SiteRun {
   held: { ourSku: string; reason: string }[]
 }
 
-export async function runPriceStock(client: EbayClient, creds: Pick<MarketplaceCreds, 'fields'>, storeCurrency: string, rateSource: RateSource = defaultRateSource): Promise<SiteRun[]> {
+export async function runPriceStock(client: EbayClient, creds: Pick<MarketplaceCreds, 'fields'>, storeCurrency: string, rateSource: RateSource = ebayRateSource(creds.fields)): Promise<SiteRun[]> {
   const productIds = await offeredProductIds()
   if (!productIds.length) return []
   const [units, gate, rows] = await Promise.all([loadSellableUnits('ebay', { productIds, images: false }), loadProductGate('ebay', productIds), skuRows()])
@@ -69,5 +70,20 @@ export async function ebayAfterSync(a: Pick<EbayAdapter, 'client' | 'limits'>, c
     const amount = totals.filter(t => siteById(t.site)?.currency === limit.currency).reduce((n, t) => n + t.amount, 0)
     left = limitLeft(limit, { quantity: totals.reduce((n, t) => n + t.quantity, 0), amount })
   }
-  return { counts, findings: ebayFindings({ fields: creds.fields, limit, left }) }
+  return { counts, findings: [...ebayFindings({ fields: creds.fields, limit, left }), ...(await waitingForRate())] }
+}
+
+/** Orders kept for want of a rate: one alert per currency, until a rate is typed or the day's rate arrives. */
+async function waitingForRate(): Promise<Finding[]> {
+  const rows = await queryMany<{ currency: string; n: number }>(
+    `SELECT substring(last_error from 'from ([A-Z]{3}) to') AS currency, count(*)::int AS n FROM marketplace_webhook_events
+      WHERE channel = 'ebay' AND status = 'pending' AND last_error LIKE 'There is no exchange rate from %' GROUP BY 1`
+  )
+  return rows.filter(r => r.currency).map(r => ({
+    rule: 'ebay_no_rate',
+    key: `ebay_no_rate:${r.currency}`,
+    severity: 'warning' as const,
+    title: `eBay orders in ${r.currency} wait for an exchange rate`,
+    message: `${r.n} eBay order${r.n === 1 ? '' : 's'} in ${r.currency} ${r.n === 1 ? 'is' : 'are'} kept until there is a rate. Type a rate for ${r.currency} in the eBay settings; ${r.n === 1 ? 'it is' : 'they are'} read again with the next sync.`,
+  }))
 }

@@ -29,6 +29,7 @@ export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]):
     stopped: async ourSkus => (await import('./store')).stoppedSkus(ourSkus),
     ourSkus: async ebaySkus => (await import('./store')).ourSkusFor(ebaySkus),
     sent: async rows => (await import('./store')).recordSent(rows),
+    storedRate: async (orderId, currency) => (await import('./store')).storedRate(orderId, currency),
   })
   return Object.assign(a, {
     afterSync: async () => {

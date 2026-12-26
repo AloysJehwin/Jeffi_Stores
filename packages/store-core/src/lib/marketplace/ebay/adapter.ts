@@ -6,7 +6,7 @@ import { ebayTaskResult, submitToEbay } from './submit'
 import { EbayError, ebayClient, type EbayClient } from './client'
 import { normalizeEbayOrder, orderCurrency, orderEvent, pollEbayOrders, readEbayOrder, shippable, type EbayNormalizedOrder, type OrderContext } from './orders'
 import { buyerRef, parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
-import { defaultRateSource, type RateSource } from './rates'
+import { ebayRateSource, type RateSource } from './rates'
 import { shipEbayParcel } from './shipping'
 import { pushPriceQuantity, type PriceStockRow } from './pricing'
 import type { SkuRow } from './listing'
@@ -27,6 +27,8 @@ export interface StoreStanding {
 
 export interface EbayAdapterOptions {
   rateSource?: RateSource
+  /** The rate an order was first kept at, when it is in this currency. */
+  storedRate?: (orderId: string, currency: string) => Promise<number | null>
   /** The store's currency, country and GST standing; read when an order is hydrated. */
   standing?: () => Promise<StoreStanding>
   /** The SKU table: our SKUs to eBay's per site, with the offer ids. */
@@ -65,7 +67,7 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
   const env = ebayEnvOf(creds.mode)
   const f = creds.fields ?? {}
   const keys = ebayKeys(f)
-  const rateSource = opts.rateSource ?? defaultRateSource
+  const rateSource = opts.rateSource ?? ebayRateSource(f)
   const standing = opts.standing ?? defaultStanding
   const paceKey = `ebay:${env}:${keys.clientId}`
   const client = ebayClient({ env, getToken: force => ebayUserToken(env, f, force), paceKey, perSecond: opts.perSecond, retryDelays: opts.retryDelays, sleep: opts.sleep })
@@ -78,7 +80,9 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
   const context = async (order: Obj): Promise<OrderContext> => {
     const s = await standing()
     const from = orderCurrency(order) ?? s.storeCurrency
-    return { storeCurrency: s.storeCurrency, storeCountry: s.storeCountry, rate: await rateSource(from, s.storeCurrency) }
+    // The first rate of an order stays: a later read uses the one stored with it.
+    const kept = opts.storedRate && order.orderId ? await opts.storedRate(String(order.orderId), from) : null
+    return { storeCurrency: s.storeCurrency, storeCountry: s.storeCountry, rate: kept ?? (await rateSource(from, s.storeCurrency)) }
   }
 
   const adapter: EbayAdapter = {

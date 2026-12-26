@@ -138,6 +138,16 @@ export async function forgetBuyer(buyerRef: string): Promise<number> {
   return res.rowCount ?? 0
 }
 
+/** The rate an eBay order was first kept at, when it is still in that currency. */
+export async function storedRate(externalOrderId: string, currency: string): Promise<number | null> {
+  const r = await queryOne<{ rate: string | null }>(
+    `SELECT o.exchange_rate::text AS rate FROM marketplace_orders m JOIN orders o ON o.id = m.order_id
+      WHERE m.channel = 'ebay' AND m.external_order_id = $1 AND o.foreign_currency = $2`,
+    [externalOrderId, currency],
+  )
+  return r?.rate ? Number(r.rate) : null
+}
+
 /** After the order is written: the currency the buyer paid in, beside the store's, and the label data apart. */
 export async function recordOrderExtras(orderId: string, o: Pick<EbayNormalizedOrder, 'ebay'>): Promise<void> {
   const e = o.ebay
