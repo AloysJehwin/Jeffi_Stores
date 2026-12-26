@@ -45,7 +45,7 @@ export async function bookPackedSession(sessionId: string, adminId: string | nul
   }
   // seam: round 1 adds provider and packages to createOrderShipment; until then they are ignored
   const res = await createOrderShipment(s.orderId, opts as Parameters<typeof createOrderShipment>[1])
-  if (!res.ok) throw new PackingError(String((res.body as any)?.error ?? 'Booking failed'), res.status >= 400 ? res.status : 502)
+  if (!res.ok) throw new PackingError(String((res.body as any)?.details ?? (res.body as any)?.error ?? 'Booking failed'), res.status >= 400 ? res.status : 502)
 
   const fresh = await queryOne<{ awb_number: string | null }>(`SELECT awb_number FROM orders WHERE id = $1`, [s.orderId])
   const body = res.body as { awb?: string; awbs?: string[] }

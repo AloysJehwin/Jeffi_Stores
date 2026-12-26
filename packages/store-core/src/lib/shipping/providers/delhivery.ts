@@ -8,6 +8,7 @@ import {
   deactivateDelhiveryPickupLocation,
   setDefaultPickupLocation,
   createRVPShipment,
+  delhiveryRefusal,
   fetchDelhiveryInvoiceCharges,
 } from '@/lib/shipping/delhivery'
 import { fetchDelhiveryA4Label, DelhiveryLabelError } from '@/lib/documents/delhivery-label'
@@ -177,10 +178,7 @@ async function createShipment(req: CreateShipmentRequest): Promise<CreateShipmen
       status: 422,
       error: 'Shipment creation failed',
       code: pkg.err_code,
-      details:
-        pkg.err_code === 'ER0005'
-          ? `Delhivery flagged the consignee as suspicious. Check the customer's name, phone and address on this order (no placeholders, full street address), then retry — a retry uses a fresh reference. (${details})`
-          : details,
+      details: delhiveryRefusal(details),
     }
   }
   const awb = pkg.waybill

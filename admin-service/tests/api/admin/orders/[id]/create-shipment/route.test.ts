@@ -281,6 +281,18 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
     expect((await res.json()).code).toBe('E101')
   })
 
+  it('tells staff that Delhivery blocked the customer, only when it did (one code, ER0005, stands for several refusals)', async () => {
+    const refused = async (remark: string) => {
+      mockQueryOne.mockResolvedValueOnce(baseOrder)
+      global.fetch = vi.fn().mockResolvedValueOnce(okCreateResponse({ status: 'Fail', err_code: 'ER0005', remarks: [remark] }))
+      const res = await POST(makeReq(), params)
+      expect(res.status).toBe(422)
+      return (await res.json()).details as string
+    }
+    expect(await refused('Crashing while saving package due to exception suspicious order/consignee.')).toMatch(/has blocked this customer/)
+    expect(await refused('Crashing while saving package due to exception insufficient balance.')).toBe('Crashing while saving package due to exception insufficient balance.')
+  })
+
   it('returns 502 when no AWB (waybill) returned', async () => {
     mockQueryOne.mockResolvedValueOnce(baseOrder)
     global.fetch = vi.fn().mockResolvedValueOnce(okCreateResponse({ waybill: '', sort_code: 'RIP' }))
@@ -299,7 +311,7 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
     expect(body.estimatedDeliveryDate).toBeNull()
   })
 
-  it('refuses a shipment with no consignee name or phone instead of sending placeholders (Delhivery ER0005)', async () => {
+  it('refuses a shipment with no consignee name or phone instead of sending placeholders', async () => {
     mockQueryOne.mockResolvedValueOnce({ ...baseOrder, full_name: null, customer_name: null, consignee_phone: null, customer_phone: null })
     global.fetch = vi.fn()
 
