@@ -7,6 +7,8 @@ import { normalizeEbayOrder, orderCurrency, orderEvent, pollEbayOrders, readEbay
 import { parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
 import { defaultRateSource, type RateSource } from './rates'
 import { shipEbayParcel } from './shipping'
+import { pushPriceQuantity } from './pricing'
+import type { SkuRow } from './listing'
 
 // eBay as a marketplace: the store's own app keys, orders polled (notices only make it sooner), our own
 // courier, listing through the Inventory API, after-sale through GraphQL, money through Finances.
@@ -23,6 +25,8 @@ export interface EbayAdapterOptions {
   rateSource?: RateSource
   /** The store's currency, country and GST standing; read when an order is hydrated. */
   standing?: () => Promise<StoreStanding>
+  /** The SKU table: our SKUs to eBay's per site, with the offer ids. */
+  skuRows?: (ourSkus: string[]) => Promise<SkuRow[]>
   perSecond?: number
   retryDelays?: number[]
   sleep?: (ms: number) => Promise<void>
@@ -146,7 +150,15 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     async pushInventory(updates: InventoryUpdate[]): Promise<InventoryResult[]> {
-      return updates.map(u => ({ sku: u.sku, ok: false, error: 'eBay stock goes with the listing; list the product on eBay first.' }))
+      const rows = opts.skuRows ? await opts.skuRows(updates.map(u => u.sku)) : []
+      const send = updates.flatMap(u => rows.filter(r => r.ourSku === u.sku && r.offerId).map(r => ({ ebaySku: r.ebaySku, offerId: r.offerId!, quantity: u.quantity })))
+      const results = send.length ? await pushPriceQuantity(client, send) : []
+      return updates.map(u => {
+        const mine = rows.filter(r => r.ourSku === u.sku && r.offerId)
+        if (!mine.length) return { sku: u.sku, ok: false, error: 'This product is not listed on eBay yet.' }
+        const bad = results.filter(x => mine.some(r => r.ebaySku === x.ebaySku) && !x.ok)
+        return bad.length ? { sku: u.sku, ok: false, error: bad.map(b => b.error).join(' ') } : { sku: u.sku, ok: true }
+      })
     },
 
     async document(_kind: DocumentKind): Promise<MarketplaceDocument> {
