@@ -14,6 +14,8 @@ import {
   publicKeyFor,
   verifyEbaySignature,
 } from '@/lib/marketplace/ebay/notifications'
+import { answerChallenge, connectUrl, finishConnect, withVerificationToken } from '@/lib/marketplace/ebay/connect'
+import { ebayAdapter } from '@/lib/marketplace/ebay/adapter'
 import { connectedFields, fakeEbay, withTokens } from './fake-ebay'
 
 beforeEach(() => {
@@ -105,5 +107,43 @@ describe('eBay account deletion address', () => {
     expect(del).toEqual({ username: 'buyer_one', userId: 'u-1', eiasToken: 'eias-1' })
     expect(buyerRef('Buyer_One')).toBe(buyerRef('buyer_one'))
     expect(buyerRef('buyer_one')).not.toContain('buyer')
+  })
+})
+
+describe('eBay connect and deletion addresses', () => {
+  const token = 'abcdefghijklmnopqrstuvwxyz012345_-AB'
+
+  it('answers the challenge for the address it was called at, and nothing without a token', () => {
+    const creds = { mode: 'live' as const, fields: connectedFields({ verification_token: token }) }
+    const url = new URL('https://shop.example.com/api/webhooks/marketplaces/ebay?challenge_code=c0de')
+    const want = createHash('sha256').update('c0de' + token + 'https://shop.example.com/api/webhooks/marketplaces/ebay').digest('hex')
+    expect(answerChallenge(creds, url)).toEqual({ status: 200, body: { challengeResponse: want } })
+    expect(answerChallenge({ mode: 'live', fields: connectedFields() }, url).status).toBe(404)
+    expect(answerChallenge(null, url).status).toBe(404)
+    expect(answerChallenge(creds, new URL('https://shop.example.com/api/webhooks/marketplaces/ebay')).status).toBe(404)
+  })
+
+  it('keeps the refresh token and when it ends, and gives the store a token for its deletion address once', async () => {
+    withTokens(fakeEbay())
+    const now = Date.parse('2026-12-26T00:00:00Z')
+    const { refresh_token: _r, refresh_token_expires_at: _e, ...fields } = connectedFields()
+    const done = await finishConnect({ mode: 'live', fields }, 'v%5E1.1%23code', now)
+    expect(done.fields.refresh_token).toBe('v^1.1#refresh')
+    expect(done.fields.refresh_token_expires_at).toBe(new Date(now + 47304000 * 1000).toISOString())
+    expect(isVerificationToken(done.fields.verification_token)).toBe(true)
+    expect(withVerificationToken(done).fields.verification_token).toBe(done.fields.verification_token)
+    expect(new URL(connectUrl(done, 's-1')).searchParams.get('state')).toBe('s-1')
+    expect(() => connectUrl({ mode: 'live', fields: {} }, 's-1')).toThrow(/App ID/)
+  })
+
+  it('keeps no buyer name in the events of a notice', async () => {
+    const adapter = ebayAdapter({ mode: 'live', fields: connectedFields() })
+    const notice = (topic: string, data: object) =>
+      adapter.parsePush({ metadata: { topic }, notification: { notificationId: `n-${topic}`, eventDate: '2026-12-26T10:00:00.000Z', data } }, new Headers())
+    const [del] = notice('MARKETPLACE_ACCOUNT_DELETION', { username: 'buyer_one', userId: 'u-1', eiasToken: 'eias-1' })
+    expect(del).toMatchObject({ type: 'account_deletion', payload: { buyerRef: buyerRef('buyer_one') } })
+    const [ret] = notice('ORDER_RETURN_ACTIVITY', { orderReturn: { returnId: '5000123', orderId: '12-345', buyerLoginName: 'buyer_one' } })
+    expect(ret).toMatchObject({ type: 'return_notice', externalOrderId: '12-345', payload: { orderId: '12-345', orderReturn: { returnId: '5000123' } } })
+    expect(JSON.stringify([del, ret])).not.toMatch(/buyer_one|u-1|eias/)
   })
 })

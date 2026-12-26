@@ -4,7 +4,7 @@ import { eventKey } from '../adapter'
 import { ebayEnvOf, ebayKeys, ebayAppToken, ebayUserToken } from './auth'
 import { EbayError, ebayClient, type EbayClient } from './client'
 import { normalizeEbayOrder, orderCurrency, orderEvent, pollEbayOrders, readEbayOrder, shippable, type EbayNormalizedOrder, type OrderContext } from './orders'
-import { parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
+import { buyerRef, parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
 import { defaultRateSource, type RateSource } from './rates'
 import { shipEbayParcel } from './shipping'
 import { pushPriceQuantity } from './pricing'
@@ -103,12 +103,14 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
         case 'ORDER_INQUIRY_ACTIVITY': {
           const id = String(d.orderCancellation?.orderId ?? d.orderReturn?.orderId ?? d.orderInquiry?.orderId ?? d.orderId ?? '')
           const type = n.topic === 'ORDER_RETURN_ACTIVITY' ? 'return_notice' : n.topic === 'ORDER_CANCELLATION_ACTIVITY' ? 'cancel_notice' : 'inquiry_notice'
-          return [{ key: eventKey('ebay', type, n.notificationId), type, externalOrderId: id || null, occurredAt: at, payload: d }]
+          // Ids only: the notice may name the buyer, and the event log keeps what it is given.
+          const returnId = d.orderReturn?.returnId ?? d.returnId ?? null
+          return [{ key: eventKey('ebay', type, n.notificationId), type, externalOrderId: id || null, occurredAt: at, payload: { orderId: id || null, orderReturn: returnId ? { returnId: String(returnId) } : null } }]
         }
         case 'AUTHORIZATION_REVOCATION':
           return [{ key: eventKey('ebay', 'revoked', n.notificationId), type: 'revoked', externalOrderId: null, occurredAt: at, payload: { revokeReason: d.revokeReason ?? null } }]
         case 'MARKETPLACE_ACCOUNT_DELETION':
-          return [{ key: eventKey('ebay', 'deletion', n.notificationId), type: 'account_deletion', externalOrderId: null, occurredAt: at, payload: d }]
+          return [{ key: eventKey('ebay', 'deletion', n.notificationId), type: 'account_deletion', externalOrderId: null, occurredAt: at, payload: { buyerRef: buyerRef(d.username) } }]
         default:
           return []
       }
