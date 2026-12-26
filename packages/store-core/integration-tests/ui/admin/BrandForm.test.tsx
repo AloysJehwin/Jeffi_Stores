@@ -163,15 +163,15 @@ describe('BrandForm', () => {
     expect(screen.getByRole('switch', { name: 'Returns Allowed' })).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('draft mode offers Save as Draft and Update & Publish with intents, and a draft badge', async () => {
+  it('draft mode offers Save as Draft and Update & Publish, each telling the action which was pressed, and a draft badge', async () => {
     const action = vi.fn().mockResolvedValue(undefined)
-    render(<BrandForm action={action} brand={brand} isDraft />)
-    expect(screen.getByText('Draft pending')).toBeInTheDocument()
-    const draft = screen.getByRole('button', { name: 'Save as Draft' })
-    expect(draft).toHaveAttribute('value', 'draft')
-    expect(screen.getByRole('button', { name: 'Update & Publish' })).toHaveAttribute('value', 'publish')
-    fireEvent.submit(draft.closest('form')!)
-    await waitFor(() => expect(action).toHaveBeenCalled())
+    for (const [name, intent] of [['Save as Draft', 'draft'], ['Update & Publish', 'publish']]) {
+      const { unmount } = render(<BrandForm action={action} brand={brand} isDraft />)
+      expect(screen.getByText('Draft pending')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name }))
+      await waitFor(() => expect((action.mock.lastCall?.[0] as FormData)?.get('intent')).toBe(intent))
+      unmount()
+    }
   })
 
   it('a new draft labels the publish button Save & Publish', () => {

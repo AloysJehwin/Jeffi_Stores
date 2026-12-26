@@ -199,13 +199,14 @@ describe('CategoryForm', () => {
     expect(screen.getByText(/Inherited from Fasteners/)).toBeInTheDocument()
   })
 
-  it('draft mode offers Save as Draft and Update & Publish with intents', async () => {
+  it('draft mode offers Save as Draft and Update & Publish, each telling the action which was pressed', async () => {
     const action = vi.fn().mockResolvedValue(undefined)
-    mount({ action, isDraft: true, category: { id: 'c3', name: 'Pipes' } })
-    expect(screen.getByRole('button', { name: 'Save as Draft' })).toHaveAttribute('value', 'draft')
-    expect(screen.getByRole('button', { name: 'Update & Publish' })).toHaveAttribute('value', 'publish')
-    fireEvent.submit(screen.getByRole('button', { name: 'Save as Draft' }).closest('form')!)
-    await waitFor(() => expect(action).toHaveBeenCalled())
+    for (const [name, intent] of [['Save as Draft', 'draft'], ['Update & Publish', 'publish']]) {
+      const { unmount } = mount({ action, isDraft: true, category: { id: 'c3', name: 'Pipes' } })
+      fireEvent.click(screen.getByRole('button', { name }))
+      await waitFor(() => expect((action.mock.lastCall?.[0] as FormData)?.get('intent')).toBe(intent))
+      unmount()
+    }
   })
 
   it('Discard draft calls discardAction with intent=discard', () => {

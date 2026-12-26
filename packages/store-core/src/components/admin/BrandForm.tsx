@@ -14,6 +14,7 @@ import { useEditSession } from '@/hooks/useEditSession'
 import { Badge, DraftLockBanner, FormField, FormFooter, FormGrid, FormSection, LockedFieldset, TextArea, TextInput, NumberInput, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
+import { submittedData } from '@/lib/client/submitted-data'
 
 // Catalog key for each spec section's title and help line.
 const BRAND_SECTION_KEYS: Record<(typeof BRAND_SECTIONS)[number], string> = {
@@ -96,8 +97,7 @@ export default function BrandForm({
     setIsSubmitting(true)
 
     try {
-      const formData = new FormData(e.currentTarget)
-      await action(formData)
+      await action(submittedData(e))
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
       toast.error(t('brandForm.errors.saveFailed'))

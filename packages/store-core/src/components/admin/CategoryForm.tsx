@@ -18,6 +18,7 @@ import { useEditSession } from '@/hooks/useEditSession'
 import { DraftLockBanner, FormButton, FormFooter, FormSection, LockedFieldset, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
+import { submittedData } from '@/lib/client/submitted-data'
 
 const ICON_OPTIONS = [
   'Anchor',
@@ -350,8 +351,7 @@ export default function CategoryForm({
     e.preventDefault()
     setIsSubmitting(true)
     try {
-      const formData = new FormData(e.currentTarget)
-      await action(formData)
+      await action(submittedData(e))
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
       toast.error(t('categoryForm.errors.saveFailed'))
