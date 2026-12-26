@@ -337,6 +337,13 @@ describe('PlaceOrderButton / CheckoutMobileBar', () => {
     expect(screen.getByRole('button', { name: 'Placing…' })).toBeInTheDocument()
   })
 
+  it('mobile bar lets its button wrap rather than squeeze the total, 36 px high on phones', () => {
+    render(<CheckoutMobileBar c={parts()} />)
+    const pay = screen.getByRole('button', { name: 'Pay now' })
+    expect(pay).not.toHaveClass('shrink-0')
+    expect(pay).toHaveClass('max-md:min-h-control')
+  })
+
   it('mobile bar is absent without a payment method', () => {
     const { container } = render(<CheckoutMobileBar c={parts({ noPaymentMethod: true })} />)
     expect(container).toBeEmptyDOMElement()

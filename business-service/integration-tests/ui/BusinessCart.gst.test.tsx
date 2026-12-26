@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
 import { INDIA_REGION } from '@/lib/region/store-region'
 
 // The business cart's rows, total and quote request use the price the order charges: without GST when GST is off.
@@ -71,5 +71,35 @@ describe('business cart prices by GST switch', () => {
     store.cart = { ...store.cart, cartItems: [], cartCount: 0, savedItems: [box] }
     render(<CartPage />)
     expect(screen.getByText('₹11,800.00/Box')).toBeInTheDocument()
+  })
+})
+
+describe('business cart phone bar', () => {
+  beforeEach(() => {
+    store.gst = true
+    store.region = INDIA_REGION
+    store.user = null
+    store.cart = {
+      cartItems: [box], savedItems: [], cartCount: 1, isLoading: false,
+      getCartTax: () => 0, getAddonsTotal: () => 0, removeFromCart: vi.fn(), updateQuantity: vi.fn(), saveForLater: vi.fn(), moveToCart: vi.fn(), setLineAddons: vi.fn(),
+    }
+    // A phone, with the summary's own button scrolled away.
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })))
+    class IO {
+      constructor(readonly cb: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.cb([{ isIntersecting: false }])
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', IO)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the total whole: the label gives way and the button may wrap', () => {
+    render(<CartPage />)
+    const bar = within(screen.getByRole('region', { name: 'Order total' }))
+    expect(bar.getByText('₹35,400.00')).toHaveClass('whitespace-nowrap')
+    expect(bar.getByRole('link', { name: 'Login to checkout' })).not.toHaveClass('shrink-0')
   })
 })

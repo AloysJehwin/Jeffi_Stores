@@ -742,14 +742,14 @@ export function CartMobileBar({ c }: { c: CartParts }) {
           type="button"
           onClick={c.proceedToCheckout}
           disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems}
-          className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+          className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
         >
           {proceedingToCheckout ? t('parts.starting') : t('parts.checkout')}
         </button>
       ) : (
         <LocaleLink
           href="/login?redirect=/checkout"
-          className="ui-btn shrink-0 min-h-[44px] px-5 inline-flex items-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
+          className="ui-btn min-h-[44px] max-md:min-h-control px-5 inline-flex items-center justify-center text-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
         >
           {t('parts.loginToCheckoutBar')}
         </LocaleLink>

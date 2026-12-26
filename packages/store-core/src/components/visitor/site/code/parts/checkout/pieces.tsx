@@ -682,7 +682,7 @@ export function CheckoutMobileBar({ c }: P) {
       <button
         type="submit"
         disabled={submitDisabled}
-        className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+        className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
       >
         {isSubmitting ? t('checkoutScreen.placing') : orderAndPay ? t('checkoutScreen.orderAndPay') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
       </button>

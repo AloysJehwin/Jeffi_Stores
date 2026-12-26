@@ -18,6 +18,7 @@ import { cartLineMrp, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
+import { TotalBarRow } from '@/components/visitor/cart/MobileCheckoutBar'
 import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
@@ -74,13 +75,9 @@ function MobileTotalBar({ watchId, label, amount, children }: { watchId: string;
       data-bottom-bar="checkout"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none"
     >
-      <div className="container mx-auto flex items-center gap-3 px-4 py-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-foreground-muted">{label}</p>
-          <p className="truncate text-lg font-bold leading-tight tabular-nums text-foreground">{amount}</p>
-        </div>
+      <TotalBarRow label={label} amount={amount}>
         {children}
-      </div>
+      </TotalBarRow>
     </div>
   )
 }
@@ -867,14 +864,14 @@ export default function CartPage() {
               type="button"
               onClick={proceedToCheckout}
               disabled={proceedingToCheckout || cartCount === 0}
-              className="shrink-0 min-h-11 max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+              className="min-h-11 max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
             >
               {proceedingToCheckout ? tparts('starting') : tparts('checkout')}
             </button>
           ) : (
             <Link
               href={bp('/business/signin?redirect=/checkout')}
-              className="shrink-0 inline-flex min-h-11 max-md:min-h-control items-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
+              className="inline-flex min-h-11 max-md:min-h-control items-center justify-center text-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
             >
               {tparts('loginToCheckoutBar')}
             </Link>
