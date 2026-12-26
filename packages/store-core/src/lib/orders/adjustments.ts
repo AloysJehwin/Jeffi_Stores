@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import { OPEN_PAYMENT_FOLLOWS } from '@jeffi/api-contracts/src/open-payment'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { calculateGST } from '@/lib/catalog/gst'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -453,6 +454,7 @@ export async function applyAdjustment(adjId: string, actorAdminId?: string | nul
       business: Number(adj.new_business_discount),
     })
     const total = (await taxOrder(client, adj.order_id, true))?.total_amount ?? resummed
+    await client.query(OPEN_PAYMENT_FOLLOWS, [adj.order_id])
     await client.query(`UPDATE order_adjustments SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`, [adjId])
     // Our invoice is drawn again from the changed order under its number. One registered for e-invoicing (IRN) stays as it
     // is (the order page asks for a credit note), and a marketplace's own invoice is never ours to redraw.

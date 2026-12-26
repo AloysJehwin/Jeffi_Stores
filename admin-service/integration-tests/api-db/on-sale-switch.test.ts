@@ -10,6 +10,7 @@ import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store
 import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {} }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }))
 
 const MIGRATION = fs.readFileSync(path.resolve(__dirname, '../../database/migrations/2026-12-26_products_off_with.sql'), 'utf8')
 
@@ -135,6 +136,16 @@ describe.skipIf(!API_DB_ENABLED)('switching a category or brand off and on (real
       await flip('brand', acme, true)
       expect(await onSale()).toBe('DRILL HAMMER LEVEL')
     })
+  })
+
+  it('the list of brands opens, with what each one has on sale', async () => {
+    const { default: BrandsPage } = await import('@admin/app/(admin)/admin/brands/page')
+    const within = (node: any): any[] => (Array.isArray(node) ? node.flatMap(within) : node?.props ? [node, ...within(node.props.children)] : [])
+    const part = (node: any, name: string) => within(node).find(n => n.type?.name === name)
+    const section = part(await BrandsPage({ searchParams: Promise.resolve({ tab: 'list', search: 'acme' }) }), 'BrandsListSection')
+    const list = part(section.type(section.props), 'BrandsListContent')
+    const { brands } = (await list.type(list.props)).props
+    expect(brands.find((b: { id: string }) => b.id === acme)).toMatchObject({ name: 'Acme', on_sale: 2 })
   })
 
   it('the switch changes nothing else about a brand; a new name does not switch it off', async () => {

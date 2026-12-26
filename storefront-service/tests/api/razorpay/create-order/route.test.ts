@@ -347,7 +347,6 @@ describe('POST /api/razorpay/create-order', () => {
     vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true)
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue({ ...AUTH_USER, isBusiness: false } as any)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ email: AUTH_USER.email, phone: null }) // bizUser lookup
       .mockResolvedValueOnce({
         // order lookup
         id: 'order-uuid',

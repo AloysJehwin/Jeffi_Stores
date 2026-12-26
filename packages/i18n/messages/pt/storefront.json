@@ -1435,6 +1435,7 @@
       "lastName": "Sobrenome",
       "lastNameExample": "Silva",
       "email": "Endereço de e-mail *",
+      "emailExample": "seu@email.com",
       "mobile": "Número de celular *",
       "dob": "Data de nascimento *",
       "dobPlaceholder": "dd/mm/aaaa",

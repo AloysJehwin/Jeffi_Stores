@@ -63,6 +63,8 @@ async function payOrder(order: Order, proof: BankProof, adminId: string | null, 
     gw,
     insertIfMissing: true,
     announced: true,
+    // The order may have changed since its payment was opened: staff approved what it costs now.
+    amount: order.total_amount,
     paidAt: receivedOn(proof.paid_on, (await getStoreRegion()).timeZone),
   })
   // Already in processing before the money was confirmed: its shipment was held back until now.

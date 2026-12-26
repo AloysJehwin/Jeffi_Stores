@@ -12,6 +12,7 @@ import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { logActivity } from '@/lib/shared/activity'
@@ -20,6 +21,7 @@ import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { isCentralAccount } from '@/lib/payments/account-kind'
 import { enqueueOutbox, outboxEnabled } from '@/lib/reliability/outbox'
 import { orderEffectEvents } from '@/lib/reliability/order-effects'
@@ -108,24 +110,23 @@ export async function recordPaymentDetails(payment: any, opts: { account?: 'plat
   )
 }
 
-function sendPaidNotifications(user: any, order: any, items: any[]) {
-  const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
-  sendOrderConfirmationEmail(user.email, order, items).catch(() => {})
-  sendNewOrderNotification(order, items, user).catch(() => {})
-  sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
+/** `user` is null for an order without an account: its mails go to the address on it. */
+function sendPaidNotifications(user: any, order: any, items: any[], announced?: boolean) {
+  const { email, name } = orderCustomer({ ...order, users: user })
+  const to = mayContactBuyer(order.source) ? email : null
+  if (!announced) {
+    if (to) sendOrderConfirmationEmail(to, order, items).catch(() => {})
+    sendNewOrderNotification(order, items, user).catch(() => {})
+  }
+  if (to) sendPaymentStatusUpdate(to, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
 }
 
 async function notifyOrderPaid(userId: string | null, orderId: string, announced?: boolean) {
-  if (!userId) return
-  const user = await queryOne('SELECT * FROM users WHERE id = $1', [userId])
+  const user = userId ? await queryOne('SELECT * FROM users WHERE id = $1', [userId]) : null
   const order = await queryOne('SELECT * FROM orders WHERE id = $1', [orderId])
   const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [orderId])
-  if (!user || !order) return
-  if (announced) {
-    const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
-    sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
-  } else sendPaidNotifications(user, order, items || [])
-  attributeConversion(userId, orderId).catch(() => {})
+  if ((userId && !user) || !order) return
+  sendPaidNotifications(user, order, items || [], announced)
 }
 
 /** A paid order linked to a WhatsApp chat gets its invoice and receipt there (never throws, never awaited). */
@@ -204,10 +205,13 @@ export async function markOrderPaid(opts: {
   announced?: boolean
   /** When the money came in, for one that is confirmed later; now without it. */
   paidAt?: Date | null
+  /** What staff approved. Without it the row that was waiting keeps its amount, the one its gateway took. */
+  amount?: string | number | null
 }): Promise<'paid'> {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
   const orderId = record.order_id
+  const session = opts.gatewayResponse.razorpay_order_id ?? opts.gatewayResponse.merchant_order_id ?? null
   // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
   const placed = await placedOrderStatus()
   let flipped = false
@@ -222,12 +226,14 @@ export async function markOrderPaid(opts: {
       [orderId, placed, opts.paidAt ?? null]
     )
     flipped = (upd.rowCount ?? 0) > 0
+    // One row, that of the session that was paid: a payment window opened twice leaves one waiting each time.
     const pu = await client.query(
       `UPDATE payments
-       SET transaction_id = $1, status = 'completed',
+       SET transaction_id = $1, status = 'completed', amount = COALESCE($6::numeric, amount),
            gateway_response = $2, vpa = COALESCE($5, vpa), updated_at = NOW()
-       WHERE order_id = $3 AND payment_gateway = $4 AND status = 'pending'`,
-      [paymentId, JSON.stringify(opts.gatewayResponse), orderId, gateway, opts.gw?.vpa ?? null]
+       WHERE id = (SELECT id FROM payments WHERE order_id = $3 AND payment_gateway = $4 AND status = 'pending'
+                    ORDER BY transaction_id = $7::text DESC NULLS LAST, created_at DESC LIMIT 1)`,
+      [paymentId, JSON.stringify(opts.gatewayResponse), orderId, gateway, opts.gw?.vpa ?? null, opts.amount ?? null, session]
     )
     if (opts.insertIfMissing && !pu.rowCount) {
       await client.query(
@@ -256,6 +262,7 @@ export async function markOrderPaid(opts: {
     return 'paid'
   }
   await notifyOrderPaid(record.user_id, orderId, opts.announced)
+  if (record.user_id) attributeConversion(record.user_id, orderId).catch(() => {})
 
   if (flipped) void afterOrderPlaced(orderId)
   if (flipped) notifyChatPaid(orderId)
@@ -346,6 +353,8 @@ export async function applyLinkPayment(link: any, payment: any, store: Store, pa
   if (order.payment_status === 'paid') return 'already_paid'
   // The link entity carries no payment list; the event's payment entity does.
   const paymentId = payment?.id || link.payments?.[0]?.payment_id || null
+  // What came in is what the link was made for: the order may have changed since.
+  const took = minorToMajor(payment?.amount, RAZORPAY_CURRENCY) || parseFloat(order.total_amount)
 
   const placed = await placedOrderStatus()
   let flipped = false
@@ -365,13 +374,13 @@ export async function applyLinkPayment(link: any, payment: any, store: Store, pa
       `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
        VALUES ($1, 'razorpay', 'razorpay_link', $2, $3, 'completed', $4, ${ORDER_CURRENCY})
        ON CONFLICT DO NOTHING`,
-      [order.id, paymentId || linkId, parseFloat(order.total_amount), JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
+      [order.id, paymentId || linkId, took, JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
     )
     if (order.user_id) await client.query(CLEAR_CART, [order.user_id])
     if (flipped && outboxEnabled()) {
       queued = await enqueueOutbox(client, orderEffectEvents({
         orderId: order.id, ref: paymentId || linkId, userId: order.user_id, mails: 'paid', advance: true, chat: true,
-        settle: paymentId ? { store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number } : null,
+        settle: paymentId ? { store, paymentId, totalAmountInr: took, orderId: order.id, orderRef: order.order_number } : null,
       }))
     }
   })
@@ -381,17 +390,12 @@ export async function applyLinkPayment(link: any, payment: any, store: Store, pa
     return 'paid'
   }
 
-  if (order.user_id) {
-    const user = await queryOne('SELECT * FROM users WHERE id = $1', [order.user_id])
-    const fullOrder = await queryOne('SELECT * FROM orders WHERE id = $1', [order.id])
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [order.id])
-    if (user && fullOrder) sendPaidNotifications(user, fullOrder, items || [])
-  }
+  await notifyOrderPaid(order.user_id, order.id)
 
   if (flipped) void afterOrderPlaced(order.id)
   if (flipped) notifyChatPaid(order.id)
   if (flipped && paymentId) {
-    routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
+    routeCapturedPayment({ store, paymentId, totalAmountInr: took, orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }
   return 'paid'
 }
@@ -421,17 +425,18 @@ export async function applyQrPayment(qr: any, payment: any, store: Store, paidAt
   const flipped = (upd.rowCount ?? 0) > 0
   // The QR entity has no payment list; the event's payment entity names the payment.
   const paymentId = payment?.id || qr.payments?.[0]?.razorpay_payment_id || null
+  const took = minorToMajor(payment?.amount, RAZORPAY_CURRENCY) || parseFloat(order.total_amount)
   await query(
     `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
      VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4, ${ORDER_CURRENCY})
      ON CONFLICT DO NOTHING`,
-    [order.id, paymentId || qrId, parseFloat(order.total_amount), JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
+    [order.id, paymentId || qrId, took, JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
   )
   if (flipped) await queueAdsConversion(order.id, order)
   if (flipped) notifyChatPaid(order.id)
 
   if (flipped && paymentId) {
-    routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
+    routeCapturedPayment({ store, paymentId, totalAmountInr: took, orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }
   return 'paid'
 }

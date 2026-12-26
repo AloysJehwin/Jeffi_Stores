@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "abe88c55531337864699df90507c54856f52a7d9544090991f9838a5a22797c0",
+ "manifestHash": "4afdbde15ebcb4436341872a73a2684d37a5254fee4cdacce232a2c21bb505ca",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -17087,6 +17087,12 @@
    "body": {
     "type": "object",
     "properties": {
+     "payment_mode": {
+      "type": "string"
+     },
+     "paid_on": {
+      "type": "string"
+     },
      "orderIds": {
       "type": "array"
      }
@@ -28032,6 +28038,17 @@
        }
       ]
      },
+     "customerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "paymentMode": {
       "anyOf": [
        {
@@ -29357,6 +29374,17 @@
        }
       ]
      },
+     "customerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "paymentMode": {
       "anyOf": [
        {
@@ -29812,6 +29840,17 @@
         "required": [
          "name"
         ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "customerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
        },
        {
         "type": "null"
@@ -38688,14 +38727,14 @@
      "override_reason": {
       "type": "string"
      },
-     "payment_mode": {
-      "type": "string"
-     },
      "note": {
       "type": "string"
      },
      "paid_on": {
       "type": "string"
+     },
+     "payment_mode": {
+      "description": "any JSON value"
      }
     }
    },
@@ -39913,6 +39952,17 @@
         "required": [
          "name"
         ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "customerId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
        },
        {
         "type": "null"
@@ -82263,6 +82313,26 @@
       ]
      },
      "payment_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "payment_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "paid_on": {
       "anyOf": [
        {
         "type": "string"

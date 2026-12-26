@@ -1,4 +1,4 @@
-import { countryInfo } from '@jeffi/i18n'
+import { countryName } from '@jeffi/i18n'
 
 // Addresses outside India as their own post writes them: the town line in the country's order, then the country.
 // The postcode-first set mirrors store-core's address formats (lib/shared/address-formats.ts).
@@ -11,9 +11,6 @@ export function localityLine(country: string, city?: string | null, region?: str
   if (POSTCODE_FIRST.has(country)) return [[p, c].filter(Boolean).join(' '), r].filter(Boolean).join(', ')
   return r ? [c, [r, p].filter(Boolean).join(' ')].filter(Boolean).join(', ') : [c, p].filter(Boolean).join(' ')
 }
-
-/** English name of an ISO country code; the code itself when unknown. */
-export const countryName = (code: string) => countryInfo(code)?.english ?? code
 
 // '10115', '00-950', '1012 AB', '111 22' before the town; '78701', 'SW1A 2AA', 'M5V 2T6' after it.
 const POSTCODE_THEN_TOWN = /^((?:[A-Z]{1,2}-)?\d{2,5}(?:-\d{2,3})?(?: \d{2}| [A-Z]{2})?) (.+)$/

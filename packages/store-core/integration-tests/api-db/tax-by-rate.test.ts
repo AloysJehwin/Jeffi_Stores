@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): the invoices overview says what tax the store charged, per rate: abroad from the tax each paper
-// keeps by name (the delivery's share in it), in India from the lines' GST. May 2019, a month no other test sells in.
+// keeps by name (the delivery's share in it), in India from the lines' GST; and what went back. May 2019, a month no other test sells in.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
@@ -59,6 +59,32 @@ describe.skipIf(!API_DB_ENABLED)('tax by rate (real DB)', () => {
     ])
     expect(d.kpis.current).toMatchObject({ invoices: 3, voided: 1, taxable: 360, gst: 54.2 })
     expect(d.series.reduce((s, p) => s + p.gst, 0)).toBeCloseTo(54.2)
+  })
+
+  it('counts what went back as refunded, not the whole invoice', async () => {
+    const { loadInvoiceOverview } = await import('@/lib/overviews/invoices')
+    const before = (await loadInvoiceOverview(MAY)).kpis.current
+    const refunded = async (n: string, back: number) => {
+      const { id } = (await db.queryOne<{ id: string }>(
+        `INSERT INTO orders (order_number, invoice_number, invoice_date, created_at, status, payment_status, source, subtotal, total_amount)
+         VALUES ($1, $1, $2, $2, 'returned', 'refunded', 'online', 914.80, 914.80) RETURNING id`,
+        [`TAX-${tag}-${n}`, DAY]
+      ))!
+      orders.push(id)
+      await db.query(
+        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
+         VALUES ($1, 'bank_transfer', 'bank_transfer', $2, 914.80, 'refunded', $3)`,
+        [id, `BANK-${tag}-${n}`, JSON.stringify({ partial_refunds: [{ id: `ext_${n}`, amount: back, purpose: 'order_refund', at: DAY }] })]
+      )
+    }
+    await refunded('part', 10.9)
+    await refunded('all', 914.8)
+    const { kpis } = await loadInvoiceOverview(MAY)
+    expect(kpis.current.refundedValue - before.refundedValue).toBeCloseTo(925.7)
+    // The rest of the first one stayed: paid. The three together are what was invoiced.
+    expect(kpis.current.paidValue - before.paidValue).toBeCloseTo(903.9)
+    expect(kpis.current.paid - before.paid).toBe(1)
+    expect(kpis.current.paidValue + kpis.current.unpaidValue + kpis.current.refundedValue).toBeCloseTo(kpis.current.value)
   })
 
   it("adds up the counter's own tax", async () => {

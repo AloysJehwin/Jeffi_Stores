@@ -1435,6 +1435,7 @@
       "lastName": "கடைசிப் பெயர்",
       "lastNameExample": "குமார்",
       "email": "மின்னஞ்சல் முகவரி *",
+      "emailExample": "your@email.com",
       "mobile": "மொபைல் எண் *",
       "dob": "பிறந்த தேதி *",
       "dobPlaceholder": "நாள்/மாதம்/ஆண்டு",

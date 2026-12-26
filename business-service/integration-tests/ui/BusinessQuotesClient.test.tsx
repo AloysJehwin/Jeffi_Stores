@@ -95,10 +95,10 @@ describe('BusinessQuotesClient', () => {
   })
 
   it('shows invoice total, payment status and the invoice link for a quote that became an order', async () => {
-    respond([rfq({ status: 'converted', order_id: 'o1', payment_status: 'partial', invoice_total: '8200', invoice_view_token: 'inv1', invoice_number: 'INV-9', order_status: 'confirmed' })])
+    respond([rfq({ status: 'converted', order_id: 'o1', payment_status: 'partial', invoice_total: '8200.45', invoice_view_token: 'inv1', invoice_number: 'INV-9', order_status: 'confirmed' })])
     render(<BusinessQuotesClient />)
     expect(await screen.findByText('Invoice total')).toBeInTheDocument()
-    expect(screen.getByText('₹8,200.00')).toBeInTheDocument()
+    expect(screen.getByText('₹8,200.45')).toBeInTheDocument()
     expect(screen.getByText('Partially paid')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View Invoice/ })).toHaveTextContent('(INV-9)')
   })

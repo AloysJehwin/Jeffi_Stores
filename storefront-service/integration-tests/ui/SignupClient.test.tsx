@@ -49,6 +49,16 @@ vi.mock('@/components/auth/SocialSignInButtons', () => ({
   ),
 }))
 
+// One text stands in the reader's language, to tell it from English typed into the page.
+vi.mock('next-intl', async () => {
+  const { client } = await import('../../../packages/store-core/tests/helpers/next-intl')
+  const useTranslations = (ns?: string) => {
+    const t: any = client.useTranslations(ns)
+    return Object.assign((key: string, ...rest: any[]) => (key === 'oauthEmail.placeholder' ? 'ihre@email.com' : t(key, ...rest)), t)
+  }
+  return { ...client, useTranslations }
+})
+
 import SignupClient from '@storefront/app/(auth)/signup/SignupClient'
 import { LocaleRoutingProvider } from '@/components/i18n/LocaleRouting'
 import { defaultsForCountry } from '@/lib/region/store-region'
@@ -89,6 +99,7 @@ describe('SignupClient', () => {
     expect(screen.getByRole('link', { name: 'Login here' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up with Google' })).toBeInTheDocument()
     expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
+    expect(screen.getByLabelText(/Email Address/)).toHaveAttribute('placeholder', 'ihre@email.com')
   })
 
   it('drops the heading when bare', () => {

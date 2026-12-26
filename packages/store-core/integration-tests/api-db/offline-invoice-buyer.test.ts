@@ -2,10 +2,11 @@
 //
 // DB-backed (jeffi_test): an offline invoice keeps the "Buyer (Bill to)" staff typed apart from the consignee. The buyer
 // is the order's customer and has a billing row of its own; the consignee keeps the delivery row. A registered buyer's
-// state sets the tax. Each case runs in a transaction that is rolled back.
+// state sets the tax. The order belongs to the account staff picked, here and after an edit or a correction in the document
+// service. Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
+import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
 
 const tx = vi.hoisted(() => ({ client: null as PoolClient | null, mails: [] as unknown[][] }))
@@ -18,6 +19,18 @@ vi.mock('@/lib/shared/db', async importOriginal => {
     withTransaction: async (fn: (c: PoolClient) => Promise<unknown>) => (tx.client ? fn(tx.client) : real.withTransaction(fn as any)),
   }
 })
+vi.mock('@jeffi/tenancy', async importOriginal => {
+  const db = () => import('@/lib/shared/db')
+  return {
+    ...(await importOriginal<typeof import('@jeffi/tenancy')>()),
+    query: async (sql: string, params?: any[]) => tx.client!.query(sql, params),
+    queryMany: async (sql: string, params?: any[]) => (await db()).queryMany(sql, params),
+    queryOne: async (sql: string, params?: any[]) => (await db()).queryOne(sql, params),
+    withTransaction: async (fn: (c: any) => Promise<unknown>) => (await db()).withTransaction(fn),
+  }
+})
+vi.mock('../../../../document-service/src/lib/mail', () => ({ sendInvoiceFinalizedEmail: async () => ({ success: true }) }))
+vi.mock('../../../../document-service/src/lib/customer-links', () => ({ invoiceUrlForOrder: async () => 'https://shop.test/invoice' }))
 vi.mock('@/lib/catalog/site-controls', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/catalog/site-controls')>()),
   getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: false }),
@@ -72,6 +85,16 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
   })
   const consigneeRow = row({ ...CONSIGNEE, name: CONSIGNEE.customerName, phone: CONSIGNEE.customerPhone } as any, 'shipping')
 
+  // A route of the document service, asked by staff.
+  type Route = (req: any, ctx: any) => Promise<Response>
+  const doc = async (route: Route, id: string, body: unknown = {}) => {
+    const { NextRequest } = await import('../../../../document-service/src/next')
+    const req = new NextRequest('http://doc/x', { method: 'PATCH', body: JSON.stringify(body) })
+    req.claims = { internal: true, tenantId: 't', adminId: FIXTURES.adminId, role: 'admin', scopes: ['invoices:read', 'invoices:write', 'quotations:write'] } as any
+    const res = await route(req, { params: Promise.resolve({ id }) })
+    expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+  }
+
   beforeAll(() => requireTestDb())
   beforeEach(async () => {
     const db = await import('@/lib/shared/db')
@@ -118,5 +141,123 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     const o = await saved(r.orderId)
     expect(o).toMatchObject({ is_igst: false, igst_amount: 0, customer_name: 'Chennai Traders', customer_phone: '9000000001', customer_email: CONSIGNEE.customerEmail })
     expect(o.bill).toMatchObject({ ...row(BUYER, 'billing'), phone: '' })
+  })
+
+  it("made from a quotation, its lines carry the article number of what was sold: the size's, the option's, the product's", async () => {
+    const add = async (table: string, cols: Record<string, unknown>) => {
+      const names = Object.keys(cols)
+      return (await one<{ id: string }>(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`, Object.values(cols))).id
+    }
+    const product_id = await add('products', { sku: `coffee-${tag}`, name: 'Coffee', slug: `coffee-${tag}`, base_price: 100 })
+    const variant_id = await add('product_variants', { product_id, variant_name: '250 g', sku: `coffee-250-${tag}` })
+    const sub_variant_id = await add('product_sub_variants', { product_id, variant_id, sub_variant_name: 'Ground', sku: `coffee-250-ground-${tag}` })
+    const quote = await add('quotations', { quote_number: `QT-${tag}`, status: 'final', consignee_name: 'Ravi Kumar', consignee_state: 'Karnataka' })
+    for (const [i, cols] of [{ product_id }, { product_id, variant_id }, { product_id, variant_id, sub_variant_id }, {}].entries())
+      await add('quotation_items', { quotation_id: quote, position: i, description: `Line ${i}`, quantity: 1, rate: 100, amount: 100, ...cols })
+    await doc((await import('../../../../document-service/src/admin/quotations/convert-to-invoice')).POST, quote, { paymentMode: 'cash' })
+    const lines = await c.query(`SELECT product_sku FROM order_items WHERE order_id = (SELECT converted_order_id FROM quotations WHERE id = $1) ORDER BY product_name`, [quote])
+    expect(lines.rows.map(r => r.product_sku)).toEqual([`coffee-${tag}`, `coffee-250-${tag}`, `coffee-250-ground-${tag}`, ''])
+  })
+
+  describe('its account', () => {
+    const account = async (email: string, phone: string | null, more: Record<string, unknown> = {}) => {
+      const cols = { email, phone, first_name: 'Ravi', user_type: 'customer', is_guest: false, ...more }
+      const names = Object.keys(cols)
+      return (await one<{ id: string }>(`INSERT INTO users (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`, Object.values(cols))).id
+    }
+    const accountOf = async (id: string) => (await one(`SELECT user_id FROM orders WHERE id = $1`, [id])).user_id
+    const typed = async (extra: Record<string, unknown> = {}) => (await make(extra)).orderId
+    const editInvoice = async (id: string, extra: Record<string, unknown>) =>
+      doc((await import('../../../../document-service/src/admin/invoices/edit')).PATCH, id, { ...CONSIGNEE, items, paymentMode: 'cash', ...extra })
+
+    it('is the one staff picked while the order carries its mail address or phone, never one staff typed over', async () => {
+      // The form drops India's +91 from the account's phone.
+      const picked = await account(`picked-${tag}@shop.test`, `+91${CONSIGNEE.customerPhone}`)
+      expect(await accountOf(await typed({ customerId: picked }))).toBe(picked)
+      expect(await accountOf(await typed({ customerId: picked, customerEmail: `picked-${tag}@shop.test`, customerPhone: '9000000009' }))).toBe(picked)
+      expect(await accountOf(await typed({ customerId: picked, customerPhone: '9000000009' }))).toBeNull()
+      expect(await accountOf(await typed({ customerId: picked, customerPhone: '', customerEmail: '' }))).toBeNull()
+      // The buyer's, where one is named apart from the consignee.
+      const buyer = await account(BUYER.email, null, { user_type: 'business' })
+      expect(await accountOf(await typed({ billTo: BUYER, customerId: buyer }))).toBe(buyer)
+    })
+
+    it('without a pick is the one the order names with mail address and phone together, as "My Orders" lists it', async () => {
+      await account(CONSIGNEE.customerEmail, CONSIGNEE.customerPhone, { is_guest: true, user_type: 'business' })
+      expect(await accountOf(await typed())).toBeNull()
+      const theirs = await account(CONSIGNEE.customerEmail, CONSIGNEE.customerPhone)
+      expect(await accountOf(await typed())).toBe(theirs)
+      expect(await accountOf(await typed({ customerPhone: '9000000009' }))).toBeNull()
+      expect(await accountOf(await typed({ customerEmail: `else-${tag}@shop.test` }))).toBeNull()
+    })
+
+    it('stays through an edit, also after the account changed, until staff make the invoice out to somebody else', async () => {
+      const picked = await account(CONSIGNEE.customerEmail, null)
+      const id = await typed({ customerId: picked })
+      await c.query(`UPDATE users SET email = $2, phone = '9000000077' WHERE id = $1`, [picked, `moved-${tag}@shop.test`])
+      await editInvoice(id, { notes: 'Two days later' })
+      expect(await accountOf(id)).toBe(picked)
+
+      const other = await account(`other-${tag}@shop.test`, '9000000055')
+      await editInvoice(id, { customerName: 'Other', customerEmail: `other-${tag}@shop.test`, customerPhone: '9000000055' })
+      expect(await accountOf(id)).toBe(other)
+      await editInvoice(id, { customerName: 'Nobody known', customerEmail: `nobody-${tag}@shop.test`, customerPhone: '9000000066' })
+      expect(await accountOf(id)).toBeNull()
+      await editInvoice(id, { customerId: picked, customerEmail: `moved-${tag}@shop.test`, customerPhone: '9000000077' })
+      expect(await accountOf(id)).toBe(picked)
+    })
+
+    it('follows a correction that names another customer, when it is published', async () => {
+      const first = await account(CONSIGNEE.customerEmail, null)
+      const second = await account(`second-${tag}@shop.test`, null)
+      const id = await typed({ customerId: first })
+      await doc((await import('../../../../document-service/src/admin/invoices/amendment-draft')).POST, id)
+      const draft = (await one(`SELECT id FROM orders WHERE draft_of_id = $1`, [id])).id
+      expect(await accountOf(draft)).toBe(first)
+      const { PATCH } = await import('../../../../document-service/src/admin/invoices/draft')
+      await doc(PATCH, draft, { ...CONSIGNEE, items, paymentMode: 'cash', customerId: second, customerEmail: `second-${tag}@shop.test` })
+      expect([await accountOf(draft), await accountOf(id)]).toEqual([second, first])
+      await doc((await import('../../../../document-service/src/admin/invoices/publish')).POST, draft)
+      expect(await accountOf(id)).toBe(second)
+    })
+
+    it('counts what is owed on it against the customer’s credit, not a draft or goods that came back', async () => {
+      const customer = await account(CONSIGNEE.customerEmail, null)
+      await c.query(`INSERT INTO customer_profiles (user_id, credit_limit) VALUES ($1, 5000)`, [customer])
+      const { getCustomerCreditStatus } = await import('@/lib/payments/financial')
+      const orders = [await typed({ customerId: customer, paymentMode: 'credit' }), await typed({ customerId: customer, paymentMode: 'credit' }), await typed({ customerId: customer, paymentMode: 'credit' })]
+      await c.query(`UPDATE orders SET status = 'draft' WHERE id = $1`, [orders[1]])
+      await c.query(`UPDATE orders SET status = 'returned' WHERE id = $1`, [orders[2]])
+      expect(await getCustomerCreditStatus(customer)).toEqual({ credit_limit: 5000, outstanding: 2000, available: 3000, is_over_limit: false })
+      // The customer asked to cancel it and staff refused: the order goes on, and so does what is owed on it.
+      await c.query(`UPDATE orders SET status = 'cancel_rejected' WHERE id = $1`, [orders[0]])
+      expect((await getCustomerCreditStatus(customer)).outstanding).toBe(2000)
+    })
+
+    it('is no abandoned checkout when staff cancel the invoice within minutes', async () => {
+      const customer = await account(CONSIGNEE.customerEmail, null)
+      const id = await typed({ customerId: customer, paymentMode: 'credit' })
+      await c.query(`UPDATE orders SET status = 'cancelled', payment_status = 'cancelled', created_at = NOW() - interval '2 minutes' WHERE id = $1`, [id])
+      const { abandonedCheckout } = await import('@/lib/campaigns/scenarios/abandoned-checkout')
+      const reminded = async () => {
+        // Saving stamps updated_at with the transaction's now: ask as if the wait after it had passed.
+        const params = { ...abandonedCheckout.defaultParams, minMinutesAfterCancel: -1 }
+        const found = await abandonedCheckout.findEligible({ campaign: { kind: `test-${tag}`, delay_hours: 1 }, params } as any)
+        return found.some((r: any) => r.user_id === customer)
+      }
+      expect(await reminded()).toBe(false)
+      // The same in the shop is one.
+      await c.query(`UPDATE orders SET source = 'online' WHERE id = $1`, [id])
+      expect(await reminded()).toBe(true)
+    })
+
+    it('leaves an order of the shop with whom it was placed by', async () => {
+      const shopper = await account(`shopper-${tag}@shop.test`, null)
+      const id = await typed()
+      await c.query(`UPDATE orders SET source = 'online', user_id = $2 WHERE id = $1`, [id, shopper])
+      const { TYPED_ORDER_ACCOUNT } = await import('@jeffi/api-contracts')
+      await c.query(TYPED_ORDER_ACCOUNT, [id, null, CONSIGNEE.customerEmail, CONSIGNEE.customerPhone])
+      expect(await accountOf(id)).toBe(shopper)
+    })
   })
 })

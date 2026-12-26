@@ -203,7 +203,7 @@ export default function PhoneVerifyModal({
                 />
               ) : (
               <div className="flex">
-                <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                <span className="ui-addon inline-flex items-center px-4 py-3 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                   +91
                 </span>
                 <input
@@ -217,7 +217,7 @@ export default function PhoneVerifyModal({
                   required
                   autoFocus
                   onChange={e => setPhone(indianMobileDigits(e.target.value))}
-                  className="ui-input w-full px-4 py-3 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder="00000 00000"
                 />
               </div>
@@ -239,7 +239,7 @@ export default function PhoneVerifyModal({
                   showFormat
                   className="w-full"
                   aria-label={t('phone.dobLabel')}
-                  triggerClassName="ui-input h-control max-sm:h-12 px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input h-control px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -318,7 +318,7 @@ export default function PhoneVerifyModal({
                 required
                 autoFocus
                 onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="ui-input w-full px-4 py-3 tracking-[0.5em] text-center border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 tracking-[0.5em] text-center border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 placeholder="000000"
               />
             </div>

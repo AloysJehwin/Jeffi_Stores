@@ -54,11 +54,11 @@ describe("a business buyer's quote request", () => {
     expect(screen.getByText('57% off')).toBeInTheDocument()
   })
 
-  it("keeps the cents of the order's total abroad, whole rupees in India", async () => {
+  it("writes the order's total with its paise or cents", async () => {
     const order = { id: 'o1', order_number: 'ORD-1', payment_status: 'pending', payment_mode: null, razorpay_qr_image_url: null, total_amount: 990.5, invoice_number: null, status: 'confirmed', view_token: null }
     load([item], 'converted', order)
     const { unmount } = mount()
-    expect(await screen.findByText('₹991')).toBeInTheDocument()
+    expect(await screen.findByText('₹990.50')).toBeInTheDocument()
     unmount()
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     load([item], 'converted', order)

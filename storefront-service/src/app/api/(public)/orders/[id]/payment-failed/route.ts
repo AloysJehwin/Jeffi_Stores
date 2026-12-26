@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, query } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { sendPaymentStatusUpdate, sendPaymentFailedAdminNotification } from '@/lib/email'
+import { orderCustomer } from '@/lib/orders/order-customer'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { translateError } from '@storefront/lib/payment-messages'
@@ -30,7 +33,7 @@ async function handlePost(request: NextRequest, { params }: { params: Promise<{ 
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
       LEFT JOIN users u ON o.user_id = u.id
-      WHERE o.id = $1 AND o.user_id = $2
+      WHERE o.id = $1 AND ${ownOrderSql('o', '$2', fromPortal(authUser, request))}
     `,
       [orderId, authUser.userId]
     )
@@ -55,11 +58,9 @@ async function handlePost(request: NextRequest, { params }: { params: Promise<{ 
       [orderId]
     )
 
-    const user = order.users
-    const userEmail = user?.email || order.customer_email
-    const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
+    const { email: userEmail, name: userName } = orderCustomer(order)
 
-    if (userEmail && userName) {
+    if (userEmail) {
       sendPaymentStatusUpdate(
         userEmail,
         userName,

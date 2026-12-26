@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import InCartQtyHint from '@/components/shared/InCartQtyHint'
 import type { PickerQtyCap } from '@/lib/catalog/cart-unit-cap'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 // Hint under an add-to-cart picker. Branch order: over-cap error > full > in-cart count > nothing.
 
@@ -10,6 +11,8 @@ function cap(partial: Partial<PickerQtyCap>): PickerQtyCap {
 }
 
 describe('InCartQtyHint', () => {
+  afterEach(() => readerLocale())
+
   it('renders nothing when nothing is in the cart and no cap', () => {
     const { container } = render(<InCartQtyHint cap={cap({ inCart: 0 })} />)
     expect(container).toBeEmptyDOMElement()
@@ -18,6 +21,12 @@ describe('InCartQtyHint', () => {
   it('shows the in-cart count with the unit label', () => {
     render(<InCartQtyHint cap={cap({ inCart: 5 })} unitLabel="kg" />)
     expect(screen.getByRole('status')).toHaveTextContent('5 kg already in cart')
+  })
+
+  it("keeps the quantity apart from an Arabic sentence, which starts at its own side whatever the unit's letters", () => {
+    readerLocale('ar')
+    render(<InCartQtyHint cap={cap({ inCart: 5 })} unitLabel="roll" />)
+    expect(screen.getByRole('status').textContent).toBe('\u20685 roll\u2069 already in cart')
   })
 
   it('shows the in-cart count without a unit label', () => {

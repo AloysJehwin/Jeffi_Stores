@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import { OPEN_PAYMENT_FOLLOWS } from '@jeffi/api-contracts/src/open-payment'
 import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { calculateGST } from '@/lib/catalog/gst'
@@ -273,6 +274,7 @@ export async function applyVariantChange(
 
     const total = await recalcOrderTotals(client, vcr.order_id, gstEnabled)
     const taxed = await taxOrder(client, vcr.order_id, true)
+    await client.query(OPEN_PAYMENT_FOLLOWS, [vcr.order_id])
 
     await client.query(
       `UPDATE variant_change_requests SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`,

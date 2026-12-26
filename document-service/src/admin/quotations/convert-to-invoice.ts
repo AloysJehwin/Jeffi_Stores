@@ -1,8 +1,8 @@
-import { documentUrl, orderUrlById } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { halveTaxes, isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import {
   generateInvoiceNumber,
@@ -11,11 +11,8 @@ import {
 import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invoice-line-items'
-import { sendInvoiceFinalizedEmail } from '../../lib/mail'
-import { mailOutcome } from '../../lib/mail-outcome'
-import { invoiceReply } from '../../lib/reply-context'
 import { enquiryWon } from '../../lib/enquiry'
-import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
+import { mailConvertedInvoice } from '../../lib/converted-invoice'
 import { lineItemExGst } from '../../lib/pricing'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
@@ -115,12 +112,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ? quotation.consignee_email || quotation.buyer_email || null
       : quotation.buyer_email || quotation.consignee_email || null
 
-    // Fetch unit factor for every quotation item (needed to compute effectiveQty = qty × factor for count-dimension units)
+    // Every quotation item's article number (its sub-option's, option's or product's own) and unit factor (needed to
+    // compute effectiveQty = qty × factor for count-dimension units).
     // Uses sold_unit_factor when pre-computed (RFQ→quotation path), otherwise buy_unit, else unit (RFQ-converted
     // items where buy_unit may be NULL), else the default, all in the line's set in force.
     const unitFactorRows = await queryMany<any>(
       `SELECT
          qi.id AS item_id,
+         COALESCE(NULLIF(psv.sku, ''), NULLIF(pv.sku, ''), p.sku) AS sku,
          CASE
            WHEN qi.sold_unit_factor IS NOT NULL THEN qi.sold_unit_factor
            ELSE COALESCE(su.factor, 1)
@@ -130,12 +129,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
            ELSE COALESCE(su.dimension, 'count')
          END AS dimension
        FROM quotation_items qi
+       LEFT JOIN products p ON p.id = qi.product_id
+       LEFT JOIN product_variants pv ON pv.id = qi.variant_id
+       LEFT JOIN product_sub_variants psv ON psv.id = qi.sub_variant_id
        ${lineUnitJoinSql('su', 'qi', ['qi.buy_unit', 'qi.unit'])}
        WHERE qi.quotation_id = $1`,
       [id]
     )
-    const unitFactorMap = new Map<string, { factor: number; dimension: string }>(
-      (unitFactorRows || []).map((r: any) => [r.item_id, { factor: parseFloat(r.factor) || 1, dimension: r.dimension }])
+    const unitFactorMap = new Map<string, { factor: number; dimension: string; sku?: string | null }>(
+      (unitFactorRows || []).map((r: any) => [r.item_id, { factor: parseFloat(r.factor) || 1, dimension: r.dimension, sku: r.sku }])
     )
 
     let subtotal = 0
@@ -193,7 +195,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         id: item.id,
         product_id: item.product_id || null,
         product_name: item.description,
-        product_sku: '',
+        product_sku: unitInfo?.sku || '',
         variant_id: item.variant_id || null,
         sub_variant_id: item.sub_variant_id || null,
         variant_name: item.variant_name || null,
@@ -319,6 +321,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ]
       )
       const newOrder = orderResult.rows[0]
+      await client.query(TYPED_ORDER_ACCOUNT, [newOrder.id, null, customerEmail, customerPhone])
       if (apart)
         await writeOrderBilling(client, newOrder.id, {
           name: customerName, phone: quotation.buyer_phone || '', line1: quotation.buyer_addr1, line2: quotation.buyer_addr2,
@@ -441,45 +444,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await announceLock(admin, 'quotation', id, result.quoteLock)
     if (result.invoiceDraft) await lockNewDraft(admin, 'invoice', result.id)
 
-    // The invoice stands either way; the answer says whether its mail went.
+    // The invoice stands either way; the answer says whether its mail went. An order that waits for its goods gets its
+    // number later, and this mail with it (lib/converted-invoice.ts).
     const issued = result.invoice_number
     const mail =
       !result.saveAsDraft && issued && customerEmail
-        ? await mailOutcome(async () => {
-            // Fetch the view_token so the invoice link is correct.
-            // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
-            // the order's own page on the customer's portal.
-            const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
-              result.id,
-            ])
-            const invoiceViewUrl = orderRow?.view_token
-              ? await documentUrl('invoice', orderRow.view_token)
-              : await orderUrlById(result.id)
-
-            // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
-            // Never send both — the customer would receive two identical emails.
-            const reply = await invoiceReply(result.id)
-            return quotation.from_rfq
-              ? sendBusinessInvoiceGeneratedEmail(
-                  customerEmail,
-                  customerName,
-                  issued,
-                  result.order_number,
-                  result.total,
-                  invoiceViewUrl,
-                  reply,
-                  { paid: isPaid }
-                )
-              : sendInvoiceFinalizedEmail(
-                  customerEmail,
-                  customerName,
-                  issued,
-                  result.total,
-                  result.order_number,
-                  invoiceViewUrl,
-                  reply,
-                  { paid: isPaid }
-                )
+        ? await mailConvertedInvoice({
+            id: result.id,
+            order_number: result.order_number,
+            invoice_number: issued,
+            customer_email: customerEmail,
+            customer_name: customerName,
+            total: result.total,
+            paid: isPaid,
+            from_rfq: quotation.from_rfq,
           })
         : null
 

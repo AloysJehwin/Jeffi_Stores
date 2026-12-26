@@ -318,6 +318,37 @@ describe('InvoicesClient', () => {
     expect(JSON.parse(post[1].body).items.map((i: any) => i.unit_price)).toEqual([1500, 590])
   })
 
+  it('sends the account picked from the search, the buyer’s where the bill goes to somebody else', async () => {
+    sp = new URLSearchParams('view=create')
+    const found = (id: string, name: string) => ({ id, full_name: name, email: `${id}@x.test`, phone: '+919000000083', address_line1: '1 MG Road', city: 'Bengaluru', state: 'Karnataka', postal_code: '560001' })
+    const lists = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/customers/search?q=Asha' ? json(true, { results: [found('u1', 'Asha Rao')] })
+      : url === '/api/admin/customers/search?q=Acme' ? json(true, { results: [found('u2', 'Acme Traders')] })
+      : lists(url, init))
+    render(asAdmin(<InvoicesClient canWrite />))
+    await screen.findByText('New Offline Invoice')
+    const pick = async (placeholder: RegExp, q: string, name: string) => {
+      fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: q } })
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
+    }
+    const create = async (n: number) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }))
+      const made = () => fetchMock.mock.calls.filter(c => c[0] === '/api/admin/orders/create')
+      await waitFor(() => expect(made()).toHaveLength(n))
+      return JSON.parse(made().at(-1)![1].body)
+    }
+    await pick(/^Search existing customer/, 'Asha', 'Asha Rao')
+    fireEvent.click(screen.getByText('fill-line'))
+    // The server refuses this one, so the form stays as it is.
+    const answers = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/admin/orders/create' ? json(false, { error: 'No' }, 400) : answers(url, init)))
+    expect(await create(1)).toMatchObject({ customerId: 'u1', customerName: 'Asha Rao', customerPhone: '9000000083' })
+    fireEvent.click(screen.getByText('Same as consignee').parentElement!.querySelector('button')!)
+    await pick(/^Search buyer/, 'Acme', 'Acme Traders')
+    expect(await create(2)).toMatchObject({ customerId: 'u2', billTo: { name: 'Acme Traders' } })
+  })
+
   it('hides the create form actions without write access', async () => {
     sp = new URLSearchParams('view=create')
     render(asMember(<InvoicesClient canWrite={false} />, ['invoices:read']))

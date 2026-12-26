@@ -169,11 +169,14 @@ describe('QuotationView outside India', () => {
 
   it('in German: the amounts and quantities as the shop writes them there', async () => {
     const text = await docText('de')
-    const items = [{ description: 'Bench', quantity: 1.5, unit: 'pcs', rate: 1000, amount: 1500, gst_rate: 0, discount_pct: 0 }]
-    const html = renderToStaticMarkup(QuotationView({ qt: { quote_number: 'Q/DE/3', quote_date: '2026-12-10', status: 'sent', currency: 'EUR', subtotal: 1500, total_amount: 1500 }, items, settings: deSettings, token: 'q-1', region: DE, text } as any) as any)
+    const items = [{ description: 'Bench', quantity: 1.5, unit: 'pcs', rate: 1000, amount: 1500, gst_rate: 0, discount_pct: 12.5 }]
+    const html = renderToStaticMarkup(QuotationView({ qt: { quote_number: 'Q/DE/3', quote_date: '2026-12-10', status: 'sent', currency: 'EUR', subtotal: 1500, total_amount: 1500, consignee_name: 'Muster GmbH', consignee_addr1: 'Hauptstraße 3', consignee_city: 'Berlin', consignee_pincode: '10115' }, items, settings: deSettings, token: 'q-1', region: DE, text } as any) as any)
+    expect(html).toContain('Friedrichstraße 1, 10117 Berlin, Deutschland')
+    expect(html).toContain('>Deutschland<')
+    expect(html).toContain('>1,5 Stk.</td>')
+    expect(html).toContain('12,5\u00a0%')
     expect(html).toContain('1.500,00\u00a0€')
     expect(html).toContain('1.000,00\u00a0€')
-    expect(html).toContain('1,5')
     expect(html).not.toContain('€1,500.00')
   })
 

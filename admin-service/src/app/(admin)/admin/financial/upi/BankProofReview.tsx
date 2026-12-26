@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ActionButton, Badge, CopyValue, Dialog, fetchJson, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { sameAmount } from '@/lib/payments/bank-transfer/match'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import Ltr from '@/components/ui/Ltr'
@@ -57,6 +58,8 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
   const india = useStoreIsIndia()
   const read = india && proof.ocr_status === 'done' ? proof.ocr_fields : null
   const manual = proof.method ?? null
+  // While it waits, against what the order costs now: it may have changed since the customer sent this.
+  const differs = proof.status === 'pending' ? !sameAmount(Number(proof.amount), Number(proof.total_amount)) : proof.checks?.typedAmount === 'mismatch'
 
   async function decide(action: 'approve' | 'reject') {
     setBusy(true)
@@ -142,7 +145,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
       {india && proof.ocr_status !== 'done' && proof.files.length > 0 && (
         <p className="mt-2 text-xs text-foreground-muted">{proof.ocr_status === 'pending' ? t('financial.bankProofs.reading') : t('financial.bankProofs.unreadable')}</p>
       )}
-      {proof.checks?.typedAmount === 'mismatch' && (
+      {differs && (
         <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {t('financial.bankProofs.typedDiffers', { amount: f.money(Number(proof.amount)), total })}

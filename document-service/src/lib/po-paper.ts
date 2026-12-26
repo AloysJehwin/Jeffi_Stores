@@ -1,4 +1,5 @@
-import { roundStoreMoney } from './doc-region'
+import { normUnit, type UnitWords } from '@jeffi/api-contracts'
+import { roundStoreMoney, unitIn } from './doc-region'
 
 // What the purchase order's page, PDF and mails work out alike from its saved lines.
 
@@ -37,20 +38,22 @@ export interface PoUnits {
   sell_unit_factor?: unknown
 }
 
-/** What a line counts in. Its quantity is kept in pieces, so a unit of several (a box of 10) never names it. */
-export function poLineUnits(item: PoUnits, pieces: string) {
+/** What a line counts in. Its quantity is kept in pieces, so a unit of several (a box of 10) never names it. `units` as
+ *  for unitIn; a paper with them has one word for pieces, its own (`pieces`), however the product's unit writes them. */
+export function poLineUnits(item: PoUnits, pieces: string, units?: UnitWords | null) {
+  const word = (unit: string) => (units && normUnit(unit) === 'pc' ? pieces : unitIn(unit, units))
   const counts = !item.base_unit_dimension || item.base_unit_dimension === 'count'
   const holdsMany = counts && (num(item.base_unit_factor) || 1) !== 1
-  const piece = !item.base_unit || holdsMany ? pieces : item.base_unit
+  const piece = !item.base_unit || holdsMany ? pieces : word(item.base_unit)
   const packed = num(item.purchase_unit_factor) || 1
   const quantity = num(item.quantity)
   const sell = item.sell_unit
-    ? { unit: item.sell_unit_label || item.sell_unit, factor: num(item.sell_unit_factor) || 1 }
-    : { unit: item.base_unit || pieces, factor: holdsMany ? num(item.base_unit_factor) : 1 }
+    ? { unit: word(item.sell_unit_label || item.sell_unit), factor: num(item.sell_unit_factor) || 1 }
+    : { unit: item.base_unit ? word(item.base_unit) : pieces, factor: holdsMany ? num(item.base_unit_factor) : 1 }
   return {
     piece,
     packed,
-    purchase: { quantity: quantity / packed, unit: item.purchase_unit || piece },
+    purchase: { quantity: quantity / packed, unit: item.purchase_unit ? word(item.purchase_unit) : piece },
     selling: { quantity: quantity / sell.factor, unit: sell.unit },
   }
 }

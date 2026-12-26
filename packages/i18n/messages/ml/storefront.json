@@ -1435,6 +1435,7 @@
       "lastName": "അവസാന പേര്",
       "lastNameExample": "നായർ",
       "email": "ഇമെയിൽ വിലാസം *",
+      "emailExample": "your@email.com",
       "mobile": "മൊബൈൽ നമ്പർ *",
       "dob": "ജനനത്തീയതി *",
       "dobPlaceholder": "ദിവസം/മാസം/വർഷം",

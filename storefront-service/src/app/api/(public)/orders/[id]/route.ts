@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { orderAddressSql } from '@jeffi/gst'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
@@ -15,11 +16,14 @@ import { authenticateAnyUser as authenticateUser, requireAdminScope } from '@/li
 import { listSharedNotesForOrder } from '@/lib/shared/customer-notes'
 import { addressChangeBlockReason, hasPendingAddressChange } from '@/lib/orders/address-change'
 import { afterPaidByHand } from '@/lib/orders/awaits-payment'
+import { paidByHand } from '@/lib/finance/paid-by-hand'
 import { sendOrderStatusUpdate, sendPaymentStatusUpdate } from '@/lib/email'
 import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoice'
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
+import { orderCustomer } from '@/lib/orders/order-customer'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
@@ -55,6 +59,9 @@ import { calendarDay } from '@jeffi/i18n'
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
   payment_status: z.string().nullish(),
+  // With "paid": how and on which day the money came in (lib/finance/paid-by-hand).
+  payment_mode: z.string().nullish(),
+  paid_on: z.string().nullish(),
   batch_assignments: z
     .array(
       z.object({
@@ -96,47 +103,24 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     }
 
     const orderId = id
-    const isBusiness = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
+    const isBusiness = fromPortal(authUser, request)
 
     // Plan gate: Basic plan has no returns module — hide return/replacement UI.
     const { currentTenantPlanGate } = await import('@/lib/auth/plan-gate')
     const returnsEnabled = (await currentTenantPlanGate('returns:read')).allowed
 
-    let order: any
-    if (isBusiness) {
-      const bizUser = await queryOne<{ email: string; phone: string | null }>(
-        'SELECT email, phone FROM users WHERE id = $1',
-        [authUser.userId]
-      )
-      const email = bizUser?.email || ''
-      const phone = bizUser?.phone || null
-      order = await queryOne(
-        `
+    // Every order "My Orders" lists opens.
+    const order = await queryOne(
+      `
         SELECT o.*,
           ${orderAddressSql('o')} AS shipping_address,
           orig.order_number AS original_order_number
         FROM orders o
         LEFT JOIN orders orig ON orig.id = o.original_order_id
-        WHERE o.id = $1 AND o.status != 'draft' AND (
-          o.user_id = $2 OR
-          (o.source = 'business' AND (o.customer_email = $3 OR ($4::text IS NOT NULL AND o.customer_phone = $4)))
-        )
+        WHERE o.id = $1 AND ${ownOrderSql('o', '$2', isBusiness)}
       `,
-        [orderId, authUser.userId, email, phone]
-      )
-    } else {
-      order = await queryOne(
-        `
-        SELECT o.*,
-          ${orderAddressSql('o')} AS shipping_address,
-          orig.order_number AS original_order_number
-        FROM orders o
-        LEFT JOIN orders orig ON orig.id = o.original_order_id
-        WHERE o.id = $1 AND o.status != 'draft' AND o.user_id = $2
-      `,
-        [orderId, authUser.userId]
-      )
-    }
+      [orderId, authUser.userId]
+    )
 
     if (!order) {
       return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
@@ -441,6 +425,8 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
 
     const statusChanged = status && status !== currentOrder.status
     const paymentStatusChanged = payment_status && payment_status !== currentOrder.payment_status
+    const paid = paymentStatusChanged && payment_status === 'paid' ? await paidByHand(parsed.data) : { via: null, at: null }
+    if (!paid) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
 
     if (!wantsOverride && statusChanged && status === 'processing' && (await hasPendingAddressChange(orderId))) {
       return NextResponse.json(
@@ -504,6 +490,13 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     if (payment_status) {
       updates.push(`payment_status = $${paramIndex}`)
       values.push(payment_status)
+      paramIndex++
+    }
+
+    for (const [column, value] of Object.entries({ paid_via: paid.via, paid_at: paid.at })) {
+      if (!value) continue
+      updates.push(`${column} = $${paramIndex}`)
+      values.push(value)
       paramIndex++
     }
 
@@ -702,9 +695,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         }
       }
 
-      const user = currentOrder.users
-      const userEmail = user?.email || currentOrder.customer_email
-      const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : currentOrder.customer_name
+      const { email: userEmail, name: userName } = orderCustomer(currentOrder)
 
       if (statusChanged && status === 'cancelled') {
         const orderWithAwb = await queryOne<{ awb_number: string | null; shipping_provider?: string | null; provider_order_id?: string | null; provider_shipment_id?: string | null; shipment_status?: string | null }>(
@@ -716,7 +707,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         }
       }
 
-      if (userEmail && userName && mayContactBuyer(currentOrder.source)) {
+      if (userEmail && mayContactBuyer(currentOrder.source)) {
         if (statusChanged) {
           await sendOrderStatusUpdate(
             userEmail,
@@ -794,7 +785,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
       `SELECT o.id, o.status, o.payment_status,
         (SELECT COUNT(*) FROM payments p WHERE p.order_id = o.id AND p.status NOT IN ('pending', 'failed'))::int AS committed_payment_count
        FROM orders o
-       WHERE o.id = $1 AND o.user_id = $2`,
+       WHERE o.id = $1 AND ${ownOrderSql('o', '$2', fromPortal(authUser, request))}`,
       [id, authUser.userId]
     )
 
@@ -856,7 +847,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    await query('DELETE FROM orders WHERE id = $1 AND user_id = $2', [id, authUser.userId])
+    await query('DELETE FROM orders WHERE id = $1', [id])
 
     const notice = await cartFitNotice(cartFit)
     return NextResponse.json({ success: true, deleted: true, ...(notice ? { notice, leftOut: cartFit.names } : {}) })

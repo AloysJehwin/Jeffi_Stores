@@ -1,4 +1,6 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import type { OutboxEvent, OutboxHandler, OutboxHandlers, OutboxMeta } from './outbox'
 
 // What follows a paid order, one outbox row per effect so a retry repeats only what failed. Delivery is at least
@@ -37,8 +39,8 @@ export function orderEffectEvents(e: OrderEffects): OutboxEvent[] {
   })
   const user = e.userId ? { userId: e.userId } : null
   return [
-    ...(user && e.mails && e.mails !== 'payment' ? [event('mail.confirmation', user), event('mail.admin', user)] : []),
-    ...(user && (e.mails === 'paid' || e.mails === 'payment') ? [event('mail.payment', user)] : []),
+    ...(e.mails && e.mails !== 'payment' ? [event('mail.confirmation', user ?? {}), event('mail.admin', user ?? {})] : []),
+    ...(e.mails === 'paid' || e.mails === 'payment' ? [event('mail.payment', user ?? {})] : []),
     ...(user && e.attribution ? [event('attribution', user)] : []),
     ...(user && e.accessGranted ? [event('access', { ...user, orderNumber: e.accessGranted })] : []),
     ...(e.advance ? [event('advance')] : []),
@@ -48,37 +50,38 @@ export function orderEffectEvents(e: OrderEffects): OutboxEvent[] {
   ]
 }
 
-type Mail = (o: { user: any; order: any; items: any[] }) => Promise<{ success: boolean; error?: unknown }>
+/** `to` is null where nobody may be written to; without an account it is the address on the order. */
+type Mail = (o: { user: any; to: string | null; name: string; order: any; items: any[] }) => Promise<{ success: boolean; error?: unknown }>
 
 /** Sends one order mail unless email_logs shows it went out since the event was written. */
 function mail(template: string, send: Mail): OutboxHandler {
-  return async ({ orderId, userId }: { orderId: string; userId: string }, meta: OutboxMeta) => {
+  return async ({ orderId, userId }: { orderId: string; userId?: string }, meta: OutboxMeta) => {
     const sent = await queryOne(
       `SELECT 1 FROM email_logs WHERE entity_type = 'orders' AND entity_id = $1 AND template_name = $2
           AND status <> 'failed' AND sent_at >= $3 LIMIT 1`,
       [orderId, template, meta.createdAt]
     )
     if (sent) return
-    const user = await queryOne<any>('SELECT * FROM users WHERE id = $1', [userId])
+    const user = userId ? await queryOne<any>('SELECT * FROM users WHERE id = $1', [userId]) : null
     const order = await queryOne<any>('SELECT * FROM orders WHERE id = $1', [orderId])
-    if (!user || !order) return
+    if ((userId && !user) || !order) return
+    const { email, name } = orderCustomer({ ...order, users: user })
     const items = (await queryMany<any>('SELECT * FROM order_items WHERE order_id = $1', [orderId])) ?? []
-    const r = await send({ user, order, items })
+    const r = await send({ user, to: mayContactBuyer(order.source) ? email : null, name, order, items })
     if (!r.success) throw r.error instanceof Error ? r.error : new Error(`${template} mail failed`)
   }
 }
 
-const fullName = (u: any) => `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Customer'
 const mails = () => import('@/lib/email')
 const NO_ADDRESS = { success: true }
 
 export const orderEffectHandlers: OutboxHandlers = {
-  'order.mail.confirmation': mail('order_confirmation', async ({ user, order, items }) =>
-    user.email ? (await mails()).sendOrderConfirmationEmail(user.email, order, items) : NO_ADDRESS),
+  'order.mail.confirmation': mail('order_confirmation', async ({ to, order, items }) =>
+    to ? (await mails()).sendOrderConfirmationEmail(to, order, items) : NO_ADDRESS),
   'order.mail.admin': mail('new_order_admin', async ({ user, order, items }) => (await mails()).sendNewOrderNotification(order, items, user)),
-  'order.mail.payment': mail('payment_status', async ({ user, order }) =>
-    user.email
-      ? (await mails()).sendPaymentStatusUpdate(user.email, fullName(user), order.order_number, order.id, 'paid', parseFloat(order.total_amount))
+  'order.mail.payment': mail('payment_status', async ({ to, name, order }) =>
+    to
+      ? (await mails()).sendPaymentStatusUpdate(to, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount))
       : NO_ADDRESS),
   'order.attribution': async ({ orderId, userId }) => {
     // Each call credits one more click, so an order already credited is left alone.

@@ -1435,6 +1435,7 @@
       "lastName": "Nama Belakang",
       "lastNameExample": "Doe",
       "email": "Alamat Email *",
+      "emailExample": "anda@email.com",
       "mobile": "Nomor Ponsel *",
       "dob": "Tanggal Lahir *",
       "dobPlaceholder": "dd/mm/yyyy",

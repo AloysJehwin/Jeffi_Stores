@@ -16,6 +16,7 @@ import { ap } from '@/lib/shared/admin-path'
 import CopySku from '@/components/ui/CopySku'
 import { fmtQty } from '@/lib/shared/number-display'
 import { soldUnitPrice } from '@/lib/orders/unit-price'
+import { lineSku } from '@/lib/catalog/product-label'
 import { Badge, Dialog, Field, Fields, StatusBadge } from '@/components/admin/kit'
 import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 import { useOrderMoney } from './order-money'
@@ -213,10 +214,10 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                             </span>
                           )}
                         </td>
-                        <td data-label="SKU" className="truncate px-3 py-2 text-xs text-foreground-muted" title={item.product_sku || undefined}>
+                        <td data-label="SKU" className="truncate px-3 py-2 text-xs text-foreground-muted" title={lineSku(item) || undefined}>
                           <span className="inline-flex items-center gap-1">
-                            {item.product_sku || '-'}
-                            {item.product_sku && <CopySku sku={item.product_sku} />}
+                            {lineSku(item) || '-'}
+                            <CopySku sku={lineSku(item)} />
                           </span>
                         </td>
                         <td data-label={t('orders.items.qty')} className="px-3 py-2 text-end tabular-nums text-foreground">{fmtQty(item.quantity)}</td>

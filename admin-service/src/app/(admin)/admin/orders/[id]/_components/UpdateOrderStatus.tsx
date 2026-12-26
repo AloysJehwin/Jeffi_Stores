@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -11,6 +11,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { PAYMENT_ALLOWED_FOR_STATUS } from '@/lib/orders/status-flow'
+import { PaidDialog, type Paid } from '@admin/app/(admin)/admin/financial/_components/MarkPaidDialog'
 
 interface UpdateOrderStatusProps {
   orderId: string
@@ -18,6 +19,9 @@ interface UpdateOrderStatusProps {
   currentPaymentStatus: string
   canOverride?: boolean
   inventoryValidationEnabled?: boolean
+  /** The order in the window that asks how and when it was paid: its number, customer and amount, and its payment_mode. */
+  about?: string
+  terms?: string | null
 }
 
 const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -66,6 +70,8 @@ export default function UpdateOrderStatus({
   currentPaymentStatus,
   canOverride = false,
   inventoryValidationEnabled = true,
+  about = '',
+  terms,
 }: UpdateOrderStatusProps) {
   const t = useTranslations('admin.commerce')
   const statusLabels: Record<string, string> = {
@@ -116,6 +122,8 @@ export default function UpdateOrderStatus({
   const [serialPickerItems, setSerialPickerItems] = useState<SerialItem[] | null>(null)
   const [pendingBatchAssignments, setPendingBatchAssignments] = useState<BatchAssignment[] | null>(null)
   const [pendingPaymentStatus, setPendingPaymentStatus] = useState<string | null>(null)
+  const [asksPaid, setAsksPaid] = useState(false)
+  const paid = useRef<Paid | null>(null)
   const router = useRouter()
 
   const [overrideMode, setOverrideMode] = useState(false)
@@ -175,6 +183,16 @@ export default function UpdateOrderStatus({
       return
     }
 
+    paid.current = null
+    // Finance counts the money by the way and on the day staff name. After a refund the order still knows both.
+    if (paymentStatus === 'paid' && !['paid', 'refunded'].includes(currentPaymentStatus)) {
+      setAsksPaid(true)
+      return
+    }
+    await pickAndSubmit()
+  }
+
+  async function pickAndSubmit() {
     // Batch/serial assignment is part of the normal fulfilment path. An override is a
     // correction of record, so it writes the status straight through without prompting.
     // Skipped entirely when inventory validation is off (e.g. basic plan) — there is no
@@ -220,7 +238,7 @@ export default function UpdateOrderStatus({
     try {
       const payment = pendingPaymentStatus ?? paymentStatus
       // An unchanged payment isn't sent: sent back, it could undo one that came in since the page loaded.
-      const body: Record<string, any> = { status, ...(payment !== currentPaymentStatus ? { payment_status: payment } : {}) }
+      const body: Record<string, any> = { status, ...(payment !== currentPaymentStatus ? { payment_status: payment, ...paid.current } : {}) }
       if (overrideMode) {
         body.override = true
         body.override_reason = overrideReason.trim()
@@ -300,6 +318,19 @@ export default function UpdateOrderStatus({
 
   return (
     <>
+      {asksPaid && (
+        <PaidDialog
+          about={about}
+          terms={terms}
+          onClose={() => setAsksPaid(false)}
+          onSave={said => {
+            paid.current = said
+            setAsksPaid(false)
+            void pickAndSubmit()
+          }}
+        />
+      )}
+
       {batchPickerItems && (
         <BatchPickerModal
           items={batchPickerItems}

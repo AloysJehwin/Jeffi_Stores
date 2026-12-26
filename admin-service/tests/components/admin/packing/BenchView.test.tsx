@@ -116,6 +116,24 @@ describe('BenchView', () => {
     expect(await screen.findByText('Travel pouch')).toBeTruthy()
   })
 
+  it('says it opened a scanned order only when it did', async () => {
+    let refused = true
+    extra = url =>
+      url.endsWith('/packing/lookup')
+        ? { body: { orderId: 'o1', orderNumber: 'ORD-1', sessionId: null } }
+        : refused && url.endsWith('/packing/sessions')
+          ? { status: 409, body: { error: 'This order is still waiting for its payment.' } }
+          : undefined
+    mount()
+    await screen.findByRole('button', { name: /ORD-1/ })
+    await act(async () => { await scan!('ORD-1') })
+    expect(await screen.findByText('This order is still waiting for its payment.')).toBeTruthy()
+    expect(screen.queryByText('Opened ORD-1')).toBeNull()
+    refused = false
+    await act(async () => { await scan!('ORD-1') })
+    expect(await screen.findByText('Opened ORD-1')).toBeTruthy()
+  })
+
   it('highlights the items in a scanned bin', async () => {
     extra = url => (url.endsWith('/scan/resolve') ? { body: { kind: 'location', location: { display_code: 'A-01' } } } : undefined)
     mount()

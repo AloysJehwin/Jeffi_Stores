@@ -29,3 +29,18 @@ describe('the customer of an order without an account', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('the article number in the quick view', () => {
+  it("is the option's, also on a line saved without one", async () => {
+    const items = [
+      { id: 'i1', product_name: 'Coffee — 250 g', product_sku: '', variant: { id: 'v1', sku: 'KB-250G' }, quantity: 1, unit_price: 100, total_price: 100 },
+      { id: 'i2', product_name: 'Freight', product_sku: '', quantity: 1, unit_price: 50, total_price: 50 },
+    ]
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ order: typed, items }) })))
+    render(asAdmin(<OrderDetailModal order={typed} onClose={() => {}} />))
+    expect(await screen.findByText('KB-250G')).toBeInTheDocument()
+    expect(screen.getByTitle('Copy SKU KB-250G')).toBeInTheDocument()
+    expect(screen.getByText('Freight').closest('tr')!.querySelector('[data-label="SKU"]')).toHaveTextContent('-')
+    vi.unstubAllGlobals()
+  })
+})

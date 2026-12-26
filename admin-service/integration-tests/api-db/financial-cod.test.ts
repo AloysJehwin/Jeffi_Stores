@@ -85,20 +85,21 @@ describe.skipIf(!API_DB_ENABLED)('admin financial COD remittance (real DB)', () 
 
   it('POST remits a collected order and leaves a pending one', async () => {
     const res = await POST(
-      await apiRequest('POST', base, { sid: fullSid, body: { orderIds: [collectedId, pendingId] } }) as any
+      await apiRequest('POST', base, { sid: fullSid, body: { orderIds: [collectedId, pendingId], payment_mode: 'cod', paid_on: '2019-07-04' } }) as any
     )
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
     expect(body.marked).toBe(1) // only the cod_collected row qualifies
 
-    const rows = await db.query<{ id: string; payment_status: string; cod_remitted_at: string | null }>(
-      `SELECT id, payment_status, cod_remitted_at FROM orders WHERE id = ANY($1::uuid[])`,
+    const rows = await db.query<{ id: string; payment_status: string; cod_remitted_at: Date | null; paid_at: Date | null; paid_via: string | null }>(
+      `SELECT id, payment_status, cod_remitted_at, paid_at, paid_via FROM orders WHERE id = ANY($1::uuid[])`,
       [[collectedId, pendingId]]
     )
     const byId = Object.fromEntries(rows.rows.map(r => [r.id, r]))
-    expect(byId[collectedId].payment_status).toBe('paid')
-    expect(byId[collectedId].cod_remitted_at).not.toBeNull()
+    // The day the courier paid, which is where Finance counts it.
+    const day = new Date('2019-07-04T06:30:00Z')
+    expect(byId[collectedId]).toMatchObject({ payment_status: 'paid', cod_remitted_at: day, paid_at: day, paid_via: 'cod' })
     expect(byId[pendingId].payment_status).toBe('cod_pending')
     expect(byId[pendingId].cod_remitted_at).toBeNull()
   })

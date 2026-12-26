@@ -27,6 +27,7 @@ vi.mock('@/lib/documents/invoice', () => ({
   generateOrderInvoice: vi.fn().mockResolvedValue(Buffer.from('invoice-data')),
 }))
 
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { GET, POST } from '@/app/api/(public)/orders/[id]/invoice/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
@@ -102,6 +103,19 @@ describe('GET /api/orders/[id]/invoice', () => {
     vi.mocked(db.queryOne).mockResolvedValueOnce({ ...MOCK_ORDER, user_id: 'user-1' })
     const res = await GET(makeRequest() as any, PARAMS)
     expect(res.status).toBe(403)
+  })
+
+  it('is there for every order "My Orders" lists, as the shop or the business portal lists them', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    for (const portal of [false, true]) {
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue({ userId: 'user-2', portal } as any)
+      vi.mocked(db.queryOne).mockReset().mockResolvedValueOnce({ ...MOCK_ORDER, user_id: null, mine: true }).mockResolvedValueOnce(null)
+      expect((await GET(makeRequest() as any, PARAMS)).status).toBe(200)
+      const [sql, params] = vi.mocked(db.queryOne).mock.calls[0]
+      expect(sql).toContain(`${ownOrderSql('o', '$2', portal)} AS mine`)
+      expect(params).toEqual(['order-123', 'user-2'])
+    }
   })
 
   it('returns 404 when invoice not available', async () => {

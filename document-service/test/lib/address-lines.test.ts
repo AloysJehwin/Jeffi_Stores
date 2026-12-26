@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countryName, localityLine, splitAddress } from '../../src/lib/address-lines'
+import { localityLine, splitAddress } from '../../src/lib/address-lines'
 
 describe('localityLine', () => {
   it('writes the town line the way each country does', () => {
@@ -34,12 +34,5 @@ describe('splitAddress', () => {
     expect(cols('Musterstr. 1', 'DE')).toEqual(['Musterstr. 1', null, '', '', null])
     expect(cols('Musterstr. 1, Hinterhof, Berlin', 'DE')).toEqual(['Musterstr. 1', 'Hinterhof', 'Berlin', '', null])
     expect(cols(null, 'DE')).toEqual(['', null, '', '', null])
-  })
-})
-
-describe('countryName', () => {
-  it('names a known code in English and keeps an unknown one', () => {
-    expect(countryName('DE')).toBe('Germany')
-    expect(countryName('ZZ')).toBe('ZZ')
   })
 })

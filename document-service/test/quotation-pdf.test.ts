@@ -397,12 +397,15 @@ describe('quotation-pdf', () => {
         return (text.mock.calls as any[][]).map(c => String(c[0]))
       }
       const euro: QuotationData = { ...mockData, currency: 'EUR', subtotal: 1234.5, cgst_amount: 0, sgst_amount: 0, total_amount: 1234.5 }
-      const line = [{ ...mockItems[0], gst_rate: 0, quantity: 1.5, rate: 823, amount: 1234.5 }]
-      const german = await render({ ...euro, recipient_locale: 'de' }, line, { ...mockBusiness, region: DE })
-      expect(german).toEqual(expect.arrayContaining(['1,500 pcs', '823,00', '1.234,50', '1.234,50\u00a0€']))
+      const line = [{ ...mockItems[0], gst_rate: 0, quantity: 1.5, rate: 823, amount: 1234.5, discount_pct: 12.5 }]
+      const shop = { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
+      const german = await render({ ...euro, recipient_locale: 'de' }, line, shop)
+      expect(german).toEqual(expect.arrayContaining(['1,500 Stk.', '823,00', '1.234,50', '1.234,50\u00a0€', '12,5\u00a0%']))
+      expect(german.some(l => /Deutschland$/.test(l))).toBe(true)
       expect(german.some(l => /EUR|1,234\.50/.test(l))).toBe(false)
-      const english = await render(euro, line, { ...mockBusiness, region: DE })
-      expect(english).toEqual(expect.arrayContaining(['1.500 pcs', '823.00', '1,234.50', 'EUR 1,234.50']))
+      const english = await render(euro, line, shop)
+      expect(english).toEqual(expect.arrayContaining(['1.500 pcs', '823.00', '1,234.50', 'EUR 1,234.50', '12.5 %']))
+      expect(english.some(l => /Germany$/.test(l))).toBe(true)
       vi.mocked(PDFDocument).mockClear()
     })
 

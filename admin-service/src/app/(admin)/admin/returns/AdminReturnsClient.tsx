@@ -56,6 +56,8 @@ interface ReturnRow {
   user_email?: string | null
   total_amount?: number | null
   currency?: string | null
+  /** A withdrawal from the whole order (wholeWithdrawal): what goes back, and the delivery costs in it. */
+  withdrawal?: { amount: number; delivery: number }
   items: Array<{
     id: string
     order_item_id: string
@@ -105,7 +107,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
-  const money = (n: number) => f.money(n, { currency: row.currency || undefined })
+  const money = (n: number) => f.money(n, row.currency ? { currency: row.currency } : undefined)
   const canWrite = useCanWrite('returns:write')
   const [condition, setCondition] = useState<string>('')
   const [notes, setNotes] = useState('')
@@ -210,10 +212,13 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
             <p className="text-xs text-foreground-secondary mb-2">
               {t.rich('returns.card.itemsReturned', {
                 count: row.items.length,
-                amount: money(row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0)),
+                amount: money(row.withdrawal ? row.withdrawal.amount : Math.min(row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), Number(row.total_amount ?? Infinity))),
                 total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
               })}
             </p>
+            {row.withdrawal && row.withdrawal.delivery > 0 && (
+              <p className="text-xs text-foreground-muted mb-2">{t('orders.returnReview.wholeWithdrawal', { delivery: money(row.withdrawal.delivery) })}</p>
+            )}
             <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
               {row.items.map(item => (
                 <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">

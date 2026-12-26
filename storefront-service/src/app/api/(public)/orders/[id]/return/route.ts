@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { returnChargeFor } from '@/lib/orders/return-charge'
 import { createReturnRequest, monthlyLimitApplies, RETURNABLE_ORDER_STATUSES, WITHDRAWAL_REASON, withdrawalUntil } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
@@ -45,8 +47,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const monthlyCount = await queryOne(
       `SELECT COUNT(*) AS cnt
        FROM return_requests rr
-       JOIN orders o ON o.id = rr.order_id
-       WHERE o.user_id = $1
+       WHERE rr.user_id = $1
          AND rr.status NOT IN ('rejected')
          AND DATE_TRUNC('month', rr.created_at) = DATE_TRUNC('month', NOW())`,
       [authUser.userId]
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // The return form's sums: what each line of a delivered order (also one whose return was refused) gives back when all of it is sent back.
     const order = await queryOne(
       `SELECT id, status, currency, prices_include_tax, discount_amount, business_discount_amount, total_amount, original_order_id
-         FROM orders WHERE id = $1 AND user_id = $2`,
+         FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', fromPortal(authUser, request))}`,
       [id, authUser.userId]
     )
     const returnableLines = order && RETURNABLE_ORDER_STATUSES.includes(order.status) ? await returnableLineSums(order).catch(() => null) : null
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const authUser = await authenticateUser(request)
     if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
-    const r = await createReturnRequest(authUser.userId, id, await request.json())
+    const r = await createReturnRequest(authUser.userId, id, await request.json(), fromPortal(authUser, request))
     if (!r.ok) return NextResponse.json({ error: await orderErrorText(r.error) }, { status: r.status })
     // Asked as a withdrawal: recorded and confirmed as the withdrawal page does; the request stands either way.
     if (r.returnRequest?.reason === WITHDRAWAL_REASON)

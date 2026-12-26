@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from '../../next'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { authenticateAnyUser as authenticateUser, authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
@@ -9,6 +10,7 @@ import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem 
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { documentFinancialYear, getStoreRegion } from '../../lib/store-region'
 import { assignInvoiceNumber, generateOrderInvoice } from '../../lib/invoice'
+import { mailIfItWaited, unnumbered } from '../../lib/converted-invoice'
 import { issuesInvoiceNumbers, theirInvoiceHeld, theirInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
@@ -43,18 +45,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       `SELECT o.*,
         a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
         ${orderAddressSql('o', 'billing')} AS billing_address,
-        ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at
+        ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at,
+        ${ownOrderSql('o', '$2', userAuth?.portal === true)} AS mine
        FROM orders o
        ${orderAddressJoinSql('a', 'o')}
        WHERE o.id = $1`,
-      [orderId]
+      [orderId, userAuth?.userId ?? null]
     )
 
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
-    if (userAuth && !adminAuth && order.user_id !== userAuth.userId) {
+    if (userAuth && !adminAuth && order.user_id !== userAuth.userId && !order.mine) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -241,7 +244,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!UNDER_WAY.includes(order.status)) {
         return NextResponse.json({ error: 'The invoice is made when the payment is in, or when the order moves to Processing' }, { status: 400 })
       }
-      const invoiceNumber = await withTransaction(client => assignInvoiceNumber(client, orderId))
+      const { now, invoiceNumber } = await withTransaction(async client => ({
+        now: await unnumbered(client, orderId),
+        invoiceNumber: await assignInvoiceNumber(client, orderId),
+      }))
+      if (now) await mailIfItWaited(orderId)
       return NextResponse.json({ success: true, invoiceNumber })
     }
 
@@ -256,6 +263,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const updated = await queryOne('SELECT invoice_number FROM orders WHERE id = $1', [orderId])
+    await mailIfItWaited(orderId)
 
     return NextResponse.json({ success: true, invoiceNumber: updated?.invoice_number || null })
   } catch (err) {

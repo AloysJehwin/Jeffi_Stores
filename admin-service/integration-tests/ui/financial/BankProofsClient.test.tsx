@@ -80,6 +80,20 @@ describe('BankProofsClient', () => {
     expect(screen.queryByText('Differs')).not.toBeInTheDocument()
   })
 
+  it('says when the order costs something else since the proof was sent; a decided one keeps what was checked then', async () => {
+    const show = (over: object) => {
+      fetchMock.mockResolvedValueOnce(json(true, { ...list, items: [{ ...proof, ...over }] }))
+      return render(asAdmin(<BankProofsClient />))
+    }
+    const said = 'Customer entered ₹1,234.50, but the order total is ₹1,300.00.'
+    const waiting = show({ total_amount: '1300.00' })
+    expect(await screen.findByText(said)).toBeInTheDocument()
+    waiting.unmount()
+    show({ total_amount: '1300.00', status: 'rejected' })
+    expect(await screen.findByRole('link', { name: '#ORD-55' })).toBeInTheDocument()
+    expect(screen.queryByText(said)).not.toBeInTheDocument()
+  })
+
   it('approves after a confirmation', async () => {
     render(asAdmin(<BankProofsClient />))
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))

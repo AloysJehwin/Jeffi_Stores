@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isUnitSymbol, unitSide, unitSymbol } from '../src/unit-symbol'
+import { isUnitSymbol, paperUnit, unitIn, unitSide, unitSymbol } from '../src/unit-symbol'
 
 describe('unitSymbol', () => {
   it('writes area and volume codes as symbols', () => {
@@ -21,5 +21,21 @@ describe('unitSymbol', () => {
     expect(isUnitSymbol('Pack of 12')).toBe(false)
     expect(unitSide('ft2', 'area')).toBe('ft')
     expect(unitSide('Sheet', 'area')).toBe('')
+  })
+})
+
+describe('a unit on a paper', () => {
+  const own: Record<string, string> = { pc: 'Stk.', box: 'Karton' }
+  const german = Object.assign((k: string) => own[k]!, { has: (k: string) => k in own })
+
+  it("is the shop's word in another language; symbols and the store's own words stay", () => {
+    expect(['pcs', 'Boxes', 'kg', null].map(u => unitIn(u, german))).toEqual(['Stk.', 'Karton', 'kg', 'Stk.'])
+    expect([unitIn('m2', german), unitIn('Pack of 12', german), unitIn('Stange', german)]).toEqual(['m²', 'Pack of 12', 'Stange'])
+    expect([unitIn('pcs'), unitIn('pcs', null), unitIn(null)]).toEqual(['pcs', 'pcs', ''])
+  })
+
+  it('on an invoice and a packing slip keeps capitals in English and in India', () => {
+    expect([paperUnit('kg', false), paperUnit(null, false), paperUnit(null, true), paperUnit('kg', true, german)]).toEqual(['KG', 'UNIT', 'NOS', 'KG'])
+    expect([paperUnit('kg', false, german), paperUnit(null, false, german)]).toEqual(['kg', 'Stk.'])
   })
 })

@@ -1,6 +1,7 @@
 import { buildWhere, normalizeQuery } from '@jeffi/list-filters'
 import { queryMany } from '@/lib/shared/db'
 import { presignStoredUrl } from '@/lib/shared/s3'
+import { wholeWithdrawal } from '@/lib/payments/refund'
 import { REPLACEMENTS_ENTITY, RETURNS_ENTITY } from '@/lib/filters/entities/returns'
 
 // One page of return / replacement requests: the list tab (bucket + history outcome), then the
@@ -66,7 +67,8 @@ export async function listReturnRequests(type: 'refund' | 'replacement', searchP
        rr.valuation_notes, rr.valuated_at, rr.created_at,${replacement ? ' rr.replacement_order_id,' : ''}
        o.order_number, o.customer_name, o.customer_email, o.total_amount,
        COALESCE(o.currency, public.store_currency()) AS currency,
-       u.first_name, u.last_name, u.email AS user_email,${replacement ? '\n       repl.order_number AS replacement_order_number,' : ''}
+       u.first_name, u.last_name, u.email AS user_email,${replacement ? '\n       repl.order_number AS replacement_order_number,' : `
+       o.original_order_id, EXISTS (SELECT 1 FROM withdrawal_requests w WHERE w.order_id = o.id) AS withdrew,`}
        ${ITEMS_JSON} AS items,
        pg.total_count
      FROM pg
@@ -78,10 +80,13 @@ export async function listReturnRequests(type: 'refund' | 'replacement', searchP
   )
   const list = await Promise.all(
     (rows ?? []).map(async r => {
-      const { total_count, ...rest } = r
+      const { total_count, original_order_id, withdrew, ...rest } = r as Record<string, any>
       void total_count
-      if (Array.isArray(rest.image_urls)) rest.image_urls = await Promise.all(rest.image_urls.map(u => presignStoredUrl(u as string)))
-      return rest
+      if (Array.isArray(rest.image_urls)) rest.image_urls = await Promise.all(rest.image_urls.map((u: string) => presignStoredUrl(u)))
+      // What goes back after a withdrawal from the whole order, as on the order page.
+      const order = { id: rest.order_id, original_order_id, total_amount: rest.total_amount, currency: rest.currency }
+      const withdrawal = withdrew ? await wholeWithdrawal(order, { id: rest.id, created_at: rest.created_at }).catch(() => null) : null
+      return withdrawal ? { ...rest, withdrawal } : rest
     })
   )
   const t = rows?.[0]?.total_count

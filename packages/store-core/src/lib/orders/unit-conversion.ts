@@ -38,16 +38,20 @@ export interface UnitConversion {
 }
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''))
+const CAPITALS = { unit: (u: string) => u.toUpperCase(), number: fmt }
 
+/** `write`: how a paper in another language writes its units and numbers. */
 export function unitConversion(
   quantity: number | string | null | undefined,
   unit: string | null | undefined,
-  factor: number | string | null | undefined
+  factor: number | string | null | undefined,
+  write: { unit(u: string): string; number(n: number): string } = CAPITALS
 ): UnitConversion | null {
   const f = Number(factor)
   const q = Number(quantity)
   if (!unit || !Number.isFinite(f) || f <= 1 || !Number.isFinite(q)) return null
   const u = unit.toUpperCase()
   if (u === 'PC' || u === 'PCS' || u === 'PIECE' || u === 'NOS') return null
-  return { perUnit: `1 ${u} = ${fmt(f)} PCS`, total: `${fmt(q * f)} PCS` }
+  const pieces = (n: number) => `${write.number(n)} ${write.unit('pcs')}`
+  return { perUnit: `1 ${write.unit(unit)} = ${pieces(f)}`, total: pieces(q * f) }
 }

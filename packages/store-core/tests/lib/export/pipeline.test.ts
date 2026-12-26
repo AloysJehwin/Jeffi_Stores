@@ -614,6 +614,24 @@ describe('the finance exports of a store abroad', () => {
     expect(reports.cashflow).toHaveBeenLastCalledWith({ from: '2026-04-01', to: '2026-12-25' })
   }, 20_000)
 
+  it('starts the months of the cashflow at the opening balance, also with a source left out', async () => {
+    const { CASHFLOW_EXPORT } = await load()
+    store.region = INDIA_REGION
+    const month = (m: string, online: number, offline: number, out: number, balance: number) =>
+      ({ month: m, cash_in: online + offline, cash_in_online: online, cash_in_business: 0, cash_in_cash_sale: 0, cash_in_offline: offline, po_payments: out, refunds_out: 0, cash_out: out, net: online + offline - out, running_balance: balance })
+    reports.cashflow.mockResolvedValue({
+      monthly: [month('2026-11', 100, 50, 30, 1120), month('2026-12', 10, 0, 200, 930)],
+      by_dim: [{ key: 'online', label: 'Online', amount: 110 }, { key: 'offline', label: 'Offline', amount: 50 }], by_dim2: [],
+      current: { cash_in: 160, cash_out: 230, opening_balance: 1000 },
+    })
+    const all = await file(CASHFLOW_EXPORT, ['month', 'running_balance'], { sources: ['online', 'business', 'cash_sale', 'offline'] })
+    expect(all).toContain('Dec 2026,930.00\r\n')
+    const online = await file(CASHFLOW_EXPORT, ['month', 'running_balance'], { sources: ['online'] })
+    expect(online).toContain('Nov 2026,1070.00\r\n')
+    expect(online).toContain('Dec 2026,880.00\r\n')
+    expect(online).toContain('Closing balance,880.00\r\n')
+  }, 20_000)
+
   it("counts the receivables of the store's own last 30 days, on its own clock", async () => {
     const { RECEIVABLES_EXPORT } = await load()
     reports.receivables.mockResolvedValue({ open_invoices: [], top_debtors: [], by_aging: [], current: { outstanding: 0, invoice_count: 0, avg_days: 0 } })

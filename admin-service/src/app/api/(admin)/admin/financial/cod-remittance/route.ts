@@ -5,6 +5,7 @@ import { queryMany, query } from '@/lib/shared/db'
 import { generateOrderInvoice } from '@/lib/documents/invoice'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { recordCodSettlement } from '@/lib/payments/route-settlement'
+import { paidByHand } from '@/lib/finance/paid-by-hand'
 import { MAX_SPAN_DAYS, isDate, parsePeriod, spanDays } from '@/lib/overview/period'
 import { LIVE_COD, STATUS_KEYS, codOverview, type CodStatus } from '@/lib/finance/cod-remittance'
 
@@ -53,13 +54,16 @@ export async function POST(request: NextRequest) {
   if (!Array.isArray(orderIds) || orderIds.length === 0) {
     return NextResponse.json({ error: 'orderIds required' }, { status: 400 })
   }
+  // One way and one day for all of them: what the courier paid over.
+  const paid = await paidByHand(body)
+  if (!paid) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
 
   const remitted = await query<{ id: string }>(
     `UPDATE orders
-     SET payment_status = 'paid', cod_remitted_at = NOW(), updated_at = NOW()
+     SET payment_status = 'paid', cod_remitted_at = COALESCE($2::timestamptz, NOW()), paid_at = $2::timestamptz, paid_via = $3, updated_at = NOW()
      WHERE id = ANY($1::uuid[]) AND ${LIVE_COD} AND payment_status = 'cod_collected'
      RETURNING id`,
-    [orderIds]
+    [orderIds, paid.at, paid.via]
   )
 
   // Now that these COD orders are 'paid', render their invoice PDFs (the number

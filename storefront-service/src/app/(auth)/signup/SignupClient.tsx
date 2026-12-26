@@ -533,8 +533,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  // i18n-ignore: an example address
-                  placeholder="your@email.com"
+                  placeholder={t('oauthEmail.placeholder')}
                 />
               </div>
 

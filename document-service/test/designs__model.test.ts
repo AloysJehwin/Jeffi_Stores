@@ -6,6 +6,7 @@ import { columns, Footer, theme } from '../src/designs/kit'
 import { computeTotals } from '../src/totals'
 import { sampleRequest, sampleRequestAbroad } from '../src/designs/sample'
 import { withRegionDefaults } from '../src/regime'
+import { docText } from '../src/lib/doc-text'
 
 // 20:00 UTC on 31 Dec: still 31 Dec in Berlin, already 1 Jan in India.
 const AT = '2026-12-31T20:00:00Z'
@@ -48,6 +49,19 @@ describe('document model abroad and in India', () => {
     expect(india.date).toBe('01 Jan 2027')
     expect(india.totals.igst).toBeGreaterThan(0)
     expect(columns(india).map(c => c.key)).toEqual(['i', 'd', 'h', 'q', 'r', 'g', 't', 'a'])
+  })
+
+  it("in German the countries, quantities and units are the paper's own; an Indian store's stay as they were", async () => {
+    const text = await docText('de')
+    const pieces = (req: RenderDocumentRequest) => ({ ...req, items: [{ ...req.items[0]!, quantity: 1500, unit: 'pcs' }] })
+    const draw = (req: RenderDocumentRequest, zone: string) => buildModel('invoice', req, computeTotals(req), 'INV/1', 'https://x.test/d/abc', {}, text, zone)
+    const quantity = (m: Awaited<ReturnType<typeof draw>>) => columns(m).find(c => c.key === 'q')!.get(m.lines[0]!, 0)
+    const de = await draw(pieces(eur()), 'Europe/Berlin')
+    expect(de.seller.lines).toEqual(['Hauptstraße 5', '10115 Berlin', 'Deutschland', 'konto@nova.de'])
+    expect(de.buyer.lines).toEqual(['Rue de Rivoli 1', '75001 Paris', 'Frankreich'])
+    expect(quantity(de)).toBe('1.500 Stk.')
+    expect(quantity(await draw(pieces(inr()), 'Asia/Kolkata'))).toBe('1500 pcs')
+    expect(quantity(await model('invoice', pieces(eur()), 'Europe/Berlin'))).toBe('1500 pcs')
   })
 
   it('a packing slip abroad drops the HSN column and gives the description its width', async () => {

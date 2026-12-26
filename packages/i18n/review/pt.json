@@ -7911,5 +7911,7 @@
   "email.enquiry.open": "claude (session translation)",
   "email.enquiry.openMany": "claude (session translation)",
   "documents.packingSlip.shipToReference": "claude (session translation)",
-  "documents.packingSlip.customsRef": "claude (session translation)"
+  "documents.packingSlip.customsRef": "claude (session translation)",
+  "auth.oauthEmail.placeholder": "claude (session translation)",
+  "storefront.skeleton.auth.emailExample": "claude (session translation)"
 }

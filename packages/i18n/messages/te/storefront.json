@@ -1435,6 +1435,7 @@
       "lastName": "చివరి పేరు",
       "lastNameExample": "కుమార్",
       "email": "ఇమెయిల్ చిరునామా *",
+      "emailExample": "your@email.com",
       "mobile": "మొబైల్ నంబర్ *",
       "dob": "పుట్టిన తేదీ *",
       "dobPlaceholder": "రోజు/నెల/సంవత్సరం",

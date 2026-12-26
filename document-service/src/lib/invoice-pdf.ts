@@ -1,9 +1,8 @@
 import { EXPORT_ENDORSEMENT, paperTax } from '@jeffi/gst'
 import { INDIA_REGION, taxLineName } from '@jeffi/i18n'
-import { getTranslator } from '@jeffi/i18n/load'
 import { numberToWords } from './format'
-import { countryName, localityLine } from './address-lines'
-import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, documentDay, fittedSize, numberLocale, paperMoney, paperUnit, quantityFormat, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { localityLine } from './address-lines'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, countryName, documentDay, fittedSize, numberLocale, paperMoney, paperPercent, paperUnit, quantityFormat, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
@@ -236,7 +235,7 @@ function renderAddressBlock(
   const town =
     country === INDIA_REGION.country
       ? [addr.city, `${addr.state} - ${addr.postal_code}, India`]
-      : [localityLine(country, addr.city, addr.state, addr.postal_code), countryName(country)]
+      : [localityLine(country, addr.city, addr.state, addr.postal_code), countryName(country, numberLocale(text.locale, home))]
   const fullAddr = [addr.company, addr.full_name, addr.address_line1, addr.address_line2, ...town]
     .filter(Boolean)
     .join('\n')
@@ -335,7 +334,7 @@ export async function generateInvoicePDF(
   // Quantities keep their form on English and Indian papers; in another language they take its decimal mark (1,500 kg).
   const qtyIn = numbers === 'en' ? null : quantityFormat(currency, numbers)
   const india = region.country === INDIA_REGION.country
-  const units = !india && local ? await getTranslator(text.locale, 'ui.units') : null
+  const units = numbers === 'en' ? null : text.units
   // Indian scripts stand taller than Latin: rows that stack lines get more room.
   const line = local ? 11 : 9
   // "Made with Jeffi Commerce": null when the store hides it or the lookup fails or is slow.
@@ -385,7 +384,7 @@ export async function generateInvoicePDF(
       doc.text(company, sellerX, sy, { width: sellerW - 6 })
       sy += doc.heightOfString(company, { width: sellerW - 6 }) + 1
     }
-    const addressLines = withCountry(business.address.split(',').map(s => s.trim()), region.country)
+    const addressLines = withCountry(business.address.split(',').map(s => s.trim()), region.country, numbers)
     const addrText = addressLines.join(',\n')
     doc.text(addrText, sellerX, sy, { width: sellerW - 6 })
     sy += doc.heightOfString(addrText, { width: sellerW - 6 }) + 2
@@ -660,7 +659,7 @@ export async function generateInvoicePDF(
         const grossTotal = netSellingTotal + totalDisc
         discPct = grossTotal > 0 && totalDisc > 0 ? (totalDisc / grossTotal) * 100 : 0
       }
-      const discLabel = discPct >= 0.01 ? `${discPct.toFixed(2)}%` : ''
+      const discLabel = discPct >= 0.01 ? paperPercent(discPct, 2, numbers) : ''
 
       // Rate (Incl. of Tax) = MRP when available, else unit_price
       const rateInclTax = mrp > 0 ? mrp : item.unit_price

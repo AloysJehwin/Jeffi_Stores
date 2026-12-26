@@ -5329,7 +5329,7 @@
       "phoneNeeded": "Toko di UE wajib menampilkan nomor telepon di informasi hukumnya. Tambahkan di sini; pembeli hanya melihatnya di halaman hukum Anda.",
       "emailNeeded": "Informasi hukum Anda memerlukan alamat email yang dapat dihubungi pembeli. Sebelum Anda menambahkannya, yang ditampilkan adalah alamat no-reply.",
       "orderPending": "Pesanan yang sudah dibayar menunggu konfirmasi Anda.",
-      "orderConfirmed": "Pesanan dikonfirmasi setelah Anda menyetujui pembayaran; Anda memindahkannya ke tahap pemrosesan, yang memeriksa dan mengurangi stok.",
+      "orderConfirmed": "Pesanan dikemas setelah Anda menyetujui pembayaran; Anda memindahkannya ke tahap pemrosesan, yang memeriksa dan mengurangi stok.",
       "delivery": "Berat default untuk produk yang tidak memiliki berat sendiri.",
       "warehouse": "Pesanan dikirim dari gudang default, dan pengembalian barang dikirim kembali ke sana.",
       "bankOnPapers": "Opsional. Rekening bank yang dicetak pada faktur dan penawaran harga Anda. Yang dilihat pelanggan saat checkout diatur di Pembayaran & pajak.",

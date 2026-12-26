@@ -4,8 +4,11 @@ import { describe, it, expect, vi } from 'vitest'
 const queryOne = vi.fn<(...a: any[]) => any>()
 const queryMany = vi.fn<(...a: any[]) => any>(async () => [])
 vi.mock('@/lib/shared/db', () => ({ queryOne: (s: string, p?: any[]) => queryOne(s, p), queryMany: (s: string, p?: any[]) => queryMany(s, p) }))
-const { sendOrderConfirmationEmail } = vi.hoisted(() => ({ sendOrderConfirmationEmail: vi.fn(async () => ({ success: true }) as { success: boolean }) }))
-vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail }))
+const { sendOrderConfirmationEmail, sendPaymentStatusUpdate } = vi.hoisted(() => ({
+  sendOrderConfirmationEmail: vi.fn(async () => ({ success: true }) as { success: boolean }),
+  sendPaymentStatusUpdate: vi.fn(async (..._mail: unknown[]) => ({ success: true })),
+}))
+vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail, sendPaymentStatusUpdate }))
 
 import { backoffMs } from '@/lib/reliability/backoff'
 import { drainOutbox, enqueueOutbox, OUTBOX_MAX_ATTEMPTS } from '@/lib/reliability/outbox'
@@ -69,9 +72,9 @@ describe('order effects', () => {
     expect(events[0].dedupeKey).toBe('order:o1:pay_1:mail.confirmation')
   })
 
-  it('books only a store sale, and mails only a customer', () => {
+  it('books only a store sale; the mails need no account, the rest does', () => {
     const settle = { store: { tenantId: 't1' }, paymentId: 'p', totalAmountInr: 10, orderId: 'o1', orderRef: 'R1' }
-    expect(orderEffectEvents({ orderId: 'o1', ref: 'p', mails: 'paid', settle }).map(e => e.topic)).toEqual(['order.settle'])
+    expect(orderEffectEvents({ orderId: 'o1', ref: 'p', mails: 'paid', attribution: true, settle }).map(e => e.topic)).toEqual(['order.mail.confirmation', 'order.mail.admin', 'order.mail.payment', 'order.settle'])
     expect(orderEffectEvents({ orderId: 'o1', ref: 'p', settle: { ...settle, store: null } })).toEqual([])
   })
 
@@ -81,6 +84,17 @@ describe('order effects', () => {
     queryOne.mockResolvedValueOnce({ '?column?': 1 })
     await confirmation()
     expect(sendOrderConfirmationEmail).not.toHaveBeenCalled()
+  })
+
+  it('writes to the address on an order without an account, to nobody without one, and never to a marketplace buyer', async () => {
+    const paid = async (order: object) => {
+      queryOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'o1', order_number: 'R1', total_amount: '10', ...order })
+      await orderEffectHandlers['order.mail.payment']({ orderId: 'o1' }, { id: '1', attempts: 1, createdAt: new Date() })
+    }
+    await paid({ source: 'offline', customer_name: 'Lena', customer_email: 'l@example.com' })
+    await paid({ source: 'offline', customer_name: 'Lena', customer_email: null })
+    await paid({ source: 'amazon', customer_name: 'Lena', customer_email: 'l@example.com' })
+    expect(sendPaymentStatusUpdate.mock.calls).toEqual([['l@example.com', 'Lena', 'R1', 'o1', 'paid', 10]])
   })
 
   it('sends it otherwise, and throws so a failed send is retried', async () => {

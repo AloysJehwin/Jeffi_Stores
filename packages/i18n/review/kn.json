@@ -44494,5 +44494,7 @@
   "admin.marketing.marketplace.connect.ebay.limit.ofValue": "claude (session translation)",
   "admin.marketing.marketplace.connect.ebay.limit.reached": "claude (session translation)",
   "documents.packingSlip.shipToReference": "claude (session translation)",
-  "documents.packingSlip.customsRef": "claude (session translation)"
+  "documents.packingSlip.customsRef": "claude (session translation)",
+  "auth.oauthEmail.placeholder": "claude (session translation)",
+  "storefront.skeleton.auth.emailExample": "claude (session translation)"
 }

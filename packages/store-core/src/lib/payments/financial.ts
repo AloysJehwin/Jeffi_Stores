@@ -128,7 +128,8 @@ export async function getReceivablesAging(filters: {
 
   const conditions: string[] = [
     "o.payment_status IN ('unpaid', 'partial')",
-    "o.status NOT IN ('draft', 'cancelled', 'cancel_rejected', 'returned')",
+    // A refused cancellation leaves the order as it was: what is unpaid on it is owed.
+    "o.status NOT IN ('draft', 'cancelled', 'returned')",
   ]
   const params: any[] = []
   let i = 1
@@ -580,7 +581,7 @@ export async function getCustomerCreditStatus(userId: string): Promise<CustomerC
       `
       SELECT COALESCE(SUM(total_amount), 0) AS outstanding
       FROM orders
-      WHERE user_id = $1 AND payment_status IN ('unpaid', 'partial')
+      WHERE user_id = $1 AND payment_status IN ('unpaid', 'partial') AND status NOT IN ('draft', 'cancelled', 'returned')
     `,
       [userId]
     ),

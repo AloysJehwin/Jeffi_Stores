@@ -5329,7 +5329,7 @@
       "phoneNeeded": "Una tienda en la UE debe mostrar un número de teléfono en su aviso legal. Añádelo aquí; los compradores solo lo verán en tus páginas legales.",
       "emailNeeded": "Tu aviso legal necesita una dirección de correo electrónico a la que puedan escribir los compradores. Hasta que añadas una, se mostrará una dirección de no respuesta.",
       "orderPending": "Los pedidos pagados esperan a que los confirmes.",
-      "orderConfirmed": "Los pedidos se confirman cuando apruebas el pago; luego los pasas a procesamiento, que comprueba y descuenta el stock.",
+      "orderConfirmed": "Los pedidos se preparan cuando apruebas el pago; luego los pasas a procesamiento, que comprueba y descuenta el stock.",
       "delivery": "Pesos predeterminados para los productos que no tienen uno propio.",
       "warehouse": "Los pedidos se envían desde el almacén predeterminado y las devoluciones vuelven a él.",
       "bankOnPapers": "Opcional. La cuenta bancaria que se imprime en tus facturas y presupuestos. Lo que ven los clientes al finalizar la compra se configura en Pagos e impuestos.",

@@ -1,5 +1,6 @@
 import { Children, Fragment, cloneElement, isValidElement, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ownWayText } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { ShoppingBag, Star } from 'lucide-react'
 import ProductCard from '@/components/visitor/ProductCard'
@@ -187,6 +188,7 @@ export function BrandTile({ b, className = '' }: { b: BrandView; className?: str
 
 export function ReviewCard({ r, className = '' }: { r: ReviewView; className?: string }) {
   const t = useTranslations('storefront.siteContent')
+  const locale = useLocale()
   return (
     <figure className={`ui-card h-full rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface p-5 text-foreground ${className}`}>
       <div className="flex gap-0.5 text-accent-500" aria-label={t('ratingOutOf', { rating: r.rating })}>
@@ -197,7 +199,7 @@ export function ReviewCard({ r, className = '' }: { r: ReviewView; className?: s
       <blockquote className="mt-3 text-base text-foreground-secondary">“{r.comment.length > 280 ? `${r.comment.slice(0, 277)}…` : r.comment}”</blockquote>
       <figcaption className="mt-3 text-xs text-foreground-muted">
         {t.rich('reviewBy', {
-          author: r.author,
+          author: ownWayText(r.author, locale),
           product: () => (
             <Link href={r.productUrl} className="underline">
               {r.productName}

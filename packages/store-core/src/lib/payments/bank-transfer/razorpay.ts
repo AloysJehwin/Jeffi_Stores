@@ -1,5 +1,6 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { commitDraftFromCapture, type Store } from '@/lib/payments/capture'
 import { BankProofError } from './proofs'
@@ -63,13 +64,9 @@ export async function placeRazorpayBankOrder(input: {
 }
 
 async function holdExisting(orderId: string, input: { userId: string; isBusiness: boolean; razorpayOrderId: string }): Promise<{ orderId: string }> {
-  const buyer = input.isBusiness
-    ? await queryOne<{ email: string; phone: string | null }>('SELECT email, phone FROM users WHERE id = $1', [input.userId])
-    : null
   const order = await queryOne<{ id: string; total_amount: string; payment_status: string; status: string }>(
-    `SELECT id, total_amount, payment_status, status FROM orders
-      WHERE id = $1 AND (user_id = $2 OR (source = 'business' AND (customer_email = $3 OR ($4::text IS NOT NULL AND customer_phone = $4))))`,
-    [orderId, input.userId, buyer?.email ?? null, buyer?.phone ?? null]
+    `SELECT id, total_amount, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', input.isBusiness)}`,
+    [orderId, input.userId]
   )
   // create-order recorded the Razorpay order against this order; any other id is not ours to hold.
   const row = order

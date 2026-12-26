@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { isInterStateSupply, orderAddressJoinSql, taxOrderRows, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { ORDER_EXTRAS, orderTotal } from '../../lib/order-total'
@@ -92,6 +93,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const totalAmount = orderTotal(subtotal, order, order.currency)
 
     await withDraftWrite(admin, 'invoice', id, async client => {
+      await client.query(TYPED_ORDER_ACCOUNT, [id, parsed.data.customerId ?? null, buyer.email, buyer.phone])
       await client.query(
         `UPDATE orders SET
           customer_name = $1, customer_phone = $2, customer_email = $3,

@@ -8,7 +8,7 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
   queryMany: vi.fn(),
   query: vi.fn(),
-  withTransaction: vi.fn(async (fn: (client: unknown) => unknown) => fn('client')),
+  withTransaction: vi.fn(async (fn: (client: unknown) => unknown) => fn({ query: async () => ({ rows: [{ invoice_number: null }] }) })),
 }))
 vi.mock('@/lib/documents/invoice-pdf', () => ({
   generateInvoicePDF: vi.fn().mockResolvedValue(Buffer.from('pdf-data')),
@@ -134,7 +134,7 @@ describe('POST /api/orders/[id]/invoice', () => {
       const res = await POST(makeRequest('POST') as any, PARAMS)
       expect(await res.json()).toEqual({ success: true, invoiceNumber: 'INV-009' })
     }
-    expect(invoiceLib.assignInvoiceNumber).toHaveBeenCalledWith('client', 'order-123')
+    expect(invoiceLib.assignInvoiceNumber).toHaveBeenCalledWith(expect.anything(), 'order-123')
     expect(invoiceLib.generateOrderInvoice).not.toHaveBeenCalled()
     vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'cod_pending', status: 'confirmed' })
     expect((await POST(makeRequest('POST') as any, PARAMS)).status).toBe(400)

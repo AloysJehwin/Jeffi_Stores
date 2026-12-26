@@ -1435,6 +1435,7 @@
       "lastName": "اسم العائلة",
       "lastNameExample": "Doe",
       "email": "البريد الإلكتروني *",
+      "emailExample": "your@email.com",
       "mobile": "رقم الجوال *",
       "dob": "تاريخ الميلاد *",
       "dobPlaceholder": "dd/mm/yyyy",

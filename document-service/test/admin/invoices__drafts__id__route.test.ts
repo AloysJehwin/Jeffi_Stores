@@ -245,7 +245,7 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     expect(res.status).toBe(200)
     // Verify query was called with 'unpaid'
     const updateCall = client.query.mock.calls.find(
-      (args: any[]) => typeof args[0] === 'string' && args[0].includes('UPDATE orders')
+      (args: any[]) => typeof args[0] === 'string' && args[0].includes('payment_status = ')
     )
     expect(updateCall).toBeDefined()
     expect(updateCall![1]).toContain('unpaid')

@@ -232,9 +232,7 @@ describe('GET /api/orders/[id] (business portal)', () => {
   it('returns order for a business user (isBusiness=true)', async () => {
     const bizUser = { userId: 'user-456', email: 'biz@example.com', isBusiness: true }
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(bizUser as any)
-    vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ email: 'biz@example.com', phone: '9999' }) // bizUser lookup
-      .mockResolvedValueOnce(MOCK_ORDER) // order lookup
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_ORDER)
     vi.mocked(db.queryMany).mockResolvedValue(MOCK_ORDER_ITEMS)
 
     const res = await GET(makeGetRequest({ 'x-auth-portal': 'business' }) as any, PARAMS)
@@ -246,9 +244,7 @@ describe('GET /api/orders/[id] (business portal)', () => {
 
   it('returns order for x-auth-portal: business header', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue({ userId: 'user-456', isBusiness: false } as any)
-    vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ email: 'test@example.com', phone: null }) // bizUser lookup
-      .mockResolvedValueOnce(MOCK_ORDER)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_ORDER)
     vi.mocked(db.queryMany).mockResolvedValue([])
 
     const res = await GET(makeGetRequest({ 'x-auth-portal': 'business' }) as any, PARAMS)

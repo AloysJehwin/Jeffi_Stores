@@ -1435,6 +1435,7 @@
       "lastName": "ಕೊನೆಯ ಹೆಸರು",
       "lastNameExample": "ಕುಮಾರ್",
       "email": "ಇಮೇಲ್ ವಿಳಾಸ *",
+      "emailExample": "your@email.com",
       "mobile": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *",
       "dob": "ಹುಟ್ಟಿದ ದಿನಾಂಕ *",
       "dobPlaceholder": "ದಿನ/ತಿಂಗಳು/ವರ್ಷ",

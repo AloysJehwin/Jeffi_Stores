@@ -5,8 +5,8 @@
 // withdrawals. Each store is a tenant whose database is jeffi_test; the settings changed here are put back at the end.
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
+import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 
 interface Mail {
@@ -377,13 +377,134 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       await runWithTenantContext({ ...store }, () => afterOrderPlaced(id))
       expect(await now()).toEqual({ status: 'confirmed', payment: 'pending' })
 
+      // One mug less before the money is there: what is still to be paid follows.
+      const { createAdjustment } = await import('@/lib/orders/adjustments')
+      const { agreeForCustomer } = await import('@/lib/orders/adjustment-decision')
+      const { externalRefundCeiling } = await import('@/lib/payments/refund')
+      const [line] = await rows(`SELECT id FROM order_items WHERE order_id = $1`, [id])
+      await runWithTenantContext({ ...store }, async () => {
+        const fewer = await createAdjustment({ orderId: id, lines: [{ orderItemId: line.id, action: 'quantity', quantity: 1 }], settlePayment: true })
+        expect(await agreeForCustomer(fewer.id, id, randomUUID())).toEqual({ ok: true, settlement: 'none' })
+      })
+      const changed = Number(total) - 20
+      expect(await saved(id)).toMatchObject({ total: changed, due: changed, payment: 'pending' })
+
+      // One changed before it did comes right as well: staff approve what the order costs now.
+      await db.query(`UPDATE payments SET amount = $2 WHERE order_id = $1`, [id, total])
       const [proof] = await rows(
         `INSERT INTO bank_transfer_proofs (order_id, utr, amount, paid_on, method, currency) VALUES ($1, $2, $3, CURRENT_DATE, $4, 'EUR') RETURNING id`,
-        [id, `REF${sfx}`, total, JSON.stringify(PAYPAL)]
+        [id, `REF${sfx}`, changed, JSON.stringify(PAYPAL)]
       )
       await runWithTenantContext({ ...store }, () => decideBankProof(proof.id, 'approve', { adminId: null, store: null }))
       await vi.waitFor(async () => expect(await now()).toEqual({ status: 'processing', payment: 'paid' }), { timeout: 15_000 })
+      expect(await saved(id)).toMatchObject({ total: changed, due: changed, payment: 'completed' })
+      expect(await runWithTenantContext({ ...store }, () => externalRefundCeiling(id))).toBe(changed)
     }, 30_000)
+  })
+
+  describe('typed by staff', () => {
+    type Route = (req: any, ctx: any) => Promise<Response>
+    let store: TenantContext
+    let staff: { sid: string; id: string }
+    const ids: string[] = []
+
+    beforeAll(async () => {
+      store = await openStore(GERMANY)
+      staff = await makeAdminSession(await import('@/lib/auth/auth-sessions'), FIXTURES.adminId, ['orders:write'])
+    })
+    afterAll(async () => {
+      await db.query(`DELETE FROM payments WHERE order_id = ANY($1::uuid[])`, [ids])
+      await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [ids])
+      await db.query(`DELETE FROM auth_sessions WHERE id = $1`, [staff.id])
+    })
+
+    const answer = async (route: Route, method: string, id: string, body: unknown) => {
+      const req = await apiRequest(method, 'http://localhost/api/test', { sid: staff.sid, body })
+      const res = await runWithTenantContext({ ...store }, () => route(req, { params: Promise.resolve({ id }) }))
+      return { status: res.status, body: await res.json() }
+    }
+    const call = async (...asked: Parameters<typeof answer>) => {
+      const { status, body } = await answer(...asked)
+      expect(status, JSON.stringify(body)).toBe(200)
+    }
+    /** An order of 20 euros nobody has paid. */
+    const typed = async (what: string, cols: Record<string, unknown> = {}) => {
+      const number = `STAFF-${what}-${sfx}`
+      const row = { order_number: number, status: 'confirmed', payment_status: 'unpaid', source: 'offline', subtotal: 20, total_amount: 20, currency: 'EUR', customer_name: 'Lena Vogel', ...cols }
+      const names = Object.keys(row)
+      const [order] = await rows(`INSERT INTO orders (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`, Object.values(row))
+      ids.push(order.id)
+      return { id: order.id as string, number }
+    }
+
+    it('is in its customer’s list and opens there, by mail address and phone together', async () => {
+      const list = (await import('@storefront/app/api/(public)/orders/route')).GET
+      const page = (await import('@storefront/app/api/(public)/orders/[id]/route')).GET
+      const ask = async (route: (req: any, ctx?: any) => Promise<Response>, id = '') => {
+        const res = await runWithTenantContext({ ...store }, async () => route(await apiRequest('GET', 'http://localhost/api/test', { sid }), { params: Promise.resolve({ id }) }))
+        return { status: res.status, body: await res.json() }
+      }
+      const phone = `+4930${parseInt(sfx.slice(0, 7), 16)}`
+      await db.query(`UPDATE users SET phone = $2 WHERE id = $1`, [userId, phone])
+      const both = await typed('both', { customer_email: email, customer_phone: phone })
+      const one = await typed('one', { customer_email: email, customer_phone: '+493055500000' })
+      const listed = (await ask(list)).body.orders.map((o: any) => o.id)
+      expect([listed.includes(both.id), listed.includes(one.id)]).toEqual([true, false])
+      expect((await ask(page, both.id)).body.order).toMatchObject({ id: both.id, totalAmount: 20 })
+      expect((await ask(page, one.id)).status).toBe(404)
+      await db.query(`UPDATE users SET phone = NULL WHERE id = $1`, [userId])
+    })
+
+    it('is paid by the way and on the day staff name, and Finance counts it there', async () => {
+      const change = (await import('@storefront/app/api/(public)/orders/[id]/route')).PATCH
+      const { getTransactionsOverview } = await import('@/lib/finance/transactions')
+      const byWay = async (day: string) => {
+        const { by_method } = await runWithTenantContext({ ...store }, () => getTransactionsOverview(day, day))
+        return Object.fromEntries(by_method.map(m => [m.method, m.inflow]))
+      }
+      const onCredit = { payment_mode: 'credit', status: 'shipped' }
+      const cash = await typed('cash', onCredit)
+      await call(change, 'PATCH', cash.id, { status: 'shipped', payment_status: 'paid', payment_mode: 'cash', paid_on: '2017-03-08' })
+      expect(await rows(`SELECT paid_via, paid_at FROM orders WHERE id = $1`, [cash.id])).toEqual([{ paid_via: 'cash', paid_at: new Date('2017-03-08T11:00:00Z') }])
+      // Credit is no way money comes in: nobody said one, also where a caller names it.
+      const said = await typed('credit', onCredit)
+      await call(change, 'PATCH', said.id, { payment_status: 'paid', payment_mode: 'credit', paid_on: '2017-03-09' })
+      expect([await byWay('2017-03-08'), await byWay('2017-03-09')]).toEqual([{ cash: 20 }, { unknown: 20 }])
+
+      // A day still to come is refused, and the order stays unpaid.
+      const later = await typed('later')
+      expect(await answer(change, 'PATCH', later.id, { payment_status: 'paid', payment_mode: 'cash', paid_on: '2999-01-01' })).toEqual({ status: 400, body: { error: 'Invalid paid_on' } })
+      expect(await rows(`SELECT payment_status, paid_via FROM orders WHERE id = $1`, [later.id])).toEqual([{ payment_status: 'unpaid', paid_via: null }])
+    })
+
+    it('mails the customer of an order without an account what one with an account gets, and nobody without an address', async () => {
+      const change = (await import('@storefront/app/api/(public)/orders/[id]/route')).PATCH
+      const refund = (await import('@storefront/app/api/(public)/orders/[id]/refund/route')).POST
+      const review = (await import('@storefront/app/api/(public)/orders/[id]/cancel-review/route')).POST
+      const { applyLinkPayment } = await import('@/lib/payments/capture')
+      /** The subjects an order's customer reads, through every way staff and the gateway settle it. */
+      const read = async (n: number, account: string | null, to: string | null) => {
+        const order = (what: string, status: string) => typed(`${n}${what}`, { status, customer_email: to, user_id: account, payment_link_id: `plink_STAFF-${n}${what}-${sfx}` })
+        const steps = await order('a', 'pending')
+        await call(change, 'PATCH', steps.id, { status: 'confirmed' })
+        await call(change, 'PATCH', steps.id, { payment_status: 'paid' })
+        await call(refund, 'POST', steps.id, { external: { method: 'bank_transfer' } })
+        const cancelled = await order('b', 'cancel_requested')
+        await call(review, 'POST', cancelled.id, { action: 'approve' })
+        const linked = await order('c', 'confirmed')
+        await runWithTenantContext({ ...store }, () => applyLinkPayment({ id: `plink_${linked.number}` }, { id: `pay_${linked.number}`, amount: 2000 }, null))
+        await vi.waitFor(() => expect(mails.filter(m => m.templateName === 'new_order_admin' && m.subject.includes(linked.number))).toHaveLength(1), { timeout: 15_000 })
+        await new Promise(r => setTimeout(r, 300))
+        const about = mails.filter(m => m.templateName !== 'new_order_admin' && m.subject.includes(`STAFF-${n}`))
+        expect(about.every(m => m.to === to && m.html?.includes('Lena Vogel'))).toBe(true)
+        return about.map(m => m.subject.replace(`STAFF-${n}`, 'STAFF-').replace(sfx, '')).sort()
+      }
+      const known = await read(1, userId, email)
+      // Confirmed, paid and refunded by hand; cancelled; ordered and paid by its payment link.
+      expect(known).toHaveLength(6)
+      expect(await read(2, null, `noaccount-${sfx}@jeffi.test`)).toEqual(known)
+      expect(await read(3, null, null)).toEqual([])
+    }, 60_000)
   })
 
   describe('with a tax of their own', () => {

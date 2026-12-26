@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import QRCode from 'qrcode'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
@@ -57,11 +58,11 @@ async function refused(e: unknown): Promise<NextResponse> {
 }
 
 /** GET: where to pay (the method's payee details while the order is open) and where the shopper's record stands. */
-export async function handleManualPayGet(orderId: string, userId: string): Promise<NextResponse> {
+export async function handleManualPayGet(orderId: string, userId: string, portal = false): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     const order = await queryOne<{ order_number: string; total_amount: string; currency: string; payment_mode: string | null; payment_status: string; status: string }>(
-      `SELECT order_number, total_amount, currency, payment_mode, payment_status, status FROM orders WHERE id = $1 AND user_id = $2`,
+      `SELECT order_number, total_amount, currency, payment_mode, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', portal)}`,
       [orderId, userId]
     )
     if (!order) throw new BankProofError('orderNotFound', 404)
@@ -107,7 +108,7 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
 }
 
 /** POST multipart: reference, amount, paidOn, and files when the method asks for a screenshot. */
-export async function handleManualPayPost(request: NextRequest, orderId: string, userId: string): Promise<NextResponse> {
+export async function handleManualPayPost(request: NextRequest, orderId: string, userId: string, portal = false): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     if (Number(request.headers.get('content-length')) > MAX_PROOF_BYTES + 64 * 1024) throw new BankProofError('fileSize', 413)
@@ -128,6 +129,7 @@ export async function handleManualPayPost(request: NextRequest, orderId: string,
     const proof = await submitManualProof({
       orderId,
       userId,
+      portal,
       utr: text('reference'),
       amount: await paidAmount(text('amount')),
       paidOn: text('paidOn'),

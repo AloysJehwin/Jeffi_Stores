@@ -66,17 +66,16 @@ describe('AdminReturnsClient', () => {
     expect(screen.getByText('Damaged in transit')).toBeInTheDocument()
     expect(screen.getByText('RVP123')).toBeInTheDocument()
     expect(screen.getByText('Power Drill')).toBeInTheDocument()
-    expect(screen.getByText(/Total refund: ₹1,000\.00/)).toBeInTheDocument()
+    expect(screen.getByText('Total refund: ₹1,000.00')).toBeInTheDocument()
     expect(screen.getByText('Arrived cracked')).toBeInTheDocument()
   })
 
-  it("writes the refund and the price of a piece with their paise, as the order's page does", async () => {
-    const items = [{ id: 'i1', order_item_id: 'oi1', quantity: 7, unit_price: '812.35', refund_amount: '5686.45', product_name: 'Power Drill' }]
-    fetchMock.mockImplementation(async () => json(true, { returns: [row({ items, currency: 'INR' })], total: 1 }))
+  it('writes rupees with their paise and commas, as the order page does', async () => {
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '5686.45', currency: 'INR', items: [{ ...row().items[0], quantity: '7.000', unit_price: '812.35', refund_amount: '5686.45' }] })], total: 1 }))
     render(asAdmin(<AdminReturnsClient />))
-    expect(await screen.findByText(/Total refund: ₹5,686\.45/)).toBeInTheDocument()
-    expect(screen.getByText(/Qty 7 × ₹812\.35/)).toBeInTheDocument()
-    expect(screen.getByText('₹5,686.45')).toBeInTheDocument()
+    expect(await screen.findByText('Total refund: ₹5,686.45')).toBeInTheDocument()
+    expect(screen.getByText('Qty 7 × ₹812.35')).toBeInTheDocument()
+    expect(screen.getByText('₹5,686.45', { selector: 'p' })).toBeInTheDocument()
   })
 
   it('names a withdrawal asked on the order page', async () => {
@@ -166,6 +165,15 @@ describe('AdminReturnsClient', () => {
     render(asAdmin(<AdminReturnsClient />))
     fireEvent.click(await screen.findByAltText('Return photo 1'))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('after a withdrawal from the whole order names what goes back as the order page does; otherwise never more than the order cost', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '1004.90', currency: 'EUR', withdrawal: { amount: 1004.9, delivery: 4.9 } }), row({ id: 'r2', order_number: 'ORD-10', total_amount: '900.00', currency: 'EUR' })], total: 2 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Total refund: €1,004.90')).toBeInTheDocument()
+    expect(screen.getAllByText('The customer withdrew from the whole order, so everything they paid goes back, the €4.90 delivery costs included.')).toHaveLength(1)
+    expect(screen.getByText('Total refund: €900.00')).toBeInTheDocument()
   })
 
   it('a store in Germany shows the refund in euros', async () => {

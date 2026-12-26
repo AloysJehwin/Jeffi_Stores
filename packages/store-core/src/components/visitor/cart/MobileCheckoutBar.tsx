@@ -69,11 +69,11 @@ export default function MobileCheckoutBar({
   )
 }
 
-/** The bar's row. The amount is never cut: the label gives way first, and the button beside it may wrap. */
+/** The bar's row. The amount is never cut (min-w-max also holds inside a designed page): the label gives way first, and the button beside it may wrap. */
 export function TotalBarRow({ label, amount, children }: { label: ReactNode; amount: string; children: ReactNode }) {
   return (
     <div className="container mx-auto px-4 py-2.5 flex items-center gap-3">
-      <div className="flex-1">
+      <div className="flex-1 min-w-max">
         <p className="w-0 min-w-full text-xs text-foreground-muted truncate">{label}</p>
         <p className="text-lg font-bold text-foreground tabular-nums whitespace-nowrap leading-tight">{amount}</p>
       </div>

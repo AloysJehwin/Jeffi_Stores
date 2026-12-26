@@ -4,6 +4,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
 import { isInterStateSupply, taxOrderRows, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
+import { OPEN_PAYMENT_FOLLOWS, TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
@@ -105,6 +106,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
       const moveToDraft = insufficientItems.length > 0
 
+      await client.query(TYPED_ORDER_ACCOUNT, [id, parsed.data.customerId ?? null, buyer.email, buyer.phone])
       await client.query(
         `UPDATE orders SET
           customer_name = $1, customer_phone = $2, customer_email = $3,
@@ -205,6 +207,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
       await bookStockCorrection(client, id, held)
       const total = (await taxOrderRows(client, id, region, true))?.total_amount ?? totalAmount
+      await client.query(OPEN_PAYMENT_FOLLOWS, [id])
 
       // A draft is edited only by its lock holder; one this edit sent back to draft is the editor's.
       const lock = order.status === 'draft' ? await assertHolder(client, admin, 'invoice', id, { epoch: epochFrom(request) }) : null

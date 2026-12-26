@@ -99,7 +99,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
       FROM orders o
       JOIN users u ON u.id = o.user_id
       LEFT JOIN business_profiles bp ON bp.user_id = u.id
-      WHERE o.status = 'cancelled' AND o.payment_status = 'cancelled'
+      WHERE o.status = 'cancelled' AND o.payment_status = 'cancelled' AND o.source IS DISTINCT FROM 'offline'
         AND ${buyerContactSql()}
         AND (o.updated_at - o.created_at) <= ($6 || ' minutes')::interval
         AND o.updated_at > NOW() - ($2 || ' hours')::interval
@@ -180,7 +180,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
         SELECT DISTINCT ON (o.user_id)
           o.id::text, o.user_id::text, o.order_number, o.total_amount::text, o.updated_at
         FROM orders o
-        WHERE o.status = 'cancelled' AND o.payment_status = 'cancelled'
+        WHERE o.status = 'cancelled' AND o.payment_status = 'cancelled' AND o.source IS DISTINCT FROM 'offline'
           AND ${buyerContactSql()}
           AND (o.updated_at - o.created_at) <= ($5 || ' minutes')::interval
           AND o.updated_at > NOW() - ($2 || ' hours')::interval

@@ -1,5 +1,6 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { round2 } from '@/lib/catalog/gst'
 import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { fillSeries } from './overview-period'
 import { getCashflow, type CashflowMonth } from '@/lib/payments/financial'
@@ -131,7 +132,7 @@ async function bucketedSeries(p: Period, bucket: Bucket): Promise<SeriesRow[]> {
 export async function getCashflowOverview(p: Period) {
   const prev = previousPeriod(p)
   const bucket = bucketFor(p)
-  const [cur, prv, opening, rawSeries, monthly] = await Promise.all([
+  const [cur, prv, opening, rawSeries, months] = await Promise.all([
     periodTotals(p),
     periodTotals(prev),
     openingBalance(p.from),
@@ -157,6 +158,9 @@ export async function getCashflowOverview(p: Period) {
   // Fill buckets for cash_in / cash_out, then derive net per bucket.
   const filled = fillSeries(p, bucket, ['cash_in', 'cash_out'] as const, rawSeries)
   const series = filled.map(pt => ({ ...pt, net: pt.cash_in - pt.cash_out }))
+
+  // The months' balance goes on from the opening one, so the last month's is the closing one.
+  const monthly = months.map(m => ({ ...m, running_balance: round2(opening + m.running_balance) }))
 
   const by_dim = cur.by_source
   const by_dim2: CashflowDimRow[] = [

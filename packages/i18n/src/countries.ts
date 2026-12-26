@@ -308,3 +308,17 @@ export const COUNTRIES: Readonly<Record<string, CountryInfo>> = /*#__PURE__*/ Ob
 export function countryInfo(code: string | null | undefined): CountryInfo | null {
   return code && Object.prototype.hasOwnProperty.call(COUNTRIES, code) ? COUNTRIES[code] : null
 }
+
+/** A country as somebody reading `locale` names it (Deutschland): its English name in English and where no other is known,
+ *  the code itself for an unknown one. */
+export function countryName(code: string, locale = 'en'): string {
+  if (locale !== 'en') {
+    try {
+      const name = new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' }).of(code)
+      if (name) return name
+    } catch {
+      // An older browser without the names, or no country code.
+    }
+  }
+  return countryInfo(code)?.english ?? code
+}

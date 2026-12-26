@@ -1435,6 +1435,7 @@
       "lastName": "અટક",
       "lastNameExample": "પટેલ",
       "email": "ઇમેઇલ સરનામું *",
+      "emailExample": "your@email.com",
       "mobile": "મોબાઇલ નંબર *",
       "dob": "જન્મતારીખ *",
       "dobPlaceholder": "દિવસ/મહિનો/વર્ષ",

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
 
@@ -116,13 +116,13 @@ describe('OrderDetailClient shipping address by country', () => {
     expect((await screen.findByText('VAT 19%')).nextElementSibling).toHaveTextContent('€319.33')
   })
 
-  it("prints an item's price in the return form with its cents abroad", async () => {
+  it("prints an item's price in the return form with its paise or cents", async () => {
     const sent = { ...order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }), status: 'delivered', deliveredAt: new Date().toISOString() }
     sent.items[0].unitPrice = 1000.5
     load(sent)
     const { unmount } = mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
-    expect(screen.getByText(/Qty: 2 .* ₹1,001/)).toBeInTheDocument()
+    expect(screen.getByText(/Qty: 2 .* ₹1,000\.50/)).toBeInTheDocument()
     unmount()
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     load(sent)
@@ -220,5 +220,12 @@ describe('OrderDetailClient shipping address by country', () => {
     load({ ...sent, status: 'returned' }, { returnRequest: request, returnItems: request.items, refundSent: true, refundBreakdown: { grossRefund: 450.25, charge: 0, netRefund: 450.25 }, refundTotal: 454.9 })
     mount()
     expect(await screen.findByText('· €454.90 refund')).toBeInTheDocument()
+    cleanup()
+
+    // A whole amount is written as everywhere else on the page.
+    const whole = { ...request, items: [{ ...request.items[0], unit_price: 899, refund_amount: 899 }] }
+    load({ ...sent, status: 'returned' }, { returnRequest: whole, returnItems: whole.items, refundSent: true, refundBreakdown: { grossRefund: 899, charge: 0, netRefund: 899 } })
+    mount()
+    expect(await screen.findByText('€899.00', { selector: 'p' })).toBeInTheDocument()
   })
 })

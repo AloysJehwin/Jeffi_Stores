@@ -1,8 +1,8 @@
 import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
-import { countryName, localityLine } from '../../lib/address-lines'
-import { accountWord, addressLine, chargesGst, columnDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { localityLine } from '../../lib/address-lines'
+import { accountWord, addressLine, chargesGst, columnDay, countryName, numberLocale, pageDay, pageMoney, paperPercent, quantityFormat, unitIn, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 
@@ -28,8 +28,10 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const tax = gst ? null : paperTax(qt)
   const india = region.country === INDIA_REGION.country
   const currency = qt.currency || region.currency
-  const money = pageMoney(currency, numberLocale(text.locale, region.country))
-  const groupQty = quantityFormat(currency, numberLocale(text.locale, region.country))
+  const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
+  const money = pageMoney(currency, numbers)
+  const groupQty = quantityFormat(currency, numbers)
   // As typed in India; elsewhere grouped as the amounts are.
   const qty = (n: any) => (india ? Number(n) : groupQty(Number(n)))
   // Consignee and buyer carry no country: they are where the store is. Outside India their town line follows that
@@ -48,7 +50,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
     return (
       <>
         {line && <p className="text-gray-500"><bdi>{line}</bdi></p>}
-        {addressed && <p className="text-gray-500">{countryName(region.country)}</p>}
+        {addressed && <p className="text-gray-500">{countryName(region.country, numbers)}</p>}
       </>
     )
   }
@@ -119,7 +121,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country)}</bdi></p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country, numbers)}</bdi></p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {!gst && settings.business_vat_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: settings.business_vat_id })}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(settings.business_phone), text.locale) })}</p>}
@@ -189,12 +191,12 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                     <td className="px-4 py-3 text-gray-800 font-medium leading-snug">{item.description}</td>
                     {gst && <td className="px-4 py-3 text-end text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
                     <td className="px-4 py-3 text-end text-gray-600">
-                      {qty(item.quantity)} {item.unit}
+                      {qty(item.quantity)} {unitIn(item.unit, units)}
                     </td>
                     <td className="px-4 py-3 text-end text-gray-600">{money(soldUnitRate(item.rate, item.sold_unit_factor))}</td>
                     {items.some(i => Number(i.discount_pct) > 0) && (
                       <td className="px-4 py-3 text-end text-gray-500">
-                        {Number(item.discount_pct) > 0 ? `${Number(item.discount_pct)}%` : '—'}
+                        {Number(item.discount_pct) > 0 ? (units ? paperPercent(Number(item.discount_pct), 2, numbers) : `${Number(item.discount_pct)}%`) : '—'}
                       </td>
                     )}
                     {gst && <td className="px-4 py-3 text-end text-gray-500">{Number(item.gst_rate)}%</td>}

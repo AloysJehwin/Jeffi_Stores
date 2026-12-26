@@ -1435,6 +1435,7 @@
       "lastName": "आडनाव",
       "lastNameExample": "पाटील",
       "email": "ईमेल पत्ता *",
+      "emailExample": "your@email.com",
       "mobile": "मोबाइल नंबर *",
       "dob": "जन्मतारीख *",
       "dobPlaceholder": "दिवस/महिना/वर्ष",

@@ -110,6 +110,19 @@ describe('receipt', () => {
     expect(germany.some(s => s.startsWith('MRP'))).toBe(false)
   })
 
+  it("writes amounts, units and the store's country in German for a German sale; the same sale in English and an Indian one in Hindi as before", async () => {
+    const boxes: ReceiptItem[] = [{ ...items[0], quantity: 2.5, buy_unit: 'box', unit_price: 493.8, total_price: 1234.5 }]
+    const sale = { ...order, currency: 'EUR', cgst_amount: 0, sgst_amount: 0, total_amount: 1234.5 }
+    const shop = { ...business, address: 'Unter den Linden 1, 10117 Berlin', region: GERMANY }
+    const german = await printed(() => generateReceiptPDF({ ...sale, recipient_locale: 'de' }, boxes, shop))
+    expect(german).toEqual(expect.arrayContaining(['Unter den Linden 1, 10117 Berlin, Deutschland', '2,5 Karton', '493,80', '1.234,50', '1.234,50\u00a0€']))
+    expect(german.filter(s => /EUR|1,234\.50|Germany/.test(s))).toEqual([])
+    const english = await printed(() => generateReceiptPDF(sale, boxes, shop))
+    expect(english).toEqual(expect.arrayContaining(['Unter den Linden 1, 10117 Berlin, Germany', '2.5 box', '1,234.50', 'EUR 1,234.50']))
+    const india = await printed(() => generateReceiptPDF({ ...order, total_amount: 1234.5, recipient_locale: 'hi' }, boxes, business))
+    expect(india).toEqual(expect.arrayContaining(['Station Road, Raipur, CG 492001', '2.5 box', '1,234.50', 'Rs. 1,234.50']))
+  })
+
   it('keeps an amount of lakhs on one line in the item rows and the totals', async () => {
     const lakhs = 1234567
     const text = vi.spyOn(PDFDocument.prototype, 'text')
@@ -178,6 +191,60 @@ describe('packing slip', () => {
     expect(germany.some(s => s.includes('Unter den Linden 1, 10117 Berlin, Germany'))).toBe(true)
     expect(germany.some(s => s.includes('31 Dec 2026'))).toBe(true)
     expect(germany.filter(s => /HSN|SAC|GSTIN|PIN:|Rs\./.test(s))).toEqual([])
+  })
+
+  describe('in the language of its reader', () => {
+    const berlin = { full_name: 'Anna Schmidt', address_line1: 'Hauptstrasse 5', city: 'Berlin', state: '', postal_code: '10117', country_code: 'DE' }
+    const shop: StoreSettings = { ...store, address: 'Unter den Linden 1', city: '10117 Berlin', region: GERMANY }
+    const sets: PackingSlipOrder = {
+      ...order,
+      currency: 'EUR',
+      shipping_address: berlin,
+      items: [
+        { product_name: 'Schrauben', quantity: 2, unit_price: 617.25, total_price: 1234.5, mrp: 68.583333, sell_unit: 'set', sell_unit_factor: 10 },
+        { product_name: 'Draht', quantity: 1.5, unit_price: 20, total_price: 30, buy_mode: 'length', buy_unit: 'm' },
+        { product_name: 'Hammer', quantity: 1, unit_price: 25, total_price: 25 },
+      ],
+      subtotal: 1289.5,
+      total_amount: 1289.5,
+    }
+
+    it('writes amounts, units and the country in German, and an Indian slip in Hindi as before', async () => {
+      const german = await printed(() => generatePackingSlipPDF({ ...sets, recipient_locale: 'de' }, shop))
+      expect(german).toEqual(expect.arrayContaining(['1 Set = 10 Stk. · 20 Stk. zu verpacken', '1,500 m', '1 Stk.', '10\u00a0%', '1.234,50\u00a0€', '1.289,50\u00a0€', 'Deutschland']))
+      expect(german.some(s => s.includes('Unter den Linden 1, 10117 Berlin, Deutschland'))).toBe(true)
+      expect(german.filter(s => /EUR|\d\.\d{2}\b(?!\d)|NOS|PCS|Germany/.test(s))).toEqual([])
+      const hindi = await printed(() => generatePackingSlipPDF({ ...sets, currency: 'INR', shipping_address: order.shipping_address, recipient_locale: 'hi' }, store))
+      expect(hindi).toEqual(expect.arrayContaining(['1.500 M', '1 NOS', '10.0%', 'Rs.1,234.50', 'Rs.1,289.50']))
+      expect(hindi.some(s => s.includes('1 SET = 10 PCS') && s.includes('20 PCS'))).toBe(true)
+    })
+
+    it("in English abroad calls a line without a unit UNIT, not by India's code", async () => {
+      const english = await printed(() => generatePackingSlipPDF(sets, shop))
+      expect(english).toEqual(expect.arrayContaining(['1 UNIT', '1.500 M', 'EUR 1,234.50']))
+      expect(english.filter(s => /NOS/.test(s))).toEqual([])
+    })
+
+    it('says the region and the country of an address saved whole once', async () => {
+      const austin = { ...shop, address: '500 Sample Street, Austin, Texas 78701, United States', city: 'Texas', region: { country: 'US', isIndia: false, ...defaultsForCountry('US') } }
+      const lines = (await printed(() => generatePackingSlipPDF({ ...sets, currency: 'USD' }, austin))).filter(s => s.includes('500 Sample Street'))
+      expect(lines.length).toBeGreaterThan(0)
+      for (const line of lines) expect(line).toBe('500 Sample Street, Austin, Texas 78701, United States')
+    })
+
+    it('keeps a long amount on one line of its column', async () => {
+      const big = 12345678.9
+      const draw = PDFDocument.prototype.text
+      const widths: Array<[number, number]> = []
+      const text = vi.spyOn(PDFDocument.prototype, 'text').mockImplementation(function (this: any, s: any, ...rest: any[]) {
+        if (s === 'EUR 12,345,678.90') widths.push([this.widthOfString(s), rest.at(-1).width])
+        return draw.call(this, s, ...rest)
+      })
+      await generatePackingSlipPDF({ ...sets, items: [{ ...sets.items[2], unit_price: big, total_price: big }], subtotal: big, total_amount: big }, shop)
+      text.mockRestore()
+      expect(widths.length).toBeGreaterThanOrEqual(3)
+      for (const [width, column] of widths) expect(width).toBeLessThanOrEqual(column)
+    })
   })
 
   it("names the country of the parcel's address in the buyer's language", async () => {

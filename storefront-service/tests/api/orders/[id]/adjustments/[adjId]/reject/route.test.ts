@@ -9,6 +9,7 @@ vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/orders/adjustment-decision', () => ({ rejectAdjustment }))
 vi.mock('@/lib/shared/db', () => ({ queryOne }))
 
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { POST } from '@storefront/app/api/(public)/orders/[id]/adjustments/[adjId]/reject/route'
 
 const post = (headers: Record<string, string> = {}) =>
@@ -27,10 +28,12 @@ describe('POST /api/orders/[id]/adjustments/[adjId]/reject', () => {
     queryOne.mockResolvedValue(null)
     expect((await post()).status).toBe(404)
     expect(rejectAdjustment).not.toHaveBeenCalled()
-    expect(queryOne.mock.calls[0][1]).toEqual(['o1', 'u1', false])
     // The business portal: also a business order made out to them.
     await post({ 'X-Auth-Portal': 'business' })
-    expect(queryOne.mock.calls[1][1]).toEqual(['o1', 'u1', true])
+    for (const [i, portal] of [false, true].entries()) {
+      expect(queryOne.mock.calls[i][0]).toContain(ownOrderSql('o', '$2', portal))
+      expect(queryOne.mock.calls[i][1]).toEqual(['o1', 'u1'])
+    }
   })
 
   it('401s when unauthenticated', async () => {

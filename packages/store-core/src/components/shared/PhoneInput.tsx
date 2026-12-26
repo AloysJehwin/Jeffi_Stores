@@ -42,9 +42,9 @@ export interface PhoneInputProps {
 }
 
 const selectClass =
-  'w-36 shrink-0 px-3 py-3 border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-36 shrink-0 px-3 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 const inputClass =
-  'min-w-0 flex-1 px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'min-w-0 flex-1 px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 const maxNational = (c: PhoneCountry) => (c.len ? Math.max(...c.len) : 15 - c.code.length)
 

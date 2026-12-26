@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 
 const queryOne = vi.fn<(...a: any[]) => any>(async () => null as any)
 const queryMany = vi.fn<(...a: any[]) => any>(async () => [] as any[])
@@ -113,11 +114,12 @@ describe('handleUpiStart — plan paths', () => {
     expect(r.status).toBe(200)
     expect(vi.mocked(startUpiPayment).mock.calls[0][0]).toMatchObject({ amountPaise: 5000, reference: 'ORD-1' })
   })
-  it('order (business): matches on email/phone', async () => {
-    queryOne.mockResolvedValueOnce({ email: 'a@b.com', phone: '9' }) // the users lookup
-    queryOne.mockResolvedValueOnce({ id: 'o1', order_number: 'ORD', user_id: 'x', total_amount: '10', payment_status: 'pending', status: 'confirmed' })
-    const r = await handleUpiStart(post({ purpose: 'order', orderId: 'o1' }), { kind: 'customer', userId: 'u1', isBusiness: true })
-    expect(r.status).toBe(200)
+  it('order: any the caller can open, from the business portal also a business order made out to them', async () => {
+    for (const isBusiness of [false, true]) {
+      queryOne.mockReset().mockResolvedValueOnce({ id: 'o1', order_number: 'ORD', user_id: null, total_amount: '10', payment_status: 'pending', status: 'confirmed' })
+      expect((await handleUpiStart(post({ purpose: 'order', orderId: 'o1' }), { ...cust, isBusiness })).status).toBe(200)
+      expect(queryOne.mock.calls[0]).toEqual([expect.stringContaining(ownOrderSql('orders', '$2', isBusiness)), ['o1', 'u1']])
+    }
   })
   it('order_draft: invalid token → 400, wrong user → 403, empty cart → 400, happy path starts', async () => {
     vi.mocked(verifyDraftToken).mockResolvedValueOnce(null)

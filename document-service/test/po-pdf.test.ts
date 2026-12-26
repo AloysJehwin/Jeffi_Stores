@@ -183,10 +183,12 @@ describe('po-pdf', () => {
         text = doc.text
         return doc
       } as any)
-      const screws: POItem[] = [{ product_name: 'Schrauben', variant_name: null, quantity: 1500, unit_cost: 8230.452 }]
-      await generatePurchaseOrderPDF({ ...mockPO, total_amount: 12345678, currency: 'EUR', recipient_locale: 'de' }, screws, { ...mockBusiness, region: DE })
+      const screws: POItem[] = [
+        { product_name: 'Schrauben', variant_name: null, quantity: 1500, unit_cost: 8230.452, base_unit: 'pcs', purchase_unit: 'box', purchase_unit_factor: 100 },
+      ]
+      await generatePurchaseOrderPDF({ ...mockPO, total_amount: 12345678, currency: 'EUR', recipient_locale: 'de' }, screws, { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE })
       const lines = (text.mock.calls as any[][]).map(c => String(c[0]))
-      expect(lines).toEqual(expect.arrayContaining(['1.500 Stück', '8.230,45\u00a0€', '12.345.678,00\u00a0€']))
+      expect(lines).toEqual(expect.arrayContaining(['1.500 Stück', '8.230,45\u00a0€', '12.345.678,00\u00a0€', '15 Karton (1 Karton = 100 Stück)', 'Hauptstraße 5, 10115 Berlin, Deutschland']))
       expect(has(lines, /EUR/)).toBe(false)
       // Gesamtsumme takes 55 of the box's 124 points: the total's 75 are fitted into the 69 left.
       expect(doc.fontSize.mock.calls.map((c: any[]) => c[0])).toContain(9.2)

@@ -259,7 +259,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const tAddons = useTranslations('checkout.addons')
   const locale = useLocale()
   const f = useStoreFormatters()
-  // Whole amounts print without decimals.
+  // On the pay button a whole amount prints without decimals.
   const rupees = (n: number) => f.money(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
   const statusLabel = useOrderStatusLabel()
   const localize = useLocalizedHref()
@@ -903,7 +903,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         ? t('orderDetail.returnActions.refund')
         : t('orderDetail.returnActions.replacement')
   // A request stored before its discount counted can ask for more than the order cost.
-  const returnedTotal = rupees(Math.min((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), order.totalAmount))
+  const returnedTotal = f.money(Math.min((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), order.totalAmount))
   // The form's refund, as the server will store it: the chosen part of each line, at most what the order cost.
   const formLines =
     returnType === 'refund' && returnableLines
@@ -1134,8 +1134,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               </div>
             )}
 
-            {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && <BankTransferCard orderId={order.id} href={`/pay/bank/${order.id}`} />}
-            {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && <ManualPayCard orderId={order.id} href={`/pay/manual/${order.id}`} />}
+            {/* The pay cards load the amount themselves: once more when a change moved the total. */}
+            {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && <BankTransferCard key={`bank-${order.totalAmount}`} orderId={order.id} href={`/pay/bank/${order.id}`} />}
+            {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && <ManualPayCard key={`manual-${order.totalAmount}`} orderId={order.id} href={`/pay/manual/${order.id}`} />}
 
             {order.upiConfirmation && order.status !== 'cancelled' && order.status !== 'cancel_requested' && (
               <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
@@ -1498,8 +1499,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
                     {t('orderDetail.returnStatus.noRefund', {
-                      charge: rupees(refundBreakdown.charge),
-                      gross: rupees(refundBreakdown.grossRefund),
+                      charge: f.money(refundBreakdown.charge),
+                      gross: f.money(refundBreakdown.grossRefund),
                     })}
                   </p>
                 ) : refundSent === false ? (
@@ -1508,18 +1509,18 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       ? t('orderDetail.returnStatus.owedLater')
                       : refundBreakdown.charge > 0
                         ? t('orderDetail.returnStatus.owedLess', {
-                            net: rupees(refundBreakdown.netRefund),
-                            gross: rupees(refundBreakdown.grossRefund),
-                            charge: rupees(refundBreakdown.charge),
+                            net: f.money(refundBreakdown.netRefund),
+                            gross: f.money(refundBreakdown.grossRefund),
+                            charge: f.money(refundBreakdown.charge),
                           })
-                        : t('orderDetail.returnStatus.owed', { amount: rupees(refundBreakdown.netRefund) })}
+                        : t('orderDetail.returnStatus.owed', { amount: f.money(refundBreakdown.netRefund) })}
                   </p>
                 ) : refundBreakdown && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
                     {t('orderDetail.returnStatus.netRefund', {
-                      net: rupees(refundBreakdown.netRefund),
-                      gross: rupees(refundBreakdown.grossRefund),
-                      charge: rupees(refundBreakdown.charge),
+                      net: f.money(refundBreakdown.netRefund),
+                      gross: f.money(refundBreakdown.grossRefund),
+                      charge: f.money(refundBreakdown.charge),
                     })}
                   </p>
                 ) : (
@@ -1543,11 +1544,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         ? t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })
                         : refundBreakdown && refundBreakdown.charge > 0
                           ? t('orderDetail.returnedItems.refundLessCharge', {
-                              gross: rupees(refundBreakdown.grossRefund),
-                              charge: rupees(refundBreakdown.charge),
-                              net: rupees(refundBreakdown.netRefund),
+                              gross: f.money(refundBreakdown.grossRefund),
+                              charge: f.money(refundBreakdown.charge),
+                              net: f.money(refundBreakdown.netRefund),
                             })
-                          : t('orderDetail.returnedItems.refundTotal', { amount: refundTotal != null ? rupees(refundTotal) : returnedTotal })}
+                          : t('orderDetail.returnedItems.refundTotal', { amount: refundTotal != null ? f.money(refundTotal) : returnedTotal })}
                     </span>
                   </h3>
                   <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -1566,10 +1567,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           <p className="text-xs text-foreground-secondary">
                             {t('orderDetail.returnedItems.line', {
                               quantity: fmtQty(item.quantity),
-                              price: rupees(parseFloat(String(item.unit_price))),
+                              price: f.money(parseFloat(String(item.unit_price))),
                             })}
                           </p>
-                          <p className="font-medium text-foreground">{rupees(parseFloat(String(item.refund_amount)))}</p>
+                          <p className="font-medium text-foreground">{f.money(parseFloat(String(item.refund_amount)))}</p>
                         </div>
                       </div>
                     ))}
@@ -1672,11 +1673,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               <p className="text-xs text-foreground-muted">
                                 {t('orderDetail.returnForm.itemLine', {
                                   quantity: fmtQty(item.quantity),
-                                  price: region?.isIndia === false ? f.money(item.unitPrice) : f.money(item.unitPrice, { fractionDigits: 0 }),
+                                  price: f.money(item.unitPrice),
                                 })}
                               </p>
                             </div>
-                            {checked && lineSum != null && <span className="shrink-0 text-sm font-medium text-foreground">{rupees(lineSum)}</span>}
+                            {checked && lineSum != null && <span className="shrink-0 text-sm font-medium text-foreground">{f.money(lineSum)}</span>}
                           </label>
                           {checked && partial && (
                             <div role="group" aria-label={item.productName} className="flex items-center gap-2 pe-3 ps-10 pb-3">
@@ -1699,11 +1700,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       <p className="mt-3 text-sm font-medium text-foreground">
                         {formRefund.charge > 0
                           ? t('orderDetail.returnForm.refundLessCharge', {
-                              gross: rupees(formRefund.gross),
-                              charge: rupees(formRefund.charge),
-                              net: rupees(formRefund.net),
+                              gross: f.money(formRefund.gross),
+                              charge: f.money(formRefund.charge),
+                              net: f.money(formRefund.net),
                             })
-                          : t('orderDetail.returnForm.refundTotal', { amount: rupees(formRefund.net) })}
+                          : t('orderDetail.returnForm.refundTotal', { amount: f.money(formRefund.net) })}
                       </p>
                     )}
                     {wholeBack && <p className="mt-1 text-sm text-foreground-secondary">{t('orderDetail.returnForm.wholeWithdrawal')}</p>}

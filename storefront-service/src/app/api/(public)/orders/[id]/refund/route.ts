@@ -16,6 +16,8 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { signedAmount } from '@/components/visitor/prices'
+import { orderCustomer } from '@/lib/orders/order-customer'
+import { moneyText } from '@/lib/orders/store-money'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // The order a gateway refund claimed, let go however the request ends.
@@ -286,7 +288,7 @@ async function recordRefundElsewhere(order: any, refund: Exclude<ReturnType<type
   const amount = Math.round(Number(body.amount ?? Math.min(ceiling, suggested)) * 100) / 100
   if (!(amount > 0)) return NextResponse.json({ error: 'Enter the amount that was refunded.' }, { status: 400 })
   if (amount > ceiling + 0.01) {
-    const most = signedAmount(ceiling, order.currency, 2)
+    const most = moneyText(ceiling, order.currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return NextResponse.json({ error: back > 0 ? `At most ${most} is still owed on this order.` : `At most ${most} was paid on this order.` }, { status: 400 })
   }
 
@@ -367,12 +369,10 @@ async function markOrderRefunded(
     metadata: { amount: opts.amount, ...(part ? { stillOwed: opts.stillOwed } : {}), ...opts.metadata, ...(opts.reason ? { reason: opts.reason } : {}) },
   }).catch(() => {})
 
-  const user = order.users
-  const userEmail = user?.email || order.customer_email
-  const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
+  const { email: userEmail, name: userName } = orderCustomer(order)
 
   // The mail names what went back.
-  if (opts.notify && userEmail && userName) {
+  if (opts.notify && userEmail) {
     sendPaymentStatusUpdate(userEmail, userName, order.order_number, orderId, 'refunded', opts.amount).catch(() => {})
   }
 

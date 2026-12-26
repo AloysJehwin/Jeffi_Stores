@@ -1175,7 +1175,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-foreground-muted">{t('quote.linked.total')}</span>
                     <span className="text-sm font-bold text-foreground">
-                      {money(Number(linkedOrder.total_amount), isIndia ? { fractionDigits: 0 } : undefined)}
+                      {money(Number(linkedOrder.total_amount))}
                     </span>
                   </div>
                   {linkedOrder.payment_status === 'paid' && (

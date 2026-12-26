@@ -1,4 +1,5 @@
 import 'server-only'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { sendReturnStatusEmail } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
@@ -49,7 +50,8 @@ export async function withdrawalUntil(orderId: string): Promise<string | null> {
 export async function createReturnRequest(
   userId: string,
   orderId: string,
-  input: { type: string; reason: string; description?: string | null; image_urls?: string[] | null; items: Array<{ order_item_id: string; quantity?: number | string }> }
+  input: { type: string; reason: string; description?: string | null; image_urls?: string[] | null; items: Array<{ order_item_id: string; quantity?: number | string }> },
+  portal = false
 ): Promise<ReturnResult> {
   const { type, reason, description, image_urls, items } = input
 
@@ -69,7 +71,7 @@ export async function createReturnRequest(
             u.first_name, u.last_name, u.email AS user_email
      FROM orders o
      LEFT JOIN users u ON u.id = o.user_id
-     WHERE o.id = $1 AND o.user_id = $2`,
+     WHERE o.id = $1 AND ${ownOrderSql('o', '$2', portal)}`,
     [orderId, userId]
   )
 
@@ -120,8 +122,7 @@ export async function createReturnRequest(
   const monthlyCount = await queryOne(
     `SELECT COUNT(*) AS cnt
      FROM return_requests rr
-     JOIN orders o ON o.id = rr.order_id
-     WHERE o.user_id = $1
+     WHERE rr.user_id = $1
        AND rr.status NOT IN ('rejected')
        AND DATE_TRUNC('month', rr.created_at) = DATE_TRUNC('month', NOW())`,
     [userId]

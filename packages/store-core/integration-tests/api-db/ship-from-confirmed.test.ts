@@ -3,8 +3,9 @@
 // DB-backed (jeffi_test): an order sent with the store's own carrier straight from confirmed leaves the stock and gets
 // its invoice number first, as on the move to processing. What can't leave stays confirmed, without a tracking number.
 // One on processing whose goods never left takes them first, here and when its invoice is made (the document service).
+// One made from a quotation that waited for its goods mails its invoice then, as the conversion would have.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
+import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
 
 const flags = vi.hoisted(() => ({ inventoryValidationEnabled: true }))
@@ -19,10 +20,17 @@ vi.mock('../../../../document-service/src/lib/site-controls', async orig => ({
   ...(await orig<typeof import('../../../../document-service/src/lib/site-controls')>()),
   getFeatureFlags: async () => ({ ...flags }),
 }))
-// The document service's transaction, on the test database without a tenant in scope.
+const mails = vi.hoisted(() => [] as unknown[][])
+const mailer = vi.hoisted(() => (kind: string) => async (...said: unknown[]) => (mails.push([kind, ...said]), { success: true }))
+vi.mock('../../../../document-service/src/lib/mail', () => ({
+  sendInvoiceFinalizedEmail: mailer('invoice'),
+  sendBusinessInvoiceGeneratedEmail: mailer('business'),
+}))
+// The document service's statements, on the test database without a tenant in scope.
 vi.mock('@jeffi/tenancy', async orig => ({
   ...(await orig<typeof import('@jeffi/tenancy')>()),
   withTransaction: async (fn: (c: any) => Promise<unknown>) => (await import('@/lib/shared/db')).withTransaction(fn),
+  queryOne: async (sql: string, params?: any[]) => (await import('@/lib/shared/db')).queryOne(sql, params),
 }))
 
 describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
@@ -33,6 +41,7 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
   const tag = uniqueSuffix()
   const productIds: string[] = []
   const orderIds: string[] = []
+  const quoteIds: string[] = []
 
   const insert = async (sql: string, params: unknown[]) => (await db.queryOne<{ id: string }>(`${sql} RETURNING id`, params as any[]))!.id
   const product = async (stock: number, serialized = false) => {
@@ -67,9 +76,12 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
   })
   beforeEach(() => {
     flags.inventoryValidationEnabled = true
-    invoice.assignInvoiceNumber.mockClear()
+    invoice.assignInvoiceNumber.mockReset()
   })
   afterAll(async () => {
+    await db.query(`DELETE FROM business_rfqs WHERE converted_quotation_id = ANY($1::uuid[])`, [quoteIds])
+    await db.query(`DELETE FROM quotations WHERE id = ANY($1::uuid[])`, [quoteIds])
+    await db.query(`DELETE FROM reply_contexts WHERE entity_id = ANY($1::uuid[])`, [orderIds])
     await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [orderIds])
     await db.query(`DELETE FROM products WHERE id = ANY($1::uuid[])`, [productIds])
     await endPool()
@@ -148,6 +160,41 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
     expect(await placement.takeMissingStock(amazon)).toBeNull()
     expect(await placement.readyToShip(amazon, 'shipped')).toBeNull()
     expect((await now(amazon, productIds[productIds.length - 1])).sales).toBe(0)
+  })
+
+  it('mails the invoice of an order that waited for its goods when it gets its number, once', async () => {
+    const { number } = await import('../../../../document-service/src/admin/invoices/system')
+    const numberOf = async (id: string) => (await (await number({} as any, { params: Promise.resolve({ id }) })).json()).invoice_number as string
+    invoice.assignInvoiceNumber.mockImplementation((async (_: unknown, id: string) => numberOf(id)) as any)
+    const p = await product(500)
+    const waits = async (cols: { source: string; email: string | null; paid?: boolean }, quoted: 'quotation' | 'request' | null) => {
+      const id = await order(p)
+      const { view_token } = (await db.queryOne<any>(
+        `UPDATE orders SET source = $2, customer_email = $3, customer_name = 'Lata Sample', payment_status = $4 WHERE id = $1 RETURNING view_token`,
+        [id, cols.source, cols.email, cols.paid ? 'paid' : 'unpaid']
+      ))!
+      if (quoted) quoteIds.push(await insert(`INSERT INTO quotations (quote_number, status, converted_order_id) VALUES ($1, 'final', $2)`, [`QT-${tag}-${quoteIds.length}`, id]))
+      if (quoted === 'request')
+        await db.query(`INSERT INTO business_rfqs (rfq_number, user_id, status, converted_quotation_id) VALUES ($1, $2, 'converted', $3)`, [`RFQ-${tag}`, FIXTURES.customerId, quoteIds.at(-1)])
+      return { id, number: `${tag}-${orderIds.length - 1}`, url: expect.stringContaining(`/${view_token}`) }
+    }
+
+    const credit = await waits({ source: 'offline', email: 'lata@jeffi.test' }, 'quotation')
+    expect(await placement.startProcessing(credit.id)).toBeNull()
+    const issued = await numberOf(credit.id)
+    expect(issued).toMatch(/\/\d+$/)
+    // Asked again, it had its number.
+    expect(mails.splice(0)).toEqual([['invoice', 'lata@jeffi.test', 'Lata Sample', issued, 240, credit.number, credit.url, expect.anything(), { paid: false }]])
+
+    const buyer = await waits({ source: 'business', email: 'buyer@jeffi.test', paid: true }, 'request')
+    const [first, again] = await Promise.all([numberOf(buyer.id), numberOf(buyer.id)])
+    expect(again).toBe(first)
+    expect(mails.splice(0)).toEqual([['business', 'buyer@jeffi.test', 'Lata Sample', first, buyer.number, 240, buyer.url, null, { paid: true }]])
+
+    // Nobody to write to; and the shop's orders, the portal's too, mail theirs with the status.
+    for (const o of [await waits({ source: 'offline', email: null }, 'quotation'), await waits({ source: 'online', email: 'shop@jeffi.test' }, null), await waits({ source: 'business', email: 'shop@jeffi.test' }, null)])
+      expect(await numberOf(o.id)).toMatch(/\/\d+$/)
+    expect(mails).toEqual([])
   })
 
   it('takes them the same way before the invoice of an order on processing is made (document service)', async () => {

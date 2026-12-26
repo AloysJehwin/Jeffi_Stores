@@ -6,6 +6,7 @@ import { isRegistered, REGISTERED } from '../../lib/invoice-correction'
 import { getStoreRegion } from '../../lib/store-region'
 import { queryOne } from '@jeffi/tenancy'
 import { taxOrderRows } from '@jeffi/gst'
+import { OPEN_PAYMENT_FOLLOWS } from '@jeffi/api-contracts'
 import { draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
 import { bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from '../../lib/invoice-stock'
@@ -97,6 +98,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           customer_name         = $11,
           customer_phone        = $12,
           customer_email        = $13,
+          user_id               = $17,
           buyer_gstin           = $14,
           is_igst               = $15,
           (tax_lines, prices_include_tax) = (SELECT d.tax_lines, d.prices_include_tax FROM orders d WHERE d.id = $16),
@@ -125,6 +127,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           draft.buyer_gstin,
           draft.is_igst,
           id,
+          draft.user_id,
         ]
       )
 
@@ -135,6 +138,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await client.query(SUM_WITH_SERVICES, [originalId])
         await taxOrderRows(client, originalId, region, true)
       }
+      await client.query(OPEN_PAYMENT_FOLLOWS, [originalId])
 
       await client.query(`DELETE FROM orders WHERE id = $1`, [id])
       // The stored PDF shows the old invoice; the next download renders the amended one.

@@ -2,10 +2,10 @@ import { EXPORT_ENDORSEMENT, paperTax } from '@jeffi/gst'
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
-import { countryName, localityLine } from '../../lib/address-lines'
+import { localityLine } from '../../lib/address-lines'
 import { separateBilling } from '../../lib/billing-address'
 import { paymentModeText } from '../../lib/invoice-dispatch'
-import { accountWord, addressLine, chargesGst, documentDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, countryName, documentDay, numberLocale, pageDay, pageMoney, paperPercent, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 import { lineRateLabels } from '../../lib/tax-table'
@@ -39,8 +39,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const rateLabels = lineRateLabels(tax, items.map(it => it.gst_rate), text.locale)
   const india = region.country === INDIA_REGION.country
   const currency = order.currency || region.currency
-  const money = pageMoney(currency, numberLocale(text.locale, region.country))
-  const groupQty = quantityFormat(currency, numberLocale(text.locale, region.country))
+  const numbers = numberLocale(text.locale, region.country)
+  const money = pageMoney(currency, numbers)
+  const groupQty = quantityFormat(currency, numbers)
   // As typed in India; elsewhere grouped as the amounts are.
   const showQty = (n: any) => {
     const plain = fmtQty(n)
@@ -75,7 +76,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               </p>
             )
           : town && <p className="text-gray-500"><bdi>{town}</bdi></p>}
-        {addressed && !(inIndia && india) && <p className="text-gray-500">{countryName(country)}</p>}
+        {addressed && !(inIndia && india) && <p className="text-gray-500">{countryName(country, numbers)}</p>}
         {phone ? <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(phone), text.locale) })}</p> : null}
       </>
     )
@@ -152,7 +153,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country)}</bdi></p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country, numbers)}</bdi></p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {!gst && settings.business_vat_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: settings.business_vat_id })}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(settings.business_phone), text.locale) })}</p>}
@@ -251,7 +252,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                         ? ((itemDiscount + itemBizDiscount) / grossTotal) * 100
                         : 0
                   }
-                  const discLabel = discPct >= 0.01 ? `${discPct.toFixed(2)}%` : '—'
+                  const discLabel = discPct >= 0.01 ? paperPercent(discPct, 2, numbers) : '—'
                   // Rate = MRP incl. GST when available, otherwise unit price incl. GST
                   const unitExclGST =
                     mrpVal != null && mrpVal > 0

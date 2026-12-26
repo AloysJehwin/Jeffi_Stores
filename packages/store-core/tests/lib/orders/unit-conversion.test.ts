@@ -8,6 +8,11 @@ describe('unitConversion', () => {
   it('handles fractional factors', () => {
     expect(unitConversion(3, 'box', 2.5)).toEqual({ perUnit: '1 BOX = 2.5 PCS', total: '7.5 PCS' })
   })
+  it('is written in the units and numbers of the paper', () => {
+    const words: Record<string, string> = { set: 'Set', pcs: 'Stk.' }
+    const write = { unit: (u: string) => words[u] ?? u, number: (n: number) => n.toLocaleString('de') }
+    expect(unitConversion(1500, 'set', 2.5, write)).toEqual({ perUnit: '1 Set = 2,5 Stk.', total: '3.750 Stk.' })
+  })
   it('is null for pieces, missing units or factor <= 1', () => {
     expect(unitConversion(5, 'pcs', 10)).toBeNull()
     expect(unitConversion(5, null, 10)).toBeNull()

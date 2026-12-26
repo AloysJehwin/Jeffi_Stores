@@ -130,6 +130,13 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     expect(res.status).toBe(200)
     return res.json()
   }
+  /** The withdrawal the staff's list of return requests names for an order's return. */
+  const listed = async (orderId: string) => {
+    const { listReturnRequests } = await import('@/lib/admin/return-requests')
+    const { order_number } = (await db.queryOne<any>(`SELECT order_number FROM orders WHERE id = $1`, [orderId]))!
+    const { rows } = await listReturnRequests('refund', new URLSearchParams({ bucket: 'all', search: order_number }))
+    return (rows as any[]).filter(r => r.order_id === orderId).map(r => r.withdrawal)
+  }
   /** The shopper asks for a return on the order page: `back` as [line, quantity], every line in full when left out. */
   const askReturn = async (orderId: string, body: { type: string; reason: string; back?: [number, number][] }) => {
     const lines = await db.queryMany<{ id: string; quantity: string }>(`SELECT id, quantity FROM order_items WHERE order_id = $1 ORDER BY unit_price`, [orderId])
@@ -255,6 +262,7 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     store.charge = 10
     await inGermany(async () => {
       const r = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 4.9, withdrew: true })
+      expect(await listed(r.orderId)).toEqual([{ amount: 913.2, delivery: 4.9 }])
       const { plan, status, body } = await planThenProcess(r)
       expect(plan).toEqual({ kind: 'by_hand', net: 913.2, gross: 913.2, charge: 0, delivery: 4.9 })
       expect([status, body.refunded, body.grossRefund, body.charge, body.netRefund]).toEqual([200, false, 913.2, 0, 913.2])
@@ -276,6 +284,7 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     store.charge = 10
     await inGermany(async () => {
       const r = await returned({ payment: 'paid', lines: LAMPS, back: [[0, 1]], paidBy: 'manual', shipping: 4.9, withdrew: true })
+      expect(await listed(r.orderId)).toEqual([undefined])
       const { plan, body } = await planThenProcess(r)
       expect(plan).toEqual({ kind: 'by_hand', net: 450, gross: 450, charge: 0, delivery: 0 })
       expect([body.grossRefund, body.charge, body.netRefund]).toEqual([450, 0, 450])
@@ -375,6 +384,13 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
       expect(store.confirmations).toEqual([expect.objectContaining({ items: '1 × Lamp' })])
       expect(await refunds.wholeWithdrawal(await orderRow(part.orderId), await requestRow(part.orderId))).toBe(null)
       expect((await shopReturn(part.orderId)).refundBreakdown).toEqual({ grossRefund: 458.3, charge: 0, netRefund: 458.3 })
+      // The option is named once: in the line's name already (the shop saves it so), or beside it.
+      const option = await returned({ payment: 'paid', lines: [...LAMPS, [1, 5]], back: [], paidBy: 'manual', status: 'delivered' })
+      const [, named, beside] = await db.queryMany<{ id: string }>(`SELECT id FROM order_items WHERE order_id = $1 ORDER BY unit_price`, [option.orderId])
+      await db.query(`UPDATE order_items SET product_name = 'Coffee - 250 g', variant_name = '250 g' WHERE id = $1`, [named.id])
+      await db.query(`UPDATE order_items SET variant_name = 'Red' WHERE id = $1`, [beside.id])
+      expect((await askReturn(option.orderId, { type: 'refund', reason: 'withdrawal', back: [[1, 1], [2, 1]] })).status).toBe(201)
+      expect((await withdrawals(option.orderId))[0].items.split(', ').sort()).toEqual(['1 × Coffee - 250 g', '1 × Lamp - Red'])
     })
   })
 
@@ -405,6 +421,7 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
   it('outside Europe a withdrawal on record changes nothing: the lines are refunded and the delivery stays out', async () => {
     store.charge = 100
     const r = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 49, withdrew: true })
+    expect(await listed(r.orderId)).toEqual([undefined])
     const { plan, body } = await planThenProcess(r)
     expect(plan).toEqual({ kind: 'by_hand', net: 908.3, gross: 908.3, charge: 0, delivery: 0 })
     expect([body.grossRefund, body.charge, body.netRefund]).toEqual([908.3, 0, 908.3])

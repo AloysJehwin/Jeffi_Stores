@@ -23,13 +23,14 @@ const ON_TOP = (p: string) => `COALESCE(${p}.gateway_response->>'purpose', '') I
 
 /**
  * How order `o` was paid: as staff said when they marked it paid, else by its payment, else by its terms. A shop order's
- * 'cash' is only the column's default.
+ * 'cash' is only the column's default, and credit is no way money comes in: an order sold on it that nobody named one for
+ * is unknown.
  */
 export const paidVia = (o: string) => `(SELECT ${named('mi_w.way')} FROM (SELECT COALESCE(
     CASE WHEN ${o}.payment_mode = 'marketplace' OR ${o}.source IN ${MARKETPLACE_SOURCES_SQL} THEN 'marketplace' END,
-    NULLIF(${o}.paid_via, ''),
+    NULLIF(NULLIF(${o}.paid_via, ''), 'credit'),
     (SELECT mi_p.payment_gateway FROM payments mi_p WHERE mi_p.order_id = ${o}.id AND ${THROUGH('mi_p')} AND NOT ${ON_TOP('mi_p')} ORDER BY mi_p.created_at LIMIT 1),
-    CASE WHEN ${o}.source <> 'online' OR ${o}.payment_mode <> 'cash' THEN NULLIF(${o}.payment_mode, '') END, 'online') AS way OFFSET 0) mi_w)`
+    CASE WHEN ${o}.payment_mode = 'credit' THEN 'unknown' WHEN ${o}.source <> 'online' OR ${o}.payment_mode <> 'cash' THEN NULLIF(${o}.payment_mode, '') END, 'online') AS way OFFSET 0) mi_w)`
 
 // What came in on top of the first payment of order `o`; NULL when nothing did, or more than the order is worth.
 const LATER = (o: string) => `(SELECT CASE WHEN SUM(mi_p.amount) < ${o}.total_amount THEN SUM(mi_p.amount) END
