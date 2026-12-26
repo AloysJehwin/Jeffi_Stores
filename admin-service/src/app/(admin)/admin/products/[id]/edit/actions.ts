@@ -1,6 +1,7 @@
 'use server'
 
 import { extraFieldsSetSql, normalizeExtraFields } from '@/lib/catalog/product-extra-fields'
+import { pushColumnSets, readProductDetails } from '@/lib/catalog/product-details'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -36,7 +37,7 @@ import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
-import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
+import { cycleLimitsError } from '@/lib/subscriptions/intervals'
 import {
   applyDraftSubVariantPrices,
   applyLiveSubVariantPrices,
@@ -329,85 +330,16 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
   const skuFromForm = ((formData.get('sku') as string) || '').trim().toUpperCase() || null
 
-  // Extra fields collected for draft fields JSONB (mirrors all SET clauses below)
-  const extraDeliveryDays = intOrNull(formData.get('extra_delivery_days')) ?? 0
-  const barcode = (formData.get('barcode') as string) || null
-  const isbn = (formData.get('isbn') as string) || null
-  const asin = (formData.get('asin') as string) || null
-  const brandPartNumber = (formData.get('brand_part_number') as string) || null
-  const countryOfOrigin = ((formData.get('country_of_origin') as string) || '').slice(0, 2).toUpperCase() || null
-  const shelfLifeDays = intOrNull(formData.get('shelf_life_days'))
-  const grade = (formData.get('grade') as string) || null
-  const color = (formData.get('color') as string) || null
-  const colorHex = (formData.get('color_hex') as string) || null
-  const volumeMl = floatOrNull(formData.get('volume_ml'))
-  const netWeightGrams = intOrNull(formData.get('net_weight_grams'))
-  const fragile = formData.get('fragile') === 'true'
-  const hazardous = formData.get('hazardous') === 'true'
-  const flammable = formData.get('flammable') === 'true'
-  const perishable = !isDigitalProduct && formData.get('perishable') === 'true'
-  const serialized = !isDigitalProduct && formData.get('serialized') === 'true'
-  const certifications = (formData.get('certifications') as string)
-    ? (formData.get('certifications') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-    : null
-  const complianceStandard = (formData.get('compliance_standard') as string) || null
-  const safetyRating = (formData.get('safety_rating') as string) || null
-  const warrantyMonths = intOrNull(formData.get('warranty_months'))
-  const warrantyType = (formData.get('warranty_type') as string) || null
-  const condition = (formData.get('condition') as string) || 'new'
-  const isCodAllowed = formData.get('is_cod_allowed') !== 'false'
-  const launchDate = (formData.get('launch_date') as string) || null
-  const discontinueDate = (formData.get('discontinue_date') as string) || null
-  const sortOrderVal = intOrNull(formData.get('sort_order')) ?? 0
-  const handlingDays = intOrNull(formData.get('handling_days')) ?? 1
-  const shippingClass = (formData.get('shipping_class') as string) || 'standard'
-  const isOversized = formData.get('is_oversized') === 'true'
-  const isDigital = formData.get('is_digital') === 'true'
-  const licenseType = (formData.get('license_type') as string) || null
-  const fileFormat = (formData.get('file_format') as string) || null
-  const platformCompatibility = (formData.get('platform_compatibility') as string)
-    ? (formData.get('platform_compatibility') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-    : null
-  const isSubscription = formData.get('is_subscription') === 'true'
-  const subscriptionIntervals = (formData.get('subscription_intervals') as string)
-    ? (formData.get('subscription_intervals') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-    : []
-  const subscriptionInterval = subscriptionIntervals[0] ?? null
-  const subscriptionPrice = hasVariants ? null : normalizeSubscriptionPrice(formData.get('subscription_price'))
-  const subscriptionPrices = hasVariants ? {} : normalizeSubscriptionPrices(formData.get('subscription_prices'))
+  // The detail columns, read as createProduct reads them.
+  const details = readProductDetails(k => formData.get(k), { isDigital: isDigitalProduct, hasVariants, specifications })
+  const { perishable, serialized, is_digital: isDigital } = details.columns
   const subVariantPrices = hasVariants
     ? parseSubVariantPriceEntries(formData.get('sub_variant_subscription_prices'))
     : []
-  const subscriptionTotalCycles = normalizeCycleCount(formData.get('subscription_total_cycles'))
-  const subscriptionMinCycles = normalizeCycleCount(formData.get('subscription_min_cycles'))
-  const cyclesError = isSubscription ? cycleLimitsError(subscriptionTotalCycles, subscriptionMinCycles) : null
-  if (cyclesError) return { error: cyclesError }
-  const isBundle = formData.get('is_bundle') === 'true'
-  const metaTitle = (formData.get('meta_title') as string) || null
-  const metaDescription = (formData.get('meta_description') as string) || null
-  const isSearchable = formData.get('is_searchable') !== 'false'
-  const inventorySync = !isDigitalProduct && formData.get('inventory_sync') === 'true'
-  const lowStockThreshold = floatOrNull(formData.get('low_stock_threshold'))
-  const taxClass = (formData.get('tax_class') as string) || 'standard'
-  const inclusiveTax = formData.get('inclusive_tax') === 'true'
-  const ageMin = intOrNull(formData.get('age_min'))
-  const ageMax = intOrNull(formData.get('age_max'))
-  const targetGender = (formData.get('target_gender') as string) || null
-  const targetAudience = (formData.get('target_audience') as string)
-    ? (formData.get('target_audience') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
+  const cyclesError = details.columns.is_subscription
+    ? cycleLimitsError(details.columns.subscription_total_cycles, details.columns.subscription_min_cycles)
     : null
+  if (cyclesError) return { error: cyclesError }
 
   // Plain-field columns (Legal Metrology, usage, …): only the ones the form posted.
   const extraFields = normalizeExtraFields(k => (formData.has(k) ? formData.get(k) : undefined))
@@ -531,60 +463,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         sku: productSku,
         mpn: hasVariants ? null : mpn,
         gtin: hasVariants ? null : gtin,
-        extra_delivery_days: extraDeliveryDays,
-        barcode,
-        isbn,
-        asin,
-        brand_part_number: brandPartNumber,
-        country_of_origin: countryOfOrigin,
-        shelf_life_days: shelfLifeDays,
-        grade,
-        specifications,
-        color,
-        color_hex: colorHex,
-        volume_ml: volumeMl,
-        net_weight_grams: netWeightGrams,
-        fragile,
-        hazardous,
-        flammable,
-        perishable,
-        serialized,
-        certifications,
-        compliance_standard: complianceStandard,
-        safety_rating: safetyRating,
-        warranty_months: warrantyMonths,
-        warranty_type: warrantyType,
-        condition,
-        is_cod_allowed: isCodAllowed,
-        launch_date: launchDate,
-        discontinue_date: discontinueDate,
-        sort_order: sortOrderVal,
-        handling_days: handlingDays,
-        shipping_class: shippingClass,
-        is_oversized: isOversized,
-        is_digital: isDigital,
-        license_type: licenseType,
-        file_format: fileFormat,
-        platform_compatibility: platformCompatibility,
-        is_subscription: isSubscription,
-        subscription_intervals: subscriptionIntervals,
-        subscription_interval: subscriptionInterval,
-        subscription_price: subscriptionPrice,
-        subscription_prices: subscriptionPrices,
-        subscription_total_cycles: subscriptionTotalCycles,
-        subscription_min_cycles: subscriptionMinCycles,
-        is_bundle: isBundle,
-        meta_title: metaTitle,
-        meta_description: metaDescription,
-        is_searchable: isSearchable,
-        tax_class: taxClass,
-        inclusive_tax: inclusiveTax,
-        age_min: ageMin,
-        age_max: ageMax,
-        target_gender: targetGender,
-        target_audience: targetAudience,
-        inventory_sync: inventorySync,
-        low_stock_threshold: lowStockThreshold,
+        ...details.columns,
+        ...details.stock,
         ...extraFields,
         ...ribbon?.value,
         _faqs: formData.get('_faqs') ?? undefined,
@@ -754,95 +634,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         )
         params.push(mpn, gtin)
       }
-      setClauses.push(`extra_delivery_days = $${params.length + 1}`)
-      params.push(extraDeliveryDays)
-      setClauses.push(
-        `barcode = $${params.length + 1}`,
-        `isbn = $${params.length + 2}`,
-        `asin = $${params.length + 3}`,
-        `brand_part_number = $${params.length + 4}`,
-        `country_of_origin = $${params.length + 5}`,
-        `shelf_life_days = $${params.length + 6}`
-      )
-      params.push(barcode, isbn, asin, brandPartNumber, countryOfOrigin, shelfLifeDays)
-      setClauses.push(`grade = $${params.length + 1}`, `specifications = $${params.length + 2}`)
-      params.push(grade, specifications)
-      setClauses.push(
-        `color = $${params.length + 1}`,
-        `color_hex = $${params.length + 2}`,
-        `volume_ml = $${params.length + 3}`,
-        `net_weight_grams = $${params.length + 4}`,
-        `fragile = $${params.length + 5}`,
-        `hazardous = $${params.length + 6}`,
-        `flammable = $${params.length + 7}`,
-        `perishable = $${params.length + 8}`,
-        `serialized = $${params.length + 9}`
-      )
-      params.push(color, colorHex, volumeMl, netWeightGrams, fragile, hazardous, flammable, perishable, serialized)
-      setClauses.push(
-        `certifications = $${params.length + 1}`,
-        `compliance_standard = $${params.length + 2}`,
-        `safety_rating = $${params.length + 3}`,
-        `warranty_months = $${params.length + 4}`,
-        `warranty_type = $${params.length + 5}`
-      )
-      params.push(certifications, complianceStandard, safetyRating, warrantyMonths, warrantyType)
-      setClauses.push(
-        `condition = $${params.length + 1}`,
-        `is_cod_allowed = $${params.length + 2}`,
-        `launch_date = $${params.length + 3}`,
-        `discontinue_date = $${params.length + 4}`,
-        `sort_order = $${params.length + 5}`
-      )
-      params.push(condition, isCodAllowed, launchDate, discontinueDate, sortOrderVal)
-      setClauses.push(
-        `handling_days = $${params.length + 1}`,
-        `shipping_class = $${params.length + 2}`,
-        `is_oversized = $${params.length + 3}`
-      )
-      params.push(handlingDays, shippingClass, isOversized)
-      setClauses.push(
-        `is_digital = $${params.length + 1}`,
-        `license_type = $${params.length + 2}`,
-        `file_format = $${params.length + 3}`,
-        `platform_compatibility = $${params.length + 4}`
-      )
-      params.push(isDigital, licenseType, fileFormat, platformCompatibility)
-      setClauses.push(
-        `is_subscription = $${params.length + 1}`,
-        `subscription_intervals = $${params.length + 2}`,
-        `subscription_interval = $${params.length + 3}`,
-        `subscription_price = $${params.length + 4}`,
-        `subscription_total_cycles = $${params.length + 5}`,
-        `subscription_min_cycles = $${params.length + 6}`,
-        `subscription_prices = $${params.length + 7}::jsonb`
-      )
-      params.push(
-        isSubscription,
-        subscriptionIntervals,
-        subscriptionInterval,
-        subscriptionPrice,
-        subscriptionTotalCycles,
-        subscriptionMinCycles,
-        JSON.stringify(subscriptionPrices)
-      )
-      setClauses.push(`is_bundle = $${params.length + 1}`)
-      params.push(isBundle)
-      setClauses.push(
-        `meta_title = $${params.length + 1}`,
-        `meta_description = $${params.length + 2}`,
-        `is_searchable = $${params.length + 3}`
-      )
-      params.push(metaTitle, metaDescription, isSearchable)
-      setClauses.push(`tax_class = $${params.length + 1}`, `inclusive_tax = $${params.length + 2}`)
-      params.push(taxClass, inclusiveTax)
-      setClauses.push(
-        `age_min = $${params.length + 1}`,
-        `age_max = $${params.length + 2}`,
-        `target_gender = $${params.length + 3}`,
-        `target_audience = $${params.length + 4}`
-      )
-      params.push(ageMin, ageMax, targetGender, targetAudience)
+      pushColumnSets(setClauses, params, details.columns)
 
       // Create-draft edited in place: Publish clears is_draft (and is_active = true above); a draft
       // save keeps it a draft and inactive.
