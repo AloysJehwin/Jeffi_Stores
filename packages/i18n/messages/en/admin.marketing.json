@@ -2983,14 +2983,25 @@
     "info": {
       "myntra": {
         "description": "Orders, returns, packing, stock, payouts and listing sheets through the Seller API",
-        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements"
+        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements",
+        "needs": "A Myntra seller account with Seller API access: the merchant ID and secret key Myntra issues, and your store (warehouse) codes."
       },
       "ajio": {
-        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements"
+        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements",
+        "needs": "An AJIO dropship account and its POB ID. Orders, returns and payments come from the reports you download from AJIO."
       },
       "flipkart": {
-        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements",
+        "needs": "A Flipkart seller account with developer access: the application ID and secret from Seller Hub, and your location ID."
+      },
+      "amazon": {
+        "needs": "An Amazon Seller Central account and an SP-API app of your own: its LWA client ID and secret, and the app ID."
       }
+    },
+    "offers": {
+      "description": "Every marketplace this store can sell on. A new one joins the menu once you open or connect it.",
+      "needs": "What you need",
+      "open": "Open"
     },
     "console": {
       "connected": "{channel} connected.",
