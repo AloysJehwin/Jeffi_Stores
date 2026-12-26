@@ -93,6 +93,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         setBench(null)
         say(r.error ?? t('errors.generic'), { tone: 'error' })
       }
+      return r.ok
     },
     [say, t]
   )
@@ -106,13 +107,17 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     loadQueue()
   }, [loadQueue])
 
+  /** False when the order didn't open; the reason is said already. */
   const openOrder = useCallback(
-    async (orderId: string) => {
-      if (!canWrite) return say(t('bench.readOnly'), { tone: 'error' })
-      const r = await call(packingUrl.sessions, { method: 'POST', json: { orderId, warehouseId } })
-      if (!r.ok) return say(r.error ?? t('errors.generic'), { tone: 'error' })
-      await loadBench(r.data.session.id)
+    async (orderId: string): Promise<boolean> => {
+      const r = canWrite ? await call(packingUrl.sessions, { method: 'POST', json: { orderId, warehouseId } }) : null
+      if (!r?.ok) {
+        say(r ? (r.error ?? t('errors.generic')) : t('bench.readOnly'), { tone: 'error' })
+        return false
+      }
+      const opened = await loadBench(r.data.session.id)
       loadQueue()
+      return opened
     },
     [warehouseId, canWrite, loadBench, loadQueue, say, t]
   )
@@ -267,8 +272,8 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
       const b = benchRef.current
       const out = await classifyScan(code)
       if (out.kind === 'order') {
-        await openOrder(out.orderId)
-        return say(t('scan.opened', { order: out.orderNumber }))
+        if (await openOrder(out.orderId)) say(t('scan.opened', { order: out.orderNumber }))
+        return
       }
       if (out.kind === 'location') {
         setBin(out.bin)

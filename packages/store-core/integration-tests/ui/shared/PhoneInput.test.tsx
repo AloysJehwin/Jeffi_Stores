@@ -23,6 +23,11 @@ describe('PhoneInput', () => {
     expect(screen.getByRole('combobox', { name: 'Country code' }).className).toMatch(/\bui-input\b/)
   })
 
+  it('is as high on phones as the fields around it (36 px), the country picker too', () => {
+    const { input } = setup()
+    for (const el of [input, screen.getByRole('combobox', { name: 'Country code' })]) expect(el).toHaveClass('max-md:h-control', 'max-md:py-0')
+  })
+
   it("emits E.164 for the store's country, without its trunk 0", () => {
     const { onChange, input } = setup({ defaultCountry: 'DE' })
     expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveValue('DE')

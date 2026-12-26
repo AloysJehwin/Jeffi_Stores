@@ -209,12 +209,12 @@ describe('OrderDetailClient', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     const line = screen.getByRole('group', { name: 'Halo Speaker' })
     expect(line).toHaveTextContent('2')
-    expect(screen.getByText('Refund: ₹1,800')).toBeInTheDocument()
+    expect(screen.getByText('Refund: ₹1,800.00')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Increase quantity' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
     expect(line).toHaveTextContent('1')
-    expect(screen.getByText('₹900')).toBeInTheDocument()
-    expect(screen.getByText('Refund: ₹900')).toBeInTheDocument()
+    expect(screen.getByText('₹900.00')).toBeInTheDocument()
+    expect(screen.getByText('Refund: ₹900.00')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Decrease quantity' })).toBeDisabled()
   })
 
@@ -225,9 +225,9 @@ describe('OrderDetailClient', () => {
     const { unmount } = mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
     fireEvent.click(screen.getByRole('checkbox'))
-    expect(screen.getByText('Refund: ₹2,000 less a return charge of ₹100: ₹1,900')).toBeInTheDocument()
+    expect(screen.getByText('Refund: ₹2,000.00 less a return charge of ₹100.00: ₹1,900.00')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
-    expect(screen.getByText('Refund: ₹1,000 less a return charge of ₹100: ₹900')).toBeInTheDocument()
+    expect(screen.getByText('Refund: ₹1,000.00 less a return charge of ₹100.00: ₹900.00')).toBeInTheDocument()
     unmount()
 
     const request = { id: 'rr1', type: 'refund', status: 'pending', reason: 'defective', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 2, unit_price: 899, refund_amount: 1798 }] }
@@ -238,7 +238,7 @@ describe('OrderDetailClient', () => {
       }),
     })
     mount()
-    expect(await screen.findByText('· Refund: ₹1,798 less a return charge of ₹100: ₹1,698')).toBeInTheDocument()
+    expect(await screen.findByText('· Refund: ₹1,798.00 less a return charge of ₹100.00: ₹1,698.00')).toBeInTheDocument()
   })
 
   it('an expired return window shows a closed badge instead of the button', async () => {
@@ -290,13 +290,13 @@ describe('OrderDetailClient', () => {
     })
     routes(orderBody({ status: 'returned', paymentStatus: 'cod_collected', deliveredAt: '2026-12-20T09:30:00Z' }), answer(false, 0))
     const { unmount } = mount()
-    expect(await screen.findByText('Your return is complete. The store owes you ₹1,000 and will send it to you directly.')).toBeInTheDocument()
+    expect(await screen.findByText('Your return is complete. The store owes you ₹1,000.00 and will send it to you directly.')).toBeInTheDocument()
     expect(screen.queryByText(/has been processed/)).not.toBeInTheDocument()
     unmount()
 
     routes(orderBody({ status: 'returned', paymentStatus: 'paid', deliveredAt: '2026-12-20T09:30:00Z' }), answer(false, 100))
     const second = mount()
-    expect(await screen.findByText('Your return is complete. The store owes you ₹900 (₹1,000 less a ₹100 return charge) and will send it to you directly.')).toBeInTheDocument()
+    expect(await screen.findByText('Your return is complete. The store owes you ₹900.00 (₹1,000.00 less a ₹100.00 return charge) and will send it to you directly.')).toBeInTheDocument()
     second.unmount()
 
     routes(orderBody({ status: 'returned', paymentStatus: 'refunded', deliveredAt: '2026-12-20T09:30:00Z' }), answer(true, 0))

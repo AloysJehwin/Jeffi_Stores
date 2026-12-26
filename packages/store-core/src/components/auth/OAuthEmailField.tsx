@@ -89,8 +89,7 @@ export default function OAuthEmailField({
             setSent(false)
           }}
           className={`ui-input ${INPUT} min-w-0 disabled:bg-surface-secondary disabled:text-foreground-muted`}
-          // i18n-ignore: an example address
-          placeholder="your@email.com"
+          placeholder={t('oauthEmail.placeholder')}
         />
         {verified ? (
           <span className="inline-flex items-center px-3 text-sm font-medium text-green-600 dark:text-green-400 shrink-0">{t('oauthEmail.verified')}</span>

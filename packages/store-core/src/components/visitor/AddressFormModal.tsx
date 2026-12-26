@@ -399,7 +399,7 @@ export default function AddressFormModal({
                   required
                   countryLabel={tauth('phone.countryCode')}
                   describedBy={formData.phone && !phoneLooksValid(formData.phone, storeCountry) ? 'modal_phone_error' : undefined}
-                  inputClassName="min-w-0 flex-1 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  inputClassName="min-w-0 flex-1 px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               ) : (
               <div className="flex">

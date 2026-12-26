@@ -384,6 +384,13 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
       expect(store.confirmations).toEqual([expect.objectContaining({ items: '1 × Lamp' })])
       expect(await refunds.wholeWithdrawal(await orderRow(part.orderId), await requestRow(part.orderId))).toBe(null)
       expect((await shopReturn(part.orderId)).refundBreakdown).toEqual({ grossRefund: 458.3, charge: 0, netRefund: 458.3 })
+      // The option is named once: in the line's name already (the shop saves it so), or beside it.
+      const option = await returned({ payment: 'paid', lines: [...LAMPS, [1, 5]], back: [], paidBy: 'manual', status: 'delivered' })
+      const [, named, beside] = await db.queryMany<{ id: string }>(`SELECT id FROM order_items WHERE order_id = $1 ORDER BY unit_price`, [option.orderId])
+      await db.query(`UPDATE order_items SET product_name = 'Coffee - 250 g', variant_name = '250 g' WHERE id = $1`, [named.id])
+      await db.query(`UPDATE order_items SET variant_name = 'Red' WHERE id = $1`, [beside.id])
+      expect((await askReturn(option.orderId, { type: 'refund', reason: 'withdrawal', back: [[1, 1], [2, 1]] })).status).toBe(201)
+      expect((await withdrawals(option.orderId))[0].items.split(', ').sort()).toEqual(['1 × Coffee - 250 g', '1 × Lamp - Red'])
     })
   })
 

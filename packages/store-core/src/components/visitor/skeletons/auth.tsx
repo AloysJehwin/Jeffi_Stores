@@ -108,7 +108,7 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
               </div>
               <div>
                 <Label>{t('email')}</Label>
-                <div className={INPUT}>your@email.com</div>
+                <div className={INPUT}>{t('emailExample')}</div>
               </div>
               <div>
                 <Label>{t('mobile')}</Label>

@@ -688,7 +688,7 @@ export default function AccountClient() {
                         onChange={phone => setFormData({ ...formData, phone })}
                         defaultCountry={abroadCountry}
                         picker={countryPicker}
-                        inputClassName="min-w-0 flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        inputClassName="min-w-0 flex-1 px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                         lengthError={() => <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('home.errors.phoneIntl')}</p>}
                       />
                     ) : (

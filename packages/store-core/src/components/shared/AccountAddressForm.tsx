@@ -335,7 +335,7 @@ export default function AccountAddressForm({
               defaultCountry={country}
               required
               countryLabel={tauth('phone.countryCode')}
-              inputClassName="min-w-0 flex-1 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              inputClassName="min-w-0 flex-1 px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
           ) : (
             <div className="flex">

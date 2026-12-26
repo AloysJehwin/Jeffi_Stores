@@ -140,7 +140,7 @@ export function SignUpPreview({ store, country = 'IN' }: { store: string; countr
           <Field name={t('firstName')} hint={ta('firstNameExample')} />
           <Field name={ta('lastName')} hint={ta('lastNameExample')} />
         </div>
-        <Field name={t('emailAddress')} hint="your@email.com" />
+        <Field name={t('emailAddress')} hint={ta('emailExample')} />
         <div>
           <span className={label}>{t('mobileNumber')}</span>
           {country === 'IN' ? (
