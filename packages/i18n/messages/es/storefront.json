@@ -1435,7 +1435,7 @@
       "lastName": "Apellido",
       "lastNameExample": "Pérez",
       "email": "Correo electrónico *",
-      "emailExample": "tu@correo.com",
+      "emailExample": "tu@email.com",
       "mobile": "Número de móvil *",
       "dob": "Fecha de nacimiento *",
       "dobPlaceholder": "dd/mm/aaaa",

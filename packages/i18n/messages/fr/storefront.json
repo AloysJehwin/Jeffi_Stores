@@ -1435,7 +1435,7 @@
       "lastName": "Nom",
       "lastNameExample": "Dupont",
       "email": "Adresse e-mail *",
-      "emailExample": "votre@email.fr",
+      "emailExample": "votre@email.com",
       "mobile": "Numéro de mobile *",
       "dob": "Date de naissance *",
       "dobPlaceholder": "jj/mm/aaaa",

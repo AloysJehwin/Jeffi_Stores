@@ -1435,7 +1435,7 @@
       "lastName": "Nachname",
       "lastNameExample": "Mustermann",
       "email": "E-Mail-Adresse *",
-      "emailExample": "ihre@email.de",
+      "emailExample": "ihre@email.com",
       "mobile": "Handynummer *",
       "dob": "Geburtsdatum *",
       "dobPlaceholder": "TT/MM/JJJJ",
