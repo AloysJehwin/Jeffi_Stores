@@ -293,7 +293,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
     it('records a withdrawal, confirms it in Berlin time and tells the staff', async () => {
       const sent = await post(store, 'withdraw', { name: 'Lena Vogel', order: `#${orderNumber}`, items: '1 Blue mug', email })
       expect(sent).toMatchObject({ status: 200, body: { ok: true } })
-      expect(sent.body.received).toMatch(/GMT\+[12]$/)
+      expect(sent.body.received).toMatch(/ CES?T$/)
       const [kept] = await rows(
         `SELECT w.id, o.order_number, w.items, (SELECT count(*)::int FROM tasks t WHERE t.source_kind = 'review_withdrawal' AND t.source_ref_id::text = w.id::text) AS tasks
            FROM withdrawal_requests w LEFT JOIN orders o ON o.id = w.order_id WHERE w.user_id = $1`,
