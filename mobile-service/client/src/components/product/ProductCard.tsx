@@ -200,7 +200,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
               {showPrior ? <PriorPriceText compact prior={product.priorPrice} /> : null}
             </View>
             {gstEnabled ? <Text className="mb-2 text-[11px] text-foreground-muted">{tr('inclTaxes')}</Text> : null}
-            <TaxNote className="mb-2 text-[11px] text-foreground-muted" />
+            <TaxNote plain digital={product.isDigital} className="mb-2 text-[11px] text-foreground-muted" />
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} numberOfLines={1}>
                 {digital ? tr('instantAccess') : inStock ? tr('inStock') : tr('outOfStock')}

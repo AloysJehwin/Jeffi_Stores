@@ -120,6 +120,8 @@ interface ProductActionsProps {
   isCodAllowed?: boolean | null
   stickyImage?: string | null
   digital?: boolean
+  /** False for a digital product, also while the store's switch for them is off (`digital` follows the switch). */
+  delivered?: boolean
   alreadyOwned?: boolean
   vaultUrl?: string | null
   isSubscription?: boolean
@@ -178,6 +180,7 @@ export function useProductPurchase({
   isCodAllowed,
   stickyImage,
   digital = false,
+  delivered = true,
   alreadyOwned = false,
   vaultUrl = null,
   isSubscription = false,
@@ -663,6 +666,7 @@ export function useProductPurchase({
     pickAddress,
     isCodAllowed,
     digital,
+    delivered,
     alreadyOwned,
     vaultUrl,
     isSubscription,
@@ -884,6 +888,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
   const tp = useTranslations('storefront.product')
   const prices = useShopperPrices()
   const priceText = (n: number) => prices.amount(n, amount => t('rupees', { amount }))
+  const { deliveryExtra } = useStoreConfig()
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
   const priceLine = (
     <div className={compact ? 'flex items-baseline gap-2 flex-wrap' : 'flex items-baseline gap-2 flex-wrap mb-1'}>
@@ -906,7 +911,16 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
   const prior = announcesReduction(effectivePrice, effectiveMrp, s.discountPct) ? (
     <PriorPriceNote prior={s.priorPrice} className={compact ? 'mt-1' : 'mb-2'} />
   ) : null
-  if (compact) return prior ? <div>{priceLine}{prior}</div> : priceLine
+  if (compact) {
+    if (!prior && !deliveryExtra) return priceLine
+    return (
+      <div>
+        {priceLine}
+        {prior}
+        {deliveryExtra && <TaxNote onTop digital={!s.delivered} className="mt-1 text-xs text-foreground-muted" />}
+      </div>
+    )
+  }
   return (
     <div className="ui-card bg-surface rounded-lg p-6">
       {/* Big orange = base unit price (per m, per kg, per pc etc.) */}
@@ -954,7 +968,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
           {s.gstPercentage ? t('inclTaxesRate', { rate: s.gstPercentage }) : t('inclTaxes')}
         </p>
       )}
-      <TaxNote onTop className="text-xs text-foreground-muted" />
+      <TaxNote onTop digital={!s.delivered} className="text-xs text-foreground-muted" />
     </div>
   )
 }

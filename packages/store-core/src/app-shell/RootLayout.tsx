@@ -36,6 +36,7 @@ import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
+import { deliveryIsExtra } from '@/lib/shipping/zones-load'
 import { storeAlternates, storeRobots } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
 import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
@@ -252,6 +253,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     chrome: siteChrome,
     manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
     region,
+    deliveryExtra: await deliveryIsExtra(region),
   }
   const { locale, dir } = await requestLocale()
   const fontCss = scriptFontCss(locale)

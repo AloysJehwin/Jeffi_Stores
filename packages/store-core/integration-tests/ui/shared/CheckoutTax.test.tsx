@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 
 let region: any
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ region }) }))
+let store: { deliveryExtra?: boolean; storefrontOrigin?: string } = {}
+vi.mock('next/link', () => ({ default: ({ href, children, prefetch: _prefetch, ...rest }: any) => <a href={href} {...rest}>{children}</a> }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ region, ...store }) }))
 
 import { TaxNote, TaxRows, useCheckoutTax, type TaxedOrder } from '@/components/shared/CheckoutTax'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
@@ -77,6 +79,10 @@ describe('useCheckoutTax', () => {
 })
 
 describe('TaxNote', () => {
+  beforeEach(() => {
+    store = {}
+  })
+
   it('says how prices are meant where a store abroad charges tax, and nothing anywhere else', () => {
     const note = (r: unknown, onTop?: boolean) => {
       region = r
@@ -89,5 +95,30 @@ describe('TaxNote', () => {
     expect(note(abroad('US', { taxRegime: 'simple', pricesIncludeTax: false }))).toBe('')
     expect(note(abroad('US', { taxRegime: 'simple', pricesIncludeTax: false }), true)).toBe('Tax is added at checkout')
     expect(note(abroad('DE'), true) + note(INDIA_REGION, true) + note(undefined, true)).toBe('')
+  })
+
+  it('says in a store that charges for delivery that it comes on top, linked to the shipping policy', () => {
+    region = abroad('DE', { taxRegime: 'simple', pricesIncludeTax: true })
+    store = { deliveryExtra: true }
+    const { container, rerender } = render(<TaxNote />)
+    expect(container.textContent).toBe('Tax included, plus delivery')
+    expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', '/legal/shipping-policy')
+    rerender(<TaxNote plain />)
+    expect(container.textContent).toBe('Tax included, plus delivery')
+    expect(screen.queryByRole('link')).toBeNull()
+    rerender(<TaxNote digital />)
+    expect(container.textContent).toBe('Tax included')
+    region = abroad('DE')
+    rerender(<TaxNote />)
+    expect(container.textContent).toBe('Plus delivery')
+    rerender(<TaxNote digital />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('links from the business portal to the shop, where the policy stands', () => {
+    region = abroad('DE')
+    store = { deliveryExtra: true, storefrontOrigin: 'https://brezel.example' }
+    render(<TaxNote onTop />)
+    expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', 'https://brezel.example/legal/shipping-policy')
   })
 })

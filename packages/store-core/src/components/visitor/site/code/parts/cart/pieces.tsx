@@ -663,7 +663,7 @@ export function SummaryTotals({ c }: { c: CartParts }) {
           </p>
         )}
         {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
-        <TaxNote onTop className="text-xs text-foreground-muted mt-1" />
+        <TaxNote onTop digital={c.cartItems.every(isDigitalLine)} className="text-xs text-foreground-muted mt-1" />
       </div>
     </div>
   )

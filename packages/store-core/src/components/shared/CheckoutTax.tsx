@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { taxLineName } from '@jeffi/i18n'
+import { priceNote, taxLineName } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { CheckoutTax } from '@/lib/shared/order-tax'
@@ -78,11 +79,26 @@ export function TaxRows({ tax, place }: { tax: CheckoutTax | null; place: 'above
   )
 }
 
-/** Beside a price abroad: that it holds the tax, or with `onTop` that checkout adds it. */
-export function TaxNote({ className, onTop = false }: { className?: string; onTop?: boolean }) {
+/**
+ * Beside a price abroad: that it holds the tax, or with `onTop` that checkout adds it, and in Europe that delivery is
+ * extra, linked to the shipping policy. `digital` goods aren't delivered; `plain` leaves the link out, inside a card.
+ */
+export function TaxNote({ className, onTop = false, digital = false, plain = false }: { className?: string; onTop?: boolean; digital?: boolean; plain?: boolean }) {
   const t = useTranslations('common.tax')
-  const region = useStoreConfig().region
-  if (region?.isIndia !== false || region.taxRegime !== 'simple') return null
-  if (region.pricesIncludeTax === false && !onTop) return null
-  return <p className={className}>{region.pricesIncludeTax === false ? t('atCheckout') : t('included')}</p>
+  const { region, deliveryExtra, storefrontOrigin } = useStoreConfig()
+  const note = priceNote(region, { onTop, delivery: !!deliveryExtra && !digital })
+  if (!note) return null
+  return (
+    <p className={className}>
+      {t.rich(note, {
+        link: words =>
+          plain ? words : (
+            // The business host has no /legal pages; they live on the store's storefront.
+            <Link href={`${storefrontOrigin ?? ''}/legal/shipping-policy`} prefetch={false} className="underline underline-offset-2 hover:no-underline">
+              {words}
+            </Link>
+          ),
+      })}
+    </p>
+  )
 }

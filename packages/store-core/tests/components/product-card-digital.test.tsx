@@ -9,13 +9,15 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), showConfirm: vi.fn() }) }))
 vi.mock('@/contexts/WishlistContext', () => ({ useWishlist: () => ({ has: () => false, toggle: vi.fn() }) }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags }) }))
+let store: object = {}
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, ...store }) }))
 vi.mock('@/lib/shipping/edd-cache', () => ({ resolveEdd: (...a: any[]) => resolveEdd(...(a as [])) }))
 vi.mock('@/components/ui/ImgWithSkeleton', () => ({ default: () => null }))
 vi.mock('@/components/visitor/QuickAddButton', () => ({ default: () => null }))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
 
 import ProductCard from '@/components/visitor/ProductCard'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const base = {
   id: 'p1',
@@ -30,6 +32,7 @@ const base = {
 
 beforeEach(() => {
   flags.digitalProductsEnabled = true
+  store = {}
   resolveEdd.mockClear()
 })
 
@@ -45,6 +48,17 @@ describe('ProductCard digital treatment', () => {
   it("turns the arrow after View Details round in a right-to-left shop, as no rule turns a typed one", () => {
     render(<ProductCard {...base} />)
     expect(screen.getByText('→').className).toContain('rtl:-scale-x-100')
+  })
+
+  it('says abroad that delivery is extra, in plain words as the whole card is a link, and never of a digital product', () => {
+    store = { region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }, deliveryExtra: true }
+    const { unmount } = render(<ProductCard {...base} />)
+    expect(screen.getByText('Plus delivery')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'delivery' })).toBeNull()
+    unmount()
+    flags.digitalProductsEnabled = false
+    render(<ProductCard {...base} isDigital />)
+    expect(screen.queryByText('Plus delivery')).toBeNull()
   })
 
   it('falls back to the physical treatment when the digital master switch is off', () => {

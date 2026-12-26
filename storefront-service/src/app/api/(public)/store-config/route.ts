@@ -7,6 +7,7 @@ import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { parseHours } from '@/lib/site/hours'
+import { deliveryIsExtra } from '@/lib/shipping/zones-load'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +64,7 @@ export async function GET() {
       manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
       // Country, currency, time zone, tax regime and financial-year month, so the app formats money and dates like the store.
       region,
+      deliveryExtra: await deliveryIsExtra(region),
     },
     // No browser/CDN caching: flag changes must reach clients within the
     // reader's own 30s server-side TTL, not compound with a browser cache

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
@@ -33,6 +33,8 @@ import {
   CartMobileBar,
   SUMMARY_CTA_ID,
 } from '@/components/visitor/site/code/parts/cart/pieces'
+import { StoreConfigProvider, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const line = (over: any = {}) => ({
   id: 'l1',
@@ -320,6 +322,27 @@ describe('CouponInput', () => {
 })
 
 describe('SummaryTotals', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('says in Europe that delivery comes on top of the total, unless every line is digital', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))
+    const region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE'), taxRegime: 'simple', pricesIncludeTax: true }
+    const total = (cartItems: any[]) => {
+      const { container, unmount } = render(
+        <StoreConfigProvider initialConfig={{ region, deliveryExtra: true } as StoreConfig}>
+          <SummaryTotals c={parts({ gstEnabled: false, cartItems })} />
+        </StoreConfigProvider>
+      )
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(total([line(), line({ id: 'l2', is_digital: true })])).toContain('Tax included, plus delivery')
+    const digital = total([line({ is_digital: true })])
+    expect(digital).toContain('Tax included')
+    expect(digital).not.toContain('plus delivery')
+  })
+
   it('shows subtotal, GST and total', () => {
     render(<SummaryTotals c={parts()} />)
     expect(screen.getByText('Subtotal (2 items)')).toBeInTheDocument()

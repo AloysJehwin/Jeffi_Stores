@@ -243,6 +243,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
       mrp,
       brand: product.brands?.name ?? null,
       inStock: product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock',
+      digital: !!product.is_digital,
       image: img?.thumbnail_url || img?.image_url || null,
       categoryId: product.category_id ?? null,
     })
@@ -367,6 +368,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                   <ProductActions
                     p={purchase}
                     digital={digital}
+                    delivered={!product.is_digital}
                     alreadyOwned={vaultOwned}
                     vaultUrl={vault?.url ?? null}
                     isCodAllowed={!!product.is_cod_allowed}

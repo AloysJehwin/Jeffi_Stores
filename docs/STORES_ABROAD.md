@@ -63,6 +63,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - **Zones** (`shipping_zones`, `packages/store-core/src/lib/shipping/zones.ts`): countries or postcodes, a price or weight bands, days. The first zone that takes an address prices it; an address no zone takes isn't delivered to.
 - **Tracking:** links for foreign carriers in `manual-carriers.ts`; automatic updates with the store's own Ship24 key (`lib/shipping/aggregators/`).
 - **Tax:** `tax_regime` is `none` or `simple`. With `simple` the owner keeps rates per country and state (`tax_rates`, Settings → Taxes). We suggest usual rates (`lib/tax/rates.ts`); the owner confirms them. Orders, counter sales and quotations keep what they charged in `tax_lines`.
+- **Beside a price** stands what `priceNote` (`packages/i18n/src/store-region.ts`) says: that it holds the tax, or that checkout adds it. In Europe also that delivery is extra, linked to the shipping policy, while one active zone costs something (`deliveryIsExtra`, `lib/shipping/zones-load.ts`); never for digital products.
 
 ## Messages
 

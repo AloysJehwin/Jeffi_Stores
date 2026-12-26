@@ -167,6 +167,9 @@
     "including": "Including {tax}",
     "included": "Tax included",
     "atCheckout": "Tax is added at checkout",
+    "includedDelivery": "Tax included, plus <link>delivery</link>",
+    "atCheckoutDelivery": "Tax and <link>delivery</link> are added at checkout",
+    "delivery": "Plus <link>delivery</link>",
     "working": "Working out the tax…"
   }
 }

@@ -692,6 +692,7 @@ export default async function ProductDetailPage({
         inStock={
           product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock'
         }
+        digital={!!product.is_digital}
         image={primaryImage?.thumbnail_url || primaryImage?.image_url || null}
         ribbon={ownerRibbon(product)}
       />

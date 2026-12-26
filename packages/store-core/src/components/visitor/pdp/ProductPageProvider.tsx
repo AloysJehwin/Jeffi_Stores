@@ -374,6 +374,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     discontinueDate: product.discontinue_date ?? null,
     stickyImage: primaryImage?.thumbnail_url || primaryImage?.image_url || null,
     digital: isDigital,
+    delivered: !product.is_digital,
     alreadyOwned: vaultOwned.owned,
     vaultUrl: vaultOwned.url,
     isSubscription: product.is_subscription ?? false,

@@ -45,6 +45,16 @@ describe('useStoreFormatters', () => {
     await waitFor(() => expect(result.current.money(10)).toBe('$10.00'))
   })
 
+  it('takes up from the refresh whether delivery is extra, and keeps what the page said when an answer leaves it out', async () => {
+    refreshed = { slug: 'halo' }
+    const kept = renderHook(() => useStoreConfig(), { wrapper: inStore({ deliveryExtra: true }) })
+    await waitFor(() => expect(kept.result.current.slug).toBe('halo'))
+    expect(kept.result.current.deliveryExtra).toBe(true)
+    refreshed = { deliveryExtra: false }
+    const free = renderHook(() => useStoreConfig().deliveryExtra, { wrapper: inStore({ deliveryExtra: true }) })
+    await waitFor(() => expect(free.result.current).toBe(false))
+  })
+
   it('ignores a refresh without a usable region', async () => {
     refreshed = { slug: 'halo', region: { currency: 5 } }
     const { result } = renderHook(() => ({ slug: useStoreConfig().slug, format: useStoreFormatters() }), { wrapper: inStore({ region: US }) })
