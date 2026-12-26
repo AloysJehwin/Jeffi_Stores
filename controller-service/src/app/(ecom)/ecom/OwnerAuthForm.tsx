@@ -35,7 +35,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   // Codes reach Indian numbers only for now: a visitor whose clock is elsewhere isn't offered the phone.
   const abroad = useVisitorAbroad()
 
-  const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 text-foreground ecom-field border-transparent'
+  const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 max-md:h-control text-foreground ecom-field border-transparent'
   const input = `${field} text-[16px] sm:text-sm`
 
   async function sendOtp(e: React.FormEvent) {

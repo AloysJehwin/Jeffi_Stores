@@ -384,7 +384,7 @@ export default function ProductCard({
             <Link
               href={bp(`/business/products/${slug}`)}
               onClick={() => setShowQuickView(false)}
-              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
+              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 max-md:min-h-control rounded-xl transition-colors"
             >
               {t('viewFull')}
             </Link>

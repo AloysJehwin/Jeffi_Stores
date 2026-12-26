@@ -346,7 +346,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                   <a
                     key={l.key}
                     href={l.href}
-                    className="ui-btn flex h-12 min-w-0 items-center gap-2 rounded-lg border border-border-default px-3 text-sm font-semibold text-foreground hover:border-accent-500 hover:bg-surface-secondary"
+                    className="ui-btn flex h-12 max-md:h-control min-w-0 items-center gap-2 rounded-lg border border-border-default px-3 text-sm font-semibold text-foreground hover:border-accent-500 hover:bg-surface-secondary"
                   >
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${APP_DOT[l.key]}`} aria-hidden />
                     <span className="truncate">{l.key === 'other' ? t('upi.otherApp') : l.label}</span>

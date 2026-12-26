@@ -180,10 +180,10 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
             </label>
             {canWrite && (
               <div className="flex gap-1">
-                <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('siteBuilder.row.moveUp')}>
+                <button type="button" className="p-1.5 max-md:grid max-md:size-control max-md:place-items-center max-md:p-0 rounded border border-border-default disabled:opacity-40" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('siteBuilder.row.moveUp')}>
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
-                <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === slides.length - 1} onClick={() => move(i, 1)} aria-label={t('siteBuilder.row.moveDown')}>
+                <button type="button" className="p-1.5 max-md:grid max-md:size-control max-md:place-items-center max-md:p-0 rounded border border-border-default disabled:opacity-40" disabled={i === slides.length - 1} onClick={() => move(i, 1)} aria-label={t('siteBuilder.row.moveDown')}>
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
                 <button type="button" className="ms-auto inline-flex items-center gap-1 text-xs text-red-600" onClick={() => set(slides.filter(x => x.id !== s.id))}>

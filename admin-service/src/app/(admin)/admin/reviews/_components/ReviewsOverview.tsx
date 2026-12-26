@@ -354,7 +354,7 @@ export default function ReviewsOverview() {
 
   return (
     <div className={`space-y-5 max-md:space-y-4 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
+      <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full max-md:[&>*]:w-full">
         {header}
         <p className="text-xs text-foreground-muted">
           {t('reviews.overview.compare', {

@@ -31,7 +31,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 const signInHref = (token: string) => `/signin?next=${encodeURIComponent(`/claim/${token}`)}`
-const button = 'ecom-accent-bg ecom-sheen inline-flex w-full items-center justify-center rounded-full px-6 py-3 max-md:py-1.5 font-display font-bold text-white'
+const button = 'ecom-accent-bg ecom-sheen inline-flex w-full items-center justify-center rounded-full px-6 py-3 max-md:min-h-control max-md:py-1.5 font-display font-bold text-white'
 
 export default async function ClaimPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params

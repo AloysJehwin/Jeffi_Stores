@@ -33,6 +33,14 @@ test('a padded button or a link laid out as a box gets the shared height and its
   assert.equal(fix('w-full rounded-lg border px-3 py-2', 'input').text, 'w-full rounded-lg border px-3 py-2 max-md:h-control')
 })
 
+test('a button of one line or a field that its padding makes tall gets the phone height; menu rows and tiles keep theirs', () => {
+  assert.deepEqual(fix('w-full bg-accent-500 text-sm font-semibold py-3 rounded-lg'), { action: 'padding', text: 'w-full bg-accent-500 text-sm font-semibold py-3 max-md:min-h-control rounded-lg', why: '' })
+  assert.equal(fix('inline-flex items-center px-7 py-3.5 bg-accent-500 font-black', 'Link').text, 'inline-flex items-center px-7 py-3.5 max-md:min-h-control bg-accent-500 font-black')
+  assert.equal(fix('ui-input w-full px-4 py-3 border', 'input').text, 'ui-input w-full px-4 py-3 max-md:h-control border')
+  assert.equal(fix('flex min-h-10 items-center justify-center rounded-lg bg-accent-500 font-semibold', 'a').text, 'flex min-h-10 max-md:min-h-control items-center justify-center rounded-lg bg-accent-500 font-semibold')
+  for (const [row, tag] of [['ui-btn flex items-center gap-3 px-4 py-3 rounded-lg bg-accent-50', 'Link'], ['flex flex-col items-center py-3 border font-medium', 'button'], ['rounded-xl border px-4 py-3 text-start font-medium', 'button']]) assert.equal(fix(row, tag).action, null, row)
+})
+
 test('an earlier phone size under 44 moves to the shared one', () => {
   assert.deepEqual(fix('h-9 max-md:h-9'), { action: 'phone', text: 'h-9 max-md:h-control', why: '' })
   assert.equal(fix('size-7 max-md:size-8').text, 'size-7 max-md:size-control')

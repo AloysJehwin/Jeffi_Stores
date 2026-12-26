@@ -314,7 +314,7 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
             <div className="relative px-4 pb-4">
               <pre dir="ltr" className="overflow-x-auto rounded-md org-band p-3 pe-10 rtl:ps-10 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
               <button type="button" aria-label={t('play.copyCurl')} onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
-                className="absolute end-6 top-2 rounded-md bg-white/10 p-1.5 text-[var(--org-band-text)] transition-colors hover:bg-white/20">
+                className="absolute end-6 top-2 rounded-md bg-white/10 p-1.5 max-md:p-[9px] text-[var(--org-band-text)] transition-colors hover:bg-white/20">
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>

@@ -410,7 +410,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
             type="button"
             onClick={pay}
             disabled={!canPay}
-            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? t('subscribe.processing') : quote ? t('subscribe.payAndSubscribe', { amount: money(quote.amount) }) : t('subscribeOption.subscribe')}
           </button>

@@ -826,7 +826,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   href={receipt.invoiceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
+                  className="flex min-h-10 max-md:min-h-control items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
                 >
                   <FileText className="h-4 w-4" />
                   {t('cashSale.receipt.print')}
@@ -846,7 +846,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   setReceipt(null)
                   setView('list')
                 }}
-                className="min-h-10 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary"
+                className="min-h-10 max-md:min-h-control rounded-lg border border-border-default px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary"
               >
                 {t('cashSale.receipt.viewAll')}
               </button>
@@ -1000,7 +1000,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   {paymentModes.map(m => (
                     <label
                       key={m.value}
-                      className={`flex min-h-10 flex-1 min-w-[7rem] cursor-pointer items-center gap-2 rounded-lg border px-4 transition-colors ${
+                      className={`flex min-h-10 max-md:min-h-control flex-1 min-w-[7rem] cursor-pointer items-center gap-2 rounded-lg border px-4 transition-colors ${
                         paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface-secondary text-foreground-secondary hover:border-accent-500/50'
                       }`}
                     >
@@ -1070,7 +1070,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         type="submit"
                         data-tour="cashSale.complete"
                         disabled={submitting || holding}
-                        className="w-full rounded-xl bg-accent-500 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-600 disabled:opacity-50"
+                        className="w-full rounded-xl bg-accent-500 py-3 max-md:min-h-control text-sm font-bold text-white transition-colors hover:bg-accent-600 disabled:opacity-50"
                       >
                         {submitting ? t('cashSale.editor.processing') : paymentMode === 'upi_qr' ? t('cashSale.editor.showQr') : t('cashSale.editor.completeSale')}
                       </button>

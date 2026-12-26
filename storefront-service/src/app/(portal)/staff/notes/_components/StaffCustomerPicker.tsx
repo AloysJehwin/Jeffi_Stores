@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import type { StaffNoteDraft } from '@storefront/app/(portal)/staff/notes/_lib/useStaffNoteDraft'
 
 const inputClass =
-  'w-full px-4 py-3 border border-border-secondary rounded-xl bg-surface text-foreground text-[16px] placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
+  'w-full px-4 py-3 max-md:h-control border border-border-secondary rounded-xl bg-surface text-foreground text-[16px] placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
 export default function StaffCustomerPicker({ d, autoFocus = false }: { d: StaffNoteDraft; autoFocus?: boolean }) {
   const t = useTranslations('portal.staffNotes')

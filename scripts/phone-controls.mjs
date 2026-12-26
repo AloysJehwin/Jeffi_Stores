@@ -43,6 +43,8 @@ const HEIGHT = /^h-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const WIDTH = /^w-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const SQUARE = /^size-(\d+(?:\.5)?|\[\d+(?:\.\d+)?px\])$/
 const PAD_Y = /^py-(1|1\.5|2|2\.5)$/
+// 36 px and more: from the padding alone, or as a smallest height.
+const TALL = /^(py-(3|3\.5|4)|min-h-(9|10|\[(3[3-9]|4[0-3])px\]))$/
 // Done already: the shared size, or 44 by itself on a target without a box. A phone size of its own under 44 (an earlier fix) moves to the shared one.
 const DONE = /^(max-md:)?(h-control(-sm)?|size-control|min-h-control|w-control)$|^(control|field)-(md|sm|xs|lg|normal|compact)$|^(max-md:)?(min-h|h|size)-(11|\[44px\])$/
 // 44 written by hand, from when that was the phone size: a drawn control takes the shared one instead.
@@ -157,6 +159,20 @@ function names(src, expr, parts) {
   return out.filter(n => !KEYWORDS.has(n))
 }
 
+// A drawn field or button of one line that its padding makes 44 px high or more. Rows of a menu and tiles of several
+// lines keep theirs: they have no weight of their own, start at the edge, or stack.
+function decideTall(all, base, tagName) {
+  const tall = all.filter(x => TALL.test(x.word))
+  if (!tall.length || !(BOXED(base) || base.some(x => DRAWS.test(x)))) return null
+  const field = FIELD.test(tagName)
+  if (!field) {
+    if (base.some(x => /^(flex-col|items-start|text-start)$/.test(x)) || !base.some(x => /^font-(medium|semibold|bold|black)$/.test(x))) return null
+    if (tagName !== 'button' && !base.some(x => /^(inline-flex|justify-center|text-center)$/.test(x))) return null
+  }
+  if (tall.some(x => x.glued)) return { action: 'list', why: 'height glued to an expression' }
+  return { action: field ? 'field' : 'padding', edits: [{ start: tall[0].end, end: tall[0].end, text: field ? ' max-md:h-control' : ' max-md:min-h-control' }] }
+}
+
 /** What to do with one set of class words on a tag: an action, its edits, or why a person has to look. `box`: its box is drawn elsewhere (a kit button, a shared class). */
 export function decideWords(all, tagName, box = false) {
   const t = all.map(w => w.word)
@@ -209,7 +225,7 @@ export function decideWords(all, tagName, box = false) {
     return { action: 'phone', edits }
   }
   const h = all.filter(w => HEIGHT.test(w.word)), w = all.filter(x => WIDTH.test(x.word)), sq = all.filter(x => SQUARE.test(x.word)), pad = all.filter(x => PAD_Y.test(x.word))
-  if (!h.length && !sq.length && !pad.length) return null
+  if (!h.length && !sq.length && !pad.length) return decideTall(all, base, tagName)
   const v = x => px(x.word.replace(/^(h|w|size)-/, ''))
   const heights = [...h, ...sq].map(v)
   // 44 already, or not a control's size (a dot, a big card): nothing to fix.

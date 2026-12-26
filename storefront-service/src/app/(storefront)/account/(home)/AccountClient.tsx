@@ -693,7 +693,7 @@ export default function AccountClient() {
                       />
                     ) : (
                       <div className="flex">
-                        <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-xs font-medium">
+                        <span className="ui-addon inline-flex items-center px-2.5 py-2 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-xs font-medium">
                           +91
                         </span>
                         <input

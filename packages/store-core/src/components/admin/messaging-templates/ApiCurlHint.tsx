@@ -62,7 +62,7 @@ export default function ApiCurlHint({ value, note }: { value: EditorTemplate; no
             type="button"
             aria-label={t('templates.curl.copy')}
             onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
-            className="absolute end-2 top-2 rounded-md bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20"
+            className="absolute end-2 top-2 rounded-md bg-white/10 p-1.5 max-md:p-[9px] text-zinc-200 hover:bg-white/20"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           </button>

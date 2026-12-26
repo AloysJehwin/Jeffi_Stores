@@ -756,7 +756,7 @@ export function Composer({
           {...enter}
           maxLength={2000}
           placeholder={placeholder}
-          className="flex-1 min-w-0 px-3 py-[7px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
+          className="flex-1 min-w-0 px-3 py-[7px] max-md:py-[5px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         {attach}
         {fromDriveButton}

@@ -346,7 +346,7 @@ export default function ScanClient() {
           <button
             onClick={() => lookupOrder(manualInput)}
             disabled={!manualInput.trim()}
-            className="w-full py-3.5 bg-secondary-500 hover:bg-secondary-600 disabled:opacity-40 text-white font-semibold rounded-xl transition-colors"
+            className="w-full py-3.5 max-md:min-h-control bg-secondary-500 hover:bg-secondary-600 disabled:opacity-40 text-white font-semibold rounded-xl transition-colors"
           >
             {t('scan.manual.lookUp')}
           </button>
@@ -364,7 +364,7 @@ export default function ScanClient() {
           </div>
           <button
             onClick={reset}
-            className="w-full max-w-xs py-3.5 bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
+            className="w-full max-w-xs py-3.5 max-md:min-h-control bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
           >
             {t('scan.tryAgain')}
           </button>
@@ -409,7 +409,7 @@ export default function ScanClient() {
                 <button
                   key={s}
                   onClick={() => selectStatus(s)}
-                  className={`w-full py-4 rounded-2xl font-semibold transition-colors text-base ${
+                  className={`w-full py-4 max-md:min-h-control rounded-2xl font-semibold transition-colors text-base ${
                     selectedStatus === s
                       ? 'bg-secondary-500 text-white ring-2 ring-secondary-400'
                       : 'bg-surface-secondary text-foreground hover:bg-border-default active:bg-border-secondary'
@@ -545,7 +545,7 @@ export default function ScanClient() {
 
           <button
             onClick={startCamera}
-            className="w-full py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-base transition-colors"
+            className="w-full py-4 max-md:min-h-control bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-base transition-colors"
           >
             {t('scan.scanNext')}
           </button>
@@ -635,7 +635,7 @@ export default function ScanClient() {
           </div>
           <button
             onClick={reset}
-            className="w-full max-w-xs py-3.5 bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
+            className="w-full max-w-xs py-3.5 max-md:min-h-control bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
           >
             {t('scan.tryAgain')}
           </button>

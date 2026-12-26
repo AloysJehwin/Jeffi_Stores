@@ -149,7 +149,7 @@ export function ScannerViewport({ onCode, paused = false, hint, className = '' }
           aria-pressed={torch}
           aria-label={torch ? t('cameraScan.torchOff') : t('cameraScan.torchOn')}
           title={torch ? t('cameraScan.torchOff') : t('cameraScan.torchOn')}
-          className="absolute bottom-4 end-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white"
+          className="absolute bottom-4 end-4 inline-flex h-12 max-md:h-control w-12 max-md:w-control items-center justify-center rounded-full bg-black/60 text-white"
         >
           {torch ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
         </button>

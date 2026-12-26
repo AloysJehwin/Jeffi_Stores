@@ -436,7 +436,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                 }}
                 placeholder={note ? t('waThread.composer.notePlaceholder') : ready.length ? t('waThread.composer.captionPlaceholder') : t('waThread.composer.typePlaceholder')}
                 aria-label={note ? t('waThread.composer.note') : t('waThread.composer.message')}
-                className={`flex-1 min-w-0 resize-none rounded-2xl border px-3.5 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 ${note ? 'border-amber-300 bg-amber-50 dark:bg-amber-900/10 focus:ring-amber-400' : 'border-border-default bg-surface-elevated focus:ring-primary-400'}`}
+                className={`flex-1 min-w-0 resize-none rounded-2xl border px-3.5 py-2 max-md:py-[5px] text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 ${note ? 'border-amber-300 bg-amber-50 dark:bg-amber-900/10 focus:ring-amber-400' : 'border-border-default bg-surface-elevated focus:ring-primary-400'}`}
               />
               {text.trim() || ready.length || uploading || note || !canVoice ? (
                 <button type="button" onClick={() => void send()} disabled={!canSend} aria-label={note ? t('waThread.composer.saveNote') : t('waThread.composer.sendMessage')} className={`h-10 max-md:h-control w-10 max-md:w-control shrink-0 rounded-full text-white flex items-center justify-center disabled:opacity-40 ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}>

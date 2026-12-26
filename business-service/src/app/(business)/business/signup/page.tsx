@@ -571,7 +571,7 @@ function BusinessSignUpPage() {
                       required
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      className="ui-input w-full px-4 py-3 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       // i18n-ignore: example address
                       placeholder="you@company.com"
                     />
@@ -625,7 +625,7 @@ function BusinessSignUpPage() {
                     value={otp}
                     ref={otpInputRef}
                     onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest ${
+                    className={`ui-input w-full px-4 py-3 max-md:h-control border rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest ${
                       otp.length === 6
                         ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                         : 'border-border-secondary'
@@ -748,7 +748,7 @@ function BusinessSignUpPage() {
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.mobile')}</label>
                   {isIndia ? (
                   <div className="flex">
-                      <span className="ui-addon inline-flex items-center px-3 py-2.5 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm">
+                      <span className="ui-addon inline-flex items-center px-3 py-2.5 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm">
                         +91
                       </span>
                     <input

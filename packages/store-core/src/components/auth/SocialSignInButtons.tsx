@@ -48,7 +48,7 @@ export function socialStartUrl(provider: SocialProvider, portal: SocialPortal, r
 }
 
 const BUTTON =
-  'ui-btn flex items-center justify-center gap-3 px-4 py-3 rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary transition-colors text-sm font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
+  'ui-btn flex items-center justify-center gap-3 px-4 py-3 max-md:min-h-control rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary transition-colors text-sm font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
 
 const Spinner = () => <div className="w-5 h-5 border-2 border-foreground-muted border-t-transparent rounded-full animate-spin" />
 

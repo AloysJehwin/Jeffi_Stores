@@ -8,7 +8,7 @@ import ByRegion from '@/components/visitor/ByRegion'
 // Sign-in / sign-up loading screens. The store name and the OTP channels (store settings) shimmer;
 // the Google button shows only when the page shows it.
 
-const INPUT = 'w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground-muted'
+const INPUT = 'w-full px-4 py-3 max-md:flex max-md:h-control max-md:items-center max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground-muted'
 const google = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
 function Label({ children }: { children: string }) {
@@ -30,7 +30,7 @@ function Divider({ text, bg = 'bg-surface-elevated', mb = 'mb-6' }: { text: stri
 
 function GoogleButton({ label, mb = 'mb-4' }: { label: string; mb?: string }) {
   return (
-    <div className={`w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg border border-border-secondary bg-surface text-sm font-medium text-foreground ${mb}`}>
+    <div className={`w-full flex items-center justify-center gap-3 px-4 py-3 max-md:h-control max-md:py-0 rounded-lg border border-border-secondary bg-surface text-sm font-medium text-foreground ${mb}`}>
       <span className="w-5 h-5 rounded-full border-2 border-border-strong" />
       {label}
     </div>
@@ -115,7 +115,7 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
                 {/* A store abroad takes a number as typed: no code box or Indian grouping. */}
                 <ByRegion abroad={<div className={INPUT}>&nbsp;</div>} india={
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <div className={`${INPUT} rounded-s-none`}>00000 00000</div>

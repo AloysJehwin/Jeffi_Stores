@@ -64,7 +64,7 @@ function CheckboxFilterSection({
             <button
               key={item.value}
               onClick={() => onToggle(item.value)}
-              className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+              className={`ui-btn w-full flex items-center gap-3 px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
             >
               <div
                 className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -491,7 +491,7 @@ export default function MobileFilterSheet({
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingInStock(v => !v)}
-                      className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingInStock ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center gap-3 px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${pendingInStock ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       <div
                         className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${pendingInStock ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -512,7 +512,7 @@ export default function MobileFilterSheet({
                     </button>
                     <button
                       onClick={() => setPendingOnSale(v => !v)}
-                      className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingOnSale ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center gap-3 px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${pendingOnSale ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       <div
                         className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${pendingOnSale ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -544,7 +544,7 @@ export default function MobileFilterSheet({
                           <button
                             key={o.slug}
                             onClick={() => setPendingOffer(active ? '' : o.slug)}
-                            className={`ui-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${active ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                            className={`ui-btn w-full flex items-center gap-3 px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${active ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                           >
                             <div
                               className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 ${active ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -577,7 +577,7 @@ export default function MobileFilterSheet({
                         <button
                           key={r}
                           onClick={() => setPendingMinRating(pendingMinRating === r ? '' : r)}
-                          className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingMinRating === r ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                          className={`ui-btn w-full flex items-center justify-between px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${pendingMinRating === r ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                         >
                           {t('ratingAndAbove', { stars: '★'.repeat(Number(r)) + '☆'.repeat(5 - Number(r)) })}
                           {pendingMinRating === r && (
@@ -734,7 +734,7 @@ export default function MobileFilterSheet({
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingCategories([])}
-                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingCategories.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${pendingCategories.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       {t('allCategories')}
                       {pendingCategories.length === 0 && (
@@ -835,7 +835,7 @@ export default function MobileFilterSheet({
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingBrands([])}
-                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingBrands.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${pendingBrands.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       {t('allBrands')}
                       {pendingBrands.length === 0 && (
@@ -854,7 +854,7 @@ export default function MobileFilterSheet({
                         <button
                           key={brand.id}
                           onClick={() => toggleBrand(brand.id)}
-                          className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                          className={`ui-btn w-full flex items-center justify-between px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                         >
                           {brand.name}
                           {isSelected && (
@@ -883,7 +883,7 @@ export default function MobileFilterSheet({
                         setPendingSort(opt.id)
                         setSortTouched(true)
                       }}
-                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
+                      className={`ui-btn w-full flex items-center justify-between px-4 py-3 max-md:min-h-control rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
                       {sortLabel(opt.id, opt.label)}
                       {isSelected && (
@@ -904,7 +904,7 @@ export default function MobileFilterSheet({
                 <button
                   onClick={applyFilters}
                   disabled={isPending}
-                  className="ui-btn w-full py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-60"
+                  className="ui-btn w-full py-3 max-md:min-h-control bg-accent-500 hover:bg-accent-600 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-60"
                 >
                   {isPending ? t('applying') : t('applyFilters')}
                 </button>

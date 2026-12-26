@@ -613,7 +613,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
               type="button"
               onClick={() => go(index - 1)}
               aria-label={t('previous')}
-              className="ui-btn absolute start-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all"
+              className="ui-btn absolute start-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 max-md:p-1 rounded-full transition-all"
             >
               <svg className="w-6 h-6 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -624,7 +624,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
               type="button"
               onClick={() => go(index + 1)}
               aria-label={t('next')}
-              className="ui-btn absolute end-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all"
+              className="ui-btn absolute end-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 max-md:p-1 rounded-full transition-all"
             >
               <svg className="w-6 h-6 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

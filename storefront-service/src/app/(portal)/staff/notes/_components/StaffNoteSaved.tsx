@@ -24,14 +24,14 @@ export default function StaffNoteSaved({ d, wide = false }: { d: StaffNoteDraft;
         <button
           type="button"
           onClick={() => d.reset(true)}
-          className="w-full py-3 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold"
+          className="w-full py-3 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold"
         >
           {t('addAnother', { name })}
         </button>
         <button
           type="button"
           onClick={() => d.reset(false)}
-          className="w-full py-3 rounded-xl border border-border-secondary font-semibold"
+          className="w-full py-3 max-md:min-h-control rounded-xl border border-border-secondary font-semibold"
         >
           {t('newCustomer')}
         </button>

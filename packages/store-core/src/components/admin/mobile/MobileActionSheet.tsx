@@ -105,7 +105,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             <button
               type="button"
               onClick={onClose}
-              className="mt-2 w-full shrink-0 rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
+              className="mt-2 w-full shrink-0 rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 max-md:min-h-control text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
             >
               {tc('actions.cancel')}
             </button>

@@ -927,7 +927,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   <button
                     type="button"
                     onClick={() => setVisibleCount(c => c + 5)}
-                    className="ui-btn w-full py-3 rounded-xl border border-border-secondary text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
+                    className="ui-btn w-full py-3 max-md:min-h-control rounded-xl border border-border-secondary text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
                   >
                     {t('showMore', { count: sortedReviews.length - visibleCount })}
                   </button>

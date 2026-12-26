@@ -270,7 +270,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
               <div className="flex flex-wrap gap-3 justify-center">
                 <Link
                   href={bp('/business/signup', host)}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent-500 hover:bg-accent-400 text-white font-black rounded-xl shadow-lg shadow-accent-500/25 transition-all text-sm"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 max-md:min-h-control bg-accent-500 hover:bg-accent-400 text-white font-black rounded-xl shadow-lg shadow-accent-500/25 transition-all text-sm"
                 >
                   {t('registerBusiness')}
                   <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -279,7 +279,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                 </Link>
                 <Link
                   href={bp('/business/signin', host)}
-                  className="inline-flex items-center px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
+                  className="inline-flex items-center px-7 py-3.5 max-md:min-h-control bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
                 >
                   {t('signIn')}
                 </Link>

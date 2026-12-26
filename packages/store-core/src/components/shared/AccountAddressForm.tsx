@@ -339,7 +339,7 @@ export default function AccountAddressForm({
             />
           ) : (
             <div className="flex">
-              <span className="ui-addon inline-flex items-center px-4 py-2 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-sm font-medium">
+              <span className="ui-addon inline-flex items-center px-4 py-2 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-sm font-medium">
                 +91
               </span>
               <input

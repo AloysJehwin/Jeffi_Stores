@@ -158,7 +158,7 @@ function ProductView({ product, onAdd }: { product: Product; onAdd: () => void }
         </p>
         <button
           onClick={onAdd}
-          className="ecom-accent-bg w-full py-3 rounded-xl text-white text-sm font-bold transition mt-1"
+          className="ecom-accent-bg w-full py-3 max-md:min-h-control rounded-xl text-white text-sm font-bold transition mt-1"
         >
           {t('demo.store.addToCart')}
         </button>
@@ -204,7 +204,7 @@ function CartView({
         </div>
         <button
           onClick={onCheckout}
-          className="ecom-accent-bg w-full py-3 rounded-xl text-white text-sm font-bold transition"
+          className="ecom-accent-bg w-full py-3 max-md:min-h-control rounded-xl text-white text-sm font-bold transition"
         >
           {t('demo.store.checkout')}
         </button>
@@ -258,7 +258,7 @@ function CheckoutView({
         </div>
         <button
           onClick={onPay}
-          className="ecom-accent-bg w-full py-3 rounded-xl text-white text-sm font-bold transition"
+          className="ecom-accent-bg w-full py-3 max-md:min-h-control rounded-xl text-white text-sm font-bold transition"
         >
           {t('demo.store.pay', { amount: formatRs(total) })}
         </button>

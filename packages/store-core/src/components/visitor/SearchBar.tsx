@@ -315,7 +315,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               placeholder={t('placeholderAll')}
               autoComplete="off"
               tabIndex={isOpen ? 0 : -1}
-              className="ui-input w-full ps-11 pe-28 sm:pe-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
+              className="ui-input w-full ps-11 pe-28 sm:pe-24 py-3 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
             />
             <div className="absolute end-1 sm:end-2 top-1/2 -translate-y-1/2 flex items-center gap-0 sm:gap-1">
               {query && (

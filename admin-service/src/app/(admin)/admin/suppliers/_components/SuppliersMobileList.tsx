@@ -86,7 +86,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
           <button
             type="button"
             onClick={() => setActionsOpen(true)}
-            className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+            className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
           >
             {t('suppliers.mobile.actions')}
           </button>

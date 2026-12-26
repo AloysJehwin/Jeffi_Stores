@@ -127,7 +127,7 @@ export default function PickupHistoryMobileList({
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('delhivery.history.actions')}
             </button>

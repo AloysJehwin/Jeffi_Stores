@@ -323,7 +323,7 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
               e.preventDefault()
               addFiles(e.clipboardData.files)
             }}
-            className="max-h-40 min-h-10 min-w-0 flex-1 resize-none rounded-2xl bg-surface-secondary px-3.5 py-2.5 text-sm leading-5 text-foreground placeholder:truncate placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
+            className="max-h-40 min-h-10 max-md:min-h-control min-w-0 flex-1 resize-none rounded-2xl bg-surface-secondary px-3.5 py-2.5 max-md:py-1.5 text-sm leading-5 text-foreground placeholder:truncate placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
           />
           {canVoice ? (
             <button type="button" aria-label="Record a voice note" title="Record a voice note" disabled={busy} onClick={() => setRecording(true)} className={ghost}>

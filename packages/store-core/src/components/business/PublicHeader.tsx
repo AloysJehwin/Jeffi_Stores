@@ -77,7 +77,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
         <Link
           onClick={close}
           href={bp('/business/products')}
-          className="ui-btn flex items-center justify-center gap-1.5 w-full px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-base font-semibold transition-colors"
+          className="ui-btn flex items-center justify-center gap-1.5 w-full px-4 py-3 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-base font-semibold transition-colors"
         >
           {t('continueToPortal')}
           <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -91,7 +91,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
         <Link
           onClick={close}
           href={bp('/business/pending')}
-          className="ui-btn flex items-center justify-center w-full px-4 py-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-base font-semibold transition-colors"
+          className="ui-btn flex items-center justify-center w-full px-4 py-3 max-md:min-h-control rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-base font-semibold transition-colors"
         >
           {t('approvalPending')}
         </Link>
@@ -102,14 +102,14 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
         <Link
           onClick={close}
           href={bp('/business/signin')}
-          className="ui-btn flex items-center justify-center px-4 py-3 rounded-lg border border-border-default text-foreground text-sm font-semibold hover:bg-surface-secondary transition-colors"
+          className="ui-btn flex items-center justify-center px-4 py-3 max-md:min-h-control rounded-lg border border-border-default text-foreground text-sm font-semibold hover:bg-surface-secondary transition-colors"
         >
           {t('signIn')}
         </Link>
         <Link
           onClick={close}
           href={bp('/business/signup')}
-          className="ui-btn flex items-center justify-center px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          className="ui-btn flex items-center justify-center px-4 py-3 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
           {t('register')}
         </Link>

@@ -139,7 +139,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('cashSale.mobile.actions')}
             </button>

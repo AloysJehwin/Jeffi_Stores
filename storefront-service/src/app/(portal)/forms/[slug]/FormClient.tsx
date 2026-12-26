@@ -241,7 +241,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
 
           <a
             href={config.identity.web || '/'}
-            className="block w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-semibold transition-colors"
+            className="block w-full py-3 max-md:min-h-control bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-semibold transition-colors"
           >
             {t('success.shopNow', { name: config.identity.name })}
           </a>
@@ -273,7 +273,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
               href={form.google_review_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-3 max-md:min-h-control bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold transition-colors"
             >
               {t('google.open')}
             </a>
@@ -507,7 +507,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             <button
               type="submit"
               disabled={submitting || (screenshotRequired && !file) || !email}
-              className="w-full py-3.5 bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3.5 max-md:min-h-control bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>

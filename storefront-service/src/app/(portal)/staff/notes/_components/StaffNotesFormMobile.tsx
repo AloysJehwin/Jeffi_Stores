@@ -100,7 +100,7 @@ export default function StaffNotesFormMobile({
           type="button"
           onClick={d.submit}
           disabled={d.submitting || !d.canSubmit}
-          className="w-full py-3.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-base disabled:opacity-50"
+          className="w-full py-3.5 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-base disabled:opacity-50"
         >
           {d.submitting ? t('saving') : t('save')}
         </button>

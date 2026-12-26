@@ -342,7 +342,7 @@ export default function ReviewPage() {
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="w-full py-3 rounded-lg bg-[#e07b3f] hover:bg-[#c9692e] text-white text-sm font-bold disabled:opacity-50 transition-colors"
+            className="w-full py-3 max-md:min-h-control rounded-lg bg-[#e07b3f] hover:bg-[#c9692e] text-white text-sm font-bold disabled:opacity-50 transition-colors"
           >
             {isSubmitting ? t('reviews.form.submitting') : t('reviews.form.submit')}
           </button>
