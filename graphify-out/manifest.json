@@ -29270,8 +29270,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/showcase-complete.test.ts": {
-    "mtime": 1798369488.0535717,
-    "ast_hash": "19e585d8aae7347f671a20b7e6989cec",
+    "mtime": 1798369916.3818028,
+    "ast_hash": "e428b2e783c7ac89a7a8acbbb72b9a72",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/showcase-leads.test.ts": {
@@ -49075,8 +49075,8 @@
     "semantic_hash": ""
   },
   "scripts/site-themes/generate-templates.ts": {
-    "mtime": 1798369488.0795715,
-    "ast_hash": "35a608a0cb4077ddcf012c589af4015e",
+    "mtime": 1798369916.3818028,
+    "ast_hash": "bfaf129a776e1e29d2df927f1305d01d",
     "semantic_hash": ""
   },
   "scripts/site-themes/registry.ts": {
