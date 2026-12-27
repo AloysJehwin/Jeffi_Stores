@@ -293,7 +293,7 @@ async def test_filler_and_check_in_actions(settings: Settings) -> None:
     await pl.apply_action(rt, Action.FILLER)
     # Straight to TTS (a stuck LLM can't hold it), and marked so its audio doesn't count as the reply.
     f = rt.tts.frames[-1]
-    assert isinstance(f, TTSSpeakFrame) and f.text == "ஒரு நிமிஷம்." and f.append_to_context is False
+    assert isinstance(f, TTSSpeakFrame) and f.text == phrases.FILLERS["ta"][0] and f.append_to_context is False
     assert rt.turn.filler_pending and rt.worker.frames == []
     await pl.apply_action(rt, Action.CHECK_IN)
     m = rt.worker.frames[-1]

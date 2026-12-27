@@ -45,7 +45,7 @@ class ToolRound:
     """The tools one reply calls. The model runs again at most once for all of them, after the last."""
 
     names: tuple[str, ...] = ()
-    spoke: bool = False  # the reply has words beside them
+    words: str = ""  # what the reply says beside them
     to_come: int = 0
     due: bool = False
 
@@ -82,14 +82,14 @@ def llm_class() -> Any:
         opening: Callable[[], Any] | None = None  # of the reply that begins (openings.Opening)
         reminder: Callable[[], str] | None = None  # what it reads last (reactions.reminder)
         round = ToolRound()
-        _spoke = False
+        _words = ""
         _asked: Any = ()  # of [tool_use block, its arguments as JSON]
 
         async def push_frame(self, frame: Any, direction: FrameDirection = FrameDirection.DOWNSTREAM) -> None:
             if isinstance(frame, LLMFullResponseStartFrame):
-                self._spoke, self._asked = False, []
-            elif isinstance(frame, LLMTextFrame) and frame.text.strip():
-                self._spoke = True
+                self._words, self._asked = "", []
+            elif isinstance(frame, LLMTextFrame):
+                self._words += frame.text
             await super().push_frame(frame, direction)
 
         async def _get_llm_invocation_params(self, context: Any) -> Any:
@@ -104,22 +104,33 @@ def llm_class() -> Any:
             return self._noting(await super()._create_message_stream(api_call, params))
 
         async def _noting(self, events: Any) -> Any:
-            opening, words = self.opening() if self.opening else None, None
+            opening, words, bare = self.opening() if self.opening else None, None, None
             async for e in events:
+                if bare is not None:  # with a tool behind it Claude speaks again: "okay, okay" isn't needed until then
+                    if not (e.type == "content_block_start" and e.content_block.type == "tool_use"):
+                        yield words
+                    yield bare
+                    bare = None
                 if opening and e.type == "content_block_delta" and hasattr(e.delta, "text"):
                     words, e.delta.text = e, opening.feed(e.delta.text)
                     if not e.delta.text:
                         continue
                 elif words is not None and e.type == "content_block_stop" and (left := opening.end()):
                     words.delta.text = left
+                    if opening.bare:
+                        bare = e
+                        continue
                     yield words
                 if e.type == "content_block_start" and e.content_block.type == "tool_use":
-                    if self._spoke and not self._asked:
+                    if self._words.strip() and not self._asked:
                         await self.push_frame(WordsDoneFrame())
                     self._asked.append([e.content_block, ""])
                 elif e.type == "content_block_delta" and self._asked and hasattr(e.delta, "partial_json"):
                     self._asked[-1][1] += e.delta.partial_json
                 yield e
+            if bare is not None:
+                yield words
+                yield bare
 
         async def run_function_calls(self, function_calls: Any) -> None:
             if function_calls and len(self._asked) > len(function_calls):
@@ -130,7 +141,7 @@ def llm_class() -> Any:
                     )
                     for block, args in self._asked
                 ]
-            self.round = ToolRound(tuple(c.function_name for c in function_calls), self._spoke, len(function_calls))
+            self.round = ToolRound(tuple(c.function_name for c in function_calls), self._words.strip(), len(function_calls))
             await super().run_function_calls(function_calls)
 
     return CallLLM

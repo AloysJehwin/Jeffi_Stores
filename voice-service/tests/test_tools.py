@@ -70,7 +70,7 @@ async def test_filler_plays_when_the_tool_is_slow() -> None:
     b = Backend(ToolResult(ok=True, say="Done, it's live."), delay_s=0.2)
     out = await dispatcher(b, rec, filler_after_s=0.05, language="hi").dispatch("publishSite", {})
     # The filler is not added to the LLM context; the controller's say is.
-    assert rec.spoken[0] == ("एक मिनट।", False)
+    assert rec.spoken[0] == (phrases.FILLERS["hi"][0], False)
     assert rec.spoken[1] == ("Done, it's live.", True)
     assert out.result["ok"] is True
 
@@ -84,7 +84,7 @@ async def test_a_filler_hook_speaks_the_filler() -> None:
     d = dispatcher(Backend(ToolResult(ok=True, say="Done."), delay_s=0.2), rec, filler_after_s=0.05)
     d.filler = filler
     await d.dispatch("publishSite", {})
-    assert fillers == ["One moment."] and rec.spoken == [("Done.", True)]
+    assert fillers == phrases.FILLERS["en"][:1] and rec.spoken == [("Done.", True)]
 
 
 EN_LINE, TA_LINE = "One moment, I am setting up your preview.", "ஒரு நிமிஷம், preview ready பண்றேன்."
@@ -116,6 +116,15 @@ async def test_no_filler_when_the_tool_is_fast() -> None:
     rec = Recorder()
     await dispatcher(Backend(ToolResult(ok=True), delay_s=0.0), rec, filler_after_s=0.2).dispatch("optOut", {})
     assert rec.spoken == []
+
+
+async def test_one_goodbye_is_enough() -> None:
+    rec = Recorder()
+    thanks = Backend(ToolResult(ok=True, say="No problem at all. Thank you for talking to me, bye!", end=True))
+    await dispatcher(thanks, rec).dispatch("markOutcome", {"outcome": "other"}, said_bye=True)
+    assert rec.spoken == [] and rec.ended == [(None, True)]  # the model's own is still to be heard
+    await dispatcher(Backend(ToolResult(ok=True, say="We won't call you again. Bye.", end=True)), rec).dispatch("optOut", {}, said_bye=True)
+    assert rec.spoken == [("We won't call you again. Bye.", True)]  # this one says more than that
 
 
 async def test_end_hangs_up_after_the_say() -> None:

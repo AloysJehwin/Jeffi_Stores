@@ -12,6 +12,7 @@ from pipecat.services.anthropic.llm import AnthropicLLMService
 from voice_service.config import Settings
 from voice_service.model import CONNECTED_NOTE, ToolRound, call_context, call_llm, read_ahead
 from voice_service.provider_config import merge
+from voice_service.openings import Opening
 
 TOOLS = [
     {"name": "addDetails", "description": "Saves details.", "input_schema": {"type": "object", "properties": {"hours": {"type": "string"}}}},
@@ -38,6 +39,7 @@ class Claude:
             if isinstance(b, str):
                 yield NS(type="content_block_start", content_block=NS(type="text"))
                 yield NS(type="content_block_delta", delta=NS(text=b))
+                yield NS(type="content_block_stop")
             else:
                 yield NS(type="content_block_start", content_block=NS(type="tool_use", id=f"t{i}", name=b[0]))
                 args = json.dumps(b[1])
@@ -71,14 +73,26 @@ async def test_every_tool_of_a_reply_runs_and_its_words_are_complete_before_them
         "LLMFullResponseStartFrame", "Super! ", "Where is your shop?", "WordsDoneFrame",
         ("addDetails", "t2", {"hours": "9-9"}), ("startPreview", "t3", {}), "LLMFullResponseEndFrame",
     ]
-    assert llm.round == ToolRound(("addDetails", "startPreview"), spoke=True, to_come=2)
+    assert llm.round == ToolRound(("addDetails", "startPreview"), words="Super! Where is your shop?", to_come=2)
     out.clear()
     await llm._process_context(call_context(session))
     assert out == ["LLMFullResponseStartFrame", "Okay.", "LLMFullResponseEndFrame"]
     out.clear()
     await llm._process_context(call_context(session))
     assert out == ["LLMFullResponseStartFrame", ("startPreview", "t0", {}), "LLMFullResponseEndFrame"]
-    assert llm.round == ToolRound(("startPreview",), spoke=False, to_come=1)
+    assert llm.round == ToolRound(("startPreview",), to_come=1)
+
+
+async def test_a_bare_okay_is_not_said_before_a_tool(settings: Settings, out: list[Any]) -> None:
+    session, claude = make_session(tools=TOOLS), Claude(["ठीक है जी।", ("startPreview", {})], ["ठीक है जी।"])
+    llm = call_llm(merge(None, settings), settings, session, claude)
+    llm.opening = lambda: Opening("hi", "ठीक है जी,")  # they have just heard it, and Claude speaks again behind the tool
+    await llm._process_context(call_context(session))
+    assert out == ["LLMFullResponseStartFrame", ("startPreview", "t1", {}), "LLMFullResponseEndFrame"]
+    assert llm.round.words == ""
+    out.clear()
+    await llm._process_context(call_context(session))
+    assert out == ["LLMFullResponseStartFrame", "ठीक है जी।", "LLMFullResponseEndFrame"]  # nothing comes behind this one
 
 
 async def test_the_reminder_is_read_last_for_this_reply_only(settings: Settings, out: list[Any]) -> None:

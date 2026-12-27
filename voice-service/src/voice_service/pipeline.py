@@ -38,6 +38,7 @@ from .model import CONNECTED_NOTE as CONNECTED_NOTE  # noqa: PLC0414 - part of t
 from .model import call_context, call_llm, usage_row
 from .model import llm_settings as llm_settings  # noqa: PLC0414
 from .speech import build_stt, build_tts, chosen_engine, speech_opts, stt_model
+from .reaction_words import going
 from .reactions import opening, react, reminder
 from .talk_metrics import AnswerClock, TalkMetrics
 from .tools import ToolDispatcher, max_tool_calls, tool_meta
@@ -753,7 +754,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     transport = FastAPIWebsocketTransport(
         websocket=websocket,
         params=FastAPIWebsocketParams(
-            audio_in_enabled=True, audio_out_enabled=True, add_wav_header=False, serializer=serializer
+            audio_in_enabled=True, audio_out_enabled=True, add_wav_header=False,
+            serializer=rt.greeting.reactions.finished(serializer) if rt.greeting.reactions else serializer,
         ),
     )
     # A workflow call's Speech-to-text / Text-to-speech nodes and AI Agent override the settings for this call only.
@@ -806,7 +808,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         calls = llm.round
         waited = any(name not in meta or not meta[name].quiet for name in calls.names)  # its result decides on a second reply
         outcome = await dispatcher.dispatch(
-            params.function_name, dict(params.arguments or {}), call_id if isinstance(call_id, str) else None, calls.spoke or waited
+            params.function_name, dict(params.arguments or {}), call_id if isinstance(call_id, str) else None,
+            bool(calls.words) or waited, going(calls.words, session.language),
         )
         rt.told = calls.settled(outcome.run_llm)
         await params.result_callback(outcome.result, properties=FunctionCallResultProperties(run_llm=rt.told))

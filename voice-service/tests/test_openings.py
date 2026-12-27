@@ -20,6 +20,10 @@ def spoken(language: str, reply: str, said: str = "", size: int = 3, heard: str 
         ("ta", "அட, 1998-லேருந்தா! அப்போ பெரிய கடை.", "1998-லேருந்தா! அப்போ பெரிய கடை."),
         ("hi", "अरे वाह, बढ़िया! दुकान है कहाँ पे?", "दुकान है कहाँ पे?"),
         ("en", "Great! Okay, so what do you make there?", "so what do you make there?"),
+        ("ta", "அது வந்து, பண்ணி தர்றதுக்கு காசே வேண்டாங்க.", "பண்ணி தர்றதுக்கு காசே வேண்டாங்க."),
+        ("ta", "ஒண்ணுமில்லைங்க, உங்க கடைக்கு ஒரு website பண்ணி தர்றோம்.", "உங்க கடைக்கு ஒரு website பண்ணி தர்றோம்."),
+        ("hi", "देखिए, ऐसा है, बनाने का कुछ नहीं लगता।", "बनाने का कुछ नहीं लगता।"),
+        ("kn", "ಹಾ, ಸರಿ ಸರಿ, ಅಂಗಡಿ ಎಲ್ಲಿದೆ?", "ಅಂಗಡಿ ಎಲ್ಲಿದೆ?"),
         ("te", "సరేనండి, super! Shop ఎక్కడండి?", "Shop ఎక్కడండి?"),
     ],
 )
@@ -41,6 +45,10 @@ def test_without_a_word_one_reaction_stays():
         ("ta", "Super market பக்கத்துலயா?"),
         ("hi", "अच्छा लगा सुनके."),
         ("en", "So it opens at nine?"),
+        ("en", "See you tomorrow at nine."),
+        ("kn", "ಹಾ, ಇದೇ number ಗೆ."),  # a yes, though the line's own word begins with it
+        ("bn", "হ্যাঁ, এই number-এই।"),
+        ("mr", "हो, याच number वर."),
     ],
 )
 def test_words_that_say_something_stay(language, reply):
@@ -115,6 +123,7 @@ def test_a_question_before_tell_me_that_first_is_answered():
         ("kn", "ನಮ್ದು ಬೈಕ್ ಅಂಗಡಿ.", False),  # a bike shop
         ("te", "పొద్దున తొమ్మిదింటి నుంచి ఉంటానండి.", False),  # "I'm here from nine"
         ("te", "సరే, ఉంటానండి.", True),
+        ("te", "సరేనండి, బాయ్ అండి!", True),
         ("en", "I have to go to the market on Sunday.", False),
         ("en", "Okay, I have to go", True),
         ("ta", "கடையில customer இருக்காங்க.", False),  # busy, not gone

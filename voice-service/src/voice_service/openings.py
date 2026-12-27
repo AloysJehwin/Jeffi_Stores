@@ -10,13 +10,13 @@ from functools import lru_cache
 from .echoes import says_back
 from .reaction_words import WORDS
 
-# By language, with the English ones for all of them. A sound goes in front of anything, a verdict only in front of a
-# pause: "super!" is one, "super location" isn't.
+# By language, with the English ones for all of them, and besides the line's own words, whole. A sound goes in front of
+# anything, a verdict only in front of a pause: "super!" is one, "super location" isn't.
 SOUNDS: dict[str, tuple[str, ...]] = {
-    "en": ("oh", "ah", "okay", "ok", "wow", "hmm", "mm"),
-    "hi": ("ओह", "अरे", "ओके", "जी", "ji", "हम्म", "बात ये है कि"),
-    "ta": ("ஓ", "ஆ", "அட", "ஓகே", "ஓகேங்க", "சரி", "சரிங்க", "ம்ம்", "ம்"),
-    "te": ("ఓ", "ఓహ్", "ఓకే", "ఆహా", "మ్మ్", "ఊఁ"),
+    "en": ("oh", "ah", "okay", "ok", "wow", "hmm", "mm", "yeah"),
+    "hi": ("ओह", "अरे", "ओके", "जी", "ji", "हम्म", "बात ये है कि", "ओ"),
+    "ta": ("ஓ", "ஆ", "அட", "ஓகே", "ஓகேங்க", "சரி", "சரிங்க", "ம்ம்", "ம்", "ஆங்"),
+    "te": ("ఓ", "ఓహ్", "ఓకే", "ఆహా", "మ్మ్", "ఊఁ", "ఆఁ"),
     "kn": ("ಓ", "ಓಹ್", "ಓಕೆ", "ಆಹಾ", "ಮ್ಮ್"),
     "ml": ("ഓ", "ഓഹ്", "ഓക്കേ", "ആഹാ", "മ്മ്"),
     "mr": ("ओह", "अरे", "अहो", "ओके", "हम्म"),
@@ -25,21 +25,21 @@ SOUNDS: dict[str, tuple[str, ...]] = {
 }
 VERDICTS: dict[str, tuple[str, ...]] = {
     "en": ("super", "great", "nice", "good", "very good", "awesome", "perfect", "lovely", "wonderful", "right", "sure",
-           "got it", "so", "well", "good question", "i see"),
+           "got it", "so", "well", "good question", "i see", "basically", "actually", "see"),
     "hi": ("अच्छा", "ठीक है", "वाह", "अरे वाह", "बढ़िया", "बहुत बढ़िया", "बहुत अच्छा", "शानदार", "सुपर", "ओके जी",
            "बात ये है", "अच्छा सवाल है", "देखिए", "अच्छा अच्छा", "अच्छा जी", "ठीक है जी", "बढ़िया है", "ये तो बढ़िया है",
-           "ये तो बहुत बढ़िया है", "ये तो अच्छा है", "कमाल है", "क्या बात है"),
+           "ये तो बहुत बढ़िया है", "ये तो अच्छा है", "कमाल है", "क्या बात है", "ऐसा है"),
     "ta": ("சூப்பர்", "சூப்பர்ங்க", "அருமை", "அருமைங்க", "நல்லது", "நல்லதுங்க", "அது நல்லது", "அது நல்லதுங்க", "வாவ்",
-           "ஒண்ணுமில்லங்க", "அதுவாங்க", "நல்ல கேள்வி", "நல்ல கேள்விங்க", "சந்தோஷம்", "சந்தோஷம்ங்க", "வாழ்த்துகள்",
-           "வாழ்த்துகள்ங்க"),
+           "ஒண்ணுமில்லங்க", "ஒண்ணுமில்லைங்க", "ஒண்ணும் இல்லங்க", "ஒண்ணும் இல்லைங்க", "அதுவாங்க", "நல்ல கேள்வி", "நல்ல கேள்விங்க", "சந்தோஷம்", "சந்தோஷம்ங்க", "வாழ்த்துகள்",
+           "வாழ்த்துகள்ங்க", "அது வந்து"),
     "te": ("సరే", "సరేనండి", "సరే అండి", "ఓకే అండి", "సూపర్", "సూపర్ అండి", "బాగుంది", "చాలా బాగుంది", "ఏం లేదండి",
-           "అదా అండి", "మంచి ప్రశ్న"),
+           "అదా అండి", "మంచి ప్రశ్న", "సరే సరే", "అంటే", "అదేంటంటే"),
     "kn": ("ಸರಿ", "ಆಯ್ತು", "ಸೂಪರ್", "ಚೆನ್ನಾಗಿದೆ", "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ", "ಒಳ್ಳೇದು", "ಏನಿಲ್ಲ", "ಅದಾ", "ಒಳ್ಳೆ ಪ್ರಶ್ನೆ"),
-    "ml": ("ശരി", "സൂപ്പർ", "കൊള്ളാം", "നന്നായി", "അടിപൊളി", "ഒന്നുമില്ല", "അതിപ്പോ", "നല്ല ചോദ്യം"),
-    "mr": ("बरं", "ठीक आहे", "अच्छा", "अरे वा", "मस्त", "छान", "खूप छान", "सुपर", "काही नाही", "म्हणजे", "चांगला प्रश्न"),
+    "ml": ("ശരി", "സൂപ്പർ", "കൊള്ളാം", "നന്നായി", "അടിപൊളി", "ഒന്നുമില്ല", "അതിപ്പോ", "നല്ല ചോദ്യം", "അത് ശരി"),
+    "mr": ("बरं", "ठीक आहे", "अच्छा", "अरे वा", "मस्त", "छान", "खूप छान", "सुपर", "काही नाही", "म्हणजे", "चांगला प्रश्न", "चालेल"),
     "bn": ("আচ্ছা", "ঠিক আছে", "দারুণ", "খুব ভালো", "বাহ", "আরে বাহ", "সুপার", "তেমন কিছু না", "আসলে", "ভালো প্রশ্ন",
-           "ও আচ্ছা", "আচ্ছা আচ্ছা"),
-    "gu": ("અચ્છા", "સારું", "બરાબર", "સરસ", "બહુ સરસ", "વાહ", "અરે વાહ", "સુપર", "કંઈ નહીં", "વાત એમ છે કે", "સારો સવાલ"),
+           "ও আচ্ছা", "আচ্ছা আচ্ছা", "মানে", "ব্যাপারটা হলো"),
+    "gu": ("અચ્છા", "સારું", "બરાબર", "સરસ", "બહુ સરસ", "વાહ", "અરે વાહ", "સુપર", "કંઈ નહીં", "વાત એમ છે કે", "સારો સવાલ", "સારું સારું", "જુઓ", "એવું છે"),
 }
 # The answer to "how are you?", when the word before the reply was that. A thank you elsewhere is part of the goodbye.
 WELL: dict[str, tuple[str, ...]] = {
@@ -66,7 +66,8 @@ def _openers(lang: str, well: bool) -> tuple[re.Pattern[str], tuple[str, ...]]:
     def of(words: dict[str, tuple[str, ...]]) -> list[str]:
         return sorted({*words["en"], *words.get(lang, ())}, key=len, reverse=True)
 
-    sounds, verdicts = of(SOUNDS), of(VERDICTS) + (of(WELL) if well else [])
+    own = [w.rstrip(",").lower() for kind, words in WORDS[lang]._asdict().items() if kind != "well" for w in words] if lang in WORDS else []
+    sounds, verdicts = of(SOUNDS), of(VERDICTS) + own + (of(WELL) if well else [])
     verdicts.sort(key=len, reverse=True)
     either = [f"(?:{'|'.join(map(re.escape, words))})" for words in (sounds, verdicts)]
     one = rf"\s*(?:{either[1]}(?=\s*[{PAUSE}])|{either[0]}(?=[\s{PAUSE}]))[\s{PAUSE}]*"
@@ -80,6 +81,7 @@ class Opening:
     def __init__(self, language: str, said: str = "", heard: str = "") -> None:
         self._one, self._words = _openers(language, language in WORDS and said in WORDS[language].well)
         self._said, self._heard, self._held, self._echo, self._over = bool(said), heard, "", "", False
+        self.bare = False  # the whole reply is a reaction, and they have heard one: it says nothing new
 
     def feed(self, text: str) -> str:
         """What can be spoken by now."""
@@ -99,6 +101,7 @@ class Opening:
         self._over = True
         first, rest, _ = self._cut()
         if not rest.strip(f" {PAUSE}") or rest.strip().lower() in self._words:
+            self.bare = self._said and not self._echo
             return self._echo or self._held
         return rest if self._said else first + rest
 

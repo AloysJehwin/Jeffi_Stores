@@ -8,7 +8,9 @@ them, it writes them itself); `note` tells it that the line says them, and openi
 from __future__ import annotations
 
 import asyncio
+import time
 from array import array
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from itertools import count
 from typing import TYPE_CHECKING, Any
@@ -31,6 +33,7 @@ log = get_logger("voice.reactions")
 QUIET = 260  # of 32768: below it is the breath around a word
 LEAD_S, TAIL_S = 0.02, 0.12  # what is left of it
 ONCE = ("lead", "well")
+TALKED_ON_S = 2.5  # they went on after a pause, over a word or right behind it: a second one sounds like a machine
 OFFER_BY = 2  # "it's nothing much" leads into the offer; behind a later "go on" it would make that small
 SOONEST = (*ONCE, "agreed", "cost", "asked", "told")  # as calls go
 
@@ -87,6 +90,7 @@ class Reactions:
     last: str = ""
     unwritten: str = ""  # said, and not in the transcript yet
     heard: int = 0  # how often they have finished
+    until: float = 0.0  # when the last one has been played
     _making: asyncio.Task[None] | None = None
 
     def pick(self, said: str) -> ReadyAudio | None:
@@ -109,13 +113,23 @@ class Reactions:
         text, so that Claude's context doesn't get it."""
         from pipecat.frames.frames import TTSAudioRawFrame, TTSStartedFrame, TTSStoppedFrame
 
-        self.unwritten = word.text
+        self.unwritten, self.until = word.text, time.monotonic() + len(word.pcm) / 2 / LINE_RATE
         line = f"reaction-{next(_ids)}"
-        return [
-            TTSStartedFrame(context_id=line),
-            TTSAudioRawFrame(audio=word.pcm, sample_rate=LINE_RATE, num_channels=1, context_id=line),
-            TTSStoppedFrame(context_id=line),
-        ]
+        sound = TTSAudioRawFrame(audio=word.pcm, sample_rate=LINE_RATE, num_channels=1, context_id=line)
+        sound.interruptible = False  # they go on talking: a person finishes the word, half of one is a fault on the line
+        return [TTSStartedFrame(context_id=line), sound, TTSStoppedFrame(context_id=line)]
+
+    def finished(self, serializer: Any) -> Any:
+        """The same for the provider, who drops what it still has of a line when they cut in."""
+        from pipecat.frames.frames import InterruptionFrame
+
+        send: Callable[[Any], Any] = serializer.serialize
+
+        async def serialize(frame: Any) -> Any:
+            return None if isinstance(frame, InterruptionFrame) and time.monotonic() < self.until else await send(frame)
+
+        serializer.serialize = serialize
+        return serializer
 
     def written(self) -> str:
         """For the transcript, in front of the answer behind it."""
@@ -166,6 +180,8 @@ async def react(rt: Any) -> None:
     """They have finished, and a reply is owed."""
     own = rt.greeting.reactions
     if own is None or rt.greeting.finished_at is None or rt.end is not None or rt.failed:
+        return
+    if own.unwritten and time.monotonic() < own.until + TALKED_ON_S:
         return
     word = own.pick(_heard(rt))
     if word is not None:

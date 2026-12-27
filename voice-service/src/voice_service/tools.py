@@ -87,6 +87,9 @@ def _is_timeout(e: BaseException) -> bool:
     return isinstance(e, (httpx.TimeoutException, TimeoutError))
 
 
+ONLY_BYE = frozenset({"markOutcome"})  # its line is a goodbye and no more; the others' say what was booked, or that we won't call
+
+
 class ToolBackend(Protocol):
     async def call_tool(
         self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = ..., background: bool = ..., tool_call_id: str | None = ...
@@ -134,8 +137,11 @@ class ToolDispatcher:
     def new_turn(self) -> None:
         self._turn_calls = 0
 
-    async def dispatch(self, name: str, args: dict[str, Any], tool_call_id: str | None = None, spoke: bool | None = None) -> ToolOutcome:
-        """`spoke`: whether the model said something beside this call. None: nobody can tell, so no tool is a quiet one."""
+    async def dispatch(
+        self, name: str, args: dict[str, Any], tool_call_id: str | None = None, spoke: bool | None = None, said_bye: bool = False
+    ) -> ToolOutcome:
+        """`spoke`: whether the model said something beside this call. None: nobody can tell, so no tool is a quiet one.
+        `said_bye`: that was a goodbye, so the tool's own would be the second."""
         if self.max_per_turn and self._turn_calls >= self.max_per_turn:
             log.info("tool over turn limit", callId=self.call_id, tool=name)
             self._failed(name, "turn_limit")
@@ -179,10 +185,11 @@ class ToolDispatcher:
         outcome = self._unrepeat(name, key, to_outcome(res))
         log.info("tool", callId=self.call_id, tool=name, ok=bool(res and res.ok), end=outcome.end,
                  redial=bool(outcome.redial_language))
-        if outcome.say:
+        said_bye = said_bye and outcome.end and name in ONLY_BYE
+        if outcome.say and not said_bye:
             await self.speak(outcome.say, True)
         if outcome.end or outcome.redial_language:
-            await self.end_call(outcome.redial_language, outcome.say is not None)
+            await self.end_call(outcome.redial_language, outcome.say is not None or said_bye)
         return outcome
 
     def _note(self, kind: str, name: str, step: str, detail: str | None = None) -> None:

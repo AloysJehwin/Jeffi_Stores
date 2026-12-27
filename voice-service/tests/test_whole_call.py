@@ -132,11 +132,13 @@ class Phone:
     def __init__(self, line: Any) -> None:
         self.line = line
         self.heard = bytearray()
+        self.events: list[str] = []
         self.hung_up = asyncio.ensure_future(self._listen(line))
 
     async def _listen(self, line: Any) -> None:
         async for message in line:
             m = json.loads(message)
+            self.events.append(m["event"])
             if m["event"] == "media":
                 self.heard += base64.b64decode(m["media"]["payload"])
 

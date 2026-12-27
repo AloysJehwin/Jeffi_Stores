@@ -14,7 +14,7 @@ import pytest
 from conftest import FakeController, make_session
 from test_greeting import PCM, Provider, ring, until
 from test_greeting_call import made_for_real, mute_services, no_models, service  # noqa: F401  (fixtures)
-from test_whole_call import ASKS, REPLY, Talk, on_the_line, talk  # noqa: F401  (a fixture)
+from test_whole_call import ASKS, REPLY, Talk, on_the_line, on_their_side, talk  # noqa: F401  (a fixture)
 
 from voice_service import reactions
 from voice_service.config import Settings
@@ -153,3 +153,35 @@ async def test_it_is_on_the_line_before_the_answer(settings: Settings, monkeypat
         await until(lambda: len(prt.transcript.turns) == 3)
         assert talk.asked == ["We make sweets."] and prt.turn.awaiting_reply_since is None
     assert [t["text"] for t in ctl.events[-1][2]["transcript"]] == [ASKS, "We make sweets.", "अच्छा, This is Priya."]
+
+
+async def test_a_word_they_talk_over_is_finished_and_no_second_one_follows(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk  # noqa: F811
+) -> None:
+    from pipecat.services.anthropic.llm import AnthropicLLMService
+
+    asked: list[Any] = []
+
+    async def still_thinks(_llm: Any, context: Any) -> None:
+        asked.append(context.messages[-1])
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(AnthropicLLMService, "_process_context", still_thinks)
+    s = replace(settings, reactions=True, ws_key="wk", greeting_delay_s=0.05)
+    async with on_the_line(s, service(s, Provider(), FakeController(make_session(greeting=ASKS))), talk) as (prt, phone):
+        own = prt.greeting.reactions
+        await until(lambda: own._making.done())
+        own.made["told"] = [ReadyAudio(w, "sarvam", WORD * 20) for w in ("अच्छा जी,", "ओ अच्छा,")]  # 2 s each
+        await until(lambda: prt.gate.open)
+        await talk.said("We make sweets.")
+        await until(lambda: WORD in phone.heard)
+        phone.events.clear()
+        await on_their_side(prt, phone, speaking=True)  # after a pause for breath
+        assert WORD * 20 not in phone.heard
+        await until(lambda: WORD * 20 in phone.heard)
+        assert "clear" not in phone.events
+        await talk.said("And savouries.")
+        await on_their_side(prt, phone, speaking=False)
+        await until(lambda: len(asked) == 2)
+        await asyncio.sleep(0.1)
+        assert own.heard == 1 and own.unwritten == "अच्छा जी,"
