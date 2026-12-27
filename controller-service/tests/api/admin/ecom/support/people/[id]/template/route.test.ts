@@ -106,6 +106,16 @@ describe('POST /support/people/[id]/template', () => {
     expect(audit.controllerAudit.mock.calls[0][0].metadata).toEqual({ messageId: 'm-1', template: 'support/hello', number: 'ecom', status: 'sent', error: null, source: 'support' })
   })
 
+  it('a member confirming that a lead agreed is passed on and audited; anything but true is refused', async () => {
+    const lead = { ...PERSON, team: { id: TEAM }, channels: [{ channel: 'whatsapp', number: 'team', reachable: false, refusal: 'no_consent' }] }
+    inbox.getPerson.mockResolvedValue(lead)
+    tpl.sendPersonTemplate.mockResolvedValue({ ...ownerSent, target: { kind: 'team', id: TEAM } })
+    expect((await post({ slug: 'support/hello', consent: false })).status).toBe(400)
+    expect((await post({ slug: 'support/hello', consent: true })).status).toBe(201)
+    expect(tpl.sendPersonTemplate.mock.calls).toEqual([[lead, { slug: 'support/hello', variables: {}, consent: true }, { id: 'c-1', name: 'Test Member' }]])
+    expect(audit.controllerAudit.mock.calls[0][0].metadata).toMatchObject({ consentRecorded: true })
+  })
+
   it('no variables means none; a Team template is audited on the Team chat', async () => {
     tpl.sendPersonTemplate.mockResolvedValue({
       ok: true,

@@ -8,8 +8,9 @@ import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIE
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
 import Popover from '@/components/ui/Popover'
+import Toggle from '@/components/ui/Toggle'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
-import { INBOX_BASE, SUPPORT_REPLY, type PersonDetail, type PersonMessage, type ReplyResponse } from '@controller/lib/owner-support/inbox-types'
+import { asksConsent, INBOX_BASE, SUPPORT_REPLY, type PersonDetail, type PersonMessage, type ReplyResponse } from '@controller/lib/owner-support/inbox-types'
 import { MAX_BODY, type CannedReply, type OwnerMessage, type SupportChannel } from '@controller/lib/owner-support/types'
 import { TEAM_WA_BASE, type TeamWaMessage } from '@controller/lib/team-whatsapp/types'
 import { channelText, refusalText, responseError, templatesSource, templateUnavailable } from './text'
@@ -22,7 +23,8 @@ const NO_REACH: Record<SupportChannel, string> = { chat: 'no_owner', email: 'no_
 const small = 'inline-flex max-md:min-h-control items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium text-primary-600 hover:bg-surface-secondary dark:text-primary-400'
 
 /** The reply box of one person: a reply on the chosen channel or a note. On WhatsApp: approved templates, and outside
- *  the 24-hour window the template form, with Support's own words (the support/reply template) first. */
+ *  the 24-hour window the template form, with Support's own words (the support/reply template) first. A lead with no
+ *  agreement on file gets the same form, and a member confirms they agreed before it sends. */
 export default function PersonComposer({
   person,
   view,
@@ -50,6 +52,8 @@ export default function PersonComposer({
   const [aiDrafted, setAiDrafted] = useState(false)
   const [picked, setPicked] = useState<SupportChannel | null>(null)
   const [templatesOn, setTemplatesOn] = useState(false)
+  // The person a member confirmed the agreement of: another person starts unconfirmed.
+  const [agreedFor, setAgreedFor] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [drafting, setDrafting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,12 +66,17 @@ export default function PersonComposer({
   const fileInput = useRef<HTMLInputElement>(null)
   const tmp = useRef(0)
 
-  const reachable = person.channels.filter(c => c.reachable).map(c => c.channel)
-  const target: SupportChannel | null = view !== 'all' ? view : picked && reachable.includes(picked) ? picked : person.replyChannel
+  const asks = asksConsent(person)
+  const choices = person.channels.filter(c => c.reachable || c === asks).map(c => c.channel)
+  // With nowhere to send, the channel they wrote on says why.
+  const target: SupportChannel | null =
+    view !== 'all' ? view : picked && choices.includes(picked) ? picked : person.replyChannel ?? choices[0] ?? person.channels[0]?.channel ?? null
   const state = target ? person.channels.find(c => c.channel === target) ?? null : null
-  const canMessage = !!state?.reachable
-  const refusal = mode === 'message' && target && !canMessage ? state?.refusal ?? NO_REACH[target] : null
-  const wa = target === 'whatsapp' && state?.reachable ? state : null
+  const confirming = !!asks && state === asks
+  const agreed = confirming && agreedFor === person.id
+  const canMessage = !!state?.reachable || agreed
+  const refusal = mode === 'message' && target && !canMessage && !confirming ? state?.refusal ?? NO_REACH[target] : null
+  const wa = target === 'whatsapp' && (state?.reachable || confirming) ? state : null
   const windowClosed = !!wa && !wa.windowOpen
   const showTemplates = mode === 'message' && !!wa && (windowClosed || templatesOn)
   const canAttach = mode === 'message' && !!wa && wa.number === 'team' && !!person.team && wa.windowOpen
@@ -105,7 +114,7 @@ export default function PersonComposer({
     if (!channel) return false
     const temp = optimistic(kind, body, channel, ai)
     onPending(temp)
-    const r = await fetch(`${INBOX_BASE}/${person.id}/messages`, { method: 'POST', headers: JSON_HDR, body: JSON.stringify({ channel, body, kind, ...(ai ? { aiDrafted: true } : {}) }) }).catch(() => null)
+    const r = await fetch(`${INBOX_BASE}/${person.id}/messages`, { method: 'POST', headers: JSON_HDR, body: JSON.stringify({ channel, body, kind, ...(ai ? { aiDrafted: true } : {}), ...(agreed && kind === 'message' ? { consent: true } : {}) }) }).catch(() => null)
     if (!r?.ok) {
       onSettled(temp.id, null)
       setError(r ? await responseError(t, r) : t('support.conversation.sendError'))
@@ -136,7 +145,7 @@ export default function PersonComposer({
 
   const sendTemplate = async (slug: string, variables: Record<string, string>) => {
     setError(null)
-    const r = await fetch(`${INBOX_BASE}/${person.id}/template`, { method: 'POST', headers: JSON_HDR, body: JSON.stringify({ slug, variables }) }).catch(() => null)
+    const r = await fetch(`${INBOX_BASE}/${person.id}/template`, { method: 'POST', headers: JSON_HDR, body: JSON.stringify({ slug, variables, ...(agreed ? { consent: true } : {}) }) }).catch(() => null)
     if (!r?.ok) {
       setError(r ? await responseError(t, r) : t('support.conversation.sendError'))
       return false
@@ -313,16 +322,16 @@ export default function PersonComposer({
         />
         {mode === 'note' ? (
           <p className="min-w-0 break-words text-[11px] text-foreground-muted">{t('support.conversation.notesOnly')}</p>
-        ) : target ? (
+        ) : target && (view !== 'all' || choices.length) ? (
           <div className="flex min-w-0 items-center gap-1 text-[11px] text-foreground-muted">
             <span className="min-w-0 break-words">{t('support.composer.goesTo', { channel: channelText(t, target) })}</span>
-            {view === 'all' && reachable.length > 1 && (
+            {view === 'all' && choices.length > 1 && (
               <>
                 <button ref={routeBtn} type="button" aria-haspopup="menu" aria-expanded={routeOpen} title={t('support.composer.sendBy')} onClick={() => setRouteOpen(o => !o)} className={small}>
                   {t('support.composer.change')} <ChevronDown className="h-3 w-3" aria-hidden />
                 </button>
                 <Popover as="ul" open={routeOpen} anchor={routeBtn} placement="top-end" onDismiss={() => setRouteOpen(false)} role="menu" aria-label={t('support.composer.sendBy')} className="w-max min-w-36 rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
-                  {reachable.map(c => (
+                  {choices.map(c => (
                     <li key={c} role="none">
                       <button
                         type="button"
@@ -355,6 +364,12 @@ export default function PersonComposer({
 
       {showTemplates && wa ? (
         <>
+          {confirming && (
+            <div>
+              <Toggle checked={agreed} onChange={v => setAgreedFor(v ? person.id : null)} label={t('support.start.consent')} />
+              <p className="mt-1 ps-12 text-xs text-foreground-muted">{t('support.start.consentHint')}</p>
+            </div>
+          )}
           {!windowClosed && (
             <button type="button" onClick={() => setTemplatesOn(false)} className={small}>
               <ArrowLeft className="h-3 w-3" aria-hidden /> {t('support.composer.writeMessage')}
@@ -368,6 +383,7 @@ export default function PersonComposer({
             customerName={person.name}
             intro={windowClosed ? undefined : t('support.composer.templatesIntro')}
             unavailable={tpl => templateUnavailable(t, tpl, wa.marketing)}
+            blocked={confirming && !agreed ? t('support.start.consentFirst') : null}
             onSend={sendTemplate}
             lead={
               windowClosed

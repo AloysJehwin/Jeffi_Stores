@@ -59,8 +59,11 @@ describe('PersonComposer', () => {
   })
 
   it('says why WhatsApp cannot reach them and still takes a note there', async () => {
-    show(leadPerson({ channels: [channelState('whatsapp', { number: 'team', reachable: false, refusal: 'no_consent', windowOpen: false })] }), 'whatsapp')
-    expect(screen.getByRole('status').textContent).toBe("They haven't agreed to WhatsApp messages yet. Add a note or pick another channel.")
+    show(leadPerson({ channels: [channelState('whatsapp', { number: 'team', reachable: false, refusal: 'opted_out', windowOpen: false })], replyChannel: null }))
+    expect(screen.getByRole('status').textContent).toBe('They opted out of WhatsApp messages. Add a note or pick another channel.')
+    expect(screen.getByText('No channel can reach them right now. You can still add a note.')).toBeTruthy()
+    expect(screen.queryByLabelText('Search templates')).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
     fireEvent.change(reply(), { target: { value: 'Called them instead' } })
     expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(within(screen.getByRole('group', { name: 'Message type' })).getByRole('button', { name: 'Internal note' }))
@@ -69,6 +72,36 @@ describe('PersonComposer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await waitFor(() => expect(posts(/\/people\/w1\/messages$/)).toEqual([{ channel: 'whatsapp', body: 'Called them instead', kind: 'note' }]))
     expect(onPending).toHaveBeenCalledWith(expect.objectContaining({ owner: expect.objectContaining({ kind: 'note', status: 'internal' }) }))
+  })
+
+  it('a lead with no agreement on file: the templates show, and go out once a member confirms they agreed', async () => {
+    const quiet = leadPerson({ channels: [channelState('whatsapp', { number: 'team', reachable: false, refusal: 'no_consent', windowOpen: false })], replyChannel: null })
+    const { rerender } = show(quiet)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByText('Reply goes to WhatsApp')).toBeTruthy()
+    const agreed = () => screen.getByRole('switch', { name: 'They agreed to be written to' })
+    expect(agreed().getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText('Confirm they agreed before sending.')).toBeTruthy()
+    fireEvent.focus(screen.getByLabelText('Search templates'))
+    fireEvent.click(await screen.findByText('Follow up'))
+    expect(sendTemplate().disabled).toBe(true)
+    fireEvent.click(agreed())
+    fireEvent.click(sendTemplate())
+    await waitFor(() => expect(posts(/\/people\/w1\/template$/)).toEqual([{ slug: 'support/follow', variables: { customer_name: 'Lead' }, consent: true }]))
+    expect(onSettled).toHaveBeenCalledWith(null, expect.objectContaining({ id: 'srv-t' }), expect.objectContaining({ id: 'w1' }))
+    // Another lead starts unconfirmed.
+    rerender(<PersonComposer person={{ ...quiet, id: 'w2' }} view="all" me="u1" meName="Test Agent" lastInbound={null} onPending={onPending} onSettled={onSettled} />)
+    expect(agreed().getAttribute('aria-checked')).toBe('false')
+  })
+
+  it("a lead's own words go out with the same confirmation, as the support reply template", async () => {
+    show(leadPerson({ channels: [channelState('whatsapp', { number: 'team', reachable: false, refusal: 'no_consent', windowOpen: false })], replyChannel: null }), 'whatsapp')
+    expect(((await screen.findByLabelText('Search templates')) as HTMLInputElement).value).toBe('Support reply')
+    fireEvent.change(reply(), { target: { value: 'Your website is ready to look at' } })
+    expect(sendTemplate().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('switch', { name: 'They agreed to be written to' }))
+    fireEvent.click(sendTemplate())
+    await waitFor(() => expect(posts(/\/people\/w1\/messages$/)).toEqual([{ channel: 'whatsapp', body: 'Your website is ready to look at', kind: 'message', consent: true }]))
   })
 
   it('puts the text back and says why the server refused it', async () => {

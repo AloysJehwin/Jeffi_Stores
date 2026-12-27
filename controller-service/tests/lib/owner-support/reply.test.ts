@@ -26,6 +26,7 @@ const team = vi.hoisted(() => ({
   hasTeamNumber: vi.fn<(...a: any[]) => any>(),
   insertMessage: vi.fn<(...a: any[]) => any>(),
   settleMessage: vi.fn<(...a: any[]) => any>(),
+  recordConsent: vi.fn<(...a: any[]) => any>(),
 }))
 vi.mock('@controller/lib/team-whatsapp/store', async importOriginal => ({ ...(await importOriginal<typeof import('@controller/lib/team-whatsapp/store')>()), ...team }))
 const store = vi.hoisted(() => ({
@@ -259,6 +260,25 @@ describe('replyToPerson: WhatsApp inside and outside the 24-hour window', () => 
     expect(wa.sendWhatsAppDirect).not.toHaveBeenCalled()
     expect(wa.sendSupportReplyWhatsApp).not.toHaveBeenCalled()
     expect(r).toMatchObject({ ok: true, message: { team: { status: 'captured' } } })
+  })
+})
+
+describe('replyToPerson: a member confirms a lead agreed', () => {
+  const closed = (refusal: string) => lead({ channels: [state('whatsapp', { reachable: false, refusal, number: 'team' })] })
+  const send = (p: PersonDetail, consent?: boolean) => replyToPerson({ person: p, channel: 'whatsapp', kind: 'message', body: 'Your site is ready', consent, author })
+
+  it('saves it with their name, then sends', async () => {
+    team.recordConsent.mockImplementation(async () => expect(team.insertMessage).not.toHaveBeenCalled())
+    const r = await send(closed('no_consent'), true)
+    expect(team.recordConsent).toHaveBeenCalledWith(CHAT, author.id)
+    expect(r).toMatchObject({ ok: true, target: { kind: 'team', id: CHAT } })
+  })
+
+  it('opens nothing else: an opt-out, the do-not-contact list and a missing number stay closed, and a chat that is open records nothing', async () => {
+    for (const code of ['opted_out', 'suppressed', 'no_number']) expect(await send(closed(code), true)).toEqual({ ok: false, code })
+    expect(await send(closed('no_consent'))).toEqual({ ok: false, code: 'no_consent' })
+    expect(await send(lead(), true)).toMatchObject({ ok: true })
+    expect(team.recordConsent).not.toHaveBeenCalled()
   })
 })
 

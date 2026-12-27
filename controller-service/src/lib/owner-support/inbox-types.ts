@@ -98,6 +98,10 @@ export interface PersonDetail {
   replyChannel: SupportChannel | null
 }
 
+/** The Team WhatsApp channel of a lead whose agreement isn't on file: it opens once a member confirms they agreed. Opt-outs and the do-not-contact list stay closed. */
+export const asksConsent = (p: Pick<PersonDetail, 'team' | 'channels'>): ChannelState | null =>
+  (p.team && p.channels.find(c => c.channel === 'whatsapp' && c.number === 'team' && c.refusal === 'no_consent')) || null
+
 export interface PersonMessage {
   id: string
   at: string

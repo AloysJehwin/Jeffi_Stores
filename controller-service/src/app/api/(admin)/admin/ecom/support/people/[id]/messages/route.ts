@@ -6,7 +6,7 @@ import { HISTORY_PAGE, readHistoryQuery } from '@/lib/shared/chat-history'
 import { supportGate } from '@controller/lib/owner-support/access'
 import { auditSupport } from '@controller/lib/owner-support/audit'
 import { getPerson, personTimeline } from '@controller/lib/owner-support/inbox'
-import { INBOX_CHANNELS } from '@controller/lib/owner-support/inbox-types'
+import { asksConsent, INBOX_CHANNELS } from '@controller/lib/owner-support/inbox-types'
 import { refusal } from '@controller/lib/owner-support/refusal'
 import { replyToPerson } from '@controller/lib/owner-support/reply'
 import { MAX_BODY, type SupportChannel } from '@controller/lib/owner-support/types'
@@ -36,11 +36,13 @@ const Body = z.object({
   body: z.string().trim().min(1, 'Write a message').max(MAX_BODY),
   kind: z.enum(['message', 'note']).default('message'),
   aiDrafted: z.boolean().optional(),
+  consent: z.literal(true).optional(),
 })
 
 /**
  * A reply on the channel Support picked (refused with 409 and a code when the person can't be reached there; a failed
- * send comes back as status failed), or an internal note.
+ * send comes back as status failed), or an internal note. `consent`: a member confirms a lead with no agreement on file
+ * agreed to be written to; saved with their name before the message goes out.
  */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const p = await supportGate(request, 'reply')
@@ -51,15 +53,16 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const b = parsed.data
   const person = uuid.safeParse(id).success ? await getPerson(id) : null
   if (!person) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
-  const r = await replyToPerson({ person, channel: b.channel, kind: b.kind, body: b.body, aiDrafted: b.aiDrafted, author: { id: p.controllerUserId, name: p.name || p.email || 'Member' } })
+  const r = await replyToPerson({ person, channel: b.channel, kind: b.kind, body: b.body, aiDrafted: b.aiDrafted, consent: b.consent, author: { id: p.controllerUserId, name: p.name || p.email || 'Member' } })
   if (!r.ok) return refusal(r.code)
   if (b.kind === 'message') {
     const status = r.message.owner?.status ?? r.message.team?.status ?? null
     const error = r.message.owner?.error ?? r.message.team?.error ?? null
+    const consentRecorded = !!b.consent && !!asksConsent(person)
     await auditSupport(
       p,
       r.target.kind === 'team'
-        ? { action: 'send', entityType: 'team_wa_conversation', entityId: r.target.id, summary: `Team WhatsApp message: ${status}`, metadata: { messageId: r.message.id, status, error } }
+        ? { action: 'send', entityType: 'team_wa_conversation', entityId: r.target.id, summary: `Team WhatsApp message: ${status}`, metadata: { messageId: r.message.id, status, error, ...(consentRecorded ? { consentRecorded } : {}) } }
         : {
             action: 'send',
             entityType: 'owner_support_conversation',

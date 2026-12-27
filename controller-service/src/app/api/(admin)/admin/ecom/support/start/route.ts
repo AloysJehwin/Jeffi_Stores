@@ -25,7 +25,7 @@ const Template = z.object({ slug: z.string().trim().min(1).max(200), variables: 
 const Body = z.object({
   to: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('owner'), id: uuid }),
-    z.object({ kind: z.literal('lead'), id: uuid }),
+    z.object({ kind: z.literal('lead'), id: uuid, consent: z.literal(true).optional() }),
     z.object({ kind: z.literal('phone'), phone: z.string().trim().min(6).max(32), name: z.string().trim().max(120).nullish(), consent: z.literal(true) }),
   ]),
   channel: z.enum(['whatsapp', 'email']),
