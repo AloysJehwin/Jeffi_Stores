@@ -17,7 +17,7 @@ describe('studio place', () => {
     expect(sectionSystem('home', d, {})).toBe(sectionSystem('home', d))
     expect(cardSystem(d)).toContain('You design the product card of an Indian online store:')
     expect(sectionSystem('showcase', d)).toContain('of the one-page website of an Indian business or professional as')
-    expect(onePage(placeOf(null), true)).toBe("the one page of an Indian business's website")
+    expect(onePage(placeOf(null))).toBe("one page of an Indian online store's website")
   })
 
   it("names a store's country outside India", () => {

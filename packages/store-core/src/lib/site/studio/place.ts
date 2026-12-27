@@ -12,11 +12,8 @@ export const newStoreSite = (p: PromptLocale) => (p.isIndia ? "a new Indian onli
 /** "an Indian business", or "a business in Germany". */
 export const aBusiness = (p: PromptLocale) => (p.isIndia ? 'an Indian business' : `a business in ${p.country}`)
 
-/** One page of a store's or a business's site, planned again. */
-export function onePage(p: PromptLocale, showcase: boolean): string {
-  if (p.isIndia) return showcase ? "the one page of an Indian business's website" : "one page of an Indian online store's website"
-  return showcase ? `the one page of the website of a business in ${p.country}` : `one page of the website of an online store in ${p.country}`
-}
+/** One page of a store's site, planned again. */
+export const onePage = (p: PromptLocale) => (p.isIndia ? "one page of an Indian online store's website" : `one page of the website of an online store in ${p.country}`)
 
 // Currencies worth about a hundred rupees, where price tiers drop two zeros.
 const MAJOR = new Set(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'NZD', 'SGD'])

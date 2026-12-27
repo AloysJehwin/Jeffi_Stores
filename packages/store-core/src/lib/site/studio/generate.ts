@@ -10,6 +10,7 @@ import { SECTION_MAX_TOKENS } from './cost'
 import { codeBlock, libraryAllowed, libraryCard, librarySections, showcaseSection } from './fallback'
 import { partsFor } from './library'
 import { plannedPage, replanPage } from './plan'
+import { replanShowcase } from './plan-showcase'
 import { cardLint, studioLint } from './lint'
 import { cardSystem, cardUser, repairText, sectionSystem, sectionUser, tweakUser } from './prompts'
 import type { PlannedPage, PlannedSection, StudioCtx, StudioEvent } from './types'
@@ -352,7 +353,7 @@ async function withRequiredParts(ctx: StudioCtx, kept: Block[], p: PlannedPage, 
 export async function regeneratePage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}): Promise<{ page: PlannedPage; doc: PageDoc }> {
   const current = plannedPage(ctx.plan, page)
   if (!current) throw new Error(`No page ${String(page)} in the plan`)
-  const fresh = (await replanPage(ctx.brief, ctx.plan, current.key)) ?? current
+  const fresh = current.page === 'showcase' ? await replanShowcase(ctx.brief, ctx.plan, current) : ((await replanPage(ctx.brief, ctx.plan, current.key)) ?? current)
   const plan = { ...ctx.plan, pages: ctx.plan.pages.map(x => (x.key === fresh.key ? fresh : x)) }
   const r = await generatePageDetailed({ ...ctx, plan }, fresh, onEvent)
   if (!r.written) throw new Error(`No section of ${fresh.label} could be written`)

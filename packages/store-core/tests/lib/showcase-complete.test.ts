@@ -21,8 +21,8 @@ import { Resolve } from '@/components/visitor/site/code/interpret'
 import { placeholderRows } from '@/lib/site/code/placeholders'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
 import { askJson, chat } from '@/lib/site/studio/ai'
-import { generatePage, writeOrder } from '@/lib/site/studio/generate'
-import { planShowcase } from '@/lib/site/studio/plan'
+import { generatePage, regeneratePage, writeOrder } from '@/lib/site/studio/generate'
+import { planShowcase, replanShowcase } from '@/lib/site/studio/plan-showcase'
 import { templateBrief } from '@/lib/site/themes/template-rules'
 import { THEME_PALETTES, themeDirection } from '@/lib/site/themes/catalog'
 import type { PlannedPage } from '@/lib/site/studio/types'
@@ -491,17 +491,50 @@ describe('a section the AI could not write', () => {
     await expect(build(p)).rejects.toThrow('No section could be written')
   }, 60_000)
 
-  it('has a header and an opening planned even when the planner leaves them out', async () => {
-    const later = ['Stats', 'Services', 'Work', 'Testimonials', 'Faqs', 'LeadForm'].map(x => ({ label: x, intent: `Shows ${x}`, parts: [x] }))
-    const partsOf = async (sections: object[]) => {
-      vi.mocked(askJson).mockResolvedValueOnce({ approach: 'local', sections })
-      return (await planShowcase(brief)).pages[0].sections.map(s => s.parts)
+  it('is planned whole by the same rules the first time and again: header, opening, contact form and footer in their places', async () => {
+    const list = (x: string) => ({ label: x, intent: `Shows ${x}`, parts: [x] })
+    const story = { label: 'Our story', intent: 'Who they are', parts: ['Business'] }
+    const middle = ['Stats', 'Services', 'Work', 'Testimonials', 'Faqs'].map(list)
+    const header = { label: 'Masthead', intent: 'The name and links', parts: ['Business', 'Link'] }
+    const hero = { label: 'Hello', intent: 'One bold line', parts: ['BusinessPicture'] }
+    const footer = { label: 'End', intent: 'The year', parts: ['Business'] }
+    const current = await planShowcase(brief)
+    const both = async (sections: object[]) => {
+      vi.mocked(askJson).mockResolvedValueOnce({ approach: 'local', sections }).mockResolvedValueOnce({ sections })
+      const first = (await planShowcase(brief)).pages[0].sections.map(s => s.parts)
+      const again = (await replanShowcase(brief, current, current.pages[0])).sections.map(s => s.parts)
+      expect(again).toEqual(first)
+      return first
     }
-    const footer = { label: 'Footer', intent: 'The footer', parts: ['Business', 'SocialLinks'] }
-    expect((await partsOf([...later, footer])).slice(0, 3)).toEqual([['Business'], ['Business', 'BusinessPicture'], ['Stats']])
-    const whole = [{ label: 'Header', intent: 'The name and links', parts: ['Business'] }, { label: 'Hero', intent: 'One bold line', parts: ['BusinessPicture'] }, ...later, footer]
-    expect((await partsOf(whole)).length).toBe(whole.length)
+    // Only the middle, as a planner told nothing but "make it different" answered.
+    const bare = await both([...middle, story, list('LeadForm')])
+    expect([bare[0], bare[1], bare[bare.length - 1]]).toEqual([['Business'], ['Business', 'BusinessPicture'], ['Business', 'SocialLinks']])
+    // No form planned: one before the footer, never in the header.
+    const formless = await both([header, hero, ...middle, footer])
+    expect(formless.findIndex(p => p.includes('LeadForm'))).toBe(formless.length - 2)
+    // Never over the most a page holds: what stays hidden until there is work or reviews goes first.
+    const long = await both([...middle, story, story, story, story, list('LeadForm')])
+    expect(long).toHaveLength(10)
+    expect(long.flat()).toEqual(expect.arrayContaining(['BusinessPicture', 'Stats', 'Services', 'LeadForm', 'SocialLinks']))
+    expect(long.flat().filter(p => p === 'Work' || p === 'Testimonials')).toEqual([])
+    // A whole plan stays as it is.
+    expect(await both([header, hero, ...middle, list('LeadForm'), footer])).toHaveLength(9)
+    const [plan, replan] = vi.mocked(askJson).mock.calls.slice(-2)
+    for (const [system] of [plan, replan]) expect(system).toMatch(/Start with the header .* then the opening, which holds <BusinessPicture>, and end with the footer/)
+    expect(replan[1]).toContain('The page was: ')
   })
+
+  it('stands on a page designed again too, whatever the second plan left out', async () => {
+    const plan = await planShowcase(brief)
+    vi.mocked(askJson).mockResolvedValueOnce({ sections: ['Services', 'Work', 'Stats', 'Testimonials', 'Faqs', 'LeadForm'].map(x => ({ label: x, intent: `Shows ${x}`, parts: [x] })).concat({ label: 'Our story', intent: 'Who they are', parts: ['Business', 'Stats'] }) })
+    writes('Our story')
+    const { page: again, doc } = await regeneratePage({ brief, direction, plan }, plan.pages[0].key)
+    const labels = doc.order.map(id => String(doc.blocks[id].props.label))
+    expect(again.sections[0].parts).toEqual(['Business'])
+    expect(again.sections[1].parts).toContain('BusinessPicture')
+    expect(labels).toEqual(expect.arrayContaining(['Our story', 'Get in touch', 'Footer']))
+    expect(labels[labels.length - 1]).toBe('Footer')
+  }, 60_000)
 })
 
 describe('starter content', () => {

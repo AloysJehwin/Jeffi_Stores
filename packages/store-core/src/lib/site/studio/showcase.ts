@@ -10,7 +10,7 @@ import { uiStyle } from './ui-styles'
 import { aBusiness, placeOf } from './place'
 
 // The studio for a Showcase (lib/showcase): a business's one-page site. Same steps as a store's (brief, plan,
-// directions, build), worded for a business and its clients; the plan is plan.ts planShowcase and the section rules
+// directions, build), worded for a business and its clients; the plan is plan-showcase.ts and the section rules
 // prompts.ts showcaseSystem. The brief's `kind` tells the shared prompts which site they are writing.
 
 const TIERS = ['value', 'mid', 'premium', 'luxury'] as const
