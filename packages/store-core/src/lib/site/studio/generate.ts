@@ -7,19 +7,19 @@ import { CARD_PAGE } from '../code/ast'
 import { CARD_KEY } from '../card'
 import { chat, StudioAiDownError, StudioBudgetError, studioBudgetLeft } from './ai'
 import { SECTION_MAX_TOKENS } from './cost'
-import { codeBlock, libraryAllowed, libraryCard, librarySections } from './fallback'
+import { codeBlock, libraryAllowed, libraryCard, librarySections, showcaseSection } from './fallback'
 import { partsFor } from './library'
 import { plannedPage, replanPage } from './plan'
 import { cardLint, studioLint } from './lint'
 import { cardSystem, cardUser, repairText, sectionSystem, sectionUser, tweakUser } from './prompts'
 import type { PlannedPage, PlannedSection, StudioCtx, StudioEvent } from './types'
 // Ready-made theme generation only (scripts/site-themes): both are empty outside its template mode.
-import { templateLint, templateRules } from '../themes/template-rules'
+import { templateLint, templateMode, templateRules } from '../themes/template-rules'
 
 // Page generation: every planned section is its own agent. It writes the section as TSX, the code engine compiles it
 // and, when the compiler or the lint finds problems, it goes back with them for repair (two rounds); a section that
-// still fails gets one fresh try. On store and business pages, what the AI could not write (or what the page's budget
-// no longer covers) takes a ready-made section in the owner's nearest style (fallback.ts); elsewhere it is skipped.
+// still fails gets one fresh try. What the AI could not write (or what the page's budget no longer covers) takes a
+// ready-made section in the owner's nearest style (fallback.ts); one no ready-made section can stand for is skipped.
 // Parts the page needs that no section kept get a library section that holds them, else a plain fallback section, so
 // the page always works.
 
@@ -182,18 +182,20 @@ async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, 
   const total = p.sections.length
   onEvent({ type: 'page', page: p.key, label: p.label, sections: total })
   const lib = libraryAllowed(ctx, p)
+  const showcase = p.page === 'showcase' && !templateMode()
   const slots: (Block | null)[] = new Array(total).fill(null)
   const skipped: Skipped[] = []
   const missed: { index: number; reason: string; issue: string }[] = []
   const section = (index: number, status: 'writing' | 'repairing' | 'done' | 'skipped', extra: { issues?: string[]; source?: 'ai' | 'library' } = {}) =>
     onEvent({ type: 'section', page: p.key, index, total, label: p.sections[index].label, status, ...extra })
   const skip = (index: number, reason: string, issue: string) => {
+    console.warn(`[studio] ${p.key}: "${p.sections[index].label}" left out:`, reason.slice(0, 200))
     skipped.push({ label: p.sections[index].label, reason })
     section(index, 'skipped', { issues: [issue] })
   }
-  // A section the AI did not write: a library page fills it once the AI is done; any other page skips it now.
+  // A section the AI did not write: filled from the ready-made ones once the AI is done.
   const miss = (index: number, reason: string, issue: string) => {
-    if (lib) missed.push({ index, reason, issue })
+    if (lib || showcase) missed.push({ index, reason, issue })
     else skip(index, reason, issue)
   }
   let budgetOut = false
@@ -229,10 +231,16 @@ async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, 
     compiledOf(b)?.components.forEach(x => state.usedParts.add(x))
     state.usedSources.add(String(b.props.source))
   }
-  // Each missed section in its planned place, with a library section for its planned parts.
+  // A Showcase the AI wrote nothing of is a failed design, not a ready-made one: the owner's page stays, still free.
+  if (showcase && missed.length === total) throw new Error(`No section could be written: ${missed[0].reason}`)
+  // Each missed section in its planned place, with a ready-made section for its planned parts.
   for (const { index, reason, issue } of missed.sort((a, b) => a.index - b.index)) {
-    const [b] = await librarySections(ctx, p, { count: 1, want: p.sections[index].parts, usedParts: state.usedParts, usedSources: state.usedSources })
+    const b = showcase
+      ? await showcaseSection(ctx, p, index, state.usedParts)
+      : (await librarySections(ctx, p, { count: 1, want: p.sections[index].parts, usedParts: state.usedParts, usedSources: state.usedSources }))[0]
     if (b) {
+      console.warn(`[studio] ${p.key}: "${p.sections[index].label}" ready-made:`, reason.slice(0, 200))
+      if (showcase) compiledOf(b)?.components.forEach(x => state.usedParts.add(x))
       slots[index] = b
       state.fromLibrary.add(b.id)
       section(index, 'done', { source: 'library' })

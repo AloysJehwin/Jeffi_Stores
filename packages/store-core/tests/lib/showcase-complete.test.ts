@@ -11,13 +11,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 
+// The AI, for the pages planned and written here.
+vi.mock('@/lib/site/studio/ai', async original => ({ ...(await original<object>()), studioBudgetLeft: () => 100, chat: vi.fn(), askJson: vi.fn(async () => null) }))
+
 import { SHOWCASE_TEMPLATES } from '@/lib/site/themes/templates/index'
 import { checkSection, compileSection, type CompiledSection } from '@/lib/site/code/compile'
 import CodeSection, { planSections } from '@/components/visitor/site/code/CodeSection'
 import { Resolve } from '@/components/visitor/site/code/interpret'
 import { placeholderRows } from '@/lib/site/code/placeholders'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
-import { writeOrder } from '@/lib/site/studio/generate'
+import { askJson, chat } from '@/lib/site/studio/ai'
+import { generatePage, writeOrder } from '@/lib/site/studio/generate'
+import { planShowcase } from '@/lib/site/studio/plan'
+import { templateBrief } from '@/lib/site/themes/template-rules'
+import { THEME_PALETTES, themeDirection } from '@/lib/site/themes/catalog'
+import type { PlannedPage } from '@/lib/site/studio/types'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { cleanContent } from '@/lib/showcase/clean'
 import { cleanStarter, starterFaqs, starterFill } from '@/lib/showcase/starter'
@@ -416,6 +424,51 @@ describe('writing order', () => {
     const sections = ['Business', 'Business', 'Work', 'Services', 'Testimonials', 'Faqs', 'LeadForm', 'Business'].map((p, i) => ({ id: `s${i}`, label: p, intent: p, layout: '', parts: [p] }))
     expect(writeOrder({ page: 'showcase', sections })).toEqual([0, 1, 6, 7, 3, 5, 2, 4])
     expect(writeOrder({ page: 'home', sections })).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+  })
+})
+
+describe('a section the AI could not write', () => {
+  const brief = templateBrief('minimalist', 'showcase', 1)
+  const direction = themeDirection('minimalist', THEME_PALETTES.minimalist[0])
+  const planned = (label: string, parts: string[]) => ({ id: label, label, intent: `${label} of the page`, layout: 'a plain band', parts })
+  const page = (sections: PlannedPage['sections']): PlannedPage => ({ key: 'showcase', audience: 'store', page: 'showcase', label: 'Your page', optional: false, enabled: true, approach: '', sections, required: ['LeadForm'], minSections: 3 })
+  /** The AI writes only the sections named; every other reply holds no code. */
+  const writes = (...labels: string[]) =>
+    vi.mocked(chat).mockImplementation(async messages =>
+      labels.some(l => String(messages[1].content).includes(`, "${l}": `))
+        ? '```tsx\nexport default function Section() { return (<section id="about"><Business>{b => <p className="p-4">{b.about}</p>}</Business></section>) }\n```'
+        : 'I could not write this one.'
+    )
+  const build = async (p: PlannedPage) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const doc = await generatePage({ brief, direction, plan: { approach: { id: 'local', name: '', description: '' }, pages: [p], themed: [] } }, p)
+    return doc.order.map(id => String(doc.blocks[id].props.label))
+  }
+
+  it('is ready-made for the header, the opening, the contact form and the footer, and for a list the page lacks', async () => {
+    writes('Our story')
+    const all = [planned('Top', ['Business']), planned('Hello', ['Business', 'BusinessPicture']), planned('Our story', ['Business']), planned('What we do', ['Services']), planned('Say hello', ['LeadForm']), planned('End', ['Business'])]
+    expect(await build(page(all))).toEqual(['Top bar', 'Welcome and hours', 'Our story', 'What we do', 'Get in touch', 'Footer'])
+  }, 60_000)
+
+  it('is left out where nothing ready-made can stand for it, and a page the AI wrote nothing of is refused', async () => {
+    const p = page([planned('Top', ['Business']), planned('Hello', ['Business', 'BusinessPicture']), planned('Our story', ['Business']), planned('Say hello', ['LeadForm']), planned('End', ['Business'])])
+    writes('Top')
+    expect(await build(p)).toEqual(['Top', 'Welcome and hours', 'Get in touch', 'Footer'])
+    writes()
+    await expect(build(p)).rejects.toThrow('No section could be written')
+  }, 60_000)
+
+  it('has a header and an opening planned even when the planner leaves them out', async () => {
+    const later = ['Stats', 'Services', 'Work', 'Testimonials', 'Faqs', 'LeadForm'].map(x => ({ label: x, intent: `Shows ${x}`, parts: [x] }))
+    const partsOf = async (sections: object[]) => {
+      vi.mocked(askJson).mockResolvedValueOnce({ approach: 'local', sections })
+      return (await planShowcase(brief)).pages[0].sections.map(s => s.parts)
+    }
+    const footer = { label: 'Footer', intent: 'The footer', parts: ['Business', 'SocialLinks'] }
+    expect((await partsOf([...later, footer])).slice(0, 3)).toEqual([['Business'], ['Business', 'BusinessPicture'], ['Stats']])
+    const whole = [{ label: 'Header', intent: 'The name and links', parts: ['Business'] }, { label: 'Hero', intent: 'One bold line', parts: ['BusinessPicture'] }, ...later, footer]
+    expect((await partsOf(whole)).length).toBe(whole.length)
   })
 })
 

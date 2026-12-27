@@ -14,7 +14,7 @@ import type { DesignDirection, PlannedPage, StudioBrief, StudioCtx } from './typ
 // Library sections: what stands in for a section the AI could not write (it failed twice, or the page's budget is
 // spent). They come from the ready-made themes (themes/templates), the style nearest the owner's first; their copy is
 // generic and they reach store data only through <Store>, so any store wears them in its own palette and fonts.
-// Store and business pages only: never in template mode (which writes those themes) and never on a Showcase.
+// Never in template mode (which writes those themes). A Showcase's one page has its own (showcaseSection).
 
 /** A code section block. */
 export function codeBlock(label: string, source: string, compiled: CompiledSection, id: string = randomUUID()): Block {
@@ -157,6 +157,37 @@ export async function librarySections(ctx: Pick<StudioCtx, 'brief' | 'direction'
     out.push(codeBlock(c.label, c.source, structuredClone(section)))
   }
   return out
+}
+
+// A Showcase's parts that show a list: the page shows each once.
+const SHOWCASE_LISTS = ['LeadForm', 'Services', 'Faqs', 'Work', 'Testimonials', 'Stats']
+
+/**
+ * A Showcase's ready-made section for a planned one the AI could not write, from the ready-made theme nearest its look:
+ * the header, the opening and the footer by their place, any other by the list it shows. Null where none can stand for
+ * it (a story) or the page shows that list already.
+ */
+export async function showcaseSection(ctx: Pick<StudioCtx, 'brief' | 'direction'>, p: Pick<PlannedPage, 'sections'>, index: number, used: ReadonlySet<string>): Promise<Block | null> {
+  const { templateFile, SHOWCASE_HOME } = await themePages()
+  const list = SHOWCASE_LISTS.find(x => p.sections[index].parts?.includes(x))
+  const holds = (part: string) => (s: { source: string }) => partsIn(s.source).includes(part)
+  for (const style of libraryStyles(ctx.brief, ctx.direction)) {
+    const all = templateFile(style, 'showcase')?.pages[SHOWCASE_HOME]?.sections ?? []
+    const s =
+      index === 0
+        ? all[0]
+        : index === p.sections.length - 1
+          ? all[all.length - 1]
+          : index === 1
+            ? all.slice(1).find(holds('BusinessPicture'))
+            : list && !used.has(list)
+              ? all.find(holds(list))
+              : undefined
+    const source = s && (ctx.brief.country ? saidAbroad(s.source) : s.source)
+    const section = source ? await compileFor(source, 'showcase', 'store') : null
+    if (s && source && section) return codeBlock(s.label, source, structuredClone(section))
+  }
+  return null
 }
 
 /** The product card of the nearest style that has one, as a `card` page doc; null when none compiles. */

@@ -507,6 +507,17 @@ export function fillRhythm(sections: Omit<PlannedSection, 'id'>[], r: () => numb
   })
 }
 
+/**
+ * A Showcase starts with its header and its opening, also when the planner left one out: what shows a list or the
+ * page's picture is no header, and the opening holds the picture.
+ */
+function withOpening(sections: Omit<PlannedSection, 'id'>[], spec: PageSpec, r: () => number): Omit<PlannedSection, 'id'>[] {
+  const [header, opening] = fallbackSections({ ...spec, sections: [2, 2], pool: spec.pool.slice(0, 2) }, '', r)
+  const more = ['BusinessPicture', 'Services', 'Work', 'Stats', 'Testimonials', 'Faqs', 'LeadForm']
+  const out = sections[0]?.parts.some(p => more.includes(p)) ? [header, ...sections] : sections
+  return out.slice(1, 3).some(s => s.parts.includes('BusinessPicture')) ? out : [out[0], opening, ...out.slice(1)]
+}
+
 /** A numbers band the facts call for: held by an existing Stats section, else added after the opening (or joined to the about section when the page is full). */
 function withStatsBand(sections: Omit<PlannedSection, 'id'>[], max: number): Omit<PlannedSection, 'id'>[] {
   if (sections.some(s => s.parts.includes('Stats'))) return sections
@@ -586,6 +597,7 @@ The page was: ${page.sections.map(s => `${s.label} (${s.layout})`).join('; ')}. 
   let sections = readSections(out, r, spec).slice(0, spec.sections[1])
   if (sections.length < spec.sections[0]) sections = fallbackSections(spec, current.approach.id, r)
   if (showcase) {
+    sections = withOpening(sections, spec, r)
     if (shownFacts(b.facts)) sections = withStatsBand(sections, spec.sections[1])
     sections = fillRhythm(sections, r)
   }
@@ -681,6 +693,7 @@ ${spec.sections[0]}-${spec.sections[1]} sections; must contain ${mustFor(spec).j
   const approach = SHOWCASE_APPROACHES.find(a => a.id === out?.approach) ?? candidates[0]
   let sections = readSections(out, r, spec).slice(0, spec.sections[1])
   if (sections.length < spec.sections[0]) sections = fallbackSections(spec, approach.id, r)
+  sections = withOpening(sections, spec, r)
   if (shown) sections = withStatsBand(sections, spec.sections[1])
   sections = fillRhythm(sections, r)
   const page: PlannedPage = {
