@@ -116,6 +116,8 @@ def llm_class() -> Any:
 
 def call_llm(cfg: VoiceConfig, s: Any, session: Session, client: Any) -> Any:
     """The Claude service this call talks with."""
+    from . import reactions
+
     model, effort, max_tokens = llm_settings(session.extra("llm"), cfg, s)
     cls = llm_class()
     return cls(
@@ -123,7 +125,7 @@ def call_llm(cfg: VoiceConfig, s: Any, session: Session, client: Any) -> Any:
         client=client,
         settings=cls.Settings(
             model=model,
-            system_instruction=session.systemPrompt,
+            system_instruction=session.systemPrompt + reactions.note(session, s),
             enable_prompt_caching=True,
             max_tokens=max_tokens,
             effort=effort,

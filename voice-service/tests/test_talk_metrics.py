@@ -119,6 +119,16 @@ def test_the_wait_for_an_answer_is_split_into_hearing_thinking_and_speaking() ->
     c.worded(11.0)
     assert c.answered(11.05) == {"waitMs": 1050, "hearMs": 330, "thinkMs": 570, "voiceMs": 150}
     assert c.answered(14.0) is None  # a second line of ours answers nothing
+    c.caller_stopped(20.0)
+    c.turn_over(20.3)
+    c.sounded(20.4)  # a short word
+    c.sounded(22.0)
+    c.worded(21.0)
+    assert (c.answered(21.3) or {})["soundMs"] == 400
+    c.caller_stopped(30.0)
+    c.turn_over(30.3)
+    c.worded(31.0)
+    assert "soundMs" not in (c.answered(31.2) or {})
 
 
 def test_a_line_that_is_no_answer_has_no_wait() -> None:

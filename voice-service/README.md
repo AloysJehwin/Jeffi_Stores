@@ -115,6 +115,9 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
   the model says; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (1.2 s) more.
 - **Answering fast.** `answer` in the call's activity says for each answer how long they waited and where it went: hearing
   that they had finished, thinking of the first sentence, speaking it.
+  - *A short word at once.* The moment they have finished they hear "சரிங்க…" or, after a question, "அது வந்து…" in the call's
+    voice (`reactions.py`), made while the phone rang, and the answer behind it: a first sound after 0.4 to 0.7 s, the answer
+    after 1.2 to 1.5 s (a whole call over the real services, 2026-12-27). `soundMs` in the activity is that first sound.
   - *Read ahead.* While the phone rings, Claude reads the prompt and the tools into its cache (`model.read_ahead`), and the
     call talks over the same connection.
   - *Sentence by sentence.* Sarvam makes each sentence as soon as Claude has written it (`speech_services.py`). Before, a
@@ -426,6 +429,7 @@ tokens of that one line). A voicemail call adds the answer seconds: it is cut wi
 | `VOICE_GREETING_DELAY_S` | 0.4 | how long after the media stream opens the greeting starts when nobody speaks. A hello that begins later than about 0.1 s before that is talked over: raise it if people get cut off |
 | `VOICE_GREETING_PAUSE_S` | 0.3 | pause after their hello, which is over once they are quiet for `VOICE_TURN_SILENCE_S` |
 | `VOICE_GREETING_MAX_WAIT_S` | 2.0 | latest start, however long they keep speaking |
+| `VOICE_REACTIONS` | true | a short word ("சரிங்க…") the moment they have finished, in front of the answer (`reactions.py`) |
 | `VOICE_GREETING_GRACE_S` | 0.3 | how much longer to wait for greeting audio that isn't ready, before speaking it live |
 | `VOICE_FILLER_AFTER_S` | 1.8 | tool wait before "one moment" |
 | `VOICE_DEAD_AIR_S` | 3.0 | late reply before a filler |

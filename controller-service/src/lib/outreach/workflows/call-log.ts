@@ -136,7 +136,7 @@ function activityMessage(kind: string, i: Record<string, unknown>): string {
   const secs = (v: unknown) => (typeof v === 'number' ? (Math.max(0, v) / 1000).toFixed(1) : '?')
   switch (kind) {
     case 'answer':
-      return `Answered after ${secs(i.waitMs)} s (hearing ${secs(i.hearMs)}, thinking ${secs(i.thinkMs)}, speaking ${secs(i.voiceMs)})`
+      return `${typeof i.soundMs === 'number' ? `First sound after ${secs(i.soundMs)} s, answered` : 'Answered'} after ${secs(i.waitMs)} s (hearing ${secs(i.hearMs)}, thinking ${secs(i.thinkMs)}, speaking ${secs(i.voiceMs)})`
     case 'silence':
       return i.step === 'goodbye' ? 'Still silent: the agent said goodbye' : `Silence${typeof i.afterS === 'number' ? ` for ${i.afterS}s` : ''}: the agent checked they are there`
     case 'dead_air':
@@ -217,7 +217,7 @@ export function activityLines(callId: string, items: unknown): CallLine[] {
     const kind = text(i.kind, 40)
     if (!kind) return []
     const at = text(i.at, 40)
-    const took = kind === 'answer' ? Object.fromEntries(['waitMs', 'hearMs', 'thinkMs', 'voiceMs'].map(k => [k, i[k]]).filter(([, v]) => typeof v === 'number')) : {}
+    const took = kind === 'answer' ? Object.fromEntries(['soundMs', 'waitMs', 'hearMs', 'thinkMs', 'voiceMs'].map(k => [k, i[k]]).filter(([, v]) => typeof v === 'number')) : {}
     const extra = { reason: text(i.reason), detail: text(i.detail), tool: text(i.tool, 80), step: text(i.step, 40), language: text(i.language, 10) }
     return [{
       stage: 'activity',

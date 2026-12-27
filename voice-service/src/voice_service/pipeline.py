@@ -38,6 +38,7 @@ from .model import CONNECTED_NOTE as CONNECTED_NOTE  # noqa: PLC0414 - part of t
 from .model import call_context, call_llm, usage_row
 from .model import llm_settings as llm_settings  # noqa: PLC0414
 from .speech import build_stt, build_tts, chosen_engine, speech_opts, stt_model
+from .reactions import react
 from .talk_metrics import AnswerClock, TalkMetrics
 from .tools import ToolDispatcher, max_tool_calls, tool_meta
 from .voicemail import Verdict, VoicemailDetector, is_beep
@@ -139,6 +140,7 @@ class CallRuntime:
     audiobuffer: Any = None
     llm: Any = None
     tts: Any = None
+    line: Any = None  # the transport's end of the pipeline
     dispatcher: Any = None
     watch: ProviderWatch = field(default_factory=ProviderWatch)
     talk: TalkMetrics = field(default_factory=TalkMetrics)  # conversation timing for the terminal event
@@ -317,7 +319,9 @@ class CallObserver:
                         rt.gate.on_bot_started()
                         if rt.end is not None:
                             rt.end.spoke = True
-                        if not rt.turn.filler_speaking:
+                        if rt.turn.filler_speaking:
+                            rt.clock.sounded(now)
+                        else:
                             note_answer(rt, now)
                 elif isinstance(f, BotStoppedSpeakingFrame):
                     if rt.turn.bot_speaking:
@@ -355,6 +359,7 @@ class CallObserver:
                         owed = heard and not greeting_answers(rt, rt.transcript.said("user"))
                         rt.turn.on_user_stopped(now, reply_owed=owed)
                         if owed:
+                            await react(rt)
                             ask_after_empty_turns(rt)
                 elif isinstance(f, InterruptionFrame):
                     rt.watch.on_interrupted()
@@ -470,7 +475,8 @@ def ask_after_empty_turns(rt: CallRuntime) -> None:
 
 def flush_bot_text(rt: CallRuntime) -> None:
     if rt.bot_text:
-        text = " ".join(t.strip() for t in rt.bot_text if t.strip())
+        reacted = rt.greeting.reactions.written() if rt.greeting.reactions else ""
+        text = " ".join(t.strip() for t in (reacted, *rt.bot_text) if t.strip())
         rt.bot_text.clear()
         rt.transcript.add("agent", text, now=rt.bot_since, interrupted=rt.cut_in, fixed=rt.fixed)
         log.debug("agent said", callId=rt.call.call_id, text=text)
@@ -788,7 +794,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     async def _on_audio(_buf: Any, audio: bytes, sample_rate: int, num_channels: int) -> None:
         recorder.add(audio, sample_rate, num_channels)
 
-    rt.llm, rt.tts = llm, tts
+    rt.llm, rt.tts, rt.line = llm, tts, transport.output()
     tts.on_broken_off = rt.greeting.voice_broke
     meta = tool_meta(session.tools)
     dispatcher = build_dispatcher(rt, lambda text, ctx: rt.speak(text, ctx), rt.filler)

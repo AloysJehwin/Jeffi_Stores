@@ -980,7 +980,7 @@ async def test_each_answer_says_where_its_wait_went(settings: Settings) -> None:
     await seen(rt, LLMTextFrame("Super!"), source=rt.llm)
     await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame(), BotStartedSpeakingFrame())  # the second is not an answer
     (item,) = [i for i in rt.activity if i["kind"] == "answer"]
-    assert item["hearMs"] >= 200 and item["waitMs"] == pytest.approx(item["hearMs"] + item["thinkMs"] + item["voiceMs"], abs=2)
+    assert "soundMs" not in item and item["hearMs"] >= 200 and item["waitMs"] == pytest.approx(item["hearMs"] + item["thinkMs"] + item["voiceMs"], abs=2)
 
 
 @pytest.mark.parametrize("over", [None, "stopping", "left", "live"])

@@ -186,6 +186,9 @@ fixes, in which every non-skipped scenario passes.
   - short closings ("Okay, bye.", "Thank you, bye.", "Alright, I'm not interested. Bye.") score under 0.1 in every
     voice, so real callers will hit it too.
 
+  *Since 2026-12-27 the model is asked again while the quiet lasts, and the words count too (`turn_taking.py`): 0.2 s of quiet,
+  at most 1.2 s. What follows is how it was before.*
+
   `VOICE_TURN_MAX_WAIT_S` went from 3 s to 2 s, which takes a second off each of those turns. `VOICE_TURN_SILENCE_S`
   stays 0.48 s: with 0.2 s of trailing silence the model judged more turns unfinished (Aman 11 against 6), not fewer.
   Barge-in starts on VAD, so it is unaffected (bot audio stopped after p50 0.79 s, max 1.24 s, before and after).

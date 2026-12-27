@@ -98,6 +98,7 @@ class Settings:
     greeting_pause_s: float = 0.3
     greeting_max_wait_s: float = 2.0
     greeting_grace_s: float = 0.3
+    reactions: bool = True  # a short word the moment they have finished (reactions.py)
     filler_after_s: float = 1.8
     dead_air_s: float = 3.0
     voicemail_window_s: float = 8.0
@@ -205,6 +206,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         greeting_pause_s=max(0.0, _num(e, "VOICE_GREETING_PAUSE_S", 0.3)),
         greeting_max_wait_s=max(0.0, _num(e, "VOICE_GREETING_MAX_WAIT_S", 2.0)),
         greeting_grace_s=max(0.0, _num(e, "VOICE_GREETING_GRACE_S", 0.3)),
+        reactions=e.get("VOICE_REACTIONS", "true").strip().lower() != "false",
         filler_after_s=_num(e, "VOICE_FILLER_AFTER_S", 1.8),
         dead_air_s=_num(e, "VOICE_DEAD_AIR_S", 3.0),
         voicemail_window_s=_num(e, "VOICE_VOICEMAIL_WINDOW_S", 8.0),

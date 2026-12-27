@@ -60,6 +60,16 @@ describe('call lines', () => {
     ])
   })
 
+  it('says how long they waited for an answer, and for a first sound when one came before it', () => {
+    const answer = { kind: 'answer', waitMs: 1443, hearMs: 426, thinkMs: 838, voiceMs: 179, at: 'a' }
+    const lines = activityLines(CALL, [answer, { ...answer, soundMs: 427, at: 'b' }])
+    expect(lines.map(l => l.message)).toEqual([
+      'Answered after 1.4 s (hearing 0.4, thinking 0.8, speaking 0.2)',
+      'First sound after 0.4 s, answered after 1.4 s (hearing 0.4, thinking 0.8, speaking 0.2)',
+    ])
+    expect(lines[1].data).toMatchObject({ soundMs: 427, waitMs: 1443 })
+  })
+
   it('says how the call ended, who hung up and what the provider said', () => {
     const l = endLine(CALL, { status: 'failed', reason: 'stt_error', hangupBy: 'system', providerStatus: 'completed', durationS: 83, turns: 4, hasRecording: true }, new Date())
     expect(l.level).toBe('error')

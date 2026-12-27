@@ -47,6 +47,7 @@ def settings(tmp_path: Any) -> Settings:
         exotel_app_id="12345",
         exotel_caller_id="+911400000000",
         state_dir=str(tmp_path / "state"),
+        reactions=False,  # but for test_reactions.py: they are requests of their own
     )
 
 

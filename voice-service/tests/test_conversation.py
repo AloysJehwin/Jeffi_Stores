@@ -92,6 +92,7 @@ def test_the_greeting_times_come_from_env() -> None:
     assert (s.greeting_delay_s, s.greeting_pause_s, s.greeting_max_wait_s, s.greeting_grace_s) == (0.6, 0.2, 1.5, 0)
     d = load_settings({})
     assert (d.greeting_delay_s, d.greeting_pause_s, d.greeting_max_wait_s, d.greeting_grace_s) == (0.4, 0.3, 2.0, 0.3)
+    assert d.reactions and not load_settings({"VOICE_REACTIONS": "false"}).reactions
 
 
 def test_silence_check_in_then_goodbye() -> None:
