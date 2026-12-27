@@ -1,5 +1,5 @@
 import { isTagNode, paletteFrom, type CodeNode, type ThemeTokens } from '@jeffi/site-blocks'
-import type { DesignOp } from '@jeffi/site-blocks/design'
+import { EDITOR_BREAKPOINTS, type DesignOp } from '@jeffi/site-blocks/design'
 import { classOps, effectiveValue, readClasses, setOwn } from './classes'
 import { freeAt, placeFree } from './free'
 import { DESIGN_WIDTH, isSlide, pxText, pxToCqw, setCqwFont, textPx } from './slide'
@@ -83,6 +83,33 @@ const inherited = (chain: CodeNode[], prop: 'textColor' | 'bgColor') => {
   }
   return null
 }
+
+const hasClass = (n: CodeNode, ...names: string[]) => {
+  const own = (litOf(n, 'className') ?? '').split(/\s+/)
+  return names.every(c => own.includes(c))
+}
+/** Decoration: hidden from screen readers or drawn under the pointer. Faint on purpose, so its contrast is no fault. */
+const isDecoration = (chain: CodeNode[]) =>
+  chain.some(n => {
+    const hidden = isTagNode(n) ? n.props['aria-hidden'] : undefined
+    return (hidden?.k === 'lit' && String(hidden.v) === 'true') || hasClass(n, 'pointer-events-none')
+  })
+
+/** The words stand on a layer (a picture, a tint) filling a box around them, so what is behind them can't be read from the classes. */
+function onLayer(chain: CodeNode[]): boolean {
+  for (let i = chain.length - 1; i > 0; i--) {
+    if (effectiveValue(litOf(chain[i], 'className') ?? '', 'base', 'bgColor')) return false
+    const box = chain[i - 1]
+    if (isTagNode(box) && box.children.some(c => c !== chain[i] && hasClass(c, 'absolute', 'inset-0'))) return true
+  }
+  return false
+}
+
+// Decoration this large in the plain text colour stands before the content, not behind it.
+const HUGE_PX = 96
+const PLAIN = /^(?:foreground|white|black)$/
+const isLoud = (cls: string, colour: string | undefined) =>
+  !!colour && PLAIN.test(colour) && !/(?:^|[\s:])opacity-/.test(cls) && EDITOR_BREAKPOINTS.some(bp => (textPx(effectiveValue(cls, bp, 'fontSize')?.value) ?? 0) >= HUGE_PX)
 
 /** Elements placed freely on phones (base classes) whose box runs past the section, with a fix that brings them in. */
 export function offScreen(tree: CodeNode): { id: string; ops: DesignOp[] }[] {
@@ -197,9 +224,21 @@ export function critiqueTrees(sections: { block: string; label: string; tree: Co
           fix: alt ? { ops: [{ op: 'attr', id: n.id, name: 'alt', value: alt }] } : undefined,
         })
       }
+      const chain = [...up, n]
+      if (text && isDecoration(chain)) {
+        const cls = litOf(n, 'className') ?? ''
+        if (isLoud(cls, inherited(chain, 'textColor')?.value))
+          out.push({
+            code: 'contrast',
+            severity: 'warn',
+            block,
+            id: n.id,
+            message: `The large "${text.slice(0, 20)}" behind "${label}" is as strong as the words in front of it.`,
+            fix: { ops: classOps(n.id, cls, `${cls} opacity-10`) },
+          })
+      }
       // Words too pale for what is behind them, where the section sets a colour.
-      if (text) {
-        const chain = [...up, n]
+      else if (text && !onLayer(chain)) {
         const fg = inherited(chain, 'textColor')
         const bg = inherited(chain, 'bgColor')
         if (fg || bg) {
