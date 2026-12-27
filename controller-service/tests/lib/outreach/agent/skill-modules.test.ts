@@ -313,7 +313,7 @@ describe('skills without modules render exactly as today', () => {
       expect(s.meta.modules, b.slug).toBeUndefined()
     }
     const two = parseSkill(BUILTIN_SKILLS.find(b => b.slug === 'showcase-two-call')!.content, { builtin: true }).skill!
-    expect(two.meta.tools.voice).toEqual(['getSiteStatus', 'recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'optOut', 'switchLanguage'])
+    expect(two.meta.tools.voice).toEqual(['getSiteStatus', 'recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'endCall', 'optOut', 'switchLanguage'])
   })
 })
 
