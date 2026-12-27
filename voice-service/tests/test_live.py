@@ -40,7 +40,7 @@ from voice_service.config import Settings, load_settings
 from voice_service.controller import ToolResult
 from voice_service.conversation import Action, TurnState
 from voice_service.provider_config import merge
-from voice_service.tools import TURN_LIMIT_RESULT
+from voice_service.tools import NOTED_RESULT, TURN_LIMIT_RESULT
 from voice_service.voicemail import VoicemailDetector
 
 USAGE = {
@@ -245,7 +245,7 @@ async def test_start_carries_the_session_and_ready_comes_back(settings: Settings
     assert (ready.session_id, ready.input_rate, ready.output_rate) == ("ls-1", 16000, 24000)
     assert start["type"] == "start" and start["instructions"] == rt.session.systemPrompt
     assert (start["language"], start["inputRate"], start["transcribe"], start["voice"]) == ("ta", 16000, True, "Kore")
-    assert start["vad"] == {"silenceMs": 500, "prefixMs": 100}
+    assert start["vad"] == {"silenceMs": 200, "prefixMs": 100, "endSensitivity": "high"}
     assert start["tools"][0]["parameters"]["required"] == ["day"] and "parameters" not in start["tools"][1]
     assert gw.json[-1] == {"type": "close"}
 
@@ -258,7 +258,7 @@ def test_the_session_language_as_live_takes_it(code: str, want: str) -> None:
 def test_live_knobs_come_from_env() -> None:
     s = load_settings({"AI_GATEWAY_URL": "https://gw.test/", "AI_GATEWAY_TOKEN": " t ", "VOICE_LIVE_SILENCE_MS": "650",
                        "VOICE_LIVE_START_SENSITIVITY": "LOW", "VOICE_LIVE_END_SENSITIVITY": "loud"})
-    assert (s.ai_gateway_url, s.ai_gateway_token, s.live_model, s.live_silence_ms) == ("https://gw.test", "t", "gemini-live-1", 650)
+    assert (s.ai_gateway_url, s.ai_gateway_token, s.live_model, s.live_silence_ms) == ("https://gw.test", "t", "gemini-4-live", 650)
     assert (s.live_start_sensitivity, s.live_end_sensitivity) == ("low", "")
 
 
@@ -501,6 +501,46 @@ async def test_the_per_turn_tool_cap_resets_when_the_caller_speaks(settings: Set
     await b.on_event({"type": "transcript", "role": "user", "text": "And the price?"})
     await tool_call(b, "lookup", cid="3")
     assert client.results[2][2] == {"ok": True}
+
+
+SAVE = {"name": "addDetails", "description": "Save it.", "input_schema": {"type": "object", "properties": {}}, "quiet": True}
+
+
+def test_only_a_quiet_tool_lets_the_model_talk_on() -> None:
+    lookup = {**SAVE, "name": "lookup", "quiet": False}
+    assert [(t["name"], t.get("behavior")) for t in le.live_tools([SAVE, lookup])] == [("addDetails", "NON_BLOCKING"), ("lookup", None)]
+
+
+@pytest.mark.parametrize("words", ["before", "after", "none"])
+async def test_a_quiet_tool_is_answered_in_silence_unless_the_reply_had_no_words(settings: Settings, words: str) -> None:
+    rt = runtime(settings, ToolController(ToolResult(ok=True, data={"saved": ["hours"]})), tools=[SAVE])
+    b, _, client = bridge(rt)
+    b.greeting = "done"
+    if words == "before":
+        await b.on_audio(b"\x01\x00" * 480)
+    await b.on_event({"type": "tool_call", "calls": [{"id": "q1", "name": "addDetails", "args": {}}]})
+    await asyncio.sleep(0.01)
+    if words == "after":
+        assert client.results == []  # nobody knows yet
+        await b.on_audio(b"\x01\x00" * 480)
+    await b.on_event({"type": "turn_complete"})
+    await until(lambda: client.results)
+    ((cid, name, result, scheduling),) = client.results
+    assert (cid, name) == ("q1", "addDetails")
+    if words == "none":
+        assert scheduling == "WHEN_IDLE" and result == NOTED_RESULT
+    else:
+        assert scheduling == "SILENT" and result["ok"] is True and "note" not in result
+
+
+async def test_what_they_told_is_saved_when_they_talk_over_the_reply(settings: Settings) -> None:
+    ctl = ToolController(ToolResult(ok=True))
+    b, _, client = bridge(runtime(settings, ctl, tools=[SAVE]))
+    b.greeting = "done"
+    await b.on_event({"type": "tool_call", "calls": [{"id": "q2", "name": "addDetails", "args": {"hours": "9 to 9"}}]})
+    await b.on_event({"type": "tool_cancel", "ids": ["q2"]})
+    await asyncio.sleep(0.02)
+    assert ctl.tool_calls == [("c1", "addDetails", {"hours": "9 to 9"})] and client.results == []
 
 
 async def test_a_cancelled_tool_sends_no_result(settings: Settings) -> None:

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from contextlib import suppress
 from typing import Any
 
 from pipecat.audio.utils import create_stream_resampler
@@ -41,12 +42,13 @@ from .gateway_live import LiveAhead, LiveClient, LiveReady, LiveRefused, close_r
 from .greeting import says_bye
 from .log import get_logger, mask_text
 from .recording import CallRecorder
-from .tools import FAILED_RESULT, ToolOutcome, tool_schemas
+from .tools import FAILED_RESULT, NOTED_RESULT, ToolOutcome, tool_meta, tool_schemas
 from .voicemail import Verdict
 
 log = get_logger("voice.live")
 
 LIVE_KIND = "gemini_live"
+WORDS_S = 1.0  # a reply that has called a quiet tool begins to sound, or is over, by then
 INPUT_RATE = 16000
 LINE_RATE = 8000  # what the telephony transport plays
 CHUNK_MS = 40  # caller audio goes up in 40 ms messages (the gateway takes 20-100 ms)
@@ -69,12 +71,19 @@ def live_language(code: str) -> str:
     return base if base in pl.SUPPORTED_LANGS and base != "en" else "en-IN"
 
 
+def quiet_tools(tools: list[dict[str, Any]]) -> set[str]:
+    """Those whose result decides nothing for the talk (`quiet`, tools.py)."""
+    return {name for name, m in tool_meta(tools).items() if m.quiet and not m.background}
+
+
 def live_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    out = []
+    out, quiet = [], quiet_tools(tools)
     for t in tool_schemas(tools):
         d: dict[str, Any] = {"name": t["name"], "description": t["description"]}
         if t["properties"]:
             d["parameters"] = {"type": "object", "properties": t["properties"], "required": t["required"]}
+        if t["name"] in quiet:
+            d["behavior"] = "NON_BLOCKING"
         out.append(d)
     return out
 
@@ -179,6 +188,9 @@ class LiveBridge(FrameProcessor):
         self.audio_q: asyncio.Queue[bytes] = asyncio.Queue(maxsize=MAX_QUEUED)
         self.dropped = 0
         self.tools: dict[str, asyncio.Task[None]] = {}
+        self.quiet = quiet_tools(rt.session.tools)
+        self.unheard: set[str] = set()  # quiet calls the model no longer wants an answer to
+        self.worded: asyncio.Future[bool] | None = None  # whether the reply going on has words, for a quiet tool it calls
         self.tasks: list[asyncio.Task[None]] = []
         self.up = create_stream_resampler(clear_after_secs=None)
         self.down = create_stream_resampler(clear_after_secs=None)
@@ -337,6 +349,7 @@ class LiveBridge(FrameProcessor):
             self.greeting = "speaking"
         if not self.responding:
             self.responding, self.opening = True, greeting
+            self.settle(True)
             self.flush_user()
             await self.push_frame(self.keep(TTSStartedFrame(), greeting))
         out = await self.down.resample(pcm, self.model_rate, LINE_RATE)
@@ -361,7 +374,9 @@ class LiveBridge(FrameProcessor):
         elif kind == "tool_cancel":
             for i in msg.get("ids") or []:
                 task = self.tools.get(str(i))
-                if task is not None:
+                if task is not None and task.get_name() in self.quiet:
+                    self.unheard.add(str(i))  # what they told is saved, talked over or not
+                elif task is not None:
                     task.cancel()
         elif kind == "interrupted":
             await self.on_interrupted()
@@ -425,11 +440,13 @@ class LiveBridge(FrameProcessor):
         if rt.turn.bot_speaking and rt.gate.open:
             rt.cut_in = True
         rt.watch.on_interrupted()
+        self.settle(True)  # they talk: that is what it answers next
         self.responding = False
         await self.down.reset()
         await self.broadcast_interruption()
 
     async def on_turn_complete(self) -> None:
+        self.settle(self.responding)
         if self.responding:
             self.responding = False
             greeting = self.greeting != "done"
@@ -449,12 +466,44 @@ class LiveBridge(FrameProcessor):
         if not cid or not name or cid in self.tools or self.closing:
             return
         args = c.get("args") if isinstance(c.get("args"), dict) else {}
-        task = asyncio.ensure_future(self.run_tool(cid, name, args))
+        task = asyncio.create_task(self.run_tool(cid, name, args), name=name)
         self.tools[cid] = task
         task.add_done_callback(lambda _t, i=cid: self.tools.pop(i, None))
 
+    def settle(self, worded: bool) -> None:
+        if self.worded is not None and not self.worded.done():
+            self.worded.set_result(worded)
+
+    async def said_beside(self) -> bool:
+        """Whether the reply that calls a quiet tool has words of its own: before the call, or beside it."""
+        if self.responding:
+            return True
+        if self.worded is None or self.worded.done():
+            self.worded = asyncio.get_running_loop().create_future()
+        await asyncio.wait({self.worded}, timeout=WORDS_S)
+        return self.worded.done() and self.worded.result()
+
+    async def run_quiet(self, cid: str, name: str, args: dict[str, Any]) -> None:
+        """The model talks on while it runs, and reads the result in silence. One that only called it waits to be asked for
+        its words."""
+        work = asyncio.ensure_future(self.rt.dispatcher.dispatch(name, args, cid))
+        worded = await self.said_beside()
+        if not worded:
+            await self.answer(cid, name, dict(NOTED_RESULT), "WHEN_IDLE")
+        result, _ = live_result(await work)
+        if worded:
+            await self.answer(cid, name, result, "SILENT")
+
+    async def answer(self, cid: str, name: str, result: dict[str, Any], scheduling: str) -> None:
+        if self.alive and not self.closing and cid not in self.unheard:
+            await self.client.tool_result(cid, name, result, scheduling)
+
     async def run_tool(self, cid: str, name: str, args: dict[str, Any]) -> None:
         rt = self.rt
+        if name in self.quiet:
+            with suppress(ConnectionClosed):
+                await self.run_quiet(cid, name, args)
+            return
         try:
             outcome = await rt.dispatcher.dispatch(name, args, cid)
         except asyncio.CancelledError:

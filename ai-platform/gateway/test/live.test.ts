@@ -16,7 +16,7 @@ import { startFakeLive, type FakeLive, type FakeLiveOptions } from './fake-live'
 describe('Live API mapping', () => {
   it('reads the model list and order from env, default first', () => {
     expect(liveOrder(undefined)).toEqual(['google'])
-    expect(liveModels('google', undefined)?.models[0]).toMatchObject({ id: 'gemini-live-1', default: true })
+    expect(liveModels('google', undefined)?.models[0]).toMatchObject({ id: 'gemini-4-live', default: true })
     expect(liveModels('google', 'gemini-4-live, gemini-live-1')?.models.map(m => m.id)).toEqual(['gemini-4-live', 'gemini-live-1'])
     expect(liveModels('azure', undefined)).toBeNull()
   })
@@ -62,6 +62,12 @@ describe('Live API mapping', () => {
     expect(setup.sessionResumption).toEqual({ handle: 'h1' })
     expect(setup.contextWindowCompression).toEqual({ slidingWindow: {} })
     expect(setup.inputAudioTranscription).toEqual({})
+  })
+
+  it('lets the model talk on beside a tool that does not block it', () => {
+    const o = parseStart({ tools: [{ name: 'save', behavior: 'NON_BLOCKING' }, { name: 'look', behavior: 'other' }] }, 600)
+    const { setup } = setupMessage('gemini-4-live', o) as { setup: Record<string, any> }
+    expect(setup.tools[0].functionDeclarations).toEqual([{ name: 'save', behavior: 'NON_BLOCKING' }, { name: 'look' }])
   })
 
   it('keeps the schema subset Google accepts', () => {

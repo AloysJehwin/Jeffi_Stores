@@ -6,7 +6,7 @@ import { options, type ModelList } from '../models'
 
 export const LIVE_PROVIDER_ORDER = ['google'] as const
 const GOOGLE_LIVE_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent'
-const DEFAULT_MODELS = ['gemini-live-1', 'gemini-4-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025']
+const DEFAULT_MODELS = ['gemini-4-live', 'gemini-live-1', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025']
 export const LIVE_OUTPUT_RATE = 24_000
 
 /** AI_LIVE_PROVIDERS, default google: the providers a live session may use, in order. */
@@ -83,7 +83,7 @@ export function parseStart(raw: Record<string, unknown>, maxSecondsCap: number):
     if (!Array.isArray(raw.tools) || raw.tools.length > 64) throw new Error('tools must be an array of at most 64')
     for (const t of raw.tools as Record<string, unknown>[]) {
       if (!t || typeof t.name !== 'string' || !TOOL_NAME.test(t.name)) throw new Error('each tool needs a name of letters, digits and _ . -')
-      tools.push({ name: t.name, description: typeof t.description === 'string' ? t.description.slice(0, 2000) : undefined, parameters: t.parameters as Record<string, unknown> | undefined })
+      tools.push({ name: t.name, description: typeof t.description === 'string' ? t.description.slice(0, 2000) : undefined, parameters: t.parameters as Record<string, unknown> | undefined, ...(t.behavior === 'NON_BLOCKING' ? { behavior: t.behavior } : {}) })
     }
   }
   if (raw.voice != null && (typeof raw.voice !== 'string' || !VOICE.test(raw.voice))) throw new Error('voice must be a voice name')
@@ -127,7 +127,7 @@ export function setupMessage(model: string, o: StartOptions, handle?: string): R
   }
   if (o.instructions) setup.systemInstruction = { parts: [{ text: o.instructions }] }
   if (o.tools.length) {
-    setup.tools = [{ functionDeclarations: o.tools.map(t => ({ name: t.name, ...(t.description ? { description: t.description } : {}), ...(t.parameters ? { parameters: toGoogleSchema(t.parameters) } : {}) })) }]
+    setup.tools = [{ functionDeclarations: o.tools.map(t => ({ name: t.name, ...(t.description ? { description: t.description } : {}), ...(t.behavior ? { behavior: t.behavior } : {}), ...(t.parameters ? { parameters: toGoogleSchema(t.parameters) } : {}) })) }]
   }
   if (Object.keys(detection).length) setup.realtimeInputConfig = { automaticActivityDetection: detection }
   if (o.transcribe) { setup.inputAudioTranscription = {}; setup.outputAudioTranscription = {} }

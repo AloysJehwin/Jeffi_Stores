@@ -110,9 +110,10 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
   turn-taking models are loaded ahead and the greeting is spoken live.
 - **Barge-in.** The user turn starts on Silero VAD speech after `VOICE_VAD_START_S` (0.2 s) and interrupts the bot.
 - **Turn-taking.** End of turn is semantic (Smart Turn v3, `turn_taking.py`): after `VOICE_TURN_SILENCE_S` (0.2 s) of
-  silence the model judges whether the sentence is finished, and again at 0.35, 0.5, 0.7 and 0.9 s if it said no. A question
+  silence the model judges whether the sentence is finished, and again at 0.35, 0.5 and 0.7 s if it said no. A question
   and a short whole answer ("yes", "no, not interested", "okay, bye") end the turn as soon as they are transcribed, whatever
-  the model says; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (1.2 s) more.
+  the model says; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (0.6 s) more. When they go on after all, they have heard a
+  short word at most: the answer comes a second later, and is dropped.
 - **Answering fast.** `answer` in the call's activity says for each answer how long they waited and where it went: hearing
   that they had finished, thinking of the first sentence, speaking it.
   - *A short word at once.* The moment they have finished they hear "சரிங்க…" or, after a question, "அது வந்து…" in the call's
@@ -182,6 +183,8 @@ A call runs one of two engines, picked at call start from the session's `voiceEn
   (`VOICE_LIVE_VOICE`)): one speech-to-speech model reached only through the AI gateway's `/v1/ws/live` socket
   (`gateway_live.py`, docs/plans/AI_GATEWAY_REALTIME.md §2), never the provider directly. Caller audio goes up at
   16 kHz, the model's 24 kHz comes down resampled to 8 kHz; Live's server VAD (`VOICE_LIVE_*`) drives turn-taking.
+  `gemini-4-live` begins its real answer 0.7 to 0.8 s after they stop (a made-up Tamil call, 2026-12-27). A quiet tool runs
+  beside the talk (`NON_BLOCKING`): the model reads the result in silence, or is asked for its words when the reply had none.
 
 The Live session, too, is opened while the phone rings and asked for the greeting then. What the model says is held until
 it is the greeting's turn, by the same rules. If nobody answers, the session is closed and what it spent is reported. If
@@ -298,10 +301,10 @@ what is missing.
 | `VOICE_LLM_FIRST_TOKEN_S` | `8` | no first token from the LLM by then: apologise and end (`llm_timeout`) |
 | `VOICE_STT_MISS_SPEECH_S` | `1.5` | a turn with this much speech and no transcript means STT isn't answering (`stt_timeout`) |
 | `AI_GATEWAY_URL`, `AI_GATEWAY_TOKEN` | | the AI gateway (`http(s)://…`, its `/v1/ws/live` socket) and its token, for Gemini Live calls (Engines); unset, those calls use the pipeline |
-| `VOICE_LIVE_MODEL` | `gemini-live-1` | Live model when the session's `voiceEngine` names none |
-| `VOICE_LIVE_VOICE` | | Live voice when the session's `voiceEngine` names none (empty: the model's default) |
-| `VOICE_LIVE_SILENCE_MS` / `VOICE_LIVE_PREFIX_MS` | `500` / `100` | Live's server VAD: silence that ends the caller's turn, speech kept from before it started |
-| `VOICE_LIVE_START_SENSITIVITY` / `VOICE_LIVE_END_SENSITIVITY` | | `high` or `low`; empty: the provider's default |
+| `VOICE_LIVE_MODEL` | `gemini-4-live` | Live model when the session's `voiceEngine` names none |
+| `VOICE_LIVE_VOICE` | `Sulafat` | Live voice when the session's `voiceEngine` names none (empty: the model's default) |
+| `VOICE_LIVE_SILENCE_MS` / `VOICE_LIVE_PREFIX_MS` | `200` / `100` | Live's server VAD: silence that ends the caller's turn, speech kept from before it started |
+| `VOICE_LIVE_START_SENSITIVITY` / `VOICE_LIVE_END_SENSITIVITY` | / `high` | `high` or `low`; empty: the provider's default |
 | `VOICE_LIVE_GREETING_TIMEOUT_S` | `8` | no greeting audio from Live by then: the call fails (`live_no_greeting`) |
 | `LOG_LEVEL` | `INFO` | `DEBUG` logs transcripts |
 
@@ -425,7 +428,7 @@ tokens of that one line). A voicemail call adds the answer seconds: it is cut wi
 |---|---|---|
 | `VOICE_VAD_START_S` | 0.2 | speech needed to start a user turn / barge in; lower = snappier interruptions, more false barge-ins on noise |
 | `VOICE_TURN_SILENCE_S` | 0.2 | silence before the end-of-turn model runs first, which is what it is trained on (was 0.48) |
-| `VOICE_TURN_MAX_WAIT_S` | 1.2 | longest wait after that when the sentence sounds unfinished (was 2.0) |
+| `VOICE_TURN_MAX_WAIT_S` | 0.6 | longest wait after that when the sentence sounds unfinished (was 1.2, without the short words) |
 | `VOICE_GREETING_DELAY_S` | 0.4 | how long after the media stream opens the greeting starts when nobody speaks. A hello that begins later than about 0.1 s before that is talked over: raise it if people get cut off |
 | `VOICE_GREETING_PAUSE_S` | 0.3 | pause after their hello, which is over once they are quiet for `VOICE_TURN_SILENCE_S` |
 | `VOICE_GREETING_MAX_WAIT_S` | 2.0 | latest start, however long they keep speaking |

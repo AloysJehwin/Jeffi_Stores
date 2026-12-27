@@ -90,7 +90,7 @@ class Settings:
     # Turn-taking knobs (README: latency tuning).
     vad_start_s: float = 0.2
     turn_silence_s: float = 0.2  # then the turn model says whether they have finished (turn_taking.py)
-    turn_max_wait_s: float = 1.2  # and this much more at most
+    turn_max_wait_s: float = 0.6  # and this much more at most: too early costs a short word only (reactions.py)
     # When the greeting starts (conversation.GreetingCue): this long after the line opens when they are silent, `pause`
     # after their hello (over once they are quiet for turn_silence_s), never later than `max_wait`. `grace` = how much
     # longer to wait for its audio.
@@ -109,12 +109,12 @@ class Settings:
     # Gemini Live through the AI gateway (live_engine.py), for sessions whose voiceEngine asks for it.
     ai_gateway_url: str = ""
     ai_gateway_token: str = ""
-    live_model: str = "gemini-live-1"
-    live_voice: str = ""
-    live_silence_ms: int = 500
+    live_model: str = "gemini-4-live"
+    live_voice: str = "Sulafat"  # a woman's, as the persona's names are
+    live_silence_ms: int = 200
     live_prefix_ms: int = 100
     live_start_sensitivity: str = ""  # high | low; empty = the provider's default
-    live_end_sensitivity: str = ""
+    live_end_sensitivity: str = "high"
     live_greeting_timeout_s: float = 8.0
     # Exotel.
     exotel_sid: str = ""
@@ -201,7 +201,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         tts_temperature=min(1.0, max(0.01, _num(e, "VOICE_TTS_TEMPERATURE", 0.75))),
         vad_start_s=_num(e, "VOICE_VAD_START_S", 0.2),
         turn_silence_s=_num(e, "VOICE_TURN_SILENCE_S", 0.2),
-        turn_max_wait_s=_num(e, "VOICE_TURN_MAX_WAIT_S", 1.2),
+        turn_max_wait_s=_num(e, "VOICE_TURN_MAX_WAIT_S", 0.6),
         greeting_delay_s=max(0.0, _num(e, "VOICE_GREETING_DELAY_S", 0.4)),
         greeting_pause_s=max(0.0, _num(e, "VOICE_GREETING_PAUSE_S", 0.3)),
         greeting_max_wait_s=max(0.0, _num(e, "VOICE_GREETING_MAX_WAIT_S", 2.0)),
@@ -215,12 +215,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         stt_miss_speech_s=_num(e, "VOICE_STT_MISS_SPEECH_S", 1.5),
         ai_gateway_url=e.get("AI_GATEWAY_URL", "").strip().rstrip("/"),
         ai_gateway_token=e.get("AI_GATEWAY_TOKEN", "").strip(),
-        live_model=e.get("VOICE_LIVE_MODEL", "").strip() or "gemini-live-1",
-        live_voice=e.get("VOICE_LIVE_VOICE", "").strip(),
-        live_silence_ms=max(0, _int(e, "VOICE_LIVE_SILENCE_MS", 500)),
+        live_model=e.get("VOICE_LIVE_MODEL", "").strip() or "gemini-4-live",
+        live_voice=e.get("VOICE_LIVE_VOICE", "Sulafat").strip(),
+        live_silence_ms=max(0, _int(e, "VOICE_LIVE_SILENCE_MS", 200)),
         live_prefix_ms=max(0, _int(e, "VOICE_LIVE_PREFIX_MS", 100)),
         live_start_sensitivity=_sensitivity(e.get("VOICE_LIVE_START_SENSITIVITY")),
-        live_end_sensitivity=_sensitivity(e.get("VOICE_LIVE_END_SENSITIVITY")),
+        live_end_sensitivity=_sensitivity(e.get("VOICE_LIVE_END_SENSITIVITY", "high")),
         live_greeting_timeout_s=max(2.0, _num(e, "VOICE_LIVE_GREETING_TIMEOUT_S", 8.0)),
         exotel_sid=e.get("EXOTEL_SID", ""),
         exotel_api_key=e.get("EXOTEL_API_KEY", ""),
