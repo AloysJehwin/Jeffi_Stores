@@ -6,7 +6,7 @@ import { outreachPool, type Queryable } from '../db'
 import { recordEvent } from '../events'
 import { nameOf, planFacts, readStamps, writeFacts, type FactsPlan, type FactsRow } from '../lead-facts'
 import { normalizeTurns } from '../turns'
-import { briefHash, readBrief, readInferred, type InferredBrief, type StoredBrief } from './brief'
+import { briefHash, readBrief, readInferred, siteLanguage, type InferredBrief, type StoredBrief } from './brief'
 import { contactFacts } from './facts'
 import { categoryName, clashes, kindOf } from './sketch-copy'
 import { isRunning, readBuild, withContact, writeExtra } from './state'
@@ -86,7 +86,7 @@ const plain = (v: unknown, max: number) => {
 /** The sentences of `v` that state nothing only the owner could. */
 const plainSentences = (v: unknown, max: number) =>
   text(v, max * 2)
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?।])\s+/)
     .filter(x => plain(x, max))
     .join(' ')
     .slice(0, max)
@@ -126,6 +126,8 @@ export function readCheck(raw: unknown, owner: string): BriefCheck {
   const standout = (Array.isArray(o.standout) ? o.standout : []).map(x => plain(x, 160)).filter(Boolean).slice(0, 3)
   const inferred: InferredBrief = {}
   if (kind && kindQuote && backs(kind, kindQuote)) inferred.profession = kind
+  const label = plain(o.kind_label, 60)
+  if (label) inferred.kind = label
   for (const [k, max] of [['audience', 200], ['mood', 120], ['tagline', 90]] as const) {
     const v = plain(o[k], max)
     if (v) inferred[k] = v
@@ -150,6 +152,12 @@ const SYSTEM = `You check what a sales call collected about an Indian local busi
  "offerings": [{"title": something they sell or do, 1-4 words, "description": one plain sentence}],
  "standout": [up to 3 short phrases on what could make them stand out, from the owner's words]}
 Never invent facts. audience, mood, tagline, about, offerings and standout carry no numbers, prices, discounts, ratings, reviews, years, dates, timings, phone numbers, addresses, guarantees, awards or claims like "best" or "trusted". Offerings only as the owner named them or their words clearly imply, at most 6. Quotes are copied word for word from Owner lines, never from Agent lines. Write in English.`
+
+/** What a site in another language needs besides: its words in that language. */
+const inLanguage = (language: string | null) =>
+  language
+    ? `\nThe website is in ${language}. Add "kind_label": what the business is, in ${language}, 1-4 words. Write "kind_label", "tagline", "about" and "offerings" in ${language}, in its own script and the everyday way people there say it (the shop's own name stays as it is); every other field in English.`
+    : ''
 
 /** The records (the listing's notes unless a person has since named another business or trade) and the conversation. */
 export function checkInput(c: FactsRow, brief: StoredBrief, words: Dialogue): string {
@@ -186,7 +194,7 @@ export async function reconcileBrief(contactId: string, sessionId: string): Prom
     const known = readInferred(c0.extra, brief0)
     if (known.brief) return known
     const words = await ownerWords(contactId)
-    const raw = await funded(sessionId, BUDGET_INR, () => askJson(SYSTEM, checkInput(c0, brief0, words), { maxTokens: 1200, temperature: 0.2, modelHint: 'copy' }))
+    const raw = await funded(sessionId, BUDGET_INR, () => askJson(SYSTEM + inLanguage(siteLanguage(brief0)), checkInput(c0, brief0, words), { maxTokens: siteLanguage(brief0) ? 3000 : 1200, temperature: 0.2, modelHint: 'copy' }))
     const check = readCheck(raw ?? {}, words.owner)
     return await withContact(contactId, async (c, tx) => {
       const plan = correctionPlan(c, readBrief(c.extra), check)

@@ -23,12 +23,13 @@ import { LINT, studioLint } from '@/lib/site/studio/lint'
 import { askJson, chat } from '@/lib/site/studio/ai'
 import { generatePage, regeneratePage, writeOrder } from '@/lib/site/studio/generate'
 import { planShowcase, replanShowcase } from '@/lib/site/studio/plan-showcase'
+import { showcaseStarter } from '@/lib/site/studio/showcase'
 import { templateBrief } from '@/lib/site/themes/template-rules'
 import { THEME_PALETTES, themeDirection } from '@/lib/site/themes/catalog'
 import type { PlannedPage } from '@/lib/site/studio/types'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { cleanContent } from '@/lib/showcase/clean'
-import { cleanStarter, starterFaqs, starterFill } from '@/lib/showcase/starter'
+import { cleanStarter, starterFaqs, starterFill, sameService } from '@/lib/showcase/starter'
 import { businessView, pictureView } from '@/lib/showcase/views'
 import { emptyShowcaseContent, type ShowcaseBusiness, type ShowcaseContent, type ShowcaseView } from '@/lib/showcase/types'
 
@@ -588,6 +589,47 @@ describe('starter content', () => {
     ])
     const described: ShowcaseContent = { ...sketch, services: [{ title: 'Refurbished iPhones', description: 'Ours.', ai: true }] }
     expect(starterFill(described, suggested, BARE)).toEqual({})
+  })
+
+  it('lists nothing the owner named twice, also when the suggestion words it a little differently', () => {
+    const suggested = { services: [{ title: 'Tirunelveli Halwa', description: 'Soft wheat halwa in ghee.', ai: true }, { title: 'Mixture', ai: true }], faqs: [] }
+    const named: ShowcaseContent = { ...emptyShowcaseContent(), services: [{ title: 'Original Tirunelveli Halwa', ai: true }, { title: 'Halwa boxes', ai: true }], faqs: [{ q: 'Mine?', a: 'Yes.' }] }
+    expect(starterFill(named, suggested, BARE).services).toEqual([
+      { title: 'Original Tirunelveli Halwa', description: 'Soft wheat halwa in ghee.', ai: true },
+      { title: 'Halwa boxes', ai: true },
+      { title: 'Mixture', ai: true },
+    ])
+    expect([sameService('Ghee sweets', 'Milk sweets'), sameService('Halwa', 'Milk halwa'), sameService('Gift boxes', 'Festival gift boxes')]).toEqual([false, false, true])
+  })
+
+  it('writes one language on the whole page: names, questions and claims alike', () => {
+    const tamil = { ...BARE, language: 'ta' }
+    const out = cleanStarter({
+      services: [
+        { of: 'Original Tirunelveli Halwa', title: 'ஒரிஜினல் திருநெல்வேலி அல்வா', description: 'நெய்யில் செய்த கோதுமை அல்வா.' },
+        { title: 'மிக்சர்', description: 'ஊரிலேயே சிறந்த மிக்சர்.' },
+      ],
+      faqs: [{ q: 'முன்கூட்டியே ஆர்டர் செய்யலாமா?', a: 'WhatsApp-ல் எங்களுக்கு மெசேஜ் பண்ணுங்க.' }],
+    })
+    const fill = starterFill({ ...emptyShowcaseContent(), services: [{ title: 'Original Tirunelveli Halwa', ai: true }] }, out, tamil)
+    expect(fill.services).toEqual([
+      { title: 'ஒரிஜினல் திருநெல்வேலி அல்வா', description: 'நெய்யில் செய்த கோதுமை அல்வா.', ai: true },
+      { title: 'மிக்சர்', ai: true },
+    ])
+    expect(fill.faqs?.map(f => f.q)).toEqual(['முன்கூட்டியே ஆர்டர் செய்யலாமா?'])
+    // Nothing suggested: no English questions of ours either.
+    expect(starterFill(emptyShowcaseContent(), { services: [], faqs: [] }, tamil)).toEqual({})
+  })
+
+  it('asks for a description of each service the owner named, in the words of the page', async () => {
+    const b = { ...templateBrief('minimalist', 'showcase', 1), language: 'ta' }
+    await showcaseStarter(b, { ...BARE, language: 'ta' }, ['Original Tirunelveli Halwa'])
+    const [system, user, o] = vi.mocked(askJson).mock.calls.at(-1)!
+    expect(system).toMatch(/one for each service the owner named/)
+    expect(system).toMatch(/Write every word in Tamil/)
+    expect(system).not.toContain('Indian English')
+    expect(user).toContain('Services the owner named: "Original Tirunelveli Halwa".')
+    expect(o).toMatchObject({ maxTokens: 4000 })
   })
 
   it('keeps the AI mark and the page pictures through cleaning', () => {

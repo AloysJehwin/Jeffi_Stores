@@ -183,11 +183,14 @@ export interface SketchCopy {
   stats: ShowcaseStat[]
 }
 
+/** Whether words can stand on the page: any on an English site, on one in another language only what is in a script of its own (what was noted on the call is English). */
+export const speaks = (s: string | null | undefined, english: boolean) => !!s && (english || /(?!\p{Script=Latin})\p{L}/u.test(s))
+
 /**
- * The sketch's words. `english` false (a site in another language) skips what reads English patterns: the profession
- * is the category's, the tagline a short first sentence, the services only the highlights. The profession is the
- * category's unless it names another kind of business than what they said, else the one their words give. A `tagline`
- * given (the one inferred from the call, build/reconcile.ts) is used as it is.
+ * The sketch's words. `english` false (a site in another language) skips what reads English patterns and what was noted
+ * in English: the profession is the category's, the tagline a short first sentence, the services only the highlights.
+ * The profession is the category's unless it names another kind of business than what they said, else the one their
+ * words give. A `tagline` given (the one inferred from the call, build/reconcile.ts) is used as it is.
  */
 export function sketchCopy(b: OutreachBrief, o: { category?: string | null; city?: string | null; english?: boolean; tagline?: string | null } = {}): SketchCopy {
   const english = o.english !== false
@@ -204,17 +207,18 @@ export function sketchCopy(b: OutreachBrief, o: { category?: string | null; city
   let tagline = cutEnd(clean(o.tagline))
   const aud = english && !tagline ? cutEnd(clean(b.audience).replace(/^(?:for|to)\s+/i, '')) : ''
   if (aud && aud.length <= 80 && !/^(?:we|our|i)\b/i.test(aud)) tagline = `For ${lowerFirst(aud)}`
-  const first = what ? cutEnd(firstSentence(what)) : ''
+  const told = speaks(what, english) ? what : ''
+  const first = told ? cutEnd(firstSentence(told)) : ''
   const firstAsTagline = !tagline && !!first && first.length <= 70 && norm(first) !== norm(profession)
   if (firstAsTagline) tagline = capFirst(first)
   const city = clean(o.city)
   if (!tagline && english && city && !norm(profession).includes(norm(city))) tagline = `Serving ${city}`
 
   // The description once: what is left of it when its first sentence is already the tagline.
-  const rest = firstAsTagline ? clean(what.slice(firstSentence(what).length)) : what
+  const rest = firstAsTagline ? clean(told.slice(firstSentence(told).length)) : told
   let about = rest ? (english ? sentence(rest) : rest) : ''
   if (about && (norm(about) === norm(profession) || norm(about) === norm(tagline))) about = ''
-  if (leftovers.length) about = [about, leftovers.join(' ')].filter(Boolean).join('\n\n')
+  if (leftovers.length && english) about = [about, leftovers.join(' ')].filter(Boolean).join('\n\n')
   return { profession, tagline, about, services, stats }
 }
 

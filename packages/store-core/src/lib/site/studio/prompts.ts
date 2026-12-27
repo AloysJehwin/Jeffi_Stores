@@ -9,9 +9,9 @@ import type { DesignDirection, PlannedPage, PlannedSection, SectionRhythm, Studi
 import { uiStyle } from './ui-styles'
 import { utilityRules } from './utility'
 import { saidAbroad } from '../abroad-words'
-import { placeOf } from './place'
+import { placeOf, wordsIn } from './place'
 
-type Place = Pick<StudioBrief, 'country'>
+type Place = Pick<StudioBrief, 'country' | 'language'>
 
 /** The page's component library, described for the store's country. */
 const library = (page: PageKey, b?: Place) => (placeOf(b).isIndia ? libraryText(page) : saidAbroad(libraryText(page)))
@@ -264,7 +264,7 @@ ${RESPONSIVE}
 
 ${themeRules(d)}
 
-Copy: ${where.english}, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
+Copy: ${wordsIn(b)}, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
 
 Reply with one \`\`\`tsx code block and nothing else.
 
@@ -278,7 +278,7 @@ function showcaseBriefText(b: StudioBrief): string {
   const reach = [...Object.keys(b.contact ?? {}), ...Object.keys(b.socials ?? {})]
   return `Business: ${b.storeName}. ${b.summary}
 What they do: ${b.category}. Clients: ${b.audience}. Price level: ${b.priceTier}.
-Voice: ${b.voice}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}.${factsText(b.facts) ? `\n${factsText(b.facts)} Mention the Google rating in the opening or the about section when it fits, in those words; <Stats> draws all of them.` : ''}${reach.length ? `\nWays to reach them (show them only from <Business>): ${reach.join(', ')}.` : ''}
+Voice: ${b.voice}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}.${factsText(b.facts, b.language) ? `\n${factsText(b.facts, b.language)} Mention the Google rating in the opening or the about section when it fits, in those words; <Stats> draws all of them.` : ''}${reach.length ? `\nWays to reach them (show them only from <Business>): ${reach.join(', ')}.` : ''}
 Mood: ${b.mood}. Pictures: ${b.artDirection}${st ? `\nDesign style the owner picked (follow it in every section): ${st.rules}` : ''}${
     refs.length
       ? `\nSites the owner likes (take their layout feel and rhythm, never their words or pictures): ${refs.map(r => `${r.url}: ${r.feel} ${r.density} spacing, ${r.imageLed ? 'picture-led' : 'type-led'}${r.uppercaseLabels ? ', uppercase labels' : ''}; sections ${r.patterns.slice(0, 6).join(', ')}`).join(' | ')}`

@@ -14,7 +14,7 @@ import { claimBuild, claimRebuild, getStudioSession, getStudioSessionById, updat
 import { siteHolderId } from '../claim'
 import { getContact } from '../contacts'
 import { recordEvent } from '../events'
-import { briefHash, readBrief, readInferred, studioAnswersOf } from './brief'
+import { briefHash, readBrief, readInferred, siteLanguageCode, studioAnswersOf } from './brief'
 import { finishRun, readBuild, withContact, writeExtra } from './state'
 import { reconcileBrief } from './reconcile'
 import { kindText, stylesFor } from './sketch-copy'
@@ -129,7 +129,7 @@ async function runOnce(contactId: string): Promise<RunResult> {
       await updateStudioSession(session.id, { answers, brief: b, plan: p, direction, theme: direction.theme, ...(list.length ? { directions: list } : {}) })
       const claimed = await waitFor(() => claimBuild(session.id))
       if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
-      await writeFactStats(site.id, factStatsOf(facts, city)).catch(() => {})
+      await writeFactStats(site.id, factStatsOf(facts, city, siteLanguageCode(brief))).catch(() => {})
       let done = await runShowcaseBuild(claimed, (await getShowcaseById(site.id)) ?? site, quiet)
       const ok = done?.status === 'ready' && !!done.pages?.[SHOWCASE_PAGE_KEY]
       // Deterministic checks (no AI), the same ones the Design QA step runs alone.

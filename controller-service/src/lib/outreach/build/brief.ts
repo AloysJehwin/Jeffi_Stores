@@ -2,7 +2,7 @@ import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import type { StudioFacts, StudioInferred } from '@/lib/site/studio'
-import { clashes, kindText, sketchCopy, uiStyleFor } from './sketch-copy'
+import { clashes, kindText, sketchCopy, speaks, uiStyleFor } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
 // redial or a WhatsApp follow-up carries it over. Pure: merging, what is still missing, and what the sketch and the
@@ -27,6 +27,8 @@ export interface OutreachBrief {
  */
 export interface InferredBrief {
   profession?: string
+  /** The kind of business as the site names it, on a site in another language than English. */
+  kind?: string
   audience?: string
   mood?: string
   tagline?: string
@@ -109,7 +111,7 @@ export function readInferred(extra: unknown, brief: StoredBrief): InferredBrief 
   const r = rec(rec(extra).inferred)
   if (!r.brief || r.brief !== briefHash(brief)) return {}
   const out: InferredBrief = { brief: String(r.brief) }
-  for (const [k, max] of [['profession', 60], ['audience', 200], ['mood', 120], ['tagline', 90], ['about', 400]] as const) {
+  for (const [k, max] of [['profession', 60], ['kind', 60], ['audience', 200], ['mood', 120], ['tagline', 90], ['about', 400]] as const) {
     const v = text(r[k], max)
     if (v) out[k] = v
   }
@@ -206,24 +208,26 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
  * The site's details with the brief's on top (cleaned as the Details step cleans them). The name and city stay unless a
  * person gave them. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one
  * shown, undefined only fills an empty one; a profession that names another kind of business than what they said goes
- * either way. `inferred` (English sites only) gives the tagline, and the about when their words give none.
+ * either way. `inferred` gives the tagline, and the about when their words give none; on a site in another language only
+ * what is written in it, and an English tagline from before goes.
  */
 export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
   const c = b.contact ?? {}
   const city = b.said?.city || current.city
   const english = siteLanguage(b) === null
-  const guess: InferredBrief = english ? inferred : {}
-  const copy = sketchCopy(b, { category, city, english, tagline: guess.tagline })
+  const guess = (k: 'tagline' | 'about' | 'kind') => (speaks(inferred[k], english) ? inferred[k]! : '')
+  const copy = sketchCopy(b, { category, city, english, tagline: guess('tagline') })
   const left: readonly string[] = b.leaveOut ?? []
   const stale = !!current.profession && clashes(current.profession, b.whatTheyDo)
-  const about = copy.about || (b.whatTheyDo ? (guess.about ?? '') : '')
+  const about = copy.about || (b.whatTheyDo ? guess('about') : '')
   return cleanBusiness({
     ...current,
     ...(b.said?.businessName ? { name: b.said.businessName } : {}),
     ...(b.said?.city ? { city: b.said.city } : {}),
-    ...(copy.tagline ? { tagline: copy.tagline } : {}),
+    ...(copy.tagline ? { tagline: copy.tagline } : current.tagline && !speaks(current.tagline, english) ? { tagline: '' } : {}),
     ...(b.whatTheyDo || about ? { about } : {}),
     ...(copy.profession && (category !== undefined || !current.profession || stale) ? { profession: copy.profession } : stale ? { profession: '' } : {}),
+    ...(!english && guess('kind') ? { profession: guess('kind') } : {}),
     ...(c.phone ? { phone: c.phone } : {}),
     ...(c.email ? { email: c.email } : {}),
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),

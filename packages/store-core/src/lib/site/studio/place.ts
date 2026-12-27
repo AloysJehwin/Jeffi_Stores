@@ -6,6 +6,13 @@ import { countryLocale, type PromptLocale } from '@/lib/ai/prompt-locale'
 /** The place of a brief or of answers: India when they name no country. */
 export const placeOf = (b?: { country?: string } | null): PromptLocale => countryLocale(b?.country)
 
+/** What a Showcase's words are written in: the site's own language when it has one, else the English of its place. */
+export function wordsIn(b?: { country?: string; language?: string } | null): string {
+  if (!b?.language) return placeOf(b).english
+  const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(b.language) ?? b.language
+  return `every word in ${name}, in its own script and the everyday way people there say it, with no heading, label, button, item or sentence left in English (names, WhatsApp, Google and numbers stay as they are)`
+}
+
 /** "a new Indian online store's website", or "the website of a new online store in Germany". */
 export const newStoreSite = (p: PromptLocale) => (p.isIndia ? "a new Indian online store's website" : `the website of a new online store in ${p.country}`)
 

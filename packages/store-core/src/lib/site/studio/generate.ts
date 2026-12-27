@@ -13,6 +13,7 @@ import { plannedPage, replanPage } from './plan'
 import { replanShowcase } from './plan-showcase'
 import { cardLint, studioLint } from './lint'
 import { cardSystem, cardUser, repairText, sectionSystem, sectionUser, tweakUser } from './prompts'
+import { wordsIn } from './place'
 import type { PlannedPage, PlannedSection, StudioCtx, StudioEvent } from './types'
 // Ready-made theme generation only (scripts/site-themes): both are empty outside its template mode.
 import { templateLint, templateMode, templateRules } from '../themes/template-rules'
@@ -166,6 +167,12 @@ async function sectionAgent(ctx: StudioCtx, p: PlannedPage, s: PlannedSection, i
   return writeSection(ctx, thread(note), p.page, onRepair, { first, repairs: 1, temperature: 0.5 })
 }
 
+/** A ready-made section's words in the page's own language; in English when the AI can't. */
+async function inPageLanguage(ctx: StudioCtx, p: PlannedPage, b: Block | null): Promise<Block | null> {
+  if (!b || !ctx.brief.language) return b
+  return tweakSection(ctx, b, `Write ${wordsIn(ctx.brief)}. Change nothing but the words.`, p).catch(() => b)
+}
+
 /** What the library has handed a page so far. */
 interface LibraryState {
   usedParts: Set<string>
@@ -237,7 +244,7 @@ async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, 
   // Each missed section in its planned place, with a ready-made section for its planned parts.
   for (const { index, reason, issue } of missed.sort((a, b) => a.index - b.index)) {
     const b = showcase
-      ? await showcaseSection(ctx, p, index, state.usedParts)
+      ? await inPageLanguage(ctx, p, await showcaseSection(ctx, p, index, state.usedParts))
       : (await librarySections(ctx, p, { count: 1, want: p.sections[index].parts, usedParts: state.usedParts, usedSources: state.usedSources }))[0]
     if (b) {
       console.warn(`[studio] ${p.key}: "${p.sections[index].label}" ready-made:`, reason.slice(0, 200))
