@@ -343,6 +343,38 @@ describe('a column that fades in', () => {
   }, 60_000)
 })
 
+describe('text left in one of a grid\'s many columns', () => {
+  const words = 'Fresh halwa made every morning'
+  const notes = (jsx: string, cols = 'grid grid-cols-1 lg:grid-cols-12') => {
+    const r = checkSection(`export default function S() { return (<section><div className="${cols}">${jsx}</div></section>) }`, { page: 'showcase' })
+    if (!r.ast) throw new Error(JSON.stringify(r.issues))
+    return studioLint(r.ast, 'showcase').filter(n => /single column of a grid/.test(n))
+  }
+
+  it('goes back to the writer, naming the words, the width and the class to give', () => {
+    expect(notes(`<div><p>${words}</p></div>`)).toEqual([expect.stringMatching(new RegExp(`^"${words}" stands in a single column of a grid of 12 on a 1024px-wide screen, about 83px wide.*lg:col-span-6`))])
+    // The column two levels down is not the grid's child, faded in or not.
+    expect(notes(`<Reveal><div><div className="lg:col-span-7"><p>${words}</p></div></div></Reveal>`)).toHaveLength(1)
+    expect(notes('<div><LeadForm /></div>')).toHaveLength(1)
+    expect(notes('<Services className="grid grid-cols-1 lg:grid-cols-12">{s => <div><h3>{s.title}</h3></div>}</Services>', 'max-w-6xl')).toHaveLength(1)
+  })
+
+  it('is not seen in a column of its own, in a child placed another way, or in a word or two', () => {
+    expect(notes(`<Reveal><div className="lg:col-span-7"><p>${words}</p></div></Reveal>`)).toEqual([])
+    expect(notes(`<div className="lg:col-start-2 lg:col-end-9"><p>${words}</p></div>`)).toEqual([])
+    expect(notes(`<div className="absolute inset-0"><p>${words}</p></div>`)).toEqual([])
+    expect(notes('<Services className="grid grid-cols-1 lg:grid-cols-12" itemClassName="lg:col-span-4">{s => <div><h3>{s.title}</h3></div>}</Services>', 'max-w-6xl')).toEqual([])
+    expect(notes('<p>Mon</p><p>Tue</p><p>Wed</p>', 'grid grid-cols-7')).toEqual([])
+  })
+})
+
+describe('a link that shows only an icon', () => {
+  it('keeps the name it was given for screen readers', async () => {
+    const { root } = await drawPage([`export default function Section() { return (<header><Link href="/#top" aria-label="Back to the top"><Icon name="arrow-up-right" /></Link></header>) }`], bare())
+    expect(root.querySelector('a')?.getAttribute('aria-label')).toBe('Back to the top')
+  }, 60_000)
+})
+
 describe('stand-ins for a missing detail', () => {
   const rows = (jsx: string) => {
     const r = checkSection(`export default function S() { return ${jsx} }`, { page: 'showcase' })

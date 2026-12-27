@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
+import { PLACE } from '../place'
 import { defineCodeComponent, type RenderCtx } from '../registry'
 import { MAX_EACH, safeSrc } from '../allow'
 import { ProductQuery } from '../../composed'
@@ -306,7 +307,11 @@ defineCodeComponent({
   },
 })
 
-const LinkProps = z.object({ href: z.string().max(2000).describe('a /path or https:// URL'), target: z.enum(['_blank', '_self']).optional() })
+const LinkProps = z.object({
+  href: z.string().max(2000).describe('a /path or https:// URL'),
+  target: z.enum(['_blank', '_self']).optional(),
+  'aria-label': z.string().max(200).optional().describe('its name when it shows only an icon'),
+})
 defineCodeComponent({
   name: 'Link',
   pages: 'any',
@@ -317,7 +322,7 @@ defineCodeComponent({
     // Shoppers are never shown a call link (pages published before that rule had them): only a Showcase keeps them.
     if (ctx.page !== 'showcase' && /^\s*tel:/i.test(p.href)) return null
     return (
-      <CodeLink href={p.href} target={p.target} className={str(props.className)} edit={ctx.edit}>
+      <CodeLink href={p.href} target={p.target} label={p['aria-label']} className={str(props.className)} edit={ctx.edit}>
         {ctx.children}
       </CodeLink>
     )
@@ -447,9 +452,7 @@ defineCodeComponent({
   },
 })
 
-// Where an element sits in its parent's grid or row. Reveal's own wrapper is the grid's child, so it takes these over
-// from the one element it holds: a column inside it would else be squeezed into a single track.
-const PLACE = /^(?:[a-z0-9-]+:)*-?(?:col-|row-|order-|self-|justify-self-|place-self-|grow|shrink|basis-|flex-(?:1|auto|initial|none|\[)|min-w-0$)/
+// Reveal's own wrapper is the grid's child, so it takes the place of the one element it holds (lint: studio/slivers.ts).
 const MARK = /^cs-/
 function placeOf(children: ReactNode): string | undefined {
   const kids = childArray(children)
