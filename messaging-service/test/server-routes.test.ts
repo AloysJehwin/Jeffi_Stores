@@ -77,7 +77,10 @@ describe('server routes', () => {
     expect(res.json()).toMatchObject({ status: 'sent' })
     const bad = await app.inject({ method: 'POST', url: '/messages', headers: auth(), payload: { channel: 'carrier-pigeon' } })
     expect(bad.statusCode).toBe(400)
-    expect(bad.json().error).toBe('validation_error')
+    // The sender logs this line alone: it has to say which field was refused.
+    expect(bad.json()).toMatchObject({ error: 'validation_error', message: expect.stringMatching(/^Invalid request: channel: /) })
+    const team = await app.inject({ method: 'POST', url: '/messages', headers: auth(), payload: { channel: 'whatsapp', to: '+919999999999', template: 'outreach/preview_ready', audience: 'team', button_url: `https://site-x.example.com/preview?t=${'a'.repeat(400)}` } })
+    expect(team.statusCode).toBe(200)
   })
 
   it('POST /messages/sms-event takes a delivery report from the platform alone', async () => {

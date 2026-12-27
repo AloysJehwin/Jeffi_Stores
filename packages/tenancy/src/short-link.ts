@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 // Self-contained button links: `<base64url destination>.<signature>`. The redirect host (img.<domain>)
 // verifies them without a DB row, so a link stays valid whichever environment's DB the sender wrote to.
@@ -14,6 +14,18 @@ export function signLink(destination: string): { token: string; id: string } | n
   const id = sig(payload)
   const token = `${payload}.${id}`
   return token.length > MAX_TOKEN ? null : { token, id }
+}
+
+/**
+ * A WhatsApp button's link: `value` goes behind the redirect host's address, `code` is its short_link row (which counts
+ * clicks). Live, that host reads the row the sender writes, so twelve characters do. Elsewhere it has another database,
+ * and the link carries its destination itself.
+ */
+export function buttonLink(destination: string): { code: string; value: string } {
+  const signed = process.env.NODE_ENV === 'production' ? null : signLink(destination)
+  if (signed) return { code: signed.id, value: signed.token }
+  const code = randomBytes(9).toString('base64url')
+  return { code, value: code }
 }
 
 /** The destination of a valid signed token (http/https only), else null. */
