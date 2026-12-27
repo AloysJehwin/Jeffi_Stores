@@ -139,7 +139,7 @@ describe('buildVoiceSession with a job context', () => {
     expect((await session({ facts: FACTS, agent: own }))!.greeting).toBe(own.greeting)
     // Judged before the names were filled in (workflows/attach.ts): this one only calls a shop with such a name.
     const named = { ...agent, greeting: 'Hello, a quick call: is this Record World?', announced: false }
-    expect((await session({ facts: FACTS, agent: named }))!.greeting).toMatch(/^This call may be recorded .* Hello, a quick call: is this Record World\?$/)
+    expect((await session({ facts: FACTS, agent: named }))!.greeting).toMatch(/^This call may be recorded\b.* Hello, a quick call: is this Record World\?$/)
   })
 
   it('tells the agent how a yes to WhatsApp is kept: with a send of the workflow, or recorded when nothing is sent', async () => {
