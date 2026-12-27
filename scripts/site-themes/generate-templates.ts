@@ -26,9 +26,10 @@ type Product = 'store' | 'showcase'
 
 async function main() {
   await loadEnv()
-  const [{ runStudioFunded, studioSpentInr, StudioAiDownError, StudioBudgetError }, { plan: planStore, planShowcase }, { generateCard, generatePage }, rules, catalog, { CARD_KEY }] = await Promise.all([
+  const [{ runStudioFunded, studioSpentInr, StudioAiDownError, StudioBudgetError }, { plan: planStore }, { planShowcase }, { generateCard, generatePage }, rules, catalog, { CARD_KEY }] = await Promise.all([
     import('@/lib/site/studio/ai'),
     import('@/lib/site/studio/plan'),
+    import('@/lib/site/studio/plan-showcase'),
     import('@/lib/site/studio/generate'),
     import('@/lib/site/themes/template-rules'),
     import('@/lib/site/themes/catalog'),

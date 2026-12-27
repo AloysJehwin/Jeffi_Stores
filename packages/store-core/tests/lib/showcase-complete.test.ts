@@ -348,7 +348,7 @@ describe('text left in one of a grid\'s many columns', () => {
   const words = 'Fresh halwa made every morning'
   const notes = (jsx: string, cols = 'grid grid-cols-1 lg:grid-cols-12') => {
     const r = checkSection(`export default function S() { return (<section><div className="${cols}">${jsx}</div></section>) }`, { page: 'showcase' })
-    if (!r.ast) throw new Error(JSON.stringify(r.issues))
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
     return studioLint(r.ast, 'showcase').filter(n => /single column of a grid/.test(n))
   }
 
