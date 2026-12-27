@@ -305,6 +305,10 @@ def _wrap_client(client: Any) -> Any:
     async def create(**params: Any) -> Any:
         m = REF.search(_system_text(params))
         call_id = m.group(1) if m else "unknown"
+        if not params.get("max_tokens"):  # the prompt read ahead while the phone rings: no reply, and no fault of the talk
+            if FAULTS.get(call_id):
+                raise anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
+            return await orig(**params)
         u = _usage(call_id)
         u["requests"] += 1
         fault = FAULTS.get(call_id)

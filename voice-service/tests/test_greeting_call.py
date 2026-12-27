@@ -295,4 +295,4 @@ async def test_a_hello_as_the_line_opens_is_heard_out(settings: Settings, monkey
             caller.cancel()
         await until(lambda: call.pipeline_done)  # type: ignore[union-attr]
         await svc.on_status("call-1", COMPLETED)
-    assert ctl.events[-1][2]["metrics"]["helloReplyMs"] >= 780  # 0.48 s of quiet, and the pause
+    assert ctl.events[-1][2]["metrics"]["helloReplyMs"] >= 500  # 0.2 s of quiet, and the pause

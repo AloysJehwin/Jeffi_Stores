@@ -189,12 +189,12 @@ def test_sarvam_tts_takes_the_nodes_voice_model_and_clamped_speed(settings: Sett
 def test_a_model_sarvam_does_not_have_gives_way_to_the_next(settings: Settings) -> None:
     cfg = replace(cfg_for(settings), stt_model="saaras:v4", tts_model="bulbul:v2")
     assert speech.stt_model(cfg, settings, {"model": "saras:v3"}) == "saaras:v4"
-    assert speech.tts_model(cfg, settings, {"model": "Bulbul 3"}) == settings.tts_model == "bulbul:v3"
-    assert speech.tts_model(cfg, replace(settings, tts_model="bulbul:v2"), {}) == "bulbul:v3"
+    assert speech.sarvam_pick(settings, {"model": "Bulbul 3"}, "ta") == ("bulbul:v4-flash", "nila_ta_customer")
+    assert speech.sarvam_pick(replace(settings, tts_model="bulbul:v2"), {}, "ta")[0] == "bulbul:v4-flash"
     # A call with such a name on its nodes still has ears and a voice.
     assert speech.build_stt(cfg, settings, lang("ta"), {"model": "saras:v3"})[1] == "sarvam"
     tts, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "", {"model": "bulbul:v2"})
-    assert tts._settings.model == "bulbul:v3"
+    assert tts._settings.model == "bulbul:v4-flash" and tts._init_sample_rate == 8000
 
 
 def voice_of(cfg: Any, settings: Settings, code: str, persona_voice: str = "", opts: dict[str, Any] | None = None) -> str:
@@ -205,10 +205,10 @@ def voice_of(cfg: Any, settings: Settings, code: str, persona_voice: str = "", o
 
 @pytest.mark.parametrize("old", ["anushka", "manisha", "vidya", "arya", "abhilash", "karun", "Hitesh"])
 def test_a_voice_only_bulbul_v2_had_gives_way(settings: Settings, old: str) -> None:
-    cfg = replace(cfg_for(settings, {"sarvam": {"voices": {"hi": "ritu", "ta": old}}}), tts_model="bulbul:v2")  # it runs as v3
+    cfg = cfg_for(settings, {"sarvam": {"voices": {"hi": "ritu", "ta": old}}})
     assert voice_of(cfg, settings, "hi", old) == "ritu"  # the persona's: to the one set for the language
-    assert voice_of(cfg, settings, "ta", old) == "kavya"  # that one too: to the language's default
-    assert voice_of(cfg, settings, "en", "", {"voice": old}) == "priya"  # the node's
+    assert voice_of(cfg, settings, "ta", old) == "nila_ta_customer"  # that one too: to the language's default
+    assert voice_of(cfg, settings, "en", "", {"voice": old}) == "ishita_en_customer"  # the node's
 
 
 def test_a_voice_pipecat_does_not_know_is_left_to_sarvam(settings: Settings) -> None:
@@ -220,22 +220,54 @@ def test_the_default_voices_are_the_models_own(settings: Settings) -> None:
 
     from voice_service.pipeline import SUPPORTED_LANGS
 
-    assert set(speech.DEFAULT_SARVAM_VOICES) == set(SUPPORTED_LANGS)
+    assert set(speech.V3_VOICES) == set(SUPPORTED_LANGS) == set(speech.V4_VOICES) | {"ml"}
     for model in ("bulbul:v3", "bulbul:v3-beta"):
-        assert set(speech.DEFAULT_SARVAM_VOICES.values()) <= set(TTS_MODEL_CONFIGS[model].speakers)
-    # v4-flash has none of these: nobody's voice, or a v3 one, leaves it with its own default.
-    flash = {"model": "bulbul:v4-flash"}
-    for wanted in ("", "priya"):
-        assert voice_of(cfg_for(settings), settings, "hi", wanted, flash) == TTS_MODEL_CONFIGS["bulbul:v4-flash"].default_speaker
+        assert set(speech.V3_VOICES.values()) <= set(TTS_MODEL_CONFIGS[model].speakers)
+    assert all(voice.split("_")[1] == code for code, voice in speech.V4_VOICES.items())
+
+
+@pytest.mark.parametrize(
+    ("code", "opts", "wanted", "pick"),
+    [
+        ("ta-IN", {}, [], ("bulbul:v4-flash", "nila_ta_customer")),
+        ("ml-IN", {}, [], ("bulbul:v3", "simran")),  # v4 has nobody who speaks it
+        ("ta-IN", {}, ["", "thenmozhi_ta_customer"], ("bulbul:v4-flash", "thenmozhi_ta_customer")),
+        ("ta-IN", {}, ["ishita"], ("bulbul:v3", "ishita")),  # a voice says which model speaks
+        ("hi-IN", {}, ["nila_ta_customer", "ritu"], ("bulbul:v3", "ritu")),  # she speaks Tamil only
+        ("hi-IN", {}, ["ta-IN-PallaviNeural"], ("bulbul:v4-flash", "ritu_hi_customer_warm")),
+        ("ta-IN", {"model": "bulbul:v3"}, ["nila_ta_customer"], ("bulbul:v3", "kavya")),
+        ("ta-IN", {"model": "bulbul:v3-beta"}, ["ishita"], ("bulbul:v3-beta", "ishita")),
+        ("ta-IN", {"model": "bulbul:v4-flash"}, ["ishita"], ("bulbul:v4-flash", "nila_ta_customer")),
+        ("ml-IN", {"model": "bulbul:v4-flash"}, [], ("bulbul:v3", "simran")),
+    ],
+)
+def test_the_voice_and_its_model_go_together(
+    settings: Settings, code: str, opts: dict[str, Any], wanted: list[str], pick: tuple[str, str]
+) -> None:
+    assert speech.sarvam_pick(settings, opts, code, *wanted) == pick
+
+
+def test_only_v3_takes_a_temperature(settings: Settings) -> None:
+    cfg = cfg_for(settings)
+    v4, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "")
+    v3, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "ishita")
+    assert (v4._settings.model, v3._settings.model) == ("bulbul:v4-flash", "bulbul:v3")
+    assert v3._settings.temperature == settings.tts_temperature != v4._settings.temperature
+
+
+def test_the_settings_pages_model_speaks_when_no_voice_is_named(settings: Settings) -> None:
+    cfg = replace(cfg_for(settings), tts_model="bulbul:v3")
+    tts, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "")
+    assert (tts._settings.model, tts._settings.voice) == ("bulbul:v3", "kavya")
 
 
 def test_a_voice_of_another_model_is_logged_once(settings: Settings, caplog: pytest.LogCaptureFixture) -> None:
     speech._warn_of_voice.cache_clear()
     with caplog.at_level(logging.WARNING, logger="voice.speech"):
         for _ in range(3):
-            assert speech.sarvam_voice("bulbul:v3", "ta-IN", "anushka", "") == "kavya"
+            assert speech.sarvam_pick(settings, None, "ta-IN", "anushka", "") == ("bulbul:v4-flash", "nila_ta_customer")
     (line,) = [r for r in caplog.records if r.name == "voice.speech"]
-    assert line.fields == {"model": "bulbul:v3", "voice": "anushka"}  # type: ignore[attr-defined]
+    assert line.fields == {"voice": "anushka", "language": "ta"}  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("engine", ["sarvam", "azure"])

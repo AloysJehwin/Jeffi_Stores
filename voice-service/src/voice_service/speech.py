@@ -36,13 +36,22 @@ DEFAULT_AZURE_VOICES: dict[str, str] = {
 
 # Sarvam bulbul:v3 speakers when nobody names one the model has: female, like the personas (the model's own default,
 # shubh, is male). Every speaker reads every language.
-DEFAULT_SARVAM_VOICES: dict[str, str] = {"en": "priya", "hi": "priya", "ta": "kavya", "te": "shreya", "kn": "roopa",
-                                         "ml": "simran", "mr": "ritu", "bn": "ishita", "gu": "neha"}
+V3_VOICES: dict[str, str] = {"en": "priya", "hi": "priya", "ta": "kavya", "te": "shreya", "kn": "roopa",
+                             "ml": "simran", "mr": "ritu", "bn": "ishita", "gu": "neha"}
+
+# bulbul:v4-flash has speakers of one language each, made for talking to people, and the first sound in half the time
+# (0.11 s against 0.27 s, 2026-12-27). None for Malayalam: v3 goes on speaking that.
+V4_VOICES: dict[str, str] = {"en": "ishita_en_customer", "hi": "ritu_hi_customer_warm", "ta": "nila_ta_customer",
+                             "te": "kavitha_te_conversation", "kn": "chaitra_kn_conversation", "mr": "ishita_mr_conversational",
+                             "bn": "roopa_bn_conversational", "gu": "pooja_gu_customer"}
+V3, V4 = "bulbul:v3", "bulbul:v4-flash"
+_V4_VOICE = re.compile(r"^[a-z]+_[a-z]{2}_[a-z_]+$")  # name_language_manner
 
 # The Sarvam models Pipecat's services take, the default first. Any other name (a typing mistake on the canvas, or
-# bulbul:v2, which Sarvam has retired) would leave the call without speech.
-STT_MODELS = ("saaras:v3", "saaras:v4")
-TTS_MODELS = ("bulbul:v3", "bulbul:v3-beta", "bulbul:v4-flash")
+# bulbul:v2, which Sarvam has retired) would leave the call without speech. saaras:v3 writes everyday Tamil as formal
+# Tamil and a spoken number in letters; v4 in `codemix` keeps both as they were said.
+STT_MODELS = ("saaras:v4", "saaras:v3")
+TTS_MODELS = (V4, V3, "bulbul:v3-beta")
 SILENT_LINES = 2  # in a row, without any audio: the voice is gone, and the call ends (`tts_error`)
 
 _AZURE_VOICE = re.compile(r"^[a-z]{2,3}-[A-Z]{2,4}-[A-Za-z0-9:_-]+Neural$")
@@ -112,35 +121,48 @@ def stt_model(cfg: VoiceConfig, settings: Any, opts: dict[str, Any] | None = Non
     return _model(STT_MODELS, (opts or {}).get("model"), cfg.stt_model, settings.stt_model)
 
 
-def tts_model(cfg: VoiceConfig, settings: Any, opts: dict[str, Any] | None = None) -> str:
-    return _model(TTS_MODELS, (opts or {}).get("model"), cfg.tts_model, settings.tts_model)
-
-
 def azure_voice(cfg: VoiceConfig, language_code: str, persona_voice: str = "") -> str:
     return persona_voice if is_azure_voice(persona_voice) else cfg.azure_voice_for(language_code)
 
 
 @lru_cache(maxsize=64)  # said once: every call of a campaign asks for the same one
-def _warn_of_voice(model: str, name: str) -> None:
-    log.warning("voice of another Sarvam model", model=model, voice=name)
+def _warn_of_voice(name: str, language: str) -> None:
+    log.warning("voice not used", voice=name, language=language)
 
 
-def sarvam_voice(model: str, language_code: str, *wanted: str) -> str:
-    """The first voice wanted that `model` may have, else the language's default ("" for a model with speakers of its own).
-    Bulbul v3 gives no speech for a v2 voice, which older settings still name. Only a name Pipecat lists for another model is
-    refused: its lists are shorter than Sarvam's."""
+def sarvam_pick(cfg: Any, opts: dict[str, Any] | None, language_code: str, *wanted: str) -> tuple[str, str]:
+    """(model, voice) of a call's speech: the first voice wanted that can speak its language, whose name says the model. A
+    model named on the node passes over the other model's voices. With none left: the default voice for the language."""
+    lang = (language_code or "").split("-")[0].lower()
+    named = str((opts or {}).get("model") or "")
+    if named and named not in TTS_MODELS:
+        log.warning("unknown speech model", model=named[:60])
+        named = ""
+    for voice in wanted:
+        model = _model_of(voice, lang) if voice else None
+        if model and (not named or (named == V4) == (model == V4)):
+            return named or model, voice
+    model = named or _model(TTS_MODELS, cfg.tts_model)
+    if model == V4 and lang in V4_VOICES:
+        return V4, V4_VOICES[lang]
+    return V3 if model == V4 else model, V3_VOICES.get(lang, V3_VOICES["en"])
+
+
+def _model_of(voice: str, lang: str) -> str | None:
+    """The model a voice belongs to; None for one this call can't have: Azure's, one only the retired bulbul:v2 had, or a v4
+    speaker of another language."""
     from pipecat.services.sarvam.tts import TTS_MODEL_CONFIGS
 
-    own = TTS_MODEL_CONFIGS[model].speakers
-    others = {name for m in TTS_MODEL_CONFIGS.values() for name in m.speakers} - set(own)
-    for name in wanted:
-        if not name or is_azure_voice(name):
-            continue
-        if name.lower() not in others:
-            return name
-        _warn_of_voice(model, name[:60])
-    default = DEFAULT_SARVAM_VOICES.get((language_code or "").split("-")[0].lower(), DEFAULT_SARVAM_VOICES["en"])
-    return default if default in own else ""
+    name = voice.lower()
+    if is_azure_voice(voice):
+        return None
+    if _V4_VOICE.match(name):
+        if name.split("_")[1] == lang:
+            return V4
+    elif name not in TTS_MODEL_CONFIGS["bulbul:v2"].speakers:
+        return V3
+    _warn_of_voice(voice[:60], lang)
+    return None
 
 
 def _build_tts(
@@ -149,31 +171,30 @@ def _build_tts(
     from .speech_services import tts_class
 
     o = opts or {}
-    persona_voice = o.get("voice") or persona_voice
     if engine == "azure":
         from pipecat.services.azure.tts import AzureTTSService
 
         return tts_class(AzureTTSService)(
             api_key=cfg.azure_api_key,
             region=cfg.azure_region,
-            settings=AzureTTSService.Settings(voice=azure_voice(cfg, language_code, persona_voice), language=language),
+            settings=AzureTTSService.Settings(voice=azure_voice(cfg, language_code, o.get("voice") or persona_voice), language=language),
             max_consecutive_zero_audio_contexts=SILENT_LINES,
         )
     from pipecat.services.sarvam.tts import SarvamTTSService
 
-    model = tts_model(cfg, settings, o)
+    from .greeting import LINE_RATE
+
+    model, voice = sarvam_pick(cfg, o, language_code, str(o.get("voice") or ""), persona_voice, cfg.voice_for(language_code))
     try:
         pace = min(2.0, max(0.5, float(o["speed"]))) if "speed" in o else settings.tts_pace
     except (TypeError, ValueError):
         pace = settings.tts_pace
-    tts_settings = SarvamTTSService.Settings(model=model, language=language, pace=pace)
-    if model.startswith("bulbul:v3"):
+    tts_settings = SarvamTTSService.Settings(model=model, voice=voice, language=language, pace=pace)
+    if model != V4:
         tts_settings.temperature = settings.tts_temperature
-    voice = sarvam_voice(model, language_code, persona_voice, cfg.voice_for(language_code))
-    if voice:
-        tts_settings.voice = voice
     return tts_class(SarvamTTSService, background=True)(
-        api_key=cfg.sarvam_api_key, settings=tts_settings, max_consecutive_zero_audio_contexts=SILENT_LINES
+        api_key=cfg.sarvam_api_key, settings=tts_settings, max_consecutive_zero_audio_contexts=SILENT_LINES,
+        sample_rate=LINE_RATE,  # left out, it is 24 kHz, and Pipecat brings it down to the line's a moment later
     )
 
 

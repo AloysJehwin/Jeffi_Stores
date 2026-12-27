@@ -959,3 +959,40 @@ async def test_a_call_runs_on_what_was_prepared_while_it_rang(settings: Settings
     assert (rt.call.usage["tts"], rt.call.usage["live"]) == (spent["tts"], spent["live"])
     assert isinstance(built.llm.previous, ReplyHold) and callable(rt.tts.set_ready)
     assert vad.on_window == rt.greeting.heard  # the greeting waits for their hello
+
+
+async def test_each_answer_says_where_its_wait_went(settings: Settings) -> None:
+    from pipecat.frames.frames import (
+        BotStartedSpeakingFrame,
+        BotStoppedSpeakingFrame,
+        LLMTextFrame,
+        TranscriptionFrame,
+        UserStartedSpeakingFrame,
+        UserStoppedSpeakingFrame,
+        VADUserStartedSpeakingFrame,
+        VADUserStoppedSpeakingFrame,
+    )
+
+    rt = runtime(settings)
+    rt.llm = object()
+    await seen(rt, VADUserStartedSpeakingFrame(start_secs=0.2), UserStartedSpeakingFrame(), VADUserStoppedSpeakingFrame(stop_secs=0.2))
+    await seen(rt, TranscriptionFrame("We make sweets.", "", ""), UserStoppedSpeakingFrame())
+    await seen(rt, LLMTextFrame("Super!"), source=rt.llm)
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame(), BotStartedSpeakingFrame())  # the second is not an answer
+    (item,) = [i for i in rt.activity if i["kind"] == "answer"]
+    assert item["hearMs"] >= 200 and item["waitMs"] == pytest.approx(item["hearMs"] + item["thinkMs"] + item["voiceMs"], abs=2)
+
+
+@pytest.mark.parametrize("over", [None, "stopping", "left", "live"])
+async def test_what_came_of_a_quiet_tool_is_a_note_for_the_model(settings: Settings, over: str | None) -> None:
+    rt = runtime(settings)
+    if over:
+        setattr(rt, over, True)
+    await rt.news("startPreview", {"ok": True, "news": "WhatsApp-ல அனுப்பியாச்சு."})
+    if over:
+        assert rt.worker.frames == []
+        return
+    (frame,) = rt.worker.frames
+    assert frame.run_llm is False  # nobody waits for a word about it
+    (note,) = frame.messages
+    assert note["role"] == "developer" and note["content"].startswith(pl.NEWS_NOTE) and "அனுப்பியாச்சு" in note["content"]

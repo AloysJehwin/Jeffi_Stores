@@ -9,6 +9,7 @@
   the queue, interruptions, the transcript and the recording gate can't tell it from a line spoken live.
 - A line that broke off is told from one that ended: to Pipecat's "bot stopped", and the recording gate, both are the same.
 - Azure's voice makes a line that may not be interrupted to its end: Pipecat's service stops whatever it is making.
+- Sarvam's voice makes each sentence as soon as the model has written it, not the reply as a whole at its end.
 - ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello (or a "who is
   this?") the greeting has answered.
 - CallVAD hears a hello right at the start, which Pipecat's voice detection can't.
@@ -17,17 +18,28 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import json
 import math
 import time
 from collections import deque
 from collections.abc import AsyncGenerator, Callable
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
 import numpy as np
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADState
-from pipecat.frames.frames import ErrorFrame, InterruptionFrame, LLMContextFrame, TTSAudioRawFrame, VADUserStoppedSpeakingFrame
+from pipecat.frames.frames import (
+    DataFrame,
+    ErrorFrame,
+    InterruptionFrame,
+    LLMContextFrame,
+    TTSAudioRawFrame,
+    TTSStoppedFrame,
+    VADUserStoppedSpeakingFrame,
+)
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from websockets.protocol import State
 
@@ -209,6 +221,90 @@ class _CallLines(_Service):
             self.on_broken_off(context_id)
 
 
+@dataclass
+class WordsDoneFrame(DataFrame):
+    """The reply has all its words; the arguments of its tools are still being written."""
+
+
+class _WordsDone(_Service):
+    """Speaks the last sentence of a reply at WordsDoneFrame. Pipecat holds one back until something follows it, or the reply
+    ends."""
+
+    async def process_frame(self, frame: Any, direction: FrameDirection) -> None:
+        await super().process_frame(frame, direction)
+        if isinstance(frame, WordsDoneFrame) and (rest := await self._text_aggregator.flush()):
+            await self._handle_aggregated_text(self._aggregated_text_frame(rest))
+
+
+class _SentenceBySentence(_Service):
+    """Has Sarvam make each sentence at once. Left alone it holds a short first one back until the reply ends, up to 1.2 s
+    later. It answers every flush with a `final`: audio belongs to the sentence whose turn it is, and a line ends with the
+    `final` of its last one."""
+
+    def __init__(self, **kw: Any) -> None:
+        super().__init__(**kw)
+        self._sending: str | None = None  # the line the text on its way belongs to
+        self._asked: deque[str | None] = deque()  # the line of each sentence whose `final` is still to come
+        self._written: set[str] = set()  # lines that have all their text
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Any, None]:
+        self._sending = context_id
+        async for f in super().run_tts(text, context_id):
+            yield f
+
+    async def _send_text(self, text: str) -> None:
+        await super()._send_text(text)
+        if self._websocket is not None and self._websocket.state is State.OPEN:
+            self._asked.append(self._sending)
+            await self._websocket.send(json.dumps({"type": "flush"}))
+
+    async def flush_audio(self, context_id: str | None = None) -> None:
+        """The line has all its text, and its sentences have had their flush."""
+        if context_id in self._asked:
+            self._written.add(context_id)
+        elif context_id is not None:
+            await self._finish(context_id)
+
+    async def _finish(self, line: str) -> None:
+        self._written.discard(line)
+        if self.audio_context_available(line):
+            await self.append_to_audio_context(line, TTSStoppedFrame(context_id=line))
+            await self.remove_audio_context(line)
+
+    async def _receive_messages(self) -> None:
+        """Pipecat's own, but for whose audio it is and what a `final` ends."""
+        async for message in self._get_websocket():
+            if not isinstance(message, str):
+                continue
+            msg = json.loads(message)
+            data = msg.get("data") or {}
+            line = self._asked[0] if self._asked else self.get_active_audio_context_id()
+            if msg.get("type") == "audio":
+                await self.stop_ttfb_metrics()
+                pcm = base64.b64decode(data["audio"])
+                await self.append_to_audio_context(line, TTSAudioRawFrame(pcm, self.sample_rate, 1, context_id=line))
+            elif msg.get("type") == "event" and data.get("event_type") == "final":
+                if self._asked:
+                    self._asked.popleft()
+                if line in self._written and line not in self._asked:
+                    await self._finish(line)
+            elif msg.get("type") == "error":
+                error = f"TTS Error: {data.get('message')}"
+                await self.push_error(error_msg=error)
+                await self.append_to_audio_context(line, ErrorFrame(error=error))
+
+    async def _end_audio_context(self, context_id: str, playback: Any) -> None:
+        """A line given up while Sarvam still owed a `final` must not claim the audio of the next one."""
+        await super()._end_audio_context(context_id, playback)
+        self._written.discard(context_id)
+        self._asked = deque(line for line in self._asked if line != context_id)
+
+    async def _disconnect(self) -> None:
+        self._asked.clear()
+        self._written.clear()
+        await super()._disconnect()
+
+
 class _MakesLinesWhole(_Service):
     """For a service whose own part in an interruption is to stop the line it is making (Azure's), also one that may not be
     interrupted: the greeting would lose its end, the recording notice, and pass for heard."""
@@ -246,9 +342,10 @@ def stt_class(service: Any) -> Any:
 
 @lru_cache(maxsize=None)
 def tts_class(service: Any, background: bool = False) -> Any:
-    """A text-to-speech service that can play a ready line; `background` (Sarvam): it also connects in the background."""
-    mixins = (_CallLines, _TtsInBackground if background else _MakesLinesWhole)
-    return type(service.__name__, (*mixins, service), {"_service": service})
+    """A text-to-speech service that can play a ready line; `background` (Sarvam): it also connects in the background, and
+    speaks sentence by sentence."""
+    own = (_TtsInBackground, _SentenceBySentence) if background else (_MakesLinesWhole,)
+    return type(service.__name__, (_CallLines, *own, _WordsDone, service), {"_service": service})
 
 
 def said_so_far(context: Any) -> str | None:

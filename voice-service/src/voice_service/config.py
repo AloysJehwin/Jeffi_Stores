@@ -81,16 +81,16 @@ class Settings:
     llm_model: str = "claude-haiku-5-5"
     llm_effort: str = "low"
     llm_max_tokens: int = 400
-    stt_model: str = "saaras:v3"
-    stt_mode: str = "transcribe"
-    tts_model: str = "bulbul:v3"
+    stt_model: str = "saaras:v4"
+    stt_mode: str = "codemix"  # as they said it: everyday words, the English ones in English, numbers in digits
+    tts_model: str = "bulbul:v4-flash"  # only for a call that names no voice: a voice names its model (speech.sarvam_pick)
     # Sarvam delivery: pace 0.5-2.0; temperature 0.01-1.0 (bulbul:v3), higher is livelier.
     tts_pace: float = 1.05
     tts_temperature: float = 0.75
     # Turn-taking knobs (README: latency tuning).
     vad_start_s: float = 0.2
-    turn_silence_s: float = 0.48
-    turn_max_wait_s: float = 2.0
+    turn_silence_s: float = 0.2  # then the turn model says whether they have finished (turn_taking.py)
+    turn_max_wait_s: float = 1.2  # and this much more at most
     # When the greeting starts (conversation.GreetingCue): this long after the line opens when they are silent, `pause`
     # after their hello (over once they are quiet for turn_silence_s), never later than `max_wait`. `grace` = how much
     # longer to wait for its audio.
@@ -193,14 +193,14 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         llm_model=e.get("VOICE_LLM_MODEL", "") or "claude-haiku-5-5",
         llm_effort=e.get("VOICE_LLM_EFFORT", "") or "low",
         llm_max_tokens=_int(e, "VOICE_LLM_MAX_TOKENS", 400),
-        stt_model=e.get("VOICE_STT_MODEL", "") or "saaras:v3",
-        stt_mode=e.get("VOICE_STT_MODE", "") or "transcribe",
-        tts_model=e.get("VOICE_TTS_MODEL", "") or "bulbul:v3",
+        stt_model=e.get("VOICE_STT_MODEL", "") or "saaras:v4",
+        stt_mode=e.get("VOICE_STT_MODE", "") or "codemix",
+        tts_model=e.get("VOICE_TTS_MODEL", "") or "bulbul:v4-flash",
         tts_pace=min(2.0, max(0.5, _num(e, "VOICE_TTS_PACE", 1.05))),
         tts_temperature=min(1.0, max(0.01, _num(e, "VOICE_TTS_TEMPERATURE", 0.75))),
         vad_start_s=_num(e, "VOICE_VAD_START_S", 0.2),
-        turn_silence_s=_num(e, "VOICE_TURN_SILENCE_S", 0.48),
-        turn_max_wait_s=_num(e, "VOICE_TURN_MAX_WAIT_S", 2.0),
+        turn_silence_s=_num(e, "VOICE_TURN_SILENCE_S", 0.2),
+        turn_max_wait_s=_num(e, "VOICE_TURN_MAX_WAIT_S", 1.2),
         greeting_delay_s=max(0.0, _num(e, "VOICE_GREETING_DELAY_S", 0.4)),
         greeting_pause_s=max(0.0, _num(e, "VOICE_GREETING_PAUSE_S", 0.3)),
         greeting_max_wait_s=max(0.0, _num(e, "VOICE_GREETING_MAX_WAIT_S", 2.0)),

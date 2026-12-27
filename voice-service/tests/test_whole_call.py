@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 import pytest
 from conftest import FakeController, make_session
+from pipecat.services.sarvam.tts import SarvamTTSService
 from test_greeting import PCM, Provider, until
 from test_greeting_call import (  # noqa: F401  (three of them fixtures)
     COMPLETED,
@@ -38,6 +39,7 @@ from voice_service.service import CallService
 ASKS = "Good morning! Is this Kumar Stores?"
 GOODBYE = "We won't call you again. Goodbye."
 REPLY = (b"\x40\x1f" * 10 + b"\xc0\xe0" * 10) * 160  # what a line sounds like that Talk.lines doesn't have
+RUN_TTS = SarvamTTSService.run_tts  # Pipecat's own; `talk` has another
 
 
 class Talk:
@@ -93,6 +95,8 @@ def talk(monkeypatch: pytest.MonkeyPatch, mute_services: None) -> Talk:
                 yield TTSAudioRawFrame(pcm, 8000, 1, context_id=context_id)
                 return
             await play(pcm)
+            if end == "goes quiet":
+                tts._asked.append(context_id)  # with the end of the sentence still to come
             yield ErrorFrame(error="connection reset") if end == "fails" else None
             return
         if end is not None:
@@ -169,6 +173,117 @@ async def on_their_side(prt: Any, phone: Phone, speaking: bool) -> None:
     while prt.watch.speaking is not speaking:
         await phone.line.send(json.dumps({"event": "media", "media": {"payload": payload}}))
         await asyncio.sleep(0.02)
+
+
+class Sarvam:
+    """Its end of the voice's socket: it keeps what it is sent until a flush, then makes that and says `final`."""
+
+    def __init__(self) -> None:
+        from websockets.protocol import State
+
+        self.state = State.OPEN
+        self.kept, self.made = "", asyncio.Queue[str]()
+
+    async def send(self, message: str) -> None:
+        m = json.loads(message)
+        if m["type"] == "text":
+            self.kept += m["data"]["text"]
+        elif m["type"] == "flush":
+            pcm = sound_of(self.kept)
+            self.kept = ""
+            self.made.put_nowait(json.dumps({"type": "audio", "data": {"audio": base64.b64encode(pcm).decode()}}))
+            self.made.put_nowait(json.dumps({"type": "event", "data": {"event_type": "final"}}))
+
+    async def __aiter__(self) -> AsyncIterator[str]:
+        while True:
+            yield await self.made.get()
+
+    async def close(self) -> None:
+        pass
+
+
+def sound_of(sentence: str) -> bytes:
+    return bytes([len(sentence.strip()), 0x1F]) * 1600  # 0.2 s
+
+
+@pytest.fixture
+def sarvam(talk: Talk, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def connect_voice(tts: Any) -> None:
+        tts._websocket = Sarvam()
+        tts._receive_task = tts.create_task(tts._receive_task_handler(tts._report_error))
+
+    monkeypatch.setattr(SarvamTTSService, "run_tts", RUN_TTS)
+    monkeypatch.setattr(SarvamTTSService, "_connect", connect_voice)
+
+
+async def test_the_first_sentence_is_heard_while_the_model_writes_the_second(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk, sarvam: None
+) -> None:
+    from pipecat.frames.frames import LLMFullResponseEndFrame, LLMFullResponseStartFrame, LLMTextFrame
+    from pipecat.services.anthropic.llm import AnthropicLLMService
+
+    heard_it = asyncio.Event()
+
+    async def answer(llm: Any, _context: Any) -> None:
+        for f in (LLMFullResponseStartFrame(), LLMTextFrame("Super! "), LLMTextFrame("Where is")):
+            await llm.push_frame(f)
+        await heard_it.wait()
+        for f in (LLMTextFrame(" your shop?"), LLMFullResponseEndFrame()):
+            await llm.push_frame(f)
+
+    monkeypatch.setattr(AnthropicLLMService, "_process_context", answer)
+    s = replace(settings, ws_key="wk", greeting_delay_s=0.05)
+    ctl = FakeController(make_session(greeting=ASKS))
+    async with on_the_line(s, service(s, Provider(), ctl), talk) as (prt, phone):
+        await until(lambda: prt.gate.open)
+        await talk.said("Yes, tell me.")
+        await until(lambda: sound_of("Super!") in phone.heard)
+        assert sound_of("Where is your shop?") not in phone.heard and prt.turn.bot_speaking
+        heard_it.set()
+        await until(lambda: sound_of("Where is your shop?") in phone.heard and not prt.turn.bot_speaking)
+    assert [t["text"] for t in ctl.events[-1][2]["transcript"]] == [ASKS, "Yes, tell me.", "Super! Where is your shop?"]
+
+
+async def test_a_save_beside_the_words_brings_no_second_reply(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk, sarvam: None
+) -> None:
+    from pipecat.frames.frames import LLMFullResponseEndFrame, LLMFullResponseStartFrame, LLMTextFrame
+    from pipecat.services.anthropic.llm import AnthropicLLMService
+    from pipecat.services.llm_service import FunctionCallFromLLM
+
+    saved = asyncio.Event()
+    notes: list[str] = []
+
+    class SavesSlowly(FakeController):
+        async def call_tool(self, *args: Any, **kw: Any) -> ToolResult:
+            await saved.wait()
+            await super().call_tool(*args, **kw)
+            return ToolResult(ok=True, data={"stillMissing": ["hours"]})
+
+    async def answer(llm: Any, context: Any) -> None:
+        talk.asked.append(context.messages[-1]["content"])
+        notes[:] = [m["content"] for m in context.messages if m["role"] == "developer"]
+        await llm.push_frame(LLMFullResponseStartFrame())
+        await llm.push_frame(LLMTextFrame("Super! Where is your shop?"))
+        if len(talk.asked) == 1:
+            await llm.run_function_calls([FunctionCallFromLLM(context=context, tool_call_id="t1", function_name="addDetails", arguments={})])
+        await llm.push_frame(LLMFullResponseEndFrame())
+
+    monkeypatch.setattr(AnthropicLLMService, "_process_context", answer)
+    s = replace(settings, ws_key="wk", greeting_delay_s=0.05)
+    ctl = SavesSlowly(make_session(greeting=ASKS, tools=[{"name": "addDetails", "quiet": True, "input_schema": {"type": "object", "properties": {}}}]))
+    async with on_the_line(s, service(s, Provider(), ctl), talk) as (prt, phone):
+        await until(lambda: prt.gate.open)
+        await talk.said("We make sweets.")
+        await until(lambda: sound_of("Where is your shop?") in phone.heard and not prt.turn.bot_speaking)
+        assert ctl.tool_calls == []  # it is still being saved
+        saved.set()
+        await until(lambda: ctl.tool_calls)
+        await asyncio.sleep(0.3)
+        assert talk.asked == ["We make sweets."]
+        await talk.said("In Madurai.")
+        await until(lambda: len(talk.asked) == 2)
+    assert talk.asked[1] == "In Madurai." and "stillMissing" in notes[-1]  # what came of the save, with their next words
 
 
 async def test_the_words_they_hang_up_on_are_in_the_transcript(

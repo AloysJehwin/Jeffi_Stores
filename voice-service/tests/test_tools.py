@@ -4,9 +4,9 @@ from typing import Any
 import httpx
 import pytest
 
-from voice_service import phrases
+from voice_service import phrases, tools
 from voice_service.controller import ControllerError, ToolResult
-from voice_service.tools import ENDS_NOTE, ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
+from voice_service.tools import ENDS_NOTE, NOTED_RESULT, ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 
 
 class Backend:
@@ -303,3 +303,96 @@ async def test_a_failed_waiting_tool_is_traced_and_answered_gracefully() -> None
     out = await d.dispatch("sendLink", {})
     assert notes[-1] == ("tool_finished", "sendLink", "wait", "failed")
     assert out.result["ok"] is False and "Let's continue" in out.result["error"] and rec.spoken == []
+
+
+# ── quiet tools: the talk doesn't wait for them ──
+
+
+def quiet(backend: Any, rec: Recorder, *names: str) -> tuple[ToolDispatcher, list[tuple[str, dict[str, Any]]]]:
+    d = dispatcher(backend, rec)
+    d.meta = tool_meta([{"name": n, "quiet": True} for n in names or ("addDetails",)])
+    told: list[tuple[str, dict[str, Any]]] = []
+
+    async def news(tool: str, result: dict[str, Any]) -> None:
+        told.append((tool, result))
+
+    d.on_news = news
+    return d, told
+
+
+async def test_a_save_goes_on_behind_the_conversation() -> None:
+    rec, b = Recorder(), Backend(ToolResult(ok=True), delay_s=0.05)
+    d, told = quiet(b, rec)
+    out = await asyncio.wait_for(d.dispatch("addDetails", {"hours": "9-9"}, spoke=True), 0.02)
+    assert out.result == NOTED_RESULT and out.run_llm is False  # the model has said its next line already
+    await d._behind
+    assert b.calls == [("c1", "addDetails", {"hours": "9-9"})]
+    assert rec.spoken == [] and rec.hooks == [] and told == []  # nothing to know
+
+
+async def test_a_save_without_a_word_beside_it_lets_the_model_speak() -> None:
+    d, _ = quiet(Backend(ToolResult(ok=True)), Recorder())
+    assert (await d.dispatch("addDetails", {}, spoke=False)).run_llm is True
+
+
+async def test_what_came_of_a_quiet_tool_reaches_the_model_not_the_line() -> None:
+    rec = Recorder()
+    d, told = quiet(Backend(ToolResult(ok=True, say="The link is on WhatsApp.", data={"linkSent": True})), rec, "startPreview")
+    await d.dispatch("startPreview", {}, spoke=True)
+    await d._behind
+    assert told == [("startPreview", {"ok": True, "data": {"linkSent": True}, "news": "The link is on WhatsApp."})]
+    assert rec.spoken == []
+
+
+async def test_quiet_tools_run_one_after_another_and_the_others_after_them() -> None:
+    done: list[str] = []
+
+    class Slow(Backend):
+        async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = 20) -> ToolResult:
+            await asyncio.sleep(0.03 if tool == "recordConsent" else 0)
+            done.append(tool)
+            return ToolResult(ok=True)
+
+    d, _ = quiet(Slow(ToolResult(ok=True)), Recorder(), "recordConsent", "startPreview")
+    await d.dispatch("recordConsent", {}, spoke=True)
+    await d.dispatch("startPreview", {}, spoke=True)
+    await d.dispatch("publishSite", {}, spoke=True)
+    assert done == ["recordConsent", "startPreview", "publishSite"]
+
+
+async def test_a_save_that_failed_is_sent_once_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tools, "QUIET_RETRY_S", 0)
+    failed: list[tuple[str, str]] = []
+
+    class Shaky(Backend):
+        async def call_tool(self, *a: Any, **kw: Any) -> ToolResult:
+            self.result = ControllerError("503") if not self.calls else ToolResult(ok=True)
+            return await super().call_tool(*a, **kw)
+
+    b = Shaky(ToolResult(ok=True))
+    d, told = quiet(b, Recorder())
+    d.on_failed = lambda tool, why: failed.append((tool, why))
+    await d.dispatch("addDetails", {}, spoke=True)
+    await d._behind
+    assert len(b.calls) == 2 and failed == [] and told == []
+    b2 = Backend(ControllerError("503"))
+    d, told = quiet(b2, Recorder())
+    d.on_failed = lambda tool, why: failed.append((tool, why))
+    await d.dispatch("addDetails", {}, spoke=True)
+    await d._behind
+    assert len(b2.calls) == 2 and failed == [("addDetails", "failed")] and told[0][1]["ok"] is False
+
+
+async def test_a_slow_save_may_still_be_done_so_it_is_not_repeated() -> None:
+    b = Backend(httpx.ReadTimeout("slow"))
+    d, told = quiet(b, Recorder())
+    await d.dispatch("addDetails", {}, spoke=True)
+    await d._behind
+    assert len(b.calls) == 1 and told == []
+
+
+async def test_a_quiet_tool_waits_like_any_other_where_nobody_knows_what_was_said() -> None:
+    rec = Recorder()  # a Gemini Live call
+    d, _ = quiet(Backend(ToolResult(ok=True, say="The link is on WhatsApp.")), rec, "startPreview")
+    out = await d.dispatch("startPreview", {})
+    assert rec.spoken == [("The link is on WhatsApp.", True)] and out.result["ok"] is True and d._behind is None
