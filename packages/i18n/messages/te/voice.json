@@ -1,24 +1,24 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నాను. మీ details correct గా ఉండటానికి ఈ call record అవ్వచ్చు. {business} నుంచి {owner} గారు మాట్లాడుతున్నారా?",
-      "business": "{hello}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నాను. మీ details correct గా ఉండటానికి ఈ call record అవ్వచ్చు. {business} నుంచి మాట్లాడుతున్నారా?",
-      "again": "{hello}! నేను Jeffi Stores నుంచి {name}, మళ్ళీ call చేస్తున్నాను. మీ details correct గా ఉండటానికి ఈ call record అవ్వచ్చు. ఇప్పుడు continue చేద్దామా?",
-      "called": "{hello}! Call చేసినందుకు thank you. నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నాను. మీ details correct గా ఉండటానికి ఈ call record అవ్వచ్చు. చెప్పండి, ఏం help కావాలి?"
+      "owner": "{hello}! నేను {name}, Jeffi Stores నుంచి మాట్లాడుతున్నాను. ఈ call record అవ్వచ్చు. {business} {owner} గారే కదా? ఎలా ఉన్నారు?",
+      "business": "{hello}! నేను {name}, Jeffi Stores నుంచి మాట్లాడుతున్నాను. ఈ call record అవ్వచ్చు. {business} కదా? ఎలా ఉన్నారు?",
+      "again": "{hello}! నేను {name}, Jeffi Stores నుంచి మళ్ళీ call చేస్తున్నాను. ఈ call record అవ్వచ్చు. ఇప్పుడు మాట్లాడొచ్చా?",
+      "called": "{hello}! నేను {name}, Jeffi Stores నుంచి మాట్లాడుతున్నాను. ఈ call record అవ్వచ్చు. చెప్పండి, ఏం help కావాలి?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "మీ details correct గా ఉండటానికి ఈ call record అవ్వచ్చు.",
-    "pitch": "మేము local business లకి free గా website చేసి ఇస్తాం. మనం మాట్లాడుతుండగానే {business} కోసం ఒక website ready చేసి, చూడటానికి link పంపిస్తాను. చేయమంటారా?",
+    "recordingNotice": "ఈ call record అవ్వచ్చు.",
+    "pitch": "మేము local business లకి free గా website చేసి ఇస్తాం. {business} కి కూడా ఇప్పుడే ఒకటి చేసి చూపించనా?",
     "yourBusiness": "మీ business",
     "callback": "Okay, {when} కి మీకు call చేస్తాను. Thank you, bye!",
     "consentAsk": "ఈ number కి WhatsApp లో link పంపమంటారా?",
     "aiAnswer": "నేను Jeffi Stores AI assistant ని.",
-    "previewSent": "Done! Preview link మీ WhatsApp కి పంపించాను. మనం మాట్లాడుతుంటే అందులో details add అవుతూ ఉంటాయి.",
-    "previewLater": "మీ preview ready గా ఉంది. Link కాసేపట్లో మీ WhatsApp కి వస్తుంది.",
+    "previewSent": "Link పంపించాను, మీ WhatsApp చూడండి.",
+    "previewLater": "మీ website ready. Link కాసేపట్లో WhatsApp లో వస్తుంది.",
     "consentNeeded": "మీ website చూపించడానికి WhatsApp లో link పంపాలి. ఈ number కి పంపమంటారా?",
     "failedSoft": "Sorry, ఇప్పుడు నా side నుంచి అది అవ్వలేదు. మనం continue చేద్దాం.",
     "changeDone": "Done, ఆ change మీ preview లో వస్తోంది. ఇంకేమైనా change చేయాలా?",

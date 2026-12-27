@@ -1,24 +1,24 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். {business}-லேருந்து {owner} பேசுறீங்களா?",
-      "business": "{hello}! நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். {business}-லேருந்து பேசுறீங்களா?",
-      "again": "{hello}! நான் Jeffi Stores-லேருந்து {name}, மறுபடியும் call பண்றேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். இப்போ continue பண்ணலாமா?",
-      "called": "{hello}! Call பண்ணதுக்கு thank you. நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். சொல்லுங்க, என்ன help வேணும்?"
+      "owner": "{hello}! நான் {name}, Jeffi Stores-லேருந்து பேசுறேன். இந்த call record ஆகலாம். {business} {owner} தானே? எப்படி இருக்கீங்க?",
+      "business": "{hello}! நான் {name}, Jeffi Stores-லேருந்து பேசுறேன். இந்த call record ஆகலாம். {business} தானே? எப்படி இருக்கீங்க?",
+      "again": "{hello}! நான் {name}, Jeffi Stores-லேருந்து மறுபடியும் call பண்றேன். இந்த call record ஆகலாம். இப்போ பேசலாமா?",
+      "called": "{hello}! நான் {name}, Jeffi Stores-லேருந்து பேசுறேன். இந்த call record ஆகலாம். சொல்லுங்க, என்ன help வேணும்?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "உங்க details சரியா note பண்ண, இந்த call record ஆகலாம்.",
-    "pitch": "நாங்க local business-க்கு free-ஆ website பண்ணி தர்றோம். நாம பேசிட்டு இருக்கும்போதே {business}-க்கு ஒரு website ready பண்ணி, பார்க்க link அனுப்ப முடியும். பண்ணட்டுமா?",
+    "recordingNotice": "இந்த call record ஆகலாம்.",
+    "pitch": "நாங்க local business-க்கு free-ஆ website பண்ணி தர்றோம். {business}-க்கும் இப்பவே ஒண்ணு பண்ணி காட்டட்டுமா?",
     "yourBusiness": "உங்க business",
     "callback": "Okay, {when}-க்கு உங்களுக்கு call பண்றேன். Thank you, bye!",
     "consentAsk": "இந்த number-க்கு WhatsApp-ல link அனுப்பட்டுமா?",
     "aiAnswer": "நான் Jeffi Stores-ஓட AI assistant.",
-    "previewSent": "Done! Preview link உங்க WhatsApp-க்கு அனுப்பிட்டேன். நாம பேசப் பேச அதுல எல்லாம் add ஆயிட்டே வரும்.",
-    "previewLater": "உங்க preview ready. Link கொஞ்ச நேரத்துல உங்க WhatsApp-க்கு வரும்.",
+    "previewSent": "Link அனுப்பிட்டேன், உங்க WhatsApp பாருங்க.",
+    "previewLater": "உங்க website ready. Link கொஞ்ச நேரத்துல WhatsApp-ல வந்துடும்.",
     "consentNeeded": "உங்க website-ஐ காட்ட, WhatsApp-ல link அனுப்பணும். இந்த number-க்கு அனுப்பட்டுமா?",
     "failedSoft": "Sorry, இப்போ என் side-ல அது ஆகலை. நாம continue பண்ணலாம்.",
     "changeDone": "Done, அந்த change உங்க preview-ல வந்துட்டு இருக்கு. வேற ஏதாவது change பண்ணணுமா?",

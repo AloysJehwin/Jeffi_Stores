@@ -284,7 +284,7 @@ describe('skills without modules render exactly as today', () => {
     expect(DEFAULT.sections.follow_up).toBeUndefined()
     expect(DEFAULT.meta.scriptVersion).toBe(SCRIPT_VERSION)
     expect(entry.content).not.toContain('modules')
-    expect(entry.content).toContain('THE CALL\n1. They have heard the greeting.')
+    expect(entry.content).toContain('THE CALL\n1. They have heard the greeting')
   })
 
   it.each([

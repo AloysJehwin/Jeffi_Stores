@@ -1,24 +1,24 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! मी Jeffi Stores मधून {name} बोलतेय. तुमचे details बरोबर राहावेत म्हणून हा call record होऊ शकतो. {business} मधून {owner} बोलताय का?",
-      "business": "{hello}! मी Jeffi Stores मधून {name} बोलतेय. तुमचे details बरोबर राहावेत म्हणून हा call record होऊ शकतो. {business} मधून बोलताय का?",
-      "again": "{hello}! मी Jeffi Stores मधून {name}, परत call करतेय. तुमचे details बरोबर राहावेत म्हणून हा call record होऊ शकतो. आत्ता पुढे बोलूया का?",
-      "called": "{hello}! Call केल्याबद्दल thank you. मी Jeffi Stores मधून {name} बोलतेय. तुमचे details बरोबर राहावेत म्हणून हा call record होऊ शकतो. बोला, काय help करू?"
+      "owner": "{hello}! मी {name}, Jeffi Stores मधून बोलतेय. हा call record होऊ शकतो. {business} चे {owner} ना? कसे आहात?",
+      "business": "{hello}! मी {name}, Jeffi Stores मधून बोलतेय. हा call record होऊ शकतो. {business} ना? कसे आहात?",
+      "again": "{hello}! मी {name}, Jeffi Stores मधून परत call करतेय. हा call record होऊ शकतो. आत्ता बोलूया का?",
+      "called": "{hello}! मी {name}, Jeffi Stores मधून बोलतेय. हा call record होऊ शकतो. बोला, काय help करू?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "तुमचे details बरोबर राहावेत म्हणून हा call record होऊ शकतो.",
-    "pitch": "आम्ही local business साठी free website बनवून देतो. आपण बोलत असतानाच मी {business} ची website बनवते आणि बघायला link पाठवते. बनवू का?",
+    "recordingNotice": "हा call record होऊ शकतो.",
+    "pitch": "आम्ही local business साठी free मध्ये website बनवून देतो. {business} साठी पण आत्ताच एक बनवून दाखवू का?",
     "yourBusiness": "तुमच्या business",
     "callback": "Okay, मी तुम्हाला {when} ला call करेन. Thank you, bye!",
     "consentAsk": "या number वर WhatsApp ला link पाठवू का?",
     "aiAnswer": "मी Jeffi Stores ची AI assistant आहे.",
-    "previewSent": "Done! Preview link तुमच्या WhatsApp वर पाठवली आहे. आपण बोलू तसे त्यात details येत जातील.",
-    "previewLater": "तुमचा preview ready आहे. Link थोड्या वेळात तुमच्या WhatsApp वर येईल.",
+    "previewSent": "Link पाठवली आहे, तुमचं WhatsApp बघा.",
+    "previewLater": "तुमची website ready आहे. Link थोड्या वेळात WhatsApp वर येईल.",
     "consentNeeded": "तुमची website दाखवायला WhatsApp वर link पाठवावी लागेल. या number वर पाठवू का?",
     "failedSoft": "Sorry, आत्ता माझ्या side ने ते झालं नाही. आपण पुढे बोलूया.",
     "changeDone": "Done, तो change तुमच्या preview वर येतोय. अजून काही change करायचं आहे का?",

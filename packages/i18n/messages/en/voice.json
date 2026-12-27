@@ -1,24 +1,24 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! This is {name} from Jeffi Stores. This call may be recorded so we get your details right. Am I speaking with {owner} from {business}?",
-      "business": "{hello}! This is {name} from Jeffi Stores. This call may be recorded so we get your details right. Is this {business}?",
-      "again": "{hello}! This is {name} from Jeffi Stores again. This call may be recorded so we get your details right. Is now a good time to continue?",
-      "called": "{hello}! Thanks for calling. This is {name} from Jeffi Stores. This call may be recorded so we get your details right. How can I help?"
+      "owner": "{hello}! It's {name} from Jeffi Stores, and this call may be recorded. Is that {owner} from {business}? How are you doing?",
+      "business": "{hello}! It's {name} from Jeffi Stores, and this call may be recorded. Is that {business}? How are you doing?",
+      "again": "{hello}! It's {name} from Jeffi Stores again, and this call may be recorded. Is it a good time to talk?",
+      "called": "{hello}! It's {name} from Jeffi Stores, and this call may be recorded. What can I do for you?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "This call may be recorded so we get your details right.",
-    "pitch": "We make free websites for local businesses. I can build one for {business} right now, while we talk, and send you a link to see it. Would you like that?",
+    "recordingNotice": "This call may be recorded.",
+    "pitch": "We make free websites for local businesses. Shall I put one together for {business} right now, while we talk?",
     "yourBusiness": "your business",
     "callback": "Sure, I'll call you back on {when}. Thank you, bye!",
     "consentAsk": "Can I send the link to this number on WhatsApp?",
     "aiAnswer": "I'm Jeffi Stores' AI assistant.",
-    "previewSent": "Done! I've sent the preview link to your WhatsApp. It will fill in as we talk.",
-    "previewLater": "Your preview is ready. The link will come to you on WhatsApp shortly.",
+    "previewSent": "The link's on your WhatsApp now, have a look.",
+    "previewLater": "Your website is ready. The link will reach you on WhatsApp in a little while.",
     "consentNeeded": "To show you your site, I need to send the link on WhatsApp. Is it okay to send it to this number?",
     "failedSoft": "Sorry, that didn't go through on my side just now. Let's carry on.",
     "changeDone": "Done, the change is going onto your preview now. Anything else you'd like to change?",

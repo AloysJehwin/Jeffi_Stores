@@ -1,24 +1,24 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! ನಾನು Jeffi Stores ಇಂದ {name} ಮಾತಾಡ್ತಿದ್ದೀನಿ. ನಿಮ್ಮ details ಸರಿಯಾಗಿರ್ಲಿ ಅಂತ ಈ call record ಆಗಬಹುದು. {business} ಇಂದ {owner} ಅವರು ಮಾತಾಡ್ತಿದ್ದೀರಾ?",
-      "business": "{hello}! ನಾನು Jeffi Stores ಇಂದ {name} ಮಾತಾಡ್ತಿದ್ದೀನಿ. ನಿಮ್ಮ details ಸರಿಯಾಗಿರ್ಲಿ ಅಂತ ಈ call record ಆಗಬಹುದು. {business} ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀರಾ?",
-      "again": "{hello}! ನಾನು Jeffi Stores ಇಂದ {name}, ಮತ್ತೆ call ಮಾಡ್ತಿದ್ದೀನಿ. ನಿಮ್ಮ details ಸರಿಯಾಗಿರ್ಲಿ ಅಂತ ಈ call record ಆಗಬಹುದು. ಈಗ continue ಮಾಡೋಣವಾ?",
-      "called": "{hello}! Call ಮಾಡಿದ್ದಕ್ಕೆ thank you. ನಾನು Jeffi Stores ಇಂದ {name} ಮಾತಾಡ್ತಿದ್ದೀನಿ. ನಿಮ್ಮ details ಸರಿಯಾಗಿರ್ಲಿ ಅಂತ ಈ call record ಆಗಬಹುದು. ಹೇಳಿ, ಏನು help ಬೇಕು?"
+      "owner": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. {business} {owner} ಅವರೇ ಅಲ್ವಾ? ಹೇಗಿದ್ದೀರಾ?",
+      "business": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. {business} ಅಲ್ವಾ? ಹೇಗಿದ್ದೀರಾ?",
+      "again": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮತ್ತೆ call ಮಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. ಈಗ ಮಾತಾಡಬಹುದಾ?",
+      "called": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. ಹೇಳಿ, ಏನು help ಬೇಕು?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "ನಿಮ್ಮ details ಸರಿಯಾಗಿರ್ಲಿ ಅಂತ ಈ call record ಆಗಬಹುದು.",
-    "pitch": "ನಾವು local business ಗಳಿಗೆ free ಆಗಿ website ಮಾಡಿಕೊಡ್ತೀವಿ. ನಾವು ಮಾತಾಡ್ತಿರುವಾಗಲೇ {business} ಗೆ ಒಂದು website ready ಮಾಡಿ, ನೋಡೋಕೆ link ಕಳಿಸ್ತೀನಿ. ಮಾಡ್ಲಾ?",
+    "recordingNotice": "ಈ call record ಆಗಬಹುದು.",
+    "pitch": "ನಾವು local business ಗಳಿಗೆ free ಆಗಿ website ಮಾಡಿಕೊಡ್ತೀವಿ. {business} ಗೂ ಈಗ್ಲೇ ಒಂದು ಮಾಡಿ ತೋರಿಸ್ಲಾ?",
     "yourBusiness": "ನಿಮ್ಮ business",
     "callback": "Okay, {when} ಗೆ ನಿಮಗೆ call ಮಾಡ್ತೀನಿ. Thank you, bye!",
     "consentAsk": "ಈ number ಗೆ WhatsApp ಅಲ್ಲಿ link ಕಳಿಸ್ಲಾ?",
     "aiAnswer": "ನಾನು Jeffi Stores ನ AI assistant.",
-    "previewSent": "Done! Preview link ನಿಮ್ಮ WhatsApp ಗೆ ಕಳಿಸಿದ್ದೀನಿ. ನಾವು ಮಾತಾಡ್ತಾ ಹೋದ ಹಾಗೆ ಅದರಲ್ಲಿ details add ಆಗ್ತಾ ಹೋಗುತ್ತೆ.",
-    "previewLater": "ನಿಮ್ಮ preview ready ಇದೆ. Link ಸ್ವಲ್ಪ ಹೊತ್ತಲ್ಲಿ ನಿಮ್ಮ WhatsApp ಗೆ ಬರುತ್ತೆ.",
+    "previewSent": "Link ಕಳಿಸಿದ್ದೀನಿ, ನಿಮ್ಮ WhatsApp ನೋಡಿ.",
+    "previewLater": "ನಿಮ್ಮ website ready. Link ಸ್ವಲ್ಪ ಹೊತ್ತಲ್ಲಿ WhatsApp ಗೆ ಬರುತ್ತೆ.",
     "consentNeeded": "ನಿಮ್ಮ website ತೋರಿಸೋಕೆ WhatsApp ಅಲ್ಲಿ link ಕಳಿಸ್ಬೇಕು. ಈ number ಗೆ ಕಳಿಸ್ಲಾ?",
     "failedSoft": "Sorry, ಈಗ ನನ್ನ side ಇಂದ ಅದು ಆಗ್ಲಿಲ್ಲ. ನಾವು continue ಮಾಡೋಣ.",
     "changeDone": "Done, ಆ change ನಿಮ್ಮ preview ಅಲ್ಲಿ ಬರ್ತಿದೆ. ಇನ್ನೇನಾದ್ರೂ change ಮಾಡ್ಬೇಕಾ?",

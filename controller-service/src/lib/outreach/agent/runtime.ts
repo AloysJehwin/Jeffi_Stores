@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
+import { readBrief, siteLanguage } from '../build/brief'
 import { nameOf, saidBrief } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
@@ -46,6 +47,12 @@ const JOB_RETRY_MS = 2 * 3600_000
 const JOB_DEFER_MS = 15 * 60_000
 
 const log = (msg: string, e: unknown) => console.error(`[outreach] ${msg}`, e instanceof Error ? e.message : e)
+
+/** What a person told us, and the language they chose for their website. */
+const knownBrief = (c: OutreachContact) => {
+  const language = siteLanguage(readBrief(c.extra))
+  return { ...saidBrief(c), ...(language ? { language } : {}) }
+}
 
 async function freshContact(id: string): Promise<OutreachContact | null> {
   const r = await outreachPool().query(`SELECT * FROM outreach_contacts WHERE id = $1`, [id])
@@ -179,7 +186,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const [{ settings }, testNumbers, known, continuing, site] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
-    shopper || fresh ? {} : saidBrief(contact),
+    shopper || fresh ? {} : knownBrief(contact),
     fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
     siteState(ctx),
   ])
@@ -285,7 +292,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
 
   const meta = skill.skill.meta
   const personaName = personaNameFor(skill.skill, lang)
-  const known = job ? {} : saidBrief(contact)
+  const known = job ? {} : knownBrief(contact)
   const { onFile, missing } = job ? { onFile: undefined, missing: undefined } : callSlots(null, contact)
   const [continuing, site] = await Promise.all([hadAnsweredCall(contact.id), siteState({ contact, job, unlimited: isTestJob(job) })])
   const system = renderSystemPrompt(skill.skill, {
