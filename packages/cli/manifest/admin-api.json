@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a38b7a858c26cfbdded097ec55fe173f18eeae31a671dcc5d01517fab2f333ef",
+ "manifestHash": "df5713ba4213b510635b19f21cf760d01bdf3e5fc2cb98e4a2d4dc15abf2297d",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -80659,6 +80659,10 @@
      },
      "aiDrafted": {
       "type": "boolean"
+     },
+     "consent": {
+      "const": true,
+      "type": "boolean"
      }
     },
     "required": [
@@ -80706,6 +80710,10 @@
        "type": "string",
        "maxLength": 1000
       }
+     },
+     "consent": {
+      "const": true,
+      "type": "boolean"
      }
     },
     "required": [
@@ -80792,6 +80800,10 @@
          "id": {
           "type": "string",
           "format": "uuid"
+         },
+         "consent": {
+          "const": true,
+          "type": "boolean"
          }
         },
         "required": [
