@@ -247,7 +247,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
   it('call 2: continues the conversation; a yes before the design is done is queued, then goes live with both links captured', async () => {
     const session = (await runtime.buildVoiceSession(call2, later))!
     expect(session.skillRef).toBe(`${skillSlug}@v1`)
-    expect(session.greeting).toBe(prompt.LINES.en.greetingAgain(session.persona.name, later))
+    expect(session.greeting).toBe(prompt.LINES.en.greetingAgain(session.persona.name))
     expect(session.systemPrompt).toContain('SECOND CALL')
     expect(session.systemPrompt).toContain('You have spoken with them before')
     expect(session.systemPrompt).toContain('Address: MG Road, Pune')

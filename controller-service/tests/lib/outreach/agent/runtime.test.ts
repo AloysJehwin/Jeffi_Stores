@@ -254,7 +254,7 @@ describe('buildVoiceSession', () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', consent_whatsapp_at: '2026-11-26T05:00:00Z', extra: said }) })
     h.hadAnsweredCall.mockResolvedValue(true)
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya', NOW))
+    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya'))
     expect(s.apology).toBe(LINES.ta.apologyWhatsApp)
     expect(s.consentWhatsApp).toBe(true)
     expect(s.systemPrompt).toContain('What they do: silk sarees')
@@ -271,7 +271,7 @@ describe('buildVoiceSession', () => {
   it('answers a call they made to us without asking for them by name', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ direction: 'inbound' }), contact: contactRow({ language: 'ta' }) })
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya', NOW))
+    expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya'))
     expect(s.greeting).not.toContain('Ravi')
     expect(s.systemPrompt).toContain('They called us; as far as we know this is')
     expect(s.systemPrompt).not.toContain('outbound call')

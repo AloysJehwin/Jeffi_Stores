@@ -223,7 +223,7 @@ function consentRule(ctx: RenderContext, has: ReadonlySet<string>): string[] {
 
 /** The tone of such a call, for an agent that asks about a shop and saves what it hears. */
 const sample = (ctx: RenderContext, has: ReadonlySet<string>) => has.has('addDetails')
-  ? ['', 'HOW IT SOUNDS (a call with another shop: take the tone, never its facts, and find your own words, a clinic or a class is no shop; what they tell you is saved by a tool call in that same reply, which they never hear about)', ...SAMPLE_CHAT[ctx.language].map(([they, you]) => `They: "${they}" You: "${you}"`)]
+  ? ['', 'HOW IT SOUNDS (a call with another shop: take the tone, never its facts, and find your own words, a clinic or a class is no shop; what they tell you is saved by a tool call in that same reply, which they never hear about)', ...SAMPLE_CHAT[ctx.language].map(([they, you]) => `They: ${they.startsWith('(') ? they : `"${they}"`} You: "${you}"`)]
   : []
 
 // Every voice skill gets these, whatever its uploaded text says.

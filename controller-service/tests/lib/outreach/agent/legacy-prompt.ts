@@ -46,7 +46,7 @@ ON THE PHONE (hard rules; they win over anything the steps below say)
 - Never ask for anything listed below as collected or on file, even where a step says to collect it; ask only for what is missing. Where a step has you check what we have, do it once, in one short question.
 
 HOW IT SOUNDS (a call with another shop: take the tone, never its facts, and find your own words, a clinic or a class is no shop; what they tell you is saved by a tool call in that same reply, which they never hear about)
-${SAMPLE_CHAT[p.language].map(([they, you]) => `They: "${they}" You: "${you}"`).join('\n')}
+${SAMPLE_CHAT[p.language].map(([they, you]) => `They: ${they.startsWith('(') ? they : `"${they}"`} You: "${you}"`).join('\n')}
 
 HOW YOU TALK
 - One question at a time. One or two short sentences per turn.
