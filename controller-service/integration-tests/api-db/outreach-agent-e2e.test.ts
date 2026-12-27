@@ -156,7 +156,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect(session.systemPrompt).toContain('FIRST CALL (you have not spoken before)')
     expect(session.systemPrompt).toContain(business)
     expect(session.tools.map(t => t.name)).toEqual(expect.arrayContaining(['recordConsent', 'startPreview', 'addDetails', 'scheduleCallback', 'optOut', 'handOff']))
-    expect(session.greeting).toBe(prompt.LINES.en.greeting(session.persona.name, { business, owner: 'Asha' }, at))
+    expect(session.greeting).toBe(prompt.LINES.en.greeting(session.persona.name, { business, owner: 'Asha' }))
     const run = (await cp.query(`SELECT * FROM outreach_agent_runs WHERE contact_id = $1`, [contactId])).rows
     expect(run).toHaveLength(1)
     expect(run[0]).toMatchObject({ skill_ref: `${skillSlug}@v1`, status: 'active' })

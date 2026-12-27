@@ -225,8 +225,7 @@ describe('buildVoiceSession', () => {
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
-    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }, NOW))
-    expect(s.greeting).toContain('Good morning')
+    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
     expect(s.apology).toBe(LINES.ta.apologyCallBack)
     expect(s.consentWhatsApp).toBe(false)
     expect(s.maxDurationS).toBe(720)
@@ -282,7 +281,7 @@ describe('buildVoiceSession', () => {
     const phone = '+919876543210'
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', phone, business_name: phone, owner_name: null }) })
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }, NOW))
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }))
     expect(s.greeting).not.toContain('98765')
     expect(s.systemPrompt).toContain('a business whose name we do not know yet')
     expect(s.systemPrompt).not.toContain(phone)

@@ -88,7 +88,7 @@ describe('voice rendering', () => {
   it('the skill text is the preamble plus the Voice section, with placeholders filled and unknown ones left', () => {
     const s = parseSkill(raw('tone: warm and plain', 'Hi {{persona}} at {{business}} ({{owner}}, {{city}}, {{category}}, {{language}}). {{mystery}} {{ trial_days }} {{ai_answer}}')).skill!
     const p = renderSystemPrompt(s, ctx())
-    expect(p).toContain('Shared line.\n\nHi Priya at Ravi Stores (Ravi, Madurai, Sweet shop, English). {{mystery}} 7 I\'m Jeffi Stores\' AI assistant.')
+    expect(p).toContain('Shared line.\n\nHi Priya at Ravi Stores (Ravi, Madurai, Sweet shop, English). {{mystery}} 7 I\'m an AI, from Jeffi Stores.')
     expect(p).toContain('Tone: warm and plain.')
     expect(p).toContain('Script version: ' + SCRIPT_VERSION + '.')
   })

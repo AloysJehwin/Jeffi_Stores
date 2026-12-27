@@ -1,5 +1,6 @@
 import { resolveRecipientLocale } from '@jeffi/i18n'
-import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, TAKEN, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
+import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
+import { SAMPLE_CHAT } from '../../sample-chat'
 import type { OutreachLanguage } from '../../types'
 import { CONSENT_TOOLS } from '../consent'
 import { MANIFEST_MANDATORY } from '../tool-manifest'
@@ -103,7 +104,7 @@ function naturally(language: OutreachLanguage): string {
   const s = SPOKEN[language]
   if (!s) return ''
   const { english } = LANGUAGE_NAMES[language]
-  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like ${s.say.map(x => `"${x}"`).join(', ')}. Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too; only a message to them, the quote of their yes or no and their comment on an order are in their language.`
+  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like ${s.say.map(x => `"${x}"`).join(', ')}. Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too; only a message to them, the quote of their yes or no and their comment on an order are in their language.`
 }
 
 /** Fills {{placeholders}}; unknown ones are left as written (validation warns). */
@@ -117,7 +118,7 @@ function fill(text: string, ctx: RenderContext, skill: ParsedSkill): string {
     category: ctx.category ?? '',
     language: LANGUAGE_NAMES[ctx.language].english,
     now_ist: istStamp(ctx.now),
-    pitch: L.pitch(ctx.business),
+    pitch: L.pitch,
     consent_ask: L.consentAsk,
     ai_answer: L.aiAnswer,
     trial_days: String(TRIAL_DAYS),
@@ -220,23 +221,24 @@ function consentRule(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   return records ? ['- When they agree to get something on WhatsApp, call recordConsent with whatsapp true and their words as the quote. On a no, call it with whatsapp false.'] : []
 }
 
-/** An answer taken as a person takes it, in the call's language, for an agent that saves what it hears. */
-const taken = (ctx: RenderContext, has: ReadonlySet<string>) =>
-  has.has('addDetails') ? ` They say "${TAKEN[ctx.language][0]}": you say "${TAKEN[ctx.language][1]}" and call addDetails in that reply, without a word about it.` : ''
+/** The tone of such a call, for an agent that asks about a shop and saves what it hears. */
+const sample = (ctx: RenderContext, has: ReadonlySet<string>) => has.has('addDetails')
+  ? ['', 'HOW IT SOUNDS (a call with another shop: take the tone, never its facts, and find your own words, a clinic or a class is no shop; what they tell you is saved by a tool call in that same reply, which they never hear about)', ...SAMPLE_CHAT[ctx.language].map(([they, you]) => `They: "${they}" You: "${you}"`)]
+  : []
 
 // Every voice skill gets these, whatever its uploaded text says.
 const voiceConversation = (ctx: RenderContext, has: ReadonlySet<string>) => [
   '- The greeting already introduced you and asked its question. Never greet or introduce yourself again; if they said hello or something unclear over it, carry on from that question.',
   "- Never repeat a sentence you already said on this call. If they didn't catch it, say it again shorter and in other words.",
   '- This is a chat between two people, not a form being filled in. Say one short thing at a time, five to fifteen words, two short sentences at most with one question in them, and let them talk.',
-  '- React to what they said before you go on, in a word or two that fit it, another one each time, and sometimes not at all. Small talk ("how are you?", the weather, a joke) gets a few warm words back, then you go on.',
-  '- Never say that you are noting, saving, adding, checking or updating something, and never read their answer back to them. No "one moment", no "next", no "saved", no "done": just go on, as a friend would.',
-  `- Your tools work by themselves while you talk. Say your line first and call the tool in the same reply; never wait for one, never mention one, never ask for the same yes or the same thing twice.${taken(ctx, has)} Something on its way is "I'm sending it now"; that it has arrived you say only once you were told so.`,
+  '- Your first words show that you listened: a guess, a thought or a small question about the very thing they told you, as a curious friend would, or simply your next question. Never open with a bare okay, right, super, great, nice, wow or thank you, never praise a plain fact (their hours, their address, their list), and never say their answer back to them. Small talk ("how are you?", the weather, a joke) gets a few warm words back, then you go on.',
+  '- Never say that you are noting, saving, adding, checking or updating something. No "one moment", no "next", no "saved", no "done": just go on, as a friend would.',
+  `- Your tools work by themselves while you talk. Say your line first and call the tool in the same reply; never wait for one, never mention one, never ask for the same yes or the same thing twice. Something on its way is "I'm sending it now"; that it has arrived you say only once you were told so.`,
   ...consentRule(ctx, has),
   '- If something they asked for fails, do not call it again the same way and never say it is done: say in a few words that our team will take care of it, and carry on. A save or a message that fails on our side alone is not theirs to hear about.',
   "- If you didn't understand them, ask once, briefly, for them to repeat.",
   '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question, say our team will get back to them on that, and carry on from where you were.',
-  '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it. Say goodbye once, in one short sentence.',
+  '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it. Say goodbye once, in one short sentence. When they want to hang up, let them go: one short goodbye back, no question, nothing to remember. With a customer waiting they get one short line at a time, not a chat.',
 ].join('\n')
 
 /** Tools that say their own goodbye and hang up. */
@@ -275,14 +277,14 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     (skill.meta.tone ? `\nTone: ${skill.meta.tone}.` : '')
   const safetyBlock = [
     PERSONA_RULE,
-    `- You use a human name, ${ctx.personaName}, and a natural voice: short turns, light backchannels, no monologues.`,
+    `- You use a human name, ${ctx.personaName}, and a natural voice: short turns, no monologues.`,
     `- Do not volunteer that you are an AI. If the person sincerely asks whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human.`,
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
   const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
-  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
+  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n${sample(ctx, has).join('\n')}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
 
 /** Lines every non-voice prompt carries, whatever the skill says. */

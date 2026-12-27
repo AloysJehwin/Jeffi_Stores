@@ -32,30 +32,18 @@ export const LANGUAGE_NAMES: Record<OutreachLanguage, { english: string; native:
 
 /**
  * How each language is really spoken on the phone: the formal words to leave out and a line in the everyday mix. English
- * words are in English letters: Sarvam's voice asks for each language in its own script.
+ * words are in English letters: Sarvam's voice asks for each language in its own script. No line opens with "oh, super!":
+ * the agent copies what it reads here.
  */
 export const SPOKEN: Partial<Record<OutreachLanguage, { formal: string; say: string[] }>> = {
-  hi: { formal: 'नमस्कार, धन्यवाद, क्षमा कीजिए', say: ['Hello, कैसे हैं आप?', 'अरे वाह, बढ़िया! कब से चला रहे हैं shop?', 'तो website English में ही रखें, या हिंदी में?'] },
-  ta: { formal: 'வணக்கம், நன்றி, மன்னிக்கவும்', say: ['Hello, எப்படி இருக்கீங்க?', 'அட, சூப்பர்ங்க! எவ்ளோ வருஷமா shop வச்சிருக்கீங்க?', 'அப்போ website English-லயே இருக்கட்டுமா, இல்ல தமிழ்லயா?'] },
-  te: { formal: 'నమస్కారం, ధన్యవాదాలు, క్షమించండి', say: ['Hello, ఎలా ఉన్నారు?', 'అవునా, super అండి! Shop పెట్టి ఎన్నాళ్ళైంది?', 'మరి website English లోనే ఉంచమంటారా, లేక తెలుగులోనా?'] },
-  kn: { formal: 'ನಮಸ್ಕಾರ, ಧನ್ಯವಾದ, ಕ್ಷಮಿಸಿ', say: ['Hello, ಹೇಗಿದ್ದೀರಾ?', 'ಹೌದಾ, super! ಎಷ್ಟು ವರ್ಷದಿಂದ shop ಇದೆ?', 'ಹಾಗಾದ್ರೆ website English ನಲ್ಲೇ ಇರ್ಲಾ, ಇಲ್ಲ ಕನ್ನಡದಲ್ಲಾ?'] },
-  ml: { formal: 'നമസ്കാരം, നന്ദി, ക്ഷമിക്കണം', say: ['Hello, സുഖമാണോ?', 'ആണോ, super! എത്ര കൊല്ലമായി shop തുടങ്ങിയിട്ട്?', 'എന്നാ website English-ൽ തന്നെ മതിയോ, അതോ മലയാളത്തിലോ?'] },
-  mr: { formal: 'नमस्कार, धन्यवाद, क्षमस्व', say: ['Hello, कसे आहात?', 'अरे वा, मस्त! किती वर्षं झाली shop ला?', 'मग website English मध्येच ठेवू, की मराठीत?'] },
-  bn: { formal: 'নমস্কার, ধন্যবাদ, দুঃখিত', say: ['Hello, কেমন আছেন?', 'আরে বাহ, দারুণ! কত বছর হলো shop-টা?', 'তাহলে website English-এই থাকুক, নাকি বাংলায়?'] },
-  gu: { formal: 'નમસ્કાર, આભાર, માફ કરશો', say: ['Hello, કેમ છો?', 'અરે વાહ, સરસ! કેટલાં વર્ષથી shop ચલાવો છો?', 'તો website English માં જ રાખીએ, કે ગુજરાતીમાં?'] },
-}
-
-/** How an answer is taken on a call: they say the first, the agent says the second and saves in the same reply. */
-export const TAKEN: Record<OutreachLanguage, [they: string, you: string]> = {
-  en: ['We are open nine to nine.', "Oh, all day! And where's the shop?"],
-  hi: ['सुबह नौ से रात नौ तक।', 'ओह, पूरा दिन! Shop किस area में है?'],
-  ta: ['காலைல ஒன்பதுல இருந்து night ஒன்பது வரைக்கும்.', 'ஓ, full day-ஆ! Shop எந்த area-ல இருக்கு?'],
-  te: ['పొద్దున తొమ్మిది నుంచి రాత్రి తొమ్మిది వరకు.', 'ఓ, full day నా! Shop ఏ area లో ఉంది?'],
-  kn: ['ಬೆಳಿಗ್ಗೆ ಒಂಬತ್ತರಿಂದ ರಾತ್ರಿ ಒಂಬತ್ತರವರೆಗೆ.', 'ಓ, full day ನಾ! Shop ಯಾವ area ದಲ್ಲಿ ಇದೆ?'],
-  ml: ['രാവിലെ ഒമ്പത് മുതൽ രാത്രി ഒമ്പത് വരെ.', 'ഓ, full day ആണല്ലേ! Shop ഏത് area-യിലാ?'],
-  mr: ['सकाळी नऊ ते रात्री नऊ.', 'ओह, पूर्ण दिवस! Shop कुठल्या area मध्ये आहे?'],
-  bn: ['সকাল নটা থেকে রাত নটা।', 'ও, সারাদিন! Shop-টা কোন area-তে?'],
-  gu: ['સવારે નવથી રાતે નવ.', 'ઓહ, આખો દિવસ! Shop કયા area માં છે?'],
+  hi: { formal: 'नमस्कार, धन्यवाद, क्षमा कीजिए', say: ['Hello, कैसे हैं आप?', 'कोई बात नहीं, आराम से देख लीजिए.', 'तो website English में ही रखें, या हिंदी में?'] },
+  ta: { formal: 'வணக்கம், நன்றி, மன்னிக்கவும், தேர்ந்தெடுக்கலாம்', say: ['Hello, எப்படி இருக்கீங்க?', 'பரவால்லங்க, மெதுவா பாத்துட்டு சொல்லுங்க.', 'அப்போ website English-லயே இருக்கட்டுமா, இல்ல தமிழ்லயா?'] },
+  te: { formal: 'నమస్కారం, ధన్యవాదాలు, క్షమించండి', say: ['Hello, ఎలా ఉన్నారు?', 'పర్లేదండి, నిదానంగా చూసి చెప్పండి.', 'మరి website English లోనే ఉంచమంటారా, లేక తెలుగులోనా?'] },
+  kn: { formal: 'ನಮಸ್ಕಾರ, ಧನ್ಯವಾದ, ಕ್ಷಮಿಸಿ', say: ['Hello, ಹೇಗಿದ್ದೀರಾ?', 'ಪರ್ವಾಗಿಲ್ಲ, ನಿಧಾನವಾಗಿ ನೋಡಿ ಹೇಳಿ.', 'ಹಾಗಾದ್ರೆ website English ನಲ್ಲೇ ಇರ್ಲಾ, ಇಲ್ಲ ಕನ್ನಡದಲ್ಲಾ?'] },
+  ml: { formal: 'നമസ്കാരം, നന്ദി, ക്ഷമിക്കണം', say: ['Hello, സുഖമാണോ?', 'കുഴപ്പമില്ല, സമയമെടുത്ത് നോക്കിയിട്ട് പറഞ്ഞാ മതി.', 'എന്നാ website English-ൽ തന്നെ മതിയോ, അതോ മലയാളത്തിലോ?'] },
+  mr: { formal: 'नमस्कार, धन्यवाद, क्षमस्व', say: ['Hello, कसे आहात?', 'हरकत नाही, सावकाश बघून सांगा.', 'मग website English मध्येच ठेवू, की मराठीत?'] },
+  bn: { formal: 'নমস্কার, ধন্যবাদ, দুঃখিত', say: ['Hello, কেমন আছেন?', 'কোনো অসুবিধা নেই, ধীরেসুস্থে দেখে বলুন।', 'তাহলে website English-এই থাকুক, নাকি বাংলায়?'] },
+  gu: { formal: 'નમસ્કાર, આભાર, માફ કરશો', say: ['Hello, કેમ છો?', 'કંઈ વાંધો નહીં, શાંતિથી જોઈને કહેજો.', 'તો website English માં જ રાખીએ, કે ગુજરાતીમાં?'] },
 }
 
 // A human name per language; the default Bulbul speakers are female voices, and the lines below use feminine forms.
@@ -78,12 +66,11 @@ export interface Who {
 }
 
 export interface Lines {
-  /** `at`: when the call is answered, for its hello; now when not given. */
-  greeting: (name: string, who: Who, at?: Date) => string
-  greetingAgain: (name: string, at?: Date) => string
+  greeting: (name: string, who: Who) => string
+  greetingAgain: (name: string) => string
   /** They called us. */
-  greetingCalled: (name: string, at?: Date) => string
-  pitch: (business: string) => string
+  greetingCalled: (name: string) => string
+  pitch: string
   consentAsk: string
   aiAnswer: string
   previewSent: string
@@ -124,16 +111,11 @@ export function helloAt(language: OutreachLanguage, at: Date = new Date()): stri
   return voiceText(language)(`call.hello.${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`)
 }
 
-export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>((t, l) => ({
-  greeting: (name, w, at) => {
-    const hello = helloAt(l, at)
-    const us = { hello, persona: name, store: 'Jeffi Stores' }
-    if (!w.business) return w.owner ? t('shopper.greeting.named', { ...us, name: w.owner }) : t('shopper.greeting.anonymous', us)
-    return w.owner ? t('call.greeting.owner', { hello, name, owner: w.owner, business: w.business }) : t('call.greeting.business', { hello, name, business: w.business })
-  },
-  greetingAgain: (name, at) => t('call.greeting.again', { hello: helloAt(l, at), name }),
-  greetingCalled: (name, at) => t('call.greeting.called', { hello: helloAt(l, at), name }),
-  pitch: business => t('call.pitch', { business: business || t('call.yourBusiness') }),
+export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>(t => ({
+  greeting: (name, w) => t(`call.greeting.${w.business ? (w.owner ? 'owner' : 'business') : w.owner ? 'name' : 'nobody'}`, { name, owner: w.owner ?? '', business: w.business }),
+  greetingAgain: name => t('call.greeting.again', { name }),
+  greetingCalled: name => t('call.greeting.called', { name }),
+  pitch: t('call.pitch'),
   consentAsk: t('call.consentAsk'),
   aiAnswer: t('call.aiAnswer'),
   previewSent: t('call.previewSent'),
@@ -248,10 +230,10 @@ export const knownLines = (k: KnownBrief): string[] => {
   return out
 }
 
-export function greeting(p: Pick<PromptContext, 'language' | 'personaName' | 'business' | 'owner' | 'continuing'> & { now?: Date; called?: boolean }): string {
+export function greeting(p: Pick<PromptContext, 'language' | 'personaName' | 'business' | 'owner' | 'continuing'> & { called?: boolean }): string {
   const L = LINES[p.language]
-  if (p.called) return L.greetingCalled(p.personaName, p.now)
-  return p.continuing ? L.greetingAgain(p.personaName, p.now) : L.greeting(p.personaName, { business: p.business, owner: p.owner }, p.now)
+  if (p.called) return L.greetingCalled(p.personaName)
+  return p.continuing ? L.greetingAgain(p.personaName) : L.greeting(p.personaName, { business: p.business, owner: p.owner })
 }
 
 /** An agent's own greeting, with the recording notice added (before its closing question) when it has none. */

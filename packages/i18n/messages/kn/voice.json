@@ -1,54 +1,55 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. {business} {owner} ಅವರೇ ಅಲ್ವಾ? ಹೇಗಿದ್ದೀರಾ?",
-      "business": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. {business} ಅಲ್ವಾ? ಹೇಗಿದ್ದೀರಾ?",
-      "again": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮತ್ತೆ call ಮಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. ಈಗ ಮಾತಾಡಬಹುದಾ?",
-      "called": "{hello}! ನಾನು {name}, Jeffi Stores ಇಂದ ಮಾತಾಡ್ತಿದ್ದೀನಿ. ಈ call record ಆಗಬಹುದು. ಹೇಳಿ, ಏನು help ಬೇಕು?"
+      "owner": "Hello! {business} {owner} ಅವ್ರಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
+      "business": "Hello! {business} ಅಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
+      "name": "Hello! {owner} ಅವ್ರಲ್ವಾ? ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
+      "nobody": "Hello! ನಾನು {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಗಿದೀರಾ?",
+      "again": "Hello! ಮತ್ತೆ ನಾನೇ, {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಈಗ ಮಾತಾಡ್ಬೋದಾ?",
+      "called": "Hello! Jeffi Stores ಇಂದ {name} ಮಾತಾಡ್ತಿದೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಳಿ, ಏನ್ help ಬೇಕಿತ್ತು?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "ಈ call record ಆಗಬಹುದು.",
-    "pitch": "ನಾವು local business ಗಳಿಗೆ free ಆಗಿ website ಮಾಡಿಕೊಡ್ತೀವಿ. {business} ಗೂ ಈಗ್ಲೇ ಒಂದು ಮಾಡಿ ತೋರಿಸ್ಲಾ?",
-    "yourBusiness": "ನಿಮ್ಮ business",
-    "callback": "Okay, {when} ಗೆ ನಿಮಗೆ call ಮಾಡ್ತೀನಿ. Thank you, bye!",
-    "consentAsk": "ಈ number ಗೆ WhatsApp ಅಲ್ಲಿ link ಕಳಿಸ್ಲಾ?",
-    "aiAnswer": "ನಾನು Jeffi Stores ನ AI assistant.",
-    "previewSent": "Link ಕಳಿಸಿದ್ದೀನಿ, ನಿಮ್ಮ WhatsApp ನೋಡಿ.",
-    "previewLater": "ನಿಮ್ಮ website ready. Link ಸ್ವಲ್ಪ ಹೊತ್ತಲ್ಲಿ WhatsApp ಗೆ ಬರುತ್ತೆ.",
-    "consentNeeded": "ನಿಮ್ಮ website ತೋರಿಸೋಕೆ WhatsApp ಅಲ್ಲಿ link ಕಳಿಸ್ಬೇಕು. ಈ number ಗೆ ಕಳಿಸ್ಲಾ?",
-    "failedSoft": "Sorry, ಈಗ ನನ್ನ side ಇಂದ ಅದು ಆಗ್ಲಿಲ್ಲ. ನಾವು continue ಮಾಡೋಣ.",
-    "changeDone": "Done, ಆ change ನಿಮ್ಮ preview ಅಲ್ಲಿ ಬರ್ತಿದೆ. ಇನ್ನೇನಾದ್ರೂ change ಮಾಡ್ಬೇಕಾ?",
-    "changeFailed": "Sorry, ಈಗ ಆ change ಮಾಡೋಕೆ ಆಗ್ಲಿಲ್ಲ. ನಮ್ಮ team ಅದನ್ನ ಸರಿ ಮಾಡ್ತಾರೆ.",
-    "publishNeedsConsent": "Website live ಮಾಡೋಕೆ links WhatsApp ಅಲ್ಲಿ ಕಳಿಸ್ಬೇಕು. ಈ number ಗೆ ಕಳಿಸ್ಲಾ?",
-    "published": "ನಿಮ್ಮ website live ಆಗಿದೆ! Live link, ಮತ್ತೆ ಅದನ್ನ ನಿಮ್ಮ ಹೆಸರಿಗೆ ಮಾಡ್ಕೊಳ್ಳೋ link, ಎರಡೂ WhatsApp ಅಲ್ಲಿ ಕಳಿಸಿದ್ದೀನಿ. ನಿಮ್ಮ ಏಳು ದಿನದ free trial ಇವತ್ತು start ಆಗುತ್ತೆ.",
-    "publishedNoLinks": "ನಿಮ್ಮ website live ಆಗಿದೆ! ನಮ್ಮ team links ನ WhatsApp ಅಲ್ಲಿ ಕಳಿಸ್ತಾರೆ. ನಿಮ್ಮ ಏಳು ದಿನದ free trial ಇವತ್ತು start ಆಗುತ್ತೆ.",
-    "publishFailed": "Sorry, ಈಗ live ಮಾಡೋಕೆ ಆಗ್ಲಿಲ್ಲ. ನಮ್ಮ team ಅದನ್ನ ಮುಗಿಸಿ ನಿಮಗೆ message ಮಾಡ್ತಾರೆ.",
-    "buildBusy": "ನಿಮ್ಮ website ಇನ್ನೂ design ಆಗ್ತಿದೆ. ಒಂದೆರಡು ನಿಮಿಷದಲ್ಲಿ ready ಆಗುತ್ತೆ.",
-    "publishLater": "Ready ಆದ ತಕ್ಷಣ ನಾನು ಅದನ್ನ live ಮಾಡಿ, live link WhatsApp ಅಲ್ಲಿ ಕಳಿಸ್ತೀನಿ.",
-    "buildNeedsMore": "ಮೊದಲು ನಿಮ್ಮ business ಏನು ಮಾಡುತ್ತೆ ಅಂತ ಸ್ವಲ್ಪ ಹೇಳಿ.",
-    "needContact": "Live ಮಾಡೋ ಮೊದಲು, website ಗೆ ಒಂದು phone number, WhatsApp number ಅಥವಾ email ಬೇಕು.",
-    "numberAgain": "Sorry, ಆ number ನನಗೆ ಸರಿಯಾಗಿ ಕೇಳಿಸ್ಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇನ್ನೂ save ಆಗಿಲ್ಲ. ಇನ್ನೊಂದು ಸಲ ಹೇಳ್ತೀರಾ?",
-    "callbackCapped": "Sorry, ಇನ್ನೊಂದು call book ಮಾಡೋಕೆ ಆಗಲ್ಲ. ಯಾವಾಗ ಬೇಕಾದ್ರೂ WhatsApp ಅಲ್ಲಿ ನಮಗೆ message ಮಾಡಿ. Thank you, bye!",
-    "callbackAskTime": "ನಿಮಗೆ ಯಾವ time ಗೆ call ಮಾಡ್ಲಿ?",
-    "notInterested": "ಪರವಾಗಿಲ್ಲ. ನಿಮ್ಮ time ಗೆ thank you. Have a nice day!",
-    "wrongNumber": "Sorry, ನಿಮಗೆ disturb ಮಾಡಿದೆ. Have a nice day!",
-    "optedOut": "Okay, ಇನ್ಮೇಲೆ ನಿಮಗೆ call ಮಾಡಲ್ಲ. ತೊಂದರೆ ಆಗಿದ್ದಕ್ಕೆ sorry. Bye.",
-    "switching": "Okay, ಈಗಲೇ ಕನ್ನಡದಲ್ಲಿ ಮತ್ತೆ call ಮಾಡ್ತೀನಿ.",
-    "handedOff": "Okay, ನಾನು ಇದನ್ನ ನಮ್ಮ team ಗೆ ಹೇಳ್ತೀನಿ, ಅವರು ನಿಮಗೆ call ಮಾಡ್ತಾರೆ. Thank you!",
-    "missed": "Call ಮಾಡಿದ್ದಕ್ಕೆ thank you. ಈಗ ನಿಮ್ಮ call ತಗೊಳ್ಳೋಕೆ ಆಗ್ತಿಲ್ಲ. ಬೇಗ ನಿಮಗೆ call ಮಾಡ್ತೀವಿ."
+    "recordingNotice": "ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ.",
+    "pitch": "ಇಲ್ಲಿ ಸುತ್ತಮುತ್ತ ಇರೋ shops ಗೆ ನಾವು free ಆಗಿ website ಮಾಡ್ಕೊಡ್ತಾ ಇದೀವಿ. ನಿಮ್ಗೂ ಒಂದು ಮಾಡಿ ತೋರಿಸ್ಲಾ?",
+    "callback": "ಆಯ್ತು, {when} ಗೆ ಮತ್ತೆ call ಮಾಡ್ತೀನಿ. Thank you, bye!",
+    "consentAsk": "Link ನ ಇದೇ number ಗೆ WhatsApp ಮಾಡ್ಲಾ?",
+    "aiAnswer": "ನಾನು AI ನೇ, Jeffi Stores ಇಂದ.",
+    "previewSent": "ನಿಮ್ WhatsApp ಗೆ link ಕಳ್ಸಿದೀನಿ, ಒಂದ್ಸಲ ನೋಡಿ.",
+    "previewLater": "ನಿಮ್ website ready ಆಗಿದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತಲ್ಲಿ WhatsApp ಗೆ link ಬರತ್ತೆ.",
+    "consentNeeded": "ನಿಮ್ website ತೋರಿಸ್ಬೇಕಂದ್ರೆ WhatsApp ಅಲ್ಲಿ link ಕಳಿಸ್ಬೇಕು. ಇದೇ number ಗೆ ಕಳಿಸ್ಲಾ?",
+    "failedSoft": "Sorry, ನನ್ ಕಡೆಯಿಂದ ಅದು ಈಗ ಆಗ್ಲಿಲ್ಲ. ಇರ್ಲಿ, ನಾವು ಮುಂದೆ ಮಾತಾಡೋಣ.",
+    "changeDone": "ಹಾಂ, ಅದನ್ನ change ಮಾಡ್ತಾ ಇದೀನಿ, ಈಗ preview ಅಲ್ಲಿ ಬರತ್ತೆ. ಬೇರೆ ಏನಾದ್ರೂ change ಮಾಡ್ಬೇಕಾ?",
+    "changeFailed": "Sorry, ಅದನ್ನ ಈಗ change ಮಾಡೋಕಾಗ್ಲಿಲ್ಲ. ನಮ್ team ಅವ್ರು ಸರಿ ಮಾಡ್ಕೊಡ್ತಾರೆ.",
+    "publishNeedsConsent": "Website live ಮಾಡ್ಬೇಕಂದ್ರೆ ನಿಮ್ಗೆ WhatsApp ಅಲ್ಲಿ links ಕಳಿಸ್ಬೇಕು. ಇದೇ number ಗೆ ಕಳಿಸ್ಲಾ?",
+    "published": "ನಿಮ್ website live ಆಯ್ತು! WhatsApp ಅಲ್ಲಿ live link ಕಳ್ಸಿದೀನಿ, ಅದನ್ನ ನಿಮ್ ಹೆಸರಿಗೆ ಮಾಡ್ಕೊಳ್ಳೋಕೆ ಇನ್ನೊಂದು link ಕೂಡ ಇದೆ. ಏಳು ದಿನದ free trial ಇವತ್ತಿಂದಾನೇ start.",
+    "publishedNoLinks": "ನಿಮ್ website live ಆಯ್ತು! ನಮ್ team ಅವ್ರು WhatsApp ಅಲ್ಲಿ links ಕಳಿಸ್ತಾರೆ. ಏಳು ದಿನದ free trial ಇವತ್ತಿಂದಾನೇ start.",
+    "publishFailed": "Sorry, ಈಗ live ಮಾಡೋಕಾಗ್ಲಿಲ್ಲ. ನಮ್ team ಅವ್ರು ಅದನ್ನ ಮುಗಿಸಿ ನಿಮ್ಗೆ message ಮಾಡ್ತಾರೆ.",
+    "buildBusy": "ನಿಮ್ website ಇನ್ನೂ design ಆಗ್ತಾ ಇದೆ. ಒಂದೆರಡು ನಿಮಿಷದಲ್ಲಿ ready ಆಗತ್ತೆ.",
+    "publishLater": "Ready ಆದ ತಕ್ಷಣ live ಮಾಡಿ, ನಿಮ್ಗೆ WhatsApp ಅಲ್ಲಿ live link ಕಳಿಸ್ತೀನಿ.",
+    "buildNeedsMore": "ಮೊದ್ಲು ನೀವು ಏನ್ ಕೆಲಸ ಮಾಡ್ತೀರಾ ಅಂತ ಸ್ವಲ್ಪ ಹೇಳಿ.",
+    "needContact": "Live ಮಾಡೋಕೆ ಮುಂಚೆ website ಅಲ್ಲಿ ಹಾಕೋಕೆ ಒಂದು phone number, ಇಲ್ಲಾಂದ್ರೆ WhatsApp number ಇಲ್ಲಾ email ಬೇಕಿತ್ತು.",
+    "numberAgain": "Sorry, number ಸರಿಯಾಗಿ ಕೇಳಿಸ್ಲಿಲ್ಲ, ಇನ್ನೂ ಬರ್ಕೊಂಡಿಲ್ಲ. ಇನ್ನೊಂದ್ಸಲ ಹೇಳ್ತೀರಾ?",
+    "callbackCapped": "Sorry, ಇನ್ನೊಂದು call book ಮಾಡೋಕಾಗಲ್ಲ. ಯಾವಾಗ ಬೇಕಾದ್ರೂ ನಮ್ಗೆ WhatsApp ಅಲ್ಲಿ message ಮಾಡಿ. Thank you, bye!",
+    "callbackAskTime": "ಮತ್ತೆ ಎಷ್ಟು ಹೊತ್ತಿಗೆ call ಮಾಡಿದ್ರೆ ನಿಮ್ಗೆ ಅನುಕೂಲ?",
+    "notInterested": "ಅಯ್ಯೋ, ಪರ್ವಾಗಿಲ್ಲ ಬಿಡಿ. ಮಾತಾಡಿದ್ದಕ್ಕೆ thank you, bye!",
+    "wrongNumber": "ಅಯ್ಯೋ sorry, ಸುಮ್ನೆ ತೊಂದ್ರೆ ಕೊಟ್ಟೆ. Bye!",
+    "optedOut": "ಆಯ್ತು, ಇನ್ಮೇಲೆ ನಿಮ್ಗೆ call ಮಾಡಲ್ಲ. ತೊಂದ್ರೆ ಆಗಿದ್ದಕ್ಕೆ sorry. Bye.",
+    "switching": "ಆಯ್ತು, ಈಗ್ಲೇ ಮತ್ತೆ call ಮಾಡ್ತೀನಿ, ಕನ್ನಡದಲ್ಲೇ ಮಾತಾಡೋಣ.",
+    "handedOff": "ಸರಿ, ನಾನು ನಮ್ team ಗೆ ಹೇಳ್ತೀನಿ, ಅವರಲ್ಲಿ ಯಾರಾದ್ರೂ ನಿಮ್ಗೆ call ಮಾಡ್ತಾರೆ. Thank you!",
+    "missed": "Call ಮಾಡಿದ್ದಕ್ಕೆ thank you. ಈಗ ನಿಮ್ call ತಗೊಳ್ಳೋಕಾಗ್ತಿಲ್ಲ, ಬೇಗ ನಾವೇ ಮತ್ತೆ call ಮಾಡ್ತೀವಿ."
   },
   "apology": {
-    "whatsapp": "Sorry, line ಸರಿಯಾಗಿಲ್ಲ. ನಾನು ನಿಮಗೆ WhatsApp ಅಲ್ಲಿ message ಮಾಡ್ತೀನಿ.",
-    "callBack": "Sorry, line ಸರಿಯಾಗಿಲ್ಲ. ಆಮೇಲೆ ನಿಮಗೆ call ಮಾಡ್ತೀವಿ."
+    "whatsapp": "Sorry, line cut ಆಗ್ತಾ ಇದೆ. ನಾನು ನಿಮ್ಗೆ WhatsApp ಅಲ್ಲಿ message ಮಾಡ್ತೀನಿ.",
+    "callBack": "Sorry, line cut ಆಗ್ತಾ ಇದೆ. ಆಮೇಲೆ ನಾವೇ ಮತ್ತೆ call ಮಾಡ್ತೀವಿ."
   },
   "filler": {
-    "first": "ಒಂದು ನಿಮಿಷ.",
-    "second": "ಒಂದು second.",
-    "third": "Okay, ಒಂದು ನಿಮಿಷ."
+    "first": "ಒಂದ್ ನಿಮಿಷ.",
+    "second": "ಒಂದೇ second.",
+    "third": "ಹಾಂ ಸರಿ, ಒಂದ್ ನಿಮಿಷ."
   },
   "shopper": {
     "greeting": {

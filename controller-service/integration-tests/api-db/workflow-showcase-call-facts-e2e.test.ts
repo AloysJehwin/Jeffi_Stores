@@ -259,8 +259,8 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect(prompt).toContain('- Address: 12 East Masi Street, Madurai')
     expect(prompt).toContain('- Hours: 9 am to 9 pm')
     const missing = prompt.match(/- Not known yet: .*/)?.[0] ?? ''
-    expect(missing).toContain('who their customers are')
-    expect(missing).not.toMatch(/address|hours/)
+    expect(missing).toContain('two or three highlights')
+    expect(missing).not.toMatch(/customers|address|hours/)
     expect(site.business.address).toBe('12 East Masi Street, Madurai')
     expect(JSON.stringify(site.business)).toContain('9 am to 9 pm')
     expect(site.business.phone).toBe(`+91 ${phone2.slice(3)}`)
