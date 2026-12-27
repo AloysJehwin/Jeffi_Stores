@@ -313,6 +313,28 @@ describe('a page like the live Latte one, drawn again', () => {
   }, 60_000)
 })
 
+describe('a column that fades in', () => {
+  const section = (left: string, right: string) => `export default function Section() {
+    return (<section><div className="grid grid-cols-1 lg:grid-cols-12">${left}${right}</div></section>)
+  }`
+  const column = (cls: string, words: string) => `<div className="${cls}"><p>${words}</p></div>`
+  const wrapperOf = (root: HTMLElement, words: string) => [...root.querySelectorAll('p')].find(p => p.textContent === words)!.parentElement!.parentElement!
+
+  it('keeps its width: the wrapper takes the column over, with the mark its styles need', async () => {
+    const { root } = await drawPage([section(`<Reveal>${column('min-w-0 rounded-xl md:order-2 lg:col-span-7', 'One')}</Reveal>`, `<Reveal className="lg:col-span-5">${column('lg:col-span-6', 'Two')}</Reveal>`)], bare())
+    const one = wrapperOf(root, 'One').className.split(' ')
+    expect(one).toEqual(['min-w-0', 'md:order-2', 'lg:col-span-7', expect.stringMatching(/^cs-/)])
+    // Its own column wins over the one inside.
+    expect(wrapperOf(root, 'Two').className).toMatch(/^lg:col-span-5 cs-/)
+  }, 60_000)
+
+  it('leaves a wrapper around several elements, or one that names no place, as it is', async () => {
+    const { root } = await drawPage([section(`<Reveal>${column('lg:col-span-6', 'One')}${column('lg:col-span-6', 'Three')}</Reveal>`, `<Reveal>${column('rounded-xl p-4', 'Two')}</Reveal>`)], bare())
+    expect(wrapperOf(root, 'One').className).toBe('')
+    expect(wrapperOf(root, 'Two').className).toBe('')
+  }, 60_000)
+})
+
 describe('stand-ins for a missing detail', () => {
   const rows = (jsx: string) => {
     const r = checkSection(`export default function S() { return ${jsx} }`, { page: 'showcase' })

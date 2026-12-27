@@ -447,16 +447,31 @@ defineCodeComponent({
   },
 })
 
+// Where an element sits in its parent's grid or row. Reveal's own wrapper is the grid's child, so it takes these over
+// from the one element it holds: a column inside it would else be squeezed into a single track.
+const PLACE = /^(?:[a-z0-9-]+:)*-?(?:col-|row-|order-|self-|justify-self-|place-self-|grow|shrink|basis-|flex-(?:1|auto|initial|none|\[)|min-w-0$)/
+const MARK = /^cs-/
+function placeOf(children: ReactNode): string | undefined {
+  const kids = childArray(children)
+  const cls = kids.length === 1 && isValidElement(kids[0]) ? str((kids[0].props as { className?: unknown }).className) : undefined
+  const all = cls?.split(/\s+/) ?? []
+  const place = all.filter(c => PLACE.test(c))
+  // With the section's mark: its CSS styles only what carries it.
+  return place.length ? [...place, ...all.filter(c => MARK.test(c))].join(' ') : undefined
+}
+
 const RevealProps = z.object({ effect: z.enum(['fade-up', 'fade', 'zoom', 'slide-left', 'slide-right']).default('fade-up'), delay: z.number().min(0).max(2).default(0).describe('seconds') })
 defineCodeComponent({
   name: 'Reveal',
   pages: 'any',
   props: RevealProps,
-  describe: 'Eases its children in when they scroll into view (once). Stagger with delay.',
+  describe: 'Eases its children in when they scroll into view (once). Stagger with delay. In a grid or a row it is the child: give Reveal itself the column classes (lg:col-span-6).',
   render(props, ctx) {
     const p = props as z.infer<typeof RevealProps>
+    const own = str(props.className)
+    const placed = own?.split(/\s+/).some(c => PLACE.test(c))
     return (
-      <Reveal effect={p.effect} delay={p.delay} className={str(props.className)}>
+      <Reveal effect={p.effect} delay={p.delay} className={placed ? own : [own, placeOf(ctx.children)].filter(Boolean).join(' ') || undefined}>
         {ctx.children}
       </Reveal>
     )
