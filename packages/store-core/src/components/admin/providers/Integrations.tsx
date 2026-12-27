@@ -15,6 +15,7 @@ import {
   MAX_TEST_NUMBERS,
   SARVAM_STT_MODELS,
   SARVAM_TTS_MODELS,
+  SARVAM_VOICES,
   VOICE_LANGS,
   type ExotelSubdomain,
   type SpeechEngine,
@@ -37,7 +38,7 @@ const AZURE_REGIONS = ['centralindia', 'southindia', 'westindia', 'southeastasia
 // i18n-keys: admin.kit.providers.regions.*
 // i18n-keys: admin.kit.providers.azureRegions.*
 // i18n-keys: admin.kit.providers.languages.*
-const MODEL_LABEL: Record<string, string> = { 'saaras:v3': 'Saaras v3', 'saaras:v4': 'Saaras v4', 'bulbul:v3': 'Bulbul v3', 'bulbul:v2': 'Bulbul v2' }
+const MODEL_LABEL: Record<string, string> = { 'saaras:v3': 'Saaras v3', 'saaras:v4': 'Saaras v4', 'bulbul:v4-flash': 'Bulbul v4 Flash', 'bulbul:v3': 'Bulbul v3', 'bulbul:v2': 'Bulbul v2' }
 const ENGINE_LABEL: Record<SpeechEngine, string> = { sarvam: 'Sarvam', azure: 'Azure AI Speech' }
 
 const valid = (cfg: StoredVoiceConfig) => normalizeVoiceConfig(cfg) !== null
@@ -315,7 +316,7 @@ function CallVoice({ v, data, editable, save, onSaved }: CardProps) {
         </div>
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.ttsModel')}</span>
-          <AdminSelect className="w-full" sm ariaLabel={t('providers.voice.ttsModel')} value={f.ttsModel} disabled={!editable} onChange={s => set({ ttsModel: s })} options={opts(SARVAM_TTS_MODELS, f.ttsModel, MODEL_LABEL)} />
+          <AdminSelect className="w-full" sm ariaLabel={t('providers.voice.ttsModel')} value={f.ttsModel} disabled={!editable} onChange={s => set({ ttsModel: s, sarvamVoices: { ...(SARVAM_VOICES[s as keyof typeof SARVAM_VOICES] ?? f.sarvamVoices) } })} options={opts(SARVAM_TTS_MODELS, f.ttsModel, MODEL_LABEL)} />
         </div>
         <div>
           <span className="mb-1 block text-xs text-foreground-muted">{t('providers.voice.azureRegion')}</span>

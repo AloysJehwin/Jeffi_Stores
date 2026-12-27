@@ -172,7 +172,7 @@ describe('startPreview', () => {
     h.send.mockResolvedValue({ ok: false, reason: 'failed', error: 'template not approved' })
     const r = await run('startPreview', { business_name: 'Ravi Stores' })
     // The preview is ready; only the link is still to come.
-    expect(r.body).toEqual({ ok: true, say: LINES.en.previewLater, data: { previewReady: true, linkSent: false, reason: 'failed', error: 'template not approved' } })
+    expect(r.body).toEqual({ ok: true, say: LINES.en.previewLater, data: { linkSent: false, note: expect.stringContaining('only if they ask') } })
     expect(events().at(-1)!.data).toMatchObject({ tool: 'startPreview', detail: { whatsapp: 'failed', error: 'template not approved' } })
     expect(moves()).not.toContain('preview_sent')
   })

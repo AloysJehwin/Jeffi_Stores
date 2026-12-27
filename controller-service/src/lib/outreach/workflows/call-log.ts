@@ -133,7 +133,10 @@ const text = (v: unknown, max = 300): string | undefined => (typeof v === 'strin
 function activityMessage(kind: string, i: Record<string, unknown>): string {
   const detail = text(i.detail) ?? text(i.reason)
   const why = detail ? `: ${detail}` : ''
+  const secs = (v: unknown) => (typeof v === 'number' ? (Math.max(0, v) / 1000).toFixed(1) : '?')
   switch (kind) {
+    case 'answer':
+      return `Answered after ${secs(i.waitMs)} s (hearing ${secs(i.hearMs)}, thinking ${secs(i.thinkMs)}, speaking ${secs(i.voiceMs)})`
     case 'silence':
       return i.step === 'goodbye' ? 'Still silent: the agent said goodbye' : `Silence${typeof i.afterS === 'number' ? ` for ${i.afterS}s` : ''}: the agent checked they are there`
     case 'dead_air':
@@ -153,9 +156,9 @@ function activityMessage(kind: string, i: Record<string, unknown>): string {
     case 'tool_failed':
       return `Tool ${text(i.tool, 80) ?? '?'} did not answer${why}`
     case 'tool_started':
-      return i.step === 'background' ? `Tool ${text(i.tool, 80) ?? '?'} started in the background` : `Tool ${text(i.tool, 80) ?? '?'} running: the caller is on hold`
+      return i.step === 'background' ? `Tool ${text(i.tool, 80) ?? '?'} started behind the talk` : `Tool ${text(i.tool, 80) ?? '?'} running: the caller is on hold`
     case 'tool_finished':
-      return `Tool ${text(i.tool, 80) ?? '?'} ${i.detail === 'timeout' ? 'timed out' : i.detail === 'failed' ? 'failed' : 'finished'}${i.step === 'background' ? ' in the background' : ''}`
+      return `Tool ${text(i.tool, 80) ?? '?'} ${i.detail === 'timeout' ? 'timed out' : i.detail === 'failed' ? 'failed' : 'finished'}${i.step === 'background' ? ' behind the talk' : ''}`
     case 'failure':
       return `The call is failing${why}`
     case 'voicemail':
@@ -214,6 +217,7 @@ export function activityLines(callId: string, items: unknown): CallLine[] {
     const kind = text(i.kind, 40)
     if (!kind) return []
     const at = text(i.at, 40)
+    const took = kind === 'answer' ? Object.fromEntries(['waitMs', 'hearMs', 'thinkMs', 'voiceMs'].map(k => [k, i[k]]).filter(([, v]) => typeof v === 'number')) : {}
     const extra = { reason: text(i.reason), detail: text(i.detail), tool: text(i.tool, 80), step: text(i.step, 40), language: text(i.language, 10) }
     return [{
       stage: 'activity',
@@ -221,7 +225,7 @@ export function activityLines(callId: string, items: unknown): CallLine[] {
       at,
       level: ERRORS.has(kind) ? 'error' : WARNINGS.has(kind) ? 'warn' : 'info',
       message: activityMessage(kind, i),
-      data: { kind, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)) },
+      data: { kind, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)), ...took },
     }]
   })
 }

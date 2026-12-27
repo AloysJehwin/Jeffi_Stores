@@ -76,6 +76,7 @@ export const askTeam: ToolDef<typeof askTeamArgs> = {
     'They asked something you have no answer to: a price, a payment, a contract, anything you were not told. It gives their question to our team, who will get back to them. The call goes on: say the team will check and get back to them, then carry on.',
   channels: ['voice'],
   effect: 'write',
+  quiet: true,
   mandatory: true,
   args: askTeamArgs,
   inputSchema: { type: 'object', properties: { question: str('their question in English, with what the team needs to answer it', 300) }, required: ['question'] },

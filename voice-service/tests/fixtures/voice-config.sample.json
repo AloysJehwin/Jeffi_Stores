@@ -11,18 +11,18 @@
   },
   "testNumbers": ["+919876543210", "+919876543211"],
   "sarvam": {
-    "sttModel": "saaras:v3",
-    "ttsModel": "bulbul:v3",
+    "sttModel": "saaras:v4",
+    "ttsModel": "bulbul:v4-flash",
     "voices": {
-      "en": "ishita",
-      "hi": "priya",
-      "ta": "ishita",
-      "te": "neha",
-      "kn": "neha",
-      "ml": "pooja",
-      "mr": "priya",
-      "bn": "roopa",
-      "gu": "priya"
+      "en": "ishita_en_customer",
+      "hi": "ritu_hi_customer_warm",
+      "ta": "nila_ta_customer",
+      "te": "kavitha_te_conversation",
+      "kn": "chaitra_kn_conversation",
+      "ml": "simran",
+      "mr": "ishita_mr_conversational",
+      "bn": "roopa_bn_conversational",
+      "gu": "pooja_gu_customer"
     }
   },
   "speech": {

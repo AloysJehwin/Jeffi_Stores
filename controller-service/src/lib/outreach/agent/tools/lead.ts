@@ -82,6 +82,7 @@ export const updateLead: ToolDef<typeof updateLeadArgs> = {
   description: "Correct or add to the contact's record: their name, preferred language, category, city, or a short note. Never changes status.",
   channels: ALL,
   effect: 'write',
+  quiet: true,
   args: updateLeadArgs,
   inputSchema: {
     type: 'object',
@@ -114,6 +115,7 @@ export const recordConsent: ToolDef<typeof recordConsentArgs> = {
   description: 'Record their answer to sending links on WhatsApp. Call once they answer the WhatsApp question.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
+  quiet: true,
   args: recordConsentArgs,
   inputSchema: {
     type: 'object',
@@ -185,6 +187,7 @@ export const logOutcome: ToolDef<typeof logOutcomeArgs> = {
   description: 'Write a structured note about how this conversation went. It ends nothing and sends nothing.',
   channels: ALL,
   effect: 'write',
+  quiet: true,
   args: logOutcomeArgs,
   inputSchema: {
     type: 'object',

@@ -54,7 +54,7 @@ export function allowedTools(channel: AgentChannel, allow: readonly string[]): T
 export const llmSchemas = (defs: ToolDef[], channel?: AgentChannel): LlmToolSchema[] =>
   defs.map(t => {
     const own = channel === 'voice' ? t.voice : undefined
-    return { name: t.name, description: own?.description ?? t.description, input_schema: own?.inputSchema ?? t.inputSchema }
+    return { name: t.name, description: own?.description ?? t.description, input_schema: own?.inputSchema ?? t.inputSchema, ...(channel === 'voice' && t.quiet ? { quiet: true } : {}) }
   })
 
 export function catalogSummary(): { name: string; description: string; channels: AgentChannel[]; effect: ToolEffect; mandatory: boolean; group: ToolGroup; inputSchema: Record<string, unknown> }[] {

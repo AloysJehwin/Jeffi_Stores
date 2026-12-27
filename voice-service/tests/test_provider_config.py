@@ -118,7 +118,7 @@ def test_every_field_of_the_controllers_sample_lands_in_voice_config(tmp_path: A
     assert (cfg.twilio_from, cfg.twilio_account_sid, cfg.twilio_auth_token) == (f["twilioTest"]["from"], "AC-env", "env-tw-token")
     assert cfg.test_numbers == frozenset(f["testNumbers"])
     assert (cfg.sarvam_api_key, cfg.stt_model, cfg.tts_model) == ("env-sarvam", f["sarvam"]["sttModel"], f["sarvam"]["ttsModel"])
-    assert cfg.voices == f["sarvam"]["voices"] and cfg.voice_for("ta-IN") == "ishita"
+    assert cfg.voices == f["sarvam"]["voices"] and cfg.voice_for("ta-IN") == "nila_ta_customer"
     assert (cfg.stt_provider, cfg.tts_provider) == (f["speech"]["sttProvider"], f["speech"]["ttsProvider"])
     assert (cfg.azure_api_key, cfg.azure_region, cfg.azure_voices) == (
         "env-azure", f["azureSpeech"]["region"], f["azureSpeech"]["voices"])

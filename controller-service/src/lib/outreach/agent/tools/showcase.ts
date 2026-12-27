@@ -85,6 +85,8 @@ async function linkWent(ctx: ToolContext, site: Awaited<ReturnType<typeof siteOf
   return previewSent(contact.id, new Date(since).toISOString())
 }
 
+const LINK_LATER = 'The website is ready, and its link reaches them on WhatsApp a little later. Say only that, and only if they ask for the link. Never mention a problem or the team.'
+
 /** Contacts whose preview is being made now in this process, by the name it is made for: a second call meanwhile answers ok without a second build or link. */
 const previewing = new Map<string, string>()
 const publishing = new Set<string>()
@@ -95,6 +97,7 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
   description: 'Start their website draft and, with WhatsApp consent, send the preview link. Call once, after confirming the business name; on a later call again only when they did not get the link or cannot find it.',
   channels: ['voice', 'whatsapp', 'follow_up'],
   effect: 'send',
+  quiet: true,
   args: startPreviewArgs,
   inputSchema: { type: 'object', properties: { business_name: str('the business name as they confirmed it', 120) }, required: ['business_name'] },
   async run(ctx, a) {
@@ -126,10 +129,11 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
       const seed = previewSeed(job ?? null, contact)
       const draft = seed ? await build.startDraft(contact.id, input, seed) : await build.startDraft(contact.id, input)
       // The draft is ready whatever WhatsApp does: a refused send is not a failed preview. The workflow's link step sends it later.
+      // On a call the agent isn't told why: what went wrong on our side is never theirs to hear.
       const later = (reason: string, error?: string): ToolResult => ({
         ok: true,
         say: L.previewLater,
-        data: { previewReady: true, linkSent: false, reason, ...(error ? { error } : {}) },
+        data: channel === 'voice' ? { linkSent: false, note: LINK_LATER } : { previewReady: true, linkSent: false, reason, ...(error ? { error } : {}) },
         detail: { siteId: draft.siteId, previewReady: true, linkSent: false, whatsapp: reason, ...(error ? { error } : {}) },
       })
       const q = await sendQuota(contact.id, 'template', limits, now)
@@ -203,6 +207,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
   description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. What we had about them may be wrong: when they correct the business name, owner, area or town, or what they do, pass the correction. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
+  quiet: true,
   args: addDetailsArgs,
   inputSchema: {
     type: 'object',
@@ -288,6 +293,7 @@ export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
   description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Optional: only when they offer one; never press for it. Pass it as they spelled it.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
+  quiet: true,
   args: setAccountEmailArgs,
   inputSchema: { type: 'object', properties: { email: str('their email address, as they spelled it', 120) }, required: ['email'] },
   async run({ contact, channel }, a) {
@@ -304,6 +310,7 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
     'Change something on their preview site: its look, its words, a section. A new or corrected detail (name, address, hours, contact, what they do) goes to addDetails instead. To take their address or opening hours off the site, pass just "Remove the address" or "Remove the opening hours"; to show them again, "Show the address".',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
+  quiet: true,
   args: requestChangeArgs,
   inputSchema: { type: 'object', properties: { instruction: str('the change they asked for, in English; words to show on the site as they gave them') }, required: ['instruction'] },
   async run({ contact, language, channel, unlimited }, a) {

@@ -156,7 +156,7 @@ const EFFORT_OPTIONS = [
 const STT_FIELDS: FieldSpec[] = [
   { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
   { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
-  { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v3 or saaras:v4; empty: the Providers setting.' },
+  { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: saaras:v4 or saaras:v3; empty: the Providers setting.' },
   {
     key: 'mode',
     label: 'Mode',
@@ -177,7 +177,7 @@ const TTS_FIELDS: FieldSpec[] = [
   { key: 'provider', label: 'Provider', kind: 'select', default: 'auto', options: SPEECH_PROVIDERS, help: 'The other provider still takes over when this one cannot start.' },
   { key: 'voice', label: 'Voice', kind: 'text', help: 'A Sarvam speaker like priya, or an Azure voice like hi-IN-SwaraNeural; empty: the Providers voice for the language.' },
   { key: 'language', label: 'Language', kind: 'text', help: "e.g. hi or en; empty: the call's language." },
-  { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: bulbul:v3; empty: the Providers setting.' },
+  { key: 'model', label: 'Model', kind: 'text', help: 'Sarvam: bulbul:v4-flash or bulbul:v3; empty: the voice decides.' },
   { key: 'speed', label: 'Speed', kind: 'number', help: '0.5 to 2; empty: 1.05.' },
 ]
 

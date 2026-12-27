@@ -277,7 +277,7 @@ describe('Outreach keys', () => {
 
   it('merges stored voice settings over the defaults', () => {
     const m = mergeVoiceSettings({ sarvam: { voices: { en: 'shubh' } }, testNumbers: ['+919876543210'] })
-    expect(m.sarvam).toEqual({ sttModel: 'saaras:v3', ttsModel: 'bulbul:v3', voices: { ...DEFAULT_SARVAM_VOICES, en: 'shubh' } })
+    expect(m.sarvam).toEqual({ sttModel: 'saaras:v4', ttsModel: 'bulbul:v4-flash', voices: { ...DEFAULT_SARVAM_VOICES, en: 'shubh' } })
     expect(m.llmModel).toBe('claude-haiku-5-5')
     expect(m.exotel.subdomain).toBe('api.in.exotel.com')
     expect(mergeVoiceSettings({ exotel: { subdomain: 'bad' } })).toEqual(mergeVoiceSettings(null))
