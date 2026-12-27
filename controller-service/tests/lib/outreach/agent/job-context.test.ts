@@ -113,7 +113,7 @@ describe('buildVoiceSession with a job context', () => {
 
   it('takes the business and the owner from the facts, for the prompt and the greeting, and lists the rest', async () => {
     const s = (await session({ facts: FACTS, instruction: 'Pitch the 7-day trial' }))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }, NOW))
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }))
     expect(s.systemPrompt).toContain('Sri Ganesh Sweets')
     expect(s.systemPrompt).toContain('Sweet shop, Madurai (from the lead list, not confirmed)')
     expect(s.systemPrompt).toContain('- Google rating: 4.6')
@@ -139,7 +139,7 @@ describe('buildVoiceSession with a job context', () => {
     expect((await session({ facts: FACTS, agent: own }))!.greeting).toBe(own.greeting)
     // Judged before the names were filled in (workflows/attach.ts): this one only calls a shop with such a name.
     const named = { ...agent, greeting: 'Hello, a quick call: is this Record World?', announced: false }
-    expect((await session({ facts: FACTS, agent: named }))!.greeting).toMatch(/^This call may be recorded .* Hello, a quick call: is this Record World\?$/)
+    expect((await session({ facts: FACTS, agent: named }))!.greeting).toBe('Just so you know, this call is being recorded. Hello, a quick call: is this Record World?')
   })
 
   it('tells the agent how a yes to WhatsApp is kept: with a send of the workflow, or recorded when nothing is sent', async () => {

@@ -40,31 +40,52 @@ export function shownFacts(f: StudioFacts | undefined): StudioFacts | undefined 
 
 const ratingText = (n: number) => n.toFixed(1)
 
-/** The numbers as short phrases, exactly as they may be written on the page. */
-export function factPhrases(f: StudioFacts | undefined): string[] {
-  const s = shownFacts(f)
-  if (!s) return []
-  return [
-    ...(s.rating !== undefined ? [`${ratingText(s.rating)}★ on Google`] : []),
-    ...(s.reviewCount !== undefined ? [`${s.reviewCount} Google reviews`] : []),
-    ...(s.yearsRunning !== undefined ? [`${s.yearsRunning}+ years ${s.city ? `in ${s.city}` : 'in business'}`] : []),
-  ]
+// The numbers' words, in the languages a Showcase may be written in; English for any other.
+interface FactWords {
+  google: string
+  reviews: string
+  years: string
+  yearsIn: (city: string) => string
 }
+const ENGLISH: FactWords = { google: 'on Google', reviews: 'Google reviews', years: 'years in business', yearsIn: c => `years in ${c}` }
+const WORDS: Record<string, FactWords> = {
+  hi: { google: 'Google पर', reviews: 'Google रिव्यू', years: 'साल का अनुभव', yearsIn: c => `साल से ${c} में` },
+  ta: { google: 'Google-இல்', reviews: 'Google ரிவ்யூக்கள்', years: 'வருட அனுபவம்', yearsIn: c => `வருடங்களாக ${c}-இல்` },
+  te: { google: 'Google లో', reviews: 'Google రివ్యూలు', years: 'ఏళ్ల అనుభవం', yearsIn: c => `ఏళ్లుగా ${c}లో` },
+  kn: { google: 'Google ನಲ್ಲಿ', reviews: 'Google ವಿಮರ್ಶೆಗಳು', years: 'ವರ್ಷಗಳ ಅನುಭವ', yearsIn: c => `ವರ್ಷಗಳಿಂದ ${c} ನಲ್ಲಿ` },
+  ml: { google: 'Google-ൽ', reviews: 'Google റിവ്യൂകൾ', years: 'വർഷത്തെ പരിചയം', yearsIn: c => `വർഷമായി ${c}-ൽ` },
+  mr: { google: 'Google वर', reviews: 'Google रिव्ह्यू', years: 'वर्षांचा अनुभव', yearsIn: c => `वर्षांपासून ${c} मध्ये` },
+  bn: { google: 'Google-এ', reviews: 'Google রিভিউ', years: 'বছরের অভিজ্ঞতা', yearsIn: c => `বছর ধরে ${c}-এ` },
+  gu: { google: 'Google પર', reviews: 'Google રિવ્યૂ', years: 'વર્ષનો અનુભવ', yearsIn: c => `વર્ષથી ${c}માં` },
+  pa: { google: 'Google ਤੇ', reviews: 'Google ਰਿਵਿਊ', years: 'ਸਾਲਾਂ ਦਾ ਤਜਰਬਾ', yearsIn: c => `ਸਾਲਾਂ ਤੋਂ ${c} ਵਿੱਚ` },
+}
+const wordsOf = (language?: string): FactWords => WORDS[language ?? ''] ?? ENGLISH
+
+/** A label factStats wrote, in any language. */
+export const isFactLabel = (label: string) =>
+  [ENGLISH, ...Object.values(WORDS)].some(w => {
+    const [before, after] = w.yearsIn('\n').split('\n')
+    return [w.google, w.reviews, w.years].includes(label) || (label.length > before.length + after.length && label.startsWith(before) && label.endsWith(after))
+  })
+
+/** The numbers as short phrases, exactly as they may be written on the page. */
+export const factPhrases = (f: StudioFacts | undefined, language?: string): string[] => factStats(f, language).map(s => `${s.value} ${s.label}`)
 
 /** The same numbers as Stats for the numbers band. */
-export function factStats(f: StudioFacts | undefined): ShowcaseStat[] {
+export function factStats(f: StudioFacts | undefined, language?: string): ShowcaseStat[] {
   const s = shownFacts(f)
   if (!s) return []
+  const w = wordsOf(language)
   return [
-    ...(s.rating !== undefined ? [{ value: `${ratingText(s.rating)}★`, label: 'on Google' }] : []),
-    ...(s.reviewCount !== undefined ? [{ value: String(s.reviewCount), label: 'Google reviews' }] : []),
-    ...(s.yearsRunning !== undefined ? [{ value: `${s.yearsRunning}+`, label: `years ${s.city ? `in ${s.city}` : 'in business'}` }] : []),
+    ...(s.rating !== undefined ? [{ value: `${ratingText(s.rating)}★`, label: w.google }] : []),
+    ...(s.reviewCount !== undefined ? [{ value: String(s.reviewCount), label: w.reviews }] : []),
+    ...(s.yearsRunning !== undefined ? [{ value: `${s.yearsRunning}+`, label: s.city ? w.yearsIn(s.city) : w.years }] : []),
   ]
 }
 
 /** The prompt line that hands the facts over, or '' when there are none. */
-export function factsText(f: StudioFacts | undefined): string {
-  const p = factPhrases(f)
+export function factsText(f: StudioFacts | undefined, language?: string): string {
+  const p = factPhrases(f, language)
   return p.length ? `Real facts from data, the only numbers you may state, written exactly like this: ${p.join('; ')}.` : ''
 }
 

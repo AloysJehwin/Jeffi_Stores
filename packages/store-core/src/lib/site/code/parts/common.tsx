@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
+import { PLACE } from '../place'
 import { defineCodeComponent, type RenderCtx } from '../registry'
 import { MAX_EACH, safeSrc } from '../allow'
 import { ProductQuery } from '../../composed'
@@ -306,7 +307,11 @@ defineCodeComponent({
   },
 })
 
-const LinkProps = z.object({ href: z.string().max(2000).describe('a /path or https:// URL'), target: z.enum(['_blank', '_self']).optional() })
+const LinkProps = z.object({
+  href: z.string().max(2000).describe('a /path or https:// URL'),
+  target: z.enum(['_blank', '_self']).optional(),
+  'aria-label': z.string().max(200).optional().describe('its name when it shows only an icon'),
+})
 defineCodeComponent({
   name: 'Link',
   pages: 'any',
@@ -317,7 +322,7 @@ defineCodeComponent({
     // Shoppers are never shown a call link (pages published before that rule had them): only a Showcase keeps them.
     if (ctx.page !== 'showcase' && /^\s*tel:/i.test(p.href)) return null
     return (
-      <CodeLink href={p.href} target={p.target} className={str(props.className)} edit={ctx.edit}>
+      <CodeLink href={p.href} target={p.target} label={p['aria-label']} className={str(props.className)} edit={ctx.edit}>
         {ctx.children}
       </CodeLink>
     )
@@ -447,16 +452,29 @@ defineCodeComponent({
   },
 })
 
+// Reveal's own wrapper is the grid's child, so it takes the place of the one element it holds (lint: studio/slivers.ts).
+const MARK = /^cs-/
+function placeOf(children: ReactNode): string | undefined {
+  const kids = childArray(children)
+  const cls = kids.length === 1 && isValidElement(kids[0]) ? str((kids[0].props as { className?: unknown }).className) : undefined
+  const all = cls?.split(/\s+/) ?? []
+  const place = all.filter(c => PLACE.test(c))
+  // With the section's mark: its CSS styles only what carries it.
+  return place.length ? [...place, ...all.filter(c => MARK.test(c))].join(' ') : undefined
+}
+
 const RevealProps = z.object({ effect: z.enum(['fade-up', 'fade', 'zoom', 'slide-left', 'slide-right']).default('fade-up'), delay: z.number().min(0).max(2).default(0).describe('seconds') })
 defineCodeComponent({
   name: 'Reveal',
   pages: 'any',
   props: RevealProps,
-  describe: 'Eases its children in when they scroll into view (once). Stagger with delay.',
+  describe: 'Eases its children in when they scroll into view (once). Stagger with delay. In a grid or a row it is the child: give Reveal itself the column classes (lg:col-span-6).',
   render(props, ctx) {
     const p = props as z.infer<typeof RevealProps>
+    const own = str(props.className)
+    const placed = own?.split(/\s+/).some(c => PLACE.test(c))
     return (
-      <Reveal effect={p.effect} delay={p.delay} className={str(props.className)}>
+      <Reveal effect={p.effect} delay={p.delay} className={placed ? own : [own, placeOf(ctx.children)].filter(Boolean).join(' ') || undefined}>
         {ctx.children}
       </Reveal>
     )

@@ -148,6 +148,15 @@ describe('POST /support/people/[id]/messages', () => {
     expect(audit.controllerAudit.mock.calls[0][0].metadata).toEqual({ messageId: 'tm-1', status: 'failed', error: 'send_failed', source: 'support' })
   })
 
+  it('a member confirming that a lead agreed is passed on and audited', async () => {
+    const lead = { ...PERSON, team: { id: TEAM }, channels: [{ channel: 'whatsapp', number: 'team', reachable: false, refusal: 'no_consent' }] }
+    inbox.getPerson.mockResolvedValue(lead)
+    reply.replyToPerson.mockResolvedValue({ ok: true, message: { id: 'tm-1', channel: 'whatsapp', number: 'team', team: { id: 'tm-1', status: 'sent', error: null } }, target: { kind: 'team', id: TEAM } })
+    expect((await post({ channel: 'whatsapp', body: 'Your site is ready', consent: true })).status).toBe(201)
+    expect(reply.replyToPerson.mock.calls[0][0]).toMatchObject({ person: lead, consent: true })
+    expect(audit.controllerAudit.mock.calls[0][0].metadata).toMatchObject({ consentRecorded: true })
+  })
+
   it('a note is stored, not audited', async () => {
     reply.replyToPerson.mockResolvedValue({ ok: true, message: { id: 'n-1', channel: 'chat', number: null, owner: { id: 'n-1', status: 'internal', error: null } }, target: { kind: 'owner', id: OID } })
     const res = await post({ channel: 'chat', body: 'Called them', kind: 'note' })

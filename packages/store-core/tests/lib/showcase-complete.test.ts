@@ -11,16 +11,25 @@ import { renderToStaticMarkup } from 'react-dom/server'
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 
+// The AI, for the pages planned and written here.
+vi.mock('@/lib/site/studio/ai', async original => ({ ...(await original<object>()), studioBudgetLeft: () => 100, chat: vi.fn(), askJson: vi.fn(async () => null) }))
+
 import { SHOWCASE_TEMPLATES } from '@/lib/site/themes/templates/index'
 import { checkSection, compileSection, type CompiledSection } from '@/lib/site/code/compile'
-import CodeSection, { planSections } from '@/components/visitor/site/code/CodeSection'
+import CodeSection, { GUARD_CSS, planSections } from '@/components/visitor/site/code/CodeSection'
 import { Resolve } from '@/components/visitor/site/code/interpret'
 import { placeholderRows } from '@/lib/site/code/placeholders'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
-import { writeOrder } from '@/lib/site/studio/generate'
+import { askJson, chat } from '@/lib/site/studio/ai'
+import { generatePage, regeneratePage, writeOrder } from '@/lib/site/studio/generate'
+import { planShowcase, replanShowcase } from '@/lib/site/studio/plan-showcase'
+import { showcaseStarter } from '@/lib/site/studio/showcase'
+import { templateBrief } from '@/lib/site/themes/template-rules'
+import { THEME_PALETTES, themeDirection } from '@/lib/site/themes/catalog'
+import type { PlannedPage } from '@/lib/site/studio/types'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { cleanContent } from '@/lib/showcase/clean'
-import { cleanStarter, starterFaqs, starterFill } from '@/lib/showcase/starter'
+import { cleanStarter, starterFaqs, starterFill, sameService } from '@/lib/showcase/starter'
 import { businessView, pictureView } from '@/lib/showcase/views'
 import { emptyShowcaseContent, type ShowcaseBusiness, type ShowcaseContent, type ShowcaseView } from '@/lib/showcase/types'
 
@@ -313,6 +322,60 @@ describe('a page like the live Latte one, drawn again', () => {
   }, 60_000)
 })
 
+describe('a column that fades in', () => {
+  const section = (left: string, right: string) => `export default function Section() {
+    return (<section><div className="grid grid-cols-1 lg:grid-cols-12">${left}${right}</div></section>)
+  }`
+  const column = (cls: string, words: string) => `<div className="${cls}"><p>${words}</p></div>`
+  const wrapperOf = (root: HTMLElement, words: string) => [...root.querySelectorAll('p')].find(p => p.textContent === words)!.parentElement!.parentElement!
+
+  it('keeps its width: the wrapper takes the column over, with the mark its styles need', async () => {
+    const { root } = await drawPage([section(`<Reveal>${column('min-w-0 rounded-xl md:order-2 lg:col-span-7', 'One')}</Reveal>`, `<Reveal className="lg:col-span-5">${column('lg:col-span-6', 'Two')}</Reveal>`)], bare())
+    const one = wrapperOf(root, 'One').className.split(' ')
+    expect(one).toEqual(['min-w-0', 'md:order-2', 'lg:col-span-7', expect.stringMatching(/^cs-/)])
+    // Its own column wins over the one inside.
+    expect(wrapperOf(root, 'Two').className).toMatch(/^lg:col-span-5 cs-/)
+  }, 60_000)
+
+  it('leaves a wrapper around several elements, or one that names no place, as it is', async () => {
+    const { root } = await drawPage([section(`<Reveal>${column('lg:col-span-6', 'One')}${column('lg:col-span-6', 'Three')}</Reveal>`, `<Reveal>${column('rounded-xl p-4', 'Two')}</Reveal>`)], bare())
+    expect(wrapperOf(root, 'One').className).toBe('')
+    expect(wrapperOf(root, 'Two').className).toBe('')
+  }, 60_000)
+})
+
+describe('text left in one of a grid\'s many columns', () => {
+  const words = 'Fresh halwa made every morning'
+  const notes = (jsx: string, cols = 'grid grid-cols-1 lg:grid-cols-12') => {
+    const r = checkSection(`export default function S() { return (<section><div className="${cols}">${jsx}</div></section>) }`, { page: 'showcase' })
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    return studioLint(r.ast, 'showcase').filter(n => /single column of a grid/.test(n))
+  }
+
+  it('goes back to the writer, naming the words, the width and the class to give', () => {
+    expect(notes(`<div><p>${words}</p></div>`)).toEqual([expect.stringMatching(new RegExp(`^"${words}" stands in a single column of a grid of 12 on a 1024px-wide screen, about 83px wide.*lg:col-span-6`))])
+    // The column two levels down is not the grid's child, faded in or not.
+    expect(notes(`<Reveal><div><div className="lg:col-span-7"><p>${words}</p></div></div></Reveal>`)).toHaveLength(1)
+    expect(notes('<div><LeadForm /></div>')).toHaveLength(1)
+    expect(notes('<Services className="grid grid-cols-1 lg:grid-cols-12">{s => <div><h3>{s.title}</h3></div>}</Services>', 'max-w-6xl')).toHaveLength(1)
+  })
+
+  it('is not seen in a column of its own, in a child placed another way, or in a word or two', () => {
+    expect(notes(`<Reveal><div className="lg:col-span-7"><p>${words}</p></div></Reveal>`)).toEqual([])
+    expect(notes(`<div className="lg:col-start-2 lg:col-end-9"><p>${words}</p></div>`)).toEqual([])
+    expect(notes(`<div className="absolute inset-0"><p>${words}</p></div>`)).toEqual([])
+    expect(notes('<Services className="grid grid-cols-1 lg:grid-cols-12" itemClassName="lg:col-span-4">{s => <div><h3>{s.title}</h3></div>}</Services>', 'max-w-6xl')).toEqual([])
+    expect(notes('<p>Mon</p><p>Tue</p><p>Wed</p>', 'grid grid-cols-7')).toEqual([])
+  })
+})
+
+describe('a link that shows only an icon', () => {
+  it('keeps the name it was given for screen readers', async () => {
+    const { root } = await drawPage([`export default function Section() { return (<header><Link href="/#top" aria-label="Back to the top"><Icon name="arrow-up-right" /></Link></header>) }`], bare())
+    expect(root.querySelector('a')?.getAttribute('aria-label')).toBe('Back to the top')
+  }, 60_000)
+})
+
 describe('stand-ins for a missing detail', () => {
   const rows = (jsx: string) => {
     const r = checkSection(`export default function S() { return ${jsx} }`, { page: 'showcase' })
@@ -397,6 +460,108 @@ describe('writing order', () => {
   })
 })
 
+describe('what every section is guarded against', () => {
+  /** The guard's declarations for an element with these classes, inside a section. */
+  const guards = (className: string) => {
+    const box = document.createElement('div')
+    box.setAttribute('data-code-section', 'x')
+    const el = box.appendChild(document.createElement('div'))
+    el.className = className
+    return [...GUARD_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => !sel.startsWith('@') && el.matches(sel)).map(([, , css]) => css).join(';')
+  }
+
+  it('paints a tint over the picture it shares a grid cell with, in the order written', () => {
+    expect(guards('col-start-1 row-start-1 bg-gradient-to-t from-secondary-900')).toContain('z-index:0')
+    expect(guards('lg:col-start-1 lg:row-start-1')).toContain('z-index:0')
+    expect(guards('col-span-6 bg-primary-50')).not.toContain('z-index')
+  })
+
+  it('ends a full-height card inside its box when a margin moves it down', () => {
+    expect(guards('flex h-full flex-col p-3 lg:mt-10')).toContain('height:stretch!important')
+    expect(guards('flex h-full flex-col p-3')).not.toContain('height:')
+    expect(guards('min-h-full mt-10')).not.toContain('height:')
+    expect(guards('lg:h-full mt-10')).not.toContain('height:')
+  })
+})
+
+describe('a section the AI could not write', () => {
+  const brief = templateBrief('minimalist', 'showcase', 1)
+  const direction = themeDirection('minimalist', THEME_PALETTES.minimalist[0])
+  const planned = (label: string, parts: string[]) => ({ id: label, label, intent: `${label} of the page`, layout: 'a plain band', parts })
+  const page = (sections: PlannedPage['sections']): PlannedPage => ({ key: 'showcase', audience: 'store', page: 'showcase', label: 'Your page', optional: false, enabled: true, approach: '', sections, required: ['LeadForm'], minSections: 3 })
+  /** The AI writes only the sections named; every other reply holds no code. */
+  const writes = (...labels: string[]) =>
+    vi.mocked(chat).mockImplementation(async messages =>
+      labels.some(l => String(messages[1].content).includes(`, "${l}": `))
+        ? '```tsx\nexport default function Section() { return (<section id="about"><Business>{b => <p className="p-4">{b.about}</p>}</Business></section>) }\n```'
+        : 'I could not write this one.'
+    )
+  const build = async (p: PlannedPage) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const doc = await generatePage({ brief, direction, plan: { approach: { id: 'local', name: '', description: '' }, pages: [p], themed: [] } }, p)
+    return doc.order.map(id => String(doc.blocks[id].props.label))
+  }
+
+  it('is ready-made for the header, the opening, the contact form and the footer, and for a list the page lacks', async () => {
+    writes('Our story')
+    const all = [planned('Top', ['Business']), planned('Hello', ['Business', 'BusinessPicture']), planned('Our story', ['Business']), planned('What we do', ['Services']), planned('Say hello', ['LeadForm']), planned('End', ['Business'])]
+    expect(await build(page(all))).toEqual(['Top bar', 'Welcome and hours', 'Our story', 'What we do', 'Get in touch', 'Footer'])
+  }, 60_000)
+
+  it('is left out where nothing ready-made can stand for it, and a page the AI wrote nothing of is refused', async () => {
+    const p = page([planned('Top', ['Business']), planned('Hello', ['Business', 'BusinessPicture']), planned('Our story', ['Business']), planned('Say hello', ['LeadForm']), planned('End', ['Business'])])
+    writes('Top')
+    expect(await build(p)).toEqual(['Top', 'Welcome and hours', 'Get in touch', 'Footer'])
+    writes()
+    await expect(build(p)).rejects.toThrow('No section could be written')
+  }, 60_000)
+
+  it('is planned whole by the same rules the first time and again: header, opening, contact form and footer in their places', async () => {
+    const list = (x: string) => ({ label: x, intent: `Shows ${x}`, parts: [x] })
+    const story = { label: 'Our story', intent: 'Who they are', parts: ['Business'] }
+    const middle = ['Stats', 'Services', 'Work', 'Testimonials', 'Faqs'].map(list)
+    const header = { label: 'Masthead', intent: 'The name and links', parts: ['Business', 'Link'] }
+    const hero = { label: 'Hello', intent: 'One bold line', parts: ['BusinessPicture'] }
+    const footer = { label: 'End', intent: 'The year', parts: ['Business'] }
+    const current = await planShowcase(brief)
+    const both = async (sections: object[]) => {
+      vi.mocked(askJson).mockResolvedValueOnce({ approach: 'local', sections }).mockResolvedValueOnce({ sections })
+      const first = (await planShowcase(brief)).pages[0].sections.map(s => s.parts)
+      const again = (await replanShowcase(brief, current, current.pages[0])).sections.map(s => s.parts)
+      expect(again).toEqual(first)
+      return first
+    }
+    // Only the middle, as a planner told nothing but "make it different" answered.
+    const bare = await both([...middle, story, list('LeadForm')])
+    expect([bare[0], bare[1], bare[bare.length - 1]]).toEqual([['Business'], ['Business', 'BusinessPicture'], ['Business', 'SocialLinks']])
+    // No form planned: one before the footer, never in the header.
+    const formless = await both([header, hero, ...middle, footer])
+    expect(formless.findIndex(p => p.includes('LeadForm'))).toBe(formless.length - 2)
+    // Never over the most a page holds: what stays hidden until there is work or reviews goes first.
+    const long = await both([...middle, story, story, story, story, list('LeadForm')])
+    expect(long).toHaveLength(10)
+    expect(long.flat()).toEqual(expect.arrayContaining(['BusinessPicture', 'Stats', 'Services', 'LeadForm', 'SocialLinks']))
+    expect(long.flat().filter(p => p === 'Work' || p === 'Testimonials')).toEqual([])
+    // A whole plan stays as it is.
+    expect(await both([header, hero, ...middle, list('LeadForm'), footer])).toHaveLength(9)
+    const [plan, replan] = vi.mocked(askJson).mock.calls.slice(-2)
+    for (const [system] of [plan, replan]) expect(system).toMatch(/Start with the header .* then the opening, which holds <BusinessPicture>, and end with the footer/)
+    expect(replan[1]).toContain('The page was: ')
+  })
+
+  it('stands on a page designed again too, whatever the second plan left out', async () => {
+    const plan = await planShowcase(brief)
+    vi.mocked(askJson).mockResolvedValueOnce({ sections: ['Services', 'Work', 'Stats', 'Testimonials', 'Faqs', 'LeadForm'].map(x => ({ label: x, intent: `Shows ${x}`, parts: [x] })).concat({ label: 'Our story', intent: 'Who they are', parts: ['Business', 'Stats'] }) })
+    writes('Our story')
+    const { page: again, doc } = await regeneratePage({ brief, direction, plan }, plan.pages[0].key)
+    const labels = doc.order.map(id => String(doc.blocks[id].props.label))
+    expect(again.sections[0].parts).toEqual(['Business'])
+    expect(again.sections[1].parts).toContain('BusinessPicture')
+    expect(labels).toEqual(expect.arrayContaining(['Our story', 'Get in touch', 'Footer']))
+    expect(labels[labels.length - 1]).toBe('Footer')
+  }, 60_000)
+})
+
 describe('starter content', () => {
   it('answers only with the ways to reach the business it gave', () => {
     const faqs = starterFaqs({ name: 'Latte', phone: '9345820023' })
@@ -448,6 +613,47 @@ describe('starter content', () => {
     ])
     const described: ShowcaseContent = { ...sketch, services: [{ title: 'Refurbished iPhones', description: 'Ours.', ai: true }] }
     expect(starterFill(described, suggested, BARE)).toEqual({})
+  })
+
+  it('lists nothing the owner named twice, also when the suggestion words it a little differently', () => {
+    const suggested = { services: [{ title: 'Tirunelveli Halwa', description: 'Soft wheat halwa in ghee.', ai: true }, { title: 'Mixture', ai: true }], faqs: [] }
+    const named: ShowcaseContent = { ...emptyShowcaseContent(), services: [{ title: 'Original Tirunelveli Halwa', ai: true }, { title: 'Halwa boxes', ai: true }], faqs: [{ q: 'Mine?', a: 'Yes.' }] }
+    expect(starterFill(named, suggested, BARE).services).toEqual([
+      { title: 'Original Tirunelveli Halwa', description: 'Soft wheat halwa in ghee.', ai: true },
+      { title: 'Halwa boxes', ai: true },
+      { title: 'Mixture', ai: true },
+    ])
+    expect([sameService('Ghee sweets', 'Milk sweets'), sameService('Halwa', 'Milk halwa'), sameService('Gift boxes', 'Festival gift boxes')]).toEqual([false, false, true])
+  })
+
+  it('writes one language on the whole page: names, questions and claims alike', () => {
+    const tamil = { ...BARE, language: 'ta' }
+    const out = cleanStarter({
+      services: [
+        { of: 'Original Tirunelveli Halwa', title: 'ஒரிஜினல் திருநெல்வேலி அல்வா', description: 'நெய்யில் செய்த கோதுமை அல்வா.' },
+        { title: 'மிக்சர்', description: 'ஊரிலேயே சிறந்த மிக்சர்.' },
+      ],
+      faqs: [{ q: 'முன்கூட்டியே ஆர்டர் செய்யலாமா?', a: 'WhatsApp-ல் எங்களுக்கு மெசேஜ் பண்ணுங்க.' }],
+    })
+    const fill = starterFill({ ...emptyShowcaseContent(), services: [{ title: 'Original Tirunelveli Halwa', ai: true }] }, out, tamil)
+    expect(fill.services).toEqual([
+      { title: 'ஒரிஜினல் திருநெல்வேலி அல்வா', description: 'நெய்யில் செய்த கோதுமை அல்வா.', ai: true },
+      { title: 'மிக்சர்', ai: true },
+    ])
+    expect(fill.faqs?.map(f => f.q)).toEqual(['முன்கூட்டியே ஆர்டர் செய்யலாமா?'])
+    // Nothing suggested: no English questions of ours either.
+    expect(starterFill(emptyShowcaseContent(), { services: [], faqs: [] }, tamil)).toEqual({})
+  })
+
+  it('asks for a description of each service the owner named, in the words of the page', async () => {
+    const b = { ...templateBrief('minimalist', 'showcase', 1), language: 'ta' }
+    await showcaseStarter(b, { ...BARE, language: 'ta' }, ['Original Tirunelveli Halwa'])
+    const [system, user, o] = vi.mocked(askJson).mock.calls.at(-1)!
+    expect(system).toMatch(/one for each service the owner named/)
+    expect(system).toMatch(/Write every word in Tamil/)
+    expect(system).not.toContain('Indian English')
+    expect(user).toContain('Services the owner named: "Original Tirunelveli Halwa".')
+    expect(o).toMatchObject({ maxTokens: 4000 })
   })
 
   it('keeps the AI mark and the page pictures through cleaning', () => {

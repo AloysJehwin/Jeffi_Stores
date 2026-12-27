@@ -1,9 +1,10 @@
 import 'server-only'
 import { addNote, sendText, type Author } from '@controller/lib/team-whatsapp/deliver'
+import { recordConsent } from '@controller/lib/team-whatsapp/store'
 import type { TeamWaMessage } from '@controller/lib/team-whatsapp/types'
 import { postTeamMessage } from './service'
 import { linkOwner, openConversation } from './store'
-import type { PersonDetail, PersonMessage, ReplyRefusal } from './inbox-types'
+import { asksConsent, type PersonDetail, type PersonMessage, type ReplyRefusal } from './inbox-types'
 import type { OwnerMessage, SupportChannel } from './types'
 
 // Writing to a person: a reply goes out on the channel Support picked, after the server checks they can be reached
@@ -29,6 +30,8 @@ export interface ReplyInput {
   kind: 'message' | 'note'
   body: string
   aiDrafted?: boolean
+  /** A member confirms they agreed to be written to (a lead with no agreement on file). */
+  consent?: boolean
   author: Author
 }
 
@@ -68,8 +71,10 @@ export async function replyToPerson(i: ReplyInput): Promise<ReplyResult> {
     return r ? { ok: true, message: ownerMessage(r.message), target: { kind: 'owner', id: p.owner.id } } : { ok: false, code: 'not_found' }
   }
 
-  if (!state?.reachable) return { ok: false, code: state?.refusal ?? REFUSAL[i.channel] }
+  const agreed = !!i.consent && viaTeam && !!asksConsent(p)
+  if (!state?.reachable && !agreed) return { ok: false, code: state?.refusal ?? REFUSAL[i.channel] }
   if (viaTeam) {
+    if (agreed) await recordConsent(p.team!.id, i.author.id)
     const r = await sendText(p.team!.id, i.author, i.body)
     return r.ok ? { ok: true, message: teamMessage(r.message), target: { kind: 'team', id: p.team!.id } } : { ok: false, code: r.code }
   }

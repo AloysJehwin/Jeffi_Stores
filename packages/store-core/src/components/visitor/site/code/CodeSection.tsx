@@ -39,12 +39,16 @@ function once(src: SiteData): SiteData {
  * `max-width:100%` also caps a fixed w-[…px]. Clip (not hidden) on the root: it stops decorative overflow without
  * making a scroll container, so sticky headers and inner carousels keep working. Tracks wider than the screen on purpose (w-max, animate-, snap scrollers, translate, %-widths) are left alone.
  * Words filled with a gradient are painted inside their box only: it reaches below a tight line, for the g and the y.
+ * Things laid over each other in one grid cell paint in their order: a picture (positioned) covered the tint written after it.
+ * A full-height card moved down by a margin still ends inside its box; 100% plus the margin was cut off at the bottom.
  */
 export const GUARD_CSS =
   ':where([data-code-section]){max-width:100%;overflow-x:clip}' +
   ':where([data-code-section]) :where(div,section,article,header,footer,nav,aside,main,form,ul,ol,li,figure,p,h1,h2,h3,h4,h5,h6,span,label,blockquote,dl,dt,dd):where(:not([class*="w-max"],[class*="animate-"],[class*="snap-"],[class*="translate-x"],[class*="%]"])){min-width:0;max-width:100%}' +
   ':where([data-code-section]) :where(h1,h2,h3,h4,h5,h6,p,li,a,span,label,blockquote,dd){overflow-wrap:break-word}' +
   ':where([data-code-section]) :where([class*="bg-clip-text"]:not([class*="pb-"],[class*="py-"])){padding-bottom:.2em;margin-bottom:-.2em}' +
+  ':where([data-code-section]) :where([class*="row-start-"],[class*="[grid-area:"]){z-index:0}' +
+  ':where([data-code-section]) :where([class~="h-full"]:is([class*="mt-"],[class*="mb-"],[class*="my-"])){height:-webkit-fill-available!important;height:stretch!important}' +
   ':where([data-code-section]) :where(img,video,canvas,picture,iframe,svg,input,select,textarea){max-width:100%}' +
   '@media(max-width:639px){:where([data-code-section]) :where(h1,h2,h3,h4,h5,h6,p,blockquote){overflow-wrap:anywhere}' +
   ':where([data-code-section]) :where(table){display:block;max-width:100%;overflow-x:auto}}'

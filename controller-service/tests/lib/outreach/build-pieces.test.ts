@@ -6,7 +6,7 @@ import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controlle
 import { routeByWords } from '@controller/lib/outreach/build/change'
 import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/leave-out'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
-import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
+import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
 import { templateReady } from '@/lib/site/themes/pages'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
@@ -55,6 +55,17 @@ describe('the progressive brief', () => {
     expect(answers.notes).toContain('more photos')
     expect(answers.notes).toContain('in Hindi')
     expect([siteLanguage({ language: 'en' }), siteLanguage({}), siteLanguage({ language: 'Tamil' }), siteLanguage({ language: 'ta' })]).toEqual([null, null, 'Tamil', 'Tamil'])
+  })
+  it('shows nothing noted in English on a site in another language, only what the check wrote in it', () => {
+    const noted = { whatTheyDo: 'Sells original Tirunelveli halwa and sweets', highlights: ['Open every day'], language: 'ta' }
+    const inferred = { kind: 'இனிப்பு கடை', tagline: 'நெய் மணக்கும் அல்வா', about: 'திருநெல்வேலியில் ஒரு இனிப்பு கடை.', brief: 'h' }
+    const now = { name: 'Sri Annai Sweets', profession: 'Sweet shop', tagline: 'Serving Tirunelveli', city: 'Tirunelveli' }
+    expect(businessWith(now, noted, 'Sweet shop', inferred)).toMatchObject({ name: 'Sri Annai Sweets', profession: 'இனிப்பு கடை', tagline: 'நெய் மணக்கும் அல்வா', about: 'திருநெல்வேலியில் ஒரு இனிப்பு கடை.', language: 'ta' })
+    // No check yet: the kind stays, no English sentence takes its place.
+    const early = businessWith(now, noted, 'Sweet shop')
+    expect([early.profession, early.tagline || '', early.about || '']).toEqual(['Sweet shop', '', ''])
+    // An English site as before, whatever language the check answered in.
+    expect(businessWith(now, { ...noted, language: undefined }, 'Sweet shop')).toMatchObject({ profession: 'Sweet shop', tagline: 'Sells original Tirunelveli halwa and sweets' })
   })
   it('gives the studio what was inferred as its own labelled field, and the about as drafted, never their words', async () => {
     const { aboutText, cleanAnswers, inferredText } = await import('@/lib/site/studio/brief')
@@ -122,6 +133,14 @@ describe('real data from the lead', () => {
     expect(studioFactsOf({ rating: 4.6 }, 'Madurai')).toMatchObject({ rating: 4.6, city: 'Madurai' })
   })
 
+  it('words the numbers in the site’s language, the years they told us too', () => {
+    const own = [{ value: '50+', label: 'Years of experience' }, { value: '12', label: 'Branches' }]
+    expect(ownStatsIn(own, null)).toEqual(own)
+    expect(ownStatsIn(own, 'ta')).toEqual([{ value: '50+', label: 'வருட அனுபவம்' }])
+    const facts = factStatsOf({ rating: 4.4, reviewCount: 500, yearsRunning: 50 }, 'Tirunelveli', 'ta')
+    expect(facts.map(s => s.label)).toEqual(['Google-இல்', 'Google ரிவ்யூக்கள்', 'வருடங்களாக Tirunelveli-இல்'])
+    expect(mergeStats(facts, ownStatsIn(own, 'ta'))).toEqual(facts)
+  })
   it('puts the listing’s numbers first and keeps no second years line', () => {
     const facts = factStatsOf({ rating: 4.6, yearsRunning: 12 }, 'Madurai')
     const own = [{ value: '10+', label: 'years of experience' }, { value: '500', label: 'weddings shot' }]

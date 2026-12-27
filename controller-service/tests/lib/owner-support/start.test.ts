@@ -231,6 +231,15 @@ describe('startConversation: leads', () => {
     expect(team.updateConversation).not.toHaveBeenCalled()
   })
 
+  it('a lead who never agreed on file goes out once a member confirms it, with their name', async () => {
+    rows.lead = LEAD_ROW
+    const r = await startConversation({ to: { kind: 'lead', id: LEAD, consent: true }, channel: 'whatsapp', template: hello }, author)
+    expect(r).toMatchObject({ ok: true, id: CHAT, kind: 'team', consentRecorded: true })
+    expect(consentKept()).toBe(true)
+    rows.lead = { ...LEAD_ROW, contact_status: 'opted_out' }
+    expect(await startConversation({ to: { kind: 'lead', id: LEAD, consent: true }, channel: 'whatsapp', template: hello }, author)).toEqual({ ok: false, code: 'opted_out' })
+  })
+
   it.each([
     ['opted out', { opted_out_at: '2026-12-20T09:30:00.000Z' }, 'opted_out'],
     ['marked opted out', { contact_status: 'opted_out' }, 'opted_out'],

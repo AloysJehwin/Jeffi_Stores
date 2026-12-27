@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { signLink, verifyLink } from '../src/short-link'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { buttonLink, signLink, verifyLink } from '../src/short-link'
 
 // secret() reads process.env.SHORT_LINK_SECRET per call, so no re-import needed.
 const OLD = process.env.SHORT_LINK_SECRET
@@ -79,5 +79,27 @@ describe('short-link — signing enabled', () => {
   it('accepts http:// as well as https://', () => {
     const signed = signLink('http://plain.test/a')!
     expect(verifyLink(signed.token)!.destination).toBe('http://plain.test/a')
+  })
+})
+
+describe('buttonLink', () => {
+  const preview = `https://site-x.example.test/preview?t=${'a'.repeat(300)}`
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('is a short code live, whose row the redirect host reads', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('SHORT_LINK_SECRET', 'k')
+    const a = buttonLink(preview)
+    expect(a.value).toMatch(/^[A-Za-z0-9_-]{12}$/)
+    expect(a.code).toBe(a.value)
+    expect(buttonLink(preview).code).not.toBe(a.code)
+  })
+
+  it('carries its destination where the redirect host has another database', () => {
+    vi.stubEnv('SHORT_LINK_SECRET', 'k')
+    const { code, value } = buttonLink(preview)
+    expect(verifyLink(value)).toEqual({ destination: preview, id: code })
+    vi.stubEnv('SHORT_LINK_SECRET', '')
+    expect(buttonLink(preview).value).toHaveLength(12)
   })
 })

@@ -29,7 +29,7 @@ export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrie
     const wantPictures = MOOD_PICTURES > 0 && (!c.pictures?.length || c.pictures.every(p => p.sketch)) && workViews(c).length < 2
     const [suggested, moods] = await Promise.all([
       wantText
-        ? showcaseStarter(brief, site.business).catch(err => {
+        ? showcaseStarter(brief, site.business, bareServices(c.services) ? c.services!.map(s => s.title) : []).catch(err => {
             if (!(err instanceof StudioAiDownError)) console.warn('[showcase] starter content not suggested:', errText(err))
             return { services: [], faqs: [] }
           })

@@ -1,9 +1,10 @@
-import { cleanFacts, factStats, shownFacts } from '@/lib/site/studio/facts'
+import { cleanFacts, factStats, isFactLabel, shownFacts } from '@/lib/site/studio/facts'
 import type { StudioFacts } from '@/lib/site/studio'
 import type { ShowcaseStat } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { corrections, jobName, otherBusinessThan, personSaid, saidBrief } from '../lead-facts'
 import { readBrief, type OutreachBrief, type StoredBrief } from './brief'
+import { speaks } from './sketch-copy'
 
 // The real data a lead brings (its Google listing, how long it has run, its address and notes), kept on the contact
 // (outreach_contacts.extra.facts) so every build reads the same. Sources, strongest first: what was stored, the lead
@@ -105,18 +106,23 @@ export function studioFactsOf(f: BuildFacts, city?: string | null): StudioFacts 
   return shownFacts(cleanFacts({ rating: f.rating, reviewCount: f.reviewCount, yearsRunning: f.yearsRunning, city: city ?? undefined }))
 }
 
-/** The numbers as Stats ("4.6★ on Google", "312 Google reviews", "12+ years in Madurai"). */
-export const factStatsOf = (f: BuildFacts, city?: string | null): ShowcaseStat[] => factStats(studioFactsOf(f, city))
+/** The numbers as Stats ("4.6★ on Google", "312 Google reviews", "12+ years in Madurai"), in the site's language (a locale code). */
+export const factStatsOf = (f: BuildFacts, city?: string | null, language?: string | null): ShowcaseStat[] => factStats(studioFactsOf(f, city), language ?? undefined)
+
+/** The highlights' own numbers, noted in English, on a site in another language: the years in its words, any other only when it was noted in them. */
+export const ownStatsIn = (own: ShowcaseStat[], language: string | null): ShowcaseStat[] =>
+  !language ? own : own.flatMap(s => (/year/i.test(s.label) ? factStats(cleanFacts({ yearsRunning: s.value }), language) : speaks(s.label, false) ? [s] : []))
 
 /** The fact stats first, then the highlights' own where they say something else (no second years line), at most four. */
 export function mergeStats(facts: ShowcaseStat[], own: ShowcaseStat[]): ShowcaseStat[] {
-  const hasYears = facts.some(s => /years/i.test(s.label))
-  const rest = own.filter(s => !(hasYears && /year/i.test(s.label)) && !facts.some(f => f.label.toLowerCase() === s.label.toLowerCase()))
+  const years = (s: ShowcaseStat) => /year/i.test(s.label) || (isFactLabel(s.label) && s.value.endsWith('+'))
+  const hasYears = facts.some(years)
+  const rest = own.filter(s => !(hasYears && years(s)) && !facts.some(f => f.label.toLowerCase() === s.label.toLowerCase()))
   return [...facts, ...rest].slice(0, 4)
 }
 
 /** A stat the listing's numbers made (factStats), not the owner's own. */
-export const isFactStat = (s: ShowcaseStat) => s.label === 'on Google' || s.label === 'Google reviews' || /^years in /.test(s.label)
+export const isFactStat = (s: ShowcaseStat) => isFactLabel(s.label)
 
 /** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
 export async function writeFactStats(siteId: string, stats: ShowcaseStat[]): Promise<void> {

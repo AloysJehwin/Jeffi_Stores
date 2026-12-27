@@ -1,16 +1,16 @@
 import { isPageKey, type PageKey } from '@jeffi/site-blocks'
 import { pictureFor, searchTerms } from '@/lib/ai/stock'
-import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseFaq, type ShowcasePagePicture, type ShowcaseService } from '../../showcase/types'
-import { cleanStarter, reachText } from '../../showcase/starter'
+import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseFaq, type ShowcasePagePicture } from '../../showcase/types'
+import { cleanStarter, reachText, type SuggestedService } from '../../showcase/starter'
 import { askJson, newSeed, orNull, str, studioBudgetLeft } from './ai'
 import { aboutText, cleanAnswers, inferredText, readRefs } from './brief'
 import { factsText, shownFacts } from './facts'
 import type { StudioAnswers, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
-import { aBusiness, placeOf } from './place'
+import { aBusiness, placeOf, wordsIn } from './place'
 
 // The studio for a Showcase (lib/showcase): a business's one-page site. Same steps as a store's (brief, plan,
-// directions, build), worded for a business and its clients; the plan is plan.ts planShowcase and the section rules
+// directions, build), worded for a business and its clients; the plan is plan-showcase.ts and the section rules
 // prompts.ts showcaseSystem. The brief's `kind` tells the shared prompts which site they are writing.
 
 const TIERS = ['value', 'mid', 'premium', 'luxury'] as const
@@ -88,18 +88,21 @@ export async function suggestShowcaseAnswer(question: string, so: StudioAnswers 
 /**
  * Starter services (or menu highlights) and questions for a business that gave none, written from its brief on the
  * copy model; lib/showcase/starter.ts keeps only what states no fact the owner did not give. Empty when the budget is
- * spent or the answer is unusable.
+ * spent or the answer is unusable. `named` are the services the owner named themselves, which it describes.
  */
-export async function showcaseStarter(b: StudioBrief, business: ShowcaseBusiness): Promise<{ services: ShowcaseService[]; faqs: ShowcaseFaq[] }> {
+export async function showcaseStarter(b: StudioBrief, business: ShowcaseBusiness, named: string[] = []): Promise<{ services: SuggestedService[]; faqs: ShowcaseFaq[] }> {
   if (studioBudgetLeft() <= 0) return { services: [], faqs: [] }
+  const services = named.length
+    ? `one for each service the owner named, in their order, {"of": its name exactly as given, "title": ${b.language ? "that name in the page's language" : 'the same name'}, "description": one short sentence on what it is}, then others a business of this kind usually offers (at most 6 in all, without "of"), never one of theirs again under another name`
+    : '3-6 {"title": 2-5 plain words, "description": one short sentence on what it is}'
   const out = await askJson(
-    `You suggest starter content for the one-page website of ${aBusiness(placeOf(b))} whose owner has given little detail; the owner checks and edits it before it matters. Return JSON {"services": [3-6 {"title": 2-5 plain words, "description": one short sentence on what it is}], "faqs": [2-4 {"q": a question their clients often ask, "a": a short answer}]}.
+    `You suggest starter content for the one-page website of ${aBusiness(placeOf(b))} whose owner has given little detail; the owner checks and edits it before it matters. Return JSON {"services": [${services}], "faqs": [2-4 {"q": a question their clients often ask, "a": a short answer}]}.
 Services are what a business of this kind usually offers (for a café, menu highlights such as coffee or fresh bakes; for a photographer, the kinds of shoots), named plainly.
 Never state a fact you were not given: no price, number, duration, year, opening hours, days, address, area, brand, ingredient origin, award, certification, guarantee, delivery, offer or claim of being the best. When an answer depends on such a fact (prices, timings, availability, bookings, delivery), say how to ask instead: ${reachText(business)}.
-No quotes, reviews or client names. ${placeOf(b).english}, no emoji.`,
+No quotes, reviews or client names. Write ${wordsIn(b)}, no emoji.`,
     `Business: ${b.storeName}. ${b.summary}
-What they do: ${b.category}. Clients: ${b.audience || 'not given'}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}. Voice: ${b.voice}.${b.about ? `\n${b.aboutFrom === 'drafted' ? 'About them, drafted (not their words)' : 'In their words'}: ${b.about.slice(0, 600)}` : ''}`,
-    { maxTokens: 1500, temperature: 0.5, modelHint: 'copy' }
+${named.length ? `Services the owner named: ${named.map(n => `"${n}"`).join(', ')}.\n` : ''}What they do: ${b.category}. Clients: ${b.audience || 'not given'}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}. Voice: ${b.voice}.${b.about ? `\n${b.aboutFrom === 'drafted' ? 'About them, drafted (not their words)' : 'In their words'}: ${b.about.slice(0, 600)}` : ''}`,
+    { maxTokens: b.language ? 4000 : 1500, temperature: 0.5, modelHint: 'copy' }
   ).catch(orNull)
   return cleanStarter(out)
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { crossingWith, numberRolesMap, resolveUses, type NumberHolder, type NumberMapInput } from '@/lib/messaging/number-roles'
-import { PLATFORM_TENANT_ID } from '@/lib/messaging/audiences'
+import { MESSAGE_AUDIENCES } from '@jeffi/api-contracts'
+import { PLATFORM_TENANT_ID, SENDER_AUDIENCES } from '@/lib/messaging/audiences'
 
 const P = PLATFORM_TENANT_ID
 const CUSTOMER = '+15550000001'
@@ -11,6 +12,12 @@ const INBOX = '+15550000006'
 const CALLER = '+911400000000'
 
 const holder = (h: Partial<NumberHolder>): NumberHolder => ({ tenantId: P, holder: 'customer', channel: 'whatsapp', source: 'row', ...h })
+
+describe('the numbers a message may name', () => {
+  it('are all the platform has but the API service one, or a send from it is refused', () => {
+    expect([...MESSAGE_AUDIENCES].sort()).toEqual(SENDER_AUDIENCES.filter(a => a !== 'api').sort())
+  })
+})
 
 describe('crossingWith: the separation rule', () => {
   it('refuses the API service number for any other role, on any channel', () => {

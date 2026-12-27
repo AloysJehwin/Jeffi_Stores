@@ -144,7 +144,7 @@ describe.skipIf(!API_DB_ENABLED)('call workflow against the fake voice-service',
     expect(call.problems, call.problems.join('\n')).toEqual([])
     expect(call.endedWith).toBe('ended')
     // The typed greeting, and the recording notice it left out.
-    expect(call.session?.greeting).toBe('Hello from the simulator. This call may be recorded so we get your details right.')
+    expect(call.session?.greeting).toBe('Hello from the simulator. Just so you know, this call is being recorded.')
     expect(run.status).toBe('completed')
     expect(steps.map(s => s.node_id)).toEqual(['t', 'call', 'call_result', 'e_answered'])
   })

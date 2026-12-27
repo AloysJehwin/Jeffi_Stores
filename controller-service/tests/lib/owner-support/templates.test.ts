@@ -24,6 +24,7 @@ const team = vi.hoisted(() => ({
   getConversationRow: vi.fn<(...a: any[]) => any>(),
   hasTeamNumber: vi.fn<(...a: any[]) => any>(),
   insertMessage: vi.fn<(...a: any[]) => any>(),
+  recordConsent: vi.fn<(...a: any[]) => any>(),
   settleMessage: vi.fn<(...a: any[]) => any>(),
 }))
 vi.mock('@controller/lib/team-whatsapp/store', async importOriginal => ({ ...(await importOriginal<typeof import('@controller/lib/team-whatsapp/store')>()), ...team }))
@@ -263,6 +264,17 @@ describe('sendPersonTemplate', () => {
       target: { kind: 'team', id: CHAT },
       message: { id: 'tm-1', at: '2026-12-20T11:00:00.000Z', channel: 'whatsapp', number: 'team', team: expect.objectContaining({ status: 'captured', templateSlug: 'support/hello' }) },
     })
+  })
+
+  it('a lead who agreed, as a member confirms: saved once the template is good, then sent; an opt-out stays closed', async () => {
+    const quiet = (refusal = 'no_consent') => person({ number: 'team', reachable: false, refusal })
+    const hello = { slug: 'support/hello', variables: { 1: 'Test Owner' } }
+    expect(await sendPersonTemplate(quiet(), hello, author)).toEqual({ ok: false, code: 'no_consent' })
+    expect(await sendPersonTemplate(quiet('opted_out'), { ...hello, consent: true }, author)).toEqual({ ok: false, code: 'opted_out' })
+    expect(await sendPersonTemplate(quiet(), { ...hello, variables: {}, consent: true }, author)).toEqual({ ok: false, code: 'template_fields' })
+    expect(team.recordConsent).not.toHaveBeenCalled()
+    expect(await sendPersonTemplate(quiet(), { ...hello, consent: true }, author)).toMatchObject({ ok: true, target: { kind: 'team', id: CHAT } })
+    expect(team.recordConsent).toHaveBeenCalledWith(CHAT, author.id)
   })
 
   it('the Team chat is checked again on send', async () => {

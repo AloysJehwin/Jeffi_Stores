@@ -5,10 +5,10 @@ import { sendByTemplate } from '@/lib/shared/send-by-template'
 import type { TemplateOption } from '@/lib/support/inbox-types'
 import { captureMode } from '@controller/lib/outreach/whatsapp'
 import { sendTemplate as sendTeamTemplate, type Author, type TemplateSend } from '@controller/lib/team-whatsapp/deliver'
-import { phoneOf } from '@controller/lib/team-whatsapp/store'
+import { phoneOf, recordConsent } from '@controller/lib/team-whatsapp/store'
 import { ownerMessage, teamMessage, type ReplyCode } from './reply'
 import { addTeamMessage, CAPTURE_PROVIDER, getConversationRow, markAwaitingOwner, setMessageStatus, TEMPLATE_PROVIDER } from './store'
-import type { PersonDetail, PersonMessage, WaNumber } from './inbox-types'
+import { asksConsent, type PersonDetail, type PersonMessage, type WaNumber } from './inbox-types'
 import type { OwnerMessage } from './types'
 
 // WhatsApp templates in Support: the approved ones of the number a message leaves from (messaging-service), checked
@@ -97,10 +97,15 @@ export type PersonTemplateResult =
   | { ok: true; message: PersonMessage; target: { kind: 'owner' | 'team'; id: string } }
   | { ok: false; code: ReplyCode | TemplateCode }
 
-/** A template to a person, from the number their WhatsApp replies leave from. */
-export async function sendPersonTemplate(p: PersonDetail, input: { slug: string; variables: Record<string, string> }, author: Author): Promise<PersonTemplateResult> {
+/** A template to a person, from the number their WhatsApp replies leave from. `consent`: a member confirms a lead agreed to be written to. */
+export async function sendPersonTemplate(
+  p: PersonDetail,
+  input: { slug: string; variables: Record<string, string>; consent?: boolean },
+  author: Author
+): Promise<PersonTemplateResult> {
   const wa = p.channels.find(c => c.channel === 'whatsapp')
-  if (!wa?.reachable || !wa.number) return { ok: false, code: wa?.refusal ?? 'no_phone' }
+  const agreed = !!input.consent && !!asksConsent(p)
+  if (!wa?.number || (!wa.reachable && !agreed)) return { ok: false, code: wa?.refusal ?? 'no_phone' }
   const { templates } = await listTemplates(wa.number)
   const prepared = prepareTemplate(
     templates.find(t => t.slug === input.slug),
@@ -109,6 +114,7 @@ export async function sendPersonTemplate(p: PersonDetail, input: { slug: string;
   )
   if (!prepared.ok) return prepared
   if (wa.number === 'team' && p.team) {
+    if (agreed) await recordConsent(p.team.id, author.id)
     const r = await sendTeamTemplate(p.team.id, author, prepared.send)
     return r.ok ? { ok: true, message: teamMessage(r.message), target: { kind: 'team', id: p.team.id } } : { ok: false, code: r.code }
   }

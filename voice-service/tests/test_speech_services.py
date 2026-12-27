@@ -3,6 +3,8 @@ the text-to-speech service's own place; and the call's voice detection. Stand-in
 lean on; the last test checks the pinned classes still have them. test_whole_call.py runs the real classes in a whole call."""
 
 import asyncio
+import base64
+import json
 import time
 from types import SimpleNamespace
 from typing import Any
@@ -17,6 +19,7 @@ from pipecat.frames.frames import (
     LLMContextFrame,
     TTSAudioRawFrame,
     TTSSpeakFrame,
+    TTSStoppedFrame,
     VADUserStoppedSpeakingFrame,
 )
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -25,7 +28,7 @@ from websockets.protocol import State
 
 from voice_service import speech_services
 from voice_service.greeting import ReadyAudio
-from voice_service.speech_services import CallVAD, ReplyHold, stt_class, tts_class, wait_connected
+from voice_service.speech_services import CallVAD, ReplyHold, WordsDoneFrame, stt_class, tts_class, wait_connected
 
 DOWN = FrameDirection.DOWNSTREAM
 PCM = b"\x01\x00" * 80
@@ -119,18 +122,38 @@ class SarvamTts(FakeService):
         self._websocket: Any = None
         self.asked: list[str] = []
         self.flushed: list[str | None] = []
+        self.sent: list[str] = []
+        self.lines: dict[str, list[Any]] = {}  # what has come for each, None at its end
 
     def connected(self) -> None:
-        self._websocket = SimpleNamespace(state=State.OPEN)
+        async def send(message: str) -> None:
+            self.sent.append(json.loads(message)["type"])
+
+        self._websocket = SimpleNamespace(state=State.OPEN, send=send)
 
     async def run_tts(self, text: str, context_id: str) -> Any:
         if self._websocket is None:
             await self._connect()
-        self.asked.append(text)
+        self.lines.setdefault(context_id, [])
+        await self._send_text(text)
         yield None
+
+    async def _send_text(self, text: str) -> None:
+        self.asked.append(text)
+        self.sent.append("text")
 
     async def flush_audio(self, context_id: str | None = None) -> None:
         self.flushed.append(context_id)
+
+    def audio_context_available(self, line: str) -> bool:
+        return line in self.lines and None not in self.lines[line]
+
+    async def append_to_audio_context(self, line: str, frame: Any) -> None:
+        if self.audio_context_available(line):
+            self.lines[line].append(frame)
+
+    async def remove_audio_context(self, line: str) -> None:
+        self.lines[line].append(None)
 
     async def cleanup(self) -> None:
         await self._disconnect()
@@ -317,7 +340,155 @@ async def test_a_ready_line_plays_once_and_asks_the_provider_nothing(background:
     tts.answers.set()
     await say(tts, "Hello there.", "c2")
     await tts.flush_audio("c2")
-    assert tts.asked == ["Hello there."] and tts.flushed == ["c2"]
+    assert tts.asked == ["Hello there."] and (list(tts._asked) if background else tts.flushed) == ["c2"]
+
+
+# ── sentence by sentence ──
+
+
+class SocketTts(SarvamTts):
+    """With Sarvam's end of the socket: `answers_with` is what it sends."""
+
+    sample_rate = 8000
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.answers.set()
+        self.coming: list[dict[str, Any]] = []
+
+    def _get_websocket(self) -> Any:
+        async def messages() -> Any:
+            for m in self.coming:
+                yield json.dumps(m)
+
+        return messages()
+
+    async def answers_with(self, *messages: dict[str, Any]) -> None:
+        self.coming = list(messages)
+        await self._receive_messages()
+
+    def get_active_audio_context_id(self) -> str | None:
+        return next((line for line in self.lines if self.audio_context_available(line)), None)
+
+    async def stop_ttfb_metrics(self) -> None:
+        pass
+
+    async def _end_audio_context(self, context_id: str, _playback: Any) -> None:
+        self.lines[context_id].append(None)
+
+
+FINAL = {"type": "event", "data": {"event_type": "final"}}
+
+
+def sound(pcm: bytes = PCM) -> dict[str, Any]:
+    return {"type": "audio", "data": {"audio": base64.b64encode(pcm).decode()}}
+
+
+def heard(tts: Any, line: str) -> list[Any]:
+    return [f.audio if isinstance(f, TTSAudioRawFrame) else type(f).__name__ if f else None for f in tts.lines[line]]
+
+
+async def test_each_sentence_is_made_at_once_and_the_line_ends_with_the_last() -> None:
+    tts = tts_class(SocketTts, background=True)()
+    await say(tts, "Super!")
+    assert tts.sent == ["text", "flush"]
+    await tts.answers_with(sound(b"\x01\x00"), FINAL)  # while the model still writes the rest
+    assert heard(tts, "c1") == [b"\x01\x00"]
+    await say(tts, "Where is your shop?")
+    await tts.flush_audio("c1")  # the reply has ended; no flush of its own
+    assert tts.sent == ["text", "flush"] * 2 and tts.flushed == [] and None not in heard(tts, "c1")
+    await tts.answers_with(sound(b"\x02\x00"), FINAL)
+    assert heard(tts, "c1") == [b"\x01\x00", b"\x02\x00", "TTSStoppedFrame", None]
+
+
+async def test_a_line_whose_sentences_are_all_made_ends_with_its_reply() -> None:
+    tts = tts_class(SocketTts, background=True)()
+    await say(tts, "Super!")
+    await tts.answers_with(sound(), FINAL)
+    await tts.flush_audio("c1")
+    assert heard(tts, "c1") == [PCM, "TTSStoppedFrame", None]
+
+
+async def test_late_audio_of_a_line_that_is_gone_is_not_the_next_ones() -> None:
+    tts = tts_class(SocketTts, background=True)()
+    await say(tts, "Super!")
+    tts.lines["c1"].append(None)  # they spoke before a sound of it, so the connection stays
+    await say(tts, "Yes?", "c2")
+    await tts.flush_audio("c2")
+    await tts.answers_with(sound(b"\x01\x00"), FINAL, sound(b"\x02\x00"), FINAL)
+    assert heard(tts, "c1") == [None] and heard(tts, "c2") == [b"\x02\x00", "TTSStoppedFrame", None]
+
+
+async def test_a_sentence_sarvam_never_ends_does_not_take_the_next_lines_audio() -> None:
+    tts = tts_class(SocketTts, background=True)()
+    await say(tts, "Super!")
+    await tts._end_audio_context("c1", SimpleNamespace(stop_frame_due=True, received_audio=False))  # given up after 3 s
+    await say(tts, "Yes?", "c2")
+    await tts.flush_audio("c2")
+    await tts.answers_with(sound(), FINAL)
+    assert heard(tts, "c2") == [PCM, "TTSStoppedFrame", None]
+
+
+async def test_a_new_connection_owes_nothing() -> None:
+    tts = tts_class(SocketTts, background=True)()
+    await say(tts, "Super!")
+    await tts.flush_audio("c1")
+    await tts._disconnect()
+    assert not tts._asked and not tts._written
+
+
+async def test_an_error_from_sarvam_is_reported_in_its_line() -> None:
+    tts = tts_class(SocketTts, background=True)()
+    await say(tts, "Super!")
+    await tts.answers_with({"type": "error", "data": {"message": "no such voice"}})
+    assert tts.errors == ["TTS Error: no such voice"] and heard(tts, "c1") == ["ErrorFrame"]
+
+
+@pytest.mark.parametrize("background", [True, False], ids=["sarvam", "azure"])
+async def test_the_last_sentence_does_not_wait_for_the_tools_arguments(background: bool) -> None:
+    said: list[str] = []
+
+    class Holds(SarvamTts):
+        """Pipecat's own aggregator: a sentence is out once something follows it."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self._text_aggregator = SimpleNamespace(flush=self.rest)
+            self.held: str | None = "Where is your shop?"
+
+        async def rest(self) -> str | None:
+            held, self.held = self.held, None
+            return held
+
+        async def process_frame(self, _frame: Any, _direction: FrameDirection) -> None:
+            pass
+
+        def _aggregated_text_frame(self, text: str) -> str:
+            return text
+
+        async def _handle_aggregated_text(self, text: str) -> None:
+            said.append(text)
+
+    tts = tts_class(Holds, background)()
+    await tts.process_frame(TTSStoppedFrame(), DOWN)
+    assert said == []
+    await tts.process_frame(WordsDoneFrame(), DOWN)
+    await tts.process_frame(WordsDoneFrame(), DOWN)
+    assert said == ["Where is your shop?"]
+
+
+async def test_a_sentence_that_names_a_tool_is_not_spoken() -> None:
+    said: list[str] = []
+
+    class Hears(SarvamTts):
+        async def _handle_aggregated_text(self, src_frame: Any, _context: str | None = None) -> None:
+            said.append(src_frame.text)
+
+    tts = tts_class(Hears, background=True)()
+    tts.unspoken = ("addDetails",)
+    for text in ("I'm putting that in with addDetails.", "When do you open?"):
+        await tts._handle_aggregated_text(SimpleNamespace(text=text))
+    assert said == ["When do you open?"]
 
 
 async def test_other_words_are_spoken_live_and_leave_the_ready_line() -> None:
@@ -482,17 +653,21 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     from pipecat.services.tts_service import _AudioContextPlayback
 
     connects = {"setup", "cleanup", "_connect", "_disconnect", "create_task", "cancel_task", "push_error"}
-    speaks = {"run_tts", "flush_audio", "_push_audio_context_item", "_end_audio_context", "_handle_interruption"}
+    speaks = {"run_tts", "flush_audio", "_push_audio_context_item", "_end_audio_context", "_handle_interruption", "process_frame"}
+    speaks |= {"_handle_aggregated_text", "_aggregated_text_frame"}
+    in_sentences = {"_send_text", "_receive_messages", "_get_websocket", "get_active_audio_context_id", "audio_context_available"}
+    in_sentences |= {"append_to_audio_context", "remove_audio_context", "stop_ttfb_metrics"}
     stt = stt_class(SarvamSTTService)(api_key="sarvam-test")
     tts = tts_class(SarvamTTSService, background=True)(api_key="sarvam-test")
     for of, names in (
         (SarvamSTTService, connects | {"run_stt", "process_frame", "process_generator"}),
-        (SarvamTTSService, connects | speaks),
+        (SarvamTTSService, connects | speaks | in_sentences),
         (AzureTTSService, speaks | {"_construct_ssml"}),
     ):
         assert {n for n in names if not callable(getattr(of, n, None))} == set(), of.__name__
     assert type(stt).__name__ == "SarvamSTTService" and not stt._is_connected() and hasattr(stt._settings, "vad_signals")
     assert type(tts).__name__ == "SarvamTTSService" and not tts._is_connected() and tts._tts_contexts == {}
+    assert callable(tts._text_aggregator.flush)
     assert "_handle_interruption" in vars(AzureTTSService)  # else _MakesLinesWhole can go
     playback = _AudioContextPlayback()
     assert stt.is_usable is True and tts.is_usable is True and playback.stop_frame_due is playback.received_audio is False

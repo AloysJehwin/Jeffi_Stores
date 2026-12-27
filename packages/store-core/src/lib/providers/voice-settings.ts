@@ -19,24 +19,40 @@ export type SpeechEngine = (typeof SPEECH_ENGINES)[number]
 export const AZURE_SPEECH_REGIONS = ['centralindia', 'southindia', 'westindia', 'southeastasia', 'eastasia', 'uaenorth'] as const
 export const DEFAULT_AZURE_SPEECH_REGION = 'centralindia'
 
-export const SARVAM_STT_MODELS = ['saaras:v3', 'saaras:v4'] as const
+export const SARVAM_STT_MODELS = ['saaras:v4', 'saaras:v3'] as const
 /** What the settings offer. bulbul:v2 is retired: a saved one still loads, and voice-service speaks it with v3. */
-export const SARVAM_TTS_MODELS = ['bulbul:v3'] as const
+export const SARVAM_TTS_MODELS = ['bulbul:v4-flash', 'bulbul:v3'] as const
 
 /** The Haiku ID the AI gateway uses (ai-platform/gateway/src/config.ts). */
 export const DEFAULT_VOICE_LLM = 'claude-haiku-5-5'
-/** Bulbul v3 speakers Sarvam recommends per language. */
-export const DEFAULT_SARVAM_VOICES: Record<VoiceLang, string> = {
-  en: 'ishita',
-  hi: 'priya',
-  ta: 'ishita',
-  te: 'neha',
-  kn: 'neha',
-  ml: 'pooja',
-  mr: 'priya',
-  bn: 'roopa',
-  gu: 'priya',
+/**
+ * Each Bulbul model's speakers for a conversation (voice-service/src/voice_service/speech.py keeps the same). A v4 speaker
+ * speaks one language, which its name says, and the voice decides the model. v4 has nobody for Malayalam.
+ */
+export const SARVAM_VOICES: Record<(typeof SARVAM_TTS_MODELS)[number], Record<VoiceLang, string>> = {
+  'bulbul:v4-flash': {
+    en: 'ishita_en_customer',
+    hi: 'ritu_hi_customer_warm',
+    ta: 'nila_ta_customer',
+    te: 'kavitha_te_conversation',
+    kn: 'chaitra_kn_conversation',
+    ml: 'simran',
+    mr: 'ishita_mr_conversational',
+    bn: 'roopa_bn_conversational',
+    gu: 'pooja_gu_customer',
+  },
+  'bulbul:v3': { en: 'priya', hi: 'priya', ta: 'kavya', te: 'shreya', kn: 'roopa', ml: 'simran', mr: 'ritu', bn: 'ishita', gu: 'neha' },
 }
+export const DEFAULT_SARVAM_VOICES = SARVAM_VOICES['bulbul:v4-flash']
+
+/** The defaults until December 2026. The form saves every value it shows, so nobody chose this set: it reads as unset. */
+const OLD_SARVAM: VoiceSettings['sarvam'] = {
+  sttModel: 'saaras:v3',
+  ttsModel: 'bulbul:v3',
+  voices: { en: 'ishita', hi: 'priya', ta: 'ishita', te: 'neha', kn: 'neha', ml: 'pooja', mr: 'priya', bn: 'roopa', gu: 'priya' },
+}
+const neverChosen = (s: StoredVoiceConfig['sarvam']) =>
+  s?.sttModel === OLD_SARVAM.sttModel && s.ttsModel === OLD_SARVAM.ttsModel && VOICE_LANGS.every(l => s.voices?.[l] === OLD_SARVAM.voices[l])
 
 /** Azure neural voices per language (voice-service/src/voice_service/speech.py keeps the same defaults). */
 export const DEFAULT_AZURE_VOICES: Record<VoiceLang, string> = {
@@ -81,7 +97,7 @@ export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
   exotel: { accountSid: '', subdomain: 'api.in.exotel.com', callerId: '', appId: '' },
   twilioTest: { from: '' },
   testNumbers: [],
-  sarvam: { sttModel: 'saaras:v3', ttsModel: 'bulbul:v3', voices: { ...DEFAULT_SARVAM_VOICES } },
+  sarvam: { sttModel: SARVAM_STT_MODELS[0], ttsModel: SARVAM_TTS_MODELS[0], voices: { ...DEFAULT_SARVAM_VOICES } },
   speech: { sttProvider: 'sarvam', ttsProvider: 'sarvam' },
   azureSpeech: { region: DEFAULT_AZURE_SPEECH_REGION, voices: { ...DEFAULT_AZURE_VOICES } },
   llmModel: DEFAULT_VOICE_LLM,
@@ -200,14 +216,15 @@ export function normalizeVoiceConfig(v: unknown): StoredVoiceConfig | null {
 export function mergeVoiceSettings(stored: unknown): VoiceSettings {
   const s = (stored === undefined || stored === null ? {} : normalizeVoiceConfig(stored)) ?? {}
   const d = DEFAULT_VOICE_SETTINGS
+  const sarvam = neverChosen(s.sarvam) ? undefined : s.sarvam
   return {
     exotel: { ...d.exotel, ...s.exotel } as VoiceSettings['exotel'],
     twilioTest: { ...d.twilioTest, ...s.twilioTest },
     testNumbers: s.testNumbers ?? [],
     sarvam: {
-      sttModel: s.sarvam?.sttModel ?? d.sarvam.sttModel,
-      ttsModel: s.sarvam?.ttsModel ?? d.sarvam.ttsModel,
-      voices: { ...d.sarvam.voices, ...s.sarvam?.voices },
+      sttModel: sarvam?.sttModel ?? d.sarvam.sttModel,
+      ttsModel: sarvam?.ttsModel ?? d.sarvam.ttsModel,
+      voices: { ...d.sarvam.voices, ...sarvam?.voices },
     },
     speech: { ...d.speech, ...s.speech },
     azureSpeech: {

@@ -20,7 +20,7 @@ from conftest import make_session
 from test_inbound import CALLER
 from test_speech import AZ, AZURE, cfg_for
 
-from voice_service import greeting
+from voice_service import greeting, model
 from voice_service import pipeline as pl
 from voice_service.calls import Call
 from voice_service.config import Settings
@@ -30,6 +30,7 @@ from voice_service.greeting import GIVE_UP_S, START_S, WRITTEN_S, Greeting, Read
 from voice_service.provider_config import merge
 
 prepare = greeting.prepare  # the real one: conftest.py replaces it while a test runs
+read = Greeting._read  # that one too
 
 GREETING = make_session().greeting
 PCM = b"".join(n.to_bytes(2, "little") for n in range(2400))  # 0.3 s, no two samples alike
@@ -411,3 +412,72 @@ def test_it_is_lost_when_its_turn_brings_no_sound_or_never_comes(settings: Setti
     assert g.lost(102.0 + START_S)
     g.queued_at = None
     assert not g.lost(99.9 + GIVE_UP_S) and g.lost(100.0 + GIVE_UP_S)
+
+
+# ── Claude reads the prompt while it rings ──
+
+
+@pytest.fixture
+def claude(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Has the prompt read, and `asks` what the test says."""
+    c: dict[str, Any] = {"read": 0, "asks": None}
+
+    async def read_ahead(_cfg: Any, s: Settings, _session: Any, client: Any) -> dict[str, Any]:
+        assert client == "client"
+        c["read"] += 1
+        if c["asks"]:
+            await c["asks"]()
+        return {**model.usage_row(s.llm_model), "cacheWrite": 6000, "requests": 1}
+
+    monkeypatch.setattr(Greeting, "_read", read)
+    monkeypatch.setattr(pl, "build_llm_client", lambda _cfg: "client")
+    monkeypatch.setattr(model, "read_ahead", read_ahead)
+    return c
+
+
+@pytest.mark.parametrize("first", ["the reading", "the call"])
+async def test_claude_reads_the_prompt_over_the_connection_the_call_talks_on(
+    settings: Settings, claude: dict[str, Any], first: str
+) -> None:
+    g = ring(settings, Provider())
+    assert g.call is not None and g._reading is not None
+    if first == "the call":  # it has put its own totals there by then
+        g.call.usage = {"llm": {**model.usage_row(settings.llm_model), "input": 5, "requests": 1}}
+    await g._reading
+    assert g.models["llm"] == "client" and claude["read"] == 1
+    row = g.call.usage["llm"]
+    assert (row["cacheWrite"], row["requests"], row["input"]) == ((6000, 1, 0) if first == "the reading" else (6000, 2, 5))
+
+
+async def test_a_prompt_that_was_not_read_ahead_costs_the_call_nothing(
+    settings: Settings, claude: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    async def refused() -> None:
+        raise RuntimeError("no")
+
+    claude["asks"] = refused
+    g = ring(settings, Provider())
+    with caplog.at_level(logging.WARNING, logger="voice.greeting"):
+        await g._reading  # type: ignore[misc]
+    assert "llm" not in g.call.usage and "prompt not read ahead" in caplog.text  # type: ignore[union-attr]
+
+
+async def test_a_gemini_live_call_asks_claude_nothing(settings: Settings, claude: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from voice_service import live_engine
+
+    monkeypatch.setattr(live_engine, "live_wanted", lambda _session: {"model": "gemini"})
+    g = Greeting(call=ring(settings, Provider()).call)
+    await g._read(merge(None, settings), settings, asyncio.ensure_future(asyncio.sleep(0, make_session())))  # type: ignore[arg-type]
+    assert g.models == {} and claude["read"] <= 1
+
+
+async def test_a_call_nobody_takes_stops_the_reading(settings: Settings, claude: dict[str, Any]) -> None:
+    async def forever() -> None:
+        await asyncio.Event().wait()
+
+    claude["asks"] = forever
+    g = ring(settings, Provider())
+    await until(lambda: claude["read"])
+    await g.close()
+    await asyncio.sleep(0)
+    assert g._reading is not None and g._reading.cancelled()

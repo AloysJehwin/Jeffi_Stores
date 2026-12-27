@@ -182,6 +182,10 @@ def create_mock_llm(state: MockState) -> FastAPI:
             body = json.loads(raw or b"{}")
         except ValueError:
             return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": "bad json"}}, status_code=400)
+        if not body.get("stream"):  # the prompt read ahead while the phone rings: no reply is asked for
+            usage = {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": max(1, len(raw) // 4), "cache_read_input_tokens": 0}
+            return JSONResponse({"id": "msg_e2e_ahead", "type": "message", "role": "assistant", "content": [], "model": body.get("model"),
+                                 "stop_reason": "max_tokens", "stop_sequence": None, "usage": usage})
         call_id = call_ref(body)
         state.requests[call_id] = state.requests.get(call_id, 0) + 1
         chunks = mock_stream(mock_reply(body), str(body.get("model") or "mock"), max(1, len(raw) // 4))

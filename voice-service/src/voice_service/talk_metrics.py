@@ -85,6 +85,43 @@ class TalkMetrics:
         return ms(self.greeting_at - t) if t is not None and self.greeting_at is not None and t <= self.greeting_at else None
 
 
+@dataclass
+class AnswerClock:
+    """Where the wait for one answer goes: hearing that they have finished, the model's first word, the voice's first sound."""
+
+    quiet_at: float | None = None  # their last sound
+    over_at: float | None = None  # their turn is judged over
+    word_at: float | None = None
+    sound_at: float | None = None  # a short word, or a tool's line, before the answer
+
+    def caller_started(self) -> None:
+        self.quiet_at = self.over_at = self.word_at = self.sound_at = None
+
+    def caller_stopped(self, t: float) -> None:
+        self.caller_started()
+        self.quiet_at = t
+
+    def turn_over(self, t: float) -> None:
+        self.over_at = t
+
+    def worded(self, t: float) -> None:
+        if self.over_at is not None and self.word_at is None:
+            self.word_at = t
+
+    def sounded(self, t: float) -> None:
+        if self.over_at is not None and self.sound_at is None:
+            self.sound_at = t
+
+    def answered(self, t: float) -> dict[str, int] | None:
+        """At the agent's first sound; None when it doesn't answer them (a check-in, a tool's line)."""
+        quiet, over, word, sound = self.quiet_at, self.over_at, self.word_at, self.sound_at
+        self.caller_started()
+        if quiet is None or over is None or word is None:
+            return None
+        waited = {"waitMs": ms(t - quiet), "hearMs": ms(over - quiet), "thinkMs": ms(word - over), "voiceMs": ms(t - word)}
+        return waited if sound is None else {**waited, "soundMs": ms(sound - quiet)}
+
+
 def replies(bot: list[Span], caller: list[Span]) -> tuple[list[float], int]:
     """At each bot start: the caller still speaking is an over-talk once both run OVERTALK_MIN_S; else, if they spoke
     since the bot last stopped, the wait from their stop is a reply gap. Gaps come back sorted."""

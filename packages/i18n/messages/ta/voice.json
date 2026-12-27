@@ -1,54 +1,55 @@
 {
   "call": {
     "greeting": {
-      "owner": "{hello}! நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். {business}-லேருந்து {owner} பேசுறீங்களா?",
-      "business": "{hello}! நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். {business}-லேருந்து பேசுறீங்களா?",
-      "again": "{hello}! நான் Jeffi Stores-லேருந்து {name}, மறுபடியும் call பண்றேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். இப்போ continue பண்ணலாமா?",
-      "called": "{hello}! Call பண்ணதுக்கு thank you. நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். சொல்லுங்க, என்ன help வேணும்?"
+      "owner": "Hello! {business} {owner}-ங்களா? நான் Jeffi Stores-லேருந்து {name} பேசுறேன். முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது. எப்படி இருக்கீங்க?",
+      "business": "Hello! {business}-ங்களா? நான் Jeffi Stores-லேருந்து {name} பேசுறேன். முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது. எப்படி இருக்கீங்க?",
+      "name": "Hello! {owner}-ங்களா? நான் Jeffi Stores-லேருந்து {name} பேசுறேன். முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது. எப்படி இருக்கீங்க?",
+      "nobody": "Hello! நான் Jeffi Stores-லேருந்து {name} பேசுறேன். முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது. எப்படி இருக்கீங்க?",
+      "again": "Hello! நான் Jeffi Stores-லேருந்து {name} பேசுறேன், மறுபடியும் கூப்பிட்டிருக்கேன். முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது. இப்போ பேசலாங்களா?",
+      "called": "Hello! Jeffi Stores-லேருந்து {name} பேசுறேன். முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது. சொல்லுங்க, என்ன help வேணும்?"
     },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
       "evening": "Good evening"
     },
-    "recordingNotice": "உங்க details சரியா note பண்ண, இந்த call record ஆகலாம்.",
-    "pitch": "நாங்க local business-க்கு free-ஆ website பண்ணி தர்றோம். நாம பேசிட்டு இருக்கும்போதே {business}-க்கு ஒரு website ready பண்ணி, பார்க்க link அனுப்ப முடியும். பண்ணட்டுமா?",
-    "yourBusiness": "உங்க business",
-    "callback": "Okay, {when}-க்கு உங்களுக்கு call பண்றேன். Thank you, bye!",
-    "consentAsk": "இந்த number-க்கு WhatsApp-ல link அனுப்பட்டுமா?",
-    "aiAnswer": "நான் Jeffi Stores-ஓட AI assistant.",
-    "previewSent": "Done! Preview link உங்க WhatsApp-க்கு அனுப்பிட்டேன். நாம பேசப் பேச அதுல எல்லாம் add ஆயிட்டே வரும்.",
-    "previewLater": "உங்க preview ready. Link கொஞ்ச நேரத்துல உங்க WhatsApp-க்கு வரும்.",
-    "consentNeeded": "உங்க website-ஐ காட்ட, WhatsApp-ல link அனுப்பணும். இந்த number-க்கு அனுப்பட்டுமா?",
-    "failedSoft": "Sorry, இப்போ என் side-ல அது ஆகலை. நாம continue பண்ணலாம்.",
-    "changeDone": "Done, அந்த change உங்க preview-ல வந்துட்டு இருக்கு. வேற ஏதாவது change பண்ணணுமா?",
-    "changeFailed": "Sorry, இப்போ அந்த change பண்ண முடியலை. எங்க team அதை சரி பண்ணிடுவாங்க.",
-    "publishNeedsConsent": "Website live பண்ண, link எல்லாம் WhatsApp-ல அனுப்பணும். இந்த number-க்கு அனுப்பட்டுமா?",
-    "published": "உங்க website live ஆயிடுச்சு! Live link-உம், அதை உங்க பேருக்கு மாத்திக்கிற link-உம், WhatsApp-ல அனுப்பியிருக்கேன். உங்க ஏழு நாள் free trial இன்னைக்கு start ஆகுது.",
-    "publishedNoLinks": "உங்க website live ஆயிடுச்சு! எங்க team link எல்லாம் WhatsApp-ல அனுப்புவாங்க. உங்க ஏழு நாள் free trial இன்னைக்கு start ஆகுது.",
-    "publishFailed": "Sorry, இப்போ live பண்ண முடியலை. எங்க team அதை முடிச்சிட்டு உங்களுக்கு message பண்ணுவாங்க.",
-    "buildBusy": "உங்க website இன்னும் design ஆயிட்டு இருக்கு. ஒண்ணு ரெண்டு நிமிஷத்துல ready ஆயிடும்.",
-    "publishLater": "Ready ஆனதும் நான் அதை live பண்ணி, live link WhatsApp-ல அனுப்புறேன்.",
-    "buildNeedsMore": "முதல்ல உங்க business என்ன பண்றீங்கன்னு கொஞ்சம் சொல்லுங்க.",
-    "needContact": "Live பண்றதுக்கு முன்னாடி, website-க்கு ஒரு phone number, WhatsApp number இல்ல email வேணும்.",
-    "numberAgain": "Sorry, அந்த number எனக்கு சரியா கேக்கலை, அதனால இன்னும் save ஆகலை. இன்னொரு தடவை சொல்றீங்களா?",
-    "callbackCapped": "Sorry, இன்னொரு call book பண்ண முடியாது. எப்போ வேணும்னாலும் எங்களுக்கு WhatsApp-ல message பண்ணுங்க. Thank you, bye!",
-    "callbackAskTime": "உங்களுக்கு எந்த time-ல call பண்ணட்டும்?",
-    "notInterested": "No problem. உங்க time-க்கு thank you. Have a nice day!",
-    "wrongNumber": "Sorry, தொந்தரவு பண்ணிட்டேன். Have a nice day!",
-    "optedOut": "Okay, இனிமே உங்களுக்கு call பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Bye.",
-    "switching": "Okay, இப்போவே தமிழ்ல திரும்ப call பண்றேன்.",
-    "handedOff": "Okay, நான் இதை எங்க team-கிட்ட சொல்றேன், அவங்க உங்களுக்கு call பண்ணுவாங்க. Thank you!",
-    "missed": "Call பண்ணதுக்கு thank you. இப்போ உங்க call எடுக்க முடியல. சீக்கிரமே உங்களுக்கு call பண்றோம்."
+    "recordingNotice": "முன்னாடியே சொல்லிடுறேங்க, இந்த call record ஆகுது.",
+    "pitch": "இங்க பக்கத்துல இருக்குற கடைங்களுக்கெல்லாம் free-ஆ website பண்ணி தர்றோம். உங்களுக்கும் ஒண்ணு பண்ணி காட்டட்டுமா?",
+    "callback": "சரிங்க, {when}-க்கு நானே திரும்ப call பண்றேன். Thank you, bye!",
+    "consentAsk": "இந்த number-க்கு WhatsApp-ல link அனுப்பட்டுமாங்க?",
+    "aiAnswer": "நான் AI தாங்க, Jeffi Stores-லேர்ந்து.",
+    "previewSent": "உங்க WhatsApp-க்கு link அனுப்பிட்டேங்க, பாருங்க.",
+    "previewLater": "உங்க website ready-ங்க. கொஞ்ச நேரத்துல WhatsApp-ல link வந்துடும்.",
+    "consentNeeded": "உங்களுக்கு website-ஐ காட்டணும்னா, WhatsApp-ல link அனுப்பணும்ங்க. இந்த number-க்கு அனுப்பட்டுமா?",
+    "failedSoft": "Sorry-ங்க, இப்போ என் side-ல அது ஆகலை. சரி, நாம மேல பேசலாம்.",
+    "changeDone": "சரிங்க, அதை மாத்திட்டு இருக்கேன், இப்போ preview-ல வந்துடும். வேற ஏதாவது மாத்தணுமா?",
+    "changeFailed": "Sorry-ங்க, இப்போ அதை மாத்த முடியலை. எங்க team உங்களுக்கு சரி பண்ணி குடுத்துடுவாங்க.",
+    "publishNeedsConsent": "Website-ஐ live பண்ணணும்னா, உங்களுக்கு WhatsApp-ல link எல்லாம் அனுப்பணும்ங்க. இந்த number-க்கு அனுப்பட்டுமா?",
+    "published": "உங்க website live ஆயிடுச்சுங்க! Live link-உம், website-ஐ உங்களோடதாக்கிக்க இன்னொரு link-உம் WhatsApp-ல அனுப்பியிருக்கேன். இன்னைல இருந்து ஏழு நாள் உங்களுக்கு free trial.",
+    "publishedNoLinks": "உங்க website live ஆயிடுச்சுங்க! Link எல்லாம் எங்க team உங்களுக்கு WhatsApp-ல அனுப்புவாங்க. இன்னைல இருந்து ஏழு நாள் உங்களுக்கு free trial.",
+    "publishFailed": "Sorry-ங்க, இப்போ live பண்ண முடியலை. எங்க team அதை முடிச்சிட்டு உங்களுக்கு message பண்ணுவாங்க.",
+    "buildBusy": "உங்க website இன்னும் design ஆயிட்டு தாங்க இருக்கு. ஒண்ணு ரெண்டு நிமிஷத்துல ready ஆயிடும்.",
+    "publishLater": "Ready ஆனதும் நானே live பண்ணிட்டு, WhatsApp-ல live link அனுப்புறேங்க.",
+    "buildNeedsMore": "முதல்ல நீங்க என்ன பண்றீங்கன்னு கொஞ்சம் சொல்லுங்களேன்.",
+    "needContact": "Live பண்றதுக்கு முன்னாடி, website-ல போட ஒரு phone number, இல்ல WhatsApp number, இல்ல email வேணும்ங்க.",
+    "numberAgain": "Sorry-ங்க, அந்த number சரியா கேக்கலை, இன்னும் note பண்ணலை. இன்னொரு தடவை சொல்றீங்களா?",
+    "callbackCapped": "Sorry-ங்க, இன்னொரு call book பண்ண முடியாது. நீங்க எப்போ வேணும்னாலும் எங்களுக்கு WhatsApp-ல message பண்ணுங்க. Thank you, bye!",
+    "callbackAskTime": "திரும்ப எத்தனை மணிக்கு call பண்ணா உங்களுக்கு வசதியா இருக்கும்ங்க?",
+    "notInterested": "அட, பரவால்லங்க. பேசுனதுக்கு thank you, bye!",
+    "wrongNumber": "Sorry-ங்க, தொந்தரவு பண்ணிட்டேன். Bye!",
+    "optedOut": "சரிங்க, இனிமே உங்களுக்கு call பண்ண மாட்டோம். தொந்தரவு பண்ணதுக்கு sorry. Bye.",
+    "switching": "சரிங்க, இப்போவே திரும்ப call பண்றேன், தமிழ்லயே பேசலாம்.",
+    "handedOff": "சரிங்க, நான் எங்க team-கிட்ட சொல்லிடறேன், அவங்கள்ல ஒருத்தர் உங்களுக்கு call பண்ணுவாங்க. Thank you!",
+    "missed": "Call பண்ணதுக்கு thank you-ங்க. இப்போ உங்க call-ஐ எடுக்க முடியலை. சீக்கிரமே நாங்களே திரும்ப call பண்றோம்."
   },
   "apology": {
-    "whatsapp": "Sorry, line சரியா இல்லை. நான் உங்களுக்கு WhatsApp-ல message பண்றேன்.",
-    "callBack": "Sorry, line சரியா இல்லை. அப்புறமா உங்களுக்கு call பண்றோம்."
+    "whatsapp": "Sorry-ங்க, line விட்டு விட்டு கேக்குது. நான் உங்களுக்கு WhatsApp-ல message பண்றேன்.",
+    "callBack": "Sorry-ங்க, line விட்டு விட்டு கேக்குது. நாங்க அப்புறமா திரும்ப call பண்றோம்."
   },
   "filler": {
-    "first": "ஒரு நிமிஷம்.",
-    "second": "ஒரு second.",
-    "third": "Okay, ஒரு நிமிஷம்."
+    "first": "ஒரு நிமிஷம்ங்க.",
+    "second": "ஒரே ஒரு second.",
+    "third": "சரிங்க, ஒரு நிமிஷம்."
   },
   "shopper": {
     "greeting": {

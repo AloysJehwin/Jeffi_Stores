@@ -54,7 +54,8 @@ export class AiWalletError extends Error {
 }
 
 // Platform-funded AI (a new store's onboarding site build): usage is priced and logged as usual, marked
-// wallet_ref 'platform:<label>', and never touches the store's wallet. The caller stops at the budget.
+// wallet_ref 'platform:<label>', and never touches the store's wallet. The caller stops at the budget, which counts
+// what the platform pays (our cost), never the price with its margin.
 // A paid generation (ai/paid-generation.ts) passes its own walletRef: each call is logged under it at price 0,
 // since the owner pays once, for the whole generation.
 interface Funded {
@@ -155,12 +156,14 @@ export async function costOfUnits(capability: Capability, provider: string, mode
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000
 
-/** What a call is charged: costInr (the gateway's figure) × the AI margin, or, with no cost (an estimate, a cache hit),
- *  the price list's cost for the units × the margin. */
+/** What a call costs us: costInr (the gateway's figure), or, with none (an estimate, a cache hit), the price list's cost for the units. */
+const callCost = async (capability: Capability, provider: string, model: string, units: UsageUnits[], costInr = 0): Promise<number> =>
+  costInr > 0 ? costInr : costOfUnits(capability, provider, model, units)
+
+/** What a call is charged: its cost × the AI margin. */
 async function priceUnits(capability: Capability, provider: string, model: string, units: UsageUnits[], costInr = 0): Promise<number> {
   await loadMargins()
-  const cost = costInr > 0 ? costInr : await costOfUnits(capability, provider, model, units)
-  return round4(cost * marginFactor('ai'))
+  return round4((await callCost(capability, provider, model, units, costInr)) * marginFactor('ai'))
 }
 
 /** What settle charges the wallet for a call (0 inside a paid generation); writes nothing. */
@@ -247,7 +250,7 @@ export async function settle(
   ).catch(() => {})
 
   if (f) {
-    f.spentInr += finalPrice
+    if (!isFailed) f.spentInr += await callCost(current.capability, provider, model, input.units, input.costInr)
     return
   }
   const ownerId = await billingOwner()

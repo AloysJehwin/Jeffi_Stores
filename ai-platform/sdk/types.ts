@@ -536,7 +536,8 @@ export interface ActiveProvider { provider: string; label: string; models: Activ
 export interface ActiveProvidersResponse { capabilities: Partial<Record<ActiveCapability, ActiveProvider[]>> }
 
 // ── WebSocket sessions (GET /v1/ws/live, /v1/ws/chat) ──
-export interface LiveTool { name: string; description?: string; parameters?: Record<string, unknown> }
+/** `behavior: 'NON_BLOCKING'`: the model talks on while the tool runs; its result's `scheduling` says whether it speaks about it. */
+export interface LiveTool { name: string; description?: string; parameters?: Record<string, unknown>; behavior?: 'NON_BLOCKING' }
 export type LiveSensitivity = 'high' | 'low'
 export interface LiveStart {
   type: 'start'

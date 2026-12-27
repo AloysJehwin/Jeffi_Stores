@@ -9,9 +9,9 @@ import type { DesignDirection, PlannedPage, PlannedSection, SectionRhythm, Studi
 import { uiStyle } from './ui-styles'
 import { utilityRules } from './utility'
 import { saidAbroad } from '../abroad-words'
-import { placeOf } from './place'
+import { placeOf, wordsIn } from './place'
 
-type Place = Pick<StudioBrief, 'country'>
+type Place = Pick<StudioBrief, 'country' | 'language'>
 
 /** The page's component library, described for the store's country. */
 const library = (page: PageKey, b?: Place) => (placeOf(b).isIndia ? libraryText(page) : saidAbroad(libraryText(page)))
@@ -67,7 +67,7 @@ export const RESPONSIVE = `One source serves every screen: write mobile-first an
 - Nothing scrolls sideways at any of those widths. No fixed pixel width that breaks a small screen: w-full (or a % width) with max-w-[…px], and a pixel width only from the breakpoint where it fits (w-full md:w-[480px]); never w-screen or 100vw. Grids start at grid-cols-1 or grid-cols-2 (never four or more columns on a phone) and gain columns from sm: or md:; rows that may not fit use flex-wrap or flex-col sm:flex-row; min-w-0 on a flex or grid child that holds text. Decorations placed outside their box (negative offsets, translate) sit inside a relative overflow-hidden section. Horizontal scrollers (overflow-x-auto) are fine: the scroller stays within the screen and only its slides are wider.
 - Text is never cut or pushed off the screen: no fixed height on a box that holds text (min-h-… instead), break-words on long names and words, no whitespace-nowrap on names or sentences (truncate or line-clamp-2 to cut on purpose), display sizes stepped up from sm: or md: (text-4xl md:text-6xl, never a bare text-6xl), body text at least text-base on phones.
 - Every picture sits in a box with a set shape: an aspect on <Image> (aspect="4:5", "1:1", "16:9"…), or an aspect-[…] box it fills with object-cover.
-- Tap targets at least 44px tall on phones and tablets: min-h-11, or py-3 on text-sm and text-base buttons and links; icon buttons at least h-11 w-11.
+- Tap targets at least 44px tall on phones and tablets: min-h-11, or py-3 on text-sm and text-base buttons and links; icon buttons at least h-11 w-11. A link's icon stands inside the link (inline-flex min-h-11 items-center gap-2), never beside it, where the taller link would leave it too high.
 - Nothing works only on hover, which touch screens do not have: a button, link or price that appears on hover stays visible below lg:, and from lg: up shows on focus too (lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100).`
 
 // The direction and the owner's style reach every part, not only the hero.
@@ -264,7 +264,7 @@ ${RESPONSIVE}
 
 ${themeRules(d)}
 
-Copy: ${where.english}, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
+Copy: ${wordsIn(b)}, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
 
 Reply with one \`\`\`tsx code block and nothing else.
 
@@ -278,7 +278,7 @@ function showcaseBriefText(b: StudioBrief): string {
   const reach = [...Object.keys(b.contact ?? {}), ...Object.keys(b.socials ?? {})]
   return `Business: ${b.storeName}. ${b.summary}
 What they do: ${b.category}. Clients: ${b.audience}. Price level: ${b.priceTier}.
-Voice: ${b.voice}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}.${factsText(b.facts) ? `\n${factsText(b.facts)} Mention the Google rating in the opening or the about section when it fits, in those words; <Stats> draws all of them.` : ''}${reach.length ? `\nWays to reach them (show them only from <Business>): ${reach.join(', ')}.` : ''}
+Voice: ${b.voice}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}.${factsText(b.facts, b.language) ? `\n${factsText(b.facts, b.language)} Mention the Google rating in the opening or the about section when it fits, in those words; <Stats> draws all of them.` : ''}${reach.length ? `\nWays to reach them (show them only from <Business>): ${reach.join(', ')}.` : ''}
 Mood: ${b.mood}. Pictures: ${b.artDirection}${st ? `\nDesign style the owner picked (follow it in every section): ${st.rules}` : ''}${
     refs.length
       ? `\nSites the owner likes (take their layout feel and rhythm, never their words or pictures): ${refs.map(r => `${r.url}: ${r.feel} ${r.density} spacing, ${r.imageLed ? 'picture-led' : 'type-led'}${r.uppercaseLabels ? ', uppercase labels' : ''}; sections ${r.patterns.slice(0, 6).join(', ')}`).join(' | ')}`

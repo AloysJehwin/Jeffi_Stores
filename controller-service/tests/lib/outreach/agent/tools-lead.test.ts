@@ -117,6 +117,24 @@ describe('logOutcome / markOutcome', () => {
   })
 })
 
+describe('markOutcome on somebody who said yes', () => {
+  const outcome = () => h.query.mock.calls.filter(c => String(c[0]).startsWith('UPDATE outreach_calls')).map(c => [String(c[0]).includes('outcome ='), c[1]])
+
+  it.each(['interested', 'building', 'preview_sent', 'published'])('"other" leaves them %s: only the note goes on the call', async status => {
+    const r = await markOutcome.run(ctx({ channel: 'voice', call: { id: 'c1' } }, { status }), { outcome: 'other', note: 'agreed, had to go' })
+    expect(r).toMatchObject({ ok: true, end: true })
+    expect(h.transition).not.toHaveBeenCalled()
+    expect(outcome()).toEqual([[false, expect.arrayContaining(['agreed, had to go'])]])
+  })
+
+  it('a no after the yes is still a no, and "other" before any yes ends it', async () => {
+    await markOutcome.run(ctx({ channel: 'voice', call: { id: 'c1' } }, { status: 'preview_sent' }), { outcome: 'not_interested' })
+    await markOutcome.run(ctx({ channel: 'voice', call: { id: 'c1' } }, { status: 'calling' }), { outcome: 'other' })
+    expect(h.transition.mock.calls.map(c => c[1])).toEqual(['not_interested', 'not_interested'])
+    expect(outcome().map(o => o[0])).toEqual([true, true])
+  })
+})
+
 describe('markOutcome and a refused move', () => {
   it('still records what they said on the call and ends politely when the state machine refuses', async () => {
     h.transition.mockRejectedValueOnce(new InvalidTransitionError('claimed' as any, 'wrong_number'))

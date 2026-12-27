@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_AZURE_VOICES,
+  DEFAULT_SARVAM_VOICES,
   DEFAULT_VOICE_SETTINGS,
   SARVAM_TTS_MODELS,
+  SARVAM_VOICES,
   VOICE_LANGS,
   mergeVoiceSettings,
   normalizeVoiceConfig,
@@ -50,6 +52,24 @@ describe('voice settings: speech engines and Azure Speech', () => {
     const m = mergeVoiceSettings({ azureSpeech: { voices: { hi: 'hi-IN-MadhurNeural' } }, speech: { sttProvider: 'azure' } })
     expect(m.azureSpeech.voices).toEqual({ ...DEFAULT_AZURE_VOICES, hi: 'hi-IN-MadhurNeural' })
     expect(m.speech).toEqual({ sttProvider: 'azure', ttsProvider: 'sarvam' })
+  })
+
+  it('reads the old defaults, which the form saved unasked, as the new ones', () => {
+    const old = { en: 'ishita', hi: 'priya', ta: 'ishita', te: 'neha', kn: 'neha', ml: 'pooja', mr: 'priya', bn: 'roopa', gu: 'priya' }
+    const stored = { sttModel: 'saaras:v3', ttsModel: 'bulbul:v3', voices: old }
+    expect(mergeVoiceSettings({ sarvam: stored }).sarvam).toEqual({ sttModel: 'saaras:v4', ttsModel: 'bulbul:v4-flash', voices: DEFAULT_SARVAM_VOICES })
+    // One of them changed by hand: all of it was looked at.
+    const chosen = { ...stored, voices: { ...old, ta: 'kavya' } }
+    expect(mergeVoiceSettings({ sarvam: chosen }).sarvam).toEqual(chosen)
+    expect(mergeVoiceSettings({ sarvam: { ...stored, sttModel: 'saaras:v4' } }).sarvam.voices).toEqual(old)
+  })
+
+  it('has a speaker of each model for every language, in names it takes itself', () => {
+    for (const m of SARVAM_TTS_MODELS) {
+      expect(Object.keys(SARVAM_VOICES[m]).sort()).toEqual([...VOICE_LANGS].sort())
+      expect(normalizeVoiceConfig({ sarvam: { voices: SARVAM_VOICES[m] } })).toEqual({ sarvam: { voices: SARVAM_VOICES[m] } })
+    }
+    for (const [l, name] of Object.entries(SARVAM_VOICES['bulbul:v4-flash'])) if (l !== 'ml') expect(name.split('_')[1]).toBe(l)
   })
 
   it('no longer offers bulbul:v2, and still loads and saves one chosen earlier', () => {

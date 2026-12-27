@@ -19,16 +19,15 @@ export interface InvokeInput extends ToolContext {
 export type InvokeOutcome = ToolResult & { status: 200 | 400 | 403 | 404 }
 
 /**
- * A build.ts refusal, said to the caller. Its message is a speakable English sentence, used as it is on an English
- * call; other languages get the matching line from prompt.ts. An opted-out contact ends the call.
+ * A build.ts refusal, said to the caller in the matching line of prompt.ts. Where none matches, an English call hears the
+ * error's own sentence. An opted-out contact ends the call.
  */
 function buildRefusal(tool: string, e: InstanceType<typeof build.OutreachBuildError>, language: OutreachLanguage): ToolResult {
   const L = LINES[language]
   const detail = { code: e.code, error: e.message }
   if (e.code === 'opted_out') return { ok: false, say: L.optedOut, end: true, error: e.code, detail }
-  if (language === 'en') return { ok: false, say: e.message, error: e.code, detail }
   const local = e.code === 'building' ? L.buildBusy : e.code === 'not_built' ? L.buildNeedsMore : e.code === 'details' && tool === 'publishSite' ? L.needContact : null
-  return { ok: false, say: local ?? (tool === 'publishSite' ? L.publishFailed : L.failedSoft), error: e.code, detail }
+  return { ok: false, say: local ?? (language === 'en' ? e.message : tool === 'publishSite' ? L.publishFailed : L.failedSoft), error: e.code, detail }
 }
 
 export async function invokeTool(input: InvokeInput): Promise<InvokeOutcome> {

@@ -221,12 +221,11 @@ describe('buildVoiceSession', () => {
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.skillRef).toBe(SCRIPT_VERSION)
     expect(s.scriptVersion).toBe(SCRIPT_VERSION)
-    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'askTeam', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
+    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'askTeam', 'endCall', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
-    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }, NOW))
-    expect(s.greeting).toContain('Good morning')
+    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
     expect(s.apology).toBe(LINES.ta.apologyCallBack)
     expect(s.consentWhatsApp).toBe(false)
     expect(s.maxDurationS).toBe(720)
@@ -255,7 +254,7 @@ describe('buildVoiceSession', () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', consent_whatsapp_at: '2026-11-26T05:00:00Z', extra: said }) })
     h.hadAnsweredCall.mockResolvedValue(true)
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya', NOW))
+    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya'))
     expect(s.apology).toBe(LINES.ta.apologyWhatsApp)
     expect(s.consentWhatsApp).toBe(true)
     expect(s.systemPrompt).toContain('What they do: silk sarees')
@@ -272,7 +271,7 @@ describe('buildVoiceSession', () => {
   it('answers a call they made to us without asking for them by name', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ direction: 'inbound' }), contact: contactRow({ language: 'ta' }) })
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya', NOW))
+    expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya'))
     expect(s.greeting).not.toContain('Ravi')
     expect(s.systemPrompt).toContain('They called us; as far as we know this is')
     expect(s.systemPrompt).not.toContain('outbound call')
@@ -282,7 +281,7 @@ describe('buildVoiceSession', () => {
     const phone = '+919876543210'
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', phone, business_name: phone, owner_name: null }) })
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }, NOW))
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }))
     expect(s.greeting).not.toContain('98765')
     expect(s.systemPrompt).toContain('a business whose name we do not know yet')
     expect(s.systemPrompt).not.toContain(phone)

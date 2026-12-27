@@ -15,7 +15,7 @@ vi.mock('../src/templates-v2.js', async orig => ({
   ...(await orig<any>()),
   findBySlugWithDefaults: vi.fn(), findBySlug: vi.fn(), liveVersion: vi.fn(),
 }))
-vi.mock('@jeffi/tenancy', async orig => ({ ...(await orig<any>()), signLink: vi.fn(() => null), MEDIA_CDN_URL: 'https://cdn.jeffi' }))
+vi.mock('@jeffi/tenancy', async orig => ({ ...(await orig<any>()), MEDIA_CDN_URL: 'https://cdn.jeffi' }))
 vi.mock('../src/media.js', () => ({ hostUrl: vi.fn(), MediaError: class extends Error { constructor(public status: number, public code: string, m: string) { super(m) } } }))
 
 import { resolveTemplate, systemVars, SendError } from '../src/send'

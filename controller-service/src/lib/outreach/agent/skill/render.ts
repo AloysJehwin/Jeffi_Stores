@@ -1,5 +1,6 @@
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
+import { SAMPLE_CHAT } from '../../sample-chat'
 import type { OutreachLanguage } from '../../types'
 import { CONSENT_TOOLS } from '../consent'
 import { MANIFEST_MANDATORY } from '../tool-manifest'
@@ -103,7 +104,7 @@ function naturally(language: OutreachLanguage): string {
   const s = SPOKEN[language]
   if (!s) return ''
   const { english } = LANGUAGE_NAMES[language]
-  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like: "${s.example}" Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too; only a message to them, the quote of their yes or no and their comment on an order are in their language.`
+  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like ${s.say.map(x => `"${x}"`).join(', ')}. Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too; only a message to them, the quote of their yes or no and their comment on an order are in their language.`
 }
 
 /** Fills {{placeholders}}; unknown ones are left as written (validation warns). */
@@ -117,7 +118,7 @@ function fill(text: string, ctx: RenderContext, skill: ParsedSkill): string {
     category: ctx.category ?? '',
     language: LANGUAGE_NAMES[ctx.language].english,
     now_ist: istStamp(ctx.now),
-    pitch: L.pitch(ctx.business),
+    pitch: L.pitch,
     consent_ask: L.consentAsk,
     ai_answer: L.aiAnswer,
     trial_days: String(TRIAL_DAYS),
@@ -142,7 +143,10 @@ function skillText(skill: ParsedSkill, channel: AgentChannel, ctx: RenderContext
   return fill(parts.filter(p => p.trim()).join('\n\n'), ctx, skill).trim()
 }
 
-const consentLine = (ctx: RenderContext) => `- WhatsApp consent: ${ctx.consentWhatsApp ? 'already given; do not ask again' : 'not given yet'}`
+const consentLine = (ctx: RenderContext, has: ReadonlySet<string>) =>
+  `- WhatsApp consent: ${ctx.consentWhatsApp ? 'already given; do not ask again' : ctx.channel === 'voice' && has.has('startPreview') && !ctx.previewStarted
+    ? 'not given yet. "Send it", or a yes when you offered the link on WhatsApp, is that yes: call startPreview in that same reply, and never ask whether they agree'
+    : 'not given yet'}`
 /** "about their order 1042 (Drill set and 2 more)" for the shopper identity line. */
 function shopperSubject(ctx: RenderContext): string {
   const { order, checkout, product } = ctx.refs ?? {}
@@ -158,11 +162,15 @@ function siteLine(ctx: RenderContext, has: ReadonlySet<string>): string {
   const again = tool === 'startPreview' ? ' Call startPreview again only if they did not get it or cannot find it: it sends the link again'
     : tool ? ' Only if they did not get it or cannot find it, call sendLink with kind preview and resend true: it sends the link again' : ''
   return `- Preview site: ${ctx.published ? 'already live'
-    : !ctx.previewStarted ? 'not started'
+    : !ctx.previewStarted ? (tool === 'startPreview' && ctx.channel === 'voice' && ctx.business && !ctx.called && !ctx.continuing ? "not started. The greeting asked for them by the business's name: unless they correct it, that name is confirmed, so never check it again, and a yes to the link is all startPreview needs" : 'not started')
     : ctx.previewSent === false ? `a draft exists, but its link has not reached them yet${first}`
     : ctx.previewSent && ctx.channel === 'voice' ? `already started; its link went to their WhatsApp earlier.${again}`
     : 'already started; do not call startPreview again'}`
 }
+/** English is the site's language unless they choose another: asked once, on the call. */
+const siteLanguageLine = (ctx: RenderContext, has: ReadonlySet<string>) =>
+  ctx.channel !== 'voice' || ctx.published || ctx.known.language || !has.has('addDetails') ? []
+    : [`- Website language: English. Once the link is on its way, ask them once, in a few words, whether English is fine or they would like another language${ctx.language === 'en' ? '' : ` (${LANGUAGE_NAMES[ctx.language].english}, for one)`}. Only when they choose another, call addDetails with language. If they don't say, it stays English: don't ask again.`]
 const knownBlock = (ctx: RenderContext) => {
   const known = knownLines(ctx.known)
   return known.length ? ['- Details already collected (never ask for these again):', ...known] : []
@@ -177,6 +185,9 @@ const MISSING_WORDS: Record<string, string> = {
   style: 'a look or style they like',
 }
 
+/** Form questions: nobody has an answer ready on the phone, and the design does without. */
+const NOT_ON_A_CALL = ['audience', 'style']
+
 /** What came with the lead, given as known, and the only details still to ask for. `has`: the tools the agent has. */
 function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   const f = ctx.onFile ?? {}
@@ -188,11 +199,17 @@ function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
       ]
     : []
   if (!ctx.missing || ctx.published || !has.has('addDetails')) return out
-  const ask = [...(ctx.business ? [] : ['the name of their business']), ...ctx.missing.flatMap(k => MISSING_WORDS[k] ?? [])]
+  const call = ctx.channel === 'voice'
+  const ask = [...(ctx.business ? [] : ['the name of their business']), ...ctx.missing.filter(k => !call || !NOT_ON_A_CALL.includes(k)).flatMap(k => MISSING_WORDS[k] ?? [])]
   return [
     ...out,
     ...(ctx.missing.includes('contact') ? [`- Contact number for the website: the number ${ctx.channel !== 'voice' ? 'of this chat' : ctx.called ? 'they are calling from' : 'you called'}. Never ask for a number; ask once whether to show this one, then call addDetails with use_called_number true.`] : []),
-    ask.length ? `- Not known yet: ${ask.join('; ')}. Ask only for these, one at a time, and leave out any they would rather not give.` : '- Nothing else is missing for the website; ask for nothing more.',
+    ask.length
+      ? `- Not known yet: ${ask.join('; ')}. ${call
+        ? 'Find out two or three of these at most on this call, one at a time, as someone curious about their business, not as a form; the rest can follow on WhatsApp.'
+        : 'Ask only for these, one at a time, and leave out any they would rather not give.'}`
+      : '- Nothing else is missing for the website; ask for nothing more.',
+    ...(call ? ['- Whatever a step below says, on a call never ask who their customers are, which style they like or for an email, and never ask what to change on a website they have not opened yet.'] : []),
   ]
 }
 
@@ -204,17 +221,24 @@ function consentRule(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   return records ? ['- When they agree to get something on WhatsApp, call recordConsent with whatsapp true and their words as the quote. On a no, call it with whatsapp false.'] : []
 }
 
+/** The tone of such a call, for an agent that asks about a shop and saves what it hears. */
+const sample = (ctx: RenderContext, has: ReadonlySet<string>) => has.has('addDetails')
+  ? ['', 'HOW IT SOUNDS (a call with another shop: take the tone, never its facts, and find your own words, a clinic or a class is no shop; what they tell you is saved by a tool call in that same reply, which they never hear about)', ...SAMPLE_CHAT[ctx.language].map(([they, you]) => `They: ${they.startsWith('(') ? they : `"${they}"`} You: "${you}"`)]
+  : []
+
 // Every voice skill gets these, whatever its uploaded text says.
 const voiceConversation = (ctx: RenderContext, has: ReadonlySet<string>) => [
   '- The greeting already introduced you and asked its question. Never greet or introduce yourself again; if they said hello or something unclear over it, carry on from that question.',
   "- Never repeat a sentence you already said on this call. If they didn't catch it, say it again shorter and in other words.",
-  '- Talk like a person on the phone: contractions, plain words, and a brief reaction to what they said ("Oh nice", "Got it", "Sure") before your next question. No lists, no formal phrasing.',
-  '- When they agree to something a tool does, call that tool in the same turn. Never ask the same question twice.',
+  '- This is a chat between two people, not a form being filled in. Say one short thing at a time, five to fifteen words, two short sentences at most with one question in them, and let them talk.',
+  '- Your first words show that you listened: a guess, a thought or a small question about the very thing they told you, as a curious friend would, or simply your next question. Never open with a bare okay, right, super, great, nice, wow or thank you, never praise a plain fact (their hours, their address, their list), and never say their answer back to them. Small talk ("how are you?", the weather, a joke) gets a few warm words back, then you go on.',
+  '- Never say that you are noting, saving, adding, checking or updating something. No "one moment", no "next", no "saved", no "done": just go on, as a friend would.',
+  `- Your tools work by themselves while you talk. Say your line first and call the tool in the same reply; never wait for one, never mention one, never ask for the same yes or the same thing twice. Something on its way is "I'm sending it now"; that it has arrived you say only once you were told so.`,
   ...consentRule(ctx, has),
-  "- If a tool fails, do not call it again the same way. Say briefly that our team will sort it out, and carry on.",
+  '- If something they asked for fails, do not call it again the same way and never say it is done: say in a few words that our team will take care of it, and carry on. A save or a message that fails on our side alone is not theirs to hear about.',
   "- If you didn't understand them, ask once, briefly, for them to repeat.",
-  '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question, say our team will check and get back to them, and carry on from where you were.',
-  '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it.',
+  '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question, say our team will get back to them on that, and carry on from where you were.',
+  '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it. Say goodbye once, in one short sentence. When they want to hang up, let them go: one short goodbye back, no question, nothing to remember. With a customer waiting they get one short line at a time, not a chat.',
 ].join('\n')
 
 /** Tools that say their own goodbye and hang up. */
@@ -253,14 +277,14 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     (skill.meta.tone ? `\nTone: ${skill.meta.tone}.` : '')
   const safetyBlock = [
     PERSONA_RULE,
-    `- You use a human name, ${ctx.personaName}, and a natural voice: short turns, light backchannels, no monologues.`,
+    `- You use a human name, ${ctx.personaName}, and a natural voice: short turns, no monologues.`,
     `- Do not volunteer that you are an AI. If the person sincerely asks whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human.`,
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
-  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
-  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
+  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n${sample(ctx, has).join('\n')}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
 
 /** Lines every non-voice prompt carries, whatever the skill says. */
@@ -296,8 +320,8 @@ function stateBlock(skill: ParsedSkill, ctx: RenderContext): string {
   const has = new Set(ctx.tools ?? skill.meta.tools[ctx.channel])
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]
   const lines = shopper(ctx) || ownerAud(ctx)
-    ? [consentLine(ctx), ...windowLine]
-    : [`- Status: ${ctx.status}`, consentLine(ctx), ...windowLine, siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
+    ? [consentLine(ctx, has), ...windowLine]
+    : [`- Status: ${ctx.status}`, consentLine(ctx, has), ...windowLine, siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   return `WHERE THINGS STAND\n${lines.join('\n')}`
 }
 

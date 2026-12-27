@@ -11,7 +11,10 @@ Rules (plan §2, §8):
 - no loops: a tool that fails the same way again is not spoken twice, and after two such failures the same call
   (same arguments) is not made again; changed arguments go through;
 - a background tool (a workflow tool node set to run in the background) answers "started" at once; the controller
-  posts its result to /calls/{id}/inject and CallRuntime speaks it in at the next quiet moment.
+  posts its result to /calls/{id}/inject and CallRuntime speaks it in at the next quiet moment;
+- a quiet tool (a save, the preview link: `quiet` in the session) never holds the talk. The model has said its next line
+  beside the call, so it isn't run again; the request goes on behind the conversation, one after another, and what came
+  of it reaches the model as a note only when there is something to know. Any other tool waits for them first.
 """
 
 from __future__ import annotations
@@ -52,6 +55,14 @@ STARTED_RESULT = {
 }
 ENDS_NOTE = "The call ends now, unless they say something more. Then it goes on: answer them, and end it again when they are done."
 BACKGROUND_ACK_S = 5.0
+NOTED_RESULT = {
+    "ok": True,
+    "status": "noted",
+    "note": "It is being done while you two talk; a note tells you if something comes of it. Never say it is saved or noted: just carry on.",
+}
+QUIET_TIMEOUT_S = 30.0  # nobody is waiting for it
+QUIET_RETRY_S = 1.0  # a save the controller didn't take is sent once more
+CATCH_UP_S = 3.0  # at most, that a tool waits for the quiet ones before it
 TURN_LIMIT_RESULT = {
     "ok": False,
     "error": "No more tools this turn. Answer the caller now with what you have.",
@@ -74,6 +85,9 @@ STARTED = _Started()
 
 def _is_timeout(e: BaseException) -> bool:
     return isinstance(e, (httpx.TimeoutException, TimeoutError))
+
+
+ONLY_BYE = frozenset({"markOutcome"})  # its line is a goodbye and no more; the others' say what was booked, or that we won't call
 
 
 class ToolBackend(Protocol):
@@ -113,15 +127,21 @@ class ToolDispatcher:
     on_finished: Hook | None = None
     on_failed: Callable[[str, str], None] | None = None  # (tool, why) for the call's trace
     on_note: Callable[[str, str, str, str | None], None] | None = None  # (kind, tool, "wait"|"background", detail) for the trace
+    on_news: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None  # (tool, what came of it) of a quiet tool
     _fillers_played: int = field(default=0, init=False)
     # tool -> (failure, times in a row, the last failed arguments)
     _failures: dict[str, tuple[str, int, str]] = field(default_factory=dict, init=False)
     _turn_calls: int = field(default=0, init=False)
+    _behind: asyncio.Task[None] | None = field(default=None, init=False)  # the last quiet request; each waits for the one before
 
     def new_turn(self) -> None:
         self._turn_calls = 0
 
-    async def dispatch(self, name: str, args: dict[str, Any], tool_call_id: str | None = None) -> ToolOutcome:
+    async def dispatch(
+        self, name: str, args: dict[str, Any], tool_call_id: str | None = None, spoke: bool | None = None, said_bye: bool = False
+    ) -> ToolOutcome:
+        """`spoke`: whether the model said something beside this call. None: nobody can tell, so no tool is a quiet one.
+        `said_bye`: that was a goodbye, so the tool's own would be the second."""
         if self.max_per_turn and self._turn_calls >= self.max_per_turn:
             log.info("tool over turn limit", callId=self.call_id, tool=name)
             self._failed(name, "turn_limit")
@@ -134,6 +154,12 @@ class ToolDispatcher:
             self._failed(name, "blocked_after_repeated_failures")
             return ToolOutcome(result=dict(BLOCKED_RESULT))
         meta = self.meta.get(name)
+        if spoke is not None and meta and meta.quiet and not meta.background:
+            self._note("tool_started", name, "background")
+            self._behind = asyncio.ensure_future(self._quietly(name, args, key, self._behind))
+            return ToolOutcome(result=dict(NOTED_RESULT), run_llm=not spoke)
+        if self._behind is not None and not self._behind.done():
+            await asyncio.wait({self._behind}, timeout=CATCH_UP_S)
         step = "background" if meta and meta.background else "wait"
         self._note("tool_started", name, step)
         if meta and meta.background:
@@ -159,15 +185,45 @@ class ToolDispatcher:
         outcome = self._unrepeat(name, key, to_outcome(res))
         log.info("tool", callId=self.call_id, tool=name, ok=bool(res and res.ok), end=outcome.end,
                  redial=bool(outcome.redial_language))
-        if outcome.say:
+        said_bye = said_bye and outcome.end and name in ONLY_BYE
+        if outcome.say and not said_bye:
             await self.speak(outcome.say, True)
         if outcome.end or outcome.redial_language:
-            await self.end_call(outcome.redial_language, outcome.say is not None)
+            await self.end_call(outcome.redial_language, outcome.say is not None or said_bye)
         return outcome
 
     def _note(self, kind: str, name: str, step: str, detail: str | None = None) -> None:
         if self.on_note:
             self.on_note(kind, name, step, detail)
+
+    async def _quietly(self, name: str, args: dict[str, Any], key: str, before: asyncio.Task[None] | None) -> None:
+        """A quiet tool's request, after the ones before it. It outlives the call: what they said is still saved."""
+        if before is not None:
+            await asyncio.wait({before})
+        res: ToolResult | None = None
+        why = "failed"
+        for attempt in (1, 2):
+            try:
+                res = await self.backend.call_tool(self.call_id, name, args, timeout_s=QUIET_TIMEOUT_S)
+                break
+            except Exception as e:  # noqa: BLE001
+                log.warning("quiet tool failed", callId=self.call_id, tool=name, attempt=attempt, error=type(e).__name__)
+                if _is_timeout(e):
+                    why = "timeout"
+                    break  # it may still be done
+                if attempt == 1:
+                    await asyncio.sleep(QUIET_RETRY_S)
+        ok = bool(res and res.ok)
+        self._note("tool_finished", name, "background", "ok" if ok else why)
+        log.info("tool", callId=self.call_id, tool=name, ok=ok, quiet=True)
+        if res is None:
+            self._failed(name, why)
+        outcome = self._unrepeat(name, key, to_outcome(res))
+        news = {k: v for k, v in outcome.result.items() if k != "said"}
+        if outcome.say:
+            news["news"] = outcome.say
+        if self.on_news and why != "timeout" and set(news) != {"ok"}:
+            await self.on_news(name, news)
 
     async def _start(self, name: str, args: dict[str, Any], tool_call_id: str | None) -> ToolResult | None | _Started:
         """Asks the controller to run the tool in the background: no filler; STARTED when it took it."""
@@ -270,10 +326,12 @@ class ToolMeta:
     filler: str | None = None
     cancel_on_interrupt: bool | None = None
     background: bool = False
+    quiet: bool = False
 
 
 def tool_meta(tools: list[dict[str, Any]]) -> dict[str, ToolMeta]:
-    """Session tools' optional timeoutS / filler / cancelOnInterrupt / background (set on a workflow's tool nodes), by tool name."""
+    """Session tools' optional timeoutS / filler / cancelOnInterrupt / background (set on a workflow's tool nodes) and quiet
+    (set by the controller on the tools the talk need not wait for), by tool name."""
     out: dict[str, ToolMeta] = {}
     for t in tools:
         if not isinstance(t, dict) or not isinstance(t.get("name"), str):
@@ -282,9 +340,9 @@ def tool_meta(tools: list[dict[str, Any]]) -> dict[str, ToolMeta]:
         timeout = float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and 0 < raw <= 120 else None
         filler = t["filler"].strip()[:200] if isinstance(t.get("filler"), str) and t["filler"].strip() else None
         cancel = t["cancelOnInterrupt"] if isinstance(t.get("cancelOnInterrupt"), bool) else None
-        background = t.get("background") is True
-        if timeout or filler or cancel is not None or background:
-            out[t["name"]] = ToolMeta(timeout_s=timeout, filler=filler, cancel_on_interrupt=cancel, background=background)
+        background, quiet = t.get("background") is True, t.get("quiet") is True
+        if timeout or filler or cancel is not None or background or quiet:
+            out[t["name"]] = ToolMeta(timeout_s=timeout, filler=filler, cancel_on_interrupt=cancel, background=background, quiet=quiet)
     return out
 
 

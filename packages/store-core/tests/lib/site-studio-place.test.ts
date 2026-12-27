@@ -4,7 +4,8 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany
 
 import { cardSystem, sectionSystem } from '@/lib/site/studio/prompts'
 import { cleanAnswers } from '@/lib/site/studio/brief'
-import { onePage, placeOf, withCountry } from '@/lib/site/studio/place'
+import { factPhrases, factStats, isFactLabel } from '@/lib/site/studio/facts'
+import { onePage, placeOf, withCountry, wordsIn } from '@/lib/site/studio/place'
 
 // A studio site names where its store sells: India's prompts word for word, any other country by name.
 
@@ -17,7 +18,7 @@ describe('studio place', () => {
     expect(sectionSystem('home', d, {})).toBe(sectionSystem('home', d))
     expect(cardSystem(d)).toContain('You design the product card of an Indian online store:')
     expect(sectionSystem('showcase', d)).toContain('of the one-page website of an Indian business or professional as')
-    expect(onePage(placeOf(null), true)).toBe("the one page of an Indian business's website")
+    expect(onePage(placeOf(null))).toBe("one page of an Indian online store's website")
   })
 
   it("names a store's country outside India", () => {
@@ -28,6 +29,28 @@ describe('studio place', () => {
     expect(sectionSystem('home', d, { country: 'GB' })).toContain('Copy: British English,')
     expect(cardSystem(d, de)).toContain('the product card of an online store in Germany:')
     expect(sectionSystem('showcase', d, de)).toContain('of a business or professional in Germany as')
+  })
+
+  it("writes a Showcase in the site's own language, English where it has none", () => {
+    expect(wordsIn(null)).toBe('Indian English')
+    expect(wordsIn({ language: 'ta' })).toMatch(/^every word in Tamil, in its own script/)
+    expect(sectionSystem('showcase', d)).toContain('Copy: Indian English, specific to this business')
+    const tamil = sectionSystem('showcase', d, { language: 'ta' })
+    expect(tamil).toContain('Copy: every word in Tamil')
+    expect(tamil).not.toContain('Indian English')
+  })
+
+  it("words the listing's numbers in the site's language and knows them again", () => {
+    const f = { rating: 4.4, reviewCount: 500, yearsRunning: 50, city: 'Tirunelveli' }
+    expect(factPhrases(f)).toEqual(['4.4★ on Google', '500 Google reviews', '50+ years in Tirunelveli'])
+    for (const l of ['hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa']) {
+      const stats = factStats(f, l)
+      expect(stats.map(s => s.value)).toEqual(['4.4★', '500', '50+'])
+      for (const s of [...stats, ...factStats({ yearsRunning: 50 }, l)]) {
+        expect({ l, label: s.label, english: /\b(on|reviews?|years?|in)\b/i.test(s.label), known: isFactLabel(s.label) }).toEqual({ l, label: s.label, english: false, known: true })
+      }
+    }
+    expect(['Happy customers', 'Branches', 'years', ''].filter(isFactLabel)).toEqual([])
   })
 
   it('offers a store abroad parts described without Indian words', () => {

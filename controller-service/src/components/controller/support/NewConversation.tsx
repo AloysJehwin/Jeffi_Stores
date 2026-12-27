@@ -25,7 +25,7 @@ type Channel = 'whatsapp' | 'email'
 /** A known owner or lead, or a number typed in the search. */
 type Target = StartTarget | { kind: 'phone'; phone: string }
 type StartBody =
-  | { to: { kind: 'owner' | 'lead'; id: string } | { kind: 'phone'; phone: string; name: null; consent: true }; channel: 'whatsapp'; template: { slug: string; variables: Record<string, string> } }
+  | { to: { kind: 'owner' | 'lead'; id: string; consent?: true } | { kind: 'phone'; phone: string; name: null; consent: true }; channel: 'whatsapp'; template: { slug: string; variables: Record<string, string> } }
   | { to: { kind: 'owner'; id: string }; channel: 'email'; subject: string; body: string }
 
 /** The text, trimmed, when it is a phone number: 8 to 15 digits once spaces, dashes, brackets and a leading + are gone. */
@@ -38,6 +38,8 @@ const last10 = (s: string) => s.replace(/\D/g, '').slice(-10)
 const keyOf = (x: Target) => (x.kind === 'phone' ? `phone:${x.phone}` : `${x.kind}:${x.id}`)
 const waRefusal = (x: Target): ReplyRefusal | null => (x.kind === 'phone' ? null : x.whatsapp ? x.whatsapp.refusal : 'no_phone')
 const canEmail = (x: Target) => x.kind === 'owner' && !!x.email
+/** A typed number, or a lead whose agreement isn't on file: a member confirms it before the template goes out. */
+const asksFirst = (x: Target) => x.kind === 'phone' || (x.kind === 'lead' && waRefusal(x) === 'no_consent')
 
 /** New conversation in the Support inbox: find a known owner or lead (or type a number), then write first. */
 export default function NewConversation({ open, onClose, onStarted }: { open: boolean; onClose: () => void; onStarted: (id: string) => void }) {
@@ -104,8 +106,11 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
   }
 
   const sendTemplate = async (slug: string, variables: Record<string, string>) => {
-    if (!target || (target.kind === 'phone' && !consent)) return false
-    const to = target.kind === 'phone' ? { kind: 'phone' as const, phone: target.phone, name: null, consent: true as const } : { kind: target.kind, id: target.id }
+    if (!target || (asksFirst(target) && !consent)) return false
+    const to =
+      target.kind === 'phone'
+        ? { kind: 'phone' as const, phone: target.phone, name: null, consent: true as const }
+        : { kind: target.kind, id: target.id, ...(asksFirst(target) ? { consent: true as const } : {}) }
     return start({ to, channel: 'whatsapp', template: { slug, variables } })
   }
 
@@ -117,7 +122,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
   }
 
   const existing = target && target.kind !== 'phone' ? target.existingId : null
-  const refusal = target ? waRefusal(target) : null
+  const refusal = target && !asksFirst(target) ? waRefusal(target) : null
   const number: WaNumber = target && target.kind !== 'phone' && target.whatsapp ? target.whatsapp.number : 'team'
   const marketing = !!(target && target.kind !== 'phone' && target.whatsapp?.marketing)
   const hint = target
@@ -188,7 +193,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
               </div>
             ) : (
               <div className="space-y-3">
-                {target.kind === 'phone' && (
+                {asksFirst(target) && (
                   <div>
                     <Toggle checked={consent} onChange={setConsent} label={t('support.start.consent')} />
                     <p className="mt-1 ps-12 text-xs text-foreground-muted">{t('support.start.consentHint')}</p>
@@ -202,7 +207,7 @@ function StartForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id
                   intro={t('support.start.whatsappIntro')}
                   customerName={target.kind === 'phone' ? null : target.name}
                   unavailable={tpl => templateUnavailable(t, tpl, marketing)}
-                  blocked={target.kind === 'phone' && !consent ? t('support.start.consentFirst') : null}
+                  blocked={asksFirst(target) && !consent ? t('support.start.consentFirst') : null}
                   onSend={sendTemplate}
                   bare
                 />

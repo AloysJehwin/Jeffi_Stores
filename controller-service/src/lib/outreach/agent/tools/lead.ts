@@ -9,7 +9,7 @@ import { LANGUAGES } from '../../types'
 import { maskPhone } from '../guards'
 import { siteLive, siteOf } from '../site-state'
 import type { ToolContext, ToolDef } from '../types'
-import { advance, ALL, jobFacts, lastMessages, lastTurns, nv, s, setCall, str, tryMove } from './common'
+import { advance, ALL, isEngaged, jobFacts, lastMessages, lastTurns, nv, s, setCall, str, tryMove } from './common'
 
 const firstName = (n: string | null) => (n?.trim().split(/\s+/)[0] || null)
 
@@ -82,6 +82,7 @@ export const updateLead: ToolDef<typeof updateLeadArgs> = {
   description: "Correct or add to the contact's record: their name, preferred language, category, city, or a short note. Never changes status.",
   channels: ALL,
   effect: 'write',
+  quiet: true,
   args: updateLeadArgs,
   inputSchema: {
     type: 'object',
@@ -114,6 +115,7 @@ export const recordConsent: ToolDef<typeof recordConsentArgs> = {
   description: 'Record their answer to sending links on WhatsApp. Call once they answer the WhatsApp question.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
+  quiet: true,
   args: recordConsentArgs,
   inputSchema: {
     type: 'object',
@@ -162,7 +164,7 @@ export async function saveWhatsAppConsent(
 const markOutcomeArgs = z.object({ outcome: z.enum(['not_interested', 'wrong_number', 'other']), note: z.string().trim().max(300).optional() })
 export const markOutcome: ToolDef<typeof markOutcomeArgs> = {
   name: 'markOutcome',
-  description: 'Record why the call is ending without a website, then the call ends.',
+  description: 'Record why the call is ending without a website, then the call ends. Not for someone who said yes to it.',
   channels: ALL,
   effect: 'write',
   args: markOutcomeArgs,
@@ -173,8 +175,10 @@ export const markOutcome: ToolDef<typeof markOutcomeArgs> = {
   },
   async run({ call, contact, language, actor, channel }, a) {
     // What they said is a fact about the call, kept (and a workflow exits on it) even when the lead's state refuses the move.
-    if (call) await setCall(call.id, { outcome: a.outcome, summary: a.note ?? null })
-    await tryMove(contact.id, a.outcome === 'wrong_number' ? 'wrong_number' : 'not_interested', call?.id ?? null, { data: { outcome: a.outcome, note: a.note ?? null } }, actor)
+    // "Other" is also how a model hangs up on somebody who said yes and has to go: they stay interested, with the note.
+    const agreed = a.outcome === 'other' && isEngaged(contact)
+    if (call) await setCall(call.id, { ...(agreed ? {} : { outcome: a.outcome }), summary: a.note ?? null })
+    if (!agreed) await tryMove(contact.id, a.outcome === 'wrong_number' ? 'wrong_number' : 'not_interested', call?.id ?? null, { data: { outcome: a.outcome, note: a.note ?? null } }, actor)
     return { ok: true, say: a.outcome === 'wrong_number' ? LINES[language].wrongNumber : LINES[language].notInterested, end: true, ...nv({ channel }, { outcome: a.outcome }) }
   },
 }
@@ -185,6 +189,7 @@ export const logOutcome: ToolDef<typeof logOutcomeArgs> = {
   description: 'Write a structured note about how this conversation went. It ends nothing and sends nothing.',
   channels: ALL,
   effect: 'write',
+  quiet: true,
   args: logOutcomeArgs,
   inputSchema: {
     type: 'object',

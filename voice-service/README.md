@@ -11,9 +11,9 @@ Real-time AI calling for Outreach (plan §8): a Pipecat pipeline per call, drive
      │  └ POST .../calls/{id}/events ◀──────┤   media WebSocket (8 kHz PCM, both ways)
      │                                      ▼
      │        ┌──────────────── Pipecat pipeline (one per call) ─────────────────────────────┐
-     │        │ WS in ─▶ Sarvam STT (saaras:v3, streaming) ─▶ user turn (Silero VAD +        │
+     │        │ WS in ─▶ Sarvam STT (saaras:v4, streaming) ─▶ user turn (Silero VAD +        │
      │        │ Smart Turn v3) ─▶ Claude (Haiku 5.5, streaming, tools, cached system prompt) │
-     │        │ ─▶ Sarvam TTS (bulbul:v3, streaming) ─▶ WS out ─▶ recorder (consent-gated)   │
+     │        │ ─▶ Sarvam TTS (bulbul:v4, streaming) ─▶ WS out ─▶ recorder (consent-gated)   │
      │        └──────────────────────────────────────────────────────────────────────────────┘
      │                                      │ MP3
      └── outreach/recordings/{callId}.mp3 ◀─┘ S3
@@ -84,7 +84,7 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
 - **Greeting first.** The session `greeting` is made while the phone rings (`greeting.py`): its audio, in the voice, model
   and settings the call will speak with, and the call's own VAD and Smart Turn models. On pick-up it waits for no model, no
   speech provider and no controller: Sarvam's connections open in the background (`speech_services.py`).
-  - *When it starts.* 0.4 s after the media stream opens if the person is silent; 0.3 s after their hello is over (0.48 s
+  - *When it starts.* 0.4 s after the media stream opens if the person is silent; 0.3 s after their hello is over (0.2 s
     of quiet) if they are speaking by then; at once if it was over long before; never later than 2 s
     (`conversation.GreetingCue`; the `VOICE_GREETING_*` knobs below). It listens to each window the VAD judges, not to the
     VAD's events, which can't come in the first 0.7 s of a line.
@@ -109,8 +109,25 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
   waits (up to 3 s) only while a call is being placed, whose answer may not be back yet. No phone rings here, so only the
   turn-taking models are loaded ahead and the greeting is spoken live.
 - **Barge-in.** The user turn starts on Silero VAD speech after `VOICE_VAD_START_S` (0.2 s) and interrupts the bot.
-- **Turn-taking.** End of turn is semantic (Smart Turn v3): after `VOICE_TURN_SILENCE_S` (0.48 s) of silence the model
-  judges whether the sentence is finished; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (2 s).
+- **Turn-taking.** End of turn is semantic (Smart Turn v3, `turn_taking.py`): after `VOICE_TURN_SILENCE_S` (0.2 s) of
+  silence the model judges whether the sentence is finished, and again at 0.35, 0.5 and 0.7 s if it said no. A question
+  and a short whole answer ("yes", "no, not interested", "okay, bye") end the turn as soon as they are transcribed, whatever
+  the model says; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (0.6 s) more. When they go on after all, they have heard a
+  short word at most: the answer comes a second later, and is dropped.
+- **Answering fast.** `answer` in the call's activity says for each answer how long they waited and where it went: hearing
+  that they had finished, thinking of the first sentence, speaking it.
+  - *A short word at once.* The moment they have finished they hear "சரிங்க…" or, after a question, "அது வந்து…" in the call's
+    voice (`reactions.py`), made while the phone rang, and the answer behind it: a first sound after 0.4 to 0.7 s, the answer
+    after 1.2 to 1.5 s (a whole call over the real services, 2026-12-27). `soundMs` in the activity is that first sound.
+  - *Read ahead.* While the phone rings, Claude reads the prompt and the tools into its cache (`model.read_ahead`), and the
+    call talks over the same connection.
+  - *Sentence by sentence.* Sarvam makes each sentence as soon as Claude has written it (`speech_services.py`). Before, a
+    short first sentence waited in its buffer until the reply was complete.
+  - *Quiet tools.* The result of a tool with `quiet` in its schema decides nothing for the talk: Claude hears "noted" at once
+    and isn't asked again when it spoke in the same reply. What came of it arrives as a silent note when the tool has `news`
+    or fails (`tools.py`).
+  - *No empty `required`.* Pipecat adds one to a tool without required arguments, and Claude's first word then came 0.5 s
+    later, every time. `model.py` takes it out.
 - **Last words.** When they hang up on something not transcribed yet, the call closes up to 1.8 s later: a moment of silence
   ends the sentence for the speech-to-text, so it is in the transcript. A reply that hadn't begun to sound isn't in it. The
   controller reads what the agent never answered (a `fixed` line is no answer) for a "don't call me again" and opts them out
@@ -166,6 +183,8 @@ A call runs one of two engines, picked at call start from the session's `voiceEn
   (`VOICE_LIVE_VOICE`)): one speech-to-speech model reached only through the AI gateway's `/v1/ws/live` socket
   (`gateway_live.py`, docs/plans/AI_GATEWAY_REALTIME.md §2), never the provider directly. Caller audio goes up at
   16 kHz, the model's 24 kHz comes down resampled to 8 kHz; Live's server VAD (`VOICE_LIVE_*`) drives turn-taking.
+  `gemini-4-live` begins its real answer 0.7 to 0.8 s after they stop (a made-up Tamil call, 2026-12-27). A quiet tool runs
+  beside the talk (`NON_BLOCKING`): the model reads the result in silence, or is asked for its words when the reply had none.
 
 The Live session, too, is opened while the phone rings and asked for the greeting then. What the model says is held until
 it is the greeting's turn, by the same rules. If nobody answers, the session is closed and what it spent is reported. If
@@ -272,7 +291,7 @@ what is missing.
 | `VOICE_STT_PROVIDER` / `VOICE_TTS_PROVIDER` | `sarvam` | fallbacks for `speech.sttProvider` / `.ttsProvider` (`sarvam` or `azure`) |
 | `SARVAM_API_KEY`, `ANTHROPIC_API_KEY` | | keys (env only; the Anthropic key only if federation isn't set up) |
 | `VOICE_LLM_MODEL` | `claude-haiku-5-5` | fallback for `llmModel` |
-| `VOICE_STT_MODEL` / `VOICE_TTS_MODEL` | `saaras:v3` / `bulbul:v3` | fallbacks for the Sarvam models; a name Sarvam doesn't have (`speech.py`, `STT_MODELS`, `TTS_MODELS`), here, in the Providers setting or on a node, is passed over and logged |
+| `VOICE_STT_MODEL` / `VOICE_TTS_MODEL` | `saaras:v4` / `bulbul:v4-flash` | fallbacks for the Sarvam models; a name Sarvam doesn't have (`speech.py`, `STT_MODELS`, `TTS_MODELS`), here, in the Providers setting or on a node, is passed over and logged |
 | `S3_BUCKET` (or `S3_BUCKET_NAME`), `S3_KEY_PREFIX`, `AWS_REGION` | | recordings; unset bucket = no recording |
 | `VOICE_WS_KEY` | | if set, `/ws/exotel` requires `?k=<key>` |
 | `VOICE_STATE_DIR` | `/tmp/voice-service` | in-flight call ids, for restart reporting |
@@ -282,15 +301,16 @@ what is missing.
 | `VOICE_LLM_FIRST_TOKEN_S` | `8` | no first token from the LLM by then: apologise and end (`llm_timeout`) |
 | `VOICE_STT_MISS_SPEECH_S` | `1.5` | a turn with this much speech and no transcript means STT isn't answering (`stt_timeout`) |
 | `AI_GATEWAY_URL`, `AI_GATEWAY_TOKEN` | | the AI gateway (`http(s)://…`, its `/v1/ws/live` socket) and its token, for Gemini Live calls (Engines); unset, those calls use the pipeline |
-| `VOICE_LIVE_MODEL` | `gemini-live-1` | Live model when the session's `voiceEngine` names none |
-| `VOICE_LIVE_VOICE` | | Live voice when the session's `voiceEngine` names none (empty: the model's default) |
-| `VOICE_LIVE_SILENCE_MS` / `VOICE_LIVE_PREFIX_MS` | `500` / `100` | Live's server VAD: silence that ends the caller's turn, speech kept from before it started |
-| `VOICE_LIVE_START_SENSITIVITY` / `VOICE_LIVE_END_SENSITIVITY` | | `high` or `low`; empty: the provider's default |
+| `VOICE_LIVE_MODEL` | `gemini-4-live` | Live model when the session's `voiceEngine` names none |
+| `VOICE_LIVE_VOICE` | `Sulafat` | Live voice when the session's `voiceEngine` names none (empty: the model's default) |
+| `VOICE_LIVE_SILENCE_MS` / `VOICE_LIVE_PREFIX_MS` | `200` / `100` | Live's server VAD: silence that ends the caller's turn, speech kept from before it started |
+| `VOICE_LIVE_START_SENSITIVITY` / `VOICE_LIVE_END_SENSITIVITY` | / `high` | `high` or `low`; empty: the provider's default |
 | `VOICE_LIVE_GREETING_TIMEOUT_S` | `8` | no greeting audio from Live by then: the call fails (`live_no_greeting`) |
 | `LOG_LEVEL` | `INFO` | `DEBUG` logs transcripts |
 
 Voice per call: the session's `persona.voiceId`, else the Providers tab's `sarvam.voices[language]`, else the language's
-default (`speech.py`). A voice of another Bulbul model is passed over, and logged: v3 has none of v2's.
+default (`speech.py`). The voice names the model: `nila_ta_customer` (name, language, manner) is a `bulbul:v4-flash` voice,
+`ishita` one of `bulbul:v3`. One the call can't have is passed over, and logged: v2's, and a v4 voice of another language.
 
 ## Founder setup checklist
 
@@ -395,7 +415,7 @@ fake Live server (`ai-platform/gateway/test/fake-live.ts`) and connect to
 |---|---|---|
 | Exotel | outbound per-minute + AgentStream streaming (plan-dependent) | 0.6–1.2 |
 | Sarvam STT (saaras) | ~₹30 per audio hour, the caller's side streamed | ~0.5 |
-| Sarvam TTS (bulbul:v3) | ₹3 per 1,000 characters; ~350 spoken characters a minute | ~1.05 |
+| Sarvam TTS (bulbul:v4-flash) | ₹2 per 1,000 characters (v3: ₹3); ~350 spoken characters a minute | ~0.7 |
 | Claude Haiku 5.5 | ~6 turns/min; the system prompt is cached, so mostly small uncached deltas + ~60 output tokens a turn | <0.05 |
 | **All-in** | | **~2.2–2.8** (plan target ₹1.7–2.4) |
 
@@ -407,21 +427,22 @@ tokens of that one line). A voicemail call adds the answer seconds: it is cut wi
 | Env | Default | Effect |
 |---|---|---|
 | `VOICE_VAD_START_S` | 0.2 | speech needed to start a user turn / barge in; lower = snappier interruptions, more false barge-ins on noise |
-| `VOICE_TURN_SILENCE_S` | 0.48 | silence before the end-of-turn model runs; the main lever on response time |
-| `VOICE_TURN_MAX_WAIT_S` | 2.0 | longest wait when the sentence sounds unfinished (was 3.0; see docs/OUTREACH_E2E.md for the measurement) |
+| `VOICE_TURN_SILENCE_S` | 0.2 | silence before the end-of-turn model runs first, which is what it is trained on (was 0.48) |
+| `VOICE_TURN_MAX_WAIT_S` | 0.6 | longest wait after that when the sentence sounds unfinished (was 1.2, without the short words) |
 | `VOICE_GREETING_DELAY_S` | 0.4 | how long after the media stream opens the greeting starts when nobody speaks. A hello that begins later than about 0.1 s before that is talked over: raise it if people get cut off |
 | `VOICE_GREETING_PAUSE_S` | 0.3 | pause after their hello, which is over once they are quiet for `VOICE_TURN_SILENCE_S` |
 | `VOICE_GREETING_MAX_WAIT_S` | 2.0 | latest start, however long they keep speaking |
+| `VOICE_REACTIONS` | true | a short word ("சரிங்க…") the moment they have finished, in front of the answer (`reactions.py`) |
 | `VOICE_GREETING_GRACE_S` | 0.3 | how much longer to wait for greeting audio that isn't ready, before speaking it live |
 | `VOICE_FILLER_AFTER_S` | 1.8 | tool wait before "one moment" |
 | `VOICE_DEAD_AIR_S` | 3.0 | late reply before a filler |
 | `VOICE_LLM_EFFORT` | `low` | Haiku 5.5 effort (no extended thinking; `low` is the documented fastest setting for it — disabling thinking makes it narrate tool decisions aloud) |
 | `VOICE_LLM_MAX_TOKENS` | 400 | caps a runaway turn |
-| `VOICE_STT_MODE` | `transcribe` | `codemix` for heavily mixed speech |
-| `VOICE_TTS_MODEL` | `bulbul:v3` | `bulbul:v4-flash` trades voice choice for lower latency |
+| `VOICE_STT_MODE` | `codemix` | English words in Latin letters and numbers in digits, everyday words as they are said; `transcribe` writes pure Tamil and spells numbers out |
+| `VOICE_TTS_MODEL` | `bulbul:v4-flash` | for a call that names no voice: a voice names its model. First sound after 0.1 s against 0.26 s with `bulbul:v3`; no Malayalam voice, so those calls stay on v3 |
 
 First words, worked out from these and not yet measured on a real call: 0.4 s after the media stream opens when the person
-is silent, about 0.8 s after their hello otherwise. `greetingDelayMs` and `helloReplyMs` say what each call got.
+is silent, about 0.5 s after their hello otherwise. `greetingDelayMs` and `helloReplyMs` say what each call got.
 
 The audio path runs at 16 kHz in, 8 kHz out (telephony). Keep the pod near the providers (ap-south-1 for Sarvam and
 Exotel's Mumbai cluster) to save round trips.

@@ -5,7 +5,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from voice_service.talk_metrics import TalkMetrics, percentile
+from voice_service.talk_metrics import AnswerClock, TalkMetrics, percentile
 
 
 def fed(bot: tuple[tuple[float, float], ...] = (), caller: tuple[tuple[float, float], ...] = ()) -> TalkMetrics:
@@ -106,3 +106,34 @@ def test_percentiles_interpolate_like_numpy() -> None:
     for p in (50, 90):
         assert percentile(xs, p) == pytest.approx(float(np.percentile(xs, p)))
     assert percentile([0.7], 90) == 0.7
+
+
+def test_the_wait_for_an_answer_is_split_into_hearing_thinking_and_speaking() -> None:
+    c = AnswerClock()
+    c.caller_stopped(9.0)  # a pause in the middle of what they say
+    c.caller_started()
+    c.caller_stopped(10.0)
+    c.worded(10.1)  # of a reply to something else
+    c.turn_over(10.33)
+    c.worded(10.9)
+    c.worded(11.0)
+    assert c.answered(11.05) == {"waitMs": 1050, "hearMs": 330, "thinkMs": 570, "voiceMs": 150}
+    assert c.answered(14.0) is None  # a second line of ours answers nothing
+    c.caller_stopped(20.0)
+    c.turn_over(20.3)
+    c.sounded(20.4)  # a short word
+    c.sounded(22.0)
+    c.worded(21.0)
+    assert (c.answered(21.3) or {})["soundMs"] == 400
+    c.caller_stopped(30.0)
+    c.turn_over(30.3)
+    c.worded(31.0)
+    assert "soundMs" not in (c.answered(31.2) or {})
+
+
+def test_a_line_that_is_no_answer_has_no_wait() -> None:
+    c = AnswerClock()
+    assert c.answered(5.0) is None
+    c.caller_stopped(10.0)
+    c.turn_over(10.33)
+    assert c.answered(24.0) is None  # the check-in after a silence: the model wrote nothing for them

@@ -7,6 +7,7 @@ import { responsiveNotes } from '../code/responsive'
 import { at, display, literalClass, MAX_W, pageWidth, utilOf } from '../code/screens'
 import { factNumbers } from './facts'
 import { lintSlide } from './slide-rules'
+import { drawnClasses, MANY_COLUMNS, placedElsewhere, reads, SLIVER_PX, sliverNote } from './slivers'
 import type { StudioFacts } from './types'
 
 // What a studio section must not hard-code. It is written against a sample catalogue but goes live on the store's own,
@@ -550,22 +551,24 @@ const kidsOf = (list: unknown): number =>
 
 /**
  * Layout findings: a header's menu button left centred or alone on a row, card lists squeezed into slivers, working
- * parts (checkout steps, cart lines, summaries, sign-in, the account cores) drawn too narrow, and carousel slides that
- * cut the last card by a sliver.
+ * parts (checkout steps, cart lines, summaries, sign-in, the account cores) drawn too narrow, text left in one of a
+ * grid's many columns, and carousel slides that cut the last card by a sliver.
  */
 function layoutNotes(ast: unknown, page: PageKey | null | undefined, found: Set<string>): void {
   const narrow = new Map<Need, Narrow>()
   // Lists a <Carousel> draws as its own carousel: checked with the <Carousel>.
   const drawn = new Set<CodeNode>()
-  const walk = (n: unknown, chain: Box[], room: Room, depth: number): void => {
+  let sliver = false
+  // `given`: the classes a list puts on each of its items (itemClassName).
+  const walk = (n: unknown, chain: Box[], room: Room, depth: number, given: string[] = []): void => {
     if (!n || typeof n !== 'object' || depth > 200) return
     const node = n as CodeNode
-    if (node.t === 'frag') return node.children?.forEach(c => walk(c, chain, room, depth + 1))
-    if (node.t === 'cond') return (walk(node.then, chain, room, depth + 1), walk(node.else, chain, room, depth + 1))
-    if (node.t === 'each') return walk(node.body, chain, room, depth + 1)
+    if (node.t === 'frag') return node.children?.forEach(c => walk(c, chain, room, depth + 1, given))
+    if (node.t === 'cond') return (walk(node.then, chain, room, depth + 1, given), walk(node.else, chain, room, depth + 1, given))
+    if (node.t === 'each') return walk(node.body, chain, room, depth + 1, given)
     if (node.t !== 'el' && node.t !== 'cmp') return
-    const lc = literalClass(node.props?.className)
-    const cls = lc == null ? null : splitClasses(lc)
+    const drawnAs = drawnClasses(node)
+    const cls = drawnAs && [...drawnAs, ...given]
     const list = node.t === 'cmp' && CARD_LISTS.has(node.name) ? node : null
     const own = node.t === 'cmp' ? carouselList(node) : null
     const inner: Room = {
@@ -575,6 +578,13 @@ function layoutNotes(ast: unknown, page: PageKey | null | undefined, found: Set<
       // A <Carousel> holding only a list draws the list's own carousel (interpret.tsx), so that list is not one slide.
       slide: room.slide ?? slideOf(cls) ?? (node.t === 'cmp' && node.name === 'Carousel' && !own ? CAROUSEL_SLIDE : null),
       grid: list ? listGrid(list, cls ?? []) : cls,
+    }
+    const grid = room.grid
+    if (grid && cls && !sliver) {
+      const i = ROOM_AT.findIndex((w, k) => !inner.hidden[k] && !inner.rough[k] && inner.px[k] < SLIVER_PX && colsAt(grid, w) >= MANY_COLUMNS && spanAt(cls, w) === 1 && !placedElsewhere(cls, grid, w))
+      const what = i < 0 ? null : reads(node)
+      if (what) found.add(sliverNote(what, colsAt(grid, ROOM_AT[i]), ROOM_AT[i], inner.px[i]))
+      sliver = !!what
     }
     if (node.t === 'cmp' && node.name === 'NavLinks' && page === 'header' && (lit(node.props?.mobile) ?? 'menu') === 'menu')
       if (navAlone(chain, NAV_FROM[String(lit(node.props?.from) ?? 'lg')] ?? 1024)) found.add(LINT.navMenu)
@@ -606,7 +616,7 @@ function layoutNotes(ast: unknown, page: PageKey | null | undefined, found: Set<
     }
     const next = [...chain, { cls, kids: kidsOf(node.children) + (node.t === 'cmp' && node.render ? 2 : 0) }]
     node.children?.forEach(c => walk(c, next, inner, depth + 1))
-    if (node.t === 'cmp' && node.render) walk(node.render.body, next, inner, depth + 1)
+    if (node.t === 'cmp' && node.render) walk(node.render.body, next, inner, depth + 1, list ? splitClasses(String(lit(list.props?.itemClassName) ?? '')) : [])
   }
   walk(ast, [], { px: ROOM_AT.map(pageWidth), hidden: ROOM_AT.map(() => false), rough: ROOM_AT.map(() => false), slide: null, grid: null }, 0)
   for (const [need, n] of narrow) found.add(narrowNote(need, n))

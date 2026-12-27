@@ -70,6 +70,20 @@ describe('NewConversation', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('writes to a lead with no agreement on file once a member confirms it', async () => {
+    targets = [{ kind: 'lead', id: 'l1', name: 'Quiet Lead', store: 'Quiet Shop', phone: '+15555550177', email: null, existingId: null, whatsapp: { number: 'team', refusal: 'no_consent', marketing: false } }]
+    show()
+    search('Quiet')
+    fireEvent.click(within(await screen.findByRole('option', { name: /Quiet Lead/ })).getByRole('button'))
+    expect(screen.queryByRole('status')).toBeNull()
+    await pickTemplate('Thanks note')
+    expect(sendTemplate().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('switch', { name: 'They agreed to be written to' }))
+    fireEvent.click(sendTemplate())
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('c-new'))
+    expect(starts()).toEqual([{ to: { kind: 'lead', id: 'l1', consent: true }, channel: 'whatsapp', template: { slug: 'support/thanks', variables: {} } }])
+  })
+
   it('opens the conversation a person already has instead of starting another', async () => {
     targets = [startTarget({ existingId: 'c-old' })]
     show()

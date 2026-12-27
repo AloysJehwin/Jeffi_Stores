@@ -148,7 +148,7 @@ describe('rendering modules', () => {
     expect(p).toContain('THE STEPS, in this order.')
     expect(p).toContain('1. GREETING\n   - The greeting line was already spoken')
     expect(p).toContain('2. IDENTITY\n   - Confirm you are speaking with the right business')
-    expect(p).toContain('3. WHATSAPP CONSENT\n   - Before anything is sent on WhatsApp, ask once: "Can I send the link to this number on WhatsApp?"')
+    expect(p).toContain('3. WHATSAPP CONSENT\n   - Before anything is sent on WhatsApp, ask once: "Shall I WhatsApp the link to this number?"')
     const at = (t: string) => p.indexOf(t)
     expect(at('Goal line.')).toBeLessThan(at('1. GREETING'))
     expect(at('1. GREETING')).toBeLessThan(at('2. IDENTITY'))
@@ -173,7 +173,7 @@ describe('rendering modules', () => {
   it('whatsapp: the writing rules, the module text filled, the code safety lines kept', () => {
     const p = renderSystemPrompt(skill, ctx({ channel: 'whatsapp' }))
     expect(p).toContain('HOW YOU WRITE')
-    expect(p).toContain('1. GREETING\n   - Your first message says who you are and why you are writing: "I\'m Jeffi Stores\' AI assistant."')
+    expect(p).toContain('1. GREETING\n   - Your first message says who you are and why you are writing: "I\'m an AI, from Jeffi Stores."')
     expect(p).toContain('writing to Ravi Stores about a free website')
     expect(p).toContain('Own chat text.')
     expect(p).toContain('call optOut at once')
@@ -284,7 +284,7 @@ describe('skills without modules render exactly as today', () => {
     expect(DEFAULT.sections.follow_up).toBeUndefined()
     expect(DEFAULT.meta.scriptVersion).toBe(SCRIPT_VERSION)
     expect(entry.content).not.toContain('modules')
-    expect(entry.content).toContain('THE CALL\n1. They have heard the greeting.')
+    expect(entry.content).toContain('THE CALL\n1. They have heard the greeting')
   })
 
   it.each([
@@ -313,7 +313,7 @@ describe('skills without modules render exactly as today', () => {
       expect(s.meta.modules, b.slug).toBeUndefined()
     }
     const two = parseSkill(BUILTIN_SKILLS.find(b => b.slug === 'showcase-two-call')!.content, { builtin: true }).skill!
-    expect(two.meta.tools.voice).toEqual(['getSiteStatus', 'recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'optOut', 'switchLanguage'])
+    expect(two.meta.tools.voice).toEqual(['getSiteStatus', 'recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'endCall', 'optOut', 'switchLanguage'])
   })
 })
 

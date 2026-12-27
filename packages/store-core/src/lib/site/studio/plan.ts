@@ -1,12 +1,10 @@
 import type { PageKey, SiteAudience } from '@jeffi/site-blocks'
 import { askJson, clip, listOf, orNull, pick, rng, shuffle, str, studioBudgetLeft } from './ai'
 import { partsFor, requiredParts } from './library'
-import { factsText, shownFacts } from './facts'
 import type { PlannedPage, PlannedSection, SectionRhythm, StudioBrief, StudioPlan, ThemedPage } from './types'
-import { SHOWCASE_PAGE_KEY } from '../../showcase/types'
 import { UTILITY_SPECS } from './utility'
 import { sayAbroad } from '../abroad-words'
-import { aBusiness, newStoreSite, onePage, placeOf } from './place'
+import { newStoreSite, onePage, placeOf } from './place'
 
 // The page plan (contract section 2): engaging pages get sections the AI designs, chosen for this brief; the rest take
 // the theme. Variety: a content approach is picked per brief (the model chooses among seeded candidates), the model
@@ -358,7 +356,7 @@ const specOf = (p: Pick<PlannedPage, 'audience' | 'page'>): PageSpec | undefined
   (p.page === 'showcase' ? SHOWCASE : [...specsFor(p.audience), ...(p.audience === 'store' ? UTILITY_SPECS : [])]).find(s => s.page === p.page)
 
 /** The parts the page must contain: what the page needs to work (those the library has) plus what it marks required. */
-function mustFor(spec: PageSpec): string[] {
+export function mustFor(spec: PageSpec): string[] {
   const allowed = new Set(partsFor(spec.page))
   return [...new Set([...spec.must.filter(p => allowed.has(p)), ...requiredParts(spec.page)])]
 }
@@ -412,7 +410,7 @@ const ideasText = (spec: PageSpec) =>
 // What a page planned again may draw on: its ideas with their layouts, else a few layouts.
 const replanIdeas = (spec: PageSpec, r: () => number) => (spec.groupLayouts ? `Section ${ideasText(spec)}` : `Layout ideas: ${shuffle(r, spec.layouts ?? LAYOUTS).slice(0, 6).join('; ')}`)
 
-function fallbackSections(spec: PageSpec, approach: string, r: () => number): Omit<PlannedSection, 'id'>[] {
+export function fallbackSections(spec: PageSpec, approach: string, r: () => number): Omit<PlannedSection, 'id'>[] {
   const [min, max] = spec.sections
   let groups = spec.pool
   // The approach reorders the middle of a home page: what it leads with comes first after the hero.
@@ -431,7 +429,7 @@ function fallbackSections(spec: PageSpec, approach: string, r: () => number): Om
 }
 
 /** Required parts each in exactly one section; parts the page can't use dropped. */
-function assignParts(sections: Omit<PlannedSection, 'id'>[], spec: PageSpec, page: PageKey): Omit<PlannedSection, 'id'>[] {
+export function assignParts(sections: Omit<PlannedSection, 'id'>[], spec: PageSpec, page: PageKey): Omit<PlannedSection, 'id'>[] {
   const allowed = new Set(partsFor(page))
   const must = mustFor(spec)
   const seen = new Set<string>()
@@ -445,7 +443,7 @@ function assignParts(sections: Omit<PlannedSection, 'id'>[], spec: PageSpec, pag
   return out
 }
 
-function readSections(raw: unknown, r: () => number, spec?: PageSpec): Omit<PlannedSection, 'id'>[] {
+export function readSections(raw: unknown, r: () => number, spec?: PageSpec): Omit<PlannedSection, 'id'>[] {
   return listOf(raw, 'sections', 'items')
     .map(item => {
       const o = (item && typeof item === 'object' ? item : { intent: item }) as Record<string, unknown>
@@ -507,15 +505,6 @@ export function fillRhythm(sections: Omit<PlannedSection, 'id'>[], r: () => numb
   })
 }
 
-/** A numbers band the facts call for: held by an existing Stats section, else added after the opening (or joined to the about section when the page is full). */
-function withStatsBand(sections: Omit<PlannedSection, 'id'>[], max: number): Omit<PlannedSection, 'id'>[] {
-  if (sections.some(s => s.parts.includes('Stats'))) return sections
-  const band: Omit<PlannedSection, 'id'> = { label: 'Why clients trust us', intent: 'A bold band with the real numbers: the Google rating, the reviews and the years running, drawn from the data', layout: 'a band in the brand colour with light text', parts: ['Stats'] }
-  if (sections.length < max) return [...sections.slice(0, 2), band, ...sections.slice(2)]
-  const at = Math.min(2, sections.length - 2)
-  return sections.map((s, i) => (i === at ? { ...s, parts: [...s.parts, 'Stats'] } : s))
-}
-
 function themedPages(audiences: SiteAudience[]): ThemedPage[] {
   return audiences.flatMap(audience => THEMED[audience].map(t => ({ audience, ...t })))
 }
@@ -566,10 +555,9 @@ ${specs.map(({ audience, spec }) => `- ${audience === 'business' ? 'business_' :
   return { approach: { ...approach }, pages, themed: themedPages(auds) }
 }
 
-/** One page's sections planned again (the owner's "regenerate page"), with a fresh seed so it comes out different. */
+/** One page's sections planned again (the owner's "regenerate page"), with a fresh seed so it comes out different; a Showcase's page: plan-showcase.ts. */
 export async function replanPage(b: StudioBrief, current: StudioPlan, key: string): Promise<PlannedPage | null> {
   const page = current.pages.find(p => p.key === key)
-  const showcase = page?.page === 'showcase'
   const found = page && specOf(page)
   if (!page || !found) return null
   const spec = told(b, found)
@@ -577,18 +565,14 @@ export async function replanPage(b: StudioBrief, current: StudioPlan, key: strin
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You plan ${onePage(placeOf(b), showcase)} again, differently from before. Return JSON {"sections": [{"label", "intent", "layout", "parts"}]} with ${spec.sections[0]}-${spec.sections[1]} sections. It must contain ${mustFor(spec).join(', ') || 'nothing in particular'}. Parts available: ${partsFor(spec.page).join(', ')}.`,
-          `${showcase ? 'Business' : 'Store'}: ${b.storeName}. ${b.summary} Approach: ${current.approach.description}
+          `You plan ${onePage(placeOf(b))} again, differently from before. Return JSON {"sections": [{"label", "intent", "layout", "parts"}]} with ${spec.sections[0]}-${spec.sections[1]} sections. It must contain ${mustFor(spec).join(', ') || 'nothing in particular'}. Parts available: ${partsFor(spec.page).join(', ')}.`,
+          `Store: ${b.storeName}. ${b.summary} Approach: ${current.approach.description}
 The page was: ${page.sections.map(s => `${s.label} (${s.layout})`).join('; ')}. Make it different. ${replanIdeas(spec, r)}.`,
           { maxTokens: 2500, temperature: 1 }
         ).catch(orNull)
       : null
   let sections = readSections(out, r, spec).slice(0, spec.sections[1])
   if (sections.length < spec.sections[0]) sections = fallbackSections(spec, current.approach.id, r)
-  if (showcase) {
-    if (shownFacts(b.facts)) sections = withStatsBand(sections, spec.sections[1])
-    sections = fillRhythm(sections, r)
-  }
   return { ...page, sections: assignParts(sections, spec, page.page).map((s, i) => ({ ...s, id: `s${i + 1}` })), minSections: spec.sections[0] }
 }
 
@@ -627,7 +611,7 @@ export function specPage(b: StudioBrief, audience: SiteAudience, page: PageKey, 
 // ── Showcase: a business's one-page site (lib/showcase). One page, `showcase`, under SHOWCASE_PAGE_KEY; no themed
 // pages. Its sections read the business through the Showcase parts (code/parts/showcase.tsx).
 
-const SHOWCASE: PageSpec[] = [
+export const SHOWCASE: PageSpec[] = [
   {
     page: 'showcase',
     label: 'Your page',
@@ -648,52 +632,3 @@ const SHOWCASE: PageSpec[] = [
     parts: [['Business'], ['Business', 'BusinessPicture'], ['Business'], ['Services'], ['Work'], ['Stats'], ['Testimonials'], ['Faqs'], ['LeadForm', 'Business'], ['Business', 'SocialLinks']],
   },
 ]
-
-export const SHOWCASE_APPROACHES = [
-  { id: 'portfolio', name: 'Portfolio', description: 'The work leads: big pictures early, words kept short.' },
-  { id: 'trusted', name: 'Trusted', description: 'Proof first: the numbers and what clients say come right after the hero.' },
-  { id: 'personal', name: 'Personal', description: 'The person behind the business leads: their story, then the work and services.' },
-  { id: 'practical', name: 'Practical', description: 'Services and how to book up front; getting in touch is never more than a tap away.' },
-  { id: 'local', name: 'Local favourite', description: 'Warm and neighbourly: hours, address and a call button stay close.' },
-] as const
-
-/** A Showcase's plan: its one page, with sections chosen for this business (the pool fills in when the AI can't). */
-export async function planShowcase(b: StudioBrief): Promise<StudioPlan> {
-  const spec = SHOWCASE[0]
-  const r = rng(b.seed, 'plan:showcase')
-  const shown = shownFacts(b.facts)
-  const candidates = shuffle(r, SHOWCASE_APPROACHES).slice(0, 3)
-  const out =
-    studioBudgetLeft() > 0
-      ? await askJson(
-          `You plan a one-page website for ${aBusiness(placeOf(b))}, section by section, top to bottom. Every page you plan is different: choose the sections, their mix and order for THIS business, not a standard template.
-Pick one approach from: ${candidates.map(c => `${c.id} (${c.description})`).join('; ')}.
-Each section: {"label": 2-4 plain words the owner reads (not a component name), "intent": what it shows and why, specific to this business, "layout": its composition (vary it: no two neighbours alike), "parts": library components it uses}.
-Start with the header (the name or logo, links to the sections below, a call or WhatsApp button), then the opening, which holds <BusinessPicture>, and end with the footer; one section near the end is for getting in touch and holds <LeadForm>. A section built only on services, work, reviews, numbers or questions shows only once the business has some.
-Give every section a rhythm so the page has a pulse: "rhythm": {"tone": "light"|"tinted"|"dark"|"brand" (the band colour), "band": "full-bleed"|"contained", "image": "none"|"inset"|"full-bleed"|"rounded"|"overlay"|"collage" (how its picture sits), "emphasis": "airy"|"standard"|"dense" (how much room and weight it takes)}. Alternate tones so no two neighbours share one, keep dark and brand bands to two or three, open light or dark with a full-bleed picture, and end dark.${shown ? ' The business has real numbers (given below): plan a Stats band holding <Stats> high on the page, and have the opening or the about section mention the Google rating in a line.' : ''}
-Return JSON {"approach": id, "sections": [sections]}.`,
-          `Business: ${b.storeName}. ${b.summary} What they do: ${b.category}. Clients: ${b.audience}. Voice: ${b.voice}. Mood: ${b.mood}.
-${factsText(b.facts) ? `${factsText(b.facts)}\n` : ''}${b.references.length ? `Sites they like (patterns only): ${b.references.map(x => x.patterns.slice(0, 8).join(', ')).join(' | ')}\n` : ''}Layout ideas to draw on: ${shuffle(r, LAYOUTS).slice(0, 8).join('; ')}.
-${spec.sections[0]}-${spec.sections[1]} sections; must contain ${mustFor(spec).join(', ')}; ideas: ${spec.pool.flat().join(' / ')}; parts available: ${partsFor(spec.page).join(', ')}`,
-          { maxTokens: 3000, temperature: 0.9 }
-        ).catch(orNull)
-      : null
-  const approach = SHOWCASE_APPROACHES.find(a => a.id === out?.approach) ?? candidates[0]
-  let sections = readSections(out, r, spec).slice(0, spec.sections[1])
-  if (sections.length < spec.sections[0]) sections = fallbackSections(spec, approach.id, r)
-  if (shown) sections = withStatsBand(sections, spec.sections[1])
-  sections = fillRhythm(sections, r)
-  const page: PlannedPage = {
-    key: SHOWCASE_PAGE_KEY,
-    audience: 'store',
-    page: spec.page,
-    label: spec.label,
-    optional: false,
-    enabled: true,
-    approach: approach.description,
-    sections: assignParts(sections, spec, spec.page).map((s, i) => ({ ...s, id: `s${i + 1}` })),
-    required: mustFor(spec),
-    minSections: spec.sections[0],
-  }
-  return { approach: { ...approach }, pages: [page], themed: [] }
-}

@@ -57,6 +57,10 @@ describe('the check', () => {
     })
   })
 
+  it('takes the kind of business in the site’s language, and no fact in it', () => {
+    const c = readCheck({ ...ANSWER, kind_label: 'போன் கடை', about: 'பழைய போன்களை சரிபார்த்து விற்கிறோம். 2010 முதல் இயங்குகிறோம்.' }, OWNER)
+    expect(c.inferred).toMatchObject({ profession: 'Refurbished phone shop', kind: 'போன் கடை', about: 'பழைய போன்களை சரிபார்த்து விற்கிறோம்.' })
+  })
   it('proves nothing from words the owner did not say', () => {
     const c = readCheck({ ...ANSWER, business_type: 'Sweet shop', business_type_quote: 'fresh sweets daily', city_quote: 'Madurai' }, OWNER)
     expect([c.kind, c.city, c.inferred.profession]).toEqual(['', '', undefined])

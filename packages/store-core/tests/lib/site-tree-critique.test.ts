@@ -60,6 +60,27 @@ describe('tree critique', () => {
     expect(by('too_long')[0].fix).toEqual({ shorten: { fieldId: 'e3', text: expect.stringContaining('Fine print') } })
   })
 
+  it('leaves faint decoration and words over a picture as they are', () => {
+    const picture: CodeNode = { t: 'cmp', name: 'BusinessPicture', props: { className: lit('absolute inset-0 h-full w-full') }, children: [], id: 'p1' }
+    const tree = el('e1', 'section', 'relative', [
+      el('e2', 'p', 'text-[9rem] text-primary-100', [words('e2.0', '500')], { 'aria-hidden': lit('true') }),
+      el('e3', 'div', 'relative', [picture, el('e4', 'div', 'relative p-6', [el('e5', 'h2', 'text-white', [words('e5.0', 'Fresh today')])])]),
+      // A box with its own colour covers the picture: its words are checked again.
+      el('e6', 'div', 'relative', [{ ...picture, id: 'p2' }, el('e7', 'div', 'relative bg-surface', [el('e8', 'p', 'text-white', [words('e8.0', 'Pale')])])]),
+    ])
+    expect(critiqueTrees([{ block: 'a', label: 'Numbers', tree }], DEFAULT_THEME).map(f => [f.code, f.id])).toEqual([['contrast', 'e8']])
+  })
+
+  it('turns a giant number behind the content faint', () => {
+    const cls = 'pointer-events-none text-[9rem] text-foreground sm:text-[14rem]'
+    const number = (c: string) => el('e1', 'section', 'relative bg-primary-50', [el('e2', 'p', c, [words('e2.0', '500')], { 'aria-hidden': lit('true') })])
+    const [f, ...more] = critiqueTrees([{ block: 'a', label: 'Numbers', tree: number(cls) }], DEFAULT_THEME)
+    expect(more).toEqual([])
+    expect(JSON.stringify(applyOps(number(cls), (f.fix as { ops: never[] }).ops).tree)).toContain('text-foreground opacity-10 sm:text-[14rem]')
+    // A small mark, or a graphic in the brand's colour, is the design's own choice.
+    for (const c of ['text-foreground text-sm', 'text-[9rem] text-primary-600', `${cls} opacity-20`]) expect(critiqueTrees([{ block: 'a', label: 'N', tree: number(c) }], DEFAULT_THEME), c).toEqual([])
+  })
+
   it('finds nothing on a sound section', () => {
     const ok = el('e1', 'section', 'bg-surface', [el('e2', 'h2', 'text-foreground', [words('e2.0', 'Fine')]), { t: 'cmp', name: 'Image', props: { src: lit('https://x.example.com/a.jpg'), alt: lit('Tea') }, children: [], id: 'e3' }])
     expect(critiqueTrees([{ block: 'a', label: 'A', tree: ok }], DEFAULT_THEME)).toEqual([])

@@ -290,6 +290,11 @@ export interface ToolDef<S extends z.ZodTypeAny = z.ZodTypeAny> {
   args: S
   /** JSON Schema of the args, handed to the LLM. */
   inputSchema: Record<string, unknown>
+  /**
+   * On a call: its result decides nothing for the talk, so nobody waits for it. The agent says its next line and goes on;
+   * what came of it reaches the agent as a silent note (voice-service/src/voice_service/tools.py).
+   */
+  quiet?: boolean
   /** What the LLM reads on a call instead, where a call needs other words or one more argument. */
   voice?: { description?: string; inputSchema?: Record<string, unknown> }
   run: (ctx: ToolContext, args: z.infer<S>) => Promise<ToolResult>
@@ -305,6 +310,8 @@ export interface LlmToolSchema {
   filler?: string
   cancelOnInterrupt?: boolean
   background?: boolean
+  /** Voice only, see ToolDef.quiet. */
+  quiet?: boolean
 }
 
 // Task agents (docs/plans/OUTREACH_AGENTS.md): a skill that declares inputs and a trigger runs as jobs.

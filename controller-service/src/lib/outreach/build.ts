@@ -14,7 +14,7 @@ import { getContact } from './contacts'
 import { recordEvent } from './events'
 import { canTransition, transition } from './state'
 import type { ContactStatus, OutreachContact } from './types'
-import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readInferred, readyToBuild, type LeftOut, type OutreachBrief, type StoredBrief } from './build/brief'
+import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readInferred, readyToBuild, siteLanguageCode, type LeftOut, type OutreachBrief, type StoredBrief } from './build/brief'
 import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState } from './build/state'
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
@@ -192,7 +192,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
   }
   // The listing's numbers show on the sketch at once ("4.6★ on Google"), where the site has none yet.
   const undesigned = ours && !readBuild(made.contact.extra).builtAt
-  if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city)).catch(() => {})
+  if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city, siteLanguageCode(readBrief(made.contact.extra)))).catch(() => {})
   // Nothing waits for its pictures. mergeBrief starts them itself, once what they said is saved (`photos: false`).
   if (undesigned && opts?.photos !== false) startPictures(site, readBrief(made.contact.extra), { id: contactId, category: tradeOf(made.contact, seedText(seed?.whatTheyDo)), city: made.contact.city })
   const preview = await mintPreview(site.id)

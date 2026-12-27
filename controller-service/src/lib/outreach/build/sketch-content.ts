@@ -7,8 +7,8 @@ import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
 import { outreachPool } from '../db'
-import { businessWith, siteLanguage, type InferredBrief, type StoredBrief } from './brief'
-import { factStatsOf, isFactStat, mergeStats, type BuildFacts } from './facts'
+import { businessWith, siteLanguageCode, type InferredBrief, type StoredBrief } from './brief'
+import { factStatsOf, isFactStat, mergeStats, ownStatsIn, type BuildFacts } from './facts'
 import { pickTheme, wornTheme } from './sketch'
 import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
@@ -266,9 +266,10 @@ function servicesWith(titles: string[], inferred: InferredBrief, have: ShowcaseS
  */
 export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null; inferred?: InferredBrief }, facts: BuildFacts = {}, opts: { photos?: boolean } = {}): Promise<void> {
   const inferred = contact.inferred ?? {}
-  const copy0 = sketchCopy(brief, { category: contact.category, city: contact.city ?? site.business.city, english: siteLanguage(brief) === null })
+  const language = siteLanguageCode(brief)
+  const copy0 = sketchCopy(brief, { category: contact.category, city: contact.city ?? site.business.city, english: !language })
   // The listing's real numbers lead the numbers band; the highlights' own follow.
-  const copy = { ...copy0, stats: mergeStats(factStatsOf(facts, contact.city ?? site.business.city), copy0.stats) }
+  const copy = { ...copy0, stats: mergeStats(factStatsOf(facts, contact.city ?? site.business.city, language), ownStatsIn(copy0.stats, language)) }
   let fresh = site
   const business = businessWith(site.business, brief, contact.category ?? null, inferred)
   if (JSON.stringify(business) !== JSON.stringify(site.business)) fresh = (await updateShowcase(site.id, { business })) ?? site
@@ -287,7 +288,9 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   // Services only over empty or earlier suggested ones (never the owner's); numbers where the theme draws them, else as lines.
   // Brutalist has no numbers section, so there they read as service lines; elsewhere the numbers band shows them.
   const statsShown = !worn?.startsWith('brutalist.')
-  const titles = [...copy.services, ...(statsShown ? [] : copy.stats.map(statLine))].slice(0, 8)
+  // What was noted on the call is English: on a site in another language the check's offerings stand for it.
+  const named = language && inferred.offerings?.length ? [] : copy.services
+  const titles = [...named, ...(statsShown ? [] : copy.stats.map(statLine))].slice(0, 8)
   const have = fresh.content.services ?? []
   const services = servicesWith(titles, inferred, have)
   const patch: Record<string, unknown> = {}

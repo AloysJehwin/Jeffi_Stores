@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
     const tools = llmSchemas(allowedTools(body.channel, skill.meta.tools[body.channel]), body.channel)
     return NextResponse.json({
       systemPrompt: renderSystemPrompt(skill, full),
-      greeting: body.channel !== 'voice' ? null : shopper ? shopperGreeting({ language, personaName, store: STORE_NAME, name: full.owner, continuing: full.continuing, now: full.now }) : greeting({ language, personaName, business: full.business, owner: full.owner, continuing: full.continuing, now: full.now }),
+      greeting: body.channel !== 'voice' ? null : shopper ? shopperGreeting({ language, personaName, store: STORE_NAME, name: full.owner, continuing: full.continuing, now: full.now }) : greeting({ language, personaName, business: full.business, owner: full.owner, continuing: full.continuing }),
       tools,
       language,
       validation,

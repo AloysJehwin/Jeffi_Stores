@@ -300,7 +300,7 @@ contract: `docs/plans/AI_GATEWAY_REALTIME.md` §2; the SDK has `openLiveSession(
   language, `inputRate`, VAD, `maxSeconds`), then PCM16 mono as binary frames; it gets the model's PCM16 at 24 kHz as
   binary frames and `ready`, `transcript`, `tool_call` / `tool_cancel` (answer with `tool_result`), `interrupted`,
   `turn_complete`, `usage`, `resumed`, `error`, `closed`. Google's `goAway` and dropped connections resume with the
-  session handle (up to 3 times). Models: `AI_GOOGLE_LIVE_MODELS` (default `gemini-live-1` first); providers
+  session handle (up to 3 times). Models: `AI_GOOGLE_LIVE_MODELS` (default `gemini-4-live` first); providers
   `AI_LIVE_PROVIDERS` (google); `AI_LIVE_UPSTREAM_URL` points at a fake (`gateway/test/fake-live.ts`).
 - Metering: `usage` carries tokens by modality and `units` priced like any call (`token_1k_in` / `token_1k_out` on
   `text`, `audio_minute` on `audio`, the model's speech on the `<model>:output` row); the session closes with 4402 at

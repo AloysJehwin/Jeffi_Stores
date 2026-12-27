@@ -34,14 +34,14 @@ describe('the showcase-offer script', () => {
     const g = greeting({ language: 'en', personaName: 'Priya', business: 'Ravi Stores', owner: 'Ravi', continuing: false })
     expect(g).toContain('Priya')
     expect(g).toContain('Ravi Stores')
-    expect(g).toContain('may be recorded so we get your details right')
+    expect(g).toContain('this call is being recorded')
     for (const l of LANGUAGES) {
       expect(greeting({ language: l, personaName: 'X', business: 'Biz', continuing: false }), l).toContain('Biz')
       expect(greeting({ language: l, personaName: 'X', business: 'Biz', continuing: true }), l).toContain('Jeffi Stores')
     }
   })
 
-  it('asks a lead without a name whether they can talk, or for the owner, and offers the site to "your business"', () => {
+  it('greets a lead without a name, or with the owner\'s only', () => {
     for (const l of LANGUAGES) {
       const g = greeting({ language: l, personaName: 'Priya', business: '', continuing: false })
       const o = greeting({ language: l, personaName: 'Priya', business: '', owner: 'Ravi', continuing: false })
@@ -51,11 +51,8 @@ describe('the showcase-offer script', () => {
         expect(s, l).not.toMatch(/[{}]|\s-/)
       }
       expect(o, l).toContain('Ravi')
-      expect(LINES[l].pitch(''), l).toContain('business')
-      expect(LINES[l].pitch(''), l).not.toMatch(/ {2}|\s-/)
+      expect(g, l).toMatch(/^Hello! .*\?$/)
     }
-    expect(greeting({ language: 'en', personaName: 'Priya', business: '', continuing: false })).toMatch(/Is this a good time to talk for a minute\?$/)
-    expect(LINES.en.pitch('')).toContain('I can build one for your business right now')
   })
 
   it('says good morning, afternoon or evening by the time in India, in every language', () => {
@@ -67,8 +64,6 @@ describe('the showcase-offer script', () => {
       expect(helloAt(l, at(16, 59)), l).toBe('Good afternoon')
       expect(helloAt(l, at(17)), l).toBe('Good evening')
       expect(helloAt(l, at(20, 30)), l).toBe('Good evening')
-      const g = greeting({ language: l, personaName: 'Kavya', business: 'Biz', continuing: false, now: at(18) })
-      expect(g.startsWith('Good evening'), l).toBe(true)
       expect(shopperGreeting({ language: l, personaName: 'Kavya', store: 'Biz', name: null, continuing: false, now: at(18) }), l).toContain('Good evening')
     }
   })
@@ -94,7 +89,7 @@ describe('the showcase-offer script', () => {
   })
 
   it("adds the recording notice to an agent's own greeting, before its question, and only when it has none", () => {
-    const notice = 'This call may be recorded so we get your details right.'
+    const notice = 'Just so you know, this call is being recorded.'
     expect(withRecordingNotice('Hi, Priya here. Is this Ravi Stores?', 'en')).toBe(`Hi, Priya here. ${notice} Is this Ravi Stores?`)
     expect(withRecordingNotice('Hi, Priya here.', 'en')).toBe(`Hi, Priya here. ${notice}`)
     expect(withRecordingNotice(`Hi. ${notice} Is this Ravi?`, 'en')).toBe(`Hi. ${notice} Is this Ravi?`)
@@ -109,7 +104,7 @@ describe('the showcase-offer script', () => {
   })
 
   it('takes only a sentence that says the call is recorded for the notice, in every language', () => {
-    const notice = 'This call may be recorded so we get your details right.'
+    const notice = 'Just so you know, this call is being recorded.'
     expect(withRecordingNotice('Hi, Priya here. Is this City Records?', 'en')).toBe(`Hi, Priya here. ${notice} Is this City Records?`)
     for (const t of [
       'உங்கள் பதிவு பற்றி பேசலாமா?',
@@ -131,7 +126,7 @@ describe('the showcase-offer script', () => {
       'हा कॉल रेकॉर्ड होत नाही.',
       'இந்த call-ல உங்க details record பண்ணலாமா?',
     ])
-      expect(withRecordingNotice(t, 'ta'), t).toMatch(/call record ஆகலாம்/)
+      expect(withRecordingNotice(t, 'ta'), t).toMatch(/call record ஆகுது/)
     for (const t of [
       'I am on a recorded line.',
       "We're recording this call.",

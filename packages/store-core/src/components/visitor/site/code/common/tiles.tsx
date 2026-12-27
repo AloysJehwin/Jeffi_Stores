@@ -104,17 +104,17 @@ export function CodeImage({
   )
 }
 
-export function CodeLink({ href, target, className, children, edit }: { href?: unknown; target?: '_blank' | '_self'; className?: string; children?: ReactNode; edit?: Record<string, string> | null }) {
+export function CodeLink({ href, target, label, className, children, edit }: { href?: unknown; target?: '_blank' | '_self'; label?: string; className?: string; children?: ReactNode; edit?: Record<string, string> | null }) {
   const url = safeHref(href)
   if (!url) return <span {...edit} className={className}>{children}</span>
   if (url.startsWith('/') && target !== '_blank')
     return (
-      <Link {...edit} href={url} className={className}>
+      <Link {...edit} href={url} aria-label={label} className={className}>
         {children}
       </Link>
     )
   return (
-    <a {...edit} href={url} className={className} {...(target === '_blank' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a {...edit} href={url} aria-label={label} className={className} {...(target === '_blank' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {children}
     </a>
   )

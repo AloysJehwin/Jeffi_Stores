@@ -142,22 +142,25 @@ class ReadyAudio:
     pcm: bytes  # 16-bit mono at LINE_RATE
 
 
-async def make_audio(http: httpx.AsyncClient, cfg: VoiceConfig, settings: Settings, session: Session, call: Call) -> ReadyAudio:
-    """The greeting as the call itself would speak it: engine, model, voice, language, speed. Its characters are spent once
+async def make_audio(
+    http: httpx.AsyncClient, cfg: VoiceConfig, settings: Settings, session: Session, call: Call, text: str | None = None
+) -> ReadyAudio:
+    """The greeting (or `text`) as the call itself would speak it: engine, model, voice, language, speed. Its characters are spent once
     the provider is asked, whether or not anyone waits for the answer; a request that failed gives them back."""
     from .pipeline import call_tts
 
     tts, engine, row = call_tts(cfg, settings, session)  # built for its settings: this one never connects
     speech = azure_speech if engine == "azure" else sarvam_speech
-    spend(call, row, len(session.greeting))
+    text = session.greeting if text is None else text
+    spend(call, row, len(text))
     try:
-        pcm = await speech(http, cfg, tts, session.greeting)
+        pcm = await speech(http, cfg, tts, text)
         if not pcm:
             raise ValueError("no audio")
     except Exception:
-        spend(call, row, -len(session.greeting))
+        spend(call, row, -len(text))
         raise
-    return ReadyAudio(session.greeting, engine, pcm)
+    return ReadyAudio(text, engine, pcm)
 
 
 def spend(call: Call, row: dict[str, Any], chars: int) -> None:
@@ -222,7 +225,8 @@ class Greeting:
     cue: GreetingCue = field(default_factory=GreetingCue)
     over: bool = False  # the call is ending: don't start it any more
     broken: bool = False  # its voice broke off: the recording notice may not have been heard
-    models: dict[str, Any] = field(default_factory=dict)  # "pipeline": (VAD, Smart Turn) | "live": VAD
+    models: dict[str, Any] = field(default_factory=dict)  # "pipeline": (VAD, Smart Turn) | "live": VAD, "llm": Claude's client
+    reactions: Any = None  # reactions.Reactions, made along with it
     live: Any = None  # gateway_live.LiveAhead, asked for the greeting and holding what the model says
     live_refused: str | None = None  # why there is none
     source: str | None = None  # "ready" (made ahead) | "live"
@@ -243,6 +247,7 @@ class Greeting:
     _live_tried: asyncio.Event = field(default_factory=asyncio.Event)
     _voice: asyncio.Task[ReadyAudio | None] | None = None
     _loading: asyncio.Task[None] | None = None
+    _reading: asyncio.Task[None] | None = None
     _dropping: asyncio.Task[None] | None = None  # the closing of a Live session that said nothing
     _closing: asyncio.Task[None] | None = None
     _logged: bool = False
@@ -316,6 +321,21 @@ class Greeting:
             self.models[kind] = await asyncio.to_thread(load, s)
         except Exception as e:  # noqa: BLE001
             log.warning("turn models not loaded ahead", callId=self.call.call_id, error=type(e).__name__)
+
+    async def _read(self, cfg: VoiceConfig, s: Settings, session_task: asyncio.Task[Session]) -> None:
+        """Claude reads the prompt and the tools, over the connection the call then talks on."""
+        from . import model
+        from . import pipeline as pl
+        from .live_engine import live_wanted
+
+        try:
+            session = await asyncio.shield(session_task)
+            if live_wanted(session):
+                return
+            self.models["llm"] = client = pl.build_llm_client(cfg)
+            model.book(self.call.usage, await model.read_ahead(cfg, s, session, client))
+        except Exception as e:  # noqa: BLE001
+            log.warning("prompt not read ahead", callId=self.call.call_id, error=type(e).__name__)
 
     # ── when it is picked up ──
 
@@ -452,7 +472,7 @@ class Greeting:
     async def _close(self) -> None:
         self.stop()
         client, self.live = self.live, None
-        for t in (self._voice, self._loading):
+        for t in (self._voice, self._loading, self._reading, self.reactions and self.reactions._making):
             if t is not None:
                 t.cancel()
         if client is not None:
@@ -480,8 +500,12 @@ class Greeting:
 def prepare(call: Call, cfg: VoiceConfig, settings: Settings, session_task: asyncio.Task[Session], http: httpx.AsyncClient) -> Greeting:
     """Starts making this call's greeting; the audio waits for the session, which says what to say and in which voice. An
     incoming call is on the line already: its audio, or its Live session, would come too late and be paid for twice."""
+    from . import reactions
+
     g = Greeting(call=call)
     if not call.inbound:
         g._voice = asyncio.ensure_future(g._make(cfg, settings, session_task, http))
+    g.reactions = reactions.prepare(call, cfg, settings, session_task, http, g._voice)
     g._loading = asyncio.ensure_future(g._load(settings, session_task))
+    g._reading = asyncio.ensure_future(g._read(cfg, settings, session_task))
     return g

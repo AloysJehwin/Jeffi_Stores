@@ -88,7 +88,7 @@ describe('voice rendering', () => {
   it('the skill text is the preamble plus the Voice section, with placeholders filled and unknown ones left', () => {
     const s = parseSkill(raw('tone: warm and plain', 'Hi {{persona}} at {{business}} ({{owner}}, {{city}}, {{category}}, {{language}}). {{mystery}} {{ trial_days }} {{ai_answer}}')).skill!
     const p = renderSystemPrompt(s, ctx())
-    expect(p).toContain('Shared line.\n\nHi Priya at Ravi Stores (Ravi, Madurai, Sweet shop, English). {{mystery}} 7 I\'m Jeffi Stores\' AI assistant.')
+    expect(p).toContain('Shared line.\n\nHi Priya at Ravi Stores (Ravi, Madurai, Sweet shop, English). {{mystery}} 7 I\'m an AI, from Jeffi Stores.')
     expect(p).toContain('Tone: warm and plain.')
     expect(p).toContain('Script version: ' + SCRIPT_VERSION + '.')
   })
@@ -120,17 +120,25 @@ describe('the rules every call gets, whatever its skill says', () => {
       expect(p, language).toContain('Good morning, Thank you, Sorry')
       expect(p, language).toContain('Write every English word in English letters')
       expect(p, language).toContain("Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too")
-      expect(p, language).toContain(SPOKEN[language]!.example)
-      expect(SPOKEN[language]!.example, language).toMatch(/[A-Za-z]{4}/)
+      for (const s of SPOKEN[language]!.say) expect(p, language).toContain(`"${s}"`)
+      expect(SPOKEN[language]!.say.join(' '), language).toMatch(/[A-Za-z]{4}/)
     }
   })
 
   it('a question it cannot answer goes to the team and never ends the call, ahead of the skill text', () => {
     const p = renderSystemPrompt(OLD, ctx())
     expect(p).toContain('ON THE PHONE (hard rules; they win over anything the steps below say)')
-    expect(p).toContain('Call askTeam with their question, say our team will check and get back to them, and carry on')
+    expect(p).toContain('Call askTeam with their question, say our team will get back to them on that, and carry on')
     expect(p).toContain('End the call only when they want to stop or everything is done.')
     expect(p.indexOf('Call askTeam')).toBeLessThan(p.indexOf('Asked about prices: handOff.'))
+  })
+
+  it('is a chat, not a form: no saving out loud, tools behind the talk, nothing of what fails on our side', () => {
+    const p = renderSystemPrompt(OLD, ctx())
+    expect(p).toContain('This is a chat between two people, not a form being filled in.')
+    expect(p).toContain('Never say that you are noting, saving, adding, checking or updating something')
+    expect(p).toContain('Say your line first and call the tool in the same reply')
+    expect(p).toContain('never say it is done: say in a few words that our team will take care of it')
   })
 
   it('names the tools that say goodbye themselves, only those the call has', () => {
@@ -186,7 +194,7 @@ describe('who called whom, and a business we have no name for', () => {
     expect(renderSystemPrompt(s, ctx(none))).toContain('This is an outbound call to a business whose name we do not know yet.')
     expect(renderSystemPrompt(s, ctx({ ...none, called: true }))).toContain('They called us, from a business whose name we do not know yet.')
     expect(renderSystemPrompt(s, ctx(none))).toContain('Help the owner of their business.')
-    expect(renderSystemPrompt(s, ctx({ ...none, missing: ['hours'] }))).toContain('- Not known yet: the name of their business; opening hours. Ask only for these')
+    expect(renderSystemPrompt(s, ctx({ ...none, missing: ['hours'] }))).toContain('- Not known yet: the name of their business; opening hours. Find out two or three of these at most on this call')
     expect(renderSystemPrompt(s, ctx({ ...none, channel: 'whatsapp' }))).toContain('chatting with the owner of a business whose name we do not know yet.')
   })
 })
@@ -196,12 +204,27 @@ describe('what is already on file', () => {
   const onFile = { whatTheyDo: 'Sweet shop', city: 'Madurai', address: '12 Main Road', hours: '9am to 9pm' }
 
   it('gives the lead list facts as known, and asks only for what is missing', () => {
-    const p = renderSystemPrompt(s, ctx({ onFile, missing: ['audience', 'contact', 'style'] }))
+    const p = renderSystemPrompt(s, ctx({ onFile, missing: ['audience', 'highlights', 'contact', 'style'] }))
     expect(p).toContain('treat these as known: they go on the website as they are, so never ask for any of them')
     for (const line of ['- What they do: Sweet shop', '- City: Madurai', '- Address: 12 Main Road', '- Hours: 9am to 9pm']) expect(p).toContain(line)
-    expect(p).toContain('- Not known yet: who their customers are; a look or style they like. Ask only for these')
+    // Nobody has their customers or a style ready on the phone; in writing both are fine to ask.
+    expect(p).toContain('- Not known yet: two or three highlights (products or services). Find out two or three of these at most on this call')
+    expect(p).toContain('never ask who their customers are, which style they like or for an email')
+    const wa = renderSystemPrompt(s, ctx({ channel: 'whatsapp', missing: ['audience', 'style'] }))
+    expect(wa).toContain('- Not known yet: who their customers are; a look or style they like. Ask only for these')
+    expect(wa).not.toContain('Website language')
     expect(p).toContain('the number you called. Never ask for a number; ask once whether to show this one')
     expect(p).toContain('Never ask for anything listed below as collected or on file, even where a step says to collect it')
+  })
+
+  it('writes the website in English unless they choose another language, and asks that once, on the call', () => {
+    const ask = 'ask them once, in a few words, whether English is fine or they would like another language'
+    expect(renderSystemPrompt(s, ctx({ missing: ['hours'] }))).toContain(`- Website language: English. Once the link is on its way, ${ask}. Only`)
+    expect(renderSystemPrompt(s, ctx({ language: 'ta', missing: ['hours'] }))).toContain(`${ask} (Tamil, for one)`)
+    const chosen = renderSystemPrompt(s, ctx({ known: { language: 'Tamil' } }))
+    expect(chosen).toContain('- Website language: Tamil')
+    expect(chosen).not.toContain(ask)
+    expect(renderSystemPrompt(s, ctx({ published: true }))).not.toContain(ask)
   })
 
   it('says so when nothing is missing, and stays quiet once the site is live or the agent cannot save details', () => {

@@ -156,7 +156,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect(session.systemPrompt).toContain('FIRST CALL (you have not spoken before)')
     expect(session.systemPrompt).toContain(business)
     expect(session.tools.map(t => t.name)).toEqual(expect.arrayContaining(['recordConsent', 'startPreview', 'addDetails', 'scheduleCallback', 'optOut', 'handOff']))
-    expect(session.greeting).toBe(prompt.LINES.en.greeting(session.persona.name, { business, owner: 'Asha' }, at))
+    expect(session.greeting).toBe(prompt.LINES.en.greeting(session.persona.name, { business, owner: 'Asha' }))
     const run = (await cp.query(`SELECT * FROM outreach_agent_runs WHERE contact_id = $1`, [contactId])).rows
     expect(run).toHaveLength(1)
     expect(run[0]).toMatchObject({ skill_ref: `${skillSlug}@v1`, status: 'active' })
@@ -247,7 +247,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
   it('call 2: continues the conversation; a yes before the design is done is queued, then goes live with both links captured', async () => {
     const session = (await runtime.buildVoiceSession(call2, later))!
     expect(session.skillRef).toBe(`${skillSlug}@v1`)
-    expect(session.greeting).toBe(prompt.LINES.en.greetingAgain(session.persona.name, later))
+    expect(session.greeting).toBe(prompt.LINES.en.greetingAgain(session.persona.name))
     expect(session.systemPrompt).toContain('SECOND CALL')
     expect(session.systemPrompt).toContain('You have spoken with them before')
     expect(session.systemPrompt).toContain('Address: MG Road, Pune')

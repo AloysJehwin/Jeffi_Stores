@@ -51,6 +51,11 @@ describe('HostMediaRequest refine — url xor data', () => {
 })
 
 describe('SendMessageRequest refines', () => {
+  it('takes every number a message may go out from, and leaves the API one to the service', () => {
+    const send = { channel: 'whatsapp', to: '+919876543210', template: 'outreach/preview_ready', button_url: `https://site-x.example.com/preview?t=${'a'.repeat(1200)}` }
+    for (const audience of ['customer', 'admin', 'ecom', 'inbox', 'team']) expect(SendMessageRequest.parse({ ...send, audience }).audience).toBe(audience)
+    expect(SendMessageRequest.safeParse({ ...send, audience: 'api' }).success).toBe(false)
+  })
   it('carries the utility-only flag', () => {
     const send = { channel: 'whatsapp', to: '+919876543210', template: 'order/shipped' }
     expect(SendMessageRequest.parse({ ...send, requireUtility: true }).requireUtility).toBe(true)

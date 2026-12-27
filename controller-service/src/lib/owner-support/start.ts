@@ -88,7 +88,7 @@ export interface TemplateInput {
   variables: Record<string, string>
 }
 
-export type StartTo = { kind: 'owner'; id: string } | { kind: 'lead'; id: string } | { kind: 'phone'; phone: string; name: string | null; consent: true }
+export type StartTo = { kind: 'owner'; id: string } | { kind: 'lead'; id: string; consent?: true } | { kind: 'phone'; phone: string; name: string | null; consent: true }
 
 export type StartInput =
   | { to: { kind: 'owner'; id: string }; channel: 'email'; subject: string; body: string }
@@ -187,7 +187,7 @@ export async function startConversation(i: StartInput, author: Author): Promise<
     const phone = c?.phone ? phoneOf(String(c.phone)) : null
     if (!c) return { ok: false, code: 'not_found' }
     if (!phone) return { ok: false, code: 'no_phone' }
-    return startTeam(phone, c, null, i.template, author, false)
+    return startTeam(phone, c, null, i.template, author, !!i.to.consent)
   }
   const phone = phoneOf(i.to.phone)
   if (!phone) return { ok: false, code: 'bad_phone' }
