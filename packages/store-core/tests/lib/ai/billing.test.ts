@@ -9,7 +9,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@jeffi/wallet', () => ({ debit: vi.fn(), trueUp: vi.fn() }))
 vi.mock('@/lib/ai/cost-meter', () => ({ meterAiCost: vi.fn() }))
 
-import { preauthorize, settle, aiChargeInr, runPlatformFunded, runBilledTo, billedTenantId, AiWalletError, __resetAiBillingCache } from '@/lib/ai/billing'
+import { preauthorize, settle, aiChargeInr, platformFunding, runPlatformFunded, runBilledTo, billedTenantId, AiWalletError, __resetAiBillingCache } from '@/lib/ai/billing'
 import { query, queryOne } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { debit, trueUp } from '@jeffi/wallet'
@@ -197,6 +197,17 @@ describe('settle cost basis', () => {
     expect((await preauthorize({ ...imageInput, provider: 'auto', model: 'auto', estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(9.9)
     expect(warn).not.toHaveBeenCalled()
     warn.mockRestore()
+  })
+
+  it('counts a platform budget in what the platform pays, not in the price with its margin', async () => {
+    const funding = await runPlatformFunded('x', 10, async () => {
+      await settle(USAGE, { units: [{ type: 'image', qty: 1 }], costInr: 2, status: 'ok' })
+      expect(lastUpdate().slice(2, 4)).toEqual([2, 6])
+      await settle(USAGE, { units: [{ type: 'image', qty: 1 }], costInr: 5, status: 'failed' })
+      return platformFunding()
+    })
+    expect(funding).toEqual({ remainingInr: 8, spentInr: 2 })
+    expect(trueUp).not.toHaveBeenCalled()
   })
 
   it('takes no wallet hold inside a platform-funded run', async () => {
