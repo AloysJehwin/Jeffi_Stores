@@ -81,6 +81,20 @@ async def test_every_tool_of_a_reply_runs_and_its_words_are_complete_before_them
     assert llm.round == ToolRound(("startPreview",), spoke=False, to_come=1)
 
 
+async def test_the_reminder_is_read_last_for_this_reply_only(settings: Settings, out: list[Any]) -> None:
+    session, claude = make_session(tools=TOOLS), Claude(["Okay."], ["Okay."])
+    llm, context = call_llm(merge(None, settings), settings, session, claude), call_context(session)
+    context.add_message({"role": "user", "content": "We make sweets."})
+    await llm._process_context(context)
+    llm.reminder = lambda: "<line>One question at most.</line>"
+    await llm._process_context(context)
+    plain, reminded = (a["messages"] for a in claude.asked)
+    said, line = reminded[-1]["content"][:-1], reminded[-1]["content"][-1]
+    assert line == {"type": "text", "text": "<line>One question at most.</line>"}  # behind the mark the cache reads up to
+    assert said == plain[-1]["content"] and reminded[:-1] == plain[:-1]
+    assert "One question" not in str(context.get_messages())
+
+
 def test_the_model_runs_again_once_for_all_tools_of_a_reply() -> None:
     r = ToolRound(("a", "b", "c"), to_come=3)
     assert [r.settled(False), r.settled(True), r.settled(False)] == [False, False, True]

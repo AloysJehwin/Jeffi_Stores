@@ -236,6 +236,16 @@ class _WordsDone(_Service):
             await self._handle_aggregated_text(self._aggregated_text_frame(rest))
 
 
+class _NoToolNames(_Service):
+    """Leaves a sentence out that names a tool ("I'm putting that in with addDetails"), as a small model says now and then."""
+
+    unspoken: tuple[str, ...] = ()
+
+    async def _handle_aggregated_text(self, src_frame: Any, *context: Any) -> None:
+        if not any(name in src_frame.text for name in self.unspoken):
+            await super()._handle_aggregated_text(src_frame, *context)
+
+
 class _SentenceBySentence(_Service):
     """Has Sarvam make each sentence at once. Left alone it holds a short first one back until the reply ends, up to 1.2 s
     later. It answers every flush with a `final`: audio belongs to the sentence whose turn it is, and a line ends with the
@@ -345,7 +355,7 @@ def tts_class(service: Any, background: bool = False) -> Any:
     """A text-to-speech service that can play a ready line; `background` (Sarvam): it also connects in the background, and
     speaks sentence by sentence."""
     own = (_TtsInBackground, _SentenceBySentence) if background else (_MakesLinesWhole,)
-    return type(service.__name__, (_CallLines, *own, _WordsDone, service), {"_service": service})
+    return type(service.__name__, (_CallLines, *own, _WordsDone, _NoToolNames, service), {"_service": service})
 
 
 def said_so_far(context: Any) -> str | None:

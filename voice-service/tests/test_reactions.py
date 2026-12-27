@@ -7,6 +7,7 @@ import json
 from array import array
 from collections.abc import Iterator
 from dataclasses import replace
+from types import SimpleNamespace as NS
 from typing import Any
 
 import pytest
@@ -18,7 +19,8 @@ from test_whole_call import ASKS, REPLY, Talk, on_the_line, talk  # noqa: F401  
 from voice_service import reactions
 from voice_service.config import Settings
 from voice_service.greeting import ReadyAudio
-from voice_service.reactions import WORDS, Reactions
+from voice_service.reaction_words import WORDS
+from voice_service.reactions import Reactions
 
 WORD = (b"\x20\x0f" * 10 + b"\xe0\xf0" * 10) * 40  # what they sound like in a whole call
 
@@ -30,15 +32,58 @@ def nothing_made(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 def words(lang: str = "ta") -> Reactions:
-    told, asked = WORDS[lang]
-    return Reactions(told=[ReadyAudio(w, "sarvam", PCM) for w in told], asked=[ReadyAudio(w, "sarvam", PCM) for w in asked])
+    return Reactions(made={k: [ReadyAudio(w, "sarvam", PCM) for w in own] for k, own in WORDS[lang]._asdict().items()}, language=lang)
 
 
 def test_a_word_fits_what_they_said_and_is_not_the_last_one() -> None:
     own = words()
     told = [own.pick("காலைல ஒன்பது மணிக்கு open பண்ணுவோம்.").text for _ in range(8)]  # type: ignore[union-attr]
-    assert set(told) == set(WORDS["ta"][0]) and all(a != b for a, b in zip(told, told[1:], strict=False))
-    assert {own.pick("எவ்ளோ ஆகும்?").text for _ in range(2)} == set(WORDS["ta"][1])  # type: ignore[union-attr]
+    assert set(told) == set(WORDS["ta"].told) and all(a != b for a, b in zip(told, told[1:], strict=False))
+    assert own.pick("எவ்ளோ ஆகும்?").text == WORDS["ta"].cost[0]  # type: ignore[union-attr]
+
+
+def test_the_way_into_the_offer_and_how_are_you_are_said_once() -> None:
+    own, tell_me, how_are_you = words(), "சொல்லுங்க, என்ன விஷயம்?", "நீங்க எப்படி இருக்கீங்க?"
+    assert own.pick(tell_me).text == WORDS["ta"].lead[0]  # type: ignore[union-attr]
+    assert own.pick(tell_me).text in WORDS["ta"].asked  # type: ignore[union-attr]
+    assert own.pick(how_are_you).text == WORDS["ta"].well[0]  # type: ignore[union-attr]
+    assert own.pick(how_are_you) is None
+
+
+def test_a_later_go_on_is_no_way_into_the_offer() -> None:
+    own = words()
+    for said in ("நல்லா இருக்கேன், நீங்க?", "Website-ஆ?"):
+        own.pick(said)
+    assert own.pick("சரி, சொல்லுங்க.").text not in WORDS["ta"].lead  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(
+    ("said", "word", "has", "has_not"),
+    [
+        ("We make sweets.", "Oh,", ('say "Oh"', "one question at most"), ("goodbye",)),
+        ("We make sweets.", "", ("one question at most",), ("They have just heard", "goodbye")),
+        ("Okay, I have to go.", "Okay,", ('say "Okay"', "one short goodbye"), ("one question at most",)),
+    ],
+)
+def test_what_claude_reads_last(said: str, word: str, has: tuple[str, ...], has_not: tuple[str, ...]) -> None:
+    turns = [{"role": "agent", "text": "What do you make?"}, {"role": "user", "text": said}]
+    rt = NS(greeting=NS(reactions=Reactions(unwritten=word)), transcript=NS(turns=turns), session=NS(language="en"))
+    line = reactions.reminder(rt)
+    assert all(t in line for t in has) and not any(t in line for t in has_not)
+
+
+@pytest.mark.parametrize(("tool", "spoken"), [("addDetails", "People must be coming by all day!"), ("saveOrder", "Near the bus stand. People must be coming by all day!")])
+def test_only_a_chat_leaves_out_what_they_said(tool: str, spoken: str) -> None:
+    turns = [{"role": "agent", "text": "Where is it?"}, {"role": "user", "text": "Near the bus stand."}]
+    rt = NS(greeting=NS(reactions=Reactions(unwritten="Oh,")), transcript=NS(turns=turns), session=NS(language="en", tools=[{"name": tool}]))
+    o = reactions.opening(rt)
+    assert o.feed("Near the bus stand. People must be coming by all day!") + o.end() == spoken
+
+
+def test_two_kinds_of_word_do_not_repeat_each_other() -> None:
+    own = words()
+    own.last = WORDS["ta"].agreed[0]
+    assert own.pick("சரி, அனுப்புங்க.").text == WORDS["ta"].agreed[1]  # type: ignore[union-attr]
 
 
 @pytest.mark.parametrize("said", ["", "Hello?", "ஹலோ", "யாரு பேசுறது?", "Okay, bye."])
@@ -70,17 +115,17 @@ async def test_they_are_made_behind_the_greeting_and_once_for_every_call(setting
     g = ring(s, first)
     await until(lambda: g.reactions._making.done())
     said = [json.loads(r.content)["text"] for r in first.asked]
-    assert said[0] == make_session().greeting and sorted(said[1:]) == sorted(w for own in WORDS["hi"] for w in own)
+    assert said[0] == make_session().greeting and sorted(said[1:]) == sorted({w for own in WORDS["hi"] for w in own})
     assert g.call is not None and g.call.usage["tts"]["chars"] == sum(map(len, said))
     g = ring(s, second)
     await until(lambda: g.reactions._making.done())
-    assert len(second.asked) == 1 and len(g.reactions.told) == len(WORDS["hi"][0])
+    assert len(second.asked) == 1 and {k: len(v) for k, v in g.reactions.made.items()} == {k: len(v) for k, v in WORDS["hi"]._asdict().items()}
 
 
 async def test_a_word_that_cannot_be_made_costs_the_call_nothing(settings: Settings) -> None:
     g = ring(replace(settings, reactions=True), Provider(ConnectionError("down")))
     await until(lambda: g.reactions._making.done())
-    assert g.reactions.told == [] and g.reactions.pick("हम मिठाई बनाते हैं।") is None
+    assert not any(g.reactions.made.values()) and g.reactions.pick("हम मिठाई बनाते हैं।") is None
 
 
 async def test_it_is_on_the_line_before_the_answer(settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk) -> None:  # noqa: F811
@@ -99,7 +144,7 @@ async def test_it_is_on_the_line_before_the_answer(settings: Settings, monkeypat
     async with on_the_line(s, svc, talk) as (prt, phone):
         own = prt.greeting.reactions
         await until(lambda: own._making.done())
-        own.told = [ReadyAudio("अच्छा,", "sarvam", WORD)]
+        own.made["told"] = [ReadyAudio("अच्छा,", "sarvam", WORD)]
         await until(lambda: prt.gate.open)
         await talk.said("We make sweets.")
         await until(lambda: WORD[:320] in phone.heard)

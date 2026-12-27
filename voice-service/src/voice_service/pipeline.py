@@ -38,7 +38,7 @@ from .model import CONNECTED_NOTE as CONNECTED_NOTE  # noqa: PLC0414 - part of t
 from .model import call_context, call_llm, usage_row
 from .model import llm_settings as llm_settings  # noqa: PLC0414
 from .speech import build_stt, build_tts, chosen_engine, speech_opts, stt_model
-from .reactions import react
+from .reactions import opening, react, reminder
 from .talk_metrics import AnswerClock, TalkMetrics
 from .tools import ToolDispatcher, max_tool_calls, tool_meta
 from .voicemail import Verdict, VoicemailDetector, is_beep
@@ -684,6 +684,7 @@ def call_tts(cfg: VoiceConfig, s: Any, session: Session) -> tuple[Any, str, dict
     opts = speech_opts(session.extra("speech"), "tts")
     code = str(opts.get("language") or session.language)
     tts, engine = build_tts(cfg, s, pipecat_language(code), code, session.persona.voiceId, opts)
+    tts.unspoken = tuple(n for t in session.tools if (n := str(t["name"])) != n.lower() or "_" in n)  # "order" is a word, too
     return tts, engine, {"provider": engine, "model": tts._settings.model if engine == "sarvam" else "*", "chars": 0}
 
 
@@ -761,6 +762,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     stt, stt_engine = build_stt(cfg, s, pipecat_language(str(stt_opts["language"])) if "language" in stt_opts else lang, stt_opts)
     tts, tts_engine, tts_row = call_tts(cfg, s, session)
     llm = call_llm(cfg, s, session, rt.greeting.models.pop("llm", None) or build_llm_client(cfg))
+    llm.opening, llm.reminder = lambda: opening(rt), lambda: reminder(rt)
     llm_model = llm._settings.model
     log.info(
         "speech engines", callId=call.call_id, stt=stt_engine, tts=tts_engine, llm=llm_model,

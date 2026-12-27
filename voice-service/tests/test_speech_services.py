@@ -477,6 +477,20 @@ async def test_the_last_sentence_does_not_wait_for_the_tools_arguments(backgroun
     assert said == ["Where is your shop?"]
 
 
+async def test_a_sentence_that_names_a_tool_is_not_spoken() -> None:
+    said: list[str] = []
+
+    class Hears(SarvamTts):
+        async def _handle_aggregated_text(self, src_frame: Any, _context: str | None = None) -> None:
+            said.append(src_frame.text)
+
+    tts = tts_class(Hears, background=True)()
+    tts.unspoken = ("addDetails",)
+    for text in ("I'm putting that in with addDetails.", "When do you open?"):
+        await tts._handle_aggregated_text(SimpleNamespace(text=text))
+    assert said == ["When do you open?"]
+
+
 async def test_other_words_are_spoken_live_and_leave_the_ready_line() -> None:
     tts = tts_class(SarvamTts)()
     tts.answers.set()

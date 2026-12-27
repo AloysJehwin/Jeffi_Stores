@@ -9,6 +9,7 @@ it would have paid for is paid once either way.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
@@ -55,6 +56,16 @@ class ToolRound:
         return self.due and self.to_come <= 0
 
 
+def reminded(messages: list[Any], line: str) -> list[Any]:
+    """`line` behind the last thing they said. It isn't kept, and comes after the mark up to which the request is cached, so
+    the next one still finds all of this one."""
+    if not line or not messages or messages[-1]["role"] != "user":
+        return messages
+    said = messages[-1]["content"]
+    blocks = [{"type": "text", "text": said}] if isinstance(said, str) else said
+    return [*messages[:-1], {**messages[-1], "content": [*blocks, {"type": "text", "text": line}]}]
+
+
 @lru_cache(maxsize=1)
 def llm_class() -> Any:
     from pipecat.frames.frames import LLMFullResponseStartFrame, LLMTextFrame
@@ -68,6 +79,8 @@ def llm_class() -> Any:
         """Runs every tool a reply calls (Pipecat's own keeps only the last one), knows whether the reply has words beside
         them, and tells the voice when those are complete, so the last sentence doesn't wait for the tools' arguments."""
 
+        opening: Callable[[], Any] | None = None  # of the reply that begins (openings.Opening)
+        reminder: Callable[[], str] | None = None  # what it reads last (reactions.reminder)
         round = ToolRound()
         _spoke = False
         _asked: Any = ()  # of [tool_use block, its arguments as JSON]
@@ -84,13 +97,22 @@ def llm_class() -> Any:
             later, every time (0.68 s against 1.2 s, the same prompt asked 28 times, 2026-12-27)."""
             params = await super()._get_llm_invocation_params(context)
             tools = [{**t, "input_schema": {k: v for k, v in t["input_schema"].items() if k != "required" or v}} for t in params["tools"] or []]
-            return {**params, "tools": tools} if tools else params
+            messages = reminded(params["messages"], self.reminder() if self.reminder else "")
+            return {**params, "messages": messages, **({"tools": tools} if tools else {})}
 
         async def _create_message_stream(self, api_call: Any, params: dict[str, Any]) -> Any:
             return self._noting(await super()._create_message_stream(api_call, params))
 
         async def _noting(self, events: Any) -> Any:
+            opening, words = self.opening() if self.opening else None, None
             async for e in events:
+                if opening and e.type == "content_block_delta" and hasattr(e.delta, "text"):
+                    words, e.delta.text = e, opening.feed(e.delta.text)
+                    if not e.delta.text:
+                        continue
+                elif words is not None and e.type == "content_block_stop" and (left := opening.end()):
+                    words.delta.text = left
+                    yield words
                 if e.type == "content_block_start" and e.content_block.type == "tool_use":
                     if self._spoke and not self._asked:
                         await self.push_frame(WordsDoneFrame())
