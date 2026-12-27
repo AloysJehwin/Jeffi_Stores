@@ -16,7 +16,7 @@ vi.mock('@/lib/site/studio/ai', async original => ({ ...(await original<object>(
 
 import { SHOWCASE_TEMPLATES } from '@/lib/site/themes/templates/index'
 import { checkSection, compileSection, type CompiledSection } from '@/lib/site/code/compile'
-import CodeSection, { planSections } from '@/components/visitor/site/code/CodeSection'
+import CodeSection, { GUARD_CSS, planSections } from '@/components/visitor/site/code/CodeSection'
 import { Resolve } from '@/components/visitor/site/code/interpret'
 import { placeholderRows } from '@/lib/site/code/placeholders'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
@@ -457,6 +457,30 @@ describe('writing order', () => {
     const sections = ['Business', 'Business', 'Work', 'Services', 'Testimonials', 'Faqs', 'LeadForm', 'Business'].map((p, i) => ({ id: `s${i}`, label: p, intent: p, layout: '', parts: [p] }))
     expect(writeOrder({ page: 'showcase', sections })).toEqual([0, 1, 6, 7, 3, 5, 2, 4])
     expect(writeOrder({ page: 'home', sections })).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+  })
+})
+
+describe('what every section is guarded against', () => {
+  /** The guard's declarations for an element with these classes, inside a section. */
+  const guards = (className: string) => {
+    const box = document.createElement('div')
+    box.setAttribute('data-code-section', 'x')
+    const el = box.appendChild(document.createElement('div'))
+    el.className = className
+    return [...GUARD_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => !sel.startsWith('@') && el.matches(sel)).map(([, , css]) => css).join(';')
+  }
+
+  it('paints a tint over the picture it shares a grid cell with, in the order written', () => {
+    expect(guards('col-start-1 row-start-1 bg-gradient-to-t from-secondary-900')).toContain('z-index:0')
+    expect(guards('lg:col-start-1 lg:row-start-1')).toContain('z-index:0')
+    expect(guards('col-span-6 bg-primary-50')).not.toContain('z-index')
+  })
+
+  it('ends a full-height card inside its box when a margin moves it down', () => {
+    expect(guards('flex h-full flex-col p-3 lg:mt-10')).toContain('height:stretch!important')
+    expect(guards('flex h-full flex-col p-3')).not.toContain('height:')
+    expect(guards('min-h-full mt-10')).not.toContain('height:')
+    expect(guards('lg:h-full mt-10')).not.toContain('height:')
   })
 })
 
