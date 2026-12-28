@@ -451,6 +451,11 @@ export async function rerunRun(runId: string, actor: WorkflowActor, o: RerunOpti
   if (!wf) throw new WorkflowError('Workflow not found', 404)
   const versionId = o.version === 'latest' ? wf.current_version_id ?? undefined : orig.version_id
   if (!versionId) throw new WorkflowError('The workflow is not published', 409)
+  // From the start it dials again: once this run rang them, a re-run goes on from a step instead.
+  if (!o.fromNodeId && orig.subject_id && !orig.is_dry && (await rangThem(orig.id))) {
+    const at = orig.current_node_id ? (await getVersion(versionId))?.graph.nodes.find(n => n.id === orig.current_node_id) : undefined
+    throw new WorkflowError(`This run already called them, and a re-run from the start calls them again. Re-run from a step instead${at ? `, such as "${at.label || at.type}" where it stopped` : ''}.`, 409)
+  }
   let context: RerunContext | undefined
   if (o.fromNodeId) {
     const version = await getVersion(versionId)
@@ -476,6 +481,15 @@ export async function rerunRun(runId: string, actor: WorkflowActor, o: RerunOpti
 }
 
 type RerunContext = { vars: Record<string, unknown>; nodes: Record<string, unknown> }
+
+/** Whether a call this run placed reached their phone: it rang, was answered or went to voicemail. */
+async function rangThem(runId: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_calls WHERE workflow_run_id = $1 AND direction = 'outbound' AND (status NOT IN ('queued', 'failed') OR answered_at IS NOT NULL) LIMIT 1`,
+    [runId]
+  )
+  return r.rows.length > 0
+}
 
 /** Outputs of the nodes that ran before the first step at `nodeId`, and the run's variables (as they ended). */
 async function priorContext(orig: WorkflowRunRow, nodeId: string): Promise<RerunContext> {

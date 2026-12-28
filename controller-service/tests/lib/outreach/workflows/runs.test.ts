@@ -430,6 +430,39 @@ describe('rerunRun', () => {
     expect(h.query.mock.calls[1][1][2]).toBeNull()
   })
 
+  describe('a run that already called them', () => {
+    const route = (rang: boolean) =>
+      h.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM workflow_runs WHERE id')) return { rows: [orig({ status: 'cancelled', current_node_id: 'compose' })] }
+        if (sql.includes('FROM outreach_calls')) return { rows: rang ? [{ '?column?': 1 }] : [] }
+        if (sql.includes('INSERT INTO workflow_runs')) return { rows: [insertRow({ id: 'n' })] }
+        return { rows: [] }
+      })
+    const graph = () => g([node('t', 'trigger.manual'), node('call', 'phone_call', { operation: 'place' }), { ...node('compose', 'showcase'), label: 'Compose site' }])
+
+    it('is not re-run from the start, and is told the step to go on from', async () => {
+      addWorkflow(graph())
+      route(true)
+      await expect(rerunRun('o1', { id: null, label: 'admin' })).rejects.toMatchObject({ status: 409, message: expect.stringContaining('"Compose site" where it stopped') })
+      expect(inserts()).toHaveLength(0)
+    })
+
+    it('goes on from a step without calling again', async () => {
+      addWorkflow(graph())
+      route(true)
+      const r: any = await rerunRun('o1', { id: null, label: 'admin' }, { fromNodeId: 'compose' })
+      expect(r.run.id).toBe('n')
+      expect(h.query.mock.calls.some(c => String(c[0]).includes('FROM outreach_calls'))).toBe(false)
+    })
+
+    it('a call that never rang them is no reason to stop a re-run from the start', async () => {
+      addWorkflow(graph())
+      route(false)
+      const r: any = await rerunRun('o1', { id: null, label: 'admin' })
+      expect(r.run.id).toBe('n')
+    })
+  })
+
   it('refuses a subject of another kind', async () => {
     addWorkflow(g([node('t', 'trigger.manual')]))
     h.query.mockResolvedValueOnce({ rows: [orig({ subject_type: 'order', subject_id: 'o9' })] })
