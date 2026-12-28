@@ -86,12 +86,12 @@ export async function payForOpenings<T>(d: Pick<CustomDesign, 'id' | 'tenantId' 
   }
 }
 
-/** Runs `fn` after the payment: platform-funded, logged under the payment's ref, on what is left of the budget. */
-export async function runOnBudget<T>(d: Pick<CustomDesign, 'id' | 'spentInr' | 'chargeRef'>, fn: () => Promise<T>): Promise<T> {
+/** Runs `fn` after the payment: platform-funded, logged under the payment's ref, on what is left of the budget less `keepInr`. */
+export async function runOnBudget<T>(d: Pick<CustomDesign, 'id' | 'spentInr' | 'chargeRef'>, fn: () => Promise<T>, keepInr = 0): Promise<T> {
   const rec = spendRecorder(d.id)
   try {
     return await runMetered(
-      budgetLeft(d.spentInr),
+      Math.max(0, budgetLeft(d.spentInr) - keepInr),
       () => runPlatformFunded(`showcase-custom:${d.id}`, Infinity, fn, d.chargeRef ? walletRefOf(d.chargeRef) : undefined),
       rec.onCost
     )

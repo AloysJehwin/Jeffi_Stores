@@ -373,29 +373,31 @@ describe('custom design: money and stages', () => {
     expect(w.balance).toBe(1000)
   })
 
-  it('keeps one budget for all AI of a design and checks it before each call', async () => {
+  it('keeps one budget for all AI of a design, holds back the look check and the round of changes, and checks it before each call', async () => {
     engine.openings.mockImplementation(async () => {
       expect(metered()?.remainingInr).toBe(130)
-      meterAiCost(100)
+      meterAiCost(40)
       return { openings: [OPENING('Warm'), OPENING('Bold')], brief: {}, plan: {}, answers: {} }
     })
     engine.rest.mockImplementation(async () => {
-      expect(metered()?.remainingInr).toBe(30)
-      meterAiCost(28)
-      expect(holdBudget(5)).toBeNull()
-      expect(holdBudget(1)).toBeTypeOf('function')
+      // 130 - 40, less ₹25 for the look check and ₹18 for the round of changes.
+      expect(metered()?.remainingInr).toBe(47)
+      meterAiCost(40)
+      expect(holdBudget(8)).toBeNull()
+      expect(holdBudget(5)).toBeTypeOf('function')
       return MADE
     })
     engine.look.mockImplementation(async () => {
-      expect(metered()?.remainingInr).toBe(2)
+      // 130 - 80, less the ₹18 kept for the round of changes.
+      expect(metered()?.remainingInr).toBe(32)
       throw new Error('no room left to look')
     })
     await toChoose()
-    expect(latest().spentInr).toBe(100)
+    expect(latest().spentInr).toBe(40)
     await chooseOpening(site, 0)
     await drain()
     // The look check never fails a design: ready on what the code shows.
-    expect(latest()).toMatchObject({ stage: 'ready', spentInr: 128 })
+    expect(latest()).toMatchObject({ stage: 'ready', spentInr: 80 })
 
     db.rows.length = 0
     await startCustom(OWNER, site)

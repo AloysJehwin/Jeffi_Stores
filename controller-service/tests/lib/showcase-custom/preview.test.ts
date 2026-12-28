@@ -17,7 +17,8 @@ const doc = (id: string) => ({ schemaVersion: 1, blocks: { [id]: { id, type: 'co
 const SITE = { id: 's1', page: doc('site'), theme: { primary: '#111111' }, business: { name: 'Werkbank Café', city: 'Pune' }, content: { about: 'As it is' } } as any
 const design = (o: Record<string, any> = {}) => ({
   id: 'd1', page: doc('new'), theme: { primary: '#222222' }, business: { name: 'Werkbank Café & Bakery' }, content: { about: 'Made new' }, prior: null,
-  custom: { openings: [{ name: 'Warm paper', page: doc('open0'), theme: { primary: '#333333' } }, { name: 'Night market', page: doc('open1') }] }, ...o,
+  wishes: { photos: ['https://cdn.example.com/own.jpg'] },
+  custom: { openings: [{ name: 'Warm paper', page: doc('open0'), theme: { primary: '#333333' }, words: { headline: 'Warm and fresh' } }, { name: 'Night market', page: doc('open1') }] }, ...o,
 })
 
 beforeEach(() => {
@@ -46,9 +47,13 @@ describe('customPreview', () => {
     expect(await customPreview(SITE, { opening: 0 })).toBeNull()
   })
 
-  it('an opening over the design’s details, and nothing for one that is not there', async () => {
+  it('an opening over the design’s details, with its words and the owner’s photos first, and nothing for one that is not there', async () => {
     expect(await customPreview(SITE, { opening: 0 })).toEqual({
-      kind: 'opening', page: doc('open0'), theme: { primary: '#333333' }, business: { name: 'Werkbank Café & Bakery', city: 'Pune' }, content: { about: 'Made new' },
+      kind: 'opening',
+      page: doc('open0'),
+      theme: { primary: '#333333' },
+      business: { name: 'Werkbank Café & Bakery', city: 'Pune' },
+      content: { about: 'Made new', pictures: [{ image: 'https://cdn.example.com/own.jpg' }], words: { headline: 'Warm and fresh' } },
     })
     expect((await customPreview(SITE, { opening: 1 }))?.theme).toBeNull()
     expect(await customPreview(SITE, { opening: 2 })).toBeNull()

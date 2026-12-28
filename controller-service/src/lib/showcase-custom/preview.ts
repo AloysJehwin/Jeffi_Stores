@@ -5,9 +5,11 @@ import type { ShowcaseBusiness, ShowcaseContent } from '@/lib/showcase/types'
 import { revisedSite } from '@controller/lib/showcase-builder/revisions'
 import { latestCustom } from './store'
 import { customDesignOn } from './switch'
+import { photosFirst } from './wishes'
 
-// What the owner's preview draws of a site's custom design: one of its two openings, the design, or the page it
-// replaces (before it is used, the site as it is; after, the page it had). Nothing while the switch is off.
+// What the owner's preview draws of a site's custom design: one of its two openings (with its words and the owner's
+// photos), the design, or the page it replaces (before it is used, the site as it is; after, the page it had). Nothing
+// while the switch is off.
 
 export type PreviewWhich = { opening?: number; old?: boolean }
 export type CustomPreview = { kind: 'opening' | 'new' | 'old'; page: PageDoc; theme: ThemeTokens | null; business: ShowcaseBusiness; content: ShowcaseContent }
@@ -25,7 +27,9 @@ export async function customPreview(site: ShowcaseSiteRow, which: PreviewWhich):
   const own = revisedSite(site, { business: d.business ?? undefined, content: d.content ?? undefined })
   if (which.opening != null) {
     const o = d.custom.openings?.[which.opening]
-    return o?.page ? { kind: 'opening', page: o.page, theme: o.theme ?? null, ...own } : null
+    if (!o?.page) return null
+    const content = { ...own.content, pictures: photosFirst(own.content.pictures, d.wishes?.photos ?? []), words: { ...own.content.words, ...o.words } }
+    return { kind: 'opening', page: o.page, theme: o.theme ?? null, business: own.business, content }
   }
   if (which.old) {
     const page = d.prior?.page ?? site.page ?? null

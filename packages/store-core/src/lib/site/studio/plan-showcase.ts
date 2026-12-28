@@ -76,7 +76,7 @@ function withStatsBand(sections: Draft[]): Draft[] {
 }
 
 /** The page's sections from the planner's answer; the page's own ideas when it gave too few. */
-function sectionsOf(out: Record<string, unknown> | null, b: StudioBrief, approach: string, r: Rand): PlannedSection[] {
+export function sectionsOf(out: Record<string, unknown> | null, b: StudioBrief, approach: string, r: Rand): PlannedSection[] {
   let sections = readSections(out, r, SPEC).slice(0, MOST)
   if (sections.length < FEWEST) sections = fallbackSections(SPEC, approach, r)
   sections = framed(sections, r)

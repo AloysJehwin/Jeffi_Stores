@@ -7,7 +7,7 @@ import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { customEngine } from './engine'
 import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
 import { getCustom, heartbeat, move } from './store'
-import { CUSTOM_PRICE_INR, customDesignOn, MAX_TRIES } from './switch'
+import { CHANGES_RESERVE_INR, CUSTOM_PRICE_INR, customDesignOn, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
 import { applyDesign } from './apply'
 import type { CustomDesign, CustomStage } from './types'
 
@@ -97,7 +97,7 @@ export async function runBuilding(id: string, worker: string): Promise<void> {
   const { d, site } = h
   const stop = keepAlive(id, worker)
   try {
-    const made = await runOnBudget(d, () => customEngine.rest(d, site))
+    const made = await runOnBudget(d, () => customEngine.rest(d, site), LOOK_RESERVE_INR + CHANGES_RESERVE_INR)
     const saved = await move(id, {
       from: ['building'],
       to: 'checking',
@@ -124,7 +124,7 @@ export async function runChecking(id: string, worker: string): Promise<void> {
   const { d, site } = h
   const stop = keepAlive(id, worker)
   try {
-    const r = await runOnBudget(d, () => customEngine.look(d, site))
+    const r = await runOnBudget(d, () => customEngine.look(d, site), CHANGES_RESERVE_INR)
     await move(id, { from: ['checking'], to: 'ready', by: worker, worker: null, set: { ...(r.page ? { page: r.page } : {}), custom: { look: r.look }, error: null, ready: true } })
   } catch (err) {
     console.warn(`[showcase-custom] look check of ${id} failed: ${errText(err)}`)

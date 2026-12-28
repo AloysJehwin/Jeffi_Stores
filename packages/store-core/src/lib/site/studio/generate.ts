@@ -181,8 +181,13 @@ interface LibraryState {
   fromLibrary: Set<string>
 }
 
+/** Sections already made (by their index in the plan): kept as they are, not written again. */
+export interface PageOpts {
+  written?: ReadonlyMap<number, Block>
+}
+
 /** The page's doc, and how many of its sections the AI wrote and the library gave. */
-async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void): Promise<{ doc: PageDoc; written: number; library: number }> {
+async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void, opts: PageOpts = {}): Promise<{ doc: PageDoc; written: number; library: number }> {
   const p = plannedPage(ctx.plan, page)
   if (!p) throw new Error(`No page ${String(page)} in the plan`)
   // Out of budget before the page starts: stop the build here (a page that runs out midway keeps what it has).
@@ -210,6 +215,12 @@ async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, 
   try {
     await runLimited(writeOrder(p), lanesFor(p), async (index: number) => {
       const s: PlannedSection = p.sections[index]
+      const made = opts.written?.get(index)
+      if (made) {
+        slots[index] = made
+        section(index, 'done', { source: 'ai' })
+        return
+      }
       if (budgetOut) {
         miss(index, BUDGET_REASON, 'budget')
         return
@@ -268,8 +279,31 @@ async function generatePageDetailed(ctx: StudioCtx, page: PlannedPage | string, 
 }
 
 /** The page's sections written as code sections, in plan order, ready for `web` and `web_mobile` alike. */
-export async function generatePage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}): Promise<PageDoc> {
-  return (await generatePageDetailed(ctx, page, onEvent)).doc
+export async function generatePage(ctx: StudioCtx, page: PlannedPage | string, onEvent: (e: StudioEvent) => void = () => {}, opts: PageOpts = {}): Promise<PageDoc> {
+  return (await generatePageDetailed(ctx, page, onEvent, opts)).doc
+}
+
+/**
+ * Some sections of a planned page (by index), each written as generatePage writes it with the whole plan in view; null
+ * for one the AI did not write. Nothing is added: no ready-made section, no required part.
+ */
+export async function writeSections(ctx: StudioCtx, p: PlannedPage, indices: number[]): Promise<(Block | null)[]> {
+  if (studioBudgetLeft() <= 0) throw new StudioBudgetError()
+  const out: (Block | null)[] = indices.map(() => null)
+  await runLimited(indices, lanesFor(p), async (index, i) => {
+    const s = p.sections[index]
+    if (!s) return
+    let r: Written
+    try {
+      r = await sectionAgent(ctx, p, s, index, () => {})
+    } catch (err) {
+      if (err instanceof StudioBudgetError || err instanceof StudioAiDownError || ctx.signal?.aborted) throw err
+      r = { ok: false, reason: (err as Error).message?.slice(0, 200) ?? 'AI error' }
+    }
+    if (r.ok) out[i] = codeBlock(s.label, r.source, r.compiled)
+    else console.warn(`[studio] ${p.key}: "${s.label}" not written:`, r.reason.slice(0, 200))
+  })
+  return out
 }
 
 /**

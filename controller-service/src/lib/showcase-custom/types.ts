@@ -1,4 +1,5 @@
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
+import type { ShowcaseWords } from '@/lib/showcase/words'
 import type { RevisionMade } from '@controller/lib/showcase-builder/revisions'
 
 // A custom design of a Showcase: made for one business from its owner's wishes, for a price, beside the live page.
@@ -41,6 +42,10 @@ export interface CustomOpening {
   theme: ThemeTokens
   /** The header and opening sections, drawn for the choice. */
   page: PageDoc
+  /** The UI style it is drawn in, when the owner picked one. */
+  look?: string | null
+  /** The opening's words, shown over the site's own in its preview. */
+  words?: ShowcaseWords
 }
 
 /** The checked look: what was found and what was repaired. */

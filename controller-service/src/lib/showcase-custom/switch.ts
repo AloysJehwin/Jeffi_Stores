@@ -14,6 +14,12 @@ export function customBudgetInr(): number {
   return Number.isFinite(n) && n > 0 ? n : 130
 }
 
+/** Kept back while the rest of the page is drawn: the look check and its repairs (₹). */
+export const LOOK_RESERVE_INR = 25
+
+/** Kept back until the included round of changes is used (₹). */
+export const CHANGES_RESERVE_INR = 18
+
 /** Below this much left, the openings are not tried (each costs about ₹8 to ₹9). */
 export const OPENINGS_MIN_INR = 12
 

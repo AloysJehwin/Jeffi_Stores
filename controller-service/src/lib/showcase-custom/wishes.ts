@@ -1,4 +1,5 @@
 import { UI_STYLES, type UiStyleId } from '@/lib/site/studio/ui-styles'
+import type { ShowcasePagePicture } from '@/lib/showcase/types'
 import type { CustomWishes } from './types'
 
 // What an owner asks of a custom design: what the site should bring them (one sentence is enough), the looks they
@@ -128,4 +129,11 @@ export function summarize(w: CustomWishes): WishesSummary {
     mustNot: w.mustNot,
     photos: w.photos.length,
   }
+}
+
+/** The site's pictures with the owner's own photos from the wishes first (each once). */
+export function photosFirst(pictures: ShowcasePagePicture[] | undefined, photos: string[]): ShowcasePagePicture[] {
+  const have = pictures ?? []
+  const added = photos.filter(u => !have.some(p => p.image === u)).map(image => ({ image }))
+  return [...added, ...have]
 }
