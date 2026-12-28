@@ -52,16 +52,16 @@ function basePoolConfig(): any {
   const poolMax = Math.max(2, Math.floor((Number(process.env.DB_POOL_MAX) || 15) / workers))
   return {
     max: poolMax,
-    // Keep a connection warm so the pool is rarely fully cold. A cold IAM+TLS
+    // Keep connections warm so the pool is rarely fully cold. A cold IAM+TLS
     // connect to RDS legitimately takes 0.5–3.3s (measured), so the previous
     // 30s idle timeout + 5s connect timeout combo could wedge the pool: during
     // low traffic every connection went idle-closed, then the next request had
     // to cold-connect and a latency spike past 5s failed it, with nothing to
     // fall back on. Warm keepalive'd connections + a longer connect budget fix that.
-    min: 1,
-    // Ten minutes, not one: a page's parallel reads open several connections, and each new one costs a name lookup,
-    // TLS and the password exchange.
-    idleTimeoutMillis: 600_000,
+    // Four stay open for a page's parallel reads (pg closes idle ones only down to min), the rest after a minute: a
+    // release runs old and new pods side by side, well under the database's limit. Never above a small pool's max.
+    min: Math.min(4, poolMax),
+    idleTimeoutMillis: 60_000,
     connectionTimeoutMillis: 10000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
