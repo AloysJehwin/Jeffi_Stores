@@ -187,8 +187,13 @@ export const testimonialViews = (c: ShowcaseContent, minRating = 1): Testimonial
     })
     .filter(r => r.rating == null || r.rating >= minRating)
 
+/** A number's key: the same number twice in the band ("15+" from the listing and from their words) shows once. */
+export const statKey = (value: unknown) => text(value).replace(/\s+/g, '').toLowerCase()
+
 export const statViews = (c: ShowcaseContent): StatView[] =>
-  (c.stats ?? []).filter(s => text(s?.label) && text(s?.value)).map(s => ({ value: text(s.value, 30), label: text(s.label, 80) }))
+  (c.stats ?? [])
+    .filter((s, i, all) => text(s?.label) && text(s?.value) && all.findIndex(o => statKey(o?.value) === statKey(s.value)) === i)
+    .map(s => ({ value: text(s.value, 30), label: text(s.label, 80) }))
 
 export const faqViews = (c: ShowcaseContent): FaqView[] =>
   (c.faqs ?? []).filter(f => text(f?.q) && text(f?.a)).map(f => ({ question: text(f.q, 200), answer: text(f.a, 1500) }))
@@ -206,7 +211,7 @@ export function pictureViews(c: ShowcaseContent): PictureView[] {
   return list
 }
 
-/** Picture `index` for the page, else none: a designed fill with the business's initial draws instead. */
+/** Picture `index` for the page, else none: a designed fill with the trade's drawn sign shows instead. */
 export function pictureView(b: ShowcaseBusiness, c: ShowcaseContent, index = 0): PictureView {
   const p = pictureViews(c)[index]
   return p?.image ? p : { kind: 'none', image: null, alt: text(b.name, 120) || 'Our business' }

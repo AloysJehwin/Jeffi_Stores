@@ -6,6 +6,8 @@ import { critiqueTrees } from '@/lib/site/code/tree-critique'
 import { wrongScript } from '@/lib/site/studio/script-check'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { statKey } from '@/lib/showcase/views'
+import { controlPlanePool } from '@/lib/tenant-registry'
 import { saveStudioPage, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { contentSection } from './content-words'
 import { wordSections } from './words'
@@ -14,7 +16,11 @@ import { wordSections } from './words'
 // blocks, a banner's heading on a busy picture, the accent too pale for white text) and the trees' own (words too pale for
 // their background, a skipped heading level, a picture with no description). Safe fixes are applied to the studio's page
 // and saved; what is left is returned for the log. Text that is too long is only reported (shortening it asks the AI),
-// and so are words not in the site's language (the words pass writes them again).
+// and so are words not in the site's language (the words pass writes them again). A number the site holds twice is
+// kept once. Picture places without a picture and rows with fewer items than columns need nothing here: the parts
+// draw the trade's sign and fit the columns (tiles.tsx).
+
+type QaSite = Pick<ShowcaseSiteRow, 'business' | 'content'> & { id?: string }
 
 const REF = { audience: 'store', surface: 'web', page: 'showcase' } as const
 
@@ -86,7 +92,19 @@ function languageLine(doc: PageDoc, site: Pick<ShowcaseSiteRow, 'business' | 'co
  * and never calls the AI: the long-text findings are held back from the fixer, which would shorten them with a model.
  * With the site, its own texts are read too.
  */
-export async function qaShowcasePage(session: StudioSession, site: Pick<ShowcaseSiteRow, 'business' | 'content'> | null = null): Promise<{ session: StudioSession; report: QaReport } | null> {
+/** The site's numbers with each kept once ("15+" from the listing and from their words); 1 when that changed them. */
+async function dropDoubledStats(site: QaSite | null): Promise<number> {
+  const have = site?.content?.stats ?? []
+  const kept = have.filter((x, i) => !statKey(x?.value) || have.findIndex(o => statKey(o?.value) === statKey(x.value)) === i)
+  if (!site?.id || kept.length === have.length) return 0
+  const r = await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = content || jsonb_build_object('stats', $2::jsonb), updated_at = now() WHERE id = $1 AND content->'stats' = $3::jsonb`,
+    [site.id, JSON.stringify(kept), JSON.stringify(have)]
+  )
+  return r.rowCount ? 1 : 0
+}
+
+export async function qaShowcasePage(session: StudioSession, site: QaSite | null = null): Promise<{ session: StudioSession; report: QaReport } | null> {
   const original = session.pages?.[SHOWCASE_PAGE_KEY]
   if (!original) return null
   try {
@@ -97,7 +115,8 @@ export async function qaShowcasePage(session: StudioSession, site: Pick<Showcase
     const r = await fixPage(original, fixable, theme0)
     const t = await fixTrees(r.doc, r.theme ?? theme0)
     const language = languageLine(t.doc, site, (session.brief as { language?: string } | null)?.language)
-    const report: QaReport = { found: found.length + t.found + (language ? 1 : 0), fixed: r.fixed + t.fixed, left: [...(language ? [language] : []), ...left, ...t.left].slice(0, 12) }
+    const doubled = await dropDoubledStats(site).catch(() => 0)
+    const report: QaReport = { found: found.length + t.found + (language ? 1 : 0) + doubled, fixed: r.fixed + t.fixed + doubled, left: [...(language ? [language] : []), ...left, ...t.left].slice(0, 12) }
     if (!report.fixed) return { session, report }
     if (t.doc !== original) await saveStudioPage(session.id, SHOWCASE_PAGE_KEY, t.doc)
     let fresh = session

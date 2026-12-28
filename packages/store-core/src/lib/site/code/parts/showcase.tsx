@@ -7,6 +7,7 @@ import type { SiteData } from '../../data/types'
 import { emptyShowcaseContent, type ShowcaseView } from '@/lib/showcase/types'
 import { businessView, faqViews, pictureView, serviceViews, statViews, testimonialViews, workViews } from '@/lib/showcase/views'
 import { ASPECTS, CodeImage, ItemsLayout, TESTIMONIAL_SLIDE, markSpot } from '@/components/visitor/site/code/common/tiles'
+import { motifFor } from '@/lib/showcase/motif'
 import { layoutProps } from './common'
 import { spotId } from '@/lib/showcase/spots'
 import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
@@ -86,7 +87,8 @@ defineCodeComponent({
     const pic = pictureView(v?.business ?? { name: '' }, v?.content ?? emptyShowcaseContent(), p.index)
     const spot = ctx.spots ? spotId('page', p.index) : null
     if (ctx.renderItem) return ctx.renderItem(spot ? { ...pic, spot } : pic, 0)
-    return <CodeImage edit={spot ? { ...ctx.edit, ...markSpot(spot, !pic.image) } : ctx.edit} src={pic.image} alt={pic.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes ?? '(min-width: 1024px) 50vw, 100vw'} priority={p.priority || ctx.claimPriority()} className={str(props.className)} />
+    const motif = pic.image ? undefined : motifFor(v?.business ?? { name: '' }, v?.content)
+    return <CodeImage edit={spot ? { ...ctx.edit, ...markSpot(spot, !pic.image) } : ctx.edit} src={pic.image} alt={pic.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes ?? '(min-width: 1024px) 50vw, 100vw'} priority={p.priority || ctx.claimPriority()} className={str(props.className)} motif={motif} />
   },
 })
 
@@ -108,7 +110,7 @@ defineCodeComponent({
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('services')} fallbackGrid="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items(marked(list, 'service', ctx), ctx, (s, i) => <ServiceCard key={i} s={s} aspect={p.aspect} />)}
       </ItemsLayout>
     )
@@ -133,7 +135,7 @@ defineCodeComponent({
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('ourWork')} fallbackGrid="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
         {items(marked(list, 'work', ctx), ctx, (w, i) => <WorkTile key={i} w={w} aspect={p.aspect} priority={i === 0 && ctx.claimPriority()} />)}
       </ItemsLayout>
     )
@@ -160,7 +162,7 @@ defineCodeComponent({
     const t = await getTranslations('ui.showcaseParts')
     // The slide width is for the carousel only: on a grid's items it shrank each card to a third of its cell.
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label={t('testimonials')} fallbackGrid="grid gap-5 md:grid-cols-3">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName || (p.layout === 'carousel' ? TESTIMONIAL_SLIDE : undefined)} label={t('testimonials')} fallbackGrid="grid gap-5 md:grid-cols-3">
         {items(list, ctx, (t, i) => <TestimonialCard key={i} t={t} />)}
       </ItemsLayout>
     )
@@ -185,7 +187,7 @@ defineCodeComponent({
     if (!list.length) return null
     const t = await getTranslations('ui.showcaseParts')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('numbers')} fallbackGrid="grid grid-cols-2 gap-6 md:grid-cols-4">
+      <ItemsLayout fit layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('numbers')} fallbackGrid="grid grid-cols-2 gap-6 md:grid-cols-4">
         {items(list, ctx, (s, i) => <StatTile key={i} s={s} />)}
       </ItemsLayout>
     )

@@ -7,7 +7,7 @@ import { MAX_EACH, safeSrc } from '../allow'
 import { ProductQuery } from '../../composed'
 import type { CategoryView, OfferView, ProductView, SiteData } from '../../data/types'
 import { siteCard } from '../../card'
-import { ASPECTS, BrandTile, CategoryTile, CodeIcon, CodeImage, CodeLink, ItemsLayout, OfferCard, ReviewCard } from '@/components/visitor/site/code/common/tiles'
+import { ASPECTS, BrandTile, CategoryTile, CodeIcon, CodeImage, CodeLink, ItemsLayout, OfferCard, ReviewCard, motifOf } from '@/components/visitor/site/code/common/tiles'
 import { ProductItem } from '@/components/visitor/site/code/common/SiteCard'
 import { CODE_ICON_NAMES } from '@/components/visitor/site/code/common/icons'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
@@ -301,9 +301,9 @@ defineCodeComponent({
   pages: 'any',
   props: ImageProps,
   describe: 'A responsive, optimised image in a fixed shape (aspect), so nothing shifts while it loads.',
-  render(props, ctx) {
+  async render(props, ctx) {
     const p = props as z.infer<typeof ImageProps>
-    return <CodeImage src={p.src} hoverSrc={p.hoverSrc} alt={p.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes} priority={p.priority || ctx.claimPriority()} className={str(props.className)} edit={ctx.edit} />
+    return <CodeImage src={p.src} hoverSrc={p.hoverSrc} alt={p.alt} aspect={p.aspect} fit={p.fit} sizes={p.sizes} priority={p.priority || ctx.claimPriority()} className={str(props.className)} edit={ctx.edit} motif={await motifOf(ctx.data, p.src)} />
   },
 })
 

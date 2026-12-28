@@ -719,6 +719,59 @@ describe('the business as the page reads it', () => {
   })
 })
 
+describe('a picture place without a picture', () => {
+  const placesSection = `export default function Section() {
+  return (
+    <section id="places">
+      <Services className="grid grid-cols-1 md:grid-cols-3">
+        {s => (
+          <article>
+            <Image src={s.image} alt={s.title} aspect="4:3" />
+            <h3>{s.title}</h3>
+          </article>
+        )}
+      </Services>
+      <BusinessPicture index={1} aspect="4:5" />
+      <Stats className="grid grid-cols-2 md:grid-cols-4">{s => <p>{s.value} {s.label}</p>}</Stats>
+    </section>
+  )
+}`
+  const photographer = (stats: ShowcaseContent['stats'] = []): ShowcaseView => ({
+    business: { ...BARE, name: 'Lens & Light', profession: 'Wedding photographer' },
+    content: { ...emptyShowcaseContent(), services: [{ title: 'Candid shoots' }, { title: 'Albums' }], stats },
+    leadEndpoint: null,
+  })
+
+  it('draws the trade’s sign on shapes in the site’s colours, never one letter', async () => {
+    const { root } = await drawPage([placesSection], photographer())
+    const fills = [...root.querySelectorAll('[data-picture-fallback]')]
+    expect(fills).toHaveLength(3)
+    for (const f of fills) {
+      expect(f.querySelector('text'), 'no letter').toBeNull()
+      expect(f.querySelector('[class*="fill-primary-200"]'), 'shapes in the theme’s tints').not.toBeNull()
+      expect(f.querySelector('svg[class*="lucide-"]'), 'the trade’s sign').not.toBeNull()
+    }
+    expect(root.querySelector('svg.lucide-camera')).not.toBeNull()
+    expect(fills.map(f => f.getAttribute('aria-label'))).toEqual(['Candid shoots', 'Albums', 'Lens & Light'])
+  })
+
+  it('leaves no half-empty row and shows a number given twice once', async () => {
+    const { root } = await drawPage([placesSection], photographer([{ value: '15+', label: 'Years in business' }, { value: '15 +', label: 'years of trust' }]))
+    const classes = (el: Element) => [...el.classList].filter(c => !c.startsWith('cs-'))
+    const band = root.querySelector('p')!.parentElement!
+    expect(classes(band)).toEqual(['grid', 'grid-cols-1', 'md:grid-cols-1'])
+    expect(band.textContent).toBe('15+ Years in business')
+    expect(classes(root.querySelector('#places > div')!)).toEqual(['grid', 'grid-cols-1', 'md:grid-cols-2'])
+  })
+
+  it('keeps a store’s fill as it was: the initial, no sign', async () => {
+    const { ImagePlaceholder } = await import('@/components/visitor/site/code/common/tiles')
+    const html = renderToStaticMarkup(createElement(ImagePlaceholder, { label: 'Kurta' }))
+    expect(html).toContain('>K</text>')
+    expect(html).not.toContain('lucide-')
+  })
+})
+
 describe('the one-line address', () => {
   it('does not repeat a city or state the address already names', () => {
     expect(businessView({ name: 'A', address: 'Whitefield, Bangalore', city: 'Bangalore', state: 'Karnataka', pincode: '560066' }).fullAddress).toBe('Whitefield, Bangalore, Karnataka 560066')
