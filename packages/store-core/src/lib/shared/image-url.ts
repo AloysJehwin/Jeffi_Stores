@@ -1,14 +1,18 @@
 import type { SyntheticEvent } from 'react'
 import cfg from './image-optimizer.json'
 
-// Storefront photos through Next's optimizer (/_next/image): resized to the width the layout needs and
-// served as WebP. Only hosts next.config.js allows (the same JSON) and site-relative files are rewritten;
-// GIFs (animation), SVGs, data:/blob: URLs and other hosts pass through untouched.
+// Storefront photos resized to the width the layout needs and served as WebP. Only hosts next.config.js allows
+// (the same JSON) and site-relative files are rewritten; GIFs (animation), SVGs, data:/blob: URLs and other hosts
+// pass through untouched. Remote originals go to the shop's /pic route (lib/media/pictures.ts), which makes each
+// size once and keeps it beside the original; site-relative files keep Next's optimizer (/_next/image).
 
 export const IMAGE_WIDTHS: readonly number[] = [...cfg.imageSizes, ...cfg.deviceSizes]
 const MAX_WIDTH = IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1]
 const HOSTS = cfg.hosts.map(h => new RegExp(`^${h.replace(/\./g, '\\.').replace(/\*/g, '[a-z0-9-]+')}$`, 'i'))
 const PASS_THROUGH = /\.(?:gif|svg)$/i
+// The qualities next.config.js allows; /pic takes the same.
+const QUALITIES: readonly number[] = [cfg.quality, 75]
+const remote = (src: string) => /^https:\/\//i.test(src)
 
 export function canOptimize(src: string | null | undefined): src is string {
   if (!src) return false
@@ -27,7 +31,42 @@ export function canOptimize(src: string | null | undefined): src is string {
 export function optimizedUrl(src: string, width: number): string {
   if (!canOptimize(src)) return src
   const w = IMAGE_WIDTHS.find(x => x >= width) ?? MAX_WIDTH
+  if (remote(src)) return picturePath(src, w)
   return `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=${cfg.quality}`
+}
+
+function toBase64Url(s: string): string {
+  const bytes = new TextEncoder().encode(s)
+  let bin = ''
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function fromBase64Url(s: string): string | null {
+  try {
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'))
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0)))
+  } catch {
+    return null
+  }
+}
+
+/** The /pic path of a remote original at an allowed width: the original's URL rides in the path, so the
+ * path alone keys every cache in front of it. */
+export function picturePath(src: string, width: number, quality = cfg.quality): string {
+  return `/pic/w${width}q${quality}/${toBase64Url(src)}.webp`
+}
+
+/** What a /pic path asks for, from its two segments; null unless this helper could have written it. */
+export function readPicturePath(size: string, file: string): { src: string; width: number; quality: number } | null {
+  const m = /^w(\d{1,4})q(\d{1,3})$/.exec(size)
+  const f = /^([A-Za-z0-9_-]{8,4096})\.webp$/.exec(file)
+  if (!m || !f) return null
+  const width = Number(m[1])
+  const quality = Number(m[2])
+  if (!IMAGE_WIDTHS.includes(width) || !QUALITIES.includes(quality)) return null
+  const src = fromBase64Url(f[1])
+  return src && remote(src) && canOptimize(src) ? { src, width, quality } : null
 }
 
 // A fixed `sizes` like "80px" never needs more than 3x that; anything relative may need every width.
