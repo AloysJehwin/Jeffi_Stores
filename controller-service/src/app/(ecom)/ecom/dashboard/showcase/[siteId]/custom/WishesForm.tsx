@@ -174,7 +174,7 @@ export default function WishesForm({ siteId, siteName, initial, fromCall, busy, 
                 {/* eslint-disable-next-line @next/next/no-img-element -- a picture of the owner's own upload */}
                 <img src={p} alt="" className="h-full w-full object-cover" />
                 <button type="button" onClick={() => setPhotos(x => x.filter(v => v !== p))} aria-label={w('remove')}
-                  className={`absolute end-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white ${focusRing}`}>
+                  className={`absolute end-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white max-md:hit-44 ${focusRing}`}>
                   <X className="h-4 w-4" aria-hidden />
                 </button>
               </div>
