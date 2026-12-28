@@ -9,7 +9,7 @@ const overview = (): AdminPageTab => ({ id: 'overview', label: 'Overview', href:
 const overviewList = (listLabel: string): AdminPageTab[] => [overview(), { id: 'list', label: listLabel }]
 
 export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
-  '/tenants': overviewList('All stores'),
+  '/tenants': [...overviewList('All stores'), { id: 'same', label: 'Same customer?', keywords: ['duplicates', 'twice', 'merge', 'same mail', 'same phone'] }],
   '/store-status': overviewList('All stores'),
   '/billing': overviewList('All billing'),
   '/instances': overviewList('All instances'),
@@ -32,6 +32,7 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'workflows', label: 'Workflows', href: '', keywords: ['automation', 'n8n', 'flows', 'canvas', 'triggers', 'outreach'] },
     { id: 'executions', label: 'Executions', keywords: ['runs', 'calls', 'campaign', 'test', 'schedule', 'program', 'settings', 'calling window'] },
     { id: 'lists', label: 'Lists' },
+    { id: 'shops', label: 'Shops', href: '/workflows/shops', keywords: ['open map', 'find shops', 'leads'] },
     { id: 'skills', label: 'Agents', keywords: ['skills', 'ai caller', 'prompts'] },
     { id: 'contacts', label: 'Contacts', keywords: ['leads', 'prospects'] },
     { id: 'suppressions', label: 'Suppressions', keywords: ['dnd', 'opt out', 'blocked'] },

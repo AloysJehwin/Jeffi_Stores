@@ -311,7 +311,9 @@ CREATE TABLE IF NOT EXISTS public.owners (
     email_verified_at timestamp with time zone,
     created_at    timestamp with time zone NOT NULL DEFAULT now(),
     updated_at    timestamp with time zone NOT NULL DEFAULT now(),
-    preferred_locale character varying(10)       -- UI and email language; NULL = never chose
+    preferred_locale character varying(10),      -- UI and email language; NULL = never chose
+    merged_into   uuid,                        -- merged in the controller into this owner (customer_merges); signs in as it
+    merged_at     timestamp with time zone
 );
 
 --

@@ -74,6 +74,94 @@
       "footer": "{brand}. Esta é uma mensagem de segurança automática. Não responda."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Outros negócios"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Mesmo cliente?",
+      "title": "Clientes parecidos",
+      "hint": "O mesmo e-mail, telefone ou número fiscal em dois ou mais clientes. Mescle-os quando forem a mesma pessoa.",
+      "more": "Os {shown} grupos mais recentes de {total}. Mescle estes para ver o resto.",
+      "loadFailed": "Não foi possível carregar os clientes parecidos.",
+      "retry": "Tentar de novo",
+      "empty": "Não há dois clientes parecidos.",
+      "emptyBody": "Clientes que compartilham e-mail, telefone ou número fiscal aparecem aqui.",
+      "colCustomers": "Clientes",
+      "colWhy": "Por quê",
+      "reason": {
+        "mail": "Mesmo e-mail",
+        "phone": "Mesmo telefone",
+        "tax": "Mesmo número fiscal"
+      },
+      "since": "desde {date}",
+      "noBusiness": "Ainda sem negócio",
+      "merge": "Mesclar",
+      "noun": "grupos",
+      "merges": {
+        "title": "Mesclagens anteriores",
+        "show": "Mostrar ({count})",
+        "hide": "Ocultar",
+        "empty": "Ainda não há mesclagens.",
+        "colKept": "Mantido",
+        "colMerged": "Mesclado",
+        "colBusinesses": "Negócios movidos",
+        "colWhen": "Quando",
+        "by": "por {who}",
+        "undo": "Desfazer",
+        "undone": "Desfeita",
+        "undoTitle": "Desfazer esta mesclagem?",
+        "undoMessage": "O que foi movido volta para {email}, que volta a entrar como ele mesmo. As mudanças feitas desde então ficam onde estão.",
+        "undoDone": "Mesclagem desfeita",
+        "undoFailed": "Não foi possível desfazer a mesclagem.",
+        "undoRefused": {
+          "undone": "Esta mesclagem já foi desfeita.",
+          "laterMerge": "O cliente mantido foi mesclado com outro depois. Desfaça essa mesclagem primeiro.",
+          "notFound": "Esta mesclagem não existe mais."
+        },
+        "noun": "mesclagens"
+      },
+      "dialog": {
+        "title": "Mesclar clientes",
+        "description": "Uma pessoa, dois clientes: tudo passa para o que você mantém. Dá para desfazer em Mesclagens anteriores.",
+        "keep": "Manter",
+        "mergeIn": "Cliente a mesclar",
+        "name": "Nome a manter",
+        "loading": "Verificando o que muda…",
+        "loadFailed": "Não foi possível verificar o que muda.",
+        "retry": "Tentar de novo",
+        "moves": "Passa para {email}",
+        "businesses": "{count, plural, one {{count} negócio, com seus dados fiscais, carteira e faturas:} many {{count} de negócios, cada um com seus dados fiscais, carteira e faturas:} other {{count} negócios, cada um com seus dados fiscais, carteira e faturas:}}",
+        "site": "O site {name}",
+        "wallet": "Dinheiro na carteira: {amount}",
+        "invoices": "{count, plural, one {{count} fatura} many {{count} de faturas} other {{count} faturas}}, {amount} no total",
+        "conversations": "{count, plural, one {{count} conversa de suporte} many {{count} de conversas de suporte} other {{count} conversas de suporte}}",
+        "leads": "{count, plural, one {{count} possível cliente de ligações e mensagens} many {{count} de possíveis clientes de ligações e mensagens} other {{count} possíveis clientes de ligações e mensagens}}",
+        "nothingMoves": "Nenhum negócio, site, dinheiro, conversa ou possível cliente para mover.",
+        "shared": "Os dois já têm {names}: só o segundo vínculo sai.",
+        "phone": "O telefone {phone} passa para o cliente mantido.",
+        "stays": "{count, plural, one {{count} registro pequeno fica com {email}: o cliente mantido já tem o seu.} many {{count} de registros pequenos ficam com {email}: o cliente mantido já tem os seus.} other {{count} registros pequenos ficam com {email}: o cliente mantido já tem os seus.}}",
+        "signIn": "A partir daí {email} e o telefone dele entram como {main}.",
+        "blocked": {
+          "same": "Escolha dois clientes diferentes.",
+          "merged": "Um deles já foi mesclado.",
+          "system": "A conta do sistema de prospecção não pode ser mesclada.",
+          "bank": "{email} tem dados bancários próprios e mais de um negócio. Dê primeiro a cada negócio seus próprios dados bancários.",
+          "notFound": "Um deles não existe mais."
+        },
+        "typeToConfirm": "Digite {email} para confirmar",
+        "confirm": "Mesclar",
+        "merging": "Mesclando…",
+        "merged": "{email} mesclado com {main}",
+        "mismatch": "Digite {email} exatamente.",
+        "nameInvalid": "Escolha um dos dois nomes.",
+        "failed": "Não foi possível mesclá-los.",
+        "networkError": "Erro de rede. Tente de novo."
+      }
+    }
+  },
   "tenantDetail": {
     "deleteCustomer": {
       "button": "Excluir",

@@ -74,6 +74,94 @@
       "footer": "{brand}. Este es un mensaje de seguridad automático. No respondas."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Otros negocios"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "¿Mismo cliente?",
+      "title": "Clientes que se parecen",
+      "hint": "El mismo correo, teléfono o número fiscal en dos o más clientes. Fusiónalos cuando sean una sola persona.",
+      "more": "Los {shown} grupos más recientes de {total}. Fusiona estos para ver el resto.",
+      "loadFailed": "No se pudieron cargar los clientes parecidos.",
+      "retry": "Reintentar",
+      "empty": "No hay dos clientes que se parezcan.",
+      "emptyBody": "Aquí aparecen los clientes que comparten correo, teléfono o número fiscal.",
+      "colCustomers": "Clientes",
+      "colWhy": "Por qué",
+      "reason": {
+        "mail": "Mismo correo",
+        "phone": "Mismo teléfono",
+        "tax": "Mismo número fiscal"
+      },
+      "since": "desde {date}",
+      "noBusiness": "Aún sin negocio",
+      "merge": "Fusionar",
+      "noun": "grupos",
+      "merges": {
+        "title": "Fusiones anteriores",
+        "show": "Mostrar ({count})",
+        "hide": "Ocultar",
+        "empty": "Aún no hay fusiones.",
+        "colKept": "Conservado",
+        "colMerged": "Fusionado",
+        "colBusinesses": "Negocios movidos",
+        "colWhen": "Cuándo",
+        "by": "por {who}",
+        "undo": "Deshacer",
+        "undone": "Deshecha",
+        "undoTitle": "¿Deshacer esta fusión?",
+        "undoMessage": "Lo que se movió vuelve a {email}, que vuelve a iniciar sesión como sí mismo. Los cambios hechos desde entonces se quedan donde están.",
+        "undoDone": "Fusión deshecha",
+        "undoFailed": "No se pudo deshacer la fusión.",
+        "undoRefused": {
+          "undone": "Esta fusión ya se deshizo.",
+          "laterMerge": "El cliente conservado se fusionó después con otro. Deshaz primero esa fusión.",
+          "notFound": "Esta fusión ya no existe."
+        },
+        "noun": "fusiones"
+      },
+      "dialog": {
+        "title": "Fusionar clientes",
+        "description": "Una persona, dos clientes: todo pasa al que conservas. Puedes deshacerlo en Fusiones anteriores.",
+        "keep": "Conservar",
+        "mergeIn": "Cliente que se fusiona",
+        "name": "Nombre que se conserva",
+        "loading": "Comprobando qué se mueve…",
+        "loadFailed": "No se pudo comprobar qué se mueve.",
+        "retry": "Reintentar",
+        "moves": "Pasa a {email}",
+        "businesses": "{count, plural, one {{count} negocio, con sus datos fiscales, monedero y facturas:} many {{count} de negocios, cada uno con sus datos fiscales, monedero y facturas:} other {{count} negocios, cada uno con sus datos fiscales, monedero y facturas:}}",
+        "site": "El sitio {name}",
+        "wallet": "Dinero del monedero: {amount}",
+        "invoices": "{count, plural, one {{count} factura} many {{count} de facturas} other {{count} facturas}}, {amount} en total",
+        "conversations": "{count, plural, one {{count} conversación de soporte} many {{count} de conversaciones de soporte} other {{count} conversaciones de soporte}}",
+        "leads": "{count, plural, one {{count} posible cliente de llamadas y mensajes} many {{count} de posibles clientes de llamadas y mensajes} other {{count} posibles clientes de llamadas y mensajes}}",
+        "nothingMoves": "No hay negocio, sitio, dinero, conversación ni posible cliente que mover.",
+        "shared": "Ambos ya llevan {names}: solo se quita el segundo vínculo.",
+        "phone": "El teléfono {phone} pasa al cliente conservado.",
+        "stays": "{count, plural, one {{count} registro pequeño se queda con {email}: el cliente conservado ya tiene el suyo.} many {{count} de registros pequeños se quedan con {email}: el cliente conservado ya tiene los suyos.} other {{count} registros pequeños se quedan con {email}: el cliente conservado ya tiene los suyos.}}",
+        "signIn": "Desde entonces {email} y su teléfono inician sesión como {main}.",
+        "blocked": {
+          "same": "Elige dos clientes distintos.",
+          "merged": "Uno de ellos ya se fusionó.",
+          "system": "La cuenta del sistema de prospección no se puede fusionar.",
+          "bank": "{email} tiene datos bancarios propios y más de un negocio. Da primero a cada negocio sus propios datos bancarios.",
+          "notFound": "Uno de ellos ya no existe."
+        },
+        "typeToConfirm": "Escribe {email} para confirmar",
+        "confirm": "Fusionar",
+        "merging": "Fusionando…",
+        "merged": "{email} fusionado con {main}",
+        "mismatch": "Escribe {email} exactamente.",
+        "nameInvalid": "Elige uno de los dos nombres.",
+        "failed": "No se pudieron fusionar.",
+        "networkError": "Error de red. Inténtalo de nuevo."
+      }
+    }
+  },
   "tenantDetail": {
     "deleteCustomer": {
       "button": "Eliminar",

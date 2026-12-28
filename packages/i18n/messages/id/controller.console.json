@@ -74,6 +74,94 @@
       "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Usaha lain"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Pelanggan yang sama?",
+      "title": "Pelanggan yang mirip",
+      "hint": "Email, telepon, atau nomor pajak yang sama pada dua pelanggan atau lebih. Gabungkan jika mereka satu orang.",
+      "more": "{shown} grup terbaru dari {total}. Gabungkan ini untuk melihat sisanya.",
+      "loadFailed": "Pelanggan yang mirip tidak bisa dimuat.",
+      "retry": "Coba lagi",
+      "empty": "Tidak ada dua pelanggan yang mirip.",
+      "emptyBody": "Pelanggan dengan email, telepon, atau nomor pajak yang sama muncul di sini.",
+      "colCustomers": "Pelanggan",
+      "colWhy": "Alasan",
+      "reason": {
+        "mail": "Email sama",
+        "phone": "Telepon sama",
+        "tax": "Nomor pajak sama"
+      },
+      "since": "sejak {date}",
+      "noBusiness": "Belum ada usaha",
+      "merge": "Gabungkan",
+      "noun": "grup",
+      "merges": {
+        "title": "Penggabungan sebelumnya",
+        "show": "Tampilkan ({count})",
+        "hide": "Sembunyikan",
+        "empty": "Belum ada penggabungan.",
+        "colKept": "Dipertahankan",
+        "colMerged": "Digabungkan",
+        "colBusinesses": "Usaha yang dipindahkan",
+        "colWhen": "Kapan",
+        "by": "oleh {who}",
+        "undo": "Batalkan",
+        "undone": "Dibatalkan",
+        "undoTitle": "Batalkan penggabungan ini?",
+        "undoMessage": "Yang dipindahkan kembali ke {email}, dan pelanggan itu masuk sebagai dirinya sendiri lagi. Perubahan sejak itu tetap di tempatnya.",
+        "undoDone": "Penggabungan dibatalkan",
+        "undoFailed": "Penggabungan tidak bisa dibatalkan.",
+        "undoRefused": {
+          "undone": "Penggabungan ini sudah dibatalkan.",
+          "laterMerge": "Pelanggan yang dipertahankan sudah digabungkan ke pelanggan lain. Batalkan penggabungan itu dulu.",
+          "notFound": "Penggabungan ini sudah tidak ada."
+        },
+        "noun": "penggabungan"
+      },
+      "dialog": {
+        "title": "Gabungkan pelanggan",
+        "description": "Satu orang, dua pelanggan: semuanya pindah ke pelanggan yang Anda pertahankan. Pembatalan ada di Penggabungan sebelumnya.",
+        "keep": "Pertahankan",
+        "mergeIn": "Pelanggan yang digabungkan",
+        "name": "Nama yang dipertahankan",
+        "loading": "Memeriksa apa yang pindah…",
+        "loadFailed": "Tidak bisa memeriksa apa yang pindah.",
+        "retry": "Coba lagi",
+        "moves": "Pindah ke {email}",
+        "businesses": "{count, plural, other {{count} usaha, masing-masing dengan data pajak, dompet, dan fakturnya:}}",
+        "site": "Situs {name}",
+        "wallet": "Uang di dompet: {amount}",
+        "invoices": "{count, plural, other {{count} faktur}}, total {amount}",
+        "conversations": "{count, plural, other {{count} percakapan dukungan}}",
+        "leads": "{count, plural, other {{count} calon pelanggan dari panggilan dan pesan}}",
+        "nothingMoves": "Tidak ada usaha, situs, uang, percakapan, atau calon pelanggan yang dipindahkan.",
+        "shared": "Keduanya sudah menjalankan {names}: hanya tautan kedua yang dihapus.",
+        "phone": "Telepon {phone} pindah ke pelanggan yang dipertahankan.",
+        "stays": "{count, plural, other {{count} catatan kecil tetap pada {email}: pelanggan yang dipertahankan sudah punya sendiri.}}",
+        "signIn": "Sejak itu {email} dan teleponnya masuk sebagai {main}.",
+        "blocked": {
+          "same": "Pilih dua pelanggan yang berbeda.",
+          "merged": "Salah satunya sudah digabungkan.",
+          "system": "Akun sistem outreach tidak bisa digabungkan.",
+          "bank": "{email} punya data bank sendiri dan lebih dari satu usaha. Berikan dulu data bank sendiri untuk setiap usaha.",
+          "notFound": "Salah satunya sudah tidak ada."
+        },
+        "typeToConfirm": "Ketik {email} untuk mengonfirmasi",
+        "confirm": "Gabungkan",
+        "merging": "Menggabungkan…",
+        "merged": "{email} digabungkan ke {main}",
+        "mismatch": "Ketik {email} persis.",
+        "nameInvalid": "Pilih salah satu dari dua nama.",
+        "failed": "Mereka tidak bisa digabungkan.",
+        "networkError": "Kesalahan jaringan. Coba lagi."
+      }
+    }
+  },
   "tenantDetail": {
     "deleteCustomer": {
       "button": "Hapus",

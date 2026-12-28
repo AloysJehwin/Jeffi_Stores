@@ -74,6 +74,94 @@
       "footer": "{brand}. Ceci est un message de sécurité automatique. Merci de ne pas y répondre."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Autres entreprises"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Même client ?",
+      "title": "Clients qui se ressemblent",
+      "hint": "La même adresse mail, le même téléphone ou le même numéro fiscal chez deux clients ou plus. Fusionnez-les quand c’est une seule personne.",
+      "more": "Les {shown} groupes les plus récents sur {total}. Fusionnez-les pour voir les autres.",
+      "loadFailed": "Impossible de charger les clients qui se ressemblent.",
+      "retry": "Réessayer",
+      "empty": "Aucun client ne ressemble à un autre.",
+      "emptyBody": "Les clients qui partagent une adresse mail, un téléphone ou un numéro fiscal apparaissent ici.",
+      "colCustomers": "Clients",
+      "colWhy": "Pourquoi",
+      "reason": {
+        "mail": "Même mail",
+        "phone": "Même téléphone",
+        "tax": "Même numéro fiscal"
+      },
+      "since": "depuis le {date}",
+      "noBusiness": "Pas encore d’entreprise",
+      "merge": "Fusionner",
+      "noun": "groupes",
+      "merges": {
+        "title": "Fusions passées",
+        "show": "Afficher ({count})",
+        "hide": "Masquer",
+        "empty": "Aucune fusion pour l’instant.",
+        "colKept": "Conservé",
+        "colMerged": "Fusionné",
+        "colBusinesses": "Entreprises déplacées",
+        "colWhen": "Quand",
+        "by": "par {who}",
+        "undo": "Annuler",
+        "undone": "Annulée",
+        "undoTitle": "Annuler cette fusion ?",
+        "undoMessage": "Ce qui a été déplacé retourne à {email}, qui se connecte de nouveau en son propre nom. Les changements faits depuis restent où ils sont.",
+        "undoDone": "Fusion annulée",
+        "undoFailed": "Impossible d’annuler la fusion.",
+        "undoRefused": {
+          "undone": "Cette fusion a déjà été annulée.",
+          "laterMerge": "Le client conservé a depuis été fusionné avec un autre. Annulez d’abord cette fusion.",
+          "notFound": "Cette fusion n’existe plus."
+        },
+        "noun": "fusions"
+      },
+      "dialog": {
+        "title": "Fusionner des clients",
+        "description": "Une personne, deux clients : tout passe à celui que vous gardez. L’annulation se trouve dans Fusions passées.",
+        "keep": "Garder",
+        "mergeIn": "Client à fusionner",
+        "name": "Nom à garder",
+        "loading": "Vérification de ce qui change…",
+        "loadFailed": "Impossible de vérifier ce qui change.",
+        "retry": "Réessayer",
+        "moves": "Passe à {email}",
+        "businesses": "{count, plural, one {{count} entreprise, avec ses données fiscales, son portefeuille et ses factures :} many {{count} d’entreprises, chacune avec ses données fiscales, son portefeuille et ses factures :} other {{count} entreprises, chacune avec ses données fiscales, son portefeuille et ses factures :}}",
+        "site": "Le site {name}",
+        "wallet": "Argent du portefeuille : {amount}",
+        "invoices": "{count, plural, one {{count} facture} many {{count} de factures} other {{count} factures}}, {amount} au total",
+        "conversations": "{count, plural, one {{count} conversation d’assistance} many {{count} de conversations d’assistance} other {{count} conversations d’assistance}}",
+        "leads": "{count, plural, one {{count} prospect issu des appels et messages} many {{count} de prospects issus des appels et messages} other {{count} prospects issus des appels et messages}}",
+        "nothingMoves": "Aucune entreprise, aucun site, argent, conversation ni prospect à déplacer.",
+        "shared": "Les deux ont déjà {names} : seul le second lien disparaît.",
+        "phone": "Le téléphone {phone} passe au client conservé.",
+        "stays": "{count, plural, one {{count} petit enregistrement reste chez {email} : le client conservé a déjà le sien.} many {{count} de petits enregistrements restent chez {email} : le client conservé a déjà les siens.} other {{count} petits enregistrements restent chez {email} : le client conservé a déjà les siens.}}",
+        "signIn": "Dès lors, {email} et son téléphone se connectent en tant que {main}.",
+        "blocked": {
+          "same": "Choisissez deux clients différents.",
+          "merged": "L’un d’eux a déjà été fusionné.",
+          "system": "Le compte système de prospection ne peut pas être fusionné.",
+          "bank": "{email} a ses propres coordonnées bancaires et plus d’une entreprise. Donnez d’abord à chaque entreprise ses propres coordonnées bancaires.",
+          "notFound": "L’un d’eux n’existe plus."
+        },
+        "typeToConfirm": "Saisissez {email} pour confirmer",
+        "confirm": "Fusionner",
+        "merging": "Fusion en cours…",
+        "merged": "{email} fusionné avec {main}",
+        "mismatch": "Saisissez {email} exactement.",
+        "nameInvalid": "Choisissez l’un des deux noms.",
+        "failed": "Impossible de les fusionner.",
+        "networkError": "Erreur réseau. Réessayez."
+      }
+    }
+  },
   "tenantDetail": {
     "deleteCustomer": {
       "button": "Supprimer",
