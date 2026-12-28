@@ -49,8 +49,11 @@ describe.skipIf(!API_DB_ENABLED)('shops from the open map (real DB)', () => {
     expect(await find()).toEqual({ found: 2, added: 2, updated: 0, left: { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0, known: 0 }, cut: false })
 
     a.tags!.name = `Apitest Silks ${tag}`
+    a.tags!.opening_hours = 'Mo-Sa 10:00-20:00'
     expect(await find()).toMatchObject({ found: 2, added: 0, updated: 2 })
     const rows = await mine()
+    expect(rows.map((r: any) => r.hours)).toEqual([null, 'Mo-Sa 10:00-20:00'])
+    expect((await store.listShops({ q: `Silks ${tag}` })).rows[0].hours).toBe('Mo-Sa 10:00-20:00')
     expect(rows.map((r: any) => [r.name, r.trade, r.country, r.region, r.city, r.language, r.way, r.status])).toEqual([
       [`Apitest Books ${tag}`, 'books', 'IN', 'IN-TN', 'Madhuranagar', 'ta', 'call', 'found'],
       [`Apitest Silks ${tag}`, 'clothes', 'IN', 'IN-TN', 'Madhuranagar', 'ta', 'call', 'found'],
@@ -101,7 +104,7 @@ describe.skipIf(!API_DB_ENABLED)('shops from the open map (real DB)', () => {
   })
 
   it('cleans up: old finds go, a dropped one keeps only its reference', async () => {
-    answer(shop({ name: 'Apitest old', phone: phone(1) }), shop({ name: 'Apitest no', phone: phone(2) }), shop({ name: 'Apitest new', phone: phone(3) }))
+    answer(shop({ name: 'Apitest old', phone: phone(1) }), shop({ name: 'Apitest no', phone: phone(2), opening_hours: '24/7' }), shop({ name: 'Apitest new', phone: phone(3) }))
     await find()
     const id = Object.fromEntries((await mine()).map((r: any) => [r.name.split(' ')[1], r.id]))
     await store.setShopStatus([id.no], 'dropped', ACTOR)
@@ -111,7 +114,7 @@ describe.skipIf(!API_DB_ENABLED)('shops from the open map (real DB)', () => {
     expect(swept.deleted).toBeGreaterThanOrEqual(1)
     expect(swept.cleared).toBeGreaterThanOrEqual(1)
     const rows = await mine()
-    expect(rows.map((r: any) => [r.name, r.phone, r.status])).toEqual([['', null, 'dropped'], ['Apitest new', phone(3), 'found']])
+    expect(rows.map((r: any) => [r.name, r.phone, r.hours, r.status])).toEqual([['', null, null, 'dropped'], ['Apitest new', phone(3), null, 'found']])
     expect(rows[0].source_ref).toMatch(/^node\/\d+$/)
     expect(await store.setShopStatus([id.no], 'found', ACTOR)).toBe(0)
   })

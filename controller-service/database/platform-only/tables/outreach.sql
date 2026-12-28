@@ -267,6 +267,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_shops (
     email text,
     website text,
     social text,
+    hours text,
     way text NOT NULL,
     status text NOT NULL DEFAULT 'found',
     listed_at timestamp with time zone,

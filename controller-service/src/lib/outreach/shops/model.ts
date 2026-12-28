@@ -57,6 +57,8 @@ export interface MapShop {
   website: string | null
   /** Its page on a network or a directory. */
   social: string | null
+  /** Opening hours as the map writes them ("Mo-Sa 10:00-20:00"); hours.ts reads them. */
+  hours: string | null
   way: ShopWay
   /** Last change on the map, ISO. */
   listedAt: string | null

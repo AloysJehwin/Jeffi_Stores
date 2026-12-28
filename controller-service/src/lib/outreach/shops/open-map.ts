@@ -194,7 +194,7 @@ export function readShops(elements: MapElement[], region: ShopRegion, o: { witho
     const at = e.lat != null && e.lon != null ? { lat: e.lat, lon: e.lon } : e.center ?? null
     return [{
       ref: `${e.type}/${e.id}`, name, trade, city: cityOf(tags['addr:city']) ?? nearestTown(at, towns), address: addressOf(tags),
-      language: shopLanguage(name, region), phone, email, website, social, way, listedAt: e.timestamp ?? null,
+      language: shopLanguage(name, region), phone, email, website, social, hours: clean(tags.opening_hours, 255), way, listedAt: e.timestamp ?? null,
     }]
   })
   return { found: read.length, shops, left }

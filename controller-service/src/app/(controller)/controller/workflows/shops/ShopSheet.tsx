@@ -8,18 +8,21 @@ import Ltr from '@/components/ui/Ltr'
 import { dateIN } from '@controller/components/admin/ecom/cells'
 import { mapUrl, type ShopRow } from '@controller/lib/outreach/shops/model'
 import { LANGUAGE_LABEL, maskPhone } from '../shared'
+import ShopHours from './ShopHours'
 import { shopPlace, siteHost, WAY_TONE } from './shop-text'
 
 const linkCls = 'inline-flex min-h-11 items-center gap-1.5 text-accent-600 dark:text-accent-400'
 
 /** One shop on a phone, where the list shows a card of it: what the table's columns say, and what can be done with it. */
-export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview }: {
+export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview, onCall }: {
   shop: ShopRow | null
   onClose: () => void
   moveLabel: string
   /** Off the list or back on it. Left out for people who may only read. */
   onMove?: (s: ShopRow) => void
   onPreview?: (s: ShopRow) => void
+  /** Fills the start form of a call. Only for a shop that may be called. */
+  onCall?: (s: ShopRow) => void
 }) {
   const t = useTranslations('controller.console')
   const locale = useLocale()
@@ -39,7 +42,8 @@ export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview 
       footer={shop && onMove && (
         <ButtonRow>
           <button type="button" onClick={then(onMove)} className={onPreview ? btnGhost : btnPrimary}>{moveLabel}</button>
-          {onPreview && <button type="button" onClick={then(onPreview)} className={btnPrimary}>{t('outreach.previews.makeFor')}</button>}
+          {onPreview && <button type="button" onClick={then(onPreview)} className={onCall ? btnGhost : btnPrimary}>{t('outreach.previews.makeFor')}</button>}
+          {onCall && <button type="button" onClick={then(onCall)} className={btnPrimary}>{t('outreach.shops.startCall')}</button>}
         </ButtonRow>
       )}
     >
@@ -57,6 +61,7 @@ export default function ShopSheet({ shop, onClose, moveLabel, onMove, onPreview 
             />
             <Field label={t('outreach.shops.cols.language')} value={LANGUAGE_LABEL[shop.language] ?? shop.language} />
             {shop.address && <Field label={t('outreach.shops.cols.place')} value={shop.address} />}
+            {shop.hours && <Field label={t('outreach.shops.cols.hours')} value={<ShopHours text={shop.hours} />} />}
             <Field
               label={t('outreach.shops.cols.website')}
               value={url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow" className={`${linkCls} break-all`}>{siteHost(url)}<ExternalLink aria-hidden className="h-4 w-4 shrink-0" /></a> : t('outreach.shops.websiteNone')}

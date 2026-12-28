@@ -5986,6 +5986,7 @@
         "trade": "काय विकते",
         "place": "ठिकाण",
         "language": "भाषा",
+        "hours": "कामकाजाच्या वेळा",
         "website": "वेबसाइट",
         "contact": "पहिला संपर्क",
         "listed": "शेवटचा बदल"
@@ -5993,6 +5994,8 @@
       "websiteNone": "नाही",
       "websiteNo": "स्वतःची नाही",
       "websiteYes": "स्वतःची आहे",
+      "closed": "बंद",
+      "always": "24 तास उघडे",
       "ways": {
         "call": "कॉल",
         "mail": "ईमेल",
@@ -6005,6 +6008,7 @@
       },
       "rule": "नियम {date} रोजी वाचला",
       "openMap": "{name} नकाशावर उघडा",
+      "startCall": "कॉल सुरू करा",
       "drop": "यादीतून काढा",
       "putBack": "यादीत परत ठेवा",
       "dropped": "{count, plural, one {{count} दुकान यादीतून काढले} other {{count} दुकाने यादीतून काढली}}",
