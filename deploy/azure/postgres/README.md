@@ -309,8 +309,10 @@ peered, read its what-if for the peering, and re-run this folder's `apply.sh` if
    alerts, VNet, peerings and DNS link. After `back.sh` it holds only `jeffi_stores_abandoned_*`. It refuses while
    `flagship-db-target` is `managed`.
 4. `bash deploy/azure/postgres/route.sh --remove 10.61.2.0/24 --apply`; the tailnet rules for that subnet can go.
-5. `bash deploy/azure/postgres/apply.sh --apply`: `jeffi-prod-pg` in Central India. Microsoft warns that a name taken
-   again soon after a delete can fail on DNS: then wait a day and retry. The pod serves meanwhile.
+5. `bash deploy/azure/postgres/apply.sh --apply`: `jeffi-prod-pg` in Central India. Microsoft advises another name after
+   a delete, because a deleted server's name can linger in its DNS caches and refuse a create until Microsoft support
+   clears it. The pod serves meanwhile; the other way out is a second name, a change of its own (`AZ_PG_MANAGED_HOST`
+   in `deploy/k8s/db/target.sh`, which the move scripts and CI read, then a release).
 6. `rehearse.sh`, `switch.sh` (about 15 minutes without shops), then the Runbook's last rows.
 
 Through the pod, not by replication: a server created as a replica never gets geo-redundant backup, not even once
