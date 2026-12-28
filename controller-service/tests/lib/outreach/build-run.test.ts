@@ -249,6 +249,21 @@ describe('the background generation', () => {
     expect(h.contact.extra.build).toMatchObject({ state: 'done', builds: 2, queued: false, hash: briefHash({ ...BRIEF, highlights: ['Drone shots'] }) })
   })
 
+  it("gives a later design what is left of the lead's free ₹150, and none once too little is", async () => {
+    h.session = { ...h.session, generated_at: '2026-11-24T10:02:00Z', spent_inr: 120 }
+    await runLoop(CONTACT, 'run-1')
+    expect(h.runWordsRebuild.mock.calls[0][1]).toBe(30)
+    expect(h.budgets[0]).toBe(25)
+    h.session = { ...h.session, spent_inr: 135 }
+    h.runWordsRebuild.mockClear()
+    h.budgets.length = 0
+    h.contact.extra.build = running()
+    await runLoop(CONTACT, 'run-1')
+    expect(h.runWordsRebuild).not.toHaveBeenCalled()
+    expect(h.budgets).toEqual([])
+    expect(h.events.at(-1)).toMatchObject({ kind: 'build_failed', data: { kind: 'follow_up', error: 'the free design budget is used up' } })
+  })
+
   it('publishes a follow-up on a live site again, and settles the studio when the words fail', async () => {
     h.session = { ...h.session, generated_at: '2026-11-24T10:02:00Z' }
     h.getShowcaseById.mockResolvedValue({ ...site, status: 'live' })

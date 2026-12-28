@@ -26,8 +26,8 @@ import { contactFacts, factStatsOf, studioFactsOf, writeFactStats } from './fact
 // writes its words for the business inside it (showcase-builder/words.ts), the first time as the site's free
 // generation (claimed, counted, starter services and questions) and again after a later change. Another look only when
 // they asked for one (the style they named): that theme goes on first and its words are written the same way. Both run
-// platform-funded (runStudioFunded: ai_usage priced but no store's wallet touched), the first within
-// SHOWCASE_STUDIO_BUDGET_INR. A failure leaves the page as it was (the sketch, or the last design) and is recorded in
+// platform-funded (runStudioFunded: ai_usage priced but no store's wallet touched), all of a lead's within one
+// SHOWCASE_STUDIO_BUDGET_INR (with the checks and changes on its studio). A failure leaves the page as it was (the sketch, or the last design) and is recorded in
 // outreach_events; nothing is thrown to the caller. When the run ends and they had said yes to going live, the site
 // is published and the links sent (auto-publish.ts).
 
@@ -40,6 +40,8 @@ export const outreachTweakModel = (): StudioModel => override() ?? 'agent'
 
 /** The free generation is used for the first design while this much of its budget (₹) is left. */
 const MIN_FIRST_INR = 40
+/** A later design of the lead runs on what is left of that budget while at least this much (₹) is: a words pass. */
+const MIN_FOLLOW_UP_INR = 20
 /** How long a run waits for the studio when a change holds it. */
 const CLAIM_WAIT_MS = 90_000
 
@@ -112,8 +114,12 @@ async function runOnce(contactId: string): Promise<RunResult> {
   const notes = typeof answers.notes === 'string' ? answers.notes : undefined
   const spent = async () => Number((await getStudioSessionById(session.id))?.spent_inr ?? 0)
 
+  // Every design of a lead draws on its one free budget (₹150 of our cost): a later one gets what is left of it, or none.
+  const left = Math.min(SHOWCASE_FREE_CAP_INR(), freeBudgetLeft(session))
+  if (kind === 'follow_up' && left < MIN_FOLLOW_UP_INR) return { ok: false, kind, error: 'the free design budget is used up' }
+
   return runStudioWithModel(outreachModel(), async (): Promise<RunResult> => {
-    const b = await funded(session.id, BUDGET_INR.small, () => showcaseBrief(answers))
+    const b = await funded(session.id, Math.min(BUDGET_INR.small, left), () => showcaseBrief(answers))
     if (look) {
       const r = await applyTheme(session, look, { replace: true })
       if (!r.ok) console.warn(`[outreach-build] theme ${look} not applied for ${contactId}: ${r.error}`)
@@ -132,7 +138,7 @@ async function runOnce(contactId: string): Promise<RunResult> {
     const claimed = await waitFor(() => claimRebuild(session.id, { allowEmpty: true }))
     if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
     try {
-      await runWordsRebuild(claimed, SHOWCASE_FREE_CAP_INR(), { notes })
+      await runWordsRebuild(claimed, Math.min(SHOWCASE_FREE_CAP_INR(), freeBudgetLeft(claimed)), { notes })
     } catch (err) {
       await settleRebuild(claimed.id, errText(err)).catch(() => null)
       throw err
