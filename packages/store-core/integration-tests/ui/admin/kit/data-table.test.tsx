@@ -322,6 +322,22 @@ describe('DataTable on a page of its own', () => {
     expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
   })
 
+  it('leaves a wide table to cards below lg when asked: a tablet sees the cards', () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes('768px'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    const { container, rerender } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} mobile={<p>cards</p>} wideFrom="lg" />)
+    expect(screen.getByText('cards')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(container.querySelector('.lg\\:hidden')).toBeTruthy()
+    rerender(<DataTable rows={rows} cols={cols} rowKey={r => r.id} mobile={<p>cards</p>} />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText('cards')).toBeNull()
+  })
+
+  it('names the select-all box as the page does', () => {
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable selectAllLabel="Select all loaded orders" />)
+    expect(screen.getByRole('checkbox', { name: 'Select all loaded orders' })).toBeInTheDocument()
+  })
+
   it('shows a visible heading over the row actions when the page had one, also while loading', () => {
     const { rerender } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} rowActions={() => []} actionsLabel="Actions" />)
     expect(screen.getByRole('columnheader', { name: 'Actions' }).querySelector('.sr-only')).toBeNull()

@@ -98,6 +98,8 @@ export interface DataTableProps<T> {
   /** The list holds the ticks itself (its own bar, ticks on its phone cards); without it the table does. With `all` every
    *  row has one, also those loaded later. */
   selection?: { selected: Set<string>; all?: boolean; onChange: (next: Set<string>) => void }
+  /** The select-all box's words where the page names its rows ("Select all loaded orders"). */
+  selectAllLabel?: string
   bulkActions?: BulkAction<T>[]
   rowActions?: (r: T) => RowAction[]
   /** More in the actions cell, after the row's actions (a button of its own, a second group). */
@@ -116,6 +118,8 @@ export interface DataTableProps<T> {
   empty?: string | EmptyStateProps
   /** Inside a card that already has a border. */
   bare?: boolean
+  /** The table shows from this width up, cards below it (default md; a wide table takes lg). */
+  wideFrom?: 'lg'
   /** Client mode: namespaces ?sort when several tables share a page. */
   sortNs?: string
   /** Offers this table's visible and selected rows (rowKey = record id) to that key's Export dialog. */
@@ -180,15 +184,15 @@ const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, o
 
 // After hydration only the layout that is showing renders (the server sends both, one hidden by CSS):
 // a long list otherwise keeps a second, invisible copy of every row and re-renders it on each append.
-function useWide(): boolean | null {
+function useWide(from = 768): boolean | null {
   const [wide, setWide] = useState<boolean | null>(null)
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)')
+    const mq = window.matchMedia(`(min-width: ${from}px)`)
     const on = () => setWide(mq.matches)
     on()
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
-  }, [])
+  }, [from])
   return wide
 }
 
@@ -217,7 +221,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   )
   const mobileCard = props.mobileCard ?? (autoCards ? autoCard : undefined)
   const server = mode === 'server'
-  const wide = useWide()
+  const lg = props.wideFrom === 'lg'
+  const wide = useWide(lg ? 1024 : 768)
   const listSort = useListSort(server ? undefined : sortNs)
   const sortKey = listSort.sort
   const desc = listSort.dir === 'desc'
@@ -384,7 +389,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     body = (
       <>
         {(mobile || mobileCard) && wide !== true && (
-          <div className={`space-y-3 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
+          <div className={`space-y-3 ${lg ? 'lg:hidden' : 'md:hidden'} ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
             <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} />
             <OwnColumnLines lines={ownCols.lines} card={card}>
               {typeof mobile === 'function'
@@ -404,7 +409,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           </div>
         )}
         {(!(mobile || mobileCard) || wide !== false) && (
-        <div data-card={bare ? undefined : ''} data-tour={props.tour} className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
+        <div data-card={bare ? undefined : ''} data-tour={props.tour} className={`${mobile || mobileCard ? (lg ? 'hidden lg:block' : 'hidden md:block') : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
           {/* relative: the header's sr-only labels are absolute, and only a positioned scroller clips them. */}
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
@@ -414,8 +419,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     <th className="w-10 px-3 py-2.5">
                       <input
                         type="checkbox"
-                        aria-label={t('table.selectAll')}
-                        title={t('table.selectAll')}
+                        aria-label={props.selectAllLabel ?? t('table.selectAll')}
+                        title={props.selectAllLabel ?? t('table.selectAll')}
                         checked={allOn}
                         onChange={() => setSelected(prev => (allOn ? new Set([...prev].filter(k => !keys.includes(k))) : new Set([...prev, ...keys])))}
                       />

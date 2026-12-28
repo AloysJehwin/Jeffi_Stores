@@ -72,6 +72,38 @@ describe('MobileListCard (render + tap)', () => {
     expect(onTap).toHaveBeenCalledTimes(1)
   })
 
+  it('puts a lead before the body and above the link, and keeps a tap on it to itself', () => {
+    const onTap = vi.fn<(...a: any[]) => any>()
+    const tick = vi.fn<(...a: any[]) => any>()
+    render(
+      <MobileListCard onTap={onTap} href="/admin/orders/42/view" name="Order #42" ariaLabel="Open order #42" lead={<input type="checkbox" aria-label="Select order 42" onChange={tick} />}>
+        <span>Order #42</span>
+      </MobileListCard>
+    )
+    const box = screen.getByRole('checkbox', { name: 'Select order 42' })
+    // Positioned above the card's stretched link, before the body.
+    expect(box.parentElement).toHaveClass('relative', 'z-10')
+    expect(box.compareDocumentPosition(screen.getByText('Order #42')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(box)
+    expect(tick).toHaveBeenCalled()
+    expect(onTap).not.toHaveBeenCalled()
+  })
+
+  it('without href, a lead makes the card a tap layer, so the tick is no control inside a button', () => {
+    const onTap = vi.fn<(...a: any[]) => any>()
+    render(
+      <MobileListCard onTap={onTap} ariaLabel="Open order #42" lead={<input type="checkbox" aria-label="Select order 42" />}>
+        <span>Order #42</span>
+      </MobileListCard>
+    )
+    const box = screen.getByRole('checkbox', { name: 'Select order 42' })
+    expect(box.closest('button')).toBeNull()
+    fireEvent.click(box)
+    expect(onTap).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open order #42' }))
+    expect(onTap).toHaveBeenCalledTimes(1)
+  })
+
   it('with href and no onTap, is the link alone, without a More button', () => {
     render(
       <MobileListCard href="/admin/subscriptions/s1" ariaLabel="Open the subscription">

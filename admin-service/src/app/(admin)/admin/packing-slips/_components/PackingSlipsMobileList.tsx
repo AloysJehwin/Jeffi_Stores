@@ -54,7 +54,8 @@ export default function PackingSlipsMobileList({
   const fmtAmount = (o: Order) =>
     moneyText(Number(o.total_amount), o.currency || storeCurrency, f.number(Number(o.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
   const [selected, setSelected] = useState<Order | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  // The action sheet takes the details sheet's place: one sheet at a time.
+  const [actionsFor, setActionsFor] = useState<Order | null>(null)
 
   function buildActions(order: Order): MobileAction[] {
     return [
@@ -91,38 +92,41 @@ export default function PackingSlipsMobileList({
       {orders.map(order => (
         <MobileListCard
           key={order.id}
+          ownId={order.id}
           accent={selectedIds.has(order.id)}
           ariaLabel={t('packingSlips.mobile.openOrder', { number: order.order_number })}
           href={ap(`/admin/orders/${order.id}/view`)}
           name={`#${order.order_number}`}
           onTap={() => setSelected(order)}
+          // Above the card's link, and kept when the person chose the columns.
+          lead={
+            <label className="relative hit-44 flex">
+              <input
+                type="checkbox"
+                checked={selectedIds.has(order.id)}
+                onChange={() => onToggleOne(order.id)}
+                className="mt-0.5 rounded border-border-default accent-secondary-500"
+                aria-label={t('packingSlips.mobile.selectOrder', { number: order.order_number })}
+              />
+            </label>
+          }
         >
-          <div className="flex items-start gap-2">
-            <input
-              type="checkbox"
-              checked={selectedIds.has(order.id)}
-              onChange={() => onToggleOne(order.id)}
-              onClick={e => e.stopPropagation()}
-              className="mt-0.5 rounded border-border-default accent-secondary-500"
-              aria-label={t('packingSlips.mobile.selectOrder', { number: order.order_number })}
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>#{order.order_number}</Ltr></span>
-                <span className="shrink-0 font-medium tabular-nums text-foreground text-sm">
-                  {fmtAmount(order)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-foreground truncate" title={order.customer_name || undefined}>{order.customer_name || '-'}</span>
-                <span className="shrink-0 text-xs text-foreground-muted">{fmtDate(order.created_at)}</span>
-              </div>
-              <span
-                className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusColors[order.status] || TONE_CLS.muted}`}
-              >
-                {statusLabel(order.status)}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>#{order.order_number}</Ltr></span>
+              <span className="shrink-0 font-medium tabular-nums text-foreground text-sm">
+                {fmtAmount(order)}
               </span>
             </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-foreground truncate" title={order.customer_name || undefined}>{order.customer_name || '-'}</span>
+              <span className="shrink-0 text-xs text-foreground-muted">{fmtDate(order.created_at)}</span>
+            </div>
+            <span
+              className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusColors[order.status] || TONE_CLS.muted}`}
+            >
+              {statusLabel(order.status)}
+            </span>
           </div>
         </MobileListCard>
       ))}
@@ -135,7 +139,10 @@ export default function PackingSlipsMobileList({
         footer={
           <button
             type="button"
-            onClick={() => setActionsOpen(true)}
+            onClick={() => {
+              setActionsFor(selected)
+              setSelected(null)
+            }}
             className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
           >
             {t('packingSlips.mobile.actions')}
@@ -169,10 +176,10 @@ export default function PackingSlipsMobileList({
       </MobileDetailSheet>
 
       <MobileActionSheet
-        open={actionsOpen && !!selected}
-        onClose={() => setActionsOpen(false)}
-        title={selected ? `#${selected.order_number}` : undefined}
-        actions={selected ? buildActions(selected) : []}
+        open={!!actionsFor}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor ? `#${actionsFor.order_number}` : undefined}
+        actions={actionsFor ? buildActions(actionsFor) : []}
       />
     </>
   )
