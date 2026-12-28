@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "તમારા ઇમેઇલ પર વેરિફિકેશન કોડ મોકલ્યો છે.",
   "tenantNotFound": "ટેનન્ટ મળ્યો નથી",
   "invalidWorkflowId": "અમાન્ય વર્કફ્લો આઈડી",
+  "notesEmpty": "પહેલાં નોંધ લખો અથવા પેસ્ટ કરો",
   "invalidRunId": "અમાન્ય રન આઈડી",
   "invalidAgentId": "અમાન્ય એજન્ટ આઈડી",
   "unknownProgram": "અજાણ્યો પ્રોગ્રામ",

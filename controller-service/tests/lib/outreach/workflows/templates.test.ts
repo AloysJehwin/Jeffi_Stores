@@ -303,16 +303,24 @@ describe('templates on the generic input model', () => {
     }
   })
 
-  it('Showcase reach on call: the 14-field schema, both calls carry the context, the site facts are seeded', () => {
+  it('Showcase reach on call: the grouped schema, both calls carry the context, the site facts are seeded', () => {
     const t = getWorkflowTemplate('showcase-call')!
     expect(t.name).toBe('Showcase reach on call')
     const g = t.build(ids)
     const inputs = workflowInputs(g)
-    expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'address', 'hours', 'google_maps_url', 'owner_name', 'language', 'notes'])
+    const need = ['business_name', 'phone', 'category', 'city', 'language', 'source']
+    const better = ['google_maps_url', 'reviews', 'notes', 'google_rating', 'rating_source', 'review_count', 'customers_like', 'services', 'address', 'hours', 'years_running', 'owner_name']
+    expect(inputs.map(i => i.name)).toEqual([...need, ...better])
+    // What the call needs first, what makes the site better after; the Maps link is the one boxed.
+    expect(new Set(inputs.filter(i => need.includes(i.name)).map(i => i.group))).toEqual(new Set(['Needed for the call']))
+    expect(new Set(inputs.filter(i => better.includes(i.name)).map(i => i.group))).toEqual(new Set(['Makes the site better']))
+    expect(inputs.filter(i => i.highlight).map(i => i.name)).toEqual(['google_maps_url'])
     expect(inputs.find(i => i.name === 'language')!.options).toEqual([...LANGUAGES])
     expect(inputs.find(i => i.name === 'source')).toMatchObject({ type: 'select', required: true })
-    expect(inputs.find(i => i.name === 'notes')!.type).toBe('long_text')
+    for (const n of ['notes', 'reviews', 'customers_like', 'services']) expect(inputs.find(i => i.name === n)!.type, n).toBe('long_text')
     expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
+    // The notes fill the empty inputs before the call.
+    expect(triggerNode(g)!.config.readNotes).toBe(true)
     const calls = g.nodes.filter(n => n.type === 'phone_call' && n.config.operation === 'place')
     expect(calls).toHaveLength(2)
     for (const c of calls) {
@@ -334,6 +342,18 @@ describe('templates on the generic input model', () => {
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     // After the call, steps read what is known about the lead (what they said beats the run's inputs).
     expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}', address: '{{lead.address}}', hours: '{{lead.hours}}' })
+  })
+
+  it('Showcase sites are English unless chosen on the call, and show what customers like', () => {
+    for (const key of ['showcase-call', 'showcase-short-calls']) {
+      const sites = getWorkflowTemplate(key)!.build(ids).nodes.filter(n => n.type === 'showcase')
+      expect(sites.length, key).toBeGreaterThan(0)
+      for (const n of sites) {
+        // The call's language is the agent's; the site's comes from what the owner chose on the call (addDetails).
+        expect(n.config.language, `${key}/${n.id}`).toBeUndefined()
+        if (n.config.highlights !== undefined) expect(n.config.highlights, `${key}/${n.id}`).toBe('{{= $input.customers_like ? $input.customers_like : $lead.highlights }}')
+      }
+    }
   })
 
   it('every Showcase call asks for the ready-made flags after the outcome and the call-back time', () => {

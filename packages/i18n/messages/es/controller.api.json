@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "Se ha enviado un código de verificación a tu correo electrónico.",
   "tenantNotFound": "Inquilino no encontrado",
   "invalidWorkflowId": "ID de flujo de trabajo no válido",
+  "notesEmpty": "Escribe o pega primero las notas",
   "invalidRunId": "ID de ejecución no válido",
   "invalidAgentId": "ID de agente no válido",
   "unknownProgram": "Programa desconocido",

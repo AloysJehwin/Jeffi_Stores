@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
@@ -15,6 +15,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { humanize } from '@controller/lib/outreach/workflows/inputs'
 import { WF_API, type WorkflowItem } from '../workflows/types'
 import ColumnMapping from './ColumnMapping'
+import InputsForm from './InputsForm'
 import InputsGrid from './InputsGrid'
 import { useExecText } from './exec-text'
 import { useInputFields } from './useInputFields'
@@ -63,7 +64,8 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { inputs, error: inputsError } = useInputFields(workflowId || null)
+  const { inputs, subject, error: inputsError } = useInputFields(workflowId || null)
+  const ti = useTranslations('controller.workflows.executions.inputs')
 
   useEffect(() => {
     api<{ workflows: WorkflowItem[] }>(WF_API).then(({ ok, data }) => {
@@ -274,7 +276,20 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                 )}
               </div>
             ) : (
-              source !== 'csv' || test ? <InputsGrid inputs={inputs} rows={rows} onChange={r => { setRows(r); setConfirm(false) }} maxRows={test ? TEST_MAX_ROWS : undefined} issues={issues} disabled={busy} /> : null
+              source !== 'csv' || test ? (
+                // A workflow that lays its inputs out (headings, a boxed one) shows one lead as that form; a second row, or no
+                // layout, is the table.
+                rows.length === 1 && inputs.some(i => i.group || i.highlight) ? (
+                  <div className="space-y-3">
+                    <InputsForm inputs={inputs} row={rows[0]} subject={subject} onChange={r => { setRows([r]); setConfirm(false) }} issue={issues.find(x => x.row === 0)} disabled={busy} />
+                    <button type="button" className={btnGhost} disabled={busy} onClick={() => setRows([...rows, blankRow()])}>
+                      <Plus size={14} aria-hidden /> {ti('addRow')}
+                    </button>
+                  </div>
+                ) : (
+                  <InputsGrid inputs={inputs} rows={rows} onChange={r => { setRows(r); setConfirm(false) }} maxRows={test ? TEST_MAX_ROWS : undefined} issues={issues} disabled={busy} />
+                )
+              ) : null
             )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

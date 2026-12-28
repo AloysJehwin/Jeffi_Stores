@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "Ein Bestätigungscode wurde an Ihre E-Mail-Adresse gesendet.",
   "tenantNotFound": "Mandant nicht gefunden",
   "invalidWorkflowId": "Ungültige Workflow-ID",
+  "notesEmpty": "Schreiben oder fügen Sie zuerst die Notizen ein",
   "invalidRunId": "Ungültige Ausführungs-ID",
   "invalidAgentId": "Ungültige Agenten-ID",
   "unknownProgram": "Unbekanntes Programm",

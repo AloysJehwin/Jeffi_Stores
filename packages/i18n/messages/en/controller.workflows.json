@@ -2643,6 +2643,10 @@
     "inputs": {
       "label": "Workflow inputs"
     },
+    "readNotes": {
+      "label": "Read the notes into empty inputs",
+      "help": "Before the next step, the input named notes fills the empty address, city, hours, owner name, rating with its source, review count, years, what customers like, services and map link. Only what stands in the notes; nothing typed is replaced."
+    },
     "listId": {
       "label": "List"
     },
@@ -3551,6 +3555,11 @@
       "exampleAria": "{label} example {number}",
       "optionsAria": "{label} options {number}",
       "defaultAria": "{label} default {number}",
+      "grouping": {
+        "aria": "{label} heading {number}",
+        "placeholder": "Heading in the start form",
+        "highlight": "Show boxed in the start form"
+      },
       "labelPlaceholder": "Label",
       "descriptionPlaceholder": "Description (shown under the field)",
       "examplePlaceholder": "Example",
@@ -4305,6 +4314,16 @@
         "incomplete": "Fill in every required field ({count, plural, one {{count} row} other {{count} rows}} incomplete)",
         "pickDate": "Pick the date and time"
       }
+    },
+    "inputsForm": {
+      "readNotes": "Read the notes",
+      "reading": "Reading the notes…",
+      "readHint": "Fills the empty fields with what the notes say; nothing typed is replaced.",
+      "readTitle": "Read from the notes",
+      "readNothing": "Nothing in the notes for the empty fields",
+      "readDropped": "Left out, not found in the notes as written: {items}",
+      "readCheck": "Check these before you start.",
+      "readFailed": "The notes could not be read just now. Fill the fields yourself or try again."
     },
     "settings": {
       "title": "Settings",

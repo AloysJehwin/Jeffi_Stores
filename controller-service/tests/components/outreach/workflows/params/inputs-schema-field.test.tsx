@@ -42,6 +42,22 @@ describe('InputsSchemaField', () => {
     expect(onPatch).toHaveBeenLastCalledWith({ inputs: [rows[0], { name: 'business_name', type: 'number' }] })
   })
 
+  it('sets a heading and the boxed look for the start form, and drops them when cleared', () => {
+    const onPatch = vi.fn()
+    const { rerender } = render(<InputsSchemaField label={L} value={rows} onPatch={onPatch} />)
+    fireEvent.click(screen.getByLabelText('Inputs more options 2'))
+    fireEvent.change(screen.getByLabelText('Inputs heading 2'), { target: { value: 'Makes the site better' } })
+    expect(onPatch).toHaveBeenLastCalledWith({ inputs: [rows[0], { name: 'business_name', type: 'text', group: 'Makes the site better' }] })
+    fireEvent.click(screen.getByRole('switch', { name: /Show boxed in the start form/ }))
+    expect(onPatch).toHaveBeenLastCalledWith({ inputs: [rows[0], { name: 'business_name', type: 'text', highlight: true }] })
+    const laid = [rows[0], { name: 'business_name', type: 'text', group: 'Better', highlight: true }]
+    rerender(<InputsSchemaField label={L} value={laid} onPatch={onPatch} />)
+    fireEvent.change(screen.getByLabelText('Inputs heading 2'), { target: { value: '' } })
+    expect(onPatch).toHaveBeenLastCalledWith({ inputs: [rows[0], { name: 'business_name', type: 'text', highlight: true }] })
+    fireEvent.click(screen.getByRole('switch', { name: /Show boxed in the start form/ }))
+    expect(onPatch).toHaveBeenLastCalledWith({ inputs: [rows[0], { name: 'business_name', type: 'text', group: 'Better' }] })
+  })
+
   it('toggles Required and drops the key when off', () => {
     const onPatch = vi.fn()
     render(<InputsSchemaField label={L} value={rows} onPatch={onPatch} />)
