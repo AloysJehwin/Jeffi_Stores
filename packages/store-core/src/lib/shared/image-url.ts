@@ -3,8 +3,9 @@ import cfg from './image-optimizer.json'
 
 // Storefront photos resized to the width the layout needs and served as WebP. Only hosts next.config.js allows
 // (the same JSON) and site-relative files are rewritten; GIFs (animation), SVGs, data:/blob: URLs and other hosts
-// pass through untouched. Remote originals go to the shop's /pic route (lib/media/pictures.ts), which makes each
-// size once and keeps it beside the original; site-relative files keep Next's optimizer (/_next/image).
+// pass through untouched. In the shop, remote originals go to its /pic route (lib/shared/pictures.ts), which makes
+// each size once and keeps it beside the original. Site-relative files, and every other app (Showcase hosts have an
+// ingress of their own that never reaches the shop), keep Next's optimizer (/_next/image).
 
 export const IMAGE_WIDTHS: readonly number[] = [...cfg.imageSizes, ...cfg.deviceSizes]
 const MAX_WIDTH = IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1]
@@ -13,6 +14,8 @@ const PASS_THROUGH = /\.(?:gif|svg)$/i
 // The qualities next.config.js allows; /pic takes the same.
 const QUALITIES: readonly number[] = [cfg.quality, 75]
 const remote = (src: string) => /^https:\/\//i.test(src)
+// Read per call: Next inlines it in each app's bundles, tests set it.
+const inShop = () => process.env.JEFFI_APP === 'storefront'
 
 export function canOptimize(src: string | null | undefined): src is string {
   if (!src) return false
@@ -31,7 +34,7 @@ export function canOptimize(src: string | null | undefined): src is string {
 export function optimizedUrl(src: string, width: number): string {
   if (!canOptimize(src)) return src
   const w = IMAGE_WIDTHS.find(x => x >= width) ?? MAX_WIDTH
-  if (remote(src)) return picturePath(src, w)
+  if (remote(src) && inShop()) return picturePath(src, w)
   return `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=${cfg.quality}`
 }
 

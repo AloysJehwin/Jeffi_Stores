@@ -47,13 +47,25 @@ const answer = (status: number, body?: Buffer) => new Response(body ? new Uint8A
 const CDN_SRC = 'https://dm9rri2wgl1e.cloudfront.net/products/1/photo.jpg'
 
 describe('picture paths', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('sends remote originals to /pic and keeps site files on the optimizer', () => {
+    vi.stubEnv('JEFFI_APP', 'storefront')
     const pic = optimizedUrl(CDN_SRC, 200)
     expect(pic).toMatch(/^\/pic\/w256q70\/[A-Za-z0-9_-]+\.webp$/)
     expect(optimizedUrl('/images/hero.jpg', 200)).toBe('/_next/image?url=%2Fimages%2Fhero.jpg&w=256&q=70')
     expect(optimizedUrl('https://elsewhere.example/a.jpg', 200)).toBe('https://elsewhere.example/a.jpg')
     expect(optimizedUrl('https://dm9rri2wgl1e.cloudfront.net/a.gif', 200)).toBe('https://dm9rri2wgl1e.cloudfront.net/a.gif')
     expect(srcSetFor(CDN_SRC, '64px')).toContain('/pic/w64q70/')
+  })
+
+  it("keeps Next's optimizer outside the shop, where /pic is not served", () => {
+    for (const app of ['showcase', 'admin', 'business']) {
+      vi.stubEnv('JEFFI_APP', app)
+      expect(optimizedUrl(CDN_SRC, 200)).toBe(`/_next/image?url=${encodeURIComponent(CDN_SRC)}&w=256&q=70`)
+    }
   })
 
   it('reads back what it wrote, query and all', () => {
