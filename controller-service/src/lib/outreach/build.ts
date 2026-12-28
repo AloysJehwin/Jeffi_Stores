@@ -61,7 +61,7 @@ export type { BriefPatch, BuildSeed } from './build/patch'
 /** The seed's brief fields (those with a value). */
 function seedBrief(seed?: BuildSeed): OutreachBrief {
   const out: OutreachBrief = {}
-  // Its `language` is the call's: the site is English unless a person chooses another (siteLanguage).
+  // Its `language` is the call's: the site is English (mergeBrief).
   for (const k of ['whatTheyDo', 'address', 'hours'] as const) if (seedText(seed?.[k])) out[k] = seedText(seed?.[k])
   const hl = (seed?.highlights ?? []).map(seedText).filter(Boolean)
   if (hl.length) out.highlights = hl
@@ -234,7 +234,8 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
-  const said = Object.fromEntries(Object.entries(partial ?? {}).filter(([, v]) => v != null)) as BriefPatch
+  // A Showcase is made in English (other languages through the Multilingual add-on): a site language said now is not taken.
+  const said = Object.fromEntries(Object.entries(partial ?? {}).filter(([k, v]) => v != null && k !== 'language')) as BriefPatch
   // On a call or chat the seed only fills gaps: the log names what they told us.
   const source = opts?.source ?? 'input'
   const person = source !== 'input'

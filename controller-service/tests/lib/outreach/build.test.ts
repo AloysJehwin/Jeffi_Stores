@@ -479,17 +479,17 @@ describe('one language per site, and their own numbers', () => {
     expect(h.site.business.language || '').toBe('')
   })
 
-  it('drops a language an input set before, and takes the one they choose on the call for the whole site', async () => {
+  it('drops a language an input set before, and takes none said on the call or in a chat: the site stays English', async () => {
     h.db.contacts.get(CONTACT).extra.brief = { whatTheyDo: 'Wedding photography', language: 'ta' }
     h.site = { ...h.site, business: { ...h.site.business, language: 'ta' } }
     await mergeBrief(CONTACT, { hours: '9-6' })
     expect(row().extra.brief.language).toBeUndefined()
     expect(h.site.business.language || '').toBe('')
     await mergeBrief(CONTACT, { language: 'ta' }, undefined, { source: 'call' })
-    expect(row().extra.brief.language).toBe('ta')
-    expect(h.site.business.language).toBe('ta')
-    await mergeBrief(CONTACT, { hours: '9-7' }, { language: 'en' })
-    expect(row().extra.brief.language).toBe('ta')
+    await mergeBrief(CONTACT, { language: 'hi', hours: '9-7' }, undefined, { source: 'chat' })
+    expect(row().extra.brief).toMatchObject({ hours: '9-7' })
+    expect(row().extra.brief.language).toBeUndefined()
+    expect(h.site.business.language || '').toBe('')
   })
 
   it('keeps a tagline written in the site’s language rather than one in another script', async () => {
@@ -547,8 +547,9 @@ describe('one language per site, and their own numbers', () => {
     h.site = { ...h.site, content: { faqs: first } }
     await mergeBrief(CONTACT, { contact: { email: 'hello@example.com' } })
     expect(sketchPatch().faqs[0].a).toBe('Email us or leave your details in the form on this page, and we will get back to you.')
+    // A language said on the call changes nothing: the site and its questions stay English.
     await mergeBrief(CONTACT, { language: 'ta' }, undefined, { source: 'call' })
-    expect(sketchPatch().faqs).toEqual([])
+    expect(sketchPatch().faqs.map((f: { q: string }) => f.q)).toEqual(STARTER_QUESTIONS)
   })
 
   it('takes no years from an input as theirs', async () => {
