@@ -310,6 +310,15 @@
       "apply": "تطبيق ({count} محددة)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "الكل",
+      "clear": "مسح",
+      "search": "بحث…",
+      "more": "{label} +{count}",
+      "none": "لا توجد نتائج"
+    }
+  },
   "list": {
     "sortBy": "ترتيب حسب",
     "sortDefault": "الترتيب: افتراضي",

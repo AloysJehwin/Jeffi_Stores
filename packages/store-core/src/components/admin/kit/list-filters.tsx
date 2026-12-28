@@ -150,13 +150,15 @@ export function ListFilters({
     yes: t('filters.yes'),
   }
 
+  // A field that takes several values gets the multi drop-down; a single one shows an old link's several as "2 selected".
   const quick: FilterDef[] = fields
     .filter(f => f.quick && f.options?.length)
     .map(f => {
       const name = paramNamesOf(f)[0]
+      const options = f.options ?? []
+      if (f.type === 'multi-select') return { name, label: f.label, options, multi: true }
       const raw = sp.get(name) || ''
       const picked = splitFilterValues(raw, { commas: true })
-      const options = f.options ?? []
       return {
         name,
         label: f.label,

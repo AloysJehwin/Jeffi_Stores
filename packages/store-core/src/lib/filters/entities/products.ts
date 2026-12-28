@@ -1,4 +1,4 @@
-import { paramNamesOf, type Clauses, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
+import { MAX_FILTER_VALUES, joinFilterValues, paramNamesOf, splitFilterValues, type Clauses, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, getAttributeValues } from '@/lib/catalog/product-attribute-filters'
 import { ADMIN_PRODUCT_FILTER_FIELDS, specKeyFromParam } from '@/lib/catalog/product-attribute-filters-shared'
@@ -20,7 +20,12 @@ const PARAMS = new Set<string>([...PRODUCT_QUICK_PARAMS, ...ADMIN_PRODUCT_FILTER
 const MAX_RAW = 4000
 const VALUES_PAGE = 50
 
-/** Category (with its sub-categories), brand, status and stock: the product list's toolbar filters. */
+const STOCK: Record<string, string> = { low: 'Low Stock', out: 'Out of Stock' }
+const uuids = (raw?: string) => splitFilterValues(raw).filter(v => UUID_RE.test(v)).slice(0, MAX_FILTER_VALUES)
+const stocks = (raw?: string) => splitFilterValues(raw, { commas: true }).filter(v => Object.hasOwn(STOCK, v))
+
+/** Categories (each with its sub-categories), brands, status and stock: the product list's toolbar filters. Category,
+ *  brand and stock take several values, pipe-joined; one value (an old link) reads the same. */
 export function productQuickClauses(
   f: { category_id?: string; brand_id?: string; is_active?: string; stock?: string },
   startIdx: number
@@ -28,28 +33,33 @@ export function productQuickClauses(
   const conditions: string[] = []
   const params: unknown[] = []
   let i = startIdx
-  if (f.category_id) {
+  const cats = uuids(f.category_id)
+  if (cats.length) {
     conditions.push(`p.category_id IN (
       WITH RECURSIVE cat_tree AS (
-        SELECT id FROM categories WHERE id = $${i}
+        SELECT id FROM categories WHERE id = ANY($${i}::uuid[])
         UNION ALL
         SELECT c.id FROM categories c JOIN cat_tree ct ON c.parent_category_id = ct.id
       )
       SELECT id FROM cat_tree
     )`)
-    params.push(f.category_id)
+    params.push(cats)
     i++
   }
-  if (f.brand_id) {
-    conditions.push(`p.brand_id = $${i++}`)
-    params.push(f.brand_id)
+  const brands = uuids(f.brand_id)
+  if (brands.length) {
+    conditions.push(`p.brand_id = ANY($${i++}::uuid[])`)
+    params.push(brands)
   }
   if (f.is_active === 'true' || f.is_active === 'false') {
     conditions.push(`p.is_active = $${i++}`)
     params.push(f.is_active === 'true')
   }
-  if (f.stock === 'low') conditions.push(`p.stock_status = 'Low Stock'`)
-  else if (f.stock === 'out') conditions.push(`p.stock_status = 'Out of Stock'`)
+  const stock = stocks(f.stock)
+  if (stock.length) {
+    conditions.push(`p.stock_status = ANY($${i++}::text[])`)
+    params.push(stock.map(v => STOCK[v]))
+  }
   return { conditions, params, nextIdx: i }
 }
 
@@ -65,8 +75,10 @@ function normalize(params: URLSearchParams): FilterQuery {
   const q: FilterQuery = {}
   for (const [k, raw] of params) {
     if (q[k] || (!PARAMS.has(k) && !specKeyFromParam(k))) continue
-    const v = raw.trim().slice(0, MAX_RAW)
-    if (!v || ((k === 'category_id' || k === 'brand_id') && !UUID_RE.test(v)) || (ON_CHANNEL.has(k) && v !== 'true' && v !== 'false')) continue
+    let v = raw.trim().slice(0, MAX_RAW)
+    if (k === 'category_id' || k === 'brand_id') v = joinFilterValues(uuids(v))
+    else if (k === 'stock') v = joinFilterValues(stocks(v))
+    if (!v || (ON_CHANNEL.has(k) && v !== 'true' && v !== 'false')) continue
     q[k] = v
   }
   return q

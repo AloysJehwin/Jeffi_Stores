@@ -310,6 +310,15 @@
       "apply": "Terapkan ({count} dipilih)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "Semua",
+      "clear": "Hapus",
+      "search": "Cari…",
+      "more": "{label} +{count}",
+      "none": "Tidak ada yang cocok"
+    }
+  },
   "list": {
     "sortBy": "Urutkan berdasarkan",
     "sortDefault": "Urutkan: bawaan",

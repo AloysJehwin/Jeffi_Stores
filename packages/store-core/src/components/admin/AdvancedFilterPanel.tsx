@@ -1,15 +1,15 @@
 'use client'
 
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
-import Popover from '@/components/ui/Popover'
 import { Sheet } from './kit/dialog'
 import { useListNav } from './kit/list-busy'
 import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
+import AdminMultiSelect from './AdminMultiSelect'
 import AdminTypeahead from './AdminTypeahead'
 import { RESERVED_PARAMS, joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -126,107 +126,6 @@ function FilterSection({
       {isOpen && (
         <div className={`px-3 py-2.5 grid ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'} gap-x-4 gap-y-3`}>{children}</div>
       )}
-    </div>
-  )
-}
-
-function MultiSelectField({
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  name: string
-  options: { value: string; label: string }[]
-  value: string
-  onChange: (v: string) => void
-}) {
-  const selected = splitFilterValues(value, { commas: true })
-  const t = useTranslations('admin.kit')
-  const [isOpen, setIsOpen] = useState(false)
-  const btnRef = useRef<HTMLButtonElement>(null)
-
-  function open() {
-    setIsOpen(o => !o)
-  }
-
-  // Escape closes only this list, not a dialog around the panel.
-  function onKey(e: React.KeyboardEvent) {
-    if (e.key !== 'Escape' || !isOpen) return
-    e.stopPropagation()
-    setIsOpen(false)
-    btnRef.current?.focus()
-  }
-
-  function toggle(val: string) {
-    const next = selected.includes(val) ? selected.filter(s => s !== val) : [...selected, val]
-    onChange(joinFilterValues(next))
-  }
-
-  const label = selected.length > 0 ? selected.map(v => options.find(o => o.value === v)?.label || v).join(', ') : t('filters.any')
-
-  return (
-    <div className="relative">
-      <button
-        ref={btnRef}
-        type="button"
-        data-msf-btn={name}
-        onClick={open}
-        onKeyDown={onKey}
-        className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control text-sm gap-2
-          ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
-          ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
-      >
-        <span className="truncate min-w-0" title={selected.length > 0 ? label : undefined}>{label}</span>
-        <svg
-          className={`text-foreground-muted shrink-0 w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-      <Popover
-        open={isOpen}
-        anchor={btnRef}
-        placement="bottom-start"
-        sameWidth
-        onDismiss={() => setIsOpen(false)}
-        data-msf-dropdown
-        onKeyDown={onKey}
-        className="min-w-[160px] max-h-[280px] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
-      >
-            {options.map(o => {
-              const isSel = selected.includes(o.value)
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  onClick={() => toggle(o.value)}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-control max-md:py-3 text-sm text-start hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-accent-500 border-accent-500' : 'border-border-secondary'}`}
-                  >
-                    {isSel && (
-                      <svg
-                        className="w-2.5 h-2.5 text-white"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{o.label}</span>
-                </button>
-              )
-            })}
-      </Popover>
     </div>
   )
 }
@@ -467,11 +366,14 @@ export default function AdvancedFilterPanel({
     }
     if (f.type === 'multi-select') {
       return (
-        <MultiSelectField
-          name={name}
+        <AdminMultiSelect
+          sm
+          commit="live"
+          ariaLabel={f.label}
+          emptyLabel={t('filters.any')}
           options={f.options || []}
-          value={local[name] || ''}
-          onChange={v => setLocalVal(name, v)}
+          values={splitFilterValues(local[name], { commas: true })}
+          onChange={v => setLocalVal(name, joinFilterValues(v))}
         />
       )
     }

@@ -310,6 +310,15 @@
       "apply": "लागू करा ({count} निवडले)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "सर्व",
+      "clear": "साफ करा",
+      "search": "शोधा…",
+      "more": "{label} +{count}",
+      "none": "काहीही जुळले नाही"
+    }
+  },
   "list": {
     "sortBy": "यानुसार क्रम लावा",
     "sortDefault": "क्रम: डीफॉल्ट",

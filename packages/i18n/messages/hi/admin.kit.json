@@ -310,6 +310,15 @@
       "apply": "लागू करें ({count} चुने गए)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "सभी",
+      "clear": "साफ़ करें",
+      "search": "खोजें…",
+      "more": "{label} +{count}",
+      "none": "कोई मेल नहीं"
+    }
+  },
   "list": {
     "sortBy": "क्रम का आधार",
     "sortDefault": "क्रम: डिफ़ॉल्ट",

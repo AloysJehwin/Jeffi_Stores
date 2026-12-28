@@ -6,7 +6,7 @@ import { ExternalLink, Wrench } from 'lucide-react'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
-import AdminSelect from '@/components/admin/AdminSelect'
+import AdminMultiSelect from '@/components/admin/AdminMultiSelect'
 import { Badge, Empty, Kpi, Section, api, change, pct } from '@/components/admin/channels/ui'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
@@ -288,18 +288,19 @@ export function BestSellersView({ d }: { d: any }) {
   const t = useTranslations('admin.marketing')
   // i18n-keys: admin.marketing.merchant.bestSellers.status.*
   const statusLabel = (s: string) => (BS_KEY[s] ? t(`merchant.bestSellers.status.${BS_KEY[s]}`) : s)
-  const [filter, setFilter] = useState<string>('all')
-  const rows = (d?.rows ?? []).filter((r: any) => filter === 'all' || r.status === filter)
+  const [filter, setFilter] = useState<string[]>([])
+  const rows = (d?.rows ?? []).filter((r: any) => !filter.length || filter.includes(r.status))
   return (
     <Section
       title={d?.reportDate ? t('merchant.bestSellers.titleWeek', { date: String(d.reportDate).slice(0, 10) }) : t('merchant.bestSellers.title')}
       action={
-        <AdminSelect
+        <AdminMultiSelect
           sm
-          value={filter}
+          values={filter}
           onChange={setFilter}
           ariaLabel={t('merchant.bestSellers.filter')}
-          options={[{ value: 'all', label: t('merchant.bestSellers.all') }, ...Object.keys(BS_KEY).map(k => ({ value: k, label: statusLabel(k) }))]}
+          emptyLabel={t('merchant.bestSellers.all')}
+          options={Object.keys(BS_KEY).map(k => ({ value: k, label: statusLabel(k) }))}
         />
       }
     >

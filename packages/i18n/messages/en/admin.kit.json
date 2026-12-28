@@ -310,6 +310,15 @@
       "apply": "Apply ({count} selected)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "All",
+      "clear": "Clear",
+      "search": "Search…",
+      "more": "{label} +{count}",
+      "none": "No matches"
+    }
+  },
   "list": {
     "sortBy": "Sort by",
     "sortDefault": "Sort: default",

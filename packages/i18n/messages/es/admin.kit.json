@@ -310,6 +310,15 @@
       "apply": "Aplicar ({count} seleccionados)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "Todos",
+      "clear": "Borrar",
+      "search": "Buscar…",
+      "more": "{label} +{count}",
+      "none": "Sin coincidencias"
+    }
+  },
   "list": {
     "sortBy": "Ordenar por",
     "sortDefault": "Orden: predeterminado",

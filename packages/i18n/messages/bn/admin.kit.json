@@ -310,6 +310,15 @@
       "apply": "প্রয়োগ করুন ({count}টি বাছা)"
     }
   },
+  "listTools": {
+    "multi": {
+      "all": "সব",
+      "clear": "মুছুন",
+      "search": "খুঁজুন…",
+      "more": "{label} +{count}",
+      "none": "কিছু মেলেনি"
+    }
+  },
   "list": {
     "sortBy": "যেভাবে সাজাবেন",
     "sortDefault": "সাজানো: ডিফল্ট",
