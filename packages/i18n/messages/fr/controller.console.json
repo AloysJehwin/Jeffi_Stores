@@ -74,6 +74,52 @@
       "footer": "{brand}. Ceci est un message de sécurité automatique. Merci de ne pas y répondre."
     }
   },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Supprimer",
+      "title": "Supprimer « {slug} » ?",
+      "titleResume": "Terminer la suppression de « {slug} »",
+      "description": "Ce client n'a pas de boutique. Ce qu'il utilise part maintenant ; les factures et les paiements restent, comme la loi l'exige.",
+      "loading": "Vérification de ce que possède ce client…",
+      "loadFailed": "Impossible de charger ce que possède ce client.",
+      "retry": "Réessayer",
+      "goes": "Ce qui part",
+      "stays": "Ce qui reste",
+      "site": "Le site {host}",
+      "siteDomains": "et son adresse propre {domains}",
+      "subscriptions": "Son forfait et ses options : plus rien n'est facturé",
+      "keys": "{count, plural, one {{count} clé API} many {{count} clés API} other {{count} clés API}}",
+      "templates": "{count, plural, one {{count} modèle de message} many {{count} modèles de message} other {{count} modèles de message}}",
+      "numbers": "Ses numéros d'envoi : {list}",
+      "messages": "{count, plural, one {{count} message} many {{count} messages} other {{count} messages}} et leurs destinataires",
+      "documents": "{count, plural, one {{count} document} many {{count} documents} other {{count} documents}}",
+      "closes": "Le compte est fermé : ses services s'arrêtent aussitôt",
+      "recordGoes": "La fiche client aussi : rien ne doit être conservé",
+      "invoices": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}, {amount} au total",
+      "payments": "{count, plural, one {{count} paiement} many {{count} paiements} other {{count} paiements}}, {amount} au total",
+      "domains": "{count, plural, one {{count} domaine acheté, à lui jusqu'à son expiration ; nous ne le renouvelons plus} many {{count} domaines achetés, à lui jusqu'à leur expiration ; nous ne les renouvelons plus} other {{count} domaines achetés, à lui jusqu'à leur expiration ; nous ne les renouvelons plus}}",
+      "record": "La fiche client fermée à laquelle ils appartiennent",
+      "walletTick": "Il reste {amount} dans le portefeuille. Ils y restent ; les rembourser est une étape à part.",
+      "typeToConfirm": "Saisissez {slug} pour confirmer",
+      "confirm": "Supprimer",
+      "finish": "Terminer la suppression",
+      "deleting": "Suppression…",
+      "deleted": "{slug} est supprimé. Ses factures et paiements restent.",
+      "deletedAll": "{slug} est supprimé.",
+      "nothingLeft": "Il ne reste rien à supprimer : seulement ce que nous devons garder.",
+      "mismatch": "Ce n'est pas {slug}.",
+      "walletChanged": "Le portefeuille a changé. Vérifiez le montant et cochez à nouveau.",
+      "stopped": "La suppression s'est arrêtée en cours de route. Ce qui est fait reste fait ; rouvrez Supprimer pour terminer.",
+      "failed": "Impossible de supprimer ce client.",
+      "networkError": "Erreur réseau. Réessayez.",
+      "blocked": {
+        "store": "Ce client a une boutique : déprovisionnez-la plutôt.",
+        "storeBuilding": "Une boutique est en cours de création pour ce client. Arrêtez-la d'abord.",
+        "flagship": "La boutique de la plateforme elle-même ne peut pas être supprimée.",
+        "platform": "La plateforme ne peut pas être supprimée."
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Aperçu du site",
     "yourStore": "Votre boutique",

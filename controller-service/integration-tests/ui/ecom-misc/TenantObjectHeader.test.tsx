@@ -19,6 +19,7 @@ vi.mock('@/components/admin/kit/actions', () => ({
 vi.mock('@controller/components/admin/ecom/detail/KpiStrip', () => ({ default: () => <div data-testid="kpis" /> }))
 vi.mock('@controller/components/admin/ecom/TenantActions', () => ({ default: () => <div data-testid="tenant-actions" /> }))
 vi.mock('@controller/components/admin/ecom/PurgeCustomerButton', () => ({ default: () => <div data-testid="purge" /> }))
+vi.mock('@controller/components/admin/ecom/DeleteCustomer', () => ({ default: () => <div data-testid="delete" /> }))
 
 const back = { href: '/tenants', label: 'Stores' }
 
@@ -77,5 +78,18 @@ describe('TenantObjectHeader', () => {
     )
     expect(screen.getByTestId('subtitle')).toHaveTextContent(/API workspace/)
     expect(screen.queryByTestId('tenant-actions')).not.toBeInTheDocument()
+  })
+
+  it.each([[['messaging']], [['documents']], [['showcase']]])('offers Delete, not the purge, to a customer with %j alone', services => {
+    render(<TenantObjectHeader d={data({ isStore: false, purgeable: true, t: { service_types: services } })} back={back} section="store" />)
+    expect(screen.getByTestId('delete')).toBeInTheDocument()
+    expect(screen.queryByTestId('purge')).not.toBeInTheDocument()
+  })
+
+  it('keeps Delete off a store and off Jeffi Stores', () => {
+    render(<TenantObjectHeader d={data({ purgeable: true })} back={back} section="store" />)
+    expect(screen.queryByTestId('delete')).not.toBeInTheDocument()
+    render(<TenantObjectHeader d={data({ isStore: false, t: { kind: 'flagship', service_types: ['messaging'] } })} back={back} section="store" />)
+    expect(screen.queryByTestId('delete')).not.toBeInTheDocument()
   })
 })

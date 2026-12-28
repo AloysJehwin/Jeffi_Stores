@@ -5,6 +5,8 @@ const auth = vi.hoisted(() => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => auth)
 const reg = vi.hoisted(() => ({ getTenant: vi.fn(), purgeTenant: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => reg)
+const kept = vi.hoisted(() => ({ purgeWouldErase: vi.fn() }))
+vi.mock('@controller/lib/customers/delete', () => kept)
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/customers/[id]/purge/route'
 
@@ -18,6 +20,7 @@ beforeEach(() => {
   auth.authenticateAdmin.mockResolvedValue({ adminId: 'a-1', role: 'administrator', scopes: [] })
   reg.getTenant.mockResolvedValue({ id: 't-1' })
   reg.purgeTenant.mockResolvedValue({ ok: true, deletedBackups: 3 })
+  kept.purgeWouldErase.mockResolvedValue(false)
 })
 
 describe('POST /api/admin/ecom/customers/[id]/purge', () => {
@@ -43,6 +46,14 @@ describe('POST /api/admin/ecom/customers/[id]/purge', () => {
     const res = await call({ confirm: true })
     expect(await res.json()).toEqual({ ok: true, deletedBackups: 3 })
     expect(reg.purgeTenant).toHaveBeenCalledWith('t-1')
+  })
+
+  it('refuses a customer without a store that holds invoices or payments: Delete keeps them', async () => {
+    kept.purgeWouldErase.mockResolvedValue(true)
+    const res = await call({ confirm: true })
+    expect(res.status).toBe(409)
+    expect(kept.purgeWouldErase).toHaveBeenCalledWith('t-1')
+    expect(reg.purgeTenant).not.toHaveBeenCalled()
   })
 
   it('relays a purge refusal as 400', async () => {

@@ -74,6 +74,52 @@
       "footer": "{brand}. Esta é uma mensagem de segurança automática. Não responda."
     }
   },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Excluir",
+      "title": "Excluir \"{slug}\"?",
+      "titleResume": "Concluir a exclusão de \"{slug}\"",
+      "description": "Este cliente não tem loja. O que ele usa sai agora; faturas e pagamentos ficam, como a lei exige.",
+      "loading": "Verificando o que este cliente tem…",
+      "loadFailed": "Não foi possível carregar o que este cliente tem.",
+      "retry": "Tentar de novo",
+      "goes": "O que sai",
+      "stays": "O que fica",
+      "site": "O site {host}",
+      "siteDomains": "e o seu endereço próprio {domains}",
+      "subscriptions": "O plano e os complementos: nada mais é cobrado",
+      "keys": "{count, plural, one {{count} chave de API} many {{count} chaves de API} other {{count} chaves de API}}",
+      "templates": "{count, plural, one {{count} modelo de mensagem} many {{count} modelos de mensagem} other {{count} modelos de mensagem}}",
+      "numbers": "Os números de envio: {list}",
+      "messages": "{count, plural, one {{count} mensagem} many {{count} mensagens} other {{count} mensagens}} e para quem foram",
+      "documents": "{count, plural, one {{count} documento} many {{count} documentos} other {{count} documentos}}",
+      "closes": "A conta é encerrada: os serviços param na hora",
+      "recordGoes": "O registro do cliente também: não há nada a guardar",
+      "invoices": "{count, plural, one {{count} fatura} many {{count} faturas} other {{count} faturas}}, {amount} no total",
+      "payments": "{count, plural, one {{count} pagamento} many {{count} pagamentos} other {{count} pagamentos}}, {amount} no total",
+      "domains": "{count, plural, one {{count} domínio comprado, dele até expirar; deixamos de renová-lo} many {{count} domínios comprados, dele até expirarem; deixamos de renová-los} other {{count} domínios comprados, dele até expirarem; deixamos de renová-los}}",
+      "record": "O registro encerrado do cliente a que pertencem",
+      "walletTick": "Restam {amount} na carteira. Ficam lá; devolvê-los é um passo à parte.",
+      "typeToConfirm": "Digite {slug} para confirmar",
+      "confirm": "Excluir",
+      "finish": "Concluir a exclusão",
+      "deleting": "Excluindo…",
+      "deleted": "{slug} foi excluído. As faturas e os pagamentos ficam.",
+      "deletedAll": "{slug} foi excluído.",
+      "nothingLeft": "Não resta nada a excluir: só o que temos de guardar.",
+      "mismatch": "Isso não é {slug}.",
+      "walletChanged": "A carteira mudou. Confira o valor e marque de novo.",
+      "stopped": "A exclusão parou no meio. O que foi feito fica feito; abra Excluir de novo para concluir.",
+      "failed": "Não foi possível excluir este cliente.",
+      "networkError": "Erro de rede. Tente de novo.",
+      "blocked": {
+        "store": "Este cliente tem uma loja: desprovisione-a em vez disso.",
+        "storeBuilding": "Uma loja está sendo criada para este cliente. Pare isso primeiro.",
+        "flagship": "A loja da própria plataforma não pode ser excluída.",
+        "platform": "A plataforma não pode ser excluída."
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Visualização do site",
     "yourStore": "Sua loja",

@@ -74,6 +74,52 @@
       "footer": "{brand}. Este es un mensaje de seguridad automático. No respondas."
     }
   },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Eliminar",
+      "title": "¿Eliminar \"{slug}\"?",
+      "titleResume": "Terminar de eliminar \"{slug}\"",
+      "description": "Este cliente no tiene tienda. Lo que usa se elimina ahora; las facturas y los pagos se conservan, como exige la ley.",
+      "loading": "Comprobando qué tiene este cliente…",
+      "loadFailed": "No se pudo cargar lo que tiene este cliente.",
+      "retry": "Reintentar",
+      "goes": "Lo que se elimina",
+      "stays": "Lo que se conserva",
+      "site": "El sitio {host}",
+      "siteDomains": "y su dirección propia {domains}",
+      "subscriptions": "Su plan y complementos: no se cobra nada más",
+      "keys": "{count, plural, one {{count} clave de API} many {{count} claves de API} other {{count} claves de API}}",
+      "templates": "{count, plural, one {{count} plantilla de mensaje} many {{count} plantillas de mensaje} other {{count} plantillas de mensaje}}",
+      "numbers": "Sus números de envío: {list}",
+      "messages": "{count, plural, one {{count} mensaje} many {{count} mensajes} other {{count} mensajes}} y a quién se enviaron",
+      "documents": "{count, plural, one {{count} documento} many {{count} documentos} other {{count} documentos}}",
+      "closes": "La cuenta se cierra: sus servicios se detienen al instante",
+      "recordGoes": "También el registro del cliente: no hay nada que conservar",
+      "invoices": "{count, plural, one {{count} factura} many {{count} facturas} other {{count} facturas}}, {amount} en total",
+      "payments": "{count, plural, one {{count} pago} many {{count} pagos} other {{count} pagos}}, {amount} en total",
+      "domains": "{count, plural, one {{count} dominio comprado, suyo hasta que caduque; dejamos de renovarlo} many {{count} dominios comprados, suyos hasta que caduquen; dejamos de renovarlos} other {{count} dominios comprados, suyos hasta que caduquen; dejamos de renovarlos}}",
+      "record": "El registro cerrado del cliente al que pertenecen",
+      "walletTick": "Quedan {amount} en el monedero. Se quedan ahí; devolverlos es un paso aparte.",
+      "typeToConfirm": "Escribe {slug} para confirmar",
+      "confirm": "Eliminar",
+      "finish": "Terminar de eliminar",
+      "deleting": "Eliminando…",
+      "deleted": "{slug} se ha eliminado. Sus facturas y pagos se conservan.",
+      "deletedAll": "{slug} se ha eliminado.",
+      "nothingLeft": "No queda nada por eliminar: solo lo que debemos conservar.",
+      "mismatch": "Eso no es {slug}.",
+      "walletChanged": "El monedero ha cambiado. Revisa el importe y vuelve a marcarlo.",
+      "stopped": "La eliminación se detuvo a medias. Lo hecho, hecho está; abre Eliminar de nuevo para terminar.",
+      "failed": "No se pudo eliminar este cliente.",
+      "networkError": "Error de red. Inténtalo de nuevo.",
+      "blocked": {
+        "store": "Este cliente tiene una tienda: desaprovisiónala en su lugar.",
+        "storeBuilding": "Se está creando una tienda para este cliente. Detenla primero.",
+        "flagship": "La tienda propia de la plataforma no se puede eliminar.",
+        "platform": "La plataforma no se puede eliminar."
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Vista previa del sitio",
     "yourStore": "Tu tienda",

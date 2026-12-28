@@ -74,6 +74,52 @@
       "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
     }
   },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Hapus",
+      "title": "Hapus \"{slug}\"?",
+      "titleResume": "Selesaikan penghapusan \"{slug}\"",
+      "description": "Pelanggan ini tidak punya toko. Yang dipakainya dihapus sekarang; faktur dan pembayaran tetap disimpan, sesuai hukum.",
+      "loading": "Memeriksa apa yang dimiliki pelanggan ini…",
+      "loadFailed": "Tidak dapat memuat apa yang dimiliki pelanggan ini.",
+      "retry": "Coba lagi",
+      "goes": "Yang dihapus",
+      "stays": "Yang tetap ada",
+      "site": "Situs {host}",
+      "siteDomains": "dan alamatnya sendiri {domains}",
+      "subscriptions": "Paket dan add-on-nya: tidak ada tagihan lagi",
+      "keys": "{count, plural, other {{count} kunci API}}",
+      "templates": "{count, plural, other {{count} templat pesan}}",
+      "numbers": "Nomor pengirimnya: {list}",
+      "messages": "{count, plural, other {{count} pesan}} beserta penerimanya",
+      "documents": "{count, plural, other {{count} dokumen}}",
+      "closes": "Akun ditutup: layanannya langsung berhenti",
+      "recordGoes": "Catatan pelanggan juga: tidak ada yang harus disimpan",
+      "invoices": "{count, plural, other {{count} faktur}}, total {amount}",
+      "payments": "{count, plural, other {{count} pembayaran}}, total {amount}",
+      "domains": "{count, plural, other {{count} domain yang dibeli, miliknya sampai kedaluwarsa; kami tidak memperpanjangnya lagi}}",
+      "record": "Catatan pelanggan yang ditutup, tempat semua ini tercatat",
+      "walletTick": "Masih ada {amount} di dompet. Dana itu tetap di sana; mengembalikannya adalah langkah terpisah.",
+      "typeToConfirm": "Ketik {slug} untuk mengonfirmasi",
+      "confirm": "Hapus",
+      "finish": "Selesaikan penghapusan",
+      "deleting": "Menghapus…",
+      "deleted": "{slug} telah dihapus. Faktur dan pembayarannya tetap ada.",
+      "deletedAll": "{slug} telah dihapus.",
+      "nothingLeft": "Tidak ada lagi yang perlu dihapus: hanya yang wajib kami simpan yang tersisa.",
+      "mismatch": "Itu bukan {slug}.",
+      "walletChanged": "Dompet berubah. Periksa jumlahnya dan centang lagi.",
+      "stopped": "Penghapusan berhenti di tengah jalan. Yang sudah selesai tetap selesai; buka Hapus lagi untuk menyelesaikan.",
+      "failed": "Tidak dapat menghapus pelanggan ini.",
+      "networkError": "Kesalahan jaringan. Coba lagi.",
+      "blocked": {
+        "store": "Pelanggan ini punya toko: lakukan deprovisi sebagai gantinya.",
+        "storeBuilding": "Sebuah toko sedang dibuat untuk pelanggan ini. Hentikan dulu.",
+        "flagship": "Toko milik platform sendiri tidak dapat dihapus.",
+        "platform": "Platform tidak dapat dihapus."
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Pratinjau situs",
     "yourStore": "Toko Anda",

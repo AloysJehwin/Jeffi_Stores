@@ -74,6 +74,52 @@
       "footer": "{brand}. هذه رسالة أمان تلقائية. يُرجى عدم الرد عليها."
     }
   },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "حذف",
+      "title": "حذف \"{slug}\"؟",
+      "titleResume": "إكمال حذف \"{slug}\"",
+      "description": "ليس لدى هذا العميل متجر. ما يستخدمه يُحذف الآن؛ وتبقى الفواتير والمدفوعات كما يقتضي القانون.",
+      "loading": "جارٍ التحقق مما لدى هذا العميل…",
+      "loadFailed": "تعذّر تحميل ما لدى هذا العميل.",
+      "retry": "إعادة المحاولة",
+      "goes": "ما سيُحذف",
+      "stays": "ما سيبقى",
+      "site": "الموقع {host}",
+      "siteDomains": "وعنوانه الخاص {domains}",
+      "subscriptions": "خطته وإضافاته: لن يُحتسب أي رسم بعد الآن",
+      "keys": "{count, plural, zero {لا مفاتيح API} one {مفتاح API واحد} two {مفتاحا API} few {{count} مفاتيح API} many {{count} مفتاح API} other {{count} مفتاح API}}",
+      "templates": "{count, plural, zero {لا قوالب رسائل} one {قالب رسالة واحد} two {قالبا رسائل} few {{count} قوالب رسائل} many {{count} قالب رسالة} other {{count} قالب رسالة}}",
+      "numbers": "أرقام الإرسال الخاصة به: {list}",
+      "messages": "{count, plural, zero {لا رسائل} one {رسالة واحدة} two {رسالتان} few {{count} رسائل} many {{count} رسالة} other {{count} رسالة}} ومن أُرسلت إليهم",
+      "documents": "{count, plural, zero {لا مستندات} one {مستند واحد} two {مستندان} few {{count} مستندات} many {{count} مستندًا} other {{count} مستند}}",
+      "closes": "يُغلق الحساب: تتوقف خدماته فورًا",
+      "recordGoes": "سجل العميل أيضًا: لا شيء يجب الاحتفاظ به",
+      "invoices": "{count, plural, zero {لا فواتير} one {فاتورة واحدة} two {فاتورتان} few {{count} فواتير} many {{count} فاتورة} other {{count} فاتورة}}، بإجمالي {amount}",
+      "payments": "{count, plural, zero {لا مدفوعات} one {دفعة واحدة} two {دفعتان} few {{count} دفعات} many {{count} دفعة} other {{count} دفعة}}، بإجمالي {amount}",
+      "domains": "{count, plural, zero {لا نطاقات مشتراة} one {نطاق مشترى واحد، يبقى له حتى انتهائه؛ ولن نجدده بعد الآن} two {نطاقان مشتريان، يبقيان له حتى انتهائهما؛ ولن نجددهما بعد الآن} few {{count} نطاقات مشتراة، تبقى له حتى انتهائها؛ ولن نجددها بعد الآن} many {{count} نطاقًا مشترى، تبقى له حتى انتهائها؛ ولن نجددها بعد الآن} other {{count} نطاق مشترى، تبقى له حتى انتهائها؛ ولن نجددها بعد الآن}}",
+      "record": "سجل العميل المغلق الذي تنتمي إليه",
+      "walletTick": "يتبقى {amount} في المحفظة. يبقى المبلغ هناك؛ وردّه خطوة منفصلة.",
+      "typeToConfirm": "اكتب {slug} للتأكيد",
+      "confirm": "حذف",
+      "finish": "إكمال الحذف",
+      "deleting": "جارٍ الحذف…",
+      "deleted": "تم حذف {slug}. تبقى فواتيره ومدفوعاته.",
+      "deletedAll": "تم حذف {slug}.",
+      "nothingLeft": "لم يتبق شيء للحذف: لم يبق إلا ما يجب أن نحتفظ به.",
+      "mismatch": "هذا ليس {slug}.",
+      "walletChanged": "تغيّرت المحفظة. تحقق من المبلغ وضع العلامة مرة أخرى.",
+      "stopped": "توقف الحذف في منتصفه. ما تم يبقى كما هو؛ افتح حذف مرة أخرى لإكماله.",
+      "failed": "تعذّر حذف هذا العميل.",
+      "networkError": "خطأ في الشبكة. حاول مرة أخرى.",
+      "blocked": {
+        "store": "لدى هذا العميل متجر: ألغِ تجهيزه بدلًا من ذلك.",
+        "storeBuilding": "يجري إنشاء متجر لهذا العميل. أوقف ذلك أولًا.",
+        "flagship": "لا يمكن حذف متجر المنصة نفسه.",
+        "platform": "لا يمكن حذف المنصة."
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "معاينة الموقع",
     "yourStore": "متجرك",

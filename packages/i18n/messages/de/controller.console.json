@@ -74,6 +74,52 @@
       "footer": "{brand}. Dies ist eine automatische Sicherheitsnachricht. Bitte antworten Sie nicht darauf."
     }
   },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Löschen",
+      "title": "„{slug}“ löschen?",
+      "titleResume": "Löschen von „{slug}“ abschließen",
+      "description": "Dieser Kunde hat keinen Shop. Was er nutzt, wird jetzt gelöscht; Rechnungen und Zahlungen bleiben, wie es das Gesetz verlangt.",
+      "loading": "Es wird geprüft, was dieser Kunde hat…",
+      "loadFailed": "Was dieser Kunde hat, konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "goes": "Was gelöscht wird",
+      "stays": "Was bleibt",
+      "site": "Die Website {host}",
+      "siteDomains": "und ihre eigene Adresse {domains}",
+      "subscriptions": "Sein Tarif und seine Zusatzleistungen: Es wird nichts mehr berechnet",
+      "keys": "{count, plural, one {{count} API-Schlüssel} other {{count} API-Schlüssel}}",
+      "templates": "{count, plural, one {{count} Nachrichtenvorlage} other {{count} Nachrichtenvorlagen}}",
+      "numbers": "Seine Absendernummern: {list}",
+      "messages": "{count, plural, one {{count} Nachricht} other {{count} Nachrichten}} und an wen sie gingen",
+      "documents": "{count, plural, one {{count} Dokument} other {{count} Dokumente}}",
+      "closes": "Das Konto wird geschlossen: Seine Dienste enden sofort",
+      "recordGoes": "Auch der Kundendatensatz: Es muss nichts aufbewahrt werden",
+      "invoices": "{count, plural, one {{count} Rechnung} other {{count} Rechnungen}}, insgesamt {amount}",
+      "payments": "{count, plural, one {{count} Zahlung} other {{count} Zahlungen}}, insgesamt {amount}",
+      "domains": "{count, plural, one {{count} gekaufte Domain, seine bis zum Ablauf; wir verlängern sie nicht mehr} other {{count} gekaufte Domains, seine bis zum Ablauf; wir verlängern sie nicht mehr}}",
+      "record": "Der geschlossene Kundendatensatz, zu dem sie gehören",
+      "walletTick": "Im Guthaben sind noch {amount}. Sie bleiben dort; die Rückzahlung ist ein eigener Schritt.",
+      "typeToConfirm": "Zum Bestätigen {slug} eingeben",
+      "confirm": "Löschen",
+      "finish": "Löschen abschließen",
+      "deleting": "Wird gelöscht…",
+      "deleted": "{slug} ist gelöscht. Rechnungen und Zahlungen bleiben.",
+      "deletedAll": "{slug} ist gelöscht.",
+      "nothingLeft": "Es gibt nichts mehr zu löschen: Nur was wir aufbewahren müssen, bleibt.",
+      "mismatch": "Das ist nicht {slug}.",
+      "walletChanged": "Das Guthaben hat sich geändert. Prüfen Sie den Betrag und haken Sie erneut an.",
+      "stopped": "Das Löschen ist auf halbem Weg stehen geblieben. Was erledigt ist, bleibt erledigt; öffnen Sie Löschen erneut, um es abzuschließen.",
+      "failed": "Dieser Kunde konnte nicht gelöscht werden.",
+      "networkError": "Netzwerkfehler. Bitte erneut versuchen.",
+      "blocked": {
+        "store": "Dieser Kunde hat einen Shop: Nehmen Sie ihn stattdessen außer Betrieb.",
+        "storeBuilding": "Für diesen Kunden wird gerade ein Shop aufgebaut. Stoppen Sie das zuerst.",
+        "flagship": "Der eigene Shop der Plattform kann nicht gelöscht werden.",
+        "platform": "Die Plattform kann nicht gelöscht werden."
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Website-Vorschau",
     "yourStore": "Ihr Shop",
