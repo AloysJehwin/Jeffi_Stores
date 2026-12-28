@@ -268,6 +268,10 @@ function callRules(skill: ParsedSkill, ctx: RenderContext, has: ReadonlySet<stri
   ].join('\n')
 }
 
+/** The last call dropped minutes ago: carry on from its last turns, never start over. */
+const cutOffBlock = (c: NonNullable<RenderContext['cutOff']>) =>
+  `Your last call with them was cut off ${c.minutesAgo === 1 ? 'a minute' : `${c.minutesAgo} minutes`} ago, before it was finished, and this call carries on from there. Never start over: no introduction again, and never ask what they already answered.${c.lastTurns.length ? ` It ended like this:\n${c.lastTurns.join('\n')}` : ''}\n\n`
+
 function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const L = LINES[ctx.language]
   const lang = LANGUAGE_NAMES[ctx.language]
@@ -298,7 +302,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const short = skill.meta.opening === 'offer'
   const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...siteLanguageLine(ctx, has, short), ...knownBlock(ctx), ...onFileBlock(ctx, has, short)]
   const steps = skillText(skill, 'voice', ctx)
-  const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
+  const continuing = ctx.cutOff ? cutOffBlock(ctx.cutOff) : ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
   const knowsUs = aboutUs(skill, ctx, has).map(b => `${b}\n\n`).join('')
   return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n${sample(ctx, has, short).join('\n')}\n\n${steps}\n\n${knowsUs}${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }

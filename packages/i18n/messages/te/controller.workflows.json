@@ -383,6 +383,7 @@
         "transcriptTruncated": "పొడవైన కాల్‌లో తాజా టర్న్‌లు మాత్రమే ఉంచినప్పుడు true.",
         "summary": "కాల్ సారాంశం, ఉంటే.",
         "hangupBy": "caller, agent, system లేదా operator.",
+        "cutOff": "ఫలితం రాకముందే కాల్ కట్ అయితే (వారి వైపు లేదా మన వైపు) true.",
         "endReason": "కాల్ ఎందుకు ముగిసింది.",
         "error": "విఫలమైన కాల్ లోపం.",
         "hasRecording": "రికార్డింగ్ నిల్వ అయినప్పుడు true."

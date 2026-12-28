@@ -383,6 +383,7 @@
         "transcriptTruncated": "लंबी कॉल की सिर्फ़ आखिरी बारियाँ रखी गई हों तो true।",
         "summary": "कॉल का सारांश, अगर मौजूद हो।",
         "hangupBy": "caller, agent, system या operator।",
+        "cutOff": "कॉल किसी नतीजे तक पहुँचने से पहले कट गई (उनकी तरफ़ से या हमारी) तो true।",
         "endReason": "कॉल क्यों खत्म हुई।",
         "error": "विफल कॉल की त्रुटि।",
         "hasRecording": "रिकॉर्डिंग सहेजी गई हो तो true।"

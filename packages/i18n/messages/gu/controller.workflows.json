@@ -383,6 +383,7 @@
         "transcriptTruncated": "લાંબા કૉલના ફક્ત છેલ્લા વારા રાખ્યા હોય ત્યારે true.",
         "summary": "કૉલનો સારાંશ, જો હોય તો.",
         "hangupBy": "caller, agent, system અથવા operator.",
+        "cutOff": "પરિણામ આવે તે પહેલાં કૉલ કપાઈ જાય (તેમની બાજુથી કે આપણી) તો true.",
         "endReason": "કૉલ કેમ પૂરો થયો.",
         "error": "નિષ્ફળ કૉલની ભૂલ.",
         "hasRecording": "રેકૉર્ડિંગ સાચવાયું હોય ત્યારે true."

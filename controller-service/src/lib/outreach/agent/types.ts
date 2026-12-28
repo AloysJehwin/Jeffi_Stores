@@ -448,6 +448,8 @@ export interface RenderContext {
   now: Date
   /** A previous answered call with this contact. */
   continuing: boolean
+  /** That call was cut off minutes ago: this one carries on from its last turns. */
+  cutOff?: { minutesAgo: number; lastTurns: readonly string[] }
   /** They called us. */
   called?: boolean
   consentWhatsApp: boolean

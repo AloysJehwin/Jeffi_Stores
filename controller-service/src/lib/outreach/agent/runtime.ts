@@ -8,7 +8,7 @@ import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
 import { asLanguage, greeting, LINES, shopperGreeting, withRecordingNotice } from '../prompt'
-import { hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
+import { cutOffCall, hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
 import type { OutreachCall, OutreachContact, OutreachLanguage } from '../types'
@@ -183,12 +183,13 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   // An AI Agent with memory "none" starts every call fresh: no brief of earlier calls, no "continuing".
   const fresh = attached?.memory === 'none'
-  const [{ settings }, testNumbers, known, continuing, site] = await Promise.all([
+  const [{ settings }, testNumbers, known, continuing, site, cutOff] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
     shopper || fresh ? {} : knownBrief(contact),
     fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
     siteState(ctx),
+    fresh ? Promise.resolve(null) : cutOffCall(contact.id, call.id, now).catch(() => null),
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
@@ -210,6 +211,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       status: contact.status,
       now,
       continuing,
+      ...(cutOff ? { cutOff: { minutesAgo: cutOff.minutesAgo, lastTurns: cutOff.lastTurns } } : {}),
       called,
       consentWhatsApp,
       ...site,
@@ -227,7 +229,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
     greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language, attached.announced) : shopper
       ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
-      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, called, opening: skill.skill.meta.opening === 'offer', sent: site.previewSent === true }),
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, called, cutOff: !!cutOff, opening: skill.skill.meta.opening === 'offer', sent: site.previewSent === true }),
     tools,
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),
@@ -504,6 +506,9 @@ export type DialAgentResult = { callId: string } | { reschedule: Date; reason: s
 
 type DialFor = { kind: 'task'; task: Pick<AgentTaskRow, 'id'> } | { kind: 'job'; job: Pick<JobRow, 'id' | 'context'> }
 
+/** An advertising call: a promotional agent, or any agent that calls leads (the Showcase offer is a sales call). */
+export const advertises = (meta: { purpose: string; audience: string }): boolean => meta.purpose === 'promotional' || meta.audience === 'lead'
+
 /** Calls this contact has had today (IST), whoever placed them. */
 async function callsToday(contactId: string, now: Date): Promise<number> {
   const r = await outreachPool().query(`SELECT count(*)::int AS n FROM outreach_calls WHERE contact_id = $1 AND created_at >= $2`, [contactId, istDayStart(now)])
@@ -524,6 +529,9 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   const testMode = provider === 'twilio_test'
   if (!unlimited && testMode && !(state?.test_numbers ?? []).includes(contact.phone)) return { fail: 'not_test_number' }
   const { skill, job } = await ensureRun(contact, now)
+  // An advertising call needs a checked-clear DND status, as "Call now" asks: until a look-up marks a number clear, it is not
+  // called. Test numbers are exempt.
+  if (!unlimited && advertises(skill.skill.meta) && contact.dnd_status !== 'clear' && !(state && isTestNumber(state, contact.phone))) return { fail: 'dnd_unchecked' }
   const limits = unlimited ? UNLIMITED_LIMITS : effectiveLimits(skill.skill.meta.limits)
   // A job's first calls are counted by the job's attempts; only the agent's own scheduled calls use the lifetime quota.
   // Test numbers skip the per-day cap, as they skip the calling window.
@@ -643,7 +651,7 @@ export interface JobsRun {
 }
 
 /** Dial refusals that end the job as cancelled (the person or the program said no), not failed. */
-const CANCEL_REASONS = new Set(['dnd', 'suppressed', 'program_disabled', 'not_test_number'])
+const CANCEL_REASONS = new Set(['dnd', 'dnd_unchecked', 'suppressed', 'program_disabled', 'not_test_number'])
 
 /**
  * Takes a queued, due job for itself: active, unless another job (or an open run) holds the same phone. The phone's

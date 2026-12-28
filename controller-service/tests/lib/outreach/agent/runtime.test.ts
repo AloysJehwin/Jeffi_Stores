@@ -42,12 +42,14 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.event }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
-vi.mock('@controller/lib/outreach/session', () => ({
+vi.mock('@controller/lib/outreach/session', async orig => ({
   loadCallContext: h.loadCallContext,
   readVoiceSettings: h.readVoiceSettings,
   knownBrief: h.knownBrief,
   hadAnsweredCall: h.hadAnsweredCall,
   previewLinkSent: h.previewLinkSent,
+  // The real one, over the mocked pool.
+  cutOffCall: (await orig<typeof import('@controller/lib/outreach/session')>()).cutOffCall,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,
 }))
@@ -238,6 +240,26 @@ describe('buildVoiceSession', () => {
     expect(s.systemPrompt).toContain('Never claim to be human')
     expect(s.systemPrompt).toContain(`Script version: ${SCRIPT_VERSION}`)
     expect(h.createRun).toHaveBeenCalledWith({ contactId: 'k1', skillVersionId: null, skillRef: SCRIPT_VERSION })
+  })
+
+  it('after a call that was cut off minutes ago, says sorry and carries on from its last turns; not once the agent ended it', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en' }) })
+    const prev = { id: 'c0', ended_at: new Date(NOW.getTime() - 4 * 60_000).toISOString(), outcome: null, hangup_by: 'caller', transcript: [{ role: 'agent', text: 'Shall I send the link on WhatsApp?' }, { role: 'user', text: 'Yes, send it to this' }] }
+    const base = h.query.getMockImplementation()!
+    let last: Record<string, unknown> = prev
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.startsWith('SELECT c.id, c.ended_at') ? { rows: [last] } : base(sql, p)))
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.greeting).toBe(LINES.en.openingCutOff('Priya'))
+    expect(s.systemPrompt).toContain('Your last call with them was cut off 4 minutes ago')
+    expect(s.systemPrompt).toContain('You: Shall I send the link on WhatsApp?\nThey: Yes, send it to this')
+    expect(h.query.mock.calls.find(c => String(c[0]).startsWith('SELECT c.id, c.ended_at'))![1]).toEqual(['k1', CALL])
+    // The agent closed it, it reached an outcome, or it was over an hour ago: a plain call.
+    for (const other of [{ hangup_by: 'agent' }, { outcome: 'callback' }, { ended_at: new Date(NOW.getTime() - 61 * 60_000).toISOString() }]) {
+      last = { ...prev, ...other }
+      const t = (await buildVoiceSession(CALL, NOW))!
+      expect(t.greeting).not.toBe(LINES.en.openingCutOff('Priya'))
+      expect(t.systemPrompt).not.toContain('was cut off')
+    }
   })
 
   it('renders the skill the run pinned, with the skill\'s own text and tools', async () => {
@@ -737,6 +759,26 @@ describe('dialAgentCall', () => {
     expect(await dial()).toEqual({ fail: 'suppressed' })
     expect(await dial({ status: 'suppressed' })).toEqual({ fail: 'suppressed' })
     expect(h.place).not.toHaveBeenCalled()
+  })
+
+  it('an advertising call needs a checked-clear DND status: a call to a lead or for a promotional agent; test numbers are exempt', async () => {
+    const link = { runId: 'r1', nodeId: 'call', seq: 1 } as any
+    const unchecked = () => contactRow({ dnd_status: 'unknown' }) as any
+    expect(await dial({ dnd_status: 'unknown' })).toEqual({ fail: 'dnd_unchecked' })
+    // The call step of a workflow too: it let unchecked numbers through.
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ fail: 'dnd_unchecked' })
+    skill = builtinSkill('abandoned-checkout')
+    expect(skill.skill.meta).toMatchObject({ audience: 'shopper', purpose: 'promotional' })
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ fail: 'dnd_unchecked' })
+    expect(h.place).not.toHaveBeenCalled()
+    // A service call (an order on the way, cash on delivery) is not advertising.
+    skill = builtinSkill('cod-confirmation')
+    expect(skill.skill.meta).toMatchObject({ audience: 'shopper', purpose: 'transactional' })
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ callId: expect.any(String) })
+    skill = DEFAULT
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link, { unlimited: true })).toEqual({ callId: expect.any(String) })
+    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ callId: expect.any(String) })
   })
 
   it('with live outreach off still rings a test number', async () => {

@@ -383,6 +383,7 @@
         "transcriptTruncated": "দীর্ঘ কলের শুধু শেষের টার্নগুলি রাখা হলে true।",
         "summary": "কলের সারাংশ, যদি থাকে।",
         "hangupBy": "caller, agent, system বা operator।",
+        "cutOff": "ফলাফলে পৌঁছানোর আগেই কল কেটে গেলে (ওদের দিক থেকে বা আমাদের) true।",
         "endReason": "কলটি কেন শেষ হল।",
         "error": "ব্যর্থ কলের ত্রুটি।",
         "hasRecording": "রেকর্ডিং সংরক্ষিত থাকলে true।"

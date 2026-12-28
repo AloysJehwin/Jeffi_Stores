@@ -383,6 +383,7 @@
         "transcriptTruncated": "True when only the latest turns of a long call are kept.",
         "summary": "The call summary, when there is one.",
         "hangupBy": "caller, agent, system or operator.",
+        "cutOff": "True when the line went, on their side or ours, before the call reached an outcome.",
         "endReason": "Why the call ended.",
         "error": "The error of a failed call.",
         "hasRecording": "True when a recording was stored."

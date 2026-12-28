@@ -18,6 +18,7 @@ vi.mock('@controller/lib/outreach/session', () => ({
   readVoiceSettings: async () => ({ provider: 'exotel', settings: { sarvam: { voices: { en: 'ishita', ta: 'kavya' } } } }),
   knownBrief: async () => ({}),
   hadAnsweredCall: async () => false,
+  cutOffCall: async () => null,
   previewLinkSent: async () => true,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,

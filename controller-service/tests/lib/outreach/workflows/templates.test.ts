@@ -7,6 +7,7 @@ import { LANGUAGES } from '@controller/lib/outreach/types'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { graphAgentIds, triggerNode } from '@controller/lib/outreach/workflows/graph'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 
 const TOOLS = ['sendReviewLink', 'confirmCodOrder', 'sendWhatsAppTemplate']
 const AGENTS = {
@@ -139,6 +140,34 @@ describe('the Showcase site builder in the templates', () => {
     expect(g.nodes.find(n => n.id === to('ask_missing', 'stopped')[0])).toMatchObject({ type: 'end', config: { outcome: 'opted_out' } })
     expect(g.nodes.find(n => n.id === 'ask_apply')!.config).toMatchObject({ operation: 'update', instruction: expect.stringContaining('{{nodes.ask_missing.answer}}') })
     for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
+  })
+
+  it('a call cut off before an outcome is called back once after 3 minutes, or their call is taken; a second cut-off takes the slow path', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    const exit = (step: string, out: Record<string, unknown>) => renderTemplateAsync(g.nodes.find(n => n.id === `${step}_result`)!.config.value, { nodes: { [step]: out }, vars: {} })
+    for (const step of ['call', 'back', 'nudge']) {
+      expect(await exit(step, { status: 'completed', cutOff: true, output: {} }), step).toBe('cut_off')
+      // What they said before the line went still decides; a call that just ended is no cut-off.
+      expect(await exit(step, { status: 'completed', cutOff: true, output: { outcome: 'interested' } }), step).toBe('interested')
+      expect(await exit(step, { status: 'completed', output: {} }), step).toBe('ended')
+      expect(await exit(step, { status: 'busy', output: {} }), step).toBe('busy')
+    }
+    expect(to('call_result', 'cut_off')).toEqual(['cut_once'])
+    expect(to('back_result', 'cut_off')).toEqual(['cut_once'])
+    expect(to('nudge_result', 'cut_off')).toEqual(['fcut_once'])
+    expect(to('cut_once', 'false')).toEqual(['cut_mark'])
+    expect(to('fcut_once', 'false')).toEqual(['fcut_mark'])
+    expect(to('cut_once', 'true')).toEqual(['later'])
+    expect(to('fcut_once', 'true')).toEqual(['warm'])
+    expect(g.nodes.find(n => n.id === 'cut_wait')!.config).toMatchObject({ resume: 'events', events: ['call.incoming'], timeoutMinutes: 3 })
+    expect(to('cut_by', 'call.incoming')).toEqual(['back_cut'])
+    expect(to('back_cut', 'out')).toEqual(['back'])
+    expect(to('cut_by', 'timeout')).toEqual(['cut_from'])
+    expect(to('cut_from', 'call')).toEqual(['count'])
+    expect(to('cut_from', 'nudge')).toEqual(['nudge'])
+    expect(g.nodes.find(n => n.id === 'cut_mark')!.config).toEqual({ values: { cutOff: 'true', cutFrom: 'call' } })
+    expect(g.nodes.find(n => n.id === 'fcut_mark')!.config).toEqual({ values: { cutOff: 'true', cutFrom: 'nudge' } })
   })
 })
 

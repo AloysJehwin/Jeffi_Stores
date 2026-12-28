@@ -133,3 +133,30 @@ describe('call.place with the recipient', () => {
     expect(h.createJob).not.toHaveBeenCalled()
   })
 })
+
+describe('call.place when the call ends', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.query.mockResolvedValue({ rows: [] })
+    h.completeJob.mockResolvedValue(undefined)
+    h.failJob.mockResolvedValue(undefined)
+  })
+  const ended = (data: Record<string, unknown>) => ({ kind: 'call.ended', subjectType: 'contact', subjectId: 'c1', data: { callId: 'call1', ...data } }) as any
+  const waiting = () => {
+    const c = ctx({ skillId: AGENT_ID })
+    c.run.context.nodes.n = { callId: 'call1', jobId: 'job1' }
+    return c
+  }
+
+  it('marks a call cut off when the line went, on their side or ours, before it reached an outcome', async () => {
+    const r1: any = await callPlace.resume!(waiting(), ended({ answered: true, status: 'completed', hangupBy: 'caller', endReason: 'remote_hangup' }))
+    expect(r1.output).toMatchObject({ answered: true, outcome: null, cutOff: true })
+    const r2: any = await callPlace.resume!(waiting(), ended({ answered: true, status: 'failed', hangupBy: 'system', endReason: 'restart' }))
+    expect(r2.output.cutOff).toBe(true)
+    // The agent ended it, it reached an outcome, or nobody picked up: not cut off.
+    for (const d of [{ answered: true, status: 'completed', hangupBy: 'agent' }, { answered: true, status: 'completed', hangupBy: 'caller', outcome: 'not_interested' }, { answered: false, status: 'no_answer', hangupBy: 'caller' }]) {
+      const r: any = await callPlace.resume!(waiting(), ended(d))
+      expect(r.output).not.toHaveProperty('cutOff')
+    }
+  })
+})

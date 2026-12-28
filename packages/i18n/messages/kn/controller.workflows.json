@@ -383,6 +383,7 @@
         "transcriptTruncated": "ದೀರ್ಘ ಕರೆಯ ಇತ್ತೀಚಿನ ಸರದಿಗಳನ್ನು ಮಾತ್ರ ಉಳಿಸಿದಾಗ true.",
         "summary": "ಕರೆ ಸಾರಾಂಶ, ಇದ್ದರೆ.",
         "hangupBy": "caller, agent, system ಅಥವಾ operator.",
+        "cutOff": "ಫಲಿತಾಂಶ ಬರುವ ಮೊದಲೇ ಕರೆ ಕಡಿತಗೊಂಡರೆ (ಅವರ ಕಡೆ ಅಥವಾ ನಮ್ಮ ಕಡೆ) true.",
         "endReason": "ಕರೆ ಏಕೆ ಕೊನೆಗೊಂಡಿತು.",
         "error": "ವಿಫಲ ಕರೆಯ ದೋಷ.",
         "hasRecording": "ರೆಕಾರ್ಡಿಂಗ್ ಸಂಗ್ರಹವಾಗಿದ್ದರೆ true."

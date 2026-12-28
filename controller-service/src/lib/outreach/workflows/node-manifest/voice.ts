@@ -100,6 +100,7 @@ export const PHONE_OUTPUTS: NonNullable<NodeSpec['outputs']> = [
   { key: 'transcriptTruncated', type: 'boolean', help: 'True when only the latest turns of a long call are kept.' },
   { key: 'backgroundResults', type: 'array', help: 'What background tools reported during the call, as {tool, ok, text, told}; absent when none ran.' },
   { key: 'hangupBy', type: 'string', help: 'caller, agent, system or operator.' },
+  { key: 'cutOff', type: 'boolean', help: 'True when the line went, on their side or ours, before the call reached an outcome.' },
   { key: 'endReason', type: 'string', help: 'Why the call ended.' },
   { key: 'error', type: 'string', help: 'The error of a failed call.' },
   { key: 'hasRecording', type: 'boolean', help: 'True when a recording was stored.' },

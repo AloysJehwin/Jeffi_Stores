@@ -668,6 +668,138 @@
           }
         },
         {
+          "id": "cut_once",
+          "type": "logic.if",
+          "label": "Called back after a cut-off already?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{vars.cutOff}}",
+                "op": "is_true",
+                "right": ""
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 2992,
+            "y": 1760
+          }
+        },
+        {
+          "id": "cut_mark",
+          "type": "set",
+          "label": "Remember the cut-off",
+          "config": {
+            "values": {
+              "cutOff": "true",
+              "cutFrom": "call"
+            }
+          },
+          "position": {
+            "x": 3248,
+            "y": 1760
+          }
+        },
+        {
+          "id": "fcut_once",
+          "type": "logic.if",
+          "label": "Called back after a cut-off already?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{vars.cutOff}}",
+                "op": "is_true",
+                "right": ""
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 2992,
+            "y": 1900
+          }
+        },
+        {
+          "id": "fcut_mark",
+          "type": "set",
+          "label": "Remember the cut-off",
+          "config": {
+            "values": {
+              "cutOff": "true",
+              "cutFrom": "nudge"
+            }
+          },
+          "position": {
+            "x": 3248,
+            "y": 1900
+          }
+        },
+        {
+          "id": "cut_wait",
+          "type": "flow.wait",
+          "label": "Wait 3 min, or take their call-back",
+          "config": {
+            "resume": "events",
+            "events": [
+              "call.incoming"
+            ],
+            "timeoutMinutes": 3
+          },
+          "position": {
+            "x": 3504,
+            "y": 1830
+          }
+        },
+        {
+          "id": "cut_by",
+          "type": "logic.switch",
+          "label": "Their call, or call them back",
+          "config": {
+            "value": "{{nodes.cut_wait.resumedBy}}",
+            "cases": [
+              "call.incoming",
+              "timeout"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 3760,
+            "y": 1830
+          }
+        },
+        {
+          "id": "back_cut",
+          "type": "set",
+          "label": "Take their call",
+          "config": {
+            "values": {
+              "inboundCallId": "{{nodes.cut_wait.callId}}"
+            }
+          },
+          "position": {
+            "x": 4016,
+            "y": 1760
+          }
+        },
+        {
+          "id": "cut_from",
+          "type": "logic.switch",
+          "label": "Call them back",
+          "config": {
+            "value": "{{vars.cutFrom}}",
+            "cases": [
+              "call",
+              "nudge"
+            ],
+            "fallback": "none"
+          },
+          "position": {
+            "x": 4016,
+            "y": 1900
+          }
+        },
+        {
           "id": "ladder",
           "type": "logic.if",
           "label": "First try?",
@@ -1757,7 +1889,7 @@
           "type": "logic.switch",
           "label": "Call result",
           "config": {
-            "value": "{{= $nodes.call.status in [\"failed\", \"busy\", \"no_answer\", \"voicemail\", \"timeout\"] ? $nodes.call.status : ($nodes.call.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"] ? $nodes.call.output.outcome : \"ended\") }}",
+            "value": "{{= ($nodes.call.cutOff = true and $not($nodes.call.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"])) ? \"cut_off\" : ($nodes.call.status in [\"failed\", \"busy\", \"no_answer\", \"voicemail\", \"timeout\"] ? $nodes.call.status : ($nodes.call.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"] ? $nodes.call.output.outcome : \"ended\")) }}",
             "cases": [
               "interested",
               "published",
@@ -1766,6 +1898,7 @@
               "wrong_number",
               "no_consent",
               "ended",
+              "cut_off",
               "no_answer",
               "voicemail",
               "busy",
@@ -1907,7 +2040,7 @@
           "type": "logic.switch",
           "label": "Call result",
           "config": {
-            "value": "{{= $nodes.nudge.status in [\"failed\", \"busy\", \"no_answer\", \"voicemail\", \"timeout\"] ? $nodes.nudge.status : ($nodes.nudge.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"] ? $nodes.nudge.output.outcome : \"ended\") }}",
+            "value": "{{= ($nodes.nudge.cutOff = true and $not($nodes.nudge.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"])) ? \"cut_off\" : ($nodes.nudge.status in [\"failed\", \"busy\", \"no_answer\", \"voicemail\", \"timeout\"] ? $nodes.nudge.status : ($nodes.nudge.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"] ? $nodes.nudge.output.outcome : \"ended\")) }}",
             "cases": [
               "interested",
               "published",
@@ -1916,6 +2049,7 @@
               "wrong_number",
               "no_consent",
               "ended",
+              "cut_off",
               "no_answer",
               "voicemail",
               "busy",
@@ -2021,7 +2155,7 @@
           "type": "logic.switch",
           "label": "Call result",
           "config": {
-            "value": "{{= $nodes.back.status in [\"failed\", \"busy\", \"no_answer\", \"voicemail\", \"timeout\"] ? $nodes.back.status : ($nodes.back.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"] ? $nodes.back.output.outcome : \"ended\") }}",
+            "value": "{{= ($nodes.back.cutOff = true and $not($nodes.back.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"])) ? \"cut_off\" : ($nodes.back.status in [\"failed\", \"busy\", \"no_answer\", \"voicemail\", \"timeout\"] ? $nodes.back.status : ($nodes.back.output.outcome in [\"interested\", \"published\", \"callback\", \"not_interested\", \"wrong_number\", \"no_consent\"] ? $nodes.back.output.outcome : \"ended\")) }}",
             "cases": [
               "interested",
               "published",
@@ -2030,6 +2164,7 @@
               "wrong_number",
               "no_consent",
               "ended",
+              "cut_off",
               "no_answer",
               "voicemail",
               "busy",
@@ -3017,6 +3152,96 @@
           "from": "ask_alert",
           "fromPort": "error",
           "to": "watch"
+        },
+        {
+          "id": "e_call_result_cut_off_cut_once",
+          "from": "call_result",
+          "fromPort": "cut_off",
+          "to": "cut_once"
+        },
+        {
+          "id": "e_back_result_cut_off_cut_once",
+          "from": "back_result",
+          "fromPort": "cut_off",
+          "to": "cut_once"
+        },
+        {
+          "id": "e_nudge_result_cut_off_fcut_once",
+          "from": "nudge_result",
+          "fromPort": "cut_off",
+          "to": "fcut_once"
+        },
+        {
+          "id": "e_cut_once_true_later",
+          "from": "cut_once",
+          "fromPort": "true",
+          "to": "later"
+        },
+        {
+          "id": "e_cut_once_false_cut_mark",
+          "from": "cut_once",
+          "fromPort": "false",
+          "to": "cut_mark"
+        },
+        {
+          "id": "e_fcut_once_true_warm",
+          "from": "fcut_once",
+          "fromPort": "true",
+          "to": "warm"
+        },
+        {
+          "id": "e_fcut_once_false_fcut_mark",
+          "from": "fcut_once",
+          "fromPort": "false",
+          "to": "fcut_mark"
+        },
+        {
+          "id": "e_cut_mark_out_cut_wait",
+          "from": "cut_mark",
+          "fromPort": "out",
+          "to": "cut_wait"
+        },
+        {
+          "id": "e_fcut_mark_out_cut_wait",
+          "from": "fcut_mark",
+          "fromPort": "out",
+          "to": "cut_wait"
+        },
+        {
+          "id": "e_cut_wait_out_cut_by",
+          "from": "cut_wait",
+          "fromPort": "out",
+          "to": "cut_by"
+        },
+        {
+          "id": "e_cut_by_call_incoming_back_cut",
+          "from": "cut_by",
+          "fromPort": "call.incoming",
+          "to": "back_cut"
+        },
+        {
+          "id": "e_cut_by_timeout_cut_from",
+          "from": "cut_by",
+          "fromPort": "timeout",
+          "to": "cut_from"
+        },
+        {
+          "id": "e_back_cut_out_back",
+          "from": "back_cut",
+          "fromPort": "out",
+          "to": "back"
+        },
+        {
+          "id": "e_cut_from_call_count",
+          "from": "cut_from",
+          "fromPort": "call",
+          "to": "count"
+        },
+        {
+          "id": "e_cut_from_nudge_nudge",
+          "from": "cut_from",
+          "fromPort": "nudge",
+          "to": "nudge"
         }
       ],
       "groups": [
