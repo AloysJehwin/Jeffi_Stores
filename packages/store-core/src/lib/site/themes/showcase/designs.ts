@@ -47,4 +47,8 @@ export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
   d('soft-local', 'local', 'Neighbourhood', ['header.soft', 'opening.card', 'services.cards', 'reviews.carousel', 'visit.soft', 'questions.soft', 'contact.form', 'footer.soft'], ['health', 'food', 'shop', 'teaching'], ['photo', 'map']),
   d('soft-trusted', 'trusted', 'Kind Words', ['header.soft', 'opening.cloud', 'numbers.soft', 'reviews.cards', 'services.feature', 'why.soft', 'questions.soft', 'contact.full', 'footer.soft'], ['health', 'teaching', 'office', 'beauty'], ['reviews2']),
   d('soft-portfolio', 'portfolio', 'Soft Gallery', ['header.soft', 'opening.frame', 'work.soft', 'services.cards', 'reviews.single', 'call.soft', 'contact.form', 'footer.soft'], ['beauty', 'events', 'teaching', 'other'], ['photo', 'work3']),
+  d('poster-practical', 'practical', 'Billboard', ['header.bar', 'opening.billboard', 'services.rows', 'steps.big', 'reviews.wall', 'questions.stack', 'call.marquee', 'contact.full', 'footer.big'], ['repair', 'food', 'events', 'other'], ['prices']),
+  d('poster-portfolio', 'portfolio', 'Gallery Wall', ['header.bar', 'opening.split', 'work.grid', 'services.board', 'reviews.shout', 'call.marquee', 'contact.form', 'footer.big'], ['events', 'beauty', 'shop', 'other'], ['photo', 'work3']),
+  d('poster-trusted', 'trusted', 'Headline', ['header.bar', 'opening.ticket', 'numbers.giant', 'services.spotlight', 'reviews.strip', 'why.blocks', 'questions.stack', 'contact.full', 'footer.big'], ['teaching', 'health', 'office', 'food'], ['reviews2']),
+  d('poster-local', 'local', 'Market Day', ['header.bar', 'opening.stack', 'services.board', 'reviews.wall', 'questions.stack', 'visit.block', 'contact.form', 'footer.big'], ['food', 'shop', 'repair', 'beauty'], ['photo', 'map']),
 ]

@@ -8,6 +8,7 @@ import glass from './glass.json'
 import luxury from './luxury.json'
 import minimalist from './minimalist.json'
 import playful from './playful.json'
+import poster from './poster.json'
 import soft from './soft.json'
 
-export const SHOWCASE_VERSION_FILES = [bazaar, brutalist, crafted, editorial, glass, luxury, minimalist, playful, soft] as unknown as ShowcaseVersionFile[]
+export const SHOWCASE_VERSION_FILES = [bazaar, brutalist, crafted, editorial, glass, luxury, minimalist, playful, poster, soft] as unknown as ShowcaseVersionFile[]
