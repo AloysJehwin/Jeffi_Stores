@@ -13,6 +13,8 @@ import { upgradeGraph } from './migrate'
 import type { TemplateSlots } from './message-checks'
 import { templateSlots } from './template-slots'
 import { validateGraph } from './validate'
+import { listSecretNames } from './secrets'
+import { settleSetupMarks } from './setup-marks'
 import {
   EDGE_KINDS,
   NODE_ON_ERROR,
@@ -496,7 +498,8 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
   if (patch.description !== undefined) set('description', patch.description ? String(patch.description).trim().slice(0, 500) : null)
   let graph = cur.draft_graph
   if (patch.graph !== undefined) {
-    graph = cleanGraph(patch.graph)
+    // A step set up since the template left it out loses its "(needs setup)".
+    graph = settleSetupMarks(cleanGraph(patch.graph), () => new Set(listSecretNames()))
     set('draft_graph', JSON.stringify(graph))
   }
   if (patch.settings !== undefined) {
