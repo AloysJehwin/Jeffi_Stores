@@ -247,3 +247,30 @@ CREATE TABLE IF NOT EXISTS public.outreach_place_searches (
     created_by uuid,
     created_at timestamp with time zone NOT NULL DEFAULT now()
 );
+
+-- Shops found on the open map (OpenStreetMap, ODbL) that could open a store. A list of its own, apart from
+-- outreach_contacts: whatever is a contact is dialled, and nothing here is. way is what a first contact may be by the
+-- country's rules (src/lib/outreach/shops/contact-rules.ts). A dropped shop stays as a marker, so that the next search
+-- does not bring it back.
+CREATE TABLE IF NOT EXISTS public.outreach_shops (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    source text NOT NULL DEFAULT 'openstreetmap',
+    source_ref text NOT NULL,
+    name text NOT NULL,
+    trade text NOT NULL,
+    country text NOT NULL,
+    region text NOT NULL,
+    city text,
+    address text,
+    language text NOT NULL,
+    phone text,
+    email text,
+    website text,
+    social text,
+    way text NOT NULL,
+    status text NOT NULL DEFAULT 'found',
+    listed_at timestamp with time zone,
+    found_by text,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
+);

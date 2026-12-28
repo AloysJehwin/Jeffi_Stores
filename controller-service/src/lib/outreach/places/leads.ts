@@ -13,7 +13,7 @@ import { suppressedAmong } from '../suppress'
 import type { OutreachList } from '../types'
 import { PlacesError, placesProvider, searchText } from './client'
 import {
-  PLACES_CACHE_DAYS, PLACES_PREVIEW_HOURS, PLACES_SEARCHES_PER_HOUR, placeCategory, placesCost,
+  PLACES_CACHE_DAYS, PLACES_PREVIEW_HOURS, PLACES_SEARCHES_PER_HOUR, ownWebsite, placeCategory, placesCost,
   type PlaceHit, type PlacePreviewRow, type PlaceVerdict, type PlacesSearchResult,
 } from './model'
 
@@ -31,19 +31,6 @@ export const VERDICT_REASON: Record<Exclude<PlaceVerdict, 'new'>, string> = {
   has_website: 'Already has a website',
   closed: 'Listed as closed',
   repeat: 'Same number as another business in this search',
-}
-
-// Listing and social pages are not a website of their own: those businesses still need one.
-const NOT_A_SITE = /(^|\.)(facebook\.com|fb\.com|instagram\.com|wa\.me|whatsapp\.com|justdial\.com|indiamart\.com|linktr\.ee|business\.site|g\.page|goo\.gl|google\.com|youtube\.com|x\.com|twitter\.com|swiggy\.com|zomato\.com)$/i
-
-/** Whether the listing's website is the business's own site (the Showcase offer is for businesses without one). */
-export function ownWebsite(url: string | null): boolean {
-  if (!url) return false
-  try {
-    return !NOT_A_SITE.test(new URL(url).hostname)
-  } catch {
-    return false
-  }
 }
 
 export interface Known {
