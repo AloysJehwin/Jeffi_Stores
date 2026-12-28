@@ -315,3 +315,5 @@ charge and also for shops outside India. Google's search above stays as it is.
   names of the people who edit the map are never read. The outreach-calls cron deletes a shop nobody contacted after 180
   days without being found again; one taken off the list keeps its map reference only after 30 days, so that it stays off.
 - **Licence.** ODbL: kept and used commercially with the credit "© OpenStreetMap contributors", which the page shows.
+- **Preview.** A listed shop can be shown its own store before it signs up: [`docs/STORE_PREVIEWS.md`](../STORE_PREVIEWS.md).
+  One taken off the list gets none.
