@@ -59,7 +59,7 @@ export default function ComputeClient({
   plans,
   featureMatrix,
   comparisonRows,
-  yearlyMonths = 10,
+  yearlyMonths,
   usdRate = null,
 }: {
   tenantId: string
@@ -76,7 +76,7 @@ export default function ComputeClient({
   featureMatrix: Record<string, string[]>
   comparisonRows: ComparisonRow[]
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
-  yearlyMonths?: number
+  yearlyMonths: number
   /** Rupees to the dollar: abroad the new price also reads in dollars, as a guide. */
   usdRate?: number | null
 }) {
@@ -218,7 +218,7 @@ export default function ComputeClient({
                 wrap="fill"
                 value={interval}
                 onChange={setInterval}
-                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), count: t('compute.billing.save') }]}
+                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), ...(yearlyMonths < 12 ? { count: t('pricing.book.saveMonths', { count: 12 - yearlyMonths }) } : {}) }]}
               />
             </div>
 

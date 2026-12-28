@@ -52,6 +52,14 @@
   "invalidAgentId": "અમાન્ય એજન્ટ આઈડી",
   "unknownProgram": "અજાણ્યો પ્રોગ્રામ",
   "conversationNotFound": "વાતચીત મળી નથી",
+  "incidents": {
+    "notFound": "તે ઇન્સિડન્ટ મળ્યો નહીં.",
+    "notFixed": "ઇન્સિડન્ટ સુધર્યા પછી જ રિપોર્ટ કરનારને જણાવી શકાય.",
+    "closed": "આ સમસ્યા બંધ છે, તેમાં વધુ વિગતો ઉમેરી શકાતી નથી.",
+    "fileTooLarge": "ફાઇલ બહુ મોટી છે. છબીઓ અને દસ્તાવેજો 10 MB સુધી, વીડિયો 25 MB સુધી અને વૉઇસ નોટ 16 MB સુધી હોઈ શકે.",
+    "unsupportedFile": "આ પ્રકારની ફાઇલ ઉમેરી શકાતી નથી. છબી, વીડિયો, વૉઇસ નોટ, અથવા PDF, ટેક્સ્ટ, CSV, JSON, ZIP, Word કે Excel ફાઇલ વાપરો.",
+    "tooManyFiles": "આ સમસ્યામાં હવે વધુ ફાઇલો ઉમેરી શકાતી નથી. બાકીનું શબ્દોમાં લખો."
+  },
   "storeNotFound": "સ્ટોર મળ્યો નથી",
   "unknownDocumentType": "અજાણ્યો દસ્તાવેજ પ્રકાર",
   "jeffiStoresIsNotProvisionedOrManaged": "Jeffi Stores કંટ્રોલર દ્વારા પ્રોવિઝન કે સંચાલિત નથી",

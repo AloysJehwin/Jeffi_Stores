@@ -1,0 +1,102 @@
+import 'server-only'
+import { getPerson } from '../inbox'
+import type { PersonDetail, PersonMessage } from '../inbox-types'
+import { replyToPerson } from '../reply'
+import type { SupportChannel } from '../types'
+import { addEvent, listReports, markIncidentNotified, markNotified, type Actor } from './store'
+import type { IncidentReport, NotifyTarget } from './types'
+
+// Telling reporters an incident is fixed: one message per person, however many of their conversations reported it, on
+// the channel they reported on while it still reaches them, else where their replies go. Only a member's click sends
+// it. WhatsApp after the 24-hour window leaves in the approved support/reply template (replyToPerson, both numbers).
+
+export const MAX_NOTICE = 1000
+
+export interface Planned extends NotifyTarget {
+  person: PersonDetail | null
+  reportIds: string[]
+}
+
+/** The channel a notice goes out on, and how: free text, or the template once WhatsApp's 24 hours are over. */
+export function pickChannel(p: PersonDetail | null, reported: SupportChannel): Pick<NotifyTarget, 'channel' | 'via' | 'refusal'> {
+  if (!p) return { channel: null, via: null, refusal: 'not_found' }
+  const reachable = (c: SupportChannel | null) => (c ? p.channels.find(s => s.channel === c && s.reachable) : undefined)
+  const state = reachable(reported) ?? reachable(p.replyChannel) ?? p.channels.find(s => s.reachable)
+  if (!state) return { channel: null, via: null, refusal: p.channels.find(s => s.channel === reported)?.refusal ?? 'no_channel' }
+  return { channel: state.channel, via: state.channel === 'whatsapp' && !state.windowOpen ? 'template' : 'text', refusal: null }
+}
+
+async function people(reports: IncidentReport[]): Promise<Map<string, PersonDetail | null>> {
+  const ids = [...new Set(reports.map(r => r.conversationId))]
+  const out = new Map<string, PersonDetail | null>()
+  for (let i = 0; i < ids.length; i += 8) {
+    const chunk = ids.slice(i, i + 8)
+    const found = await Promise.all(chunk.map(id => getPerson(id).catch(() => null)))
+    chunk.forEach((id, j) => out.set(id, found[j]))
+  }
+  return out
+}
+
+/** Who the notice would reach and how, one row per person. */
+export async function planNotice(incidentId: string): Promise<Planned[]> {
+  const reports = await listReports(incidentId)
+  const found = await people(reports)
+  const byPerson = new Map<string, Planned>()
+  for (const r of reports) {
+    const person = found.get(r.conversationId) ?? null
+    const key = person?.key ?? `c:${r.conversationId}`
+    const told = r.notify?.state === 'sent'
+    const had = byPerson.get(key)
+    if (had) {
+      had.reportIds.push(r.id)
+      had.reports++
+      had.told = had.told && told
+      continue
+    }
+    byPerson.set(key, { conversationId: r.conversationId, name: person?.name ?? r.name, ...pickChannel(person, r.channel), reports: 1, told, person, reportIds: [r.id] })
+  }
+  return [...byPerson.values()]
+}
+
+export const publicTarget = ({ person: _p, reportIds: _r, ...t }: Planned): NotifyTarget => t
+
+const failedSend = (m: PersonMessage) => (m.owner?.status ?? m.team?.status) === 'failed'
+
+/**
+ * Sends `body` to every reporter not yet told (all of them with `again`) and records each outcome on their reports and
+ * one timeline entry. A person who can't be reached is recorded as refused, never skipped silently.
+ */
+export async function sendNotice(incidentId: string, body: string, author: { id: string; name: string }, again = false): Promise<{ sent: number; failed: number; refused: number }> {
+  const plan = await planNotice(incidentId)
+  let sent = 0
+  let failed = 0
+  let refused = 0
+  for (const t of plan) {
+    if (t.told && !again) continue
+    if (!t.person || !t.channel) {
+      refused++
+      await markNotified(t.reportIds, 'refused', t.refusal)
+      continue
+    }
+    const r = await replyToPerson({ person: t.person, channel: t.channel, kind: 'message', body, author }).catch(() => null)
+    if (!r) {
+      failed++
+      await markNotified(t.reportIds, 'failed', 'send_failed')
+    } else if (!r.ok) {
+      refused++
+      await markNotified(t.reportIds, 'refused', r.code)
+    } else if (failedSend(r.message)) {
+      failed++
+      await markNotified(t.reportIds, 'failed', r.message.owner?.error ?? r.message.team?.error ?? 'send_failed')
+    } else {
+      sent++
+      await markNotified(t.reportIds, 'sent', null)
+    }
+  }
+  // Nobody left to tell: no timeline entry. "Told" is stamped once a message went out.
+  if (!sent && !failed && !refused) return { sent, failed, refused }
+  const actor: Actor = { id: author.id, name: author.name }
+  await addEvent(incidentId, { kind: 'notify', body, to: `${sent}/${failed}/${refused}`, actor })
+  if (sent) await markIncidentNotified(incidentId)
+  return { sent, failed, refused }
+}

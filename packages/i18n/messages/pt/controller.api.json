@@ -52,6 +52,14 @@
   "invalidAgentId": "ID de agente inválido",
   "unknownProgram": "Programa desconhecido",
   "conversationNotFound": "Conversa não encontrada",
+  "incidents": {
+    "notFound": "Esse incidente não foi encontrado.",
+    "notFixed": "Só é possível avisar quem relatou depois que o incidente estiver corrigido.",
+    "closed": "Este problema está fechado e não aceita mais detalhes.",
+    "fileTooLarge": "O arquivo é grande demais. Imagens e documentos podem ter até 10 MB, vídeos até 25 MB e mensagens de voz até 16 MB.",
+    "unsupportedFile": "Este tipo de arquivo não pode ser adicionado. Use uma imagem, um vídeo, uma mensagem de voz ou um arquivo PDF, de texto, CSV, JSON, ZIP, Word ou Excel.",
+    "tooManyFiles": "Não é possível adicionar mais arquivos a este problema. Descreva o resto por escrito."
+  },
   "storeNotFound": "Loja não encontrada",
   "unknownDocumentType": "Tipo de documento desconhecido",
   "jeffiStoresIsNotProvisionedOrManaged": "A Jeffi Stores não é provisionada nem gerenciada pelo controlador",

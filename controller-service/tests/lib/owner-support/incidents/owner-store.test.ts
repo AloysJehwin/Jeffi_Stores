@@ -1,0 +1,74 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('server-only', () => ({}))
+const db = vi.hoisted(() => ({ query: vi.fn<(sql: string, args?: any[]) => Promise<{ rows: any[] }>>() }))
+vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => db }))
+
+import { ownerFile, ownerFileCount, ownerIncidents, ownerReported } from '@controller/lib/owner-support/incidents/owner-store'
+import { IID, NOW } from '../../../components/support/incidents/incident-fixtures'
+
+const OTHER = '77777777-7777-4777-8777-777777777777'
+const at = (d: number) => new Date(Date.UTC(2026, 11, d)).toISOString()
+
+beforeEach(() => {
+  db.query.mockReset()
+  db.query.mockResolvedValue({ rows: [] })
+})
+
+describe('ownerIncidents', () => {
+  it('lists their reports newest first, each with only what they added', async () => {
+    db.query.mockImplementation(async (sql: string) =>
+      sql.includes('support_incident_reports r JOIN')
+        ? {
+            rows: [
+              { id: IID, number: 7, title: 'Checkout fails', area: 'checkout', status: 'fixed', fixed_at: NOW, reported_at: at(20), excerpt: 'Card fails' },
+              { id: OTHER, number: 9, title: 'Logo upload', area: 'design', status: 'new', fixed_at: null, reported_at: at(27), excerpt: null },
+            ],
+          }
+        : {
+            rows: [
+              { id: 'e1', incident_id: IID, body: 'Still broken', file: null, created_at: at(21) },
+              { id: 'e2', incident_id: IID, body: null, file: { name: 'shot.png', mime: 'image/png', size: 20, key: 'hidden' }, created_at: at(22) },
+            ],
+          }
+    )
+    const out = await ownerIncidents('o1')
+    expect(out.map(i => i.number)).toEqual([9, 7])
+    expect(out[1]).toEqual({
+      id: IID, number: 7, title: 'Checkout fails', area: 'checkout', status: 'fixed', reportedAt: at(20), fixedAt: NOW, excerpt: 'Card fails',
+      additions: [
+        { id: 'e1', body: 'Still broken', at: at(21), file: null },
+        { id: 'e2', body: null, at: at(22), file: { name: 'shot.png', mime: 'image/png', size: 20 } },
+      ],
+    })
+    expect(out[0].additions).toEqual([])
+    expect(db.query.mock.calls[1][0]).toContain("kind = 'owner_note' AND owner_id = $1")
+    expect(db.query.mock.calls[1][1]).toEqual(['o1', [IID, OTHER]])
+  })
+
+  it('asks once when they reported nothing', async () => {
+    expect(await ownerIncidents('o1')).toEqual([])
+    expect(db.query).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('owner access', () => {
+  it('opens only their own file on a report of theirs', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ file: { name: 'shot.png', mime: 'image/png', size: 20, key: 'support-incidents/i/owner/k' } }] })
+    expect(await ownerFile('o1', IID, 'e2')).toEqual({ key: 'support-incidents/i/owner/k', name: 'shot.png', mime: 'image/png', size: 20 })
+    const [sql, args] = db.query.mock.calls[0]
+    expect(sql).toContain("e.kind = 'owner_note' AND e.owner_id = $3")
+    expect(sql).toContain('r.owner_id = $3')
+    expect(args).toEqual(['e2', IID, 'o1'])
+    expect(await ownerFile('o1', IID, 'e3')).toBeNull()
+  })
+
+  it('counts their files and knows what they reported', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ n: 3 }] })
+    expect(await ownerFileCount('o1', IID)).toBe(3)
+    expect(db.query.mock.calls[0][1]).toEqual([IID, 'o1'])
+    db.query.mockResolvedValueOnce({ rows: [{ number: '7', status: 'fixing' }] })
+    expect(await ownerReported('o1', IID)).toEqual({ number: 7, status: 'fixing' })
+    expect(await ownerReported('o1', OTHER)).toBeNull()
+  })
+})

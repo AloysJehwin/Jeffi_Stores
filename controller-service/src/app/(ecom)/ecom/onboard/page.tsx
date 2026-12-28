@@ -35,6 +35,7 @@ import { platformPay } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 
 export const dynamic = 'force-dynamic'
 
@@ -339,6 +340,7 @@ export default async function OnboardPage({
       reusingPreviousDetails={submitted}
       ownerName={owner.name}
       usdRate={usdRate}
+      yearlyMonths={YEARLY_MULTIPLIER}
     />
   )
 }
@@ -438,6 +440,7 @@ async function UpgradeWizard({
       initialDraft={{ current_step: reopened ? 0 : (draft?.current_step ?? 0), data: reopened ? { ...data, stepId: undefined } : data }}
       ownerName={ownerName}
       usdRate={usdRate}
+      yearlyMonths={YEARLY_MULTIPLIER}
       upgrade={{ tenantId: tenant.id, slug: tenant.slug, displayName: tenant.display_name }}
     />
   )

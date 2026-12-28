@@ -19,7 +19,12 @@ describe('SupportPage', () => {
     expect(gate.supportPageGate).toHaveBeenCalledWith('read')
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.getByTestId('tabs').parentElement?.className).toContain('h-full min-h-0')
-    expect(JSON.parse(screen.getByTestId('tabs').getAttribute('data-props')!)).toEqual({ me: null, meName: 'Asha Menon', initialId: 'c9', initialTab: 'canned' })
+    expect(JSON.parse(screen.getByTestId('tabs').getAttribute('data-props')!)).toEqual({ me: null, meName: 'Asha Menon', initialId: 'c9', initialTab: 'canned', initialIncident: null })
+  })
+
+  it('opens an incident from ?tab=incidents&i=', async () => {
+    render(await SupportPage({ searchParams: Promise.resolve({ tab: 'incidents', i: ['i1', 'i2'] }) }))
+    expect(JSON.parse(screen.getByTestId('tabs').getAttribute('data-props')!)).toMatchObject({ initialTab: 'incidents', initialIncident: 'i1' })
   })
 
   it('defaults to the inbox with no conversation', async () => {

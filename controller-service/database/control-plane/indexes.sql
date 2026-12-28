@@ -147,6 +147,11 @@ CREATE INDEX IF NOT EXISTS idx_owner_support_conv_email ON public.owner_support_
 CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv ON public.owner_support_messages USING btree (conversation_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv_keyset ON public.owner_support_messages USING btree (conversation_id, created_at, id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_support_messages USING btree (provider, provider_message_id) WHERE (sender = 'owner' AND provider_message_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_support_incidents_status ON public.support_incidents USING btree (status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_support_incident_reports_incident ON public.support_incident_reports USING btree (incident_id, reported_at);
+CREATE INDEX IF NOT EXISTS idx_support_incident_reports_conversation ON public.support_incident_reports USING btree (conversation_id);
+CREATE INDEX IF NOT EXISTS idx_support_incident_reports_owner ON public.support_incident_reports USING btree (owner_id, reported_at DESC) WHERE (owner_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_support_incident_events_incident ON public.support_incident_events USING btree (incident_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_day ON public.platform_costs USING btree (day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_source_day ON public.platform_costs USING btree (source, day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_tenant_day ON public.platform_costs USING btree (tenant_id, day) WHERE (tenant_id IS NOT NULL);

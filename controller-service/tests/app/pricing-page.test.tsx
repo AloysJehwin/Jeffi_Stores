@@ -1,0 +1,129 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import type { BookOffer, PlanPriceBook } from '@controller/lib/region/plan-price-book'
+
+const s = vi.hoisted(() => ({ intl: false, book: null as PlanPriceBook | null, asked: [] as string[], ld: [] as any[], faq: [] as { q: string; a: string }[] }))
+
+vi.mock('server-only', () => ({}))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/pricing', useSearchParams: () => new URLSearchParams() }))
+vi.mock('@/components/admin/AdminSelect', () => ({
+  default: ({ id, value, options }: { id?: string; value?: string; options: { value: string; label: string }[] }) => (
+    <select id={id} value={value} onChange={() => {}}>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+  ),
+}))
+vi.mock('@/lib/tenant-registry', () => ({
+  listPlans: async () => [
+    { slug: 'scale', name: 'Scale', tier: 3, monthly_price_inr: '1999', max_custom_domains: 1 },
+    { slug: 'grow', name: 'Grow', tier: 2, monthly_price_inr: '499', max_custom_domains: 0 },
+  ],
+  planFeatureMatrix: async () => ({ grow: new Set(['store']), scale: new Set(['store', 'forms']) }),
+  COMPARISON_ROWS: [{ group: 'Apps', label: 'Store', scopeKey: 'store' }, { group: 'Apps', label: 'Forms builder', scopeKey: 'forms' }],
+  SIGNUP_CREDIT_INR: 100,
+}))
+vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => ({ rate: 88 }) }))
+vi.mock('@controller/lib/billing/lines', () => ({ YEARLY_MULTIPLIER: 10 }))
+vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: async () => s.intl }))
+vi.mock('@controller/lib/region/plan-prices', () => ({
+  planPricesFor: async (country: string) => {
+    s.asked.push(country)
+    if (!s.book) throw new Error('down')
+    return { ...s.book, country }
+  },
+}))
+vi.mock('@controller/lib/ecom/seo', () => ({
+  ecomMetadata: (m: unknown) => m,
+  ecomOrigin: async () => 'https://ecom.example',
+  faqLd: (items: { q: string; a: string }[]) => {
+    s.faq = items
+    return {}
+  },
+  softwareLd: (o: unknown) => {
+    s.ld.push(o)
+    return {}
+  },
+}))
+// An async server component: the page test only checks it is handed the book.
+vi.mock('@controller/app/(ecom)/ecom/pricing/UnitPrices', () => ({ default: ({ book }: { book: PlanPriceBook }) => <p>{`units ${book.units.length}`}</p> }))
+
+import PricingPage, { generateMetadata } from '@controller/app/(ecom)/ecom/pricing/page'
+import { bookMoney, splitTax } from '@controller/lib/region/plan-price-book'
+
+const GST = { name: 'GST', rate: 0.18, shown: true }
+const NONE = { name: null, rate: 0, shown: false }
+const book = (tax: PlanPriceBook['tax'], offer: BookOffer | null = null): PlanPriceBook => {
+  const m = (n: number) => splitTax(n, tax)
+  return {
+    country: 'IN', currency: 'INR', fx: null, tax, yearlyMonths: 10, at: '2026-12-28T00:00:00.000Z', offer,
+    plans: [
+      { slug: 'grow', name: 'Grow', tier: 2, defaultSize: 'small', sizes: [{ size: 'small', month: m(1180), year: m(11800), dedicatedDb: { month: m(2360), year: m(23600) } }] },
+      { slug: 'scale', name: 'Scale', tier: 3, defaultSize: 'medium', sizes: [{ size: 'medium', month: m(2950), year: m(29500) }] },
+    ],
+    addons: [{ id: 'messaging', month: m(499) }, { id: 'ad_free', month: m(299) }, { id: 'showcase_site', month: m(200) }],
+    units: [{ id: 'sms', amount: 0.3 }, { id: 'invoice', amount: 1 }],
+  }
+}
+const page = async (country?: string) => render(await PricingPage({ searchParams: Promise.resolve(country ? { country } : {}) }))
+
+beforeEach(() => {
+  s.intl = false
+  s.book = book(GST)
+  s.asked = []
+  s.ld = []
+  s.faq = []
+})
+
+describe('the pricing page', () => {
+  it('shows India’s prices from the book: plans from their smallest size, the managed database’s extra, GST in the prices', async () => {
+    await page()
+    expect(s.asked).toEqual(['IN'])
+    expect(document.querySelector('[data-plan-price="grow"]')?.textContent).toContain(bookMoney(s.book!, 1180))
+    expect(document.querySelector('[data-plan-price="scale"]')?.textContent).toContain(bookMoney(s.book!, 2950))
+    expect(screen.getAllByText(`+${bookMoney(s.book!, 1180)}/mo`).length).toBeGreaterThan(0)
+    expect(screen.getByText('units 2')).toBeTruthy()
+    expect(screen.queryByLabelText('Prices for')).toBeNull()
+    expect(s.faq.map(f => f.a).join(' ')).toMatch(/Prices include 18% GST/)
+    expect(s.faq.some(f => /12 months for the price of 10/.test(f.a))).toBe(true)
+    expect(s.ld.at(-1)).toMatchObject({ currency: 'INR', taxIncluded: true, plans: [{ name: 'Grow', monthly: 1180 }, { name: 'Scale', monthly: 2950 }] })
+  })
+
+  it('shows a country’s prices when sign-ups from abroad are open to it, with the country picker and no GST', async () => {
+    s.intl = true
+    s.book = book(NONE)
+    await page('de')
+    expect(s.asked).toEqual(['DE'])
+    expect((screen.getByLabelText('Prices for') as HTMLSelectElement).value).toBe('DE')
+    expect(s.faq.map(f => f.a).join(' ')).toMatch(/No tax is added outside India/)
+    expect(s.faq.map(f => f.a).join(' ')).not.toMatch(/GST/)
+    expect(s.ld.at(-1)).toMatchObject({ taxIncluded: false })
+  })
+
+  it('stays on India when sign-ups from abroad are closed, or the country is not open', async () => {
+    await page('DE')
+    s.intl = true
+    await page('BR')
+    expect(s.asked).toEqual(['IN', 'IN'])
+  })
+
+  it('says the prices come at sign-up when the book can’t be made, and quotes no tax rate', async () => {
+    s.book = null
+    await page()
+    expect(screen.getByText("Prices can't be shown right now. You'll see them when you sign up.")).toBeTruthy()
+    expect(s.faq.map(f => f.a).join(' ')).not.toMatch(/0% GST/)
+    expect(s.ld.at(-1).plans.every((p: { monthly: number | null }) => p.monthly == null)).toBe(true)
+  })
+
+  it('announces the offer anyone new may take: what it takes off, until when and how many are left', async () => {
+    s.book = book(GST, { code: 'WELCOME', percentOff: 50, amountOff: null, months: 3, plans: null, endsAt: '2027-01-31T00:00:00.000Z', left: 6 })
+    await page()
+    expect(screen.getByText(/Code WELCOME: 50% off your plan for the first 3 months/)).toBeTruthy()
+    expect(screen.getByText(/6 places left/)).toBeTruthy()
+    s.book = book(GST, { code: 'FLAT', percentOff: null, amountOff: 200, months: 1, plans: ['grow'], endsAt: null, left: null })
+    await page()
+    expect(screen.getByText(new RegExp(`Code FLAT: ${bookMoney(s.book, 200).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} off your plan for the first month`))).toBeTruthy()
+  })
+
+  it('describes the yearly deal with billing’s months', async () => {
+    const meta = (await generateMetadata()) as { description: string }
+    expect(meta.description).toContain('12 months for the price of 10')
+  })
+})
