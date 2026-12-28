@@ -291,7 +291,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
 const setAccountEmailArgs = z.object({ email: s(120) })
 export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
   name: 'setAccountEmail',
-  description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Optional: only when they offer one; never press for it. Pass it as they spelled it.',
+  description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Only when they give one by themselves: never ask for an email. Pass it as they spelled it.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   quiet: true,

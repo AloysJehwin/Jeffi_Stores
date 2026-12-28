@@ -31,6 +31,17 @@ const sendsPreview = ({ type, config }: Pick<WorkflowNode, 'type' | 'config'>): 
 const CREATE_AND_SEND =
   'Starts the draft of their website and sends them the preview link on WhatsApp. The link goes first and the site fills in behind it while you talk. Call it once, when the business name is right and they agreed to get the link; on a later call again only when they did not get it or cannot find it. Says which details are still missing. Does not publish.'
 
+// An account email is theirs to offer: asked for on a short call, it costs the call for nothing.
+const ACCOUNT_EMAIL =
+  'Saves the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Only when they give one by themselves: never ask for an email. Pass it as they spelled it.'
+
+/** A contact update whose only field the agent fills is their account email. */
+function linksEmailOnly(node: Pick<WorkflowNode, 'type' | 'config'>): boolean {
+  if (node.type !== 'contacts' || node.config?.operation !== 'update') return false
+  const asked = Object.entries(node.config).filter(([, v]) => typeof v === 'string' && v.includes('$fromAI(')).map(([k]) => k)
+  return asked.length === 1 && asked[0] === 'accountEmail'
+}
+
 /** What the model is told the tool does: the node's "Tool description", the operation's, the node type's, or its title. */
 export function nodeToolDescription(node: Pick<WorkflowNode, 'type' | 'config'>): string {
   const spec = nodeSpec(node.type)
@@ -39,6 +50,7 @@ export function nodeToolDescription(node: Pick<WorkflowNode, 'type' | 'config'>)
   if (given) return given.slice(0, MAX_DESCRIPTION)
   if (!spec) return node.type
   if (sendsPreview(node)) return CREATE_AND_SEND
+  if (linksEmailOnly(node)) return ACCOUNT_EMAIL
   const op = currentOperation(spec, config)
   return (op?.description || spec.toolDescription || spec.description || operationTitle(spec, config)).slice(0, MAX_DESCRIPTION)
 }
