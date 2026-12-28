@@ -14,6 +14,9 @@ const s = vi.hoisted(() => ({
   customRest: vi.fn(),
   customWords: vi.fn(),
   pageFor: vi.fn(),
+  customCtx: vi.fn(),
+  lookAt: vi.fn(),
+  repairSection: vi.fn(),
 }))
 vi.mock('@/lib/site/studio', async original => ({ ...(await original<object>()), showcaseBrief: s.showcaseBrief, showcasePictures: s.showcasePictures }))
 vi.mock('@/lib/site/studio/custom', () => ({
@@ -23,7 +26,10 @@ vi.mock('@/lib/site/studio/custom', () => ({
   customRest: s.customRest,
   customWords: s.customWords,
   pageFor: s.pageFor,
+  customCtx: s.customCtx,
 }))
+vi.mock('@/lib/site/studio/custom-look', () => ({ repairSection: s.repairSection }))
+vi.mock('@controller/lib/showcase-custom/look', () => ({ lookAt: s.lookAt }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({
   detailsAnswers: (site: { business: { name: string } }) => ({ storeName: site.business.name }),
   whatTheyDo: () => 'Tailoring and alterations',
@@ -107,6 +113,20 @@ describe('the rest', () => {
   it('fails when no section could be made', async () => {
     s.customRest.mockResolvedValueOnce({ schemaVersion: 1, blocks: {}, order: [] })
     await expect(customEngine.rest(chosen(0), SITE)).rejects.toThrow('no section')
+  })
+})
+
+describe('the look check', () => {
+  it('repairs sections in the chosen opening’s look', async () => {
+    const d = design({ custom: { brief: BRIEF, plan: CP, chosen: 1, openings: [MADE(0), MADE(1)].map(({ opening: _o, ...o }) => o) as any } })
+    s.pageFor.mockReturnValue({ key: 'showcase', sections: [] })
+    s.customCtx.mockReturnValue({ ctx: true })
+    s.lookAt.mockImplementation(async (_d: unknown, _site: unknown, repair: (b: unknown, p: unknown) => unknown) => ({ page: await repair('block', ['problem']), look: { checked: 'code' } }))
+    s.repairSection.mockResolvedValue('repaired')
+    await expect(customEngine.look(d, SITE)).resolves.toEqual({ page: 'repaired', look: { checked: 'code' } })
+    expect(s.customCtx).toHaveBeenCalledWith(BRIEF, CP, { key: 'showcase', sections: [] }, { id: 'd1' }, 'minimalist')
+    expect(s.repairSection).toHaveBeenCalledWith({ ctx: true }, { key: 'showcase', sections: [] }, 'block', ['problem'])
+    await expect(customEngine.look(design(), SITE)).rejects.toThrow('no chosen opening')
   })
 })
 

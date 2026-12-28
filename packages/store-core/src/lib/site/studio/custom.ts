@@ -250,7 +250,8 @@ export function pageFor(cp: CustomPlan, c: CustomConcept, ask: CustomAsk, bar = 
   return { ...base, sections, approach: customApproach(base, c, ask, bar) }
 }
 
-const ctxFor = (b: StudioBrief, cp: CustomPlan, page: PlannedPage, direction: DesignDirection, look: string | null): StudioCtx => ({
+/** The studio context of a page in one look (the look check repairs sections in it too). */
+export const customCtx = (b: StudioBrief, cp: CustomPlan, page: PlannedPage, direction: DesignDirection, look: string | null): StudioCtx => ({
   brief: look ? { ...b, uiStyle: look } : b,
   plan: { ...cp.plan, pages: [page] },
   direction,
@@ -272,7 +273,7 @@ export async function customOpenings(b: StudioBrief, cp: CustomPlan, ask: Custom
     cp.concepts.map(async (concept, i) => {
       const { direction, look } = looks[i]
       const page = pageFor(cp, concept, ask, barFor(b, direction, look, has))
-      const ctx = ctxFor(b, cp, page, direction, look)
+      const ctx = customCtx(b, cp, page, direction, look)
       // The header is written only when a wish concerns it; either way the other one stands in when it fails.
       const own = !cp.library.includes(0)
       const [[opening, written], ready] = await Promise.all([writeSections(ctx, page, own ? [cp.opening, 0] : [cp.opening], HOLD_FIRST_MS), own ? null : readyMade(ctx, page, 0, 'header', look, has)])
@@ -288,7 +289,7 @@ export async function customOpenings(b: StudioBrief, cp: CustomPlan, ask: Custom
 /** The rest of the page in the chosen opening's look: its header and opening kept, ready-made sections where the plan allows. */
 export async function customRest(b: StudioBrief, cp: CustomPlan, chosen: Pick<CustomOpeningMade, 'name' | 'idea' | 'opening' | 'words' | 'look' | 'direction' | 'page'>, ask: CustomAsk, has: readonly Need[]): Promise<PageDoc> {
   const page = pageFor(cp, chosen, ask)
-  const ctx = ctxFor(b, cp, page, chosen.direction, chosen.look)
+  const ctx = customCtx(b, cp, page, chosen.direction, chosen.look)
   const top = chosen.page.order.map(id => chosen.page.blocks[id]).filter(Boolean)
   const opening = top[top.length - 1]
   if (!opening) throw new Error('the chosen opening is not complete')

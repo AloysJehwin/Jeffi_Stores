@@ -1,0 +1,95 @@
+# look-camera: the browser of the Showcase custom design's look check (controller-service/look-camera,
+# controller lib/showcase-custom/look.ts). NOT in kustomization.yaml and built by no workflow: nothing applies it
+# until the founder says yes. Then, in this order: build and push the image (Dockerfile in that folder), create the
+# Secret below, add this file to kustomization.yaml (with its image), and set on the controller
+# LOOK_CAMERA_URL=http://look-camera.jeffi.svc.cluster.local:8790 and SHOWCASE_LOOK_BROWSER=true.
+#
+# Why its own pod: the page it opens holds code an AI wrote and the owner's own photos, and Chromium runs without its
+# own sandbox in a locked-down container. So the pod is the sandbox: no root, no capabilities, a read-only disk, no
+# service-account token, no app Secret but its own key, never the jeffi.io/tenant label (that label opens redis and
+# the AI gateway), reachable only from the controller, and out only to the internet on 443 (our ecom host and picture
+# store; the browser itself refuses every other host), never to the cluster's or the cloud's private addresses.
+# Idle it is one small Node process; Chromium starts per page and is closed after it (one page at a time, 60 s at
+# most). Memory: measure before turning it on (the limit below is an estimate, see the custom-design report).
+#
+# Secret `look-camera` (never in git), key LOOK_CAMERA_KEY: hex of HMAC-SHA256(SERVICE_AUTH_SECRET, 'jeffi-look-camera-v1'),
+# the controller derives the same key from its own SERVICE_AUTH_SECRET. Store it in both clouds' secret stores.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: look-camera
+  namespace: jeffi
+  labels: { app: look-camera, jeffi.io/service: look-camera }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: look-camera } }
+  template:
+    metadata:
+      labels: { app: look-camera, jeffi.io/service: look-camera }
+    spec:
+      nodeSelector: { jeffi.io/role: core }
+      imagePullSecrets: [{ name: regcred }]
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 70
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: camera
+          image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-look-camera:set-by-rollout
+          ports: [{ name: http, containerPort: 8790 }]
+          env:
+            - { name: HOME, value: /tmp }
+            - { name: PORT, value: '8790' }
+            # Add the host of CLOUDFRONT_URL (the picture store's CDN, kept in the secret store) before applying.
+            - { name: LOOK_ALLOWED_HOSTS, value: 'ecom.jeffistores.in,jeffi-stores-bucket.s3.us-east-1.amazonaws.com,jeffi-stores-bucket.s3.amazonaws.com' }
+            - { name: LOOK_TIME_LIMIT_MS, value: '60000' }
+            - name: LOOK_CAMERA_KEY
+              valueFrom: { secretKeyRef: { name: look-camera, key: LOOK_CAMERA_KEY } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: '1', memory: 768Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 60
+            failureThreshold: 3
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - { name: tmp, emptyDir: { sizeLimit: 256Mi } }
+        - { name: shm, emptyDir: { medium: Memory, sizeLimit: 64Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: look-camera, namespace: jeffi }
+spec:
+  type: ClusterIP
+  selector: { app: look-camera }
+  ports: [{ name: http, port: 8790, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: look-camera, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: look-camera } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: controller-service } } }]
+      ports: [{ port: 8790, protocol: TCP }]
+  egress:
+    - to: [{ namespaceSelector: {}, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+      ports: [{ port: 443, protocol: TCP }]

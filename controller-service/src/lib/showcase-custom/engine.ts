@@ -1,13 +1,15 @@
 import 'server-only'
 import type { PageDoc } from '@jeffi/site-blocks'
 import { cleanAnswers, showcaseBrief, showcasePictures, type DesignDirection, type StudioBrief } from '@/lib/site/studio'
-import { customDirections, customOpenings, customPlan, customRest, customWords, pageFor, type CustomAsk, type CustomOpeningMade, type CustomPlan } from '@/lib/site/studio/custom'
+import { customCtx, customDirections, customOpenings, customPlan, customRest, customWords, pageFor, type CustomAsk, type CustomOpeningMade, type CustomPlan } from '@/lib/site/studio/custom'
+import { repairSection } from '@/lib/site/studio/custom-look'
 import { needsOf } from '@/lib/site/themes/showcase/needs'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseContent, ShowcasePagePicture } from '@/lib/showcase/types'
 import { workViews } from '@/lib/showcase/views'
 import type { RevisionMade } from '@controller/lib/showcase-builder/revisions'
 import { detailsAnswers, whatTheyDo } from '@controller/lib/showcase-builder/studio'
+import { lookAt } from './look'
 import type { CustomDesign, CustomLook, CustomOpening, CustomWishes } from './types'
 import { photosFirst, wishesText } from './wishes'
 
@@ -101,8 +103,16 @@ async function rest(d: CustomDesign, site: ShowcaseSiteRow): Promise<RevisionMad
   return { page, theme: chosen.theme, business: {}, content, studio: { answers: d.custom.answers ?? {}, brief: b, plan, direction: chosen.direction } }
 }
 
+/** The look check (look.ts): sections are repaired in the chosen opening's look. */
+async function look(d: CustomDesign, site: ShowcaseSiteRow): Promise<LookMade> {
+  const { b, cp, chosen } = chosenOf(d)
+  const plan = pageFor(cp, chosen, askOf(d.wishes))
+  const ctx = customCtx(b, cp, plan, chosen.direction, chosen.look)
+  return lookAt(d, site, (block, problems) => repairSection(ctx, plan, block, problems))
+}
+
 const notYet = async (): Promise<never> => {
   throw new Error('this step of the custom design is not built yet')
 }
 
-export const customEngine: Engine = { openings, rest, look: notYet, changes: notYet }
+export const customEngine: Engine = { openings, rest, look, changes: notYet }
