@@ -24,7 +24,7 @@ import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
 import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
-import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
+import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ecomTagManagerId } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
 import ConsentScript from '@/components/visitor/ConsentScript'
@@ -143,7 +143,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const adTenantId = (await resolveRequestTenantId()) ?? tenant?.tenantId
   const showAds = !!adClient && !(await storeIsAdFree(adTenantId))
   // ecom's container, else the store's own (its storefront only).
-  const gtmId = isEcomSubdomain ? ECOM_GTM_ID : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
+  const gtmId = isEcomSubdomain ? ecomTagManagerId((await headers()).get('x-pathname')) : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
   const cookieConsent = (hasGoogleTag || showAds || !!gtmId) && isStorefrontHost
   // ecom denies by default only where the law asks for a choice first; its banner is the ecom layout's.
   const ecomConsent = isEcomSubdomain && !!gtmId
