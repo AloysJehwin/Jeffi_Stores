@@ -574,6 +574,16 @@
       "clickAnything": "انقر على أي عنصر في اللوحة لتحديده. انقر نقرًا مزدوجًا على النص لكتابته في مكانه."
     }
   },
+  "note": {
+    "more": "المزيد",
+    "less": "أقل",
+    "close": "إغلاق الملاحظة"
+  },
+  "recordTop": {
+    "details": "التفاصيل",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "التفاصيل: {count} أخرى"
+  },
   "warnings": {
     "flammable": "قابل للاشتعال",
     "hazardous": "خطر",

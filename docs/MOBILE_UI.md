@@ -106,6 +106,17 @@ behind "…"; under the search, the support inbox's views and channels share one
 A note the assistant leaves at a handover takes two lines, opens with "More" and closes with "×", for this staff member
 and this handover on every device; the full text stays in the details.
 
+### Notes
+
+Every coloured note is `ClosableNote` (`components/ui`): two lines at most, "More" for the rest, "×" to close. A closed
+note stays closed on this device (`id`: one per note and record, e.g. `order-paid:<id>`, so a new state shows a new note);
+the support handover note is the one kept per staff member on every device. A note that stops the work itself (a failed
+payment, a change waiting for an answer) is `blocking`: no "×". Pay cards, forms and errors after an action are no notes.
+
+A shopper's record page (an order, a quote) starts with `RecordTop` (`components/shared`), the shop's own `DetailHeader`:
+the title and its icons, then one status line with the chip that matters now, "+n" and the main action; the facts under
+the title and the other chips open under "+n" (or "Details"). Wider screens show everything, as before.
+
 ## Checks
 
 - `node scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields

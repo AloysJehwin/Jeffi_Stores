@@ -574,6 +574,16 @@
       "clickAnything": "પસંદ કરવા માટે કેનવાસ પર કશા પર પણ ક્લિક કરો. ત્યાં જ ટાઇપ કરવા માટે શબ્દો પર ડબલ-ક્લિક કરો."
     }
   },
+  "note": {
+    "more": "વધુ",
+    "less": "ઓછું",
+    "close": "નોંધ બંધ કરો"
+  },
+  "recordTop": {
+    "details": "વિગતો",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "વિગતો: વધુ {count}"
+  },
   "warnings": {
     "flammable": "જ્વલનશીલ",
     "hazardous": "જોખમી",
