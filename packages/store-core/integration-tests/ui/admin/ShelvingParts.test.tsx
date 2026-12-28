@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 let canWrite = true
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -131,6 +131,26 @@ describe('StockRow', () => {
     fireEvent.click(screen.getByLabelText('Save'))
     await waitFor(() => expect(onRefresh).toHaveBeenCalled())
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ location_id: 'l1', product_id: 'p1', quantity_change: 4, reason: 'adjustment' })
+  })
+
+  it('gives the amount and Move a line of their own on a phone, the amount big enough for a thumb', () => {
+    render(<StockRow row={row({ unit_name: 'box', unit_label: 'Box of 10', unit_factor: 10, quantity: 240 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    const amount = screen.getByRole('button', { name: '240 pieces = 24 boxes' })
+    expect(amount.className).toContain('max-md:hit-44')
+    const line = amount.parentElement!
+    expect(line.className).toContain('max-md:basis-full')
+    expect(line.parentElement!.className).toContain('max-md:flex-wrap')
+    expect(within(line).getByRole('button', { name: 'Move' })).toBeInTheDocument()
+  })
+
+  it('brings up the number pad that fits the unit', () => {
+    const { unmount } = render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '10 pieces' }))
+    expect(screen.getByRole('spinbutton').getAttribute('inputmode')).toBe('numeric')
+    unmount()
+    render(<StockRow row={row({ unit_name: 'kg', unit_label: 'kg', unit_dimension: 'weight', quantity: 2.5 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /2\.5\s*kg/ }))
+    expect(screen.getByRole('spinbutton').getAttribute('inputmode')).toBe('decimal')
   })
 
   it('says less than one pack instead of a zero', () => {

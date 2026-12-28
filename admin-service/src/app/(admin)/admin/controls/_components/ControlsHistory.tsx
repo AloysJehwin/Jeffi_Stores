@@ -239,7 +239,7 @@ export default function ControlsHistory({
                     className="w-full flex items-start gap-3 px-4 py-2.5 text-start hover:bg-surface transition-colors cursor-pointer"
                   >
                     <ChevronRight
-                      className={`w-3.5 h-3.5 mt-1 shrink-0 text-foreground-muted transition-transform rtl:-scale-x-100 ${expanded ? 'rotate-90 rtl:-rotate-90' : ''}`}
+                      className={`w-3.5 h-3.5 mt-1 shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-90' : ''}`}
                     />
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -273,7 +273,8 @@ export default function ControlsHistory({
                         }}
                         disabled={!!live || rollingBack === log.id}
                         title={live ? t('controls.jobs.waitForIt') : undefined}
-                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 max-md:min-h-control rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                        // A phone cannot show the title: while a change runs the button waits out of sight.
+                        className={`${live ? 'max-md:hidden ' : ''}shrink-0 inline-flex items-center gap-1 px-2.5 py-1 max-md:min-h-control rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors disabled:opacity-50 disabled:pointer-events-none`}
                       >
                         <RotateCcw className="w-3 h-3" />
                         {t('controls.history.rollback')}

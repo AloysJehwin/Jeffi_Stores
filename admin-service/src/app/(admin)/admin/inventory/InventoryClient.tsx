@@ -296,6 +296,11 @@ function StockTab({ view }: { view: StockView }) {
     valList.reload()
     setTotalsRun(n => n + 1)
   }
+  // After a failed pass: the loading cards again while it is tried anew.
+  const retryTotals = () => {
+    setValTotals(null)
+    setTotalsRun(n => n + 1)
+  }
   const loading = view === 'ledger' ? txList.loading : valList.loading
 
   // Group by reference_id, preserving order of first appearance
@@ -703,7 +708,7 @@ function StockTab({ view }: { view: StockView }) {
                     productId={p.id}
                     ariaLabel={t('inventory.valuation.viewProductAria')}
                     title={t('inventory.valuation.viewProduct')}
-                    className="p-1.5 rounded-lg hover:bg-surface-secondary text-accent-500 hover:text-accent-600 transition-colors"
+                    className="p-1.5 max-md:p-2 rounded-lg hover:bg-surface-secondary text-accent-500 hover:text-accent-600 transition-colors"
                   >
                     <ExternalLink aria-hidden className="w-4 h-4" />
                   </ProductLink>
@@ -716,7 +721,7 @@ function StockTab({ view }: { view: StockView }) {
                     }
                     aria-label={t('inventory.valuation.adjust')}
                     disabled={!!(p.perishable || p.serialized)}
-                    className={`p-1.5 rounded-lg transition-colors ${p.perishable || p.serialized ? 'opacity-30 cursor-not-allowed text-foreground-muted' : 'hover:bg-surface-secondary text-foreground-secondary hover:text-accent-500'}`}
+                    className={`p-1.5 max-md:p-2 rounded-lg transition-colors ${p.perishable || p.serialized ? 'opacity-30 cursor-not-allowed text-foreground-muted' : 'hover:bg-surface-secondary text-foreground-secondary hover:text-accent-500'}`}
                     hidden={!canWrite}
                   >
                     <SquarePen aria-hidden className="w-4 h-4" />
@@ -725,7 +730,7 @@ function StockTab({ view }: { view: StockView }) {
                     onClick={() => toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)}
                     title={t('inventory.valuation.batchDetails')}
                     aria-label={expandedValRows[rowId] !== undefined ? t('inventory.valuation.collapseBatch') : t('inventory.valuation.expandBatch')}
-                    className={`p-1.5 rounded-lg hover:bg-surface-secondary transition-colors ${expandedValRows[rowId] !== undefined ? 'text-secondary-500' : 'text-foreground-secondary hover:text-secondary-500'}`}
+                    className={`p-1.5 max-md:p-2 rounded-lg hover:bg-surface-secondary transition-colors ${expandedValRows[rowId] !== undefined ? 'text-secondary-500' : 'text-foreground-secondary hover:text-secondary-500'}`}
                   >
                     {loadingBatchRow === rowId ? (
                       <Loader2 aria-hidden className="w-4 h-4 animate-spin" />
@@ -1499,7 +1504,14 @@ function StockTab({ view }: { view: StockView }) {
                 />
               </WidgetArea>
             </>
-          ) : shownTotals?.failed ? null : (
+          ) : shownTotals?.failed ? (
+            <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted">
+              {t('inventory.valuation.totalsFailed')}
+              <button type="button" onClick={retryTotals} className="font-medium text-accent-500 hover:text-accent-600 transition-colors max-md:relative max-md:hit-44">
+                {tc('actions.retry')}
+              </button>
+            </p>
+          ) : (
             <LoadingKpis labels={india ? [t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')] : [abroadValue, t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
           )}
           <ListBusy busy={loading} dim={!loading}>

@@ -73,3 +73,10 @@ describe('the texts in every language', () => {
     for (const locale of LOCALES) expect(Object.keys((await loadFaultTexts(locale)) ?? {}).sort(), locale).toEqual(keys)
   })
 })
+
+describe('FAULT_EN', () => {
+  it("is the English file's words, for when no file can be loaded", async () => {
+    const { FAULT_EN } = await load()
+    expect(FAULT_EN).toEqual(enCommon.fault)
+  })
+})

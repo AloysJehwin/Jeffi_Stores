@@ -522,7 +522,7 @@ export default function ControlsClient({
                 <button
                   type="button"
                   onClick={() => router.push(pathname)}
-                  className="text-xs text-foreground-muted hover:text-red-500 transition-colors"
+                  className="text-xs text-foreground-muted hover:text-red-500 transition-colors max-md:relative max-md:hit-44"
                 >
                   {t('controls.filter.clearAll')}
                 </button>
@@ -584,7 +584,7 @@ export default function ControlsClient({
                     <button
                       type="button"
                       onClick={toggleAll}
-                      className="text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors"
+                      className="text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors max-md:relative max-md:hit-44"
                     >
                       {products.every(p => selectedIds.has(p.id)) ? t('controls.select.deselectAll') : t('controls.select.selectAll')}
                     </button>
@@ -755,6 +755,7 @@ export default function ControlsClient({
                                   }}
                                   className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded-lg shrink-0"
                                   title={t('controls.unit.pickFromList')}
+                                  aria-label={t('controls.unit.pickFromList')}
                                 >
                                   &#x25C4;
                                 </button>

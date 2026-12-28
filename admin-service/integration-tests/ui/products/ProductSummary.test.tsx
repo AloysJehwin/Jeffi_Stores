@@ -62,16 +62,18 @@ describe('the summary of a product', () => {
     expect(screen.getAllByText(/^[AB]-\d$/)).toHaveLength(2)
   })
 
-  it('says when all is on shelves, and nothing while the shelves are read or could not be', () => {
+  it('says when all is on shelves, nothing while the shelves are read, and so when they could not be', () => {
     const p = { id: 'p1', inventory_quantity: 10 }
     const { rerender } = render(<ProductSummary p={p} shelf={ready([shelf('A-1', 10)])} />)
     expect(screen.getByText('All placed')).toBeInTheDocument()
     rerender(<ProductSummary p={p} shelf={{ rows: [], state: 'loading' }} />)
     expect(valueOf('On shelves')).toBe('')
     expect(screen.queryByText(/placed/)).toBeNull()
+    expect(screen.queryByText('Could not load this')).toBeNull()
     rerender(<ProductSummary p={p} shelf={{ rows: [], state: 'failed' }} />)
     expect(valueOf('On shelves')).toBe('—')
     expect(screen.queryByText(/placed/)).toBeNull()
+    expect(screen.getByText('Could not load this')).toBeInTheDocument()
     rerender(<ProductSummary p={p} />)
     expect(screen.queryByText('On shelves')).toBeNull()
   })

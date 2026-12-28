@@ -14,6 +14,13 @@ vi.mock('@/lib/client/release-skew', async importOriginal => ({
   releaseReloadUnderway: () => false,
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+// 'none': no file of words loads (no network); 'hang': it never answers.
+const words = vi.hoisted(() => ({ mode: 'real' as 'real' | 'none' | 'hang' }))
+vi.mock('@/lib/client/fault-texts', async importOriginal => {
+  const real = await importOriginal<typeof import('@/lib/client/fault-texts')>()
+  const loadFaultTexts = (l: string) => (words.mode === 'none' ? Promise.resolve(null) : words.mode === 'hang' ? new Promise<null>(() => {}) : real.loadFaultTexts(l))
+  return { ...real, loadFaultTexts }
+})
 
 import FaultScreen, { homeFor } from '@/components/shared/fault/FaultScreen'
 import FaultPage from '@/components/shared/fault/FaultPage'
@@ -26,6 +33,7 @@ const serverFault = () => Object.assign(new Error('An error occurred in the Serv
 const chunkGone = () => Object.assign(new Error('Loading chunk 812 failed.'), { name: 'ChunkLoadError' })
 
 beforeEach(() => {
+  words.mode = 'real'
   reportFault.mockReset()
   reloadForRelease.mockReset().mockReturnValue(true)
   refresh.mockReset()
@@ -57,6 +65,15 @@ describe('FaultScreen', () => {
     fireEvent.click(screen.getByLabelText('Copy the reference'))
     expect(writeText).toHaveBeenCalledWith('C-ABC123')
     expect(await screen.findByLabelText('Copied')).toBeTruthy()
+  })
+
+  it('on a phone gives the two buttons the width, Try again last, and leaves the arrow to the page direction', () => {
+    render(<FaultScreen texts={texts} reference="C-ABC123" onRetry={() => {}} onBack={() => {}} />)
+    const retry = screen.getByText('Retry').closest('button')!
+    expect(retry.parentElement!.className).toContain('button-row')
+    expect(retry.className).toContain('max-md:order-last')
+    // globals.css turns lucide's arrow for right-to-left; a turn of its own would point Back forward again.
+    expect(screen.getByText('Back').closest('button')!.querySelector('svg')!.getAttribute('class')).not.toMatch(/rtl:/)
   })
 
   it('goes back to the start of the app the page belongs to when there is no page before', () => {
@@ -111,6 +128,29 @@ describe('GlobalFault', () => {
     expect(await screen.findByText(fault.title)).toBeTruthy()
     expect(screen.getByText(fault.retry)).toBeTruthy()
     expect(reportFault.mock.calls[0][1]).toBe('global')
+  })
+
+  it('shows the words in English when none can be loaded', async () => {
+    words.mode = 'none'
+    render(<GlobalFault error={serverFault()} reset={() => {}} />)
+    expect(await screen.findByText(fault.title)).toBeTruthy()
+    expect(screen.getByRole('button', { name: fault.retry })).toBeTruthy()
+    expect(screen.getByRole('button', { name: fault.back })).toBeTruthy()
+  })
+
+  it('shows English after three seconds while the words are still on their way', async () => {
+    words.mode = 'hang'
+    vi.useFakeTimers()
+    try {
+      render(<GlobalFault error={serverFault()} reset={() => {}} />)
+      expect(screen.queryByText(fault.title)).toBeNull()
+      await act(async () => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(screen.getByText(fault.title)).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('reloads instead when the page is older than the release', () => {

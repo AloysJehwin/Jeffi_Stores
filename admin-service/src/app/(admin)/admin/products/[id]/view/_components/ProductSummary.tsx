@@ -28,6 +28,7 @@ const meta = 'mt-1 text-xs text-foreground-muted'
 /** The top of the product's page: its price, its stock and where that lies, what it is. `shelf` only with the shelving scope. */
 export function ProductSummary({ p, shelf }: { p: any; shelf?: ShelfStock | null }) {
   const t = useTranslations('admin.commerce')
+  const tk = useTranslations('admin.kit')
   const fmt = useStoreFormatters()
   const india = useStoreIsIndia()
   const raw = p.has_variants ? p.variant_min_price : p.base_price
@@ -68,6 +69,7 @@ export function ProductSummary({ p, shelf }: { p: any; shelf?: ShelfStock | null
             value={shelf.state === 'loading' ? <Sk className="my-1 h-6 w-12" /> : shelf.state === 'ready' ? fmt.number(placed) : null}
             className="col-span-2 sm:col-span-1"
           >
+            {shelf.state === 'failed' && <dd className={meta}>{tk('states.couldNotLoad')}</dd>}
             {shelf.state === 'ready' && qty > 0 && (
               <dd className={`mt-1 text-xs ${waiting ? ORANGE : GREEN}`}>
                 {waiting ? t('products.view.overview.notPlaced', { qty: fmt.number(waiting) }) : t('products.view.overview.allPlaced')}

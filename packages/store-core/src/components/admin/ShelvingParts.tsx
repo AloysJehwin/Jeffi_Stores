@@ -499,7 +499,8 @@ export function StockRow({
 
   return (
     <div className="px-4 py-3 sm:px-5">
-      <div className="flex items-start justify-between gap-3">
+      {/* On phones the amount ("240 pieces = 24 boxes") and Move take a line of their own under the name. */}
+      <div className="flex items-start justify-between gap-3 max-md:flex-wrap">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground truncate" title={row.product_name}>{row.product_name}</p>
           {row.variant_name && <p className="text-xs text-foreground-secondary truncate mt-0.5" title={row.variant_name}>{row.variant_name}</p>}
@@ -510,11 +511,12 @@ export function StockRow({
             </span>
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 max-md:basis-full max-md:justify-between">
           {editing ? (
             <div className="flex items-center gap-1.5">
               <input
                 type="number"
+                inputMode={unitStep < 1 ? 'decimal' : 'numeric'}
                 value={newQty}
                 onChange={e => setNewQty(e.target.value)}
                 min={0}
@@ -541,7 +543,7 @@ export function StockRow({
           ) : (row.perishable || row.serialized) && batches.length > 0 ? (
             <button
               onClick={() => setBatchesOpen(o => !o)}
-              className="flex items-center gap-1 text-sm font-bold tabular-nums text-foreground hover:text-accent-500 transition-colors min-w-[2rem] text-end"
+              className="flex items-center gap-1 text-sm font-bold tabular-nums text-foreground hover:text-accent-500 transition-colors min-w-[2rem] text-end max-md:text-start max-md:relative max-md:hit-44"
             >
               {displayQty}
               <svg
@@ -562,7 +564,7 @@ export function StockRow({
                 setEditing(true)
               }}
               disabled={!canWrite}
-              className="text-sm font-bold tabular-nums text-foreground enabled:hover:text-accent-500 transition-colors min-w-[2rem] text-end disabled:cursor-default"
+              className="text-sm font-bold tabular-nums text-foreground enabled:hover:text-accent-500 transition-colors min-w-[2rem] text-end disabled:cursor-default max-md:text-start max-md:relative max-md:hit-44"
             >
               {displayQty}
             </button>
@@ -592,7 +594,7 @@ export function StockRow({
         </div>
       </div>
       {editing && amounts.hint(unit, Number(newQty)) && (
-        <p className="mt-1 text-xs text-foreground-muted text-end">{amounts.hint(unit, Number(newQty))}</p>
+        <p className="mt-1 text-xs text-foreground-muted text-end max-md:text-start">{amounts.hint(unit, Number(newQty))}</p>
       )}
       {hasPlacement && <ShelfPlacement unit={unit} stock={Number(row.stock)} shelved={Number(row.shelved)} />}
 
@@ -868,6 +870,7 @@ export function StockRow({
               <label className={labelCls}>{t('shelvingParts.stock.qtyWithUnit', { unit: unitWord })}</label>
               <input
                 type="number"
+                inputMode={unitStep < 1 ? 'decimal' : 'numeric'}
                 value={moveQty}
                 onChange={e => setMoveQty(e.target.value)}
                 className={`${fieldInputCls} !w-24 px-2 text-center`}
@@ -881,11 +884,11 @@ export function StockRow({
             </div>
           )}
 
-          <div className="flex gap-2">
+          <div className="button-row flex gap-2">
             <button
               onClick={doMove}
               disabled={saving || (isPerishableWithBatches ? totalBatchMoveQty === 0 : false)}
-              className="px-4 h-control-sm whitespace-nowrap rounded-lg text-xs font-medium bg-accent-500 hover:bg-accent-600 text-white transition-colors disabled:opacity-50"
+              className="px-4 h-control-sm whitespace-nowrap rounded-lg text-xs font-medium bg-accent-500 hover:bg-accent-600 text-white transition-colors disabled:opacity-50 max-md:order-last"
             >
               {saving ? '…' : t('shelvingParts.stock.move')}
             </button>
@@ -1142,6 +1145,7 @@ export function AssignStockForm({
           <div className="flex items-center gap-2">
             <input
               type="number"
+              inputMode={amounts.step(unit) < 1 ? 'decimal' : 'numeric'}
               value={qty}
               onChange={e => setQty(e.target.value)}
               className={inputCls}
@@ -1164,11 +1168,11 @@ export function AssignStockForm({
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div className="button-row flex gap-2">
         <button
           type="submit"
           disabled={saving || !selected || loadingAvail || unallocatedBase === 0}
-          className={btnPrimary}
+          className={`${btnPrimary} max-md:order-last`}
         >
           {saving ? t('shelvingParts.saving') : t('shelvingParts.assign.submit')}
         </button>

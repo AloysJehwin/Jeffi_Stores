@@ -6,7 +6,7 @@ import { BarChart3, Sparkles } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ACTIVE_STATUS, DetailHeader, StatusBadge, ViewDraftLink } from '@/components/admin/kit'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import type { HeldDraft } from './product-view'
@@ -29,10 +29,13 @@ export function ProductHeader({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const canWrite = useCanWrite('products')
   return (
     <DetailHeader
       back={{ href: ap('/admin/products'), label: t('products.page.title') }}
       title={p.name}
+      // Edit stays beside "…" on phones; the rest folds.
+      primary={!heldDraft && canWrite ? { label: tc('actions.edit'), onClick: onEdit } : undefined}
       // One state under the actions; featured and the handling warnings are in the summary below.
       states={<StatusBadge status={String(!!p.is_active)} map={ACTIVE_STATUS} label={p.is_active ? tc('status.active') : tc('status.inactive')} />}
       subtitle={
@@ -57,15 +60,7 @@ export function ProductHeader({
             <BarChart3 aria-hidden className="h-4 w-4 md:hidden" />
             {t('products.view.analytics')}
           </Link>
-          {heldDraft ? (
-            <ViewDraftLink held={heldDraft} />
-          ) : (
-            <RequireWrite scope="products:write">
-              <button type="button" onClick={onEdit} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {tc('actions.edit')}
-              </button>
-            </RequireWrite>
-          )}
+          {heldDraft && <ViewDraftLink held={heldDraft} />}
         </>
       }
     />

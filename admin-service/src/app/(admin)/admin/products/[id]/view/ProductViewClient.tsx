@@ -58,7 +58,7 @@ export default function ProductViewClient({
         <ErrorState
           title={t('products.view.notFound')}
           actionNode={
-            <Link href={ap('/admin/products')} className="text-sm text-accent-500 hover:underline">
+            <Link href={ap('/admin/products')} className="control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary">
               {t('products.view.back')}
             </Link>
           }

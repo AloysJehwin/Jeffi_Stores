@@ -606,7 +606,7 @@ export default function ShelvingClient() {
                             onClick={() => deleteRack(selectedAisle, selectedRack)}
                             title={t('shelving.rackDelete.button')}
                             aria-label={t('shelving.rackDelete.button')}
-                            className="flex items-center justify-center w-7 h-7 max-md:w-control max-md:h-control rounded-full text-foreground-muted hover:bg-red-500/10 hover:text-red-500 transition-colors"
+                            className="ms-auto flex items-center justify-center w-7 h-7 max-md:w-control max-md:h-control rounded-full text-foreground-muted hover:bg-red-500/10 hover:text-red-500 transition-colors"
                           >
                             <Trash2 aria-hidden className="w-3.5 h-3.5" />
                           </button>

@@ -26,7 +26,8 @@ export function CollapsibleCard({ title, children, onOpen, defaultOpen = false, 
         <span className="min-w-0 break-words text-sm font-semibold uppercase tracking-wide text-foreground">{title}</span>
         <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div className={flush ? 'border-t border-border-default' : 'px-4 pb-4 md:px-5 md:pb-5'}>{children}</div>}
+      {/* Flush on a phone still lines its stacked rows up with the titles (8 px here, 8 px in each cell). */}
+      {open && <div className={flush ? 'border-t border-border-default max-md:px-2' : 'px-4 pb-4 md:px-5 md:pb-5'}>{children}</div>}
     </section>
   )
 }

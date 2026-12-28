@@ -3027,6 +3027,7 @@
       "matching": "que coinciden con los filtros",
       "allProducts": "todos los productos",
       "acrossAll": "en todos los productos",
+      "totalsFailed": "No se pudieron calcular los totales.",
       "actions": "Acciones",
       "noMatch": "Ningún producto coincide con estos filtros",
       "noneInStock": "No hay productos en stock",

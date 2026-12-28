@@ -240,9 +240,7 @@ export default function TaxonomyControls({
         ) : error ? (
           <p className="[overflow-wrap:anywhere] px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>
         ) : rows.length === 0 ? (
-          <div className="p-4">
-            <EmptyState title={t(cats ? 'controls.taxonomy.none.categories' : 'controls.taxonomy.none.brands')} />
-          </div>
+          <EmptyState bare title={t(cats ? 'controls.taxonomy.none.categories' : 'controls.taxonomy.none.brands')} />
         ) : (
           <div className="max-h-[28rem] overflow-y-auto grid grid-cols-1 lg:grid-cols-2 gap-x-4 [&>label]:border-b [&>label]:border-border-default">
             {rows.map(r => (
@@ -308,6 +306,7 @@ export default function TaxonomyControls({
                 <input
                   id="controls-taxonomy-days"
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={365}
                   step={1}

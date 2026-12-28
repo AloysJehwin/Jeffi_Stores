@@ -3027,6 +3027,7 @@
       "matching": "yang sesuai dengan filter",
       "allProducts": "semua produk",
       "acrossAll": "di seluruh produk",
+      "totalsFailed": "Total tidak dapat dihitung.",
       "actions": "Tindakan",
       "noMatch": "Tidak ada produk yang sesuai dengan filter ini",
       "noneInStock": "Tidak ada produk yang tersedia",

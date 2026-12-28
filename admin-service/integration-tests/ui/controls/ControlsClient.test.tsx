@@ -204,6 +204,8 @@ describe('ControlsClient', () => {
     expect(screen.getByText('A change is still running. The next one can start when it has finished.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply to 2 products' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Rollback' })).toBeDisabled()
+    // Its reason is a title a phone cannot show: there it waits out of sight until the change ends.
+    expect(screen.getByRole('button', { name: 'Rollback' }).className).toContain('max-md:hidden')
     const productLoads = () => fetchMock.mock.calls.filter(c => String(c[0]).startsWith('/api/admin/controls?')).length
     const before = productLoads()
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('"Set Discount %" is partly done: 1 failed. History lists why.', 'warning'), { timeout: 4000 })
@@ -273,6 +275,9 @@ describe('ControlsClient', () => {
     expect(screen.getByText(/\(\+ 1 variant\)/)).toBeInTheDocument()
     expect(screen.getByText(/Rolled back/)).toBeInTheDocument()
     expect(screen.getAllByText('Done')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Rollback' }).className).not.toContain('max-md:hidden')
+    // globals.css turns the chevron for right-to-left; a turn of its own would point it back.
+    expect(document.querySelector('.lucide-chevron-right')?.getAttribute('class')).not.toMatch(/rtl:/)
     fireEvent.click(screen.getByText('— 10').closest('[aria-expanded]')!)
     expect(screen.getByText('mrp_ex_gst:')).toBeInTheDocument()
     expect(screen.getByText('Rollback also restores 1 variant.')).toBeInTheDocument()

@@ -36,17 +36,18 @@ export default function FaultScreen({ texts, reference, onRetry, onBack = goBack
   }
   return (
     <div role="alert" className="flex min-h-[60vh] items-center justify-center px-4 py-10">
-      <div className="ui-card w-full max-w-md rounded-xl border border-border-default bg-surface-elevated p-6 text-center">
+      <div className="ui-card w-full max-w-md rounded-xl border border-border-default bg-surface-elevated p-6 text-center max-md:p-4">
         <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" aria-hidden />
         <h1 className="ui-heading mt-3 text-lg font-semibold text-foreground">{texts.title}</h1>
         <p className="mt-1.5 text-sm text-foreground-secondary">{texts.body}</p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={onRetry} className="ui-btn control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
+        {/* On phones the two share the width, Try again last (globals.css .button-row). */}
+        <div className="button-row mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={onRetry} className="ui-btn control-md bg-accent-500 font-medium text-white hover:bg-accent-600 max-md:order-last">
             <RotateCw className="h-4 w-4" aria-hidden />
             {texts.retry}
           </button>
           <button type="button" onClick={onBack} className="ui-btn control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
+            <ArrowLeft className="h-4 w-4" aria-hidden />
             {texts.back}
           </button>
         </div>

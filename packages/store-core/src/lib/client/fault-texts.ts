@@ -5,6 +5,20 @@ import { asLocale, isLocale, LOCALE_COOKIE } from '@jeffi/i18n'
 
 export type FaultTexts = Record<string, string>
 
+/** English when no file of words loads at all (no network): en/common.json's fault, kept equal by a test. */
+export const FAULT_EN: FaultTexts = {
+  title: 'Something went wrong',
+  body: "This page couldn't be shown just now. Try again, or go back to where you were.",
+  retry: 'Try again',
+  back: 'Back',
+  reference: 'Reference',
+  copy: 'Copy the reference',
+  copied: 'Copied',
+  updatedTitle: 'This page has been updated',
+  updatedBody: 'A newer version is ready. Reload the page to carry on.',
+  reload: 'Reload',
+}
+
 let kept: { locale: string; texts: FaultTexts } | null = null
 
 export function rememberFaultTexts(locale: string, texts: unknown): void {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { localeDir, asLocale } from '@jeffi/i18n'
 import { faultRef, reportFault } from '@/lib/client/fault-report'
-import { fill, faultLocale, loadFaultTexts, type FaultTexts } from '@/lib/client/fault-texts'
+import { FAULT_EN, fill, faultLocale, loadFaultTexts, type FaultTexts } from '@/lib/client/fault-texts'
 import { isReleaseSkew, reloadForRelease } from '@/lib/client/release-skew'
 import { goBack } from './FaultScreen'
 
@@ -14,7 +14,7 @@ import { goBack } from './FaultScreen'
 const CSS = `
 .gf{--bg:#f7f7f8;--card:#fff;--fg:#18181b;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb}
 @media (prefers-color-scheme:dark){.gf{--bg:#0b0b0f;--card:#17171c;--fg:#f4f4f5;--muted:#a1a1aa;--line:#2a2a31;--accent:#3b82f6}}
-.gf{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;padding:16px;box-sizing:border-box}
+.gf{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;padding:16px;box-sizing:border-box}
 .gf-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;text-align:center}
 .gf h1{font-size:18px;margin:12px 0 6px;font-weight:600}
 .gf p{margin:0;color:var(--muted)}
@@ -24,6 +24,7 @@ const CSS = `
 .gf .gf-quiet{background:transparent;color:var(--fg);border:1px solid var(--line)}
 .gf-ref{margin-top:20px;font-size:12px;color:var(--muted)}
 .gf-ref bdi{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (max-width:767.98px){.gf-card{padding:16px}}
 `
 
 export default function GlobalFault({ error }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -37,14 +38,17 @@ export default function GlobalFault({ error }: { error: Error & { digest?: strin
     if (skew && reloadForRelease()) return
     const want = faultLocale()
     let alive = true
+    // Words that do not come (no network) are shown in English, never left out.
+    const late = setTimeout(() => alive && setTexts(cur => cur ?? FAULT_EN), 3000)
     void loadFaultTexts(want).then(async found => {
       const got = found ?? (want === 'en' ? null : await loadFaultTexts('en'))
-      if (!alive || !got) return
+      if (!alive) return
       setLocale(found ? want : 'en')
-      setTexts(got)
+      setTexts(got ?? FAULT_EN)
     })
     return () => {
       alive = false
+      clearTimeout(late)
     }
   }, [error, skew, ref])
 

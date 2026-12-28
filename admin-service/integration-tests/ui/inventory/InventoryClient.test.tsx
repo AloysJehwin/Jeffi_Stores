@@ -211,6 +211,25 @@ describe('InventoryClient', () => {
     expect((await shown({ ...GERMANY, taxRegime: 'simple', pricesIncludeTax: false })).heads).toEqual(['Price', 'Stock value at price'])
   })
 
+  it('says when the totals could not be worked out, and works them out anew on Try again', async () => {
+    let totalsOk = false
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url.includes('view=valuation_totals') && !totalsOk ? json(false, { error: 'timeout' }) : base(url, init),
+    )
+    sp = new URLSearchParams('tab=valuation')
+    render(asAdmin(<InventoryClient />))
+    expect(await screen.findByRole('link', { name: 'Power Drill' })).toBeInTheDocument()
+    expect(await screen.findByText('Totals could not be worked out.')).toBeInTheDocument()
+    totalsOk = true
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('1 SKUs', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText('Totals could not be worked out.')).not.toBeInTheDocument()
+    const totals = stockCalls().map(c => String(c[0])).filter(u => u.includes('view=valuation_totals'))
+    expect(totals).toHaveLength(2)
+    expect(totals[1]).toContain('fresh=1')
+  })
+
   it('valuation empty state', async () => {
     valuation = { products: [], total: 0, totalValue: 0 }
     sp = new URLSearchParams('tab=valuation')
@@ -250,7 +269,11 @@ describe('InventoryClient', () => {
     expect(url).toBe('/api/admin/inventory/stock')
     expect(JSON.parse(init.body)).toEqual({ product_id: 'p1', variant_id: null, sub_variant_id: null, notes: 'recount', new_quantity: 7 })
     await waitFor(() => expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument())
-    await waitFor(() => expect(stockCalls().filter(c => String(c[0]).includes('view=valuation')).length).toBe(2))
+    // The rows and, on their own, the totals are read again; the totals fresh, not from the cache.
+    const loads = (view: string) => stockCalls().map(c => String(c[0])).filter(u => new URLSearchParams(u.split('?')[1]).get('view') === view)
+    await waitFor(() => expect(loads('valuation')).toHaveLength(2))
+    await waitFor(() => expect(loads('valuation_totals')).toHaveLength(2))
+    expect(loads('valuation_totals')[1]).toContain('fresh=1')
   })
 
   it('Escape cancels an adjustment without saving', async () => {

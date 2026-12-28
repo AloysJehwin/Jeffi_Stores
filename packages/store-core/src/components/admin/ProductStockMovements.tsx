@@ -34,6 +34,9 @@ const TYPE_COLORS: Record<string, string> = {
   adjustment: 'text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20',
 }
 
+// A stacked row on a phone leaves out its empty cells instead of a line of "—".
+const BLANK_ON_PHONE = ' max-md:!hidden'
+
 /** Closed until its button opens it. `bare`: the ledger alone, open at once, for a page that draws the row around it. */
 export default function ProductStockMovements({ productId, bare = false }: { productId: string; bare?: boolean }) {
   const t = useTranslations('admin.commerce')
@@ -130,7 +133,7 @@ export default function ProductStockMovements({ productId, bare = false }: { pro
                           {typeLabels[tx.transaction_type] || tx.transaction_type}
                         </span>
                       </td>
-                      <td data-label={cols.variant} className="px-4 py-2 text-foreground-secondary">{tx.variant_name || '—'}</td>
+                      <td data-label={cols.variant} className={`px-4 py-2 text-foreground-secondary${tx.variant_name ? '' : BLANK_ON_PHONE}`}>{tx.variant_name || '—'}</td>
                       <td
                         data-label={cols.qtyChange}
                         className={`px-4 py-2 text-end font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
@@ -140,10 +143,10 @@ export default function ProductStockMovements({ productId, bare = false }: { pro
                           {tx.quantity_change}
                         </Ltr>
                       </td>
-                      <td data-label={cols.stockAfter} className="px-4 py-2 text-end font-mono text-foreground-secondary">
+                      <td data-label={cols.stockAfter} className={`px-4 py-2 text-end font-mono text-foreground-secondary${tx.quantity_after == null ? BLANK_ON_PHONE : ''}`}>
                         {tx.quantity_after ?? '—'}
                       </td>
-                      <td data-label={cols.reference} className="px-4 py-2 whitespace-nowrap">
+                      <td data-label={cols.reference} className={`px-4 py-2 whitespace-nowrap${tx.reference_type ? '' : BLANK_ON_PHONE}`}>
                         {(tx.reference_type === 'order' || tx.reference_type === 'order_line') && tx.reference_id ? (
                           <Link
                             href={ap(`/admin/orders/${tx.reference_id}/view`)}
@@ -165,7 +168,7 @@ export default function ProductStockMovements({ productId, bare = false }: { pro
                           '—'
                         )}
                       </td>
-                      <td data-label={cols.batchSerial} className="px-4 py-2 text-foreground-secondary">
+                      <td data-label={cols.batchSerial} className={`px-4 py-2 text-foreground-secondary${tx.serial_number || tx.lot_number ? '' : BLANK_ON_PHONE}`}>
                         {tx.serial_number ? (
                           <span className="font-mono text-xs max-md:[overflow-wrap:anywhere]">{tx.serial_number}</span>
                         ) : tx.lot_number ? (
@@ -181,7 +184,7 @@ export default function ProductStockMovements({ productId, bare = false }: { pro
                           '—'
                         )}
                       </td>
-                      <td data-label={cols.notes} className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={note(tx.notes) || undefined}>{note(tx.notes) || '—'}</td>
+                      <td data-label={cols.notes} className={`px-4 py-2 text-foreground-secondary max-w-[200px] truncate${note(tx.notes) ? '' : BLANK_ON_PHONE}`} title={note(tx.notes) || undefined}>{note(tx.notes) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
