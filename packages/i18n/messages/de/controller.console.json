@@ -313,5 +313,104 @@
         "saved": "Gespeichert"
       }
     }
+  },
+  "pricing": {
+    "tabs": {
+      "countries": "Länder"
+    },
+    "countries": {
+      "intro": "Die Tarifpreise jedes Landes in seiner eigenen Währung: der indische Preis inklusive GST, zum Kurs eines bestimmten Tages, mal dem Faktor des Landes, aufgerundet auf einen üblichen Preis. Nichts gilt, bevor Sie es bestätigen, und ein Shop behält die Preise, zu denen er abonniert hat, bis Sie ihn umstellen.",
+      "fill": "Vorgeschlagene Entwürfe erstellen",
+      "filled": "{count, plural, =0 {Kein Land brauchte einen Entwurf} one {Ein Entwurf erstellt} other {{count} Entwürfe erstellt}}",
+      "switchOn": "Abrechnung im Ausland in Landeswährung: an",
+      "switchOff": "Abrechnung im Ausland in Landeswährung: aus",
+      "billed": "Abgerechnete Währungen: {currencies}",
+      "rupeesNote": "Bis in der Währung eines Landes abgerechnet wird, sehen und zahlen seine Shops wie heute Rupien.",
+      "col": {
+        "country": "Land",
+        "inForce": "Gültig",
+        "draft": "Entwurf",
+        "provider": "Zahlung über"
+      },
+      "version": "{currency} {rate} pro Rupie am {date}, ×{factor}",
+      "ownPrices": "eigene Preise",
+      "stale": "Kurs älter als zwei Wochen: vor dem Bestätigen aktualisieren",
+      "rounding": {
+        "whole": "Ganze Beträge",
+        "nine": "Endet auf 9",
+        "cents": "Auf den Cent"
+      },
+      "since": "seit {date}",
+      "stores": "{count, plural, =0 {keine Shops} one {ein Shop} other {{count} Shops}}",
+      "rupees": "Rupien, wie heute",
+      "provider": {
+        "razorpay": "Razorpay (internationale Karten)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Niemand: zahlt in Rupien"
+      },
+      "newDraft": "Entwurf schreiben",
+      "editDraft": "Entwurf bearbeiten",
+      "confirm": "Bestätigen",
+      "discard": "Entwurf verwerfen",
+      "discardTitle": "{country}: Entwurf verwerfen?",
+      "discardMessage": "Die gültigen Preise bleiben, wie sie sind.",
+      "discarded": "Entwurf verworfen",
+      "history": "Frühere Preise",
+      "historyOf": "{country}: frühere Preise",
+      "confirmTitle": "{country}: Preise bestätigen?",
+      "confirmMessage": "{country}: Neue Abonnements erhalten diese Preise, sobald in {currency} abgerechnet wird und die Abrechnung im Ausland eingeschaltet ist. Bereits abonnierte Shops behalten ihre. Zum Bestätigen {code} eingeben.",
+      "confirmed": "{country}: Preise bestätigt",
+      "saved": "Entwurf gespeichert",
+      "dialogTitle": "{country}: Preise",
+      "cancel": "Abbrechen",
+      "save": "Entwurf speichern",
+      "field": {
+        "currency": "Währung",
+        "rate": "Kurs",
+        "rateHint": "Einheiten der Währung pro Rupie",
+        "rateAsOf": "Kursdatum",
+        "factor": "Faktor",
+        "factorHint": "1 ist der indische Preis zu diesem Kurs",
+        "rounding": "Rundung",
+        "source": "Kursquelle",
+        "note": "Notiz"
+      },
+      "preview": {
+        "title": "Tarifpreise pro Monat",
+        "hint": "Der indische Gesamtpreis inklusive GST, dann der Preis hier. Ein eigener Preis ersetzt den berechneten; leer lassen, um den berechneten zu behalten.",
+        "plan": "Tarif",
+        "india": "Indien",
+        "computed": "Berechnet",
+        "own": "Eigener Preis",
+        "ownFor": "Eigener Preis für {plan}"
+      },
+      "error": {
+        "country": "Dieses Land kann keine eigenen Preise haben.",
+        "currency": "Einen Währungscode aus drei Buchstaben angeben, nicht Rupien.",
+        "rate": "Der Kurs muss eine Zahl über null sein.",
+        "rateAsOf": "Das Kursdatum muss ein echter Tag sein, nicht in der Zukunft.",
+        "factor": "Der Faktor muss zwischen 0,5 und 5 liegen.",
+        "rounding": "Eine Rundung wählen.",
+        "planPrice": "Eigene Preise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung.",
+        "confirmMismatch": "Der eingegebene Ländercode stimmt nicht.",
+        "notDraft": "Dieser Entwurf wurde bereits bestätigt oder verworfen.",
+        "notFound": "Diesen Entwurf gibt es nicht mehr.",
+        "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
+        "itemPrice": "Artikelpreise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung."
+      },
+      "items": {
+        "title": "Showcase-Preise",
+        "hint": "Der indische Preis inklusive GST, dann hier ein fester Preis für jeden Artikel. Leer lassen, um den berechneten Preis zu übernehmen.",
+        "item": "Artikel"
+      },
+      "item": {
+        "showcase_site": "Showcase-Website, pro Monat",
+        "showcase_multilingual": "Weitere Sprachen, pro Monat",
+        "showcase_redesign": "Individuelles Design, einmalig",
+        "showcase_picture": "Ein mit KI erstelltes Bild",
+        "studio_change": "Eine KI-Änderung nach der wöchentlichen Gratisänderung"
+      }
+    }
   }
 }

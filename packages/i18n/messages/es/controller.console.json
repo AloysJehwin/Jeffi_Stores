@@ -314,6 +314,105 @@
       }
     }
   },
+  "pricing": {
+    "tabs": {
+      "countries": "Países"
+    },
+    "countries": {
+      "intro": "Los precios de los planes de cada país en su propia moneda: el precio de India con su GST incluido, al tipo de cambio de un día concreto, multiplicado por el factor del país y redondeado hacia arriba a un precio normal. Nada se aplica hasta que lo confirmas, y una tienda conserva los precios con los que se suscribió hasta que la pases a otros.",
+      "fill": "Crear los borradores propuestos",
+      "filled": "{count, plural, =0 {Ningún país necesitaba un borrador} one {Un borrador creado} many {{count} de borradores creados} other {{count} borradores creados}}",
+      "switchOn": "Cobro en el extranjero en moneda local: activado",
+      "switchOff": "Cobro en el extranjero en moneda local: desactivado",
+      "billed": "Monedas facturadas: {currencies}",
+      "rupeesNote": "Hasta que se facture en la moneda de un país, sus tiendas ven y pagan rupias, como hoy.",
+      "col": {
+        "country": "País",
+        "inForce": "En vigor",
+        "draft": "Borrador",
+        "provider": "Cobrado por"
+      },
+      "version": "{currency} {rate} por rupia al {date}, ×{factor}",
+      "ownPrices": "precios personalizados",
+      "stale": "Tipo de cambio de hace más de dos semanas: actualízalo antes de confirmar",
+      "rounding": {
+        "whole": "Entero",
+        "nine": "Acabado en 9",
+        "cents": "Al céntimo"
+      },
+      "since": "desde {date}",
+      "stores": "{count, plural, =0 {ninguna tienda} one {una tienda} many {{count} de tiendas} other {{count} tiendas}}",
+      "rupees": "Rupias, como hoy",
+      "provider": {
+        "razorpay": "Razorpay (tarjetas internacionales)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Nadie: paga en rupias"
+      },
+      "newDraft": "Redactar un borrador",
+      "editDraft": "Editar el borrador",
+      "confirm": "Confirmar",
+      "discard": "Descartar el borrador",
+      "discardTitle": "¿Descartar el borrador de {country}?",
+      "discardMessage": "Los precios en vigor se quedan como están.",
+      "discarded": "Borrador descartado",
+      "history": "Precios anteriores",
+      "historyOf": "Precios anteriores en {country}",
+      "confirmTitle": "¿Confirmar los precios de {country}?",
+      "confirmMessage": "Las nuevas suscripciones en {country} tendrán estos precios en cuanto se facture en {currency} y el cobro en el extranjero esté activado. Las tiendas ya suscritas conservan los suyos. Escribe {code} para confirmar.",
+      "confirmed": "Precios de {country} confirmados",
+      "saved": "Borrador guardado",
+      "dialogTitle": "Precios de {country}",
+      "cancel": "Cancelar",
+      "save": "Guardar el borrador",
+      "field": {
+        "currency": "Moneda",
+        "rate": "Tipo de cambio",
+        "rateHint": "Unidades de la moneda por rupia",
+        "rateAsOf": "Fecha del tipo de cambio",
+        "factor": "Factor",
+        "factorHint": "1 es el precio de India a ese tipo de cambio",
+        "rounding": "Redondeo",
+        "source": "Fuente del tipo de cambio",
+        "note": "Nota"
+      },
+      "preview": {
+        "title": "Precios de los planes al mes",
+        "hint": "El total de India con su GST incluido y, después, el precio aquí. Un precio personalizado sustituye al calculado; déjalo vacío para mantener el calculado.",
+        "plan": "Plan",
+        "india": "India",
+        "computed": "Calculado",
+        "own": "Precio personalizado",
+        "ownFor": "Precio personalizado para {plan}"
+      },
+      "error": {
+        "country": "Este país no puede tener precios propios.",
+        "currency": "Indica una moneda de tres letras que no sea la rupia.",
+        "rate": "El tipo de cambio debe ser un número mayor que cero.",
+        "rateAsOf": "La fecha del tipo de cambio debe ser un día real, no futuro.",
+        "factor": "El factor debe estar entre 0,5 y 5.",
+        "rounding": "Elige un redondeo.",
+        "planPrice": "Los precios personalizados deben ser mayores que cero, sin más decimales de los que tiene la moneda.",
+        "confirmMismatch": "El código de país escrito no coincide.",
+        "notDraft": "Este borrador ya se confirmó o se descartó.",
+        "notFound": "Este borrador ya no existe.",
+        "generic": "No ha funcionado. Inténtalo de nuevo.",
+        "itemPrice": "Los precios de los artículos deben ser mayores que cero, sin más decimales de los que tiene la moneda."
+      },
+      "items": {
+        "title": "Precios de Showcase",
+        "hint": "El precio de India con su GST incluido y, después, un precio fijo aquí para cada artículo. Deja uno vacío para usar el precio calculado.",
+        "item": "Artículo"
+      },
+      "item": {
+        "showcase_site": "Sitio de Showcase, al mes",
+        "showcase_multilingual": "Más idiomas, al mes",
+        "showcase_redesign": "Diseño a medida, una vez",
+        "showcase_picture": "Una imagen creada con IA",
+        "studio_change": "Un cambio con IA después del gratuito de la semana"
+      }
+    }
+  },
   "coupons": {
     "cost": {
       "planAndServers": "Esto cuenta el plan y los servidores: {plan} cuesta {amount} al mes, GST incluido."

@@ -313,5 +313,104 @@
         "saved": "Salvo"
       }
     }
+  },
+  "pricing": {
+    "tabs": {
+      "countries": "Países"
+    },
+    "countries": {
+      "intro": "Os preços dos planos de cada país na própria moeda: o preço da Índia com o GST incluído, na cotação de um dia escolhido, multiplicado pelo fator do país e arredondado para cima até um preço comum. Nada entra em vigor antes de você confirmar, e uma loja mantém os preços com que assinou até você passá-la para outros.",
+      "fill": "Criar os rascunhos propostos",
+      "filled": "{count, plural, =0 {Nenhum país precisava de rascunho} one {Um rascunho criado} many {{count} de rascunhos criados} other {{count} rascunhos criados}}",
+      "switchOn": "Cobrança no exterior em moeda local: ativada",
+      "switchOff": "Cobrança no exterior em moeda local: desativada",
+      "billed": "Moedas faturadas: {currencies}",
+      "rupeesNote": "Enquanto a moeda de um país não for faturada, as lojas de lá veem e pagam em rupias, como hoje.",
+      "col": {
+        "country": "País",
+        "inForce": "Em vigor",
+        "draft": "Rascunho",
+        "provider": "Cobrado por"
+      },
+      "version": "{currency} {rate} por rupia em {date}, ×{factor}",
+      "ownPrices": "preços personalizados",
+      "stale": "Cotação com mais de duas semanas: atualize antes de confirmar",
+      "rounding": {
+        "whole": "Inteiro",
+        "nine": "Terminado em 9",
+        "cents": "Ao centavo"
+      },
+      "since": "desde {date}",
+      "stores": "{count, plural, =0 {nenhuma loja} one {uma loja} many {{count} de lojas} other {{count} lojas}}",
+      "rupees": "Rupias, como hoje",
+      "provider": {
+        "razorpay": "Razorpay (cartões internacionais)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Ninguém: paga em rupias"
+      },
+      "newDraft": "Escrever um rascunho",
+      "editDraft": "Editar o rascunho",
+      "confirm": "Confirmar",
+      "discard": "Descartar o rascunho",
+      "discardTitle": "{country}: descartar o rascunho?",
+      "discardMessage": "Os preços em vigor continuam como estão.",
+      "discarded": "Rascunho descartado",
+      "history": "Preços anteriores",
+      "historyOf": "{country}: preços anteriores",
+      "confirmTitle": "{country}: confirmar os preços?",
+      "confirmMessage": "{country}: as novas assinaturas recebem estes preços quando o faturamento for em {currency} e a cobrança no exterior estiver ativada. As lojas que já assinam mantêm os seus. Digite {code} para confirmar.",
+      "confirmed": "{country}: preços confirmados",
+      "saved": "Rascunho salvo",
+      "dialogTitle": "{country}: preços",
+      "cancel": "Cancelar",
+      "save": "Salvar o rascunho",
+      "field": {
+        "currency": "Moeda",
+        "rate": "Cotação",
+        "rateHint": "Unidades da moeda por rupia",
+        "rateAsOf": "Data da cotação",
+        "factor": "Fator",
+        "factorHint": "1 é o preço da Índia nessa cotação",
+        "rounding": "Arredondamento",
+        "source": "Fonte da cotação",
+        "note": "Observação"
+      },
+      "preview": {
+        "title": "Preços dos planos por mês",
+        "hint": "O total da Índia com o GST incluído e, depois, o preço aqui. Um preço personalizado substitui o calculado; deixe vazio para manter o calculado.",
+        "plan": "Plano",
+        "india": "Índia",
+        "computed": "Calculado",
+        "own": "Preço personalizado",
+        "ownFor": "Preço personalizado para {plan}"
+      },
+      "error": {
+        "country": "Este país não pode ter preços próprios.",
+        "currency": "Informe uma moeda de três letras que não seja a rupia.",
+        "rate": "A cotação deve ser um número maior que zero.",
+        "rateAsOf": "A data da cotação deve ser um dia real, não no futuro.",
+        "factor": "O fator deve ficar entre 0,5 e 5.",
+        "rounding": "Escolha um arredondamento.",
+        "planPrice": "Os preços personalizados devem ser maiores que zero, sem mais casas decimais do que a moeda tem.",
+        "confirmMismatch": "O código do país digitado não confere.",
+        "notDraft": "Este rascunho já foi confirmado ou descartado.",
+        "notFound": "Este rascunho não existe mais.",
+        "generic": "Não deu certo. Tente de novo.",
+        "itemPrice": "Os preços dos itens devem ser maiores que zero, sem mais casas decimais do que a moeda tem."
+      },
+      "items": {
+        "title": "Preços do Showcase",
+        "hint": "O preço da Índia com o GST incluído e, depois, um preço fixo aqui para cada item. Deixe um vazio para usar o preço calculado.",
+        "item": "Item"
+      },
+      "item": {
+        "showcase_site": "Site do Showcase, por mês",
+        "showcase_multilingual": "Mais idiomas, por mês",
+        "showcase_redesign": "Design personalizado, uma vez",
+        "showcase_picture": "Uma imagem criada por IA",
+        "studio_change": "Uma alteração com IA depois da gratuita da semana"
+      }
+    }
   }
 }

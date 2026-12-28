@@ -314,6 +314,105 @@
       }
     }
   },
+  "pricing": {
+    "tabs": {
+      "countries": "Negara"
+    },
+    "countries": {
+      "intro": "Harga paket tiap negara dalam mata uangnya sendiri: harga India termasuk GST, dengan kurs pada hari tertentu, dikali faktor negara itu, lalu dibulatkan ke atas ke harga yang lazim. Tidak ada yang berlaku sebelum Anda mengonfirmasinya, dan toko tetap memakai harga saat ia berlangganan sampai Anda memindahkannya ke harga lain.",
+      "fill": "Buat draf usulan",
+      "filled": "{count, plural, =0 {Tidak ada negara yang perlu draf} other {{count} draf dibuat}}",
+      "switchOn": "Penagihan di luar negeri dalam mata uang lokal: aktif",
+      "switchOff": "Penagihan di luar negeri dalam mata uang lokal: nonaktif",
+      "billed": "Mata uang tagihan: {currencies}",
+      "rupeesNote": "Selama mata uang suatu negara belum ditagih, toko di negara itu melihat dan membayar dalam rupee, seperti sekarang.",
+      "col": {
+        "country": "Negara",
+        "inForce": "Berlaku",
+        "draft": "Draf",
+        "provider": "Ditagih lewat"
+      },
+      "version": "{currency} {rate} per rupee pada {date}, ×{factor}",
+      "ownPrices": "harga khusus",
+      "stale": "Kurs sudah lebih dari dua minggu: perbarui sebelum mengonfirmasi",
+      "rounding": {
+        "whole": "Bulat",
+        "nine": "Berakhiran 9",
+        "cents": "Sampai sen"
+      },
+      "since": "sejak {date}",
+      "stores": "{count, plural, =0 {tidak ada toko} other {{count} toko}}",
+      "rupees": "Rupee, seperti sekarang",
+      "provider": {
+        "razorpay": "Razorpay (kartu internasional)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Tidak ada: bayar dalam rupee"
+      },
+      "newDraft": "Tulis draf",
+      "editDraft": "Ubah draf",
+      "confirm": "Konfirmasi",
+      "discard": "Buang draf",
+      "discardTitle": "Buang draf untuk {country}?",
+      "discardMessage": "Harga yang berlaku tetap seperti sekarang.",
+      "discarded": "Draf dibuang",
+      "history": "Harga sebelumnya",
+      "historyOf": "Harga sebelumnya di {country}",
+      "confirmTitle": "Konfirmasi harga untuk {country}?",
+      "confirmMessage": "Langganan baru di {country} mendapat harga ini setelah penagihan memakai {currency} dan penagihan di luar negeri aktif. Toko yang sudah berlangganan tetap memakai harganya. Ketik {code} untuk mengonfirmasi.",
+      "confirmed": "Harga untuk {country} dikonfirmasi",
+      "saved": "Draf disimpan",
+      "dialogTitle": "Harga untuk {country}",
+      "cancel": "Batal",
+      "save": "Simpan draf",
+      "field": {
+        "currency": "Mata uang",
+        "rate": "Kurs",
+        "rateHint": "Satuan mata uang per rupee",
+        "rateAsOf": "Tanggal kurs",
+        "factor": "Faktor",
+        "factorHint": "1 berarti harga India pada kurs itu",
+        "rounding": "Pembulatan",
+        "source": "Sumber kurs",
+        "note": "Catatan"
+      },
+      "preview": {
+        "title": "Harga paket per bulan",
+        "hint": "Total India termasuk GST, lalu harga di sini. Harga khusus menggantikan harga hasil hitung; kosongkan untuk tetap memakai hasil hitung.",
+        "plan": "Paket",
+        "india": "India",
+        "computed": "Hasil hitung",
+        "own": "Harga khusus",
+        "ownFor": "Harga khusus untuk {plan}"
+      },
+      "error": {
+        "country": "Negara ini tidak bisa punya harga sendiri.",
+        "currency": "Isi mata uang tiga huruf selain rupee.",
+        "rate": "Kurs harus berupa angka di atas nol.",
+        "rateAsOf": "Tanggal kurs harus hari yang nyata, bukan di masa depan.",
+        "factor": "Faktor harus antara 0,5 dan 5.",
+        "rounding": "Pilih pembulatan.",
+        "planPrice": "Harga khusus harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
+        "confirmMismatch": "Kode negara yang diketik tidak cocok.",
+        "notDraft": "Draf ini sudah dikonfirmasi atau dibuang.",
+        "notFound": "Draf ini sudah tidak ada.",
+        "generic": "Tidak berhasil. Coba lagi.",
+        "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya."
+      },
+      "items": {
+        "title": "Harga Showcase",
+        "hint": "Harga India termasuk GST, lalu harga tetap di sini untuk setiap item. Kosongkan salah satunya untuk memakai harga hasil hitung.",
+        "item": "Item"
+      },
+      "item": {
+        "showcase_site": "Situs Showcase, per bulan",
+        "showcase_multilingual": "Bahasa tambahan, per bulan",
+        "showcase_redesign": "Desain khusus, sekali bayar",
+        "showcase_picture": "Gambar buatan AI",
+        "studio_change": "Perubahan AI setelah perubahan gratis mingguan"
+      }
+    }
+  },
   "coupons": {
     "cost": {
       "planAndServers": "Ini menghitung paket dan server: {plan} biayanya {amount} per bulan, termasuk GST."
