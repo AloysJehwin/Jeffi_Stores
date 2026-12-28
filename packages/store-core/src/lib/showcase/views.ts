@@ -84,8 +84,14 @@ export interface TestimonialView {
   rating: number | null
   stars: string
   source: string
+  /** When it was written, as the review says it, or empty. */
+  date: string
   avatar: string | null
   initial: string
+  /** The name's initials: the first and last word's first letters (whole letters in any script). */
+  initials: string
+  /** 0–2: which of the theme's tints the initials' circle takes, the same for a name every time. */
+  tone: number
 }
 
 export interface StatView {
@@ -177,13 +183,23 @@ export const workViews = (c: ShowcaseContent): WorkView[] =>
     .filter(w => image(w?.image))
     .map((w, i) => ({ title: text(w.title, 120), description: text(w.description, 600), image: image(w.image), link: https(w.link), number: num(i) }))
 
+const graphemes = (s: string): string[] => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment)
+const firstLetter = (w = '') => graphemes(w.replace(/^[^\p{L}\p{N}]+/u, ''))[0] ?? ''
+
+/** "Asha Raman" → "AR", "Ravi" → "R", "முருகன்" → "மு". */
+export function initialsOf(name: string): string {
+  const words = name.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w))
+  return (words.length > 1 ? firstLetter(words[0]) + firstLetter(words[words.length - 1]) : firstLetter(words[0])).toUpperCase()
+}
+
 export const testimonialViews = (c: ShowcaseContent, minRating = 1): TestimonialView[] =>
   (c.reviews ?? [])
     .filter(r => text(r?.name) && text(r?.quote))
     .map(r => {
       const rating = typeof r.rating === 'number' && r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null
       const name = text(r.name, 80)
-      return { name, quote: text(r.quote, 800), rating, stars: rating ? stars(rating) : '', source: text(r.source, 60), avatar: image(r.avatar) || null, initial: name.charAt(0).toUpperCase() }
+      const tone = [...name].reduce((h, ch) => h + (ch.codePointAt(0) ?? 0), 0) % 3
+      return { name, quote: text(r.quote, 800), rating, stars: rating ? stars(rating) : '', source: text(r.source, 60), date: text(r.date, 40), avatar: image(r.avatar) || null, initial: name.charAt(0).toUpperCase(), initials: initialsOf(name), tone }
     })
     .filter(r => r.rating == null || r.rating >= minRating)
 

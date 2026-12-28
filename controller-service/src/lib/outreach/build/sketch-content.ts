@@ -299,6 +299,8 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   // Numbers the listing gave go once its facts are dropped (another business or trade was said): the sketch's own only.
   const stats = fresh.content.stats ?? []
   if ((copy.stats.length || stats.some(isFactStat)) && JSON.stringify(stats) !== JSON.stringify(copy.stats)) patch.stats = copy.stats
+  // Reviews pasted on the start form, on a site that has none yet (never over the owner's).
+  if (facts.reviews?.length && !fresh.content.reviews?.length) patch.reviews = facts.reviews
   if (Object.keys(patch).length) {
     await controlPlanePool().query(`UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || $2::jsonb, updated_at = now() WHERE id = $1`, [fresh.id, JSON.stringify(patch)])
     fresh = (await getShowcaseById(fresh.id)) ?? fresh

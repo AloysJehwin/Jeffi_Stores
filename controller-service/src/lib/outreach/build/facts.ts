@@ -1,6 +1,8 @@
 import { cleanFacts, factStats, isFactLabel, shownFacts } from '@/lib/site/studio/facts'
 import type { StudioFacts } from '@/lib/site/studio'
-import type { ShowcaseStat } from '@/lib/showcase/types'
+import type { ShowcaseReview, ShowcaseStat } from '@/lib/showcase/types'
+import { cleanContent } from '@/lib/showcase/clean'
+import { parsePastedReviews } from '@/lib/showcase/reviews-paste'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { corrections, jobName, otherBusinessThan, personSaid, saidBrief } from '../lead-facts'
 import { readBrief, type OutreachBrief, type StoredBrief } from './brief'
@@ -17,6 +19,10 @@ export interface BuildFacts {
   address?: string
   mapsUrl?: string
   notes?: string
+  /** Reviews pasted on the start form (the input `reviews`), as read (lib/showcase/reviews-paste.ts). */
+  reviews?: ShowcaseReview[]
+  /** Where rating and count were given when not Google: a summary in the pasted reviews names it. */
+  ratingSource?: string
 }
 
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
@@ -37,11 +43,31 @@ export function readFacts(src: unknown): BuildFacts {
   if (address) out.address = address
   if (mapsUrl) out.mapsUrl = mapsUrl
   if (notes) out.notes = notes
+  // Pasted text is read once; what is stored is the list it gave.
+  const pasted = typeof r.reviews === 'string' ? parsePastedReviews(r.reviews) : null
+  const reviews = cleanContent({ reviews: pasted ? pasted.reviews : r.reviews }).reviews
+  if (reviews.length) out.reviews = reviews
+  if (pasted?.rating && out.rating === undefined && out.reviewCount === undefined) {
+    const named = cleanFacts({ rating: pasted.rating.rating, reviewCount: pasted.rating.count, source: pasted.rating.source })
+    if (named?.rating !== undefined) out.rating = named.rating
+    if (named?.reviewCount !== undefined) out.reviewCount = named.reviewCount
+    if (named?.source) out.ratingSource = named.source
+  } else if (out.rating !== undefined || out.reviewCount !== undefined) {
+    const source = cleanFacts({ rating: 5, source: r.ratingSource })?.source
+    if (source) out.ratingSource = source
+  }
   return out
 }
 
-/** `over` on top of `base`: a value that is there replaces. */
-export const mergeFacts = (base: BuildFacts, over: BuildFacts): BuildFacts => ({ ...base, ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined && v !== '')) })
+/** The reviews the start form gave for the lead, whether or not they still count. */
+export const pastedReviews = (c: { extra?: unknown }, seed?: unknown): ShowcaseReview[] => readFacts(rec(c.extra).facts).reviews ?? readFacts(seed ?? {}).reviews ?? []
+
+/** `over` on top of `base`: a value that is there replaces; a rating or count comes with its own source or none. */
+export const mergeFacts = (base: BuildFacts, over: BuildFacts): BuildFacts => {
+  const out: BuildFacts = { ...base, ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined && v !== '')) }
+  if ((over.rating !== undefined || over.reviewCount !== undefined) && !over.ratingSource) delete out.ratingSource
+  return out
+}
 
 type FactsContact = { phone?: string | null; business_name?: string | null; address?: string | null; category?: string | null; city?: string | null; extra?: unknown }
 
@@ -57,7 +83,9 @@ export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
     delete out.notes
     delete out.rating
     delete out.reviewCount
+    delete out.ratingSource
     delete out.yearsRunning
+    delete out.reviews
   }
   if (stale.place || stale.name) {
     delete out.mapsUrl
@@ -106,7 +134,7 @@ export function knownFacts(c: FactsContact, given?: unknown): { known: Omit<Outr
 
 /** The numbers as the studio takes them (with the city), only those worth showing. */
 export function studioFactsOf(f: BuildFacts, city?: string | null): StudioFacts | undefined {
-  return shownFacts(cleanFacts({ rating: f.rating, reviewCount: f.reviewCount, yearsRunning: f.yearsRunning, city: city ?? undefined }))
+  return shownFacts(cleanFacts({ rating: f.rating, reviewCount: f.reviewCount, source: f.ratingSource, yearsRunning: f.yearsRunning, city: city ?? undefined }))
 }
 
 /** The numbers as Stats ("4.6★ on Google", "312 Google reviews", "12+ years in Madurai"), in the site's language (a locale code). */
@@ -141,6 +169,22 @@ export async function refreshFactStats(site: { id: string; content?: { stats?: S
 }
 
 /** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
+/** Pasted reviews on a site that has none yet, so the first link shows them. */
+export async function writeReviews(siteId: string, reviews: ShowcaseReview[] | undefined): Promise<void> {
+  if (!reviews?.length) return
+  await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('reviews', $2::jsonb), updated_at = now()
+     WHERE id = $1 AND (CASE WHEN jsonb_typeof(content->'reviews') = 'array' THEN jsonb_array_length(content->'reviews') ELSE 0 END) = 0`,
+    [siteId, JSON.stringify(reviews)]
+  )
+}
+
+/** Pasted reviews off a site once they turn out to be another business's: only while it shows exactly them. */
+export async function dropReviews(siteId: string, reviews: ShowcaseReview[]): Promise<void> {
+  if (!reviews.length) return
+  await controlPlanePool().query(`UPDATE showcase_sites SET content = content || '{"reviews": []}'::jsonb, updated_at = now() WHERE id = $1 AND content->'reviews' = $2::jsonb`, [siteId, JSON.stringify(reviews)])
+}
+
 export async function writeFactStats(siteId: string, stats: ShowcaseStat[]): Promise<void> {
   if (!stats.length) return
   await controlPlanePool().query(

@@ -147,7 +147,7 @@ defineCodeComponent({
   name: 'Testimonials',
   pages: PAGES,
   props: TestimonialsProps,
-  binding: { name: "client's name", quote: 'what they said', rating: '1–5 or null', stars: 'the rating as "★★★★★", or empty', source: 'where it was said, e.g. "Google" (may be empty)', avatar: 'photo URL or null', initial: "the name's first letter" },
+  binding: { name: "client's name", quote: 'what they said', rating: '1–5 or null', stars: 'the rating as "★★★★★", or empty', source: 'where it was said, e.g. "Google" (may be empty)', date: 'when it was written, as the review says ("2 months ago"), or empty', avatar: 'photo URL or null', initial: "the name's first letter", initials: 'the name\'s initials ("AR"), for a circle when there is no photo' },
   describe: "What clients say about the business: only the reviews the owner added, so a section built on it hides until there are some; never write a quote, a name or a rating yourself. Without a render function each shows as a quote card.",
   count: async (props, data) => {
     const p = props as z.infer<typeof TestimonialsProps>

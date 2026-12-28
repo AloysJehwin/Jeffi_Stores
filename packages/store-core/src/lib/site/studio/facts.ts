@@ -1,4 +1,5 @@
 import type { ShowcaseStat } from '../../showcase/types'
+import { REVIEW_SOURCES } from '../../showcase/reviews-paste'
 import type { StudioFacts } from './types'
 
 // Facts that come from data, not from the model: a lead's Google rating and review count, the years the business has run.
@@ -24,6 +25,8 @@ export function cleanFacts(v: unknown): StudioFacts | undefined {
   if (years !== null && years >= 1 && years <= 150) out.yearsRunning = Math.round(years)
   const city = text(r.city, 80)
   if (city) out.city = city
+  const source = REVIEW_SOURCES.find(s => s.toLowerCase() === text(r.source, 40).toLowerCase())
+  if (source && source !== 'Google' && (out.rating !== undefined || out.reviewCount !== undefined)) out.source = source
   return Object.keys(out).length ? out : undefined
 }
 
@@ -35,6 +38,7 @@ export function shownFacts(f: StudioFacts | undefined): StudioFacts | undefined 
   if (f.reviewCount !== undefined && f.reviewCount >= 10) out.reviewCount = f.reviewCount
   if (f.yearsRunning !== undefined && f.yearsRunning >= 2) out.yearsRunning = f.yearsRunning
   if (f.city && (out.yearsRunning !== undefined || out.rating !== undefined || out.reviewCount !== undefined)) out.city = f.city
+  if (f.source && (out.rating !== undefined || out.reviewCount !== undefined)) out.source = f.source
   return out.rating !== undefined || out.reviewCount !== undefined || out.yearsRunning !== undefined ? out : undefined
 }
 
@@ -61,11 +65,15 @@ const WORDS: Record<string, FactWords> = {
 }
 const wordsOf = (language?: string): FactWords => WORDS[language ?? ''] ?? ENGLISH
 
-/** A label factStats wrote, in any language. */
+// A rating's words name where it was given: "on Justdial", "Justdial reviews" (the Google words with the place in).
+const onSource = (words: string, source?: string) => (source ? words.replace('Google', source) : words)
+
+/** A label factStats wrote, in any language and for any source. */
 export const isFactLabel = (label: string) =>
   [ENGLISH, ...Object.values(WORDS)].some(w => {
     const [before, after] = w.yearsIn('\n').split('\n')
-    return [w.google, w.reviews, w.years].includes(label) || (label.length > before.length + after.length && label.startsWith(before) && label.endsWith(after))
+    const sourced = ['Google', ...REVIEW_SOURCES].some(s => label === onSource(w.google, s) || label === onSource(w.reviews, s))
+    return sourced || label === w.years || (label.length > before.length + after.length && label.startsWith(before) && label.endsWith(after))
   })
 
 /** The numbers as short phrases, exactly as they may be written on the page. */
@@ -77,8 +85,8 @@ export function factStats(f: StudioFacts | undefined, language?: string): Showca
   if (!s) return []
   const w = wordsOf(language)
   return [
-    ...(s.rating !== undefined ? [{ value: `${ratingText(s.rating)}★`, label: w.google }] : []),
-    ...(s.reviewCount !== undefined ? [{ value: String(s.reviewCount), label: w.reviews }] : []),
+    ...(s.rating !== undefined ? [{ value: `${ratingText(s.rating)}★`, label: onSource(w.google, s.source) }] : []),
+    ...(s.reviewCount !== undefined ? [{ value: String(s.reviewCount), label: onSource(w.reviews, s.source) }] : []),
     ...(s.yearsRunning !== undefined ? [{ value: `${s.yearsRunning}+`, label: s.city ? w.yearsIn(s.city) : w.years }] : []),
   ]
 }

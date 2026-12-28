@@ -41,9 +41,11 @@ export interface StudioInferred {
  * these numbers as given and lint accepts them; every other number they type is refused (studio/facts.ts).
  */
 export interface StudioFacts {
-  /** Google rating, 1-5 with one decimal. */
+  /** Rating, 1-5 with one decimal, on Google unless `source` names another place. */
   rating?: number
   reviewCount?: number
+  /** Where the rating and count were given (REVIEW_SOURCES): Justdial, Practo…; Google when unset. */
+  source?: string
   yearsRunning?: number
   city?: string
 }

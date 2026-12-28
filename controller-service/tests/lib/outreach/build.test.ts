@@ -489,6 +489,29 @@ describe('one language per site, and their own numbers', () => {
     expect(statsWritten()).toEqual([factStatsOf({ yearsRunning: 14 }, 'Chennai')[0], { value: '500+', label: 'Weddings shot' }])
   })
 
+  it('puts reviews pasted on the start form on the site as they are written, with the rating where it was given', async () => {
+    const reviews = 'Justdial\n4.4 ★ 1,024 Ratings\nMeena K\n5.0\n12 Mar 2024\nVery good service and on time delivery'
+    await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' }, { reviews })
+    const patch = [...h.cp.mock.calls].map(c => String(c[1]?.[1] ?? '')).find(v => v.includes('"reviews"'))
+    expect(JSON.parse(patch!).reviews).toEqual([{ name: 'Meena K', quote: 'Very good service and on time delivery', rating: 5, date: '12 Mar 2024', source: 'Justdial' }])
+    expect(statsWritten()).toEqual([{ value: '4.4★', label: 'on Justdial' }, { value: '1024', label: 'Justdial reviews' }])
+  })
+
+  it('shows pasted reviews on the first link, and takes them off once the lead turns out to be another business', async () => {
+    const reviews = 'Meena K\n5.0\n12 Mar 2024\nVery good service and on time delivery'
+    const meena = [{ name: 'Meena K', quote: 'Very good service and on time delivery', rating: 5, date: '12 Mar 2024' }]
+    h.cp.mockClear()
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' }, { reviews })
+    const first = h.cp.mock.calls.find(c => /jsonb_build_object\('reviews'/.test(String(c[0])))
+    expect(JSON.parse(String(first?.[1]?.[1]))).toEqual(meena)
+    expect(row().extra.facts.reviews).toEqual(meena)
+    const c = h.db.contacts.get(CONTACT)
+    c.extra.provenance = { ...c.extra.provenance, businessName: { source: 'call', at: 'b', was: 'Sharma Sweets' } }
+    await mergeBrief(CONTACT, { hours: '9-6' })
+    const drop = h.cp.mock.calls.find(q => String(q[0]).includes(`'{"reviews": []}'`))
+    expect(JSON.parse(String(drop?.[1]?.[1]))).toEqual(meena)
+  })
+
   it('takes no years from an input as theirs', async () => {
     await mergeBrief(CONTACT, { yearsRunning: 9 })
     expect(row().extra.saidFacts).toBeUndefined()

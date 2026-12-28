@@ -10,6 +10,9 @@ import { CodeImage, CodeLink, markSpot } from '../../common/tiles'
 /** The studio preview's mark, on the picture or, while there is none, on the card that will hold it. */
 const spotMark = (x: { spot?: string; image: string | null }) => (x.spot ? markSpot(x.spot, !x.image) : null)
 
+// The initials' circle in one of the theme's tints, by name (TestimonialView.tone).
+const TONES = ['bg-primary-100 text-primary-800', 'bg-accent-100 text-accent-800', 'bg-secondary-100 text-secondary-800']
+
 export function ServiceCard({ s, aspect, priority }: { s: ServiceView & { spot?: string }; aspect?: string; priority?: boolean }) {
   return (
     <article {...(s.image ? null : spotMark(s))} className="ui-card flex h-full flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated text-foreground">
@@ -62,13 +65,13 @@ export function TestimonialCard({ t }: { t: TestimonialView }) {
         {t.avatar ? (
           <CodeImage src={t.avatar} alt="" aspect="1:1" sizes="40px" className="h-10 w-10 rounded-full" />
         ) : (
-          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700">
-            {t.initial}
+          <span aria-hidden className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${TONES[t.tone] ?? TONES[0]}`}>
+            {t.initials || t.initial}
           </span>
         )}
         <span className="min-w-0">
           <span className="block text-sm font-semibold text-foreground">{t.name}</span>
-          {t.source && <span className="block text-xs text-foreground-muted">{t.source}</span>}
+          {(t.source || t.date) && <span className="block text-xs text-foreground-muted">{[t.source, t.date].filter(Boolean).join(' · ')}</span>}
         </span>
       </figcaption>
     </figure>

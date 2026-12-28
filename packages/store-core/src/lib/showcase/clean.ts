@@ -81,7 +81,7 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .map(rec)
     .map(x => {
       const rating = Math.round(Number(x.rating))
-      return opt({ name: text(x.name, 80), quote: para(x.quote, 800), rating: rating >= 1 && rating <= 5 ? rating : undefined, source: text(x.source, 60), avatar: https(x.avatar) || null })
+      return opt({ name: text(x.name, 80), quote: para(x.quote, 800), rating: rating >= 1 && rating <= 5 ? rating : undefined, source: text(x.source, 60), avatar: https(x.avatar) || null, date: text(x.date, 40) })
     })
     .filter(x => x.name && x.quote)
     .slice(0, SHOWCASE_LIMITS.reviews)

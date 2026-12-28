@@ -54,6 +54,8 @@ export interface ShowcaseReview {
   rating?: number
   source?: string
   avatar?: string | null
+  /** When it was written, as the review says it ("2 months ago", "12 Mar 2024"). */
+  date?: string
 }
 
 export interface ShowcaseStat {

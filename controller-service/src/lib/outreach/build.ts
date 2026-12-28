@@ -20,7 +20,7 @@ import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/
 import { startRun } from './build/run'
 import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
 import { kindText } from './build/sketch-copy'
-import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, refreshFactStats, writeFactStats, type BuildFacts } from './build/facts'
+import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeFacts, pastedReviews, readFacts, refreshFactStats, writeFactStats, writeReviews, type BuildFacts } from './build/facts'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
 import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
 import { askedBack, besides, takenOff } from './build/leave-out'
@@ -66,6 +66,8 @@ export interface BuildSeed {
   yearsRunning?: number | string
   mapsUrl?: string
   notes?: string
+  /** Reviews pasted on the start form (the input `reviews`), read into the site's reviews as they are written. */
+  reviews?: string
 }
 
 const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -198,6 +200,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
   // The listing's numbers show on the sketch at once ("4.6★ on Google"), where the site has none yet.
   const undesigned = ours && !readBuild(made.contact.extra).builtAt
   if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city, siteLanguageCode(readBrief(made.contact.extra)))).catch(() => {})
+  if (undesigned) await writeReviews(site.id, facts.reviews).catch(() => {})
   // Nothing waits for its pictures. mergeBrief starts them itself, once what they said is saved (`photos: false`).
   if (undesigned && opts?.photos !== false) startPictures(site, readBrief(made.contact.extra), { id: contactId, category: tradeOf(made.contact, seedText(seed?.whatTheyDo)), city: made.contact.city })
   const preview = await mintPreview(site.id)
@@ -218,6 +221,8 @@ export async function updateSketch(c: OutreachContact, brief: StoredBrief, build
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
   // A claimed site is the owner's, held under their account like one they gave an email for: never touched from here.
   if (!site || c.status === 'claimed' || site.ownerId !== (await siteHolderId(c))) return
+  // Reviews pasted for the lead are another business's once they name another business or trade.
+  if (stale.name || stale.trade) await dropReviews(site.id, pastedReviews(c, seed)).catch(err => console.warn(`[outreach-build] reviews not dropped for ${c.id}: ${errText(err)}`))
   const inferred = readInferred(c.extra, brief)
   let business = businessWith(site.business, brief, category, inferred)
   // The input's address, hours and map are of another place or business than the one they said, its trade of another business.

@@ -114,6 +114,17 @@ describe('a Showcase template with only a name and a phone', () => {
       expect(root.querySelector('svg.lucide-star')).toBeNull()
     }, 60_000)
 
+    it(`${style}: a pasted review shows its initials, source and date, and no stars it was not given`, async () => {
+      const content = { ...emptyShowcaseContent(), reviews: [{ name: 'Asha Raman', quote: 'Lovely candid photos.', source: 'Google', date: '2 months ago' }] }
+      const { root } = await drawPage(sources, bare(content))
+      const reviews = root.querySelector('#reviews')
+      expect(reviews?.textContent).toContain('Lovely candid photos.')
+      expect(reviews?.textContent).toContain('2 months ago')
+      expect([...(reviews?.querySelectorAll('span, div') ?? [])].some(e => e.textContent?.trim() === 'AR'), 'the initials').toBe(true)
+      expect(reviews?.textContent).not.toContain('★')
+      expect(reviews?.querySelector('svg.lucide-star')).toBeNull()
+    }, 60_000)
+
     it(`${style}: with starter services and questions their sections draw and the links to them stay`, async () => {
       const content = { ...emptyShowcaseContent(), ...starterFill(emptyShowcaseContent(), { services: [{ title: 'Filter coffee', ai: true }, { title: 'Fresh bakes', ai: true }], faqs: [] }, BARE) }
       const { root } = await drawPage(sources, bare(content as ShowcaseContent))
