@@ -53,6 +53,51 @@
     "indigo": "Índigo"
   },
   "tint": "Colorear también el fondo",
+  "cardKit": {
+    "types": {
+      "combo": "Barras y línea",
+      "multi": "Gráficos pequeños",
+      "gauge": "Indicador",
+      "heat": "Mapa de calor semanal",
+      "map": "Mapa de estados"
+    },
+    "less": "Menos",
+    "more": "Más",
+    "offMap": "Fuera del mapa: {names}",
+    "others": "Otros",
+    "derived": {
+      "div": "{a} por {b}",
+      "pct": "{a} como % de {b}",
+      "sub": "{a} menos {b}",
+      "add": "{a} más {b}"
+    },
+    "deriveLabel": "Calculado a partir de los dos primeros",
+    "deriveHint": "Un valor hecho con los dos primeros, como ventas por pedido.",
+    "derive": {
+      "none": "Mostrarlos tal cual",
+      "div": "Primero ÷ segundo",
+      "pct": "Primero como % del segundo",
+      "sub": "Primero − segundo",
+      "add": "Primero + segundo"
+    },
+    "calcLabel": "Cada paso muestra",
+    "calc": {
+      "none": "Su propio valor",
+      "cum": "Total acumulado",
+      "avg": "Media reciente",
+      "share": "Parte del total"
+    },
+    "othersToggle": "Añadir el resto como Otros",
+    "stackLabel": "Barras",
+    "stack": {
+      "auto": "Automático",
+      "stack": "Apiladas",
+      "group": "Una al lado de otra"
+    },
+    "labels": "Números en el gráfico",
+    "legend": "Leyenda de colores",
+    "defNote": "Es la cifra propia de la página. Elige un gráfico, fechas, filtros o un objetivo y la tarjeta dibuja la misma cifra con los datos de la tienda."
+  },
   "size": "Tamaño del valor",
   "sizes": {
     "s": "Pequeño",

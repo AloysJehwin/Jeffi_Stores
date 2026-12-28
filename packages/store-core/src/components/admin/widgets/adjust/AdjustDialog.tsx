@@ -10,6 +10,7 @@ import { FormButton } from '@/components/admin/kit/form'
 import Popover from '@/components/ui/Popover'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { numberDef } from '@/lib/dashboards/defs'
 import { newWidgetId } from '@/lib/dashboards/layout'
 import { MAX_WIDGETS, type CatalogMeta, type SeriesSpec, type WidgetConfig } from '@/lib/dashboards/types'
 import { arrowStep } from '@/lib/shared/reading-direction'
@@ -18,13 +19,14 @@ import { QuietAreas } from '../quiet'
 import { useCatalog, useWidgetHost, useWidgetText } from '../stores'
 import { WidgetCell } from '../WidgetGrid'
 import { Covers, DatesTab } from './DatesTab'
-import { groupsFor, newCard, pageCard, seriesOf, sharedDims, similarTo, tidy, withType, type BuiltinInfo } from './edit'
+import { fromDef, groupsFor, newCard, pageCard, seriesOf, sharedDims, similarTo, tidy, withType, type BuiltinInfo } from './edit'
 import { FiltersTab } from './FiltersTab'
 import { GoalTab } from './GoalTab'
 import { Library } from './Library'
 import { LookTab } from './LookTab'
 import { NameTab } from './NameTab'
 import { NumbersField } from './NumbersField'
+import { ChartOptions } from './ShowsField'
 import { Preview } from './Preview'
 import { HiddenCards, Strip, type StripCard } from './Strip'
 import { TypePictures } from './TypePictures'
@@ -63,7 +65,7 @@ export interface AdjustDialogProps {
 type Tab = 'values' | 'look' | 'dates' | 'filters' | 'goal' | 'name' | 'cards'
 
 /** Types that can carry a goal and rules that colour the value. */
-const GOALS = new Set(['tile', 'number', 'progress'])
+const GOALS = new Set(['tile', 'number', 'progress', 'gauge'])
 
 export function AdjustDialog(props: AdjustDialogProps) {
   return useWidgetHost().catalog ? <WithCatalog {...props} /> : <Editor {...props} />
@@ -199,14 +201,18 @@ function Editor({
     />
   )
 
-  const series = cfg ? seriesOf(cfg) : []
+  /** The page's number as a value of the catalog, when it is one (lib/dashboards/defs). */
+  const def = page && catalog?.measures.some((m) => m.id === numberDef(area, page.id)?.m) ? numberDef(area, page.id) : undefined
+  /** What the settings of values work on: a page card with a definition counts as drawn from it, which a change makes it. */
+  const own = cfg?.builtin && def ? fromDef(cfg, def, !!page?.kpi) : cfg
+  const series = own ? seriesOf(own) : []
   const dims = catalog ? sharedDims(catalog, series) : []
   const tabs: Tab[] = []
-  if (cfg) {
+  if (cfg && own) {
     if (catalog !== undefined) tabs.push('values')
     tabs.push('look')
     if (catalog && series.length) tabs.push('dates', 'filters')
-    if (catalog && !cfg.builtin && GOALS.has(cfg.type)) tabs.push('goal')
+    if (catalog && !own.builtin && GOALS.has(own.type)) tabs.push('goal')
     tabs.push('name')
     if (phone) tabs.push('cards')
   }
@@ -242,28 +248,32 @@ function Editor({
       </div>
     )
   } else if (tab === 'cards') body = strip
-  else if (tab === 'values') body = catalog ? <ValuesTab cfg={cfg} onChange={change} page={page} catalog={catalog} groups={groups} similar={similar} ctx={ctx} /> : <Loading />
+  else if (tab === 'values') body = catalog ? <ValuesTab cfg={cfg} onChange={change} page={page} def={def} catalog={catalog} groups={groups} similar={similar} ctx={ctx} /> : <Loading />
   else if (tab === 'look') {
     const pick = (type: WidgetConfig['type']) => {
+      // The page's own tile stays the page's while it is picked again.
+      if (cfg.builtin && type === 'tile' && page?.kpi) return
+      const base = own ?? cfg
       const all = kept.current.get(cfg.id)
-      const now = cfg.series ?? []
+      const now = base.series ?? []
       // What was put away is this card's only while its main value is the same.
       const full = all && all[0].measure === now[0]?.measure && all.length > now.length ? all : now
       kept.current.set(cfg.id, full)
-      change(withType(cfg, type, dims, full))
+      change(withType(base, type, dims, full))
     }
     body = (
       <LookTab
         cfg={cfg}
         onChange={change}
         page={info}
-        types={catalog && !cfg.builtin && <TypePictures cfg={tidy(cfg)} ctx={ctx} dims={dims} onPick={pick} />}
+        types={catalog && own && !own.builtin && <TypePictures cfg={tidy(cfg.builtin ? { ...own, type: page?.kpi ? 'tile' : own.type } : own)} ctx={ctx} dims={dims} onPick={pick} />}
         numbers={catalog && series.length > 0 && <NumbersField cfg={cfg} onChange={change} />}
+        chart={catalog && !cfg.builtin && <ChartOptions cfg={cfg} onChange={change} />}
       />
     )
-  } else if (tab === 'dates') body = <DatesTab cfg={cfg} onChange={change} ctx={ctx} follow={follow} />
-  else if (tab === 'filters') body = <FiltersTab cfg={cfg} onChange={change} dims={dims} />
-  else if (tab === 'goal') body = <GoalTab key={cfg.id} cfg={cfg} onChange={change} format={catalog?.measures.find((m) => m.id === series[0]?.measure)?.format ?? 'number'} />
+  } else if (tab === 'dates') body = <DatesTab cfg={own!} onChange={change} ctx={ctx} follow={follow} />
+  else if (tab === 'filters') body = <FiltersTab cfg={own!} onChange={change} dims={dims} />
+  else if (tab === 'goal') body = <GoalTab key={cfg.id} cfg={own!} onChange={change} format={catalog?.measures.find((m) => m.id === series[0]?.measure)?.format ?? 'number'} />
   else body = <NameTab cfg={cfg} onChange={change} page={info} name={defaultName(cfg)} tiles={inRow(cfg)} linked={catalog !== undefined} />
 
   const preview = cfg && !(phone && tab === 'cards') && (

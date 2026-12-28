@@ -17,7 +17,7 @@ export interface WidgetContext {
   fyStartMonth?: number
 }
 
-const TOTAL_TYPES = new Set(['tile', 'number', 'progress', 'funnel'])
+const TOTAL_TYPES = new Set(['tile', 'number', 'progress', 'funnel', 'gauge'])
 
 export function buildQuery(cfg: WidgetConfig, ctx: WidgetContext): WidgetQuery | null {
   if (!cfg.series?.length) return null
@@ -31,7 +31,9 @@ export function buildQuery(cfg: WidgetConfig, ctx: WidgetContext): WidgetQuery |
     if (time) q.grain = cfg.grain ?? 'auto'
     if (byDim && cfg.dim) q.dim = cfg.dim
     if (time && cfg.split && cfg.dim) q.split = true
-    if (q.dim && !time) q.limit = cfg.limit ?? 10
+    if (q.dim && !time) q.limit = cfg.limit ?? (cfg.type === 'map' ? 40 : 10)
+    // The heat map's cells are the hours of a week.
+    if (cfg.type === 'heat') Object.assign(q, { grain: 'weekday_hour', compare: 'none' })
   } else if (cfg.show?.spark) {
     // The totals come along with the steps of the small line.
     q.grain = cfg.grain ?? 'auto'

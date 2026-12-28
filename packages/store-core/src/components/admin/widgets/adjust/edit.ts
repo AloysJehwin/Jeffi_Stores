@@ -1,3 +1,4 @@
+import type { NumberDef } from '@/lib/dashboards/defs'
 import { newWidgetId } from '@/lib/dashboards/layout'
 import { MAX_SERIES, MAX_TILE_SERIES, isDimChart, isTimeChart, type CardWidth, type CatalogDimMeta, type CatalogMeta, type FilterSpec, type SeriesSpec, type WidgetConfig, type WidgetType } from '@/lib/dashboards/types'
 
@@ -14,7 +15,7 @@ export interface BuiltinInfo {
   w: CardWidth
 }
 
-const MULTI = new Set<WidgetType>(['line', 'area', 'bar', 'number', 'table', 'funnel'])
+const MULTI = new Set<WidgetType>(['line', 'area', 'bar', 'combo', 'multi', 'number', 'table', 'funnel'])
 /** How many values a card of this type can hold. */
 export const maxSeries = (type: WidgetType) => (type === 'tile' ? MAX_TILE_SERIES : MULTI.has(type) ? MAX_SERIES : 1)
 
@@ -33,6 +34,12 @@ export function toOwn({ builtin: _, extras = [], ...cfg }: WidgetConfig, measure
   return { ...cfg, type: tile ? 'tile' : 'line', h: tile ? 1 : 2, series: [{ measure }, ...extras] }
 }
 
+/** The page's card drawn from its definition: the same number, with every option of the catalog; how it looks stays. */
+export function fromDef({ builtin: _, extras = [], ...cfg }: WidgetConfig, def: NumberDef, tile: boolean): WidgetConfig {
+  const series: SeriesSpec[] = [{ measure: def.m, ...(def.f?.length && { filters: def.f }) }, ...extras]
+  return { ...cfg, type: tile ? 'tile' : 'line', h: tile ? 1 : 2, series, ...(def.list && !cfg.link && { link: def.list }) }
+}
+
 /** Back to the page's own value; how it looks stays. */
 export function toPage(cfg: WidgetConfig, b: BuiltinInfo): WidgetConfig {
   const { title, sub, color, size, show, tint, icon, note, link } = cfg
@@ -42,7 +49,9 @@ export function toPage(cfg: WidgetConfig, b: BuiltinInfo): WidgetConfig {
 /** The card drawn another way. `all`: every value it had before a type with room for fewer. */
 export function withType(cfg: WidgetConfig, type: WidgetType, dims: CatalogDimMeta[], all: SeriesSpec[] = cfg.series ?? []): WidgetConfig {
   const next: WidgetConfig = { ...cfg, type, series: all.slice(0, maxSeries(type)) }
-  if (isDimChart(type)) next.dim ??= dims[0]?.id
+  // A map groups by a place.
+  if (type === 'map') next.dim = (dims.find((d) => d.id === cfg.dim && d.geo) ?? dims.find((d) => d.geo))?.id
+  else if (isDimChart(type)) next.dim ??= dims[0]?.id
   if (!isTimeChart(type)) delete next.split
   if (type === cfg.type) return next
   // A chart needs more room than a KPI card, and gives it back.

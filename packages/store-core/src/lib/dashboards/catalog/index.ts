@@ -81,6 +81,7 @@ import {
   taskMeasures,
   tasksCube,
 } from './ops'
+import { pageCubes, pageMeasures } from './pages'
 
 export type { Catalog, Cube, Dim, Measure } from './types'
 
@@ -158,6 +159,7 @@ const cubes: Cube[] = [
   tasksCube,
   quotationsCube,
   rfqsCube,
+  ...pageCubes,
 ]
 
 const measures: Measure[] = [
@@ -199,6 +201,7 @@ const measures: Measure[] = [
   ...taskMeasures,
   ...quotationMeasures,
   ...rfqMeasures,
+  ...pageMeasures,
 ]
 
 export const CATALOG: Catalog = {
@@ -228,6 +231,9 @@ export function canUseDim(role: string, scopes: string[], cube: string, dim: str
   return !!d && (!d.scope || hasScope(role, scopes, d.scope))
 }
 
+/** A sum or a plain count: its parts add up to the whole. */
+export const adds = (expr: string) => /^\s*(COALESCE\(\s*)?(SUM|COUNT)\((?!\s*DISTINCT)/i.test(expr) && !expr.includes('/')
+
 /** What the caller may pick: measures their scopes allow, and the dimensions of those measures' cubes. */
 export function catalogMeta(role: string, scopes: string[], india = true): CatalogMeta {
   const allowed = measures.filter((m) => canUseMeasure(role, scopes, m.id, india))
@@ -243,6 +249,7 @@ export function catalogMeta(role: string, scopes: string[], india = true): Catal
       format: m.format,
       better: m.better ?? 'up',
       snapshot: m.time === null,
+      ...(adds(m.expr) && { adds: true as const }),
     })),
     cubes: cubes
       .filter((c) => cubeIds.has(c.id))
@@ -250,7 +257,7 @@ export function catalogMeta(role: string, scopes: string[], india = true): Catal
         id: c.id,
         dims: Object.entries(c.dims)
           .filter(([id, d]) => (india || !INDIA_DIMS.has(id)) && (!d.scope || hasScope(role, scopes, d.scope)))
-          .map(([id, d]) => ({ id, kind: d.kind, label: d.label, ...(d.values ? { values: dimValues(id, d.values, india) } : {}) })),
+          .map(([id, d]) => ({ id, kind: d.kind, label: d.label, ...(d.values ? { values: dimValues(id, d.values, india) } : {}), ...(d.label === 'state' && { geo: 'state' as const }) })),
       })),
   }
 }

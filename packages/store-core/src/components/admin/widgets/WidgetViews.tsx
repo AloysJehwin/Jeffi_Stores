@@ -2,18 +2,20 @@
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { currencySymbol } from '@jeffi/i18n'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from '@/components/admin/kit/card-slot'
 import { Kpi } from '@/components/admin/kit/core'
 import { NoteMark, TitleIcon } from '@/components/admin/kit/own-card'
-import { DonutSplit, RankedBars, TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
+import { DonutSplit, RankedBars, TrendChart, formatBucket, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
-import { chartValue, colorOf, seriesDelta } from '@/lib/dashboards/format'
+import { chartValue, colorOf, seriesColor, seriesDelta } from '@/lib/dashboards/format'
 import type { ResultSeries, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
 import { alertColor } from './card-look'
 import { GoalBar, MoreValues, SmallLine } from './CardParts'
+import { ColumnsChart, type ColSeries } from './ColumnsChart'
 import { useWidgetText } from './stores'
 import { useDeltaText, useSeriesName, useValueText } from './value-text'
 
@@ -236,6 +238,7 @@ export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetRes
     const label = (k: string) => (result.grain === 'weekday' ? t(`weekdays.${WEEKDAYS.indexOf(k) + 1}`) : `${k.padStart(2, '0')}:00`)
     return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format, cfg.num) }))} />
   }
+  if (cfg.type === 'combo' || cfg.stack || cfg.labels || cfg.legend === false || (cfg.type === 'bar' && result.series.length > 1)) return <Columns cfg={cfg} result={result} />
   const kind = cfg.type === 'bar' ? 'bar' : 'line'
   // The left axis is the store's own money. Abroad Jeffi's rupees go with the counts, their sign in the name.
   const axis = (s: ResultSeries) => (s.format === 'money' || (s.format === 'charge' && india) ? 'money' : 'count')
@@ -262,4 +265,43 @@ export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetRes
   })
   const bucket = result.grain === 'hour' ? 'hour' : result.grain === 'week' ? 'week' : result.grain === 'day' ? 'day' : 'month'
   return <TrendChart points={points} series={defs} height={height} bucket={bucket} ariaLabel={cfg.title ?? defs[0]?.label} />
+}
+
+/** Bars side by side or on top of each other, bars with a line, values on the marks. */
+function Columns({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
+  const name = useSeriesName()
+  const valueText = useValueText()
+  const { t } = useWidgetText()
+  const tk = useTranslations('admin.kit')
+  const locale = useLocale()
+  const first = result.series[0]
+  const bucket = result.grain === 'hour' ? 'hour' : result.grain === 'week' ? 'week' : result.grain === 'day' ? 'day' : 'month'
+  const kindOf = (i: number): ColSeries['kind'] => (cfg.type === 'line' ? 'line' : cfg.type === 'area' ? (i === 0 ? 'area' : 'line') : cfg.type === 'combo' && i > 0 ? 'line' : 'bar')
+  const list: ColSeries[] = result.series.map((s, i) => ({
+    key: s.key,
+    label: name(s),
+    color: seriesColor(cfg.series?.[i]?.color ?? (i === 0 ? cfg.color : undefined), i),
+    kind: kindOf(i),
+    right: !!first && s.format !== first.format,
+    values: s.values,
+    text: (v) => valueText(v, s.format, cfg.num),
+  }))
+  for (const s of result.series.filter((x) => x.compareValues)) {
+    list.push({ key: `${s.key}c`, label: t('previousOf', { name: name(s) }), color: 'rgb(148 163 184)', kind: 'line', right: !!first && s.format !== first.format, values: s.compareValues!, text: (v) => valueText(v, s.format, cfg.num) })
+  }
+  const rightOne = result.series.find((s) => first && s.format !== first.format)
+  const tick = (format: ResultSeries['format']) => (v: number) => valueText(v, format, { short: true })
+  return (
+    <ColumnsChart
+      labels={result.labels}
+      series={list}
+      stack={cfg.stack === 'stack' || (cfg.stack !== 'group' && !!cfg.split)}
+      marks={cfg.labels}
+      legend={cfg.legend !== false}
+      height={HEIGHT[cfg.h]}
+      step={(k, full) => formatBucket(k, bucket, full, { locale, weekOf: (day) => tk('charts.weekOf', { day }) })}
+      ticks={[tick(first?.format ?? 'number'), tick(rightOne?.format ?? 'number')]}
+      ariaLabel={cfg.title ?? list[0]?.label ?? ''}
+    />
+  )
 }

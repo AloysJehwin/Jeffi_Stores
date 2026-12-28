@@ -53,6 +53,51 @@
     "indigo": "Indigo"
   },
   "tint": "Auch den Hintergrund einfärben",
+  "cardKit": {
+    "types": {
+      "combo": "Balken und Linie",
+      "multi": "Kleine Diagramme",
+      "gauge": "Tacho",
+      "heat": "Wochen-Heatmap",
+      "map": "Karte der Bundesstaaten"
+    },
+    "less": "Weniger",
+    "more": "Mehr",
+    "offMap": "Nicht auf der Karte: {names}",
+    "others": "Sonstige",
+    "derived": {
+      "div": "{a} pro {b}",
+      "pct": "{a} in % von {b}",
+      "sub": "{a} minus {b}",
+      "add": "{a} plus {b}"
+    },
+    "deriveLabel": "Aus den ersten beiden berechnet",
+    "deriveHint": "Ein Wert aus den ersten beiden, etwa Umsatz pro Bestellung.",
+    "derive": {
+      "none": "So zeigen, wie sie sind",
+      "div": "Erster ÷ zweiter",
+      "pct": "Erster in % des zweiten",
+      "sub": "Erster − zweiter",
+      "add": "Erster + zweiter"
+    },
+    "calcLabel": "Jeder Schritt zeigt",
+    "calc": {
+      "none": "Seinen eigenen Wert",
+      "cum": "Laufende Summe",
+      "avg": "Gleitender Durchschnitt",
+      "share": "Anteil am Ganzen"
+    },
+    "othersToggle": "Den Rest als Sonstige hinzufügen",
+    "stackLabel": "Balken",
+    "stack": {
+      "auto": "Automatisch",
+      "stack": "Gestapelt",
+      "group": "Nebeneinander"
+    },
+    "labels": "Zahlen im Diagramm",
+    "legend": "Farblegende",
+    "defNote": "Das ist die eigene Zahl der Seite. Wählen Sie ein Diagramm, Daten, Filter oder ein Ziel, und die Karte zeichnet dieselbe Zahl aus den Daten des Shops."
+  },
   "size": "Größe des Werts",
   "sizes": {
     "s": "Klein",

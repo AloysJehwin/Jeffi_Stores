@@ -53,6 +53,51 @@
     "indigo": "Indigo"
   },
   "tint": "Colour the background too",
+  "cardKit": {
+    "types": {
+      "combo": "Bars and line",
+      "multi": "Small charts",
+      "gauge": "Gauge",
+      "heat": "Week heat map",
+      "map": "Map of states"
+    },
+    "less": "Less",
+    "more": "More",
+    "offMap": "Not on the map: {names}",
+    "others": "Others",
+    "derived": {
+      "div": "{a} per {b}",
+      "pct": "{a} as % of {b}",
+      "sub": "{a} minus {b}",
+      "add": "{a} plus {b}"
+    },
+    "deriveLabel": "Worked out from the first two",
+    "deriveHint": "One value made from the first two, such as sales per order.",
+    "derive": {
+      "none": "Show them as they are",
+      "div": "First ÷ second",
+      "pct": "First as % of second",
+      "sub": "First − second",
+      "add": "First + second"
+    },
+    "calcLabel": "Each step shows",
+    "calc": {
+      "none": "Its own value",
+      "cum": "Running total",
+      "avg": "Recent average",
+      "share": "Share of the whole"
+    },
+    "othersToggle": "Add the rest as Others",
+    "stackLabel": "Bars",
+    "stack": {
+      "auto": "Automatic",
+      "stack": "Stacked",
+      "group": "Side by side"
+    },
+    "labels": "Numbers on the chart",
+    "legend": "Colour key",
+    "defNote": "This is the page's own number. Pick a picture, dates, filters or a goal and the card draws the same number from the store's data."
+  },
   "size": "Size of the value",
   "sizes": {
     "s": "Small",

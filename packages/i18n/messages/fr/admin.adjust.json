@@ -53,6 +53,51 @@
     "indigo": "Indigo"
   },
   "tint": "Colorer aussi l'arrière-plan",
+  "cardKit": {
+    "types": {
+      "combo": "Barres et ligne",
+      "multi": "Petits graphiques",
+      "gauge": "Jauge",
+      "heat": "Carte de chaleur de la semaine",
+      "map": "Carte des États"
+    },
+    "less": "Moins",
+    "more": "Plus",
+    "offMap": "Hors de la carte : {names}",
+    "others": "Autres",
+    "derived": {
+      "div": "{a} par {b}",
+      "pct": "{a} en % de {b}",
+      "sub": "{a} moins {b}",
+      "add": "{a} plus {b}"
+    },
+    "deriveLabel": "Calculé à partir des deux premiers",
+    "deriveHint": "Une valeur tirée des deux premières, comme les ventes par commande.",
+    "derive": {
+      "none": "Les montrer telles quelles",
+      "div": "Premier ÷ second",
+      "pct": "Premier en % du second",
+      "sub": "Premier − second",
+      "add": "Premier + second"
+    },
+    "calcLabel": "Chaque étape montre",
+    "calc": {
+      "none": "Sa propre valeur",
+      "cum": "Total cumulé",
+      "avg": "Moyenne récente",
+      "share": "Part du total"
+    },
+    "othersToggle": "Ajouter le reste comme Autres",
+    "stackLabel": "Barres",
+    "stack": {
+      "auto": "Automatique",
+      "stack": "Empilées",
+      "group": "Côte à côte"
+    },
+    "labels": "Nombres sur le graphique",
+    "legend": "Légende des couleurs",
+    "defNote": "C'est le chiffre propre à la page. Choisissez un graphique, des dates, des filtres ou un objectif et la carte trace le même chiffre avec les données de la boutique."
+  },
   "size": "Taille de la valeur",
   "sizes": {
     "s": "Petit",

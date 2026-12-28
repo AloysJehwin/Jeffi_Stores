@@ -25,7 +25,7 @@ const local = (t: TimeCol) => (t.type === 'ts' ? `(${t.sql} AT TIME ZONE ${STORE
 /** Bucket key as text, the same strings ranges.bucketKeys makes. Null when a date column cannot bucket by the hour. */
 export function bucketExpr(t: TimeCol, grain: Step): string | null {
   const l = local(t)
-  if (t.type === 'date' && (grain === 'hour' || grain === 'hour_of_day')) return null
+  if (t.type === 'date' && (grain === 'hour' || grain === 'hour_of_day' || grain === 'weekday_hour')) return null
   switch (grain) {
     case 'hour':
       return `to_char(date_trunc('hour', ${l}), 'YYYY-MM-DD"T"HH24:00')`
@@ -35,6 +35,8 @@ export function bucketExpr(t: TimeCol, grain: Step): string | null {
       return `(EXTRACT(ISODOW FROM ${l})::int)::text`
     case 'hour_of_day':
       return `(EXTRACT(HOUR FROM ${l})::int)::text`
+    case 'weekday_hour':
+      return `(EXTRACT(ISODOW FROM ${l})::int)::text || '-' || (EXTRACT(HOUR FROM ${l})::int)::text`
     default:
       return `to_char(date_trunc('${grain}', ${l}), 'YYYY-MM-DD')`
   }

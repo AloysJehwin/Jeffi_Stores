@@ -53,6 +53,51 @@
     "indigo": "Nila"
   },
   "tint": "Warnai juga latar belakangnya",
+  "cardKit": {
+    "types": {
+      "combo": "Batang dan garis",
+      "multi": "Grafik kecil",
+      "gauge": "Meteran",
+      "heat": "Peta panas mingguan",
+      "map": "Peta negara bagian"
+    },
+    "less": "Sedikit",
+    "more": "Banyak",
+    "offMap": "Tidak ada di peta: {names}",
+    "others": "Lainnya",
+    "derived": {
+      "div": "{a} per {b}",
+      "pct": "{a} sebagai % dari {b}",
+      "sub": "{a} dikurangi {b}",
+      "add": "{a} ditambah {b}"
+    },
+    "deriveLabel": "Dihitung dari dua yang pertama",
+    "deriveHint": "Satu nilai dari dua nilai pertama, misalnya penjualan per pesanan.",
+    "derive": {
+      "none": "Tampilkan apa adanya",
+      "div": "Pertama ÷ kedua",
+      "pct": "Pertama sebagai % dari kedua",
+      "sub": "Pertama − kedua",
+      "add": "Pertama + kedua"
+    },
+    "calcLabel": "Setiap langkah menampilkan",
+    "calc": {
+      "none": "Nilainya sendiri",
+      "cum": "Total berjalan",
+      "avg": "Rata-rata terkini",
+      "share": "Bagian dari total"
+    },
+    "othersToggle": "Tambahkan sisanya sebagai Lainnya",
+    "stackLabel": "Batang",
+    "stack": {
+      "auto": "Otomatis",
+      "stack": "Bertumpuk",
+      "group": "Berdampingan"
+    },
+    "labels": "Angka pada grafik",
+    "legend": "Keterangan warna",
+    "defNote": "Ini angka milik halaman. Pilih gambar, tanggal, filter, atau target, dan kartu menggambar angka yang sama dari data toko."
+  },
   "size": "Ukuran nilai",
   "sizes": {
     "s": "Kecil",
