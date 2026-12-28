@@ -153,7 +153,7 @@ export function ReferenceStrip({ references }: { references: BriefReference[] })
   if (!references.length) return null
   const href = fontsLink(references.flatMap(r => [r.fonts.display, r.fonts.body].filter((f): f is string => !!f)))
   return (
-    <div className="mt-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
+    <div className="mt-4 rounded-2xl border border-border-default bg-surface-elevated p-4">
       {href && <link rel="stylesheet" href={href} />}
       <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('studio.references.title')}</div>
       <ul className="mt-2 space-y-3">

@@ -29,7 +29,7 @@ export default function SavedDesign({
     <div>
       <link rel="stylesheet" href={look.fontsHref} />
       <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="org-square overflow-hidden rounded-2xl max-md:rounded-xl border-2 border-[var(--org-burgundy)] bg-surface-elevated">
+        <div className="org-square overflow-hidden rounded-2xl border-2 border-[var(--org-burgundy)] bg-surface-elevated">
           <DirectionLook d={look} storeName={storeName} />
         </div>
         <div className="min-w-0" role="status">

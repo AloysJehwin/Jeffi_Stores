@@ -90,4 +90,5 @@ Buttons name what happens next in plain words: "Finish payment", "Open a store",
 ## Check
 
 `controller-service/tests/app/ecom-shapes.test.ts` reads the portal's files and fails on a corner outside this list or a
-floating decoration in the dashboard.
+floating decoration in the dashboard. The Showcase design steps (`onboard/showcase`, `onboard/_studio`, the site editor) are
+being rebuilt elsewhere and are skipped until that work has landed.

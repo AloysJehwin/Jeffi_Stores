@@ -270,7 +270,7 @@ export default function ShowcaseStudio({
           </div>
         ) : phase === 'intro' || !s ? (
           <div className="flex flex-col items-start gap-4 py-2 motion-safe:animate-fade-in-up sm:flex-row sm:items-center">
-            <span className="org-peach inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl max-md:rounded-xl">
+            <span className="org-peach inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
               <Sparkles className="h-7 w-7 org-brown" />
             </span>
             <div className="min-w-0 flex-1">

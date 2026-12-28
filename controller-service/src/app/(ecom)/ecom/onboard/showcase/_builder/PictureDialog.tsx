@@ -265,7 +265,7 @@ function Upload({ own, kind, siteId, busy, run, place, fail }: PaneProps & { own
           setOver(false)
           take(e.dataTransfer.files?.[0])
         }}
-        className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl max-md:rounded-xl border border-dashed p-6 max-md:p-4 text-center transition-colors focus-within:border-accent-500 hover:border-accent-500 ${over ? 'border-accent-500 bg-surface-secondary' : 'border-border-default bg-surface'}`}
+        className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-6 max-md:p-4 text-center transition-colors focus-within:border-accent-500 hover:border-accent-500 ${over ? 'border-accent-500 bg-surface-secondary' : 'border-border-default bg-surface'}`}
       >
         {busy === 'upload' ? <Loader2 className="h-7 w-7 animate-spin text-foreground-muted" /> : <ImageUp className="h-7 w-7 text-foreground-muted" />}
         <span className="text-sm font-semibold text-foreground">{busy === 'upload' ? t('showcase.picture.uploading') : t('showcase.picture.drop')}</span>

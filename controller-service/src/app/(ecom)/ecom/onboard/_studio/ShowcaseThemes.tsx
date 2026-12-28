@@ -33,7 +33,7 @@ export default function ShowcaseThemes({ name, view, onApplied }: { name: string
 
   if (!open)
     return (
-      <div className="flex flex-col gap-3 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated px-4 py-3 motion-safe:animate-fade-in sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-elevated px-4 py-3 motion-safe:animate-fade-in sm:flex-row sm:items-center">
         <LayoutTemplate className="org-brown h-5 w-5 shrink-0" aria-hidden />
         <p className="min-w-0 flex-1 break-words text-sm text-foreground-secondary">
           {wearing

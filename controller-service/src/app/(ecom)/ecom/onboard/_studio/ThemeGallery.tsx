@@ -108,7 +108,7 @@ function StyleCard({
   return (
     // Entrance is CSS so it leaves no transform behind; the tilt under the pointer takes over after it.
     <li
-      className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl max-md:rounded-xl border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-burgundy)]' : 'border-border-default'} ${
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] max-md:rounded-2xl border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-burgundy)]' : 'border-border-default'} ${
         ready ? 'motion-safe:hover:[transform:perspective(900px)_rotateX(2deg)_rotateY(-2deg)_translateY(-3px)] hover:shadow-[0_22px_44px_-26px_rgb(42_16_22/0.45)]' : 'opacity-70'
       }`}
       style={{ animationDelay: `${order * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards', transitionProperty: 'transform, box-shadow, border-color' }}
@@ -339,7 +339,7 @@ export default function ThemeGallery({
       )}
 
       {preview && previewId && (
-        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-3 max-md:p-4 motion-safe:animate-fade-in sm:p-4">
+        <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 max-md:p-4 motion-safe:animate-fade-in sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-semibold break-words text-foreground">{themeName(preview.style, preview.palette)}</div>
