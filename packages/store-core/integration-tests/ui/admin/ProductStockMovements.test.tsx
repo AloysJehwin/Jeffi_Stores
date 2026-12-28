@@ -24,6 +24,14 @@ describe('ProductStockMovements', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('bare: the ledger at once, without a button of its own', async () => {
+    fetchMock.mockResolvedValue(page([tx()]))
+    render(<ProductStockMovements productId="p1" bare />)
+    expect(screen.queryByRole('button', { name: /Stock Movements/ })).toBeNull()
+    expect(await screen.findByText('Sale')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('loads the ledger for the product and renders the rows', async () => {
     fetchMock.mockResolvedValue(page([
       tx(),

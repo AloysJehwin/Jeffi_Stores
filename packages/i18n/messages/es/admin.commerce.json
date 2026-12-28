@@ -1378,6 +1378,16 @@
         "same": "{count, plural, one {Se aplican a su única variante} many {Las mismas para las {count} variantes} other {Las mismas para las {count} variantes}}",
         "different": "Se vende en unidades distintas: consulta las variantes más abajo"
       },
+      "overview": {
+        "mrp": "PVP máximo {price}",
+        "listPrice": "Precio de catálogo {price}",
+        "exGst": "{price} sin GST",
+        "listedOnline": "{qty} publicados en línea",
+        "shelves": "En estanterías",
+        "notPlaced": "{qty} aún sin ubicar",
+        "allPlaced": "Todo ubicado",
+        "shipping": "Envío"
+      },
       "stockNotAssigned": "Producto publicado, pero no se asignó el stock existente: {error} Puedes volver a abrir el formulario de edición del producto y asignar el stock de nuevo.",
       "ai": {
         "status": {

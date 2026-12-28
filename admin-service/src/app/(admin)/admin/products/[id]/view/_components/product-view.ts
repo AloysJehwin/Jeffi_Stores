@@ -1,5 +1,6 @@
 // Shared types and helpers for the product view page.
 import { productUnits } from '@/lib/catalog/option-units'
+import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
 
 export type ShelfRow = {
   location_display_code: string
@@ -34,6 +35,22 @@ export function shelfFor(rows: ShelfRow[], variantId: string | null, subVariantI
       (subVariantId ? r.sub_variant_id === subVariantId : r.sub_variant_id === null)
   )
 }
+
+/** Each shelf once, with the pieces of every variant kept there. */
+export function shelfTotals(rows: ShelfRow[]): ShelfRow[] {
+  const by = new Map<string, ShelfRow>()
+  for (const r of rows) {
+    const had = by.get(r.location_display_code)?.quantity ?? 0
+    by.set(r.location_display_code, { ...r, variant_id: null, sub_variant_id: null, quantity: had + (Number(r.quantity) || 0) })
+  }
+  return [...by.values()]
+}
+
+/** Pieces in stock: for a product with variants, theirs together. */
+export const stockQty = (p: any) => (p.has_variants ? Number(p.variant_inventory_total || 0) : Number(p.inventory_quantity || 0))
+
+/** A stored code in the product form's word; the store's own package codes have none and stay as typed. */
+export const word = (t: CodeTranslator, at: string, code: string | null | undefined, prefix = '') => (code ? codeLabel(t, `productForm.${at}`, prefix + code, code) : '')
 
 export const primaryImage = (images: any[]) => images.find((i: any) => i.is_primary) || images[0] || null
 

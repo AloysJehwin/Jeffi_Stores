@@ -1378,6 +1378,16 @@
         "same": "{count, plural, =1 {Berlaku untuk satu-satunya varian} other {Sama untuk semua {count} varian}}",
         "different": "Dijual dalam satuan yang berbeda: lihat varian di bawah"
       },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "Harga katalog {price}",
+        "exGst": "{price} tanpa GST",
+        "listedOnline": "{qty} ditayangkan online",
+        "shelves": "Di rak",
+        "notPlaced": "{qty} belum ditaruh di rak",
+        "allPlaced": "Semua sudah di rak",
+        "shipping": "Pengiriman"
+      },
       "stockNotAssigned": "Produk telah dipublikasikan, tetapi stok yang ada belum ditetapkan: {error} Anda dapat membuka kembali formulir edit produk dan menetapkan stok lagi.",
       "ai": {
         "status": {

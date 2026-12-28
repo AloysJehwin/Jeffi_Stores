@@ -37,18 +37,22 @@ export function useProduct(id: string) {
   return { product, loading, reload }
 }
 
-export function useShelfStock(id: string, enabled: boolean) {
-  const [shelfStock, setShelfStock] = useState<ShelfRow[]>([])
+export type ShelfStock = { rows: ShelfRow[]; state: 'loading' | 'ready' | 'failed' }
+
+/** Where the product lies; a failed refresh keeps what was read before. */
+export function useShelfStock(id: string, enabled: boolean): ShelfStock {
+  const [shelf, setShelf] = useState<ShelfStock>({ rows: [], state: 'loading' })
   const [liveTick, setLiveTick] = useState(0)
   useLiveRefresh(() => setLiveTick(n => n + 1), enabled)
   useEffect(() => {
     if (!enabled) return
+    const failed = () => !liveTick && setShelf({ rows: [], state: 'failed' })
     fetch(`/api/admin/shelving/stock?product_id=${id}`, { credentials: 'include' })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => (d || !liveTick) && setShelfStock(d?.locations ?? []))
-      .catch(() => {})
+      .then(d => (d ? setShelf({ rows: d.locations ?? [], state: 'ready' }) : failed()))
+      .catch(failed)
   }, [id, enabled, liveTick])
-  return shelfStock
+  return shelf
 }
 
 /** Optimistic active/inactive switches for variant and sub-variant rows. */

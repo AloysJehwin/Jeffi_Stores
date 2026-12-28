@@ -1195,6 +1195,16 @@
         "same": "{count, plural, one {તેના એકમાત્ર વેરિઅન્ટને લાગુ પડે છે} other {બધા {count} વેરિઅન્ટ માટે એકસરખાં}}",
         "different": "અલગ અલગ યુનિટમાં વેચાય છે: નીચે વેરિઅન્ટ જુઓ"
       },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "યાદી કિંમત {price}",
+        "exGst": "{price} GST વગર",
+        "listedOnline": "{qty} ઓનલાઇન લિસ્ટેડ",
+        "shelves": "શેલ્ફ પર",
+        "notPlaced": "{qty} હજી શેલ્ફ પર નથી",
+        "allPlaced": "બધું શેલ્ફ પર",
+        "shipping": "શિપિંગ"
+      },
       "stockNotAssigned": "પ્રોડક્ટ પબ્લિશ થઈ, પણ હાલનો સ્ટોક ફાળવાયો નથી: {error} તમે પ્રોડક્ટનું એડિટ ફોર્મ ફરી ખોલીને સ્ટોક ફરીથી ફાળવી શકો છો.",
       "ai": {
         "status": {

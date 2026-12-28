@@ -1378,6 +1378,16 @@
         "same": "{count, plural, one {Gilt für die einzige Variante} other {Gleich für alle {count} Varianten}}",
         "different": "In unterschiedlichen Einheiten verkauft: siehe Varianten unten"
       },
+      "overview": {
+        "mrp": "UVP {price}",
+        "listPrice": "Listenpreis {price}",
+        "exGst": "{price} ohne GST",
+        "listedOnline": "{qty} online gelistet",
+        "shelves": "Auf Lagerplätzen",
+        "notPlaced": "{qty} noch ohne Lagerplatz",
+        "allPlaced": "Alles eingelagert",
+        "shipping": "Versand"
+      },
       "stockNotAssigned": "Produkt veröffentlicht, der vorhandene Bestand wurde jedoch nicht zugewiesen: {error} Sie können das Bearbeitungsformular des Produkts erneut öffnen und den Bestand erneut zuweisen.",
       "ai": {
         "status": {

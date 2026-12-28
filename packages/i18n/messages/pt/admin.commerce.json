@@ -1378,6 +1378,16 @@
         "same": "{count, plural, one {Aplica-se à sua única variante} many {Igual para todas as {count} variantes} other {Igual para todas as {count} variantes}}",
         "different": "Vendido em unidades diferentes: veja as variantes abaixo"
       },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "Preço de tabela {price}",
+        "exGst": "{price} sem GST",
+        "listedOnline": "{qty} publicados on-line",
+        "shelves": "Nas prateleiras",
+        "notPlaced": "{qty} ainda sem prateleira",
+        "allPlaced": "Tudo nas prateleiras",
+        "shipping": "Envio"
+      },
       "stockNotAssigned": "Produto publicado, mas o estoque existente não foi atribuído: {error} Você pode reabrir o formulário de edição do produto e atribuir o estoque novamente.",
       "ai": {
         "status": {

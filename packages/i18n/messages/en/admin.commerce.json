@@ -1378,6 +1378,16 @@
         "same": "{count, plural, one {Applies to its one variant} other {Same for all {count} variants}}",
         "different": "Sold in different units: see the variants below"
       },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "List price {price}",
+        "exGst": "{price} ex GST",
+        "listedOnline": "{qty} listed online",
+        "shelves": "On shelves",
+        "notPlaced": "{qty} not placed yet",
+        "allPlaced": "All placed",
+        "shipping": "Shipping"
+      },
       "stockNotAssigned": "Product published, but existing stock was not assigned: {error} You can re-open the product edit form and assign the stock again.",
       "ai": {
         "status": {

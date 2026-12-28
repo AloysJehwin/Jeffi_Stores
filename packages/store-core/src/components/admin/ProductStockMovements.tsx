@@ -34,10 +34,11 @@ const TYPE_COLORS: Record<string, string> = {
   adjustment: 'text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20',
 }
 
-export default function ProductStockMovements({ productId }: { productId: string }) {
+/** Closed until its button opens it. `bare`: the ledger alone, open at once, for a page that draws the row around it. */
+export default function ProductStockMovements({ productId, bare = false }: { productId: string; bare?: boolean }) {
   const t = useTranslations('admin.commerce')
   const fmt = useStoreFormatters()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(bare)
   const list = usePagedList<Transaction>({
     key: open ? productId : null,
     fetchPage: async (page, signal) => {
@@ -73,15 +74,15 @@ export default function ProductStockMovements({ productId }: { productId: string
   }
 
   return (
-    <div className="mt-6 border border-border-default rounded-xl overflow-hidden">
-      <button
+    <div className={bare ? undefined : 'mt-6 border border-border-default rounded-xl overflow-hidden'}>
+      {!bare && <button
         type="button"
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center justify-between px-4 py-3 max-md:h-control max-md:py-0 bg-surface hover:bg-surface-secondary transition-colors text-sm font-semibold text-foreground"
       >
         <span>{t('stockMovements.title')}</span>
         <span className="text-foreground-muted">{open ? '▲' : '▼'}</span>
-      </button>
+      </button>}
 
       {open && (
         <div className="overflow-x-auto">
