@@ -9,7 +9,6 @@ import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
 import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, type FactsRow } from '../../lead-facts'
 import { LINES } from '../../prompt'
-import { LANGUAGES } from '../../types'
 import { sendQuota } from '../guards'
 import { previewSent, siteLinkSent, siteLive, siteOf, testSince } from '../site-state'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
@@ -200,7 +199,6 @@ const addDetailsArgs = z.object({
   hours: s(200).optional(),
   address: s(300).optional(),
   style: s(200).optional(),
-  language: z.enum(LANGUAGES).optional(),
   // A spoken number may come as text ("14").
   years_running: z.coerce.number().int().min(1).max(150).optional(),
 })
@@ -232,7 +230,6 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       hours: str('opening hours', 200),
       address: str('address or area', 300),
       style: str('a look or style they like', 200),
-      language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
       years_running: { type: 'integer', minimum: 1, maximum: 150, description: 'how many years the business has been running, when they say it or correct it' },
     },
   },
@@ -272,7 +269,6 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       hours: a.hours,
       address: a.address,
       style: a.style,
-      language: a.language,
       yearsRunning: a.years_running,
     }
     const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.BriefPatch

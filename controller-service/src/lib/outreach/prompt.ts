@@ -233,7 +233,6 @@ export const knownLines = (k: KnownBrief): string[] => {
   const c = k.contact
   if (c && (c.phone || c.email || c.whatsapp)) out.push(`- Contact for the site: ${[c.phone, c.whatsapp, c.email].filter(Boolean).join(', ')}`)
   if (k.style) out.push(`- Style: ${k.style}`)
-  if (k.language) out.push(`- Website language: ${k.language}`)
   return out
 }
 

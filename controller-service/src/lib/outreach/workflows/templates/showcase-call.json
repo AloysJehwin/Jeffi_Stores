@@ -69,7 +69,7 @@
                 "name": "language",
                 "label": "Language of the call",
                 "type": "select",
-                "description": "The site is in English unless they choose another language on the call.",
+                "description": "The agent speaks it on the call. Every site is made in English.",
                 "options": [
                   "en",
                   "hi",
@@ -407,7 +407,6 @@
             "operation": "update",
             "ownerName": "{{= $fromAI('owner_name', 'The owner name as they said it', 'string', '') }}",
             "city": "{{= $fromAI('city', 'The city', 'string', '') }}",
-            "language": "{{= $fromAI('language', 'Language code: en, hi, ta, te, kn, ml, mr, bn or gu', 'string', '') }}",
             "siteDetails": {
               "businessName": "{{= $fromAI('business_name', 'The name of their business', 'string', '') }}",
               "whatTheyDo": "{{= $fromAI('what_they_do', 'What the business does or sells', 'string', '') }}",
@@ -1425,7 +1424,6 @@
             "operation": "update",
             "ownerName": "{{= $fromAI('owner_name', 'The owner name as they said it', 'string', '') }}",
             "city": "{{= $fromAI('city', 'The city', 'string', '') }}",
-            "language": "{{= $fromAI('language', 'Language code: en, hi, ta, te, kn, ml, mr, bn or gu', 'string', '') }}",
             "siteDetails": {
               "businessName": "{{= $fromAI('business_name', 'The name of their business', 'string', '') }}",
               "whatTheyDo": "{{= $fromAI('what_they_do', 'What the business does or sells', 'string', '') }}",
@@ -1675,7 +1673,6 @@
             "operation": "update",
             "ownerName": "{{= $fromAI('owner_name', 'The owner name as they said it', 'string', '') }}",
             "city": "{{= $fromAI('city', 'The city', 'string', '') }}",
-            "language": "{{= $fromAI('language', 'Language code: en, hi, ta, te, kn, ml, mr, bn or gu', 'string', '') }}",
             "siteDetails": {
               "businessName": "{{= $fromAI('business_name', 'The name of their business', 'string', '') }}",
               "whatTheyDo": "{{= $fromAI('what_they_do', 'What the business does or sells', 'string', '') }}",

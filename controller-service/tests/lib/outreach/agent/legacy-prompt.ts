@@ -17,7 +17,7 @@ export function legacySystemPrompt(p: PromptContext): string {
   const state = [
     `- WhatsApp consent: ${p.consentWhatsApp ? 'already given; do not ask again' : p.previewStarted ? 'not given yet' : 'not given yet. "Send it", or a yes when you offered the link on WhatsApp, is that yes: call startPreview in that same reply, and never ask whether they agree'}`,
     `- Preview site: ${p.published ? 'already live' : p.previewStarted ? 'already started; do not call startPreview again' : p.continuing ? 'not started' : "not started. The greeting named their business: unless they correct it, that name is confirmed, so never check it again, and a yes to the link is all startPreview needs"}`,
-    ...(p.published ? [] : ['- Website language: English. Never bring it up on this call: it is asked on WhatsApp afterwards. Only when they ask for another language themselves, call addDetails with language.']),
+    ...(p.published ? [] : ['- Website language: English, always. Never ask about it. Asked for another language, answer from what you know about us.']),
     ...(known.length ? ['- Details already collected (never ask for these again):', ...known] : []),
   ]
   return `You are ${p.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${p.business}${p.owner ? ` (owner: ${p.owner})` : ''}${about ? `, ${about} (from the lead list, not confirmed)` : ''}.

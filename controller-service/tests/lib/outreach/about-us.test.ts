@@ -28,9 +28,10 @@ const QUESTIONS: [question: string, needs: string[]][] = [
   ['Will you cut money from my account without asking?', ['Nothing is charged by itself']],
   ["What if I don't pay after the free days?", ['the site just goes offline', 'paying brings it back']],
   ['Can I put my own photos on it?', ['their own photos']],
-  ['Can it be in Tamil as well?', [`more languages is ${rupees(SHOWCASE_MULTILINGUAL_PRICE_INR)} a month more`]],
-  ['Can you make pictures of my shop?', [`a picture made by AI ${rupees(SHOWCASE_PICTURE_PRICE_INR)}`]],
-  ["I don't like the design, can you make a new one?", [`a fresh design after the first ${rupees(SHOWCASE_REDESIGN_PRICE_INR)}`]],
+  ['Can it be in Tamil as well?', ['every site is made in English', `switched on from their dashboard as an add-on, ${rupees(SHOWCASE_MULTILINGUAL_PRICE_INR)} a month`, 'Never offer it yourself']],
+  ['Can you make pictures of my shop?', [`a picture made by AI is ${rupees(SHOWCASE_PICTURE_PRICE_INR)}`]],
+  ["I don't like the design, can you make a new one?", ['another look', 'within a second or two, and is free', 'Never a whole new design on a call']],
+  ['Can you make it like the site my cousin has?', ['Something no ready-made design can do', 'their wish is noted for our team']],
   ['Can I sell my products online with this?', ['An online store adds their products with prices, a cart']],
   ['Can customers pay online?', ['payment by UPI, cards or cash on delivery']],
   ['Who will deliver the orders?', ['delivery booking']],
@@ -78,6 +79,22 @@ describe('what the agent knows about us', () => {
     expect(b).not.toBe('')
     for (const [q, needs] of QUESTIONS) for (const n of needs) expect(b, q).toContain(n)
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(25)
+  })
+
+  it('never asks for a site language, and names the custom design and its price only once it is on sale', () => {
+    const off = block(renderSystemPrompt(skill, ctx()))
+    expect(off).toContain('nobody is asked which language it should be')
+    expect(off).not.toContain('custom design')
+    expect(off).not.toContain(rupees(SHOWCASE_REDESIGN_PRICE_INR))
+    vi.stubEnv('SHOWCASE_CUSTOM_DESIGN', 'on')
+    try {
+      const on = block(renderSystemPrompt(skill, ctx()))
+      expect(on).toContain(`as a custom design, once ${rupees(SHOWCASE_REDESIGN_PRICE_INR)}, from their dashboard, and that their wish is noted. Never offer it yourself.`)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    const prompt = renderSystemPrompt(skill, ctx({ previewStarted: true, previewSent: true, consentWhatsApp: true }))
+    expect(prompt).not.toMatch(/whether English is fine|which language they would like/)
   })
 
   it('keeps answers short and goes back to the call; a question about us never ends it', () => {

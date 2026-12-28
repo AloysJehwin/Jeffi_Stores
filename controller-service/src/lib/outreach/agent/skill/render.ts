@@ -177,12 +177,10 @@ function siteLine(ctx: RenderContext, has: ReadonlySet<string>): string {
     : ctx.previewSent && ctx.channel === 'voice' ? `already started; its link went to their WhatsApp earlier.${again}`
     : 'already started; do not call startPreview again'}`
 }
-/** English is the site's language unless they choose another: asked once, on the call; a short call leaves the asking to WhatsApp. */
-const siteLanguageLine = (ctx: RenderContext, has: ReadonlySet<string>, short: boolean) =>
-  ctx.channel !== 'voice' || ctx.published || ctx.known.language || !has.has('addDetails') ? []
-    : short
-    ? ['- Website language: English. Never bring it up on this call: it is asked on WhatsApp afterwards. Only when they ask for another language themselves, call addDetails with language.']
-    : [`- Website language: English. Once the link is on its way, ask them once, in a few words, whether English is fine or they would like another language${ctx.language === 'en' ? '' : ` (${LANGUAGE_NAMES[ctx.language].english}, for one)`}. Only when they choose another, call addDetails with language. If they don't say, it stays English: don't ask again.`]
+/** Every Showcase site is made in English: the call speaks their language, the site never asks for one. */
+const siteLanguageLine = (ctx: RenderContext, has: ReadonlySet<string>) =>
+  ctx.channel !== 'voice' || ctx.published || !has.has('addDetails') ? []
+    : ['- Website language: English, always. Never ask about it. Asked for another language, answer from what you know about us.']
 const knownBlock = (ctx: RenderContext) => {
   const known = knownLines(ctx.known)
   return known.length ? ['- Details already collected (never ask for these again):', ...known] : []
@@ -300,7 +298,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
   const short = skill.meta.opening === 'offer'
-  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...siteLanguageLine(ctx, has, short), ...knownBlock(ctx), ...onFileBlock(ctx, has, short)]
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has, short)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.cutOff ? cutOffBlock(ctx.cutOff) : ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
   const knowsUs = aboutUs(skill, ctx, has).map(b => `${b}\n\n`).join('')

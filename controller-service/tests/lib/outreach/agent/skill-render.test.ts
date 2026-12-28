@@ -217,14 +217,15 @@ describe('what is already on file', () => {
     expect(p).toContain('Never ask for anything listed below as collected or on file, even where a step says to collect it')
   })
 
-  it('writes the website in English unless they choose another language, and asks that once, on the call', () => {
-    const ask = 'ask them once, in a few words, whether English is fine or they would like another language'
-    expect(renderSystemPrompt(s, ctx({ missing: ['hours'] }))).toContain(`- Website language: English. Once the link is on its way, ${ask}. Only`)
-    expect(renderSystemPrompt(s, ctx({ language: 'ta', missing: ['hours'] }))).toContain(`${ask} (Tamil, for one)`)
-    const chosen = renderSystemPrompt(s, ctx({ known: { language: 'Tamil' } }))
-    expect(chosen).toContain('- Website language: Tamil')
-    expect(chosen).not.toContain(ask)
-    expect(renderSystemPrompt(s, ctx({ published: true }))).not.toContain(ask)
+  it('makes every website in English and never asks for its language, whatever the call speaks', () => {
+    for (const language of ['en', 'ta'] as const) {
+      const p = renderSystemPrompt(s, ctx({ language, missing: ['hours'] }))
+      expect(p).toContain('- Website language: English, always. Never ask about it.')
+      expect(p).not.toMatch(/whether English is fine|call addDetails with language/)
+    }
+    // A language kept from before is no site language any more.
+    expect(renderSystemPrompt(s, ctx({ known: { language: 'Tamil' } }))).not.toContain('- Website language: Tamil')
+    expect(renderSystemPrompt(s, ctx({ published: true }))).not.toContain('Website language')
   })
 
   it('says so when nothing is missing, and stays quiet once the site is live or the agent cannot save details', () => {
