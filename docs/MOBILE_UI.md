@@ -100,6 +100,9 @@ A chat's top on phones (`admin/support/ChatTop.tsx`) is one line:
   own number, the customer's language);
 - then the one main action ("Join chat") and "…" with the rest (the chat language and the assignment are rows there).
 
+A chat list's top (`ChatListHeader`) keeps its main action (`primary`: a new chat, message or meeting) and folds the others
+behind "…"; under the search, the support inbox's views and channels share one line that scrolls sideways.
+
 A note the assistant leaves at a handover takes two lines, opens with "More" and closes with "×", for this staff member
 and this handover on every device; the full text stays in the details.
 
