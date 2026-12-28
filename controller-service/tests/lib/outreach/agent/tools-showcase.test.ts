@@ -73,10 +73,13 @@ describe('startPreview off a call', () => {
 })
 
 describe('requestChange', () => {
-  it('says "done" only for a change they can see; one only noted, or with something to ask, the agent words itself', async () => {
+  it('says "done" only for a change they can see; one only noted, still being made, or with something to ask, the agent words itself', async () => {
     const ask = (instruction: string) => requestChange.run(ctx({ channel: 'voice' }), { instruction })
-    h.requestChange.mockResolvedValueOnce({ ok: true, summary: 'Done.' })
+    h.requestChange.mockResolvedValueOnce({ ok: true, changed: true, summary: 'Done.' })
     expect(await ask('Make the headline bigger')).toMatchObject({ ok: true, say: LINES.en.changeDone })
+    const making = "I'm changing the hours section now. It will show on your preview in a few seconds."
+    h.requestChange.mockResolvedValueOnce({ ok: true, summary: making })
+    expect(await ask('Put the hours in bold')).toEqual({ ok: true, data: { changed: false, note: making }, detail: { summary: making } })
     h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, summary: 'Noted for the full design.' })
     expect(await ask('Show the hours at the top')).toEqual({ ok: true, data: { changed: false, note: 'Noted for the full design.' }, detail: { summary: 'Noted for the full design.' } })
     h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, changed: true, summary: 'The address is off. The rest is noted.' })

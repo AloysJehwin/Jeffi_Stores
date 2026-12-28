@@ -316,8 +316,9 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
   inputSchema: { type: 'object', properties: { instruction: str('the change they asked for, in English; words to show on the site as they gave them') }, required: ['instruction'] },
   async run({ contact, language, channel, unlimited }, a) {
     const r = await build.requestChange(contact.id, a.instruction, { unlimited })
-    // Only noted, or something to ask: the "done" line would not be true.
-    if (r.tell) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
+    // Only noted, something to ask, or still being made ("in a few seconds"): the "done" line would not be true, so the
+    // agent has build's own words. "Done" only for what build marks changed.
+    if (r.tell || (r.ok && !r.changed)) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
     if (r.ok) return { ok: true, say: LINES[language].changeDone, ...nv({ channel }, { changed: true, summary: r.summary }), detail: { summary: r.summary } }
     // build.ts words its refusals in English: spoken as they are on an English call.
     return { ok: false, say: language === 'en' && r.summary ? r.summary : LINES[language].changeFailed, error: 'change_failed', ...nv({ channel }, { summary: r.summary }), detail: { summary: r.summary } }

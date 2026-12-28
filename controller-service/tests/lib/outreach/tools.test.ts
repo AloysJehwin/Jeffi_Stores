@@ -195,7 +195,7 @@ describe('addDetails / requestChange', () => {
   })
 
   it('requestChange speaks done or failed', async () => {
-    h.requestChange.mockResolvedValueOnce({ ok: true, summary: 'blue header' })
+    h.requestChange.mockResolvedValueOnce({ ok: true, changed: true, summary: 'blue header' })
     expect((await run('requestChange', { instruction: 'make it blue' })).body).toEqual({ ok: true, say: LINES.en.changeDone })
     h.requestChange.mockResolvedValueOnce({ ok: false, summary: '' })
     expect((await run('requestChange', { instruction: 'make it blue' })).body).toEqual({ ok: false, say: LINES.en.changeFailed })
@@ -207,7 +207,9 @@ describe('addDetails / requestChange', () => {
 // The agent has no prices, and its older scripts send them to handOff.
 describe('a question the agent has no answer to', () => {
   it('goes to the team from a skill that never listed askTeam, and nothing in the reply ends the call', async () => {
-    const r = await run('askTeam', { question: 'What does it cost after the trial?' })
+    // Their own words, as voice-service sends what it heard last.
+    const words = 'what does it cost after the trial'
+    const r = await runTool(CALL, 'askTeam', { question: 'What does it cost after the trial?', their_words: words }, NOW, { heard: `hello | ${words}` })
     expect(r).toEqual({ status: 200, body: { ok: true, data: { recorded: true, next: expect.stringContaining('do not end the call') } } })
     expect(events().find(e => e.kind === 'team_question')!.data).toMatchObject({ question: 'What does it cost after the trial?' })
     expect(h.notify).toHaveBeenCalledTimes(1)
