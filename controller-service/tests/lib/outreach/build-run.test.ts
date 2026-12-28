@@ -264,6 +264,23 @@ describe('the background generation', () => {
     expect(h.events.at(-1)).toMatchObject({ kind: 'build_failed', data: { kind: 'follow_up', error: 'the free design budget is used up' } })
   })
 
+  it('ends the wishes its design carried with it, and starts the waiting ones with the follow-up', async () => {
+    const at = new Date().toISOString()
+    h.contact.extra.build = running({ queued: true, wishes: [{ id: 'w1', what: 'more photos', label: 'page', at, runId: 'run-1' }, { id: 'w2', what: 'bigger headline', label: 'page', at }] })
+    h.runWordsBuild.mockImplementation(async () => {
+      h.contact.extra.brief = { ...BRIEF, changes: ['bigger headline'] }
+      h.session = { ...h.session, generated_at: '2026-11-24T10:02:00Z' }
+      return { status: 'ready', pages: { 'showcase:home': { order: ['a'] } } }
+    })
+    await runLoop(CONTACT, 'run-1')
+    expect(h.events.filter(e => e.kind.startsWith('change_')).map(e => [e.kind, (e.data as { change_id: string }).change_id])).toEqual([
+      ['change_applied', 'w1'],
+      ['change_started', 'w2'],
+      ['change_applied', 'w2'],
+    ])
+    expect(h.contact.extra.build.wishes).toBeUndefined()
+  })
+
   it('publishes a follow-up on a live site again, and settles the studio when the words fail', async () => {
     h.session = { ...h.session, generated_at: '2026-11-24T10:02:00Z' }
     h.getShowcaseById.mockResolvedValue({ ...site, status: 'live' })

@@ -15,6 +15,7 @@ import { getContact } from '../contacts'
 import { recordEvent } from '../events'
 import { briefHash, readBrief, readInferred, siteLanguageCode, studioAnswersOf } from './brief'
 import { finishRun, readBuild, withContact, writeExtra } from './state'
+import { tellWishes } from './wishes'
 import { reconcileBrief } from './reconcile'
 import { kindText, stylesFor } from './sketch-copy'
 import type { UiStyleId } from '@/lib/site/studio/ui-styles'
@@ -178,6 +179,7 @@ export async function runLoop(contactId: string, runId: string): Promise<void> {
       const f = finishRun(readBuild(c.extra), runId, { ok: r.ok, ms, error: r.error, aiDown }, briefHash(readBrief(c.extra)))
       if (!f) return false
       await writeExtra(tx, contactId, { build: f.next })
+      await tellWishes(contactId, f.told, tx)
       if (f.again) await recordEvent(contactId, 'build_started', { actor: 'build', data: { build: f.next.builds, follow_up: true } }, tx)
       return f.again
     }).catch(err => {

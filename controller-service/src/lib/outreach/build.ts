@@ -15,15 +15,16 @@ import { recordEvent } from './events'
 import { canTransition, transition } from './state'
 import type { ContactStatus, OutreachContact } from './types'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readInferred, readyToBuild, siteLanguageCode, type LeftOut, type OutreachBrief, type StoredBrief } from './build/brief'
-import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState } from './build/state'
+import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState, type Wish } from './build/state'
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
 import { dropSketchPhotos, fillSketch, startPictures, writeFirstLink } from './build/sketch-content'
 import { kindText } from './build/sketch-copy'
 import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeFacts, pastedReviews, readFacts, refreshFactStats, type BuildFacts } from './build/facts'
-import { leadOf, type BriefPatch } from './build/patch'
+import { leadOf, type BriefPatch, type BuildSeed } from './build/patch'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource } from './lead-facts'
-import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
+import { applyChange, noteChange, SORRY, together, type ChangeResult } from './build/change'
+import { newWish, tellWish, tellWishes } from './build/wishes'
 import { askedBack, besides, takenOff } from './build/leave-out'
 import { requestRevision, type RevisionAsk } from './build/revision'
 import { pinLater, pinnedNow } from './build/map-pin'
@@ -53,28 +54,9 @@ export class OutreachBuildError extends Error {
   }
 }
 
-/** What a workflow's parameters or an agent's job give: inputs, so they fill what the contact lacks and replace nothing (lead-facts.ts). */
-export interface BuildSeed {
-  businessName?: string
-  whatTheyDo?: string
-  city?: string
-  address?: string
-  hours?: string
-  highlights?: string[]
-  language?: string
-  /** Real data from the lead (see build/facts.ts): Google rating and review count, years running, the map link, notes about the business. */
-  rating?: number | string
-  reviewCount?: number | string
-  yearsRunning?: number | string
-  mapsUrl?: string
-  notes?: string
-  /** Reviews pasted on the start form (the input `reviews`), read into the site's reviews as they are written. */
-  reviews?: string
-}
-
 const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
-export type { BriefPatch } from './build/patch'
+export type { BriefPatch, BuildSeed } from './build/patch'
 
 /** The seed's brief fields (those with a value). */
 function seedBrief(seed?: BuildSeed): OutreachBrief {
@@ -290,6 +272,7 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
     if (owned && given.length) await recordEvent(c.id, 'change_for_owner', { actor: 'build', data: { keys: given, site_id: c.showcase_site_id } }, tx)
     if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
+    await tellWishes(c.id, plan.told, tx)
     const renamed = told.changed.includes('businessName') && corrections(row).name && !personSaid(row, 'whatTheyDo')
     return { contact: row, brief, plan, newTrade: told.newTrade || renamed }
   })
@@ -317,7 +300,7 @@ async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<ChangeRe
     const kept = Object.fromEntries(leaveOut.filter(k => before[k]).map(k => [k, before[k]]))
     const extra = { brief: mergeBriefs(before, { leaveOut }), leftOut: { ...rec(rec(c0.extra).leftOut), ...kept } }
     await writeExtra(tx, c0.id, extra)
-    await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { leftOut: leaveOut } }, tx)
+    await recordEvent(c0.id, 'details_left_out', { actor: 'build', data: { leftOut: leaveOut } }, tx)
     return { ...c0, extra: { ...rec(c0.extra), ...extra } }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
@@ -340,7 +323,7 @@ async function putBack(contactId: string, keys: LeftOut[]): Promise<ChangeResult
     }
     const brief = mergeBriefs(shown, back)
     await writeExtra(tx, c0.id, { brief })
-    if (Object.keys(back).length) await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { shownAgain: Object.keys(back) } }, tx)
+    if (Object.keys(back).length) await recordEvent(c0.id, 'details_shown_again', { actor: 'build', data: { shownAgain: Object.keys(back) } }, tx)
     return { c: { ...c0, extra: { ...rec(c0.extra), brief } }, lost: keys.filter(k => !back[k]) }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
@@ -348,25 +331,25 @@ async function putBack(contactId: string, keys: LeftOut[]): Promise<ChangeResult
   return { ok: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
 }
 
-/** The parts of one request told as one: what was taken off or shown again stands, whatever becomes of the rest. */
-function together(a: ChangeResult | null, b: ChangeResult): ChangeResult {
-  if (!a) return b
-  const shows = (r: ChangeResult) => !!r.changed || (r.ok && !r.tell)
-  const plain = [a, b].every(r => r.ok && !r.tell)
-  return { ok: a.ok || b.ok, summary: `${a.summary} ${b.summary}`, ...(plain ? {} : { tell: true, changed: shows(a) || shows(b) }) }
+/** One change asked for, told as a wish (build/wishes.ts): its id comes back with the answer. */
+export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
+  const text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
+  if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
+  const wish = newWish(text)
+  await tellWish(contactId, 'change_requested', wish).catch(() => {})
+  return { ...(await changeFor(contactId, wish, opts)), changeId: wish.id }
 }
 
-export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
-  let text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
-  if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
+async function changeFor(contactId: string, wish: Wish, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
+  let text = wish.what
   let done: ChangeResult | null = null
+  const no = async (r: ChangeResult, why: string) => (await tellWish(contactId, 'change_failed', wish, { error: why }).catch(() => {}), r)
   try {
     const contact = await getContact(contactId)
-    if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.', ...(contact.opted_out_at || contact.status !== 'dnd' ? { error: 'opted_out' } : {}) }
+    if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return no({ ok: false, summary: 'Nothing more can be changed for this business.', ...(contact.opted_out_at || contact.status !== 'dnd' ? { error: 'opted_out' } : {}) }, 'stopped')
     let site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
-    if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
-    if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
-    await recordEvent(contactId, 'change_requested', { actor: 'build', data: { instruction: text } })
+    if (!contact || !site) return no({ ok: false, summary: "I haven't started your site yet. Let me do that first." }, 'no site yet')
+    if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return no({ ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }, 'claimed')
     const off = takenOff(text)
     if (off.length) {
       done = await takeOff(contactId, off)
@@ -377,16 +360,17 @@ export async function requestChange(contactId: string, instruction: string, opts
       done = together(done, await putBack(contactId, back))
       text = besides(text, 'back')
     }
-    if (done && !text) return done
+    if (done && !text) return (await tellWishes(contactId, [{ kind: 'change_started', wish: { ...wish, label: 'details' } }, { kind: done.ok ? 'change_applied' : 'change_failed', wish: { ...wish, label: 'details' }, ...(done.ok ? {} : { error: 'detail missing' }) }]).catch(() => {}), done)
     if (done) site = (await getShowcaseById(site.id)) ?? site
     const build = readBuild(contact.extra)
     const session = await getStudioSession(site.ownerId, 'showcase', site.id)
+    const rest = done?.ok ? { ...wish, partly: true } : wish
     // Before the full design, or while one runs, the change goes into it.
-    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return together(done, await noteChange(contactId, text, opts))
-    return together(done, await applyChange(contactId, site, session, text, opts))
+    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return together(done, await noteChange(contactId, text, rest, opts))
+    return together(done, await applyChange(contactId, site, session, text, rest, opts))
   } catch (err) {
     console.warn(`[outreach-build] change failed for ${contactId}: ${errText(err)}`)
-    await recordEvent(contactId, 'change_failed', { actor: 'build', data: { error: errText(err) } }).catch(() => {})
+    await tellWish(contactId, 'change_failed', wish, { error: errText(err) }).catch(() => {})
     return together(done, SORRY)
   }
 }
@@ -462,6 +446,7 @@ async function queuePublish(contactId: string, opts?: { unlimited?: boolean }): 
     await writeExtra(tx, c.id, { build: { ...plan.next, publishWhenReady: true } })
     await recordEvent(c.id, 'publish_queued', { actor: 'build', data: { build_running: plan.action === 'none' } }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds, publish: true } }, tx)
+    await tellWishes(c.id, plan.told, tx)
     return plan
   })
   if (!r) return null

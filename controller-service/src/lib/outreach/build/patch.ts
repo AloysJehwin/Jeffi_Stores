@@ -18,3 +18,22 @@ export const leadOf = (p: BriefPatch): LeadFacts => ({
   contact: p.contact,
   highlights: p.highlights,
 })
+
+/** What a workflow's parameters or an agent's job give: inputs, so they fill what the contact lacks and replace nothing (lead-facts.ts). */
+export interface BuildSeed {
+  businessName?: string
+  whatTheyDo?: string
+  city?: string
+  address?: string
+  hours?: string
+  highlights?: string[]
+  language?: string
+  /** Real data from the lead (see build/facts.ts): Google rating and review count, years running, the map link, notes about the business. */
+  rating?: number | string
+  reviewCount?: number | string
+  yearsRunning?: number | string
+  mapsUrl?: string
+  notes?: string
+  /** Reviews pasted on the start form (the input `reviews`), read into the site's reviews as they are written. */
+  reviews?: string
+}

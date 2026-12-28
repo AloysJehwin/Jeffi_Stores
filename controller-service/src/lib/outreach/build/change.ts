@@ -14,14 +14,15 @@ import { recordEvent } from '../events'
 import { briefHash, mergeBriefs, readBrief, readyToBuild } from './brief'
 import { outreachTweakModel, pushPage, startRun } from './run'
 import { directionOf, namesColourOrLook, pickTheme, wornTheme } from './sketch'
-import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } from './state'
+import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type Wish } from './state'
+import { endWish, tellWish, tellWishes } from './wishes'
 
 // A change asked for on the call, through the studio's own revise paths: one section rewritten as asked (the studio's
 // tweak), the colours or look swapped for another theme palette (no AI, instant), or, for the whole page, folded into
 // the brief and designed again by the next generation. Platform-funded, never the owner's corrections allowance.
 
-/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: part of it does show; `error`: why nothing can be changed any more. */
-export type ChangeResult = { ok: boolean; summary: string; tell?: boolean; changed?: boolean; error?: string }
+/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: part of it does show; `error`: why nothing can be changed any more; `changeId`: the wish's id in its change_* events (build/wishes.ts). */
+export type ChangeResult = { ok: boolean; summary: string; tell?: boolean; changed?: boolean; error?: string; changeId?: string }
 type Route = { target: 'section'; id: string; label: string } | { target: 'colours' } | { target: 'page' }
 
 /** How long requestChange waits for a section change before saying it is on its way. */
@@ -29,6 +30,14 @@ export const CHANGE_WAIT_MS = 15_000
 
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
 const SORRY: ChangeResult = { ok: false, summary: "I couldn't make that change just now. Could you say it another way?" }
+
+/** The parts of one request told as one: what was taken off or shown again stands, whatever becomes of the rest. */
+export function together(a: ChangeResult | null, b: ChangeResult): ChangeResult {
+  if (!a) return b
+  const shows = (r: ChangeResult) => !!r.changed || (r.ok && !r.tell)
+  const plain = [a, b].every(r => r.ok && !r.tell)
+  return { ok: a.ok || b.ok, summary: `${a.summary} ${b.summary}`, ...(plain ? {} : { tell: true, changed: shows(a) || shows(b) }) }
+}
 
 // Words an owner uses for a section, matched against the section's label when the AI can't route the change.
 const SECTION_WORDS: [RegExp, RegExp][] = [
@@ -90,33 +99,43 @@ async function restyleSketch(contactId: string, siteId: string | null, text: str
 /**
  * The change kept in the brief for the next generation (started or queued now when the brief is ready). With no
  * finished design a change about the whole look goes into the brief's style and the sketch's theme at once. Failed
- * runs are refunded (build/state.ts), so the budget never refuses a change that only the sketch has seen.
+ * runs are refunded (build/state.ts), so the budget never refuses a change that only the sketch has seen. The wish
+ * waits for the run that carries it (state.ts) or, when none will, ends failed here.
  */
-export async function noteChange(contactId: string, text: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
+export async function noteChange(contactId: string, text: string, wish: Wish, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
   const maxBuilds = opts?.unlimited ? Infinity : MAX_BUILDS
   const r = await withContact(contactId, async (c, tx) => {
     const build = readBuild(c.extra)
     const restyle = !build.builtAt && !isRunning(build) && wholeLook(text)
     const brief = mergeBriefs(readBrief(c.extra), restyle ? { style: text } : { changes: [text] })
-    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), maxBuilds) : { action: 'none' as const, next: build }
-    await writeExtra(tx, c.id, { brief, build: plan.next })
+    const ready = readyToBuild(brief)
+    const page = { ...wish, label: restyle ? 'look' : 'page' }
+    const held = restyle ? build : { ...build, wishes: [...(build.wishes ?? []), page] }
+    const plan = ready ? planRun(held, briefHash(brief), Date.now(), siteAiKnownDown(), maxBuilds) : { action: 'none' as const, next: held }
+    // It waits only for a run that will carry it: starting now, the follow-up queued, or the first design.
+    const waits = !restyle && (plan.action !== 'none' || !ready || (isRunning(plan.next) && !!plan.next.queued))
+    const rest = plan.next.wishes?.filter(w => w.id !== wish.id)
+    const next = restyle || waits ? plan.next : { ...plan.next, wishes: rest?.length ? rest : undefined }
+    await writeExtra(tx, c.id, { brief, build: next })
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds, change: true } }, tx)
-    if (restyle) await recordEvent(c.id, 'change_applied', { actor: 'build', data: { style: text } }, tx)
-    return { ready: readyToBuild(brief), plan, restyle, siteId: c.showcase_site_id }
+    await tellWishes(c.id, plan.told, tx)
+    if (restyle) await endWish(c.id, page, true, { style: text }, tx)
+    else if (!waits) await tellWish(c.id, 'change_failed', page, { error: next.waitingOnAi ? 'the site AI is down' : next.builds >= maxBuilds ? 'no more designs on this call' : 'kept for a later design' }, tx)
+    return { ready, plan: { ...plan, next }, restyle, waits, siteId: c.showcase_site_id }
   })
   if (r.restyle) await restyleSketch(contactId, r.siteId, text).catch(err => console.warn(`[outreach-build] restyle failed for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
   if (r.restyle) return { ok: true, summary: "Done. I've changed the look of your preview. Have a look at it now." }
   if (!r.ready) return { ok: true, tell: true, summary: "Noted. I'll put that in when I design the full site." }
-  if (r.plan.action !== 'none' || isRunning(r.plan.next)) return { ok: true, summary: "Got it. I'm working that into the design now; it will show on your preview in a couple of minutes." }
+  if (r.waits) return { ok: true, summary: "Got it. I'm working that into the design now; it will show on your preview in a couple of minutes." }
   if (r.plan.next.waitingOnAi) return { ok: true, tell: true, summary: "Noted. The full design isn't available right now, so your preview shows the ready-made design. I've kept that for when it is." }
-  if (!r.plan.next.builtAt) return { ok: true, tell: true, summary: "Noted. I'll keep that for the full design of your page." }
   if (r.plan.next.builds >= maxBuilds) return { ok: false, summary: "I can't redesign the whole page again on this call. Once the site is yours you can change anything from your dashboard." }
+  if (!r.plan.next.builtAt) return { ok: true, tell: true, summary: "Noted. I'll keep that for the full design of your page." }
   return { ok: true, tell: true, summary: "Noted. I'll put that in the next version of your page." }
 }
 
 /** Another palette (or look) for the page: the theme changes, the sections stay. */
-async function recolour(contactId: string, site: ShowcaseSiteRow, session: StudioSession, text: string): Promise<ChangeResult | null> {
+async function recolour(contactId: string, site: ShowcaseSiteRow, session: StudioSession, text: string, wish: Wish): Promise<ChangeResult | null> {
   const worn = wornTheme(session.direction)
   const want = pickTheme(text, contactId, worn)
   if (want === worn) return null
@@ -131,13 +150,14 @@ async function recolour(contactId: string, site: ShowcaseSiteRow, session: Studi
     const settled = build.hash === briefHash(before) && !isRunning(build)
     await writeExtra(tx, c.id, { brief, ...(settled ? { build: { ...build, hash: briefHash(brief) } } : {}) })
   })
-  await recordEvent(contactId, 'change_applied', { actor: 'build', data: { theme: want } })
+  await endWish(contactId, { ...wish, label: 'colours' }, true, { theme: want })
   return { ok: true, summary: `Done. I've changed the colours to ${parseThemeId(want)?.palette.name ?? 'a new palette'}. Have a look at your preview.` }
 }
 
 /** One section rewritten as asked, saved and put on the site. */
-async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: StudioSession, doc: PageDoc, id: string, label: string, text: string): Promise<boolean> {
-  const t0 = Date.now()
+async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: StudioSession, doc: PageDoc, id: string, label: string, text: string, wish: Wish): Promise<boolean> {
+  const w = { ...wish, label }
+  await tellWish(contactId, 'change_started', w).catch(() => {})
   try {
     const block = doc.blocks[id] as Block
     await runStudioWithModel(outreachTweakModel(), () =>
@@ -148,26 +168,26 @@ async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: Studio
     )
     const after = await settleRebuild(claimed.id)
     await pushPage((await getShowcaseById(site.id)) ?? site, after)
-    await recordEvent(contactId, 'change_applied', { actor: 'build', data: { section: label, ms: Date.now() - t0 } })
+    await tellWish(contactId, 'change_applied', w)
     return true
   } catch (err) {
     await settleRebuild(claimed.id).catch(() => null)
-    await recordEvent(contactId, 'change_failed', { actor: 'build', data: { section: label, error: errText(err) } }).catch(() => {})
+    await tellWish(contactId, 'change_failed', w, { error: errText(err) }).catch(() => {})
     return false
   }
 }
 
 /** A change on a designed page (no generation running). */
-export async function applyChange(contactId: string, site: ShowcaseSiteRow, session: StudioSession, text: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
+export async function applyChange(contactId: string, site: ShowcaseSiteRow, session: StudioSession, text: string, wish: Wish, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
   const doc = session.pages?.[SHOWCASE_PAGE_KEY]
-  if (!doc?.order.length) return noteChange(contactId, text, opts)
+  if (!doc?.order.length) return noteChange(contactId, text, wish, opts)
   const r = await route(session, doc, text)
-  if (r.target === 'colours') return (await recolour(contactId, site, session, text)) ?? noteChange(contactId, text, opts)
-  if (r.target === 'page') return noteChange(contactId, text, opts)
+  if (r.target === 'colours') return (await recolour(contactId, site, session, text, wish)) ?? noteChange(contactId, text, wish, opts)
+  if (r.target === 'page') return noteChange(contactId, text, wish, opts)
   const claimed = await claimRebuild(session.id)
-  if (!claimed) return noteChange(contactId, text, opts)
+  if (!claimed) return noteChange(contactId, text, wish, opts)
   const label = r.label.toLowerCase().replace(/^(our|your|the)\s+/, '')
-  const work = rewrite(contactId, site, claimed, (claimed.pages?.[SHOWCASE_PAGE_KEY] as PageDoc | undefined) ?? doc, r.id, r.label, text)
+  const work = rewrite(contactId, site, claimed, (claimed.pages?.[SHOWCASE_PAGE_KEY] as PageDoc | undefined) ?? doc, r.id, r.label, text, wish)
   let timer: ReturnType<typeof setTimeout> | undefined
   const done = await Promise.race([work, new Promise<'pending'>(res => (timer = setTimeout(() => res('pending'), CHANGE_WAIT_MS)))])
   clearTimeout(timer)

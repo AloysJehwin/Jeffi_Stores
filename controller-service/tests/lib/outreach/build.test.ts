@@ -129,6 +129,7 @@ import { templateReady } from '@/lib/site/themes/pages'
 import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
 import { kindText, photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 import { factStatsOf } from '@controller/lib/outreach/build/facts'
+import { MAX_BUILDS } from '@controller/lib/outreach/build/state'
 import { STARTER_QUESTIONS } from '@/lib/showcase/starter'
 
 const contact = (over: Record<string, unknown> = {}) => ({
@@ -147,6 +148,8 @@ const UNNAMED = { phone: '+919876543210', business_name: '+919876543210', catego
 const DOC = { order: ['hdr', 'hero', 'svc'], blocks: { hdr: { id: 'hdr', props: { label: 'Header' } }, hero: { id: 'hero', props: { label: 'Opening' } }, svc: { id: 'svc', props: { label: 'Our services', source: 'x' }, visibility: { hidden: false } } } }
 const PICTURE = { url: 'https://s/1.jpg', width: 1, height: 1, credit: { name: 'P', source: 'pexels' }, alt: 'x' }
 const events = (kind: string) => h.db.events.filter(e => e.kind === kind)
+const id = { changeId: expect.any(String) }
+const wishEvents = () => h.db.events.filter(e => e.kind.startsWith('change_')).map(e => [e.kind, e.data.label, e.data.change_id])
 const row = () => h.db.contacts.get(CONTACT)
 
 beforeEach(async () => {
@@ -326,9 +329,9 @@ describe('startDraft', () => {
     await expect(startDraft(CONTACT, { businessName: 'Lens & Light', language: 'en' })).rejects.toMatchObject({ code: 'opted_out' })
     await expect(mergeBrief(CONTACT, { whatTheyDo: 'x' })).rejects.toMatchObject({ code: 'opted_out' })
     const refused = { ok: false, summary: 'Nothing more can be changed for this business.' }
-    expect(await requestChange(CONTACT, 'make it blue')).toEqual({ ...refused, error: 'opted_out' })
+    expect(await requestChange(CONTACT, 'make it blue')).toEqual({ ...id, ...refused, error: 'opted_out' })
     h.db.contacts.set(CONTACT, contact({ status: 'dnd' }))
-    expect(await requestChange(CONTACT, 'make it blue')).toEqual(refused)
+    expect(await requestChange(CONTACT, 'make it blue')).toEqual({ ...id, ...refused })
     expect(h.createShowcaseDraft).not.toHaveBeenCalled()
   })
 })
@@ -567,7 +570,7 @@ describe('requestChange', () => {
     h.db.contacts.set(CONTACT, { ...row(), address: '12 Anna Salai' })
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })
     expect(h.site.business.address).toBe('12 Anna Salai')
-    expect(await requestChange(CONTACT, "Don't show our address on the website")).toEqual({ ok: true, summary: "Done. The address won't show on your website." })
+    expect(await requestChange(CONTACT, "Don't show our address on the website")).toEqual({ ...id, ok: true, summary: "Done. The address won't show on your website." })
     expect(h.site.business.address).toBeFalsy()
     const later = await mergeBrief(CONTACT, { audience: 'Families' }, { address: '12 Anna Salai' })
     expect(h.site.business.address).toBeFalsy()
@@ -583,9 +586,9 @@ describe('requestChange', () => {
     expect([h.site.business.address, h.site.business.hours].filter(Boolean)).toEqual([])
     // Live by now, so nothing fills an empty detail by itself.
     h.site.status = 'live'
-    expect(await requestChange(CONTACT, 'No, put the address back')).toEqual({ ok: true, summary: 'Done. The address will show on your website again.' })
+    expect(await requestChange(CONTACT, 'No, put the address back')).toEqual({ ...id, ok: true, summary: 'Done. The address will show on your website again.' })
     expect(h.site.business.address).toBe('12 Anna Salai')
-    expect(await requestChange(CONTACT, 'Show the opening hours again')).toEqual({ ok: true, summary: 'Done. The opening hours will show on your website again.' })
+    expect(await requestChange(CONTACT, 'Show the opening hours again')).toEqual({ ...id, ok: true, summary: 'Done. The opening hours will show on your website again.' })
     expect(h.site.business.hours).toBe('9-9')
     expect(row().extra.brief.leaveOut).toBeUndefined()
     expect(h.tweakSection).not.toHaveBeenCalled()
@@ -595,18 +598,18 @@ describe('requestChange', () => {
     const ask = 'We no longer have their opening hours: ask, then save the answer with addDetails.'
     h.site.business = { ...h.site.business, hours: '9-9' }
     await requestChange(CONTACT, 'Remove the hours')
-    expect(await requestChange(CONTACT, 'Remove the address and show the opening hours again')).toEqual({ ok: true, tell: true, changed: true, summary: `Done. The address won't show on your website. ${ask}` })
+    expect(await requestChange(CONTACT, 'Remove the address and show the opening hours again')).toEqual({ ...id, ok: true, tell: true, changed: true, summary: `Done. The address won't show on your website. ${ask}` })
     await mergeBrief(CONTACT, { hours: '9-9' })
     await requestChange(CONTACT, 'Remove the hours')
     row().extra.provenance = { ...row().extra.provenance, businessName: { source: 'call', at: 'a', was: 'Apple Store' } }
-    expect(await requestChange(CONTACT, 'Show the opening hours again')).toEqual({ ok: false, tell: true, summary: ask })
+    expect(await requestChange(CONTACT, 'Show the opening hours again')).toEqual({ ...id, ok: false, tell: true, summary: ask })
   })
 
   it('makes the other change of a request that also takes a detail off', async () => {
     h.site.business = { ...h.site.business, hours: '9-9' }
     h.askJson.mockResolvedValue({ target: 'section', section: 1 })
     h.tweakSection.mockResolvedValue({ id: 'new', type: 'code_section', props: { label: 'Opening', source: 'y' } })
-    expect(await requestChange(CONTACT, 'Hide the timings and make the headline bigger')).toEqual({ ok: true, summary: expect.stringMatching(/^Done\. The opening hours won't show on your website\. Done\. I've updated/) })
+    expect(await requestChange(CONTACT, 'Hide the timings and make the headline bigger')).toEqual({ ...id, ok: true, summary: expect.stringMatching(/^Done\. The opening hours won't show on your website\. Done\. I've updated/) })
     expect(h.site.business.hours).toBeFalsy()
     expect(h.tweakSection.mock.calls[0][2]).toBe('make the headline bigger')
   })
@@ -615,10 +618,10 @@ describe('requestChange', () => {
     const off = "Done. The opening hours won't show on your website."
     h.askJson.mockRejectedValue(new Error('gateway down'))
     h.tweakSection.mockRejectedValue(new Error('could not compile'))
-    expect(await requestChange(CONTACT, 'Hide the timings and change the services layout')).toEqual({ ok: true, tell: true, changed: true, summary: expect.stringContaining(`${off} I couldn't make that change`) })
+    expect(await requestChange(CONTACT, 'Hide the timings and change the services layout')).toEqual({ ...id, ok: true, tell: true, changed: true, summary: expect.stringContaining(`${off} I couldn't make that change`) })
     h.ai.down = true
     h.db.contacts.get(CONTACT).extra.build = { state: 'failed', builds: 3, hash: 'x' }
-    expect(await requestChange(CONTACT, 'Hide the timings and make the photos bigger')).toEqual({ ok: true, tell: true, changed: true, summary: expect.stringContaining(`${off} Noted`) })
+    expect(await requestChange(CONTACT, 'Hide the timings and make the photos bigger')).toEqual({ ...id, ok: true, tell: true, changed: true, summary: expect.stringContaining(`${off} Noted`) })
   })
 
   it('folds a change into the next design while the first is not done', async () => {
@@ -635,7 +638,7 @@ describe('requestChange', () => {
     h.askJson.mockResolvedValue({ target: 'section', section: 2 })
     h.tweakSection.mockResolvedValue({ id: 'new', type: 'code_section', props: { label: 'Our services', source: 'y' } })
     const r = await requestChange(CONTACT, 'add candid shoots to the services')
-    expect(r).toEqual({ ok: true, summary: "Done. I've updated the services section; it's on your preview now." })
+    expect(r).toEqual({ ...id, ok: true, summary: "Done. I've updated the services section; it's on your preview now." })
     expect(h.tweakSection.mock.calls[0][1]).toBe(DOC.blocks.svc)
     expect(h.tweakSection.mock.calls[0][2]).toBe('add candid shoots to the services')
     const saved = h.saveStudioPage.mock.calls[0][2]
@@ -643,7 +646,7 @@ describe('requestChange', () => {
     expect(h.settleRebuild).toHaveBeenCalledWith('sess-1')
     expect(h.pushPage).toHaveBeenCalled()
     expect(h.models).toEqual(['agent'])
-    expect(events('change_applied')[0].data.section).toBe('Our services')
+    expect(events('change_applied')[0].data.label).toBe('Our services')
   })
 
   it('changes only the colours with another palette, no AI rewrite', async () => {
@@ -664,19 +667,56 @@ describe('requestChange', () => {
     expect(r.ok).toBe(false)
     expect(h.saveStudioPage).not.toHaveBeenCalled()
     expect(h.settleRebuild).toHaveBeenCalled()
-    expect(events('change_failed')[0].data).toMatchObject({ section: 'Our services', error: 'could not compile' })
+    expect(events('change_failed')[0].data).toMatchObject({ label: 'Our services', error: 'could not compile' })
   })
 
   it('restyles the sketch at once when no design finished, and never refuses for failed runs', async () => {
     h.ai.down = true
     h.db.contacts.get(CONTACT).extra.build = { state: 'failed', builds: 3, hash: 'x' }
     const r = await requestChange(CONTACT, 'Rebuild the entire site in a bold orange, warm and welcoming style')
-    expect(r).toEqual({ ok: true, summary: expect.stringContaining('Done') })
+    expect(r).toEqual({ ...id, ok: true, summary: expect.stringContaining('Done') })
     expect(row().extra.brief.style).toBe('Rebuild the entire site in a bold orange, warm and welcoming style')
     expect(h.applyTheme).toHaveBeenLastCalledWith(expect.anything(), 'brutalist.safety-orange', { replace: true })
     expect(h.startRun).not.toHaveBeenCalled()
     const other = await requestChange(CONTACT, 'show our opening hours near the top')
-    expect(other).toEqual({ ok: true, tell: true, summary: expect.stringContaining('Noted') })
+    expect(other).toEqual({ ...id, ok: true, tell: true, summary: expect.stringContaining('Noted') })
+  })
+
+  it('tells each wish once and in order under its own id: asked, started, then applied or failed', async () => {
+    h.askJson.mockResolvedValue({ target: 'section', section: 2 })
+    h.tweakSection.mockResolvedValue({ id: 'new', type: 'code_section', props: { label: 'Our services', source: 'y' } })
+    const r = await requestChange(CONTACT, 'add candid shoots to the services')
+    expect(wishEvents()).toEqual([['change_requested', 'site', r.changeId], ['change_started', 'Our services', r.changeId], ['change_applied', 'Our services', r.changeId]])
+    expect(events('change_applied')[0].data).toMatchObject({ what: 'add candid shoots to the services', seconds: expect.any(Number) })
+    h.db.events.length = 0
+    const off = await requestChange(CONTACT, "Don't show our address on the website")
+    expect(wishEvents()).toEqual([['change_requested', 'site', off.changeId], ['change_started', 'details', off.changeId], ['change_applied', 'details', off.changeId]])
+    expect(events('details_left_out')[0].data).toEqual({ leftOut: ['address'] })
+    h.db.events.length = 0
+    h.site.business = { ...h.site.business, hours: '9-9' }
+    h.askJson.mockRejectedValue(new Error('gateway down'))
+    h.tweakSection.mockRejectedValue(new Error('could not compile'))
+    const half = await requestChange(CONTACT, 'Hide the timings and change the services layout')
+    expect(wishEvents()).toEqual([['change_requested', 'site', half.changeId], ['change_started', 'Our services', half.changeId], ['change_failed', 'Our services', half.changeId]])
+    expect(events('change_failed')[0].data).toMatchObject({ partly: true, error: 'could not compile' })
+  })
+
+  it('keeps a wish for the page for the design that carries it, and ends at once one no design will carry or that is refused', async () => {
+    h.db.contacts.get(CONTACT).extra.build = { state: 'running', builds: 1, runId: 'r', hash: 'x', startedAt: new Date().toISOString() }
+    const r = await requestChange(CONTACT, 'show more wedding photos')
+    expect(wishEvents()).toEqual([['change_requested', 'site', r.changeId]])
+    expect(row().extra.build.wishes).toEqual([{ id: r.changeId, what: 'show more wedding photos', label: 'page', at: expect.any(String) }])
+    h.db.events.length = 0
+    h.db.contacts.get(CONTACT).extra.build = { state: 'running', builds: MAX_BUILDS, runId: 'r', hash: 'x', startedAt: new Date().toISOString() }
+    const last = await requestChange(CONTACT, 'show more wedding photos too')
+    expect(last).toEqual({ ...id, ok: false, summary: expect.stringContaining("I can't redesign the whole page again") })
+    expect(wishEvents()).toEqual([['change_requested', 'site', last.changeId], ['change_failed', 'page', last.changeId]])
+    expect(events('change_failed')[0].data.error).toBe('no more designs on this call')
+    expect(row().extra.build.wishes).toBeUndefined()
+    h.db.events.length = 0
+    h.db.contacts.get(CONTACT).status = 'dnd'
+    const no = await requestChange(CONTACT, 'make it blue')
+    expect(wishEvents()).toEqual([['change_requested', 'site', no.changeId], ['change_failed', 'site', no.changeId]])
   })
 
   it('asks again for an empty instruction', async () => {

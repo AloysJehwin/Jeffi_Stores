@@ -328,6 +328,33 @@ describe('a failed design that never ran (the site AI down)', () => {
     expect(designOf(planRun(idle, 'h', NOW).next, NOW + 1)).toBe('designing')
     expect(designOf({ ...idle, state: 'done', builtAt: 'x' })).toBe('ready')
   })
+
+  it('starts a waiting wish with the run that carries it, once, and ends it with that run', () => {
+    const wish = { id: 'w1', what: 'more photos', label: 'page', at: '2026-11-24T09:59:00Z' }
+    const s = planRun({ ...idle, wishes: [wish] }, 'h1', NOW)
+    expect(s.told).toEqual([{ kind: 'change_started', wish }])
+    expect(s.next.wishes).toEqual([{ ...wish, runId: s.next.runId }])
+    // A second wish while it runs waits for the follow-up; the first ends with its run.
+    const late = { id: 'w2', what: 'bigger headline', label: 'page', at: '2026-11-24T10:01:00Z' }
+    const f = finishRun({ ...s.next, queued: true, wishes: [...s.next.wishes!, late] }, s.next.runId!, { ok: true, ms: 1 }, 'h2', NOW + 90_000)!
+    expect(f.again).toBe(true)
+    expect(f.told!.map(t => [t.kind, t.wish.id])).toEqual([['change_applied', 'w1'], ['change_started', 'w2']])
+    const g = finishRun(f.next, s.next.runId!, { ok: false, ms: 1, error: 'no words came back' }, 'h2', NOW + 200_000)!
+    expect(g.told).toEqual([{ kind: 'change_failed', wish: { ...late, runId: s.next.runId }, error: 'no words came back' }])
+    expect(g.next.wishes).toBeUndefined()
+  })
+
+  it('ends a waiting wish failed when no follow-up comes, and carries one of a run that died without telling it again', () => {
+    const run = planRun(idle, 'h1', NOW).next
+    const waiting = { id: 'w3', what: 'add prices', label: 'page', at: '2026-11-24T10:00:30Z' }
+    const f = finishRun({ ...run, builds: MAX_BUILDS, queued: true, wishes: [waiting] }, run.runId!, { ok: true, ms: 1 }, 'h2', NOW + 60_000)!
+    expect(f.again).toBe(false)
+    expect(f.told).toEqual([{ kind: 'change_failed', wish: waiting, error: 'no more designs on this call' }])
+    const carried = { ...waiting, runId: 'dead-run' }
+    const again = planRun({ ...run, startedAt: new Date(NOW - RUN_STALE_MS - 1).toISOString(), wishes: [carried] }, 'h3', NOW)
+    expect(again.told).toBeUndefined()
+    expect(again.next.wishes).toEqual([{ ...waiting, runId: again.next.runId }])
+  })
 })
 
 describe('the sketch theme', () => {
