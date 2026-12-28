@@ -1,5 +1,6 @@
 import { askJson, orNull, StudioBudgetError } from './ai'
 import { wordsIn } from './place'
+import { wordy } from './script-check'
 import type { StudioBrief } from './types'
 
 // The words of a page that already has its look, written for one business: only what a visitor reads changes
@@ -28,7 +29,7 @@ export type Rewording = Record<string, Record<string, string>>
 const MAX_SLOTS = 160
 
 /** Words worth writing: a letter in them, not a stray symbol. */
-export const wordy = (s: string) => /\p{L}/u.test(s) && s.trim().length >= 2
+export { wordy }
 
 const digitsOf = (s: string) => new Set(s.match(/\d+/g) ?? [])
 

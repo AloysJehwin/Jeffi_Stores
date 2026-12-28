@@ -8,13 +8,15 @@ import { claimFreeShowcaseGeneration, getShowcaseById, recordShowcaseGeneration,
 import { studioCtx } from '@controller/lib/site-studio/build'
 import { freeBudgetLeft, funded } from '@controller/lib/site-studio/funded'
 import { finishBuild, saveStudioPage, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { applyContentWords, CONTENT_SECTION, contentSection } from './content-words'
 import { copyStudioPage } from './publish'
 import { addStarterContent } from './starter'
 
 // An outreach Showcase designed inside the page it wears: the sketch's sections, look, order and pictures are the site
 // its owner saw through the link, so the design writes only their words (lib/site/studio/reword.ts), section by
 // section through the same edit the console's word editor makes (codeLiterals → editCodeLiterals → compile). A section
-// whose new words do not compile keeps its old ones; starter services and questions fill lists still empty.
+// whose new words do not compile keeps its old ones; starter services and questions fill lists still empty. The site's
+// own texts written in another script than its language's go along (content-words.ts): one language on the page.
 
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
 
@@ -87,14 +89,18 @@ export interface WordsOpts {
 export async function rewordShowcase(session: StudioSession, site: ShowcaseSiteRow | null, o: WordsOpts = {}): Promise<{ changed: number; sections: number } | null> {
   const doc = session.pages?.[SHOWCASE_PAGE_KEY]
   if (!doc?.order.length) return null
-  const sections = wordSections(doc)
+  const brief = studioCtx(session).brief
+  const details = site ? contentSection(site, brief.language) : null
+  const sections = [...wordSections(doc), ...(details ? [details] : [])]
   if (!sections.length) return { changed: 0, sections: 0 }
-  const words = await rewordPage(studioCtx(session).brief, sections, { notes: o.notes })
+  const words = await rewordPage(brief, sections, { notes: o.notes })
   const r = await rewordDoc(doc, words)
-  if (!r.changed) return { changed: 0, sections: sections.length }
-  await saveStudioPage(session.id, SHOWCASE_PAGE_KEY, r.doc)
-  if (site?.status === 'draft') await copyStudioPage(site, { ...session, pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: r.doc } }).catch(err => console.warn('[showcase] worded page not copied:', errText(err)))
-  return { changed: r.changed, sections: sections.length }
+  const own = details && site ? await applyContentWords(site.id, details.words, words[CONTENT_SECTION] ?? {}) : 0
+  if (r.changed) {
+    await saveStudioPage(session.id, SHOWCASE_PAGE_KEY, r.doc)
+    if (site?.status === 'draft') await copyStudioPage(site, { ...session, pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: r.doc } }).catch(err => console.warn('[showcase] worded page not copied:', errText(err)))
+  }
+  return { changed: r.changed + own, sections: sections.length }
 }
 
 /** Words and starter lists together, on one budget; the starter content never fails the run. */

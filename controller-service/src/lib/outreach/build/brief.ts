@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import type { StudioFacts, StudioInferred } from '@/lib/site/studio'
+import { wrongScript } from '@/lib/site/studio/script-check'
 import { clashes, kindText, sketchCopy, speaks, uiStyleFor } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
@@ -209,9 +210,17 @@ export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: 
  * person gave them. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one
  * shown, undefined only fills an empty one; a profession that names another kind of business than what they said goes
  * either way. `inferred` gives the tagline, and the about when their words give none; on a site in another language only
- * what is written in it, and an English tagline from before goes.
+ * what is written in it, and an English tagline from before goes. A tagline, about or profession written in the site's
+ * language (the words pass's) stays rather than give way to one in another script, or to none on such a site.
  */
 export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
+  const next = businessFrom(current, b, category, inferred)
+  const code = siteLanguageCode(b)
+  const kept = (['tagline', 'about', 'profession'] as const).filter(k => current[k] && !wrongScript(current[k], code) && (next[k] ? wrongScript(next[k], code) : !!code))
+  return kept.length ? { ...next, ...Object.fromEntries(kept.map(k => [k, current[k]])) } : next
+}
+
+function businessFrom(current: ShowcaseBusiness, b: StoredBrief, category?: string | null, inferred: InferredBrief = {}): ShowcaseBusiness {
   const c = b.contact ?? {}
   const city = b.said?.city || current.city
   const english = siteLanguage(b) === null
@@ -233,6 +242,7 @@ export function businessWith(current: ShowcaseBusiness, b: StoredBrief, category
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),
     ...(b.hours || left.includes('hours') ? { hours: b.hours ?? '' } : {}),
     ...(b.address ? { address: b.address } : left.includes('address') ? { address: '', mapUrl: '' } : {}),
-    ...(siteLanguageCode(b) ? { language: siteLanguageCode(b)! } : {}),
+    // English unless a person chose another: a language from before goes with the choice.
+    language: siteLanguageCode(b) ?? '',
   })
 }

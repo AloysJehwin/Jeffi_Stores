@@ -13,6 +13,8 @@ const m = vi.hoisted(() => ({
   addStarterContent: vi.fn(),
   recordShowcaseGeneration: vi.fn(),
   getShowcaseById: vi.fn(),
+  contentSection: vi.fn(),
+  applyContentWords: vi.fn(),
   budgets: [] as number[],
 }))
 
@@ -35,6 +37,7 @@ vi.mock('@controller/lib/site-studio/funded', () => ({
 vi.mock('@controller/lib/site-studio/sessions', () => ({ finishBuild: m.finishBuild, saveStudioPage: m.saveStudioPage }))
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: m.copyStudioPage }))
 vi.mock('@controller/lib/showcase-builder/starter', () => ({ addStarterContent: m.addStarterContent }))
+vi.mock('@controller/lib/showcase-builder/content-words', () => ({ CONTENT_SECTION: 'site-details', contentSection: m.contentSection, applyContentWords: m.applyContentWords }))
 
 import { SHOWCASE_TEMPLATES } from '@/lib/site/themes/templates/index'
 import { codeLiterals } from '@/lib/site/code/literals'
@@ -58,6 +61,8 @@ beforeEach(() => {
   m.copyStudioPage.mockResolvedValue(true)
   m.recordShowcaseGeneration.mockResolvedValue(1)
   m.getShowcaseById.mockResolvedValue(site)
+  m.contentSection.mockReturnValue(null)
+  m.applyContentWords.mockResolvedValue(0)
 })
 
 describe('the words a page shows', () => {
@@ -138,5 +143,20 @@ describe('the free generation as a words pass', () => {
     expect(m.budgets).toEqual([150])
     expect(m.saveStudioPage).toHaveBeenCalledTimes(1)
     expect(m.copyStudioPage).not.toHaveBeenCalled()
+  })
+})
+
+describe('the site’s own texts in the words pass', () => {
+  it('go along when not in the site’s language, and count as words written', async () => {
+    const details = { id: 'site-details', label: 'The business’s details', words: [{ id: 'business.tagline', label: 'Tagline', value: 'Wedding photos' }] }
+    m.contentSection.mockReturnValue(details)
+    m.rewordPage.mockResolvedValue({ 'site-details': { 'business.tagline': 'திருமண புகைப்படங்கள்' } })
+    m.applyContentWords.mockResolvedValue(1)
+    const r = await runWordsRebuild(session({ status: 'building', brief: { storeName: 'Lens & Light', language: 'ta' } }) as never, 150)
+    expect(r).toEqual({ changed: 1 })
+    expect(m.contentSection).toHaveBeenCalledWith(site, 'ta')
+    expect(m.rewordPage.mock.calls[0][1].at(-1)).toBe(details)
+    expect(m.applyContentWords).toHaveBeenCalledWith('site-1', details.words, { 'business.tagline': 'திருமண புகைப்படங்கள்' })
+    expect(m.saveStudioPage).not.toHaveBeenCalled()
   })
 })

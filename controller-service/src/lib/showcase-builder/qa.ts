@@ -3,13 +3,18 @@ import { applyOps, type DesignOp } from '@jeffi/site-blocks/design'
 import { critiquePage, fixPage, type Finding } from '@/lib/site/critique'
 import { compileCodeProps, upgradeCodeProps } from '@/lib/site/code/compile'
 import { critiqueTrees } from '@/lib/site/code/tree-critique'
+import { wrongScript } from '@/lib/site/studio/script-check'
+import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { saveStudioPage, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { contentSection } from './content-words'
+import { wordSections } from './words'
 
 // The checks a careful designer does before sending a page, with no AI and no browser: the site editor's critique (empty
 // blocks, a banner's heading on a busy picture, the accent too pale for white text) and the trees' own (words too pale for
 // their background, a skipped heading level, a picture with no description). Safe fixes are applied to the studio's page
-// and saved; what is left is returned for the log. Text that is too long is only reported (shortening it asks the AI).
+// and saved; what is left is returned for the log. Text that is too long is only reported (shortening it asks the AI),
+// and so are words not in the site's language (the words pass writes them again).
 
 const REF = { audience: 'store', surface: 'web', page: 'showcase' } as const
 
@@ -56,11 +61,32 @@ async function fixTrees(doc: PageDoc, theme: ReturnType<typeof normalizeTheme>):
   return { doc: fixed ? next : doc, found: findings.length, fixed, left }
 }
 
+const languageName = (code?: string | null): string => {
+  try {
+    return code ? (new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code) : 'English'
+  } catch {
+    return code || 'English'
+  }
+}
+
+/** The page's words and the site's own texts not in the script of its language (`locale`, English when none). */
+export function offLanguage(doc: PageDoc, site: Pick<ShowcaseSiteRow, 'business' | 'content'> | null, locale?: string | null): string[] {
+  const page = wordSections(doc).flatMap(s => s.words.map(w => w.value)).filter(v => wrongScript(v, locale))
+  return [...page, ...(site ? (contentSection(site, locale)?.words ?? []).map(w => w.value) : [])]
+}
+
+function languageLine(doc: PageDoc, site: Pick<ShowcaseSiteRow, 'business' | 'content'> | null, locale?: string | null): string | null {
+  const off = offLanguage(doc, site, locale)
+  if (!off.length) return null
+  return `${off.length} text(s) not in ${languageName(locale)}: ${off.slice(0, 3).map(v => JSON.stringify(v.slice(0, 40))).join(', ')}`
+}
+
 /**
  * Checks the built Showcase page and fixes what is safe, saving it on the studio session (page and theme). Never throws
  * and never calls the AI: the long-text findings are held back from the fixer, which would shorten them with a model.
+ * With the site, its own texts are read too.
  */
-export async function qaShowcasePage(session: StudioSession): Promise<{ session: StudioSession; report: QaReport } | null> {
+export async function qaShowcasePage(session: StudioSession, site: Pick<ShowcaseSiteRow, 'business' | 'content'> | null = null): Promise<{ session: StudioSession; report: QaReport } | null> {
   const original = session.pages?.[SHOWCASE_PAGE_KEY]
   if (!original) return null
   try {
@@ -70,7 +96,8 @@ export async function qaShowcasePage(session: StudioSession): Promise<{ session:
     const fixable = found.filter(f => f.fixable && f.code !== 'too_long')
     const r = await fixPage(original, fixable, theme0)
     const t = await fixTrees(r.doc, r.theme ?? theme0)
-    const report: QaReport = { found: found.length + t.found, fixed: r.fixed + t.fixed, left: [...left, ...t.left].slice(0, 12) }
+    const language = languageLine(t.doc, site, (session.brief as { language?: string } | null)?.language)
+    const report: QaReport = { found: found.length + t.found + (language ? 1 : 0), fixed: r.fixed + t.fixed, left: [...(language ? [language] : []), ...left, ...t.left].slice(0, 12) }
     if (!report.fixed) return { session, report }
     if (t.doc !== original) await saveStudioPage(session.id, SHOWCASE_PAGE_KEY, t.doc)
     let fresh = session

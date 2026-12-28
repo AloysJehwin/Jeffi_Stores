@@ -64,7 +64,7 @@ export async function pushPage(site: ShowcaseSiteRow, session: StudioSession | n
 
 /** The design checks on a built page: what they find goes to the contact's log, a fixed page onto the site the way the build's own went. */
 export async function checkPage(contactId: string, siteId: string, session: StudioSession): Promise<{ session: StudioSession; report: QaReport | null }> {
-  const qa = await qaShowcasePage(session)
+  const qa = await qaShowcasePage(session, await getShowcaseById(siteId).catch(() => null))
   if (!qa) return { session, report: null }
   if (qa.report.found) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { ...qa.report } }).catch(() => {})
   if (!qa.report.fixed) return { session, report: qa.report }

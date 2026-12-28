@@ -80,11 +80,12 @@ const h = vi.hoisted(() => {
     stock: vi.fn(),
     models: [] as string[],
     ai: { down: false },
+    cp: vi.fn(async () => ({ rows: [] as unknown[], rowCount: 1 })),
   }
 })
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
-vi.mock('@/lib/tenant-registry', async orig => ({ ...(await orig<typeof import('@/lib/tenant-registry')>()), controlPlanePool: () => ({ query: async () => ({ rows: [] }) }) }))
+vi.mock('@/lib/tenant-registry', async orig => ({ ...(await orig<typeof import('@/lib/tenant-registry')>()), controlPlanePool: () => ({ query: h.cp }) }))
 vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: async () => null }))
 vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: { owner_id?: string | null }) => c.owner_id || SYSTEM.id, transferOutreachSite: vi.fn(), createClaimToken: h.createClaimToken }))
 vi.mock('@/lib/showcase/store', () => ({
@@ -125,6 +126,7 @@ import { directionOf, pickTheme } from '@controller/lib/outreach/build/sketch'
 import { templateReady } from '@/lib/site/themes/pages'
 import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
 import { kindText, photoQueries } from '@controller/lib/outreach/build/sketch-copy'
+import { factStatsOf } from '@controller/lib/outreach/build/facts'
 
 const contact = (over: Record<string, unknown> = {}) => ({
   id: CONTACT,
@@ -429,6 +431,67 @@ describe('mergeBrief', () => {
     expect(h.startRun).toHaveBeenCalledTimes(1)
     // Blank, so a workflow test's reset gives the contact its number back (forgetSaid).
     expect(row().extra.provenance.businessName).toMatchObject({ source: 'call', was: '' })
+  })
+})
+
+// The numbers band as last written: the sketch's content patch or a finished design's refresh.
+const statsWritten = () => {
+  const call = [...h.cp.mock.calls].reverse().find(c => /'stats'|\|\| \$2::jsonb/.test(String(c[0])) && /"stats"|^\[/.test(String(c[1]?.[1])))
+  if (!call) return null
+  const v = JSON.parse(String(call[1][1]))
+  return (Array.isArray(v) ? v : v.stats) as { value: string; label: string }[]
+}
+
+describe('one language per site, and their own numbers', () => {
+  beforeEach(async () => {
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })
+    h.db.events.length = 0
+  })
+
+  it('is English though the call is in Tamil: the start form’s language is the call’s, never the site’s', async () => {
+    await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' }, { language: 'ta' })
+    expect(row().extra.brief.language).toBeUndefined()
+    expect(h.site.business.language || '').toBe('')
+  })
+
+  it('drops a language an input set before, and takes the one they choose on the call for the whole site', async () => {
+    h.db.contacts.get(CONTACT).extra.brief = { whatTheyDo: 'Wedding photography', language: 'ta' }
+    h.site = { ...h.site, business: { ...h.site.business, language: 'ta' } }
+    await mergeBrief(CONTACT, { hours: '9-6' })
+    expect(row().extra.brief.language).toBeUndefined()
+    expect(h.site.business.language || '').toBe('')
+    await mergeBrief(CONTACT, { language: 'ta' }, undefined, { source: 'call' })
+    expect(row().extra.brief.language).toBe('ta')
+    expect(h.site.business.language).toBe('ta')
+    await mergeBrief(CONTACT, { hours: '9-7' }, { language: 'en' })
+    expect(row().extra.brief.language).toBe('ta')
+  })
+
+  it('keeps a tagline written in the site’s language rather than one in another script', async () => {
+    h.db.contacts.get(CONTACT).extra.brief = { whatTheyDo: 'Wedding photography in Chennai.', language: 'ta' }
+    h.db.contacts.get(CONTACT).extra.provenance = { siteLanguage: { source: 'call', at: 'a' } }
+    h.site = { ...h.site, business: { ...h.site.business, language: 'ta', tagline: 'திருமண புகைப்படங்கள்', about: 'சென்னையில் திருமண புகைப்படங்கள்' } }
+    await mergeBrief(CONTACT, { hours: '9-6' })
+    expect(h.site.business).toMatchObject({ tagline: 'திருமண புகைப்படங்கள்', about: 'சென்னையில் திருமண புகைப்படங்கள்', language: 'ta' })
+  })
+
+  it('shows the years they say over the start form’s, on the sketch and on a finished design', async () => {
+    await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' }, { yearsRunning: 15 })
+    expect(statsWritten()?.map(s => s.value)).toEqual(['15+'])
+    await mergeBrief(CONTACT, { yearsRunning: 14 }, { yearsRunning: 15 }, { source: 'call' })
+    expect(row().extra.saidFacts).toEqual({ yearsRunning: 14 })
+    expect(statsWritten()?.map(s => s.value)).toEqual(['14+'])
+    // The design finished; its numbers band holds the listing's and their own. A later input changes neither.
+    h.db.contacts.get(CONTACT).extra.build = { ...row().extra.build, state: 'done', builtAt: '2026-12-28T10:00:00.000Z' }
+    h.site = { ...h.site, content: { stats: [factStatsOf({ yearsRunning: 15 }, 'Chennai')[0], { value: '500+', label: 'Weddings shot' }] } }
+    h.cp.mockClear()
+    await mergeBrief(CONTACT, { audience: 'Couples' }, { yearsRunning: 16 })
+    expect(statsWritten()).toEqual([factStatsOf({ yearsRunning: 14 }, 'Chennai')[0], { value: '500+', label: 'Weddings shot' }])
+  })
+
+  it('takes no years from an input as theirs', async () => {
+    await mergeBrief(CONTACT, { yearsRunning: 9 })
+    expect(row().extra.saidFacts).toBeUndefined()
   })
 })
 

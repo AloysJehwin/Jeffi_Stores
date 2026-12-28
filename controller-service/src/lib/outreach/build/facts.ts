@@ -66,11 +66,14 @@ export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
   return out
 }
 
-/** What a contact holds: its stored facts over its lead row (address column, extra.notes, extra.google_maps_url, extra.google_rating…). */
+/**
+ * What a contact holds: its stored facts over its lead row (address column, extra.notes, extra.google_maps_url,
+ * extra.google_rating…), and over all of them the numbers a person said (extra.saidFacts: the years on a call).
+ */
 export function contactFacts(c: FactsContact): BuildFacts {
   const extra = rec(c.extra)
   const said = personSaid(c, 'address') && c.address ? readFacts({ address: c.address }) : {}
-  return currentFacts(c, mergeFacts(mergeFacts(readFacts({ address: c.address, ...extra }), readFacts(extra.facts)), said))
+  return mergeFacts(currentFacts(c, mergeFacts(mergeFacts(readFacts({ address: c.address, ...extra }), readFacts(extra.facts)), said)), readFacts(extra.saidFacts))
 }
 
 /**
@@ -123,6 +126,19 @@ export function mergeStats(facts: ShowcaseStat[], own: ShowcaseStat[]): Showcase
 
 /** A stat the listing's numbers made (factStats), not the owner's own. */
 export const isFactStat = (s: ShowcaseStat) => isFactLabel(s.label)
+
+/** A designed site's numbers again: the listing's as known now (`stats`), then the owner's own; false when nothing changed. */
+export async function refreshFactStats(site: { id: string; content?: { stats?: ShowcaseStat[] } | null }, stats: ShowcaseStat[]): Promise<boolean> {
+  const have = site.content?.stats ?? []
+  const next = mergeStats(stats, have.filter(s => !isFactStat(s)))
+  if (JSON.stringify(next) === JSON.stringify(have)) return false
+  const r = await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('stats', $2::jsonb), updated_at = now()
+     WHERE id = $1 AND COALESCE(content->'stats', '[]'::jsonb) = $3::jsonb`,
+    [site.id, JSON.stringify(next), JSON.stringify(have)]
+  )
+  return (r.rowCount ?? 0) > 0
+}
 
 /** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
 export async function writeFactStats(siteId: string, stats: ShowcaseStat[]): Promise<void> {

@@ -20,7 +20,7 @@ import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/
 import { startRun } from './build/run'
 import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
 import { kindText } from './build/sketch-copy'
-import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
+import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, refreshFactStats, writeFactStats, type BuildFacts } from './build/facts'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
 import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
 import { askedBack, besides, takenOff } from './build/leave-out'
@@ -70,8 +70,8 @@ export interface BuildSeed {
 
 const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
-/** A brief update, with the corrections only a person gives (name, owner, place). */
-export type BriefPatch = OutreachBrief & Pick<LeadFacts, 'businessName' | 'ownerName' | 'city'>
+/** A brief update, with the corrections only a person gives (name, owner, place) and the years they say they have run (the call's `years_running`). */
+export type BriefPatch = OutreachBrief & Pick<LeadFacts, 'businessName' | 'ownerName' | 'city'> & { yearsRunning?: number | string }
 
 const leadOf = (p: BriefPatch): LeadFacts => ({
   businessName: p.businessName,
@@ -90,7 +90,8 @@ const leadOf = (p: BriefPatch): LeadFacts => ({
 /** The seed's brief fields (those with a value). */
 function seedBrief(seed?: BuildSeed): OutreachBrief {
   const out: OutreachBrief = {}
-  for (const k of ['whatTheyDo', 'address', 'hours', 'language'] as const) if (seedText(seed?.[k])) out[k] = seedText(seed?.[k])
+  // Its `language` is the call's: the site is English unless a person chooses another (siteLanguage).
+  for (const k of ['whatTheyDo', 'address', 'hours'] as const) if (seedText(seed?.[k])) out[k] = seedText(seed?.[k])
   const hl = (seed?.highlights ?? []).map(seedText).filter(Boolean)
   if (hl.length) out.highlights = hl
   return out
@@ -226,8 +227,12 @@ export async function updateSketch(c: OutreachContact, brief: StoredBrief, build
   const session = await getStudioSession(site.ownerId, 'showcase', site.id)
   if (!session) return
   const synced = await syncShowcaseStudio(session, fresh)
-  // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
-  if (build.builtAt) return
+  // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design keeps
+  // its words and look, and only its numbers follow what is known now (a correction they gave beats the start form).
+  if (build.builtAt) {
+    await refreshFactStats(fresh, factStatsOf(factsFor(c, seed), city || fresh.business.city, siteLanguageCode(brief))).catch(err => console.warn(`[outreach-build] numbers not refreshed for ${c.id}: ${errText(err)}`))
+    return
+  }
   await fillSketch(fresh, brief, { id: c.id, category, city, inferred }, factsFor(c, seed), { photos: opts?.photos }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
   // Before the run now starting (`starting`) begins: it keeps the look worn then.
   if (!brief.style || (isRunning(build) && !opts?.starting) || buildRunning(synced)) return
@@ -275,12 +280,19 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
     const filled = planFacts(c, { ...leadOf(seedBrief(seed)), whatTheyDo: trade, category: trade, businessName: seed?.businessName, city: seed?.city }, 'input')
     const told = planFacts(withPlan(c, filled), leadOf(said), source, { refresh: true })
     const facts = joinPlans(filled, told)
-    const row = withPlan(c, facts)
+    // The site's language is one a person chose (call, chat, staff); one an input set before is the call's and goes.
+    const chosen = readBrief(withPlan(c, facts).extra)
+    if (chosen.language && !personSaid(withPlan(c, facts), 'siteLanguage')) facts.brief = { ...chosen, language: undefined }
+    // The years they say beat the start form's everywhere, numbers band too (contactFacts reads them last).
+    const years = person ? readFacts({ yearsRunning: said.yearsRunning }).yearsRunning : undefined
+    const saidFacts = years ? { ...rec(rec(c.extra).saidFacts), yearsRunning: years } : null
+    const planned = withPlan(c, facts)
+    const row = saidFacts ? { ...planned, extra: { ...rec(planned.extra), saidFacts } } : planned
     const brief = readBrief(row.extra)
     const build = readBuild(c.extra)
     // While the site AI is known down no run is started: the design waits on it (the sketch stays on the preview).
     const plan = hasSite && !opts?.hold && !owned && readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
-    await writeFacts(tx, c.id, facts, { brief, build: plan.next })
+    await writeFacts(tx, c.id, facts, { brief, build: plan.next, ...(saidFacts ? { saidFacts } : {}) })
     await recordEvent(c.id, 'brief_updated', { actor: 'build', data: { keys: given } }, tx)
     if (owned && given.length) await recordEvent(c.id, 'change_for_owner', { actor: 'build', data: { keys: given, site_id: c.showcase_site_id } }, tx)
     if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
