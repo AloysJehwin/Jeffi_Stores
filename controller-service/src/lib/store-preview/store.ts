@@ -53,7 +53,6 @@ export async function makePreview(input: PreviewInput, actor: string): Promise<{
   const look = pickLook({ name, trade, colours: input.colours, theme: input.theme, logo })
   const made = previewCatalog({ name, trade, city, logo, products, region: signupRegion({ country }) })
   const { catalog, complete } = await withKnownPictures(made.catalog)
-  await sweepPreviews()
   const r = await controlPlanePool().query(
     `INSERT INTO store_previews (token, name, trade, city, country, language, look, catalog, own_products, source, source_ref, filled_at, created_by, expires_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, CASE WHEN $12::boolean THEN now() END, $13, now() + make_interval(days => $14::int))
@@ -137,7 +136,7 @@ export async function deletePreviews(ids: string[]): Promise<number> {
   return r.rowCount ?? 0
 }
 
-/** Ended ones nobody took go for good, and removed ones that name no shop. */
+/** Ended ones nobody took go for good, and removed ones that name no shop. The outreach-calls cron runs it. */
 export async function sweepPreviews(): Promise<number> {
   const r = await controlPlanePool().query(
     `DELETE FROM store_previews WHERE (taken_at IS NULL AND removed_at IS NULL AND expires_at < now() - make_interval(days => $1::int)) OR (removed_at IS NOT NULL AND source_ref IS NULL)`,

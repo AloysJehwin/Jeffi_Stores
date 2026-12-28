@@ -57,7 +57,12 @@ export default function MakePreview({ open, shop, onClose, onMade }: { open: boo
   const note = useRef<HTMLParagraphElement>(null)
   const set = (change: Partial<typeof v>) => setV(old => ({ ...old, ...change }))
 
-  useEffect(() => note.current?.scrollIntoView?.({ block: 'nearest' }), [fault])
+  // The answer may stand above or below what a phone shows of the form.
+  useEffect(() => {
+    if (!fault) return
+    document.getElementById(`${id}-${fault}`)?.focus()
+    note.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [fault, id])
 
   async function make(e: FormEvent) {
     e.preventDefault()

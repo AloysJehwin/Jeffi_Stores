@@ -213,6 +213,20 @@ describe('MakePreview', () => {
     expect(close).not.toHaveBeenCalled()
   })
 
+  it('goes to the country when nobody can sign up from there', async () => {
+    answer = { status: 409, body: { error: 'x', code: 'country' } }
+    wrap(<MakePreview open onClose={() => {}} />)
+    fireEvent.change(field(/Shop's name/), { target: { value: 'Atelier Blum' } })
+    fireEvent.change(field(/Sells/), { target: { value: 'jewellery' } })
+    for (const n of [1, 2]) {
+      go()
+      await waitFor(() => expect(sent('POST')).toHaveLength(n))
+      expect(await dialog().findByText(/Nobody can sign up from this country yet/)).toBeTruthy()
+      await waitFor(() => expect(document.activeElement).toBe(field('Country')))
+      field(/Shop's name/).focus()
+    }
+  })
+
   it.each([
     ['removed', 409, /wants no contact or is off the list/],
     ['country', 409, /Nobody can sign up from this country yet/],
