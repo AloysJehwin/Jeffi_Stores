@@ -50,6 +50,9 @@ describe('the designs', () => {
       expect(new Set(of('opening')).size, `${look} openings`).toBe(mine.length)
       expect(new Set(of('services')).size, `${look} services`).toBeGreaterThan(1)
       expect(new Set(of('reviews')).size, `${look} reviews`).toBeGreaterThan(1)
+      // No two show their services and their reviews the same way.
+      const pairs = of('services').map((s, i) => `${s} ${of('reviews')[i]}`)
+      expect(new Set(pairs).size, `${look} services with reviews`).toBe(mine.length)
     }
   })
 })
