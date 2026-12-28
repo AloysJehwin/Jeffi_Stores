@@ -3997,6 +3997,12 @@
       "takeOverPlaceholder": "Responda para assumir o lugar do assistente…",
       "replyPlaceholder": "Digite uma resposta"
     },
+    "handoffNote": {
+      "title": "Transferência do assistente",
+      "more": "Mais",
+      "less": "Menos",
+      "close": "Fechar nota"
+    },
     "info": {
       "close": "Fechar painel do cliente",
       "title": "Informações do cliente",

@@ -3997,6 +3997,12 @@
       "takeOverPlaceholder": "Antworten Sie, um vom Assistenten zu übernehmen …",
       "replyPlaceholder": "Antwort eingeben"
     },
+    "handoffNote": {
+      "title": "Übergabe vom Assistenten",
+      "more": "Mehr",
+      "less": "Weniger",
+      "close": "Hinweis schließen"
+    },
     "info": {
       "close": "Kundenbereich schließen",
       "title": "Kundeninformationen",

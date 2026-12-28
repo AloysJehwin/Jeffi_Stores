@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Sparkles, Undo2, UserRoundCheck } from 'lucide-react'
+import { ArrowLeft, Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Undo2, UserRoundCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
@@ -22,6 +22,7 @@ import { waChatHref } from '@/lib/whatsapp/scope'
 import { languageLabel, type SupportChannel, type SupportMessage, type SupportSession } from '@/lib/support/types'
 import type { SupportNote } from '@/lib/support/inbox-types'
 import AssignMenu from './AssignMenu'
+import HandoffNote from './HandoffNote'
 import { useOpsApi } from './ops-api'
 import { ConversationLoading, MessagesLoading } from './SupportInboxLoading'
 import { useSupportBus, type SupportBus } from './support-bus'
@@ -343,15 +344,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
 
   const banner = (
     <>
-      {s.handler === 'human' && !closed && (s.handoffSummary || s.handoffReason) && (
-        <div className="px-4 py-2 shrink-0 border-b border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 text-xs text-amber-900 dark:text-amber-200">
-          <p className="font-semibold flex items-center gap-1 [overflow-wrap:anywhere]">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            {s.handoffReason ? t('support.conversation.handedOverReason', { reason: s.handoffReason }) : t('support.conversation.handedOver')}
-          </p>
-          {s.handoffSummary && <p className="mt-0.5 max-h-32 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{s.handoffSummary}</p>}
-        </div>
-      )}
+      {s.handler === 'human' && !closed && (s.handoffSummary || s.handoffReason) && chat.noteClosedFor !== (s.handoffAt ?? '') && <HandoffNote session={s} onClose={() => chat.closeNote(s.handoffAt)} />}
       {waClosed && !closed && s.waProvider !== 'meta' && !templateMode && (
         <div className="px-4 py-1.5 border-b border-border-default bg-surface-secondary text-[11px] text-foreground-muted">
           {t('support.conversation.windowNotice')}

@@ -151,7 +151,7 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // Batch translation of the chat's messages, and a draft reply in the customer's language: both cache or return text, nothing is sent.
   'whatsapp/chats/[sessionId]/translate',
   'whatsapp/chats/[sessionId]/translate-reply',
-  // The member's own chat language, like their own session or MFA.
+  // The member's own chat language and closed handover notes, like their own session or MFA.
   'support/preferences',
   // Task tracker self-service on tasks:read: watching an issue, the caller's own reminders and notification
   // preferences. The libs write only the caller's rows.

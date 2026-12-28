@@ -5,11 +5,13 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import type { SupportSession } from '@/lib/support/types'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
+import { HandoffDetails } from './HandoffNote'
 import type { SupportBus } from './support-bus'
 import SupportOpsPanel from './SupportOpsPanel'
 import Ltr from '@/components/ui/Ltr'
 
-/** The inbox's right pane: who the customer is, then the operations panel (AI, orders, quotations, notes). */
+/** The inbox's right pane: who the customer is, the assistant's handover note in full, then the operations panel (AI,
+ *  orders, quotations, notes). */
 export default function SupportInfoPane({ session, bus, onClose }: { session: SupportSession; bus: SupportBus; onClose: () => void }) {
   const t = useTranslations('admin.customers')
   const c = session.customer
@@ -32,6 +34,7 @@ export default function SupportInfoPane({ session, bus, onClose }: { session: Su
           </a>
         )}
       </div>
+      <HandoffDetails session={session} />
       <SupportOpsPanel sessionId={session.id} session={session} subscribe={bus.subscribe} className="flex-1" />
     </div>
   )
