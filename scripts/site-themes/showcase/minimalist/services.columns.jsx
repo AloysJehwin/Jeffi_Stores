@@ -8,11 +8,7 @@ export default function Section() {
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <header className="grid gap-6 md:grid-cols-12 md:items-end">
               <div className="md:col-span-7">
-                <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted text-pretty">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent-700" />
-                  {w.label.services}
-                </p>
-                <h2 className="mt-5 font-display text-3xl tracking-tight text-foreground sm:text-4xl lg:text-5xl text-balance">{w.services_title}</h2>
+                <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-4xl lg:text-5xl text-balance">{w.services_title}</h2>
               </div>
               <p className="text-base leading-relaxed text-foreground-secondary md:col-span-5 text-pretty">{w.services_lead}</p>
             </header>
@@ -21,7 +17,6 @@ export default function Section() {
                 <article className="flex flex-col gap-3 border-b border-border-default py-8 md:last:odd:col-span-2">
                   <div className="flex items-baseline justify-between gap-6">
                     <h3 className="min-w-0 break-words font-display text-xl tracking-tight text-foreground text-balance">
-                      <span className="me-3 text-sm font-medium tabular-nums text-accent-700">{s.number}</span>
                       {s.title}
                     </h3>
                     {s.price && <p className="shrink-0 text-sm font-medium uppercase tracking-wider text-foreground">{s.price}</p>}

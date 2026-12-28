@@ -9,8 +9,8 @@ export default function Section() {
             <section className="border-b-4 border-secondary-900 bg-primary-500 text-secondary-900">
               <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-12">
                 <div className="border-b-4 border-secondary-900 px-4 py-12 sm:px-6 md:py-20 lg:col-span-8 lg:border-b-0 lg:border-e-4 lg:px-8">
-                  <p className="font-mono text-sm font-bold uppercase tracking-widest">{w.eyebrow}</p>
-                  <h1 className="mt-6 break-words font-display text-5xl font-bold uppercase leading-[0.92] tracking-tight sm:text-7xl lg:text-8xl text-balance">{b.name}</h1>
+                  <h1 className="break-words font-display text-5xl font-bold uppercase leading-[0.92] tracking-tight sm:text-7xl lg:text-8xl text-balance">{b.name}</h1>
+                  <p className="mt-4 font-mono text-sm font-bold uppercase tracking-widest">{w.eyebrow}</p>
                   <p className="mt-8 max-w-2xl border-t-4 border-secondary-900 pt-6 font-display text-2xl font-bold uppercase leading-tight sm:text-3xl text-balance">{w.headline}</p>
                 </div>
                 <div className="flex flex-col justify-between gap-8 bg-surface px-4 py-10 sm:px-6 md:py-14 lg:col-span-4 lg:px-8">

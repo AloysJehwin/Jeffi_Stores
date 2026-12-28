@@ -22,7 +22,6 @@ export default function Section() {
                 </div>
                 <div className="px-4 pb-12 pt-10 sm:px-6 md:pb-20 md:pt-16 lg:px-8">
                   <p className="flex items-center gap-3 font-mono text-sm uppercase tracking-widest text-foreground-secondary">
-                    <span className="text-primary-600">[01]</span>
                     <span aria-hidden="true" className="h-0.5 w-10 bg-secondary-900" />
                     <span className="truncate">{b.name}</span>
                   </p>

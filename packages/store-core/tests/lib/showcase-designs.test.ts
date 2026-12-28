@@ -12,7 +12,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: str
 import { designPage, designSections, needsOf, showcaseDesign, showcaseDesigns, showcaseVersion, versionOf, versionsFor, KEPT_KINDS, NEEDS, SECTION_KINDS } from '@/lib/site/themes/showcase'
 import { SHOWCASE_APPROACHES } from '@/lib/site/studio/plan-showcase'
 import { SHOWCASE_TRADES } from '@/lib/showcase/words'
-import { DATA, LITTLE, LITTLE_CONTENT, RICH, RICH_CONTENT, deadLinks, drawPage, factCounts, halfRows, viewOf } from '../helpers/showcase-pages'
+import { DATA, LITTLE, LITTLE_CONTENT, RICH, RICH_CONTENT, deadLinks, drawPage, emptyPictures, factCounts, halfRows, saidTwice, viewOf } from '../helpers/showcase-pages'
 
 const DESIGNS = showcaseDesigns()
 
@@ -133,18 +133,6 @@ describe('a design as a page doc', () => {
   })
 })
 
-/** Sentences of more than 30 characters a reader meets twice, but the name (a running strip's copies are hidden). */
-function twice(root: HTMLElement, name: string): string[] {
-  const seen = new Map<string, number>()
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const text = (n.textContent ?? '').trim()
-    if (text.length <= 30 || text === name || n.parentElement?.closest('[aria-hidden="true"], form, details > div, [hidden]')) continue
-    seen.set(text, (seen.get(text) ?? 0) + 1)
-  }
-  return [...seen].filter(([, k]) => k > 1).map(([t]) => t)
-}
-
 describe('every design drawn', () => {
   for (const d of DESIGNS)
     it(`${d.id}: rich, very little, no photo, very long words and abroad`, async () => {
@@ -155,10 +143,10 @@ describe('every design drawn', () => {
         const at = `${d.id} with ${kind}`
         expect(root.querySelectorAll('h1').length, `${at}: one h1`).toBe(1)
         expect(deadLinks(root), `${at}: dead links`).toEqual([])
-        if (!has.includes('photo')) expect(root.querySelectorAll('[data-picture-fallback]').length, `${at}: empty picture place`).toBe(0)
+        expect(emptyPictures(root), `${at}: empty picture place`).toEqual([])
         expect(halfRows(root), `${at}: half-empty rows`).toEqual([])
         for (const [fact, n] of Object.entries(factCounts(root, business))) expect(n, `${at}: ${fact} twice`).toBeLessThanOrEqual(1)
-        expect(twice(root, business.name), `${at}: said twice`).toEqual([])
+        expect(saidTwice(root, business.name), `${at}: said twice`).toEqual([])
         expect(root.querySelector('#contact'), `${at}: contact`).not.toBeNull()
       }
     }, 120_000)

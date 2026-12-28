@@ -17,7 +17,9 @@ export default function Section() {
                   </blockquote>
                   <figcaption className="mt-8 flex flex-col items-center gap-1">
                     <cite className="text-base font-semibold not-italic text-secondary-900">{t.name}</cite>
-                    {t.stars && <span className="text-sm text-accent-700" aria-label={`${w.label.rated} ${t.rating}/5`}>{t.stars}</span>}
+                    {t.rating && (
+                      <span className="inline-flex items-center gap-1 text-sm text-secondary-800" aria-label={`${w.label.rated} ${t.rating}/5`}><Icon name="star" size="xs" className="text-accent-600" />{t.rating}/5</span>
+                    )}
                     {t.source && <span className="text-sm text-secondary-600">{t.source}</span>}
                   </figcaption>
                 </figure>

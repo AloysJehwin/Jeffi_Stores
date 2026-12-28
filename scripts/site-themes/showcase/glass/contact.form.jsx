@@ -11,9 +11,9 @@ export default function Section() {
           <Business>
             {b => (
               <div className="mx-auto grid max-w-6xl gap-5 px-5 sm:px-8 lg:grid-cols-[5fr_7fr] lg:gap-8">
-                <div className="h-full rounded-[2rem] bg-gradient-to-br from-primary-700 via-primary-800 to-secondary-900 p-7 text-white shadow-xl shadow-primary-900/20 sm:p-10">
+                <div className="h-full rounded-[2rem] bg-gradient-to-br from-primary-800 via-primary-900 to-secondary-900 p-7 text-white shadow-xl shadow-primary-900/20 sm:p-10">
                   <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl text-balance">{w.contact_title}</h2>
-                  <p className="mt-4 text-base leading-relaxed text-white/80 text-pretty">{w.contact_lead}</p>
+                  <p className="mt-4 text-base leading-relaxed text-white/90 text-pretty">{w.contact_lead}</p>
                   <ul className="mt-8 flex flex-col gap-3">
                     {b.phoneUrl && (
                       <li>

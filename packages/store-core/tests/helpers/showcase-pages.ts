@@ -66,6 +66,28 @@ export function factCounts(root: HTMLElement, b: ShowcaseBusiness): Record<strin
   return { phone: count(v.phone), email: count(v.email), address: count(v.fullAddress), hours: count(v.hours) }
 }
 
+/** Sentences of more than 30 characters a reader meets twice, but the name (a running strip's copies are hidden). */
+export function saidTwice(root: HTMLElement, name: string): string[] {
+  const seen = new Map<string, number>()
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const text = (n.textContent ?? '').trim()
+    if (text.length <= 30 || text === name || n.parentElement?.closest('[aria-hidden="true"], form, details > div, [hidden]')) continue
+    seen.set(text, (seen.get(text) ?? 0) + 1)
+  }
+  return [...seen].filter(([, k]) => k > 1).map(([t]) => t)
+}
+
+/** Picture places left empty: a fallback fill, an image without a source, or a shaped box with nothing in it. */
+export function emptyPictures(root: HTMLElement): string[] {
+  const out: string[] = []
+  if (root.querySelector('[data-picture-fallback]')) out.push('a fallback fill')
+  for (const img of root.querySelectorAll('img')) if (!img.getAttribute('src')) out.push('an image without a source')
+  for (const el of root.querySelectorAll('[class*="aspect-"]'))
+    if (!el.closest('[aria-hidden="true"]') && !el.querySelector('img') && !(el.textContent ?? '').trim()) out.push(`an empty box: ${el.getAttribute('class')}`)
+  return out
+}
+
 /** Grids whose last row is left part empty: n items over N columns with no span to close the row. */
 export function halfRows(root: HTMLElement): string[] {
   const out: string[] = []

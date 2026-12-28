@@ -8,11 +8,7 @@ export default function Section() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <header className="grid gap-6 border-b-4 border-secondary-900 pb-8 md:grid-cols-12 md:items-end">
               <div className="md:col-span-8">
-                <p className="inline-flex items-center gap-2 border-2 border-secondary-900 bg-white px-3 py-1 font-mono text-sm font-bold uppercase tracking-widest">
-                  <Icon name="quote" size="sm" />
-                  {w.label.reviews}
-                </p>
-                <h2 className="mt-5 font-display text-4xl font-bold uppercase leading-none tracking-tight sm:text-5xl lg:text-6xl text-balance">{w.reviews_title}</h2>
+                <h2 className="font-display text-4xl font-bold uppercase leading-none tracking-tight sm:text-5xl lg:text-6xl text-balance">{w.reviews_title}</h2>
               </div>
               <p className="border-s-4 border-secondary-900 ps-4 text-base md:col-span-4 md:text-lg text-pretty">{w.reviews_lead}</p>
             </header>
@@ -21,7 +17,12 @@ export default function Section() {
                 <div className="relative pb-2 pe-2 md:last:odd:col-span-2">
                   <span aria-hidden="true" className="absolute inset-0 translate-x-2 translate-y-2 bg-secondary-900" />
                   <figure className="relative flex h-full flex-col border-2 border-secondary-900 bg-white p-6 sm:p-8">
-                    {t.stars && <p className="font-mono text-lg tracking-widest text-primary-700" aria-label={`${w.label.rated} ${t.rating}/5`}>{t.stars}</p>}
+                    {t.rating && (
+                      <p className="inline-flex items-center gap-1.5 self-start border-2 border-secondary-900 bg-accent-500 px-2.5 py-1 text-sm font-bold text-secondary-900" aria-label={`${w.label.rated} ${t.rating}/5`}>
+                        <Icon name="star" size="xs" />
+                        {t.rating}/5
+                      </p>
+                    )}
                     <blockquote className="mt-4 flex-1">
                       <p className="text-lg font-medium leading-snug sm:text-xl text-pretty">{t.quote}</p>
                     </blockquote>

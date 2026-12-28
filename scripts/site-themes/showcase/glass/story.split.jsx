@@ -13,27 +13,19 @@ export default function Section() {
                 <div className={p.image ? "grid items-center gap-10 md:grid-cols-12 md:gap-12" : "mx-auto max-w-3xl"}>
                   {p.image && (
                     <div className="md:col-span-5">
-                      <Reveal effect="fade">
-                        <div className="relative">
-                          <div aria-hidden="true" className="absolute -inset-3 rounded-[2.5rem] border border-white/50 bg-white/10 backdrop-blur-sm" />
-                          <div className="relative overflow-hidden rounded-3xl border border-white/70 shadow-xl shadow-primary-900/15">
-                            <Image src={p.image} alt={p.alt} aspect="4:5" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" />
-                          </div>
+                      <div className="relative">
+                        <div aria-hidden="true" className="absolute -inset-3 rounded-[2.5rem] border border-white/50 bg-white/10 backdrop-blur-sm" />
+                        <div className="relative overflow-hidden rounded-3xl border border-white/70 shadow-xl shadow-primary-900/15">
+                          <Image src={p.image} alt={p.alt} aspect="4:5" fit="cover" sizes="(min-width: 768px) 40vw, 100vw" />
                         </div>
-                      </Reveal>
+                      </div>
                     </div>
                   )}
                   <div className={p.image ? "md:col-span-7" : "w-full"}>
-                    <Reveal effect="fade-up" delay={0.1}>
-                      <div className="rounded-3xl border border-white/70 bg-white/60 p-6 shadow-lg shadow-primary-900/10 backdrop-blur-xl sm:p-10">
-                        <p className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary-700 text-pretty">
-                          <Icon name="sparkles" size="xs" className="text-accent-700" />
-                          {w.label.about}
-                        </p>
-                        <h2 className="mt-5 break-words font-display text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl lg:text-5xl text-balance">{w.story_title}</h2>
-                        <p className="mt-5 whitespace-pre-line text-base leading-relaxed text-secondary-700 md:text-lg text-pretty">{w.story_text}</p>
-                      </div>
-                    </Reveal>
+                    <div className="rounded-3xl border border-white/70 bg-white/60 p-6 shadow-lg shadow-primary-900/10 backdrop-blur-xl sm:p-10">
+                      <h2 className="break-words font-display text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl lg:text-5xl text-balance">{w.story_title}</h2>
+                      <p className="mt-5 whitespace-pre-line text-base leading-relaxed text-secondary-700 md:text-lg text-pretty">{w.story_text}</p>
+                    </div>
                   </div>
                 </div>
               </div>

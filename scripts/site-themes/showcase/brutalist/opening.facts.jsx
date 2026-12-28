@@ -10,8 +10,8 @@ export default function Section() {
             <section className="border-b-4 border-secondary-900 bg-surface text-secondary-900">
               <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:py-20 lg:grid-cols-12 lg:px-8">
                 <div className={b.hours || b.fullAddress ? "lg:col-span-7" : "lg:col-span-12"}>
-                  <p className="inline-flex items-center gap-2 border-2 border-secondary-900 bg-accent-500 px-3 py-1 font-mono text-sm font-bold uppercase tracking-widest text-pretty">{w.eyebrow}</p>
-                  <h1 className="mt-6 break-words font-display text-5xl font-bold uppercase leading-none tracking-tight sm:text-6xl lg:text-7xl text-balance">{b.name}</h1>
+                  <h1 className="break-words font-display text-5xl font-bold uppercase leading-none tracking-tight sm:text-6xl lg:text-7xl text-balance">{b.name}</h1>
+                  <p className="mt-4 inline-flex items-center gap-2 border-2 border-secondary-900 bg-accent-500 px-3 py-1 font-mono text-sm font-bold uppercase tracking-widest text-pretty">{w.eyebrow}</p>
                   <p className="mt-6 max-w-xl border-s-4 border-secondary-900 ps-4 text-base sm:text-lg text-pretty">{w.lead}</p>
                   <div className="mt-10 flex flex-wrap items-center gap-4">
                     <span className="relative inline-block">

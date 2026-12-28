@@ -12,11 +12,7 @@ export default function Section() {
                 <div aria-hidden="true" className="absolute -end-24 -top-20 -z-10 h-80 w-80 rounded-full bg-accent-300/40 blur-3xl" />
                 <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14">
                   <div className="lg:col-span-5">
-                    <p className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary-700 backdrop-blur-xl text-pretty">
-                      <Icon name="map-pin" size="xs" className="text-accent-700" />
-                      {w.label.address}
-                    </p>
-                    <h2 className="mt-5 font-display text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl text-balance">{w.visit_title}</h2>
+                    <h2 className="font-display text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl text-balance">{w.visit_title}</h2>
                     <p className="mt-4 text-base leading-relaxed text-secondary-700 md:text-lg text-pretty">{w.visit_lead}</p>
                   </div>
                   <dl className="flex flex-col gap-4 rounded-[2rem] border border-white/70 bg-white/70 p-6 shadow-xl shadow-primary-900/10 backdrop-blur-xl sm:p-8 lg:col-span-7">

@@ -10,11 +10,7 @@ export default function Section() {
             {b => (
               <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
                 <div className="lg:col-span-5">
-                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted text-pretty">
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent-700" />
-                    {w.label.contact}
-                  </p>
-                  <h2 className="mt-5 font-display text-3xl tracking-tight text-foreground sm:text-4xl lg:text-5xl text-balance">{w.contact_title}</h2>
+                  <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-4xl lg:text-5xl text-balance">{w.contact_title}</h2>
                   <p className="mt-5 text-base leading-relaxed text-foreground-secondary md:text-lg text-pretty">{w.contact_lead}</p>
                   <ul className="mt-10 divide-y divide-border-default border-y border-border-default">
                     {b.phoneUrl && (

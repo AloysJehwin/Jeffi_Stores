@@ -20,7 +20,9 @@ export default function Section() {
                   <figcaption className="mt-10 flex flex-col items-center gap-2">
                     <span aria-hidden="true" className="h-px w-12 bg-accent-700" />
                     <cite className="mt-3 break-words text-sm font-semibold uppercase not-italic tracking-[0.18em] text-foreground">{t.name}</cite>
-                    {t.stars && <span className="text-sm text-accent-700" aria-label={`${w.label.rated} ${t.rating}/5`}>{t.stars}</span>}
+                    {t.rating && (
+                      <span className="inline-flex items-center gap-1 text-sm text-foreground" aria-label={`${w.label.rated} ${t.rating}/5`}><Icon name="star" size="xs" className="text-accent-600" />{t.rating}/5</span>
+                    )}
                   </figcaption>
                 </figure>
               )}

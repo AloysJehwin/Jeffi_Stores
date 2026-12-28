@@ -12,13 +12,13 @@ export default function Section() {
               <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14">
                 <div className="lg:col-span-6">
                   <Reveal effect="fade-up">
-                    <p className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-primary-700 shadow-md shadow-primary-900/5 backdrop-blur-xl text-pretty">
+                    <h1 className="break-words font-display text-4xl font-bold leading-[1.05] tracking-tight text-secondary-900 sm:text-5xl lg:text-6xl text-balance">
+                      {w.headline}
+                    </h1>
+                    <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-primary-700 shadow-md shadow-primary-900/5 backdrop-blur-xl text-pretty">
                       <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent-500" />
                       {w.eyebrow}
                     </p>
-                    <h1 className="mt-6 break-words font-display text-4xl font-bold leading-[1.05] tracking-tight text-secondary-900 sm:text-5xl lg:text-6xl text-balance">
-                      {w.headline}
-                    </h1>
                     <p className="mt-6 max-w-xl text-lg leading-relaxed text-secondary-700 text-pretty">{w.lead}</p>
                     <div className="mt-9 flex flex-wrap gap-3">
                       <Link
@@ -40,20 +40,18 @@ export default function Section() {
                   </Reveal>
                 </div>
                 <div className="lg:col-span-6">
-                  <Reveal effect="fade" delay={0.1}>
-                    <div className="relative mx-auto max-w-md lg:max-w-none">
-                      <div aria-hidden="true" className="absolute -inset-3 rounded-[2.75rem] border border-white/60 bg-white/20 backdrop-blur-sm sm:-inset-4" />
-                      <div className="relative overflow-hidden rounded-[2.25rem] border border-white/70 shadow-2xl shadow-primary-900/20">
-                        <BusinessPicture index={0} aspect="4:5" priority sizes="(min-width: 1024px) 45vw, 90vw" />
-                      </div>
-                      <p className="absolute -bottom-5 start-5 inline-flex max-w-[80%] items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-4 py-3 text-sm font-semibold text-secondary-900 shadow-lg shadow-primary-900/10 backdrop-blur-xl">
-                        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-accent-700 font-display text-xs font-bold text-white">
-                          {b.initial}
-                        </span>
-                        <span className="truncate">{b.name}</span>
-                      </p>
+                  <div className="relative mx-auto max-w-md lg:max-w-none">
+                    <div aria-hidden="true" className="absolute -inset-3 rounded-[2.75rem] border border-white/60 bg-white/20 backdrop-blur-sm sm:-inset-4" />
+                    <div className="relative overflow-hidden rounded-[2.25rem] border border-white/70 shadow-2xl shadow-primary-900/20">
+                      <BusinessPicture index={0} aspect="4:5" priority sizes="(min-width: 1024px) 45vw, 90vw" />
                     </div>
-                  </Reveal>
+                    <p className="absolute -bottom-5 start-5 inline-flex max-w-[80%] items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-4 py-3 text-sm font-semibold text-secondary-900 shadow-lg shadow-primary-900/10 backdrop-blur-xl">
+                      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-accent-700 font-display text-xs font-bold text-white">
+                        {b.initial}
+                      </span>
+                      <span className="truncate">{b.name}</span>
+                    </p>
+                  </div>
                 </div>
               </div>
             </section>

@@ -13,6 +13,7 @@ import { KEPT_KINDS, SECTION_KINDS, type Fact, type Need, type SectionKind, type
 // studio's own pages are. The words come from content.words through <Words>, so a page changes design and keeps them.
 
 export * from './types'
+export * from './state'
 export { needsOf } from './needs'
 
 const VERSIONS = new Map<string, SectionVersion>(SHOWCASE_VERSION_FILES.flatMap(f => f.versions).map(v => [v.id, v]))

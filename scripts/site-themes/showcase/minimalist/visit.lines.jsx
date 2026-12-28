@@ -11,11 +11,7 @@ export default function Section() {
               <section id="visit" className="border-t border-border-default bg-surface py-16 md:py-24">
                 <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 md:grid-cols-12 md:gap-16">
                   <div className="md:col-span-5">
-                    <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted text-pretty">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent-700" />
-                      {w.label.address}
-                    </p>
-                    <h2 className="mt-5 font-display text-3xl tracking-tight text-foreground sm:text-4xl text-balance">{w.visit_title}</h2>
+                    <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-4xl text-balance">{w.visit_title}</h2>
                     <p className="mt-4 text-base leading-relaxed text-foreground-secondary text-pretty">{w.visit_lead}</p>
                   </div>
                   <dl className="divide-y divide-border-default border-y border-border-default md:col-span-7">

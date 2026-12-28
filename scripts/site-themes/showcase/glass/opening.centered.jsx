@@ -11,34 +11,32 @@ export default function Section() {
           <div aria-hidden="true" className="absolute bottom-[14%] end-[10%] -z-10 hidden h-32 w-32 rounded-full border border-white/70 bg-gradient-to-br from-primary-200/70 to-accent-200/70 shadow-xl shadow-primary-900/10 backdrop-blur-xl md:block" />
           <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
             <Reveal effect="fade-up">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-primary-700 shadow-md shadow-primary-900/5 backdrop-blur-xl text-pretty">
+              <h1 className="break-words font-display text-4xl font-bold leading-[1.04] tracking-tight text-secondary-900 sm:text-6xl lg:text-7xl text-balance">
+                {w.headline}
+              </h1>
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-primary-700 shadow-md shadow-primary-900/5 backdrop-blur-xl text-pretty">
                 <Icon name="sparkles" size="xs" className="text-accent-700" />
                 {w.eyebrow}
               </p>
-              <h1 className="mt-6 break-words font-display text-4xl font-bold leading-[1.04] tracking-tight text-secondary-900 sm:text-6xl lg:text-7xl text-balance">
-                {w.headline}
-              </h1>
               <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-secondary-700 md:text-xl text-pretty">{w.lead}</p>
             </Reveal>
-            <Reveal effect="fade-up" delay={0.1}>
-              <div className="mt-10 flex w-full flex-wrap justify-center gap-3 rounded-full sm:w-auto">
-                <Link
-                  href={w.reach.href}
-                  target={w.reach.target}
-                  className="inline-flex min-h-12 grow basis-[10rem] items-center justify-center gap-2 rounded-full bg-primary-700 px-7 text-base font-semibold text-white shadow-lg shadow-primary-900/20 transition hover:bg-primary-800 sm:grow-0 whitespace-nowrap"
-                >
-                  <Icon name={w.reach.icon} size="sm" />
-                  {w.cta}
-                </Link>
-                <Link
-                  href="#services"
-                  className="inline-flex min-h-12 grow basis-[10rem] items-center justify-center gap-2 rounded-full border border-white/80 bg-white/70 px-7 text-base font-semibold text-secondary-900 shadow-lg shadow-primary-900/10 backdrop-blur-xl transition hover:bg-white sm:grow-0 whitespace-nowrap"
-                >
-                  {w.cta2}
-                  <Icon name="arrow-right" size="sm" className="text-primary-700" />
-                </Link>
-              </div>
-            </Reveal>
+            <div className="mt-10 flex w-full flex-wrap justify-center gap-3 rounded-full sm:w-auto">
+              <Link
+                href={w.reach.href}
+                target={w.reach.target}
+                className="inline-flex min-h-12 grow basis-[10rem] items-center justify-center gap-2 rounded-full bg-primary-700 px-7 text-base font-semibold text-white shadow-lg shadow-primary-900/20 transition hover:bg-primary-800 sm:grow-0 whitespace-nowrap"
+              >
+                <Icon name={w.reach.icon} size="sm" />
+                {w.cta}
+              </Link>
+              <Link
+                href="#services"
+                className="inline-flex min-h-12 grow basis-[10rem] items-center justify-center gap-2 rounded-full border border-white/80 bg-white/70 px-7 text-base font-semibold text-secondary-900 shadow-lg shadow-primary-900/10 backdrop-blur-xl transition hover:bg-white sm:grow-0 whitespace-nowrap"
+              >
+                {w.cta2}
+                <Icon name="arrow-right" size="sm" className="text-primary-700" />
+              </Link>
+            </div>
           </div>
         </section>
       )}

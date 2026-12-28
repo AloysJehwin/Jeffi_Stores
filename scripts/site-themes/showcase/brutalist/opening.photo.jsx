@@ -10,8 +10,8 @@ export default function Section() {
               <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 md:pb-16 md:pt-14 lg:px-8">
                 <div className="grid gap-6 md:grid-cols-12 md:items-end">
                   <div className="md:col-span-8">
-                    <p className="inline-flex items-center gap-2 border-2 border-secondary-900 bg-accent-500 px-3 py-1 font-mono text-sm font-bold uppercase tracking-widest text-secondary-900 text-pretty">{w.eyebrow}</p>
-                    <h1 className="mt-5 break-words font-display text-4xl font-bold uppercase leading-none tracking-tight sm:text-6xl lg:text-7xl text-balance">{w.headline}</h1>
+                    <h1 className="break-words font-display text-4xl font-bold uppercase leading-none tracking-tight sm:text-6xl lg:text-7xl text-balance">{w.headline}</h1>
+                    <p className="mt-4 inline-flex items-center gap-2 border-2 border-secondary-900 bg-accent-500 px-3 py-1 font-mono text-sm font-bold uppercase tracking-widest text-secondary-900 text-pretty">{w.eyebrow}</p>
                   </div>
                   <p className="border-s-4 border-secondary-900 ps-4 text-base sm:text-lg md:col-span-4 text-pretty">{w.lead}</p>
                 </div>
