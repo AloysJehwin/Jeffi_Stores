@@ -15,7 +15,7 @@ import { briefHash, mergeBriefs, readBrief, readyToBuild } from './brief'
 import { outreachTweakModel, pushPage, startRun } from './run'
 import { directionOf, namesColourOrLook, pickTheme, wornTheme } from './sketch'
 import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type Wish } from './state'
-import { endWish, tellWish, tellWishes } from './wishes'
+import { endWish, tellWish, tellWishes, asWish } from './wishes'
 
 // A change asked for on the call, through the studio's own revise paths: one section rewritten as asked (the studio's
 // tweak), the colours or look swapped for another theme palette (no AI, instant), or, for the whole page, folded into
@@ -109,7 +109,7 @@ export async function noteChange(contactId: string, text: string, wish: Wish, op
     const restyle = !build.builtAt && !isRunning(build) && wholeLook(text)
     const brief = mergeBriefs(readBrief(c.extra), restyle ? { style: text } : { changes: [text] })
     const ready = readyToBuild(brief)
-    const page = { ...wish, label: restyle ? 'look' : 'page' }
+    const page = restyle ? asWish(wish, 'look', 'the look') : asWish(wish, 'text', 'the texts on the page', 60)
     const held = restyle ? build : { ...build, wishes: [...(build.wishes ?? []), page] }
     const plan = ready ? planRun(held, briefHash(brief), Date.now(), siteAiKnownDown(), maxBuilds) : { action: 'none' as const, next: held }
     // It waits only for a run that will carry it: starting now, the follow-up queued, or the first design.
@@ -120,7 +120,7 @@ export async function noteChange(contactId: string, text: string, wish: Wish, op
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds, change: true } }, tx)
     await tellWishes(c.id, plan.told, tx)
     if (restyle) await endWish(c.id, page, true, { style: text }, tx)
-    else if (!waits) await tellWish(c.id, 'change_failed', page, { error: next.waitingOnAi ? 'the site AI is down' : next.builds >= maxBuilds ? 'no more designs on this call' : 'kept for a later design' }, tx)
+    else if (!waits) await tellWish(c.id, 'change_failed', page, { reason: next.waitingOnAi ? 'the site AI is down' : next.builds >= maxBuilds ? 'no more designs on this call' : 'kept for a later design' }, tx)
     return { ready, plan: { ...plan, next }, restyle, waits, siteId: c.showcase_site_id }
   })
   if (r.restyle) await restyleSketch(contactId, r.siteId, text).catch(err => console.warn(`[outreach-build] restyle failed for ${contactId}: ${errText(err)}`))
@@ -150,13 +150,13 @@ async function recolour(contactId: string, site: ShowcaseSiteRow, session: Studi
     const settled = build.hash === briefHash(before) && !isRunning(build)
     await writeExtra(tx, c.id, { brief, ...(settled ? { build: { ...build, hash: briefHash(brief) } } : {}) })
   })
-  await endWish(contactId, { ...wish, label: 'colours' }, true, { theme: want })
+  await endWish(contactId, asWish(wish, 'look', 'the colours'), true, { theme: want })
   return { ok: true, summary: `Done. I've changed the colours to ${parseThemeId(want)?.palette.name ?? 'a new palette'}. Have a look at your preview.` }
 }
 
 /** One section rewritten as asked, saved and put on the site. */
 async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: StudioSession, doc: PageDoc, id: string, label: string, text: string, wish: Wish): Promise<boolean> {
-  const w = { ...wish, label }
+  const w = asWish(wish, 'section', label)
   await tellWish(contactId, 'change_started', w).catch(() => {})
   try {
     const block = doc.blocks[id] as Block
@@ -172,7 +172,7 @@ async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: Studio
     return true
   } catch (err) {
     await settleRebuild(claimed.id).catch(() => null)
-    await tellWish(contactId, 'change_failed', w, { error: errText(err) }).catch(() => {})
+    await tellWish(contactId, 'change_failed', w, { reason: errText(err) }).catch(() => {})
     return false
   }
 }

@@ -24,7 +24,7 @@ import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeF
 import { leadOf, type BriefPatch, type BuildSeed } from './build/patch'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource } from './lead-facts'
 import { applyChange, noteChange, SORRY, together, type ChangeResult } from './build/change'
-import { newWish, tellWish, tellWishes } from './build/wishes'
+import { newWish, tellWish, tellWishes, asWish } from './build/wishes'
 import { askedBack, besides, takenOff } from './build/leave-out'
 import { requestRevision, type RevisionAsk } from './build/revision'
 import { pinLater, pinnedNow } from './build/map-pin'
@@ -342,9 +342,9 @@ export async function requestChange(contactId: string, instruction: string, opts
 }
 
 async function changeFor(contactId: string, wish: Wish, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
-  let text = wish.what
+  let text = wish.asked
   let done: ChangeResult | null = null
-  const no = async (r: ChangeResult, why: string) => (await tellWish(contactId, 'change_failed', wish, { error: why }).catch(() => {}), r)
+  const no = async (r: ChangeResult, why: string) => (await tellWish(contactId, 'change_failed', wish, { reason: why }).catch(() => {}), r)
   try {
     const contact = await getContact(contactId)
     if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return no({ ok: false, summary: 'Nothing more can be changed for this business.', ...(contact.opted_out_at || contact.status !== 'dnd' ? { error: 'opted_out' } : {}) }, 'stopped')
@@ -361,7 +361,7 @@ async function changeFor(contactId: string, wish: Wish, opts?: { unlimited?: boo
       done = together(done, await putBack(contactId, back))
       text = besides(text, 'back')
     }
-    if (done && !text) return (await tellWishes(contactId, [{ kind: 'change_started', wish: { ...wish, label: 'details' } }, { kind: done.ok ? 'change_applied' : 'change_failed', wish: { ...wish, label: 'details' }, ...(done.ok ? {} : { error: 'detail missing' }) }]).catch(() => {}), done)
+    if (done && !text) return (await tellWishes(contactId, [{ kind: 'change_started', wish: asWish(wish, 'detail', 'the details') }, { kind: done.ok ? 'change_applied' : 'change_failed', wish: asWish(wish, 'detail', 'the details'), ...(done.ok ? {} : { reason: 'that detail is not known yet' }) }]).catch(() => {}), done)
     if (done) site = (await getShowcaseById(site.id)) ?? site
     const build = readBuild(contact.extra)
     const session = await getStudioSession(site.ownerId, 'showcase', site.id)
@@ -371,7 +371,7 @@ async function changeFor(contactId: string, wish: Wish, opts?: { unlimited?: boo
     return together(done, await applyChange(contactId, site, session, text, rest, opts))
   } catch (err) {
     console.warn(`[outreach-build] change failed for ${contactId}: ${errText(err)}`)
-    await tellWish(contactId, 'change_failed', wish, { error: errText(err) }).catch(() => {})
+    await tellWish(contactId, 'change_failed', wish, { reason: errText(err) }).catch(() => {})
     return together(done, SORRY)
   }
 }

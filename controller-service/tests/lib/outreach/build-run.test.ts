@@ -266,7 +266,7 @@ describe('the background generation', () => {
 
   it('ends the wishes its design carried with it, and starts the waiting ones with the follow-up', async () => {
     const at = new Date().toISOString()
-    h.contact.extra.build = running({ queued: true, wishes: [{ id: 'w1', what: 'more photos', label: 'page', at, runId: 'run-1' }, { id: 'w2', what: 'bigger headline', label: 'page', at }] })
+    h.contact.extra.build = running({ queued: true, wishes: [{ id: 'w1', asked: 'more photos', what: 'text', label: 'the texts on the page', at, runId: 'run-1' }, { id: 'w2', asked: 'bigger headline', what: 'text', label: 'the texts on the page', at }] })
     h.runWordsBuild.mockImplementation(async () => {
       h.contact.extra.brief = { ...BRIEF, changes: ['bigger headline'] }
       h.session = { ...h.session, generated_at: '2026-11-24T10:02:00Z' }

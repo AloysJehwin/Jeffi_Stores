@@ -34,9 +34,11 @@ export interface BuildState {
 }
 
 /** One change asked for; `runId` once a design run carries it. */
-export interface Wish { id: string; what: string; label: string; at: string; runId?: string; partly?: boolean }
+/** The kind of change a wish is, as the call names it. */
+export type WishKind = 'photo' | 'text' | 'look' | 'section' | 'detail'
+export interface Wish { id: string; asked: string; at: string; what?: WishKind; label?: string; seconds?: number; runId?: string; partly?: boolean }
 /** An event a wish is owed, in the order to record. */
-export type WishNote = { kind: 'change_started' | 'change_applied' | 'change_failed'; wish: Wish; error?: string }
+export type WishNote = { kind: 'change_started' | 'change_applied' | 'change_failed'; wish: Wish; reason?: string }
 
 /** Waiting wishes join the run that starts (told once); those of a run that died go on with it, already told. */
 export function joinWishes(b: BuildState): { next: BuildState; told?: WishNote[] } {
@@ -97,14 +99,14 @@ export function finishRun(b: BuildState, runId: string, r: { ok: boolean; ms: nu
   const builds = down ? Math.max(0, b.builds - 1) : b.builds
   const base = { ...b, builds, builtAt, lastMs: r.ms, waitingOnAi: down && !builtAt ? true : undefined, ...(r.ok ? { error: undefined } : { error: (r.error ?? 'failed').slice(0, 300) }) }
   // The run's wishes end with it; the waiting ones go on with the follow-up, or end here when none comes.
-  const ended: WishNote[] = (b.wishes ?? []).filter(w => w.runId === runId).map(wish => (r.ok ? { kind: 'change_applied', wish } : { kind: 'change_failed', wish, error: (r.error ?? 'failed').slice(0, 300) }))
+  const ended: WishNote[] = (b.wishes ?? []).filter(w => w.runId === runId).map(wish => (r.ok ? { kind: 'change_applied', wish } : { kind: 'change_failed', wish, reason: (r.error ?? 'failed').slice(0, 300) }))
   const waiting = (b.wishes ?? []).filter(w => w.runId !== runId)
   if (!down && b.queued && builds < MAX_BUILDS && hash !== b.hash) {
     const j = joinWishes({ ...base, state: 'running', queued: false, startedAt: at, builds: builds + 1, hash, wishes: waiting.length ? waiting : undefined })
     return { next: j.next, again: true, ...withTold([...ended, ...(j.told ?? [])]) }
   }
   const why = down ? 'the site AI is down' : builds >= MAX_BUILDS ? 'no more designs on this call' : 'no design carried it'
-  const dropped: WishNote[] = waiting.map(wish => ({ kind: 'change_failed', wish, error: why }))
+  const dropped: WishNote[] = waiting.map(wish => ({ kind: 'change_failed', wish, reason: why }))
   return { next: { ...base, state: r.ok ? 'done' : 'failed', queued: false, finishedAt: at, wishes: undefined }, again: false, ...withTold([...ended, ...dropped]) }
 }
 
