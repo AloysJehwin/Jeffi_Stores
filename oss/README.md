@@ -116,5 +116,13 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
   rotate it), or add a reviewed line to `oss/secret-scan-allow.txt`.
 - **Changing the mirror**: edit `oss/repos.json` (paths, exclusions, checks) or `oss/templates/`; the next export
   applies it. Run `node oss/export.mjs --dry-run --upstream origin/main` (with `GH_TOKEN` set) to preview.
+- **What follows this repo by itself**: on every export, each repo's managed files (the workflows, CODEOWNERS and
+  README in `.github/`, `LICENSE`, `docs/CODE_STYLE.md`, the code map, and the workspace's `oss/` and `CLAUDE.md`)
+  and the org's `.github` repo (CONTRIBUTING, the pull request and issue templates). Change them here, never there.
+  What doesn't: repo settings, labels, rulesets, environments and the team (`node oss/configure.mjs repos|protect|team`
+  after you change `repos.json` or `configure.mjs`), and the list of repos.
+- **A new service**: create the org repo, add it to `repos.json` (path, checks, topics), run `node oss/configure.mjs
+  repos` and `node oss/export.mjs --init --only <name>`. Until it is in `repos.json` the export leaves it out, so
+  adding the entry before the repo exists would fail every export.
 - **Adding a maintainer**: add them to the `maintainers` team (Maintain on every repo, merge rights through the
   ruleset, approver of promotions).

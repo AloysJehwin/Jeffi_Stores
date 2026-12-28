@@ -12,11 +12,10 @@ Part of [Jeffi ERP](https://github.com/%%org%%), where the Jeffi Stores commerce
 ```bash
 git clone https://github.com/%%org%%/workspace.git jeffi-erp
 cd jeffi-erp
-node oss/assemble.mjs                  # clones every Jeffi ERP repo into its folder
-ONNXRUNTIME_NODE_INSTALL=skip npm ci
+npm run setup -- --creds offline       # clones every Jeffi ERP repo, then the database, .env.local and a local admin
 ```
 
-Then follow [Set up the workspace](https://github.com/%%org%%/.github/blob/main/CONTRIBUTING.md#set-up-the-workspace) for the database, `.env.local` and a local admin. You never need Jeffi Stores' own keys. To change this repo, fork it and add your fork as a remote inside %%folder%%.
+[Set up the workspace](https://github.com/%%org%%/.github/blob/main/CONTRIBUTING.md#set-up-the-workspace) has the details and the same steps by hand. You never need Jeffi Stores' own keys. To change this repo, fork it and add your fork as a remote inside %%folder%%.
 
 ## How a change gets in
 
@@ -25,7 +24,7 @@ Then follow [Set up the workspace](https://github.com/%%org%%/.github/blob/main/
 3. When both pass, a maintainer squash-merges it. The merge runs pre-build and build, then waits for a maintainer to approve the promotion.
 4. After approval the change is opened as a pull request on [%%upstream%%](https://github.com/%%upstream%%) and ships with a later release. While an earlier change from this repo is still open there, it joins that pull request as its own commit, author kept, and the review starts again. The export from that release brings it back here.
 
-`.github/` and `LICENSE` (and `oss/` in workspace) come from %%upstream%%, and Guard rejects pull requests that change them. Open an issue for those instead.
+`.github/`, `LICENSE`, `docs/CODE_STYLE.md` and the code map in `graphify-out/` (and `oss/` and `CLAUDE.md` in workspace) come from %%upstream%%, and Guard rejects pull requests that change them. Open an issue for those instead.
 
 ## Checks
 
