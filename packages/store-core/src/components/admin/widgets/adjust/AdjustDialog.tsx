@@ -178,6 +178,11 @@ function Editor({
     if (await confirm({ message: t('unpublishConfirm'), confirmLabel: t('unpublish') })) run(onUnpublish!)
   }
 
+  /** The page's number as a value of the catalog, when it is one (lib/dashboards/defs). */
+  const def = page && catalog?.measures.some((m) => m.id === numberDef(area, page.id)?.m) ? numberDef(area, page.id) : undefined
+  /** What the settings of values work on: a page card with a definition counts as drawn from it, which a change makes it. */
+  const own = cfg?.builtin && def ? fromDef(cfg, def, !!page?.kpi) : cfg
+
   // The page's card goes back to how the page has it; one built here, to how it was when this opened.
   const origin = cfg && (page ? pageCard(page) : first.find((w) => w.id === cfg.id))
   const resets: MenuItem[] = []
@@ -198,7 +203,8 @@ function Editor({
       dragging={dragging}
       onDrag={setDragging}
       onMove={(id, to) => setDraft((l) => arrayMove(l, l.findIndex((w) => w.id === id), l.findIndex((w) => w.id === to)))}
-      onCopy={cfg && !cfg.builtin && draft.length < MAX_WIDGETS ? () => put({ ...cfg, id: newWidgetId() }, draft.indexOf(cfg) + 1) : undefined}
+      // A page's card is copied as the catalogue value it is, under its name on the page.
+      onCopy={cfg && own && !own.builtin && draft.length < MAX_WIDGETS ? () => put({ ...own, id: newWidgetId(), ...(cfg.builtin && !own.title && page?.label && { title: page.label }) }, draft.indexOf(cfg) + 1) : undefined}
       onRemove={takeOut}
       hidden={hidden}
       onShow={bringBack}
@@ -206,10 +212,6 @@ function Editor({
     />
   )
 
-  /** The page's number as a value of the catalog, when it is one (lib/dashboards/defs). */
-  const def = page && catalog?.measures.some((m) => m.id === numberDef(area, page.id)?.m) ? numberDef(area, page.id) : undefined
-  /** What the settings of values work on: a page card with a definition counts as drawn from it, which a change makes it. */
-  const own = cfg?.builtin && def ? fromDef(cfg, def, !!page?.kpi) : cfg
   const series = own ? seriesOf(own) : []
   const dims = catalog ? sharedDims(catalog, series) : []
   const tabs: Tab[] = []

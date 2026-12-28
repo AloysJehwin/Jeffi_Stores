@@ -432,6 +432,26 @@ describe('each part on its own', () => {
     render(<ValuesTab cfg={{ id: 'b', builtin: 'b', type: 'tile', w: 1, h: 2 }} onChange={change} page={{ id: 'b', label: 'Orders', kpi: true, titled: false, w: 1 }} catalog={{ groups: [], measures: [], cubes: [] }} groups={[]} similar={[]} ctx={ctx} />)
     expect(screen.queryByRole('button', { name: 'Values I choose' })).toBeNull()
   })
+  it('strip: copies a page card that has a definition as that value of the catalog, under its name', async () => {
+    render(
+      <WidgetArea area="orders.overview.kpis">
+        <Kpi label="Orders" value="3" />
+        <Kpi label="Revenue" value="₹1,200" />
+      </WidgetArea>
+    )
+    fireEvent.pointerOver(screen.getByText('Orders'), { pointerType: 'mouse' })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust Orders' }))
+    await dialog().findByRole('tab', { name: 'Filters' })
+    press('Duplicate')
+    const from = fetchMock.mock.calls.length
+    press('Save')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const put = fetchMock.mock.calls.slice(from).find(([, i]) => i?.method === 'PUT')!
+    const saved = JSON.parse(String(put[1]!.body)).layout.widgets as WidgetConfig[]
+    expect(saved.map((w) => w.builtin ?? 'copy')).toEqual(['i0', 'copy', 'i1'])
+    expect(saved[1]).toMatchObject({ type: 'tile', title: 'Orders', series: [{ measure: 'orders.placed' }], link: '/admin/orders?tab=list' })
+  })
+
   it('strip: a chart is a copy of the one on the page, without its names', () => {
     const onPage = document.createElement('section')
     onPage.innerHTML = '<h3 id="t">Trend</h3><input name="n"><video></video>'
