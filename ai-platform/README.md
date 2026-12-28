@@ -37,6 +37,8 @@ on the job, so the caller still `await`s one response. Exhausted retries → dea
 1. **KV** (Redis): exact-match on hash(model + messages + params). Cheapest, checked first.
 2. **Semantic** (pgvector `ai_cache`): embed the prompt, ANN lookup, return on cosine ≥ per-hint
    threshold. Only for cacheable hints; agent/tool-calls and NL→SQL bypass it. `noCache` forces fresh.
+   It embeds with `AI_EMBED_PROVIDER` (razer: `RAG_EMBED_MODEL`; azure: its embeddings deployment), and a
+   vector space other than nomic gets its own partition of the key, so two spaces are never compared.
 3. Engine-level KV/prompt reuse via Ollama `OLLAMA_KEEP_ALIVE` (model stays warm). True paged-KV is a
    later vLLM swap — provider interface already isolates it.
 

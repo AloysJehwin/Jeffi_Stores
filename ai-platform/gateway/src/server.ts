@@ -9,7 +9,7 @@ import { anthropicAvailable, anthropicChat, anthropicConfigured, anthropicModels
 import { runVision, runOcr, parseOcrRequest, OcrError, OCR_MAX_BASE64, OCR_MODEL, ocrStatus, startOcrProbe, ocrProbe, type OcrHealth } from './providers/paddleocr'
 import { parseTranslateRequest, runTranslate, translateProbe, TranslateError, TRANSLATE_MAX_CHARS } from './providers/mt'
 import { parseTransliterateRequest, runTransliterate } from './providers/xlit'
-import { azureProvider } from './providers/azure'
+import { AZURE_EMBED_MODEL_ID, azureProvider } from './providers/azure'
 import { sarvamProvider } from './providers/sarvam'
 import { BackendProbe, RazerHealthMonitor, guardedMedia, httpCheck, poolSource } from './razer-health'
 import {
@@ -33,7 +33,7 @@ import { runJob, startWorker, queueHealth, pendingWaiters, closeQueue, type JobD
 import { redacted, shutdownOnSignals, state as lifecycle } from './lifecycle'
 import { policyFor } from './cache/policy'
 import { cacheKey, kvGet, kvSet } from './cache/kv'
-import { semanticKey, semanticGet, semanticSet } from './cache/semantic'
+import { semanticKey, semanticGet, semanticSet, type CacheEmbedder } from './cache/semantic'
 import { tokenUsage } from './pricing'
 import { createFileStore } from './files'
 import { createVideoJobStore } from './video-jobs'
@@ -302,15 +302,20 @@ async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal,
   throw new UpstreamError('all text providers failed', failures.map(f => ({ provider: f.split(':')[0], error: f })))
 }
 
+// The semantic cache embeds with the gateway's embeddings provider (AI_EMBED_PROVIDER: razer = RAG_EMBED_MODEL, or azure).
+const cacheEmbedder: CacheEmbedder = CONFIG.embedProvider === 'azure'
+  ? { id: AZURE_EMBED_MODEL_ID, embed: t => azureProvider.embed([t]).then(r => r.embeddings[0]) }
+  : { id: CONFIG.embedModel, embed: t => ollamaEmbed([t]).then(r => r.embeddings[0]) }
+
 async function cached(req: AiChatRequest, model: string, provider: AiChatResponse['provider'], start: number): Promise<AiChatResponse | null> {
   const policy = policyFor(req)
   if (policy.kv) {
     const hit = await kvGet(redis, cacheKey(req, model))
     if (hit) return { content: hit.content, provider, model: hit.model, latencyMs: Date.now() - start, fallbackUsed: false, cache: 'kv', usage: FREE }
   }
-  const sem = policy.semantic ? semanticKey(req, model) : null
+  const sem = policy.semantic ? semanticKey(req, model, cacheEmbedder.id) : null
   if (sem && pgPool) {
-    const hit = await semanticGet(pgPool, sem, policy.similarity)
+    const hit = await semanticGet(pgPool, sem, policy.similarity, cacheEmbedder)
     if (hit) return { content: hit, provider, model, latencyMs: Date.now() - start, fallbackUsed: false, cache: 'semantic', usage: FREE }
   }
   return null
@@ -319,8 +324,8 @@ async function cached(req: AiChatRequest, model: string, provider: AiChatRespons
 async function remember(req: AiChatRequest, model: string, content: string): Promise<void> {
   const policy = policyFor(req)
   if (policy.kv) await kvSet(redis, cacheKey(req, model), { content, model }, policy.ttlSeconds)
-  const sem = policy.semantic ? semanticKey(req, model) : null
-  if (sem && pgPool) await semanticSet(pgPool, sem, content)
+  const sem = policy.semantic ? semanticKey(req, model, cacheEmbedder.id) : null
+  if (sem && pgPool) await semanticSet(pgPool, sem, content, cacheEmbedder)
 }
 
 async function chatAnthropic(req: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
