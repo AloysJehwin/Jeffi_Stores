@@ -27,6 +27,7 @@ import * as runs from './runs'
 import { isPublished, siteLinkSent, siteLive, siteOf, testSince } from './site-state'
 import { callLanguage, personaNameFor, renderSystemPrompt, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
+import { passOnPromisedQuestions } from './promised'
 import { callSlots } from './slots'
 import { shopperConsent } from './store/consent'
 import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolContext, ToolMeta } from './types'
@@ -426,6 +427,8 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     const call = c.rows[0] as { id: string; contact_id: string; answered_at: string | null } | undefined
     if (!call) return
     if (call.answered_at) await notePendingPreview(call.id, call.contact_id).catch(e => log('pending preview not noted', e))
+    // A promise to ask the team is kept: what they asked goes to the team if the agent did not send it.
+    if (call.answered_at) await passOnPromisedQuestions(call.id).catch(e => log('promised questions not passed on', e))
     const contact = await freshContact(call.contact_id)
     if (contact) {
       const [open, own] = await Promise.all([runs.getOpenRun(contact.id), jobOfCall(call.id)])

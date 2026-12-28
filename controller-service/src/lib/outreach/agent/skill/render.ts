@@ -249,7 +249,7 @@ const voiceConversation = (ctx: RenderContext, has: ReadonlySet<string>) => [
   ...consentRule(ctx, has),
   '- If something they asked for fails, do not call it again the same way and never say it is done: say in a few words that our team will take care of it, and carry on. A save or a message that fails on our side alone is not theirs to hear about.',
   "- If you didn't understand them, ask once, briefly, for them to repeat.",
-  '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question, say our team will get back to them on that, and carry on from where you were.',
+  '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question and their own words, say our team will get back to them on that, and carry on from where you were. Never say you will ask our team without calling askTeam in that same reply, and never pass on a question they did not ask.',
   '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it. Say goodbye once, in one short sentence. When they want to hang up, let them go: one short goodbye back, no question, nothing to remember. With a customer waiting they get one short line at a time, not a chat.',
 ].join('\n')
 

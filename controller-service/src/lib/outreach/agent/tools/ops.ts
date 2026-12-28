@@ -8,6 +8,8 @@ import { outreachPool } from '../../db'
 import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
 import { attachedOutcomes } from './jobs'
 import { leaveQuestion, teamHasIt, tellTeam, wantsCall } from './team'
+import { callerWords, heardIt } from '../heard'
+import { normalizeTurns } from '../../turns'
 
 const optOutArgs = z.object({})
 export const optOut: ToolDef<typeof optOutArgs> = {
@@ -69,18 +71,31 @@ export const handOff: ToolDef<typeof handOffArgs> = {
   },
 }
 
-const askTeamArgs = z.object({ question: s(300) })
+const NOT_THEIR_WORDS = 'Those words were not said on this call. Pass on only a question they really asked, with their words as they said them; if they asked none, ask the team nothing.'
+const askTeamArgs = z.object({ question: s(300), their_words: s(300) })
 export const askTeam: ToolDef<typeof askTeamArgs> = {
   name: 'askTeam',
   description:
-    'They asked something you have no answer to: a price, a payment, a contract, anything you were not told. It gives their question to our team, who will get back to them. The call goes on: say the team will check and get back to them, then carry on.',
+    'They asked something you have no answer to: a price, a payment, a contract, anything you were not told. It gives their question to our team, who will get back to them. Only a question they really asked, with their own words; whenever you say you will ask our team, call this in that same reply. The call goes on: say the team will check and get back to them, then carry on.',
   channels: ['voice'],
   effect: 'write',
   quiet: true,
   mandatory: true,
   args: askTeamArgs,
-  inputSchema: { type: 'object', properties: { question: str('their question in English, with what the team needs to answer it', 300) }, required: ['question'] },
-  run: (ctx, a) => leaveQuestion(ctx, a.question),
+  inputSchema: {
+    type: 'object',
+    properties: {
+      question: str('their question in English, with what the team needs to answer it', 300),
+      their_words: str('their question exactly as they said it on this call, in their language', 300),
+    },
+    required: ['question', 'their_words'],
+  },
+  async run(ctx, a) {
+    // Their words or none: a question nobody asked never reaches the team. What voice-service heard last, and the call's transcript so far.
+    const heard = [ctx.heard ?? '', callerWords(normalizeTurns(ctx.call?.transcript))].join(' | ')
+    if (ctx.call && !heardIt(a.their_words, heard)) return { ok: false, error: 'not_their_words', data: { next: NOT_THEIR_WORDS } }
+    return leaveQuestion(ctx, a.question, a.their_words)
+  },
 }
 
 const scheduleCallbackArgs = z.object({ when: z.string().trim().min(1).max(64) })

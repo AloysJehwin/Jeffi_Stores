@@ -128,7 +128,8 @@ describe('the rules every call gets, whatever its skill says', () => {
   it('a question it cannot answer goes to the team and never ends the call, ahead of the skill text', () => {
     const p = renderSystemPrompt(OLD, ctx())
     expect(p).toContain('ON THE PHONE (hard rules; they win over anything the steps below say)')
-    expect(p).toContain('Call askTeam with their question, say our team will get back to them on that, and carry on')
+    expect(p).toContain('Call askTeam with their question and their own words, say our team will get back to them on that, and carry on')
+    expect(p).toContain('Never say you will ask our team without calling askTeam in that same reply')
     expect(p).toContain('End the call only when they want to stop or everything is done.')
     expect(p.indexOf('Call askTeam')).toBeLessThan(p.indexOf('Asked about prices: handOff.'))
   })

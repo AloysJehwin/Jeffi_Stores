@@ -263,6 +263,8 @@ export interface ToolContext {
   unlimited?: boolean
   /** Skill ref for evidence ("showcase-offer/2026-11-24.1" for the builtin default). */
   scriptVersion: string
+  /** Voice: the caller's latest words as voice-service heard them, newer than the stored transcript. */
+  heard?: string
 }
 
 export interface ToolResult {

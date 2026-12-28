@@ -72,6 +72,7 @@ vi.mock('@controller/lib/outreach/agent/runs', () => ({
   pendingTaskCount: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/agent/invoke', () => ({ invokeTool: h.invoke }))
+vi.mock('@controller/lib/outreach/agent/promised', () => ({ passOnPromisedQuestions: vi.fn(async () => 0) }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), turnBudget: h.turnBudget, agentCallQuota: h.agentCallQuota }))
 vi.mock('@controller/lib/outreach/agent/skill/store', async orig => ({
   ...(await orig<typeof import('@controller/lib/outreach/agent/skill/store')>()),
@@ -275,13 +276,13 @@ describe('buildVoiceSession', () => {
     expect(s.systemPrompt).toContain('Find out two or three of these at most on this call')
   })
 
-  it('the default skill runs a short call: one thing asked at most, the language left to WhatsApp, the short sample', async () => {
+  it('the default skill runs a short call: one thing asked at most, never the site language, the short sample', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', showcase_site_id: null }) })
     const p = (await buildVoiceSession(CALL, NOW))!.systemPrompt
     expect(p).toContain('THE CALL (a short one')
     expect(p).toContain('Ask about one of these at most on this call')
     expect(p).not.toContain('Find out two or three of these at most')
-    expect(p).toContain('Never bring it up on this call: it is asked on WhatsApp afterwards')
+    expect(p).toContain('- Website language: English, always. Never ask about it.')
     expect(p).toContain('Sending it now, to this number.')
     expect(p).not.toContain('Is English okay for the website')
     expect(p).not.toContain('How much is the plan?')
