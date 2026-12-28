@@ -59,7 +59,9 @@ function basePoolConfig(): any {
     // to cold-connect and a latency spike past 5s failed it, with nothing to
     // fall back on. Warm keepalive'd connections + a longer connect budget fix that.
     min: 1,
-    idleTimeoutMillis: 60000,
+    // Ten minutes, not one: a page's parallel reads open several connections, and each new one costs a name lookup,
+    // TLS and the password exchange.
+    idleTimeoutMillis: 600_000,
     connectionTimeoutMillis: 10000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
