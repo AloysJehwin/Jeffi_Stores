@@ -290,6 +290,8 @@ describe('sweepPlacesCache', () => {
     const ours = 's.owner_id IN (SELECT id FROM owners WHERE lower(email) = $2)'
     expect(draft[0]).toContain(`((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`)
     expect(draft[0]).toContain(`(${ours} OR d.maps ? (s.business->>'mapUrl'))`)
+    // The pin goes with the map link it came from.
+    expect(draft[0]).toContain(`business = (CASE WHEN (${ours} OR d.maps ? (s.business->>'mapUrl')) THEN s.business - 'mapPin' ELSE s.business END) ||`)
     expect(draft[0]).toMatch(/s\.status = 'draft'/)
     const [sites, ourOwner] = draft[1] as string[]
     expect(JSON.parse(sites)).toEqual([

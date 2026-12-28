@@ -274,10 +274,11 @@ export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<
     }))
     const ours = `s.owner_id IN (SELECT id FROM owners WHERE lower(email) = $2)`
     const address = `((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`
+    // A cleared map link takes its pin along (the site draws the map from either).
     const map = `(${ours} OR d.maps ? (s.business->>'mapUrl'))`
     await db.query(
       `UPDATE showcase_sites s SET updated_at = now(),
-              business = s.business || (CASE WHEN ${address} THEN '{"address": ""}' ELSE '{}' END)::jsonb || (CASE WHEN ${map} THEN '{"mapUrl": ""}' ELSE '{}' END)::jsonb
+              business = (CASE WHEN ${map} THEN s.business - 'mapPin' ELSE s.business END) || (CASE WHEN ${address} THEN '{"address": ""}' ELSE '{}' END)::jsonb || (CASE WHEN ${map} THEN '{"mapUrl": ""}' ELSE '{}' END)::jsonb
          FROM jsonb_to_recordset($1::jsonb) AS d(id uuid, listed boolean, addresses jsonb, maps jsonb)
         WHERE s.id = d.id AND s.status = 'draft' AND (${address} OR ${map})`,
       [JSON.stringify(shown), outreachSystemEmail().toLowerCase()]

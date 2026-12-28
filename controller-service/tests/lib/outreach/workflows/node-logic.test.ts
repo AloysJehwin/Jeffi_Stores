@@ -157,6 +157,20 @@ describe('showcase step nodes', () => {
     expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '4 West Masi Street', hours: '10 to 6' }))
   })
 
+  it('Business facts passes the pasted reviews as typed and the map link; its own settings win over the run', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: {} })
+    const typed = 'Fresh sweets every morning. 5 stars, Anu'
+    const c = sctx({ whatTheyDo: 'Sweet shop' })
+    c.run.context = { trigger: { data: { reviews: typed, google_maps_url: 'https://maps.google.com/?cid=42', google_rating: 4.6 } } }
+    await showcaseFacts.execute(c)
+    const seed = b.runFacts.mock.lastCall![2]
+    expect(seed).toMatchObject({ reviews: typed, mapsUrl: 'https://maps.google.com/?cid=42', rating: 4.6 })
+    // Field by field: what the build reads in its own shapes never rides along.
+    expect(Object.keys(seed)).not.toContain('notes')
+    await showcaseFacts.execute(Object.assign(sctx({ whatTheyDo: 'Sweet shop', google_maps_url: 'https://maps.google.com/?cid=7', reviews: 'Kind staff' }), { run: c.run }))
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ reviews: 'Kind staff', mapsUrl: 'https://maps.google.com/?cid=7' }))
+  })
+
   it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
     expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete', ready: false } })
