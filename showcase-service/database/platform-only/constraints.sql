@@ -10,6 +10,10 @@ ALTER TABLE ONLY public.showcase_leads ADD CONSTRAINT showcase_leads_pkey PRIMAR
 
 ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_status_check CHECK (((status)::text = ANY ((ARRAY['building'::character varying, 'ready'::character varying, 'failed'::character varying, 'published'::character varying, 'discarded'::character varying])::text[])));
+ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_kind_check CHECK (kind IN ('redesign', 'custom'));
+ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_stage_check
+    CHECK ((kind = 'custom') = (stage IS NOT NULL) AND (stage IS NULL OR stage IN ('wishes', 'openings', 'choose', 'building', 'checking', 'ready', 'changing', 'taken', 'failed', 'dropped')));
+ALTER TABLE ONLY public.showcase_site_revisions ADD CONSTRAINT showcase_site_revisions_charged_check CHECK (charged_inr >= 0 AND attempts >= 0);
 
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.showcase_sessions ADD CONSTRAINT showcase_sessions_site_session_key UNIQUE (site_id, session_id);

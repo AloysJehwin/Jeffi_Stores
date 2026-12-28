@@ -47,6 +47,8 @@ spec:
             # Sign-ups from the countries of SIGNUP_ALLOWLIST (docs/STORES_ABROAD.md); staff approve each store. A
             # platform_infra row intl_signups_enabled = false closes them without a release.
             - { name: INTL_SIGNUPS_ENABLED, value: 'true' }
+            # The custom Showcase design for a price (lib/showcase-custom): off until the founder has seen the proof.
+            - { name: SHOWCASE_CUSTOM_DESIGN, value: 'off' }
             - { name: MESSAGING_URL, value: 'http://jeffi-stores-messaging-service.jeffi.svc.cluster.local:3101' }
             - { name: DOCUMENTS_URL, value: 'http://jeffi-stores-document-service.jeffi.svc.cluster.local:3102' }
             - { name: VOICE_SERVICE_URL, value: 'http://jeffi-stores-voice-service.jeffi.svc.cluster.local:8080' }

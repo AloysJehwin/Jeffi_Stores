@@ -101,7 +101,11 @@ export interface PaidGeneration {
   /** A flat price: the whole cap is charged when fn succeeds and nothing when it throws, whatever the AI used; the AI
    *  stops at `budgetInr` of provider cost (any cost above the cap is the platform's). */
   flat?: { budgetInr: number }
+  /** Hears the run's provider cost as it grows (the caller's own record of it). */
+  onCost?: (costInr: number) => void
 }
+
+const both = (a?: (n: number) => void, b?: (n: number) => void) => (a && b ? (n: number) => (a(n), b(n)) : (a ?? b))
 
 export interface PaidGenerationResult<T> {
   /** What the wallet was charged (₹). */
@@ -159,7 +163,7 @@ export async function runPaidGeneration<T>(g: PaidGeneration, fn: () => Promise<
           costInr = metered()?.costInr ?? 0
         }
       },
-      !g.flat ? costCheckpoint(g.tenantId, walletRef) : undefined
+      both(!g.flat ? costCheckpoint(g.tenantId, walletRef) : undefined, g.onCost)
     )
     out = { ok: true, result }
   } catch (error) {

@@ -156,6 +156,13 @@ describe('publishRevision', () => {
     expect(h.updateShowcase).not.toHaveBeenCalled()
   })
 
+  it('leaves a custom design to its own code', async () => {
+    h.rows.set('rev-c', ready({ id: 'rev-c', kind: 'custom' }))
+    expect(await publishRevision(OWNER, site() as never, 'rev-c')).toMatchObject({ ok: false, status: 404 })
+    expect(h.rows.get('rev-c').status).toBe('ready')
+    expect(h.copyStudioPage).not.toHaveBeenCalled()
+  })
+
   it('a page that does not compile leaves the site as it was and the version ready to try again', async () => {
     h.rows.set('rev-r', ready())
     h.copyStudioPage.mockResolvedValueOnce(false)
