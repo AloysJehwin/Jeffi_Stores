@@ -3,8 +3,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
-/** A phone card of a list whose rows can be ticked: the box chooses, the rest of the card opens the details. */
-export default function PickCard({ name, badge, children, picked, onPick, onOpen }: {
+interface MobilePickCardProps {
   name: string
   badge: ReactNode
   /** One short line each. */
@@ -13,7 +12,10 @@ export default function PickCard({ name, badge, children, picked, onPick, onOpen
   /** Left out for people who may only read. */
   onPick?: () => void
   onOpen: () => void
-}) {
+}
+
+/** A phone card of a list whose rows can be ticked: the box chooses, the rest of the card opens the details. */
+export default function MobilePickCard({ name, badge, children, picked, onPick, onOpen }: MobilePickCardProps) {
   const t = useTranslations('admin.kit')
   return (
     <div data-list-card="" className={`flex rounded-xl border bg-surface-elevated shadow-sm ${picked ? 'border-accent-500' : 'border-border-default'}`}>

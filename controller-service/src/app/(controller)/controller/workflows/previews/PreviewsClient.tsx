@@ -9,13 +9,13 @@ import { api, Badge, btnGhost, btnPrimary, ButtonRow, DataTable, Field, Fields, 
 import { fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useActionToast } from '@/components/admin/kit/toast'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
+import MobilePickCard from '@/components/admin/mobile/MobilePickCard'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { dateIN } from '@controller/components/admin/ecom/cells'
 import { TRADES } from '@controller/lib/outreach/shops/model'
 import { SIGNUP_ALLOWLIST } from '@controller/lib/region/signup-countries'
 import { PREVIEW_STATES, PREVIEWS_API, PREVIEWS_PAGE_SIZE, STAFF_VISIT, type PreviewLink, type PreviewList, type PreviewState } from '@controller/lib/store-preview/model'
-import PickCard from '../shops/PickCard'
 import { useCopyLink } from './copy-link'
 import MakePreview from './MakePreview'
 
@@ -117,7 +117,7 @@ export default function PreviewsClient() {
           { key: 'delete', hidden: !canWrite || p.state === 'removed', confirm: sure(1), onSelect: () => remove([p]), label: t('outreach.previews.delete'), icon: Trash2, variant: 'danger' },
         ]}
         mobileCard={p => (
-          <PickCard
+          <MobilePickCard
             name={p.name || '-'}
             badge={state(p)}
             picked={picked.has(p.id)}
@@ -126,7 +126,7 @@ export default function PreviewsClient() {
           >
             <span className="block">{about(p)}</span>
             <span className="block">{opened(p)}</span>
-          </PickCard>
+          </MobilePickCard>
         )}
         empty={query ? t('outreach.previews.noneMatch') : {
           icon: <Store className="h-5 w-5" />, title: t('outreach.previews.emptyTitle'), body: t('outreach.previews.emptyBody'),
