@@ -96,6 +96,31 @@ describe('a run on many rows', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
+  it('on a phone shows the first line and one row of buttons; the rest opens in place', () => {
+    render(<Harness />)
+    act(() => run.begin('Sending'))
+    act(() =>
+      run.finish({
+        tone: 'warning',
+        lines: ['48 listings sent.', "2 couldn't be sent."],
+        problems: [{ label: 'A', reason: 'No HSN code' }, { label: 'B', reason: 'No price' }],
+        action: { label: 'Send now', onClick: () => {} },
+      })
+    )
+    const toggle = screen.getByRole('button', { name: '+3 more' })
+    expect(toggle.className).toContain('md:hidden')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('48 listings sent.').className).not.toContain('max-md:hidden')
+    expect(screen.getByText("2 couldn't be sent.").className).toContain('max-md:hidden')
+    expect(screen.getByText('A').closest('ul')!.className).toContain('max-md:hidden')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText("2 couldn't be sent.").className).not.toContain('max-md:hidden')
+    expect(screen.getByText('A').closest('ul')!.className).not.toContain('max-md:hidden')
+    act(() => run.finish({ tone: 'success', lines: ['Done.'] }))
+    expect(screen.queryByRole('button', { name: /more|Show less/ })).toBeNull()
+  })
+
   it('starts afresh: a new run forgets the stop of the last one', async () => {
     render(<Harness />)
     act(() => run.begin('One'))

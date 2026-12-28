@@ -100,6 +100,7 @@ export function RunLine({ run, className = '' }: { run: BulkRun; className?: str
   const t = useTranslations('admin.kit')
   const f = useStoreFormatters()
   const s = run.state
+  const [full, setFull] = useState(false)
   if (!s) return null
   if (s.running) {
     const pct = s.total ? Math.min(100, Math.round((100 * s.done) / s.total)) : null
@@ -136,16 +137,19 @@ export function RunLine({ run, className = '' }: { run: BulkRun; className?: str
   if (!r) return null
   const problems = r.problems ?? []
   const more = Math.max(r.problemCount ?? problems.length, problems.length) - Math.min(SHOWN, problems.length)
+  // Phones: the first line and one row of buttons (a note is at most two lines); the rest opens in place.
+  const hidden = r.lines.length - 1 + Math.min(SHOWN, problems.length) + (more > 0 ? 1 : 0)
+  const fold = full ? '' : 'max-md:hidden'
   return (
     <div role="status" aria-live="polite" className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm max-md:px-3 ${TONE[r.tone]} ${className}`}>
       <div className="min-w-0 flex-1 space-y-1">
         {r.lines.map((line, i) => (
-          <p key={i} className={i ? 'text-foreground-secondary' : 'font-medium text-foreground'}>
+          <p key={i} className={i ? `text-foreground-secondary ${fold}` : 'font-medium text-foreground'}>
             {line}
           </p>
         ))}
         {problems.length > 0 && (
-          <ul className="space-y-0.5 text-xs text-foreground-secondary">
+          <ul className={`space-y-0.5 text-xs text-foreground-secondary ${fold}`}>
             {problems.slice(0, SHOWN).map((p, i) => (
               <li key={i} className="break-words">
                 <span className="font-medium text-foreground">{p.label}</span>: {p.reason}
@@ -154,11 +158,18 @@ export function RunLine({ run, className = '' }: { run: BulkRun; className?: str
             {more > 0 && <li>{t('listTools.run.more', { count: more, shown: f.number(more) })}</li>}
           </ul>
         )}
-        {r.action && (
-          <div className="pt-1">
-            <button type="button" onClick={r.action.onClick} className={btnCls}>
-              {r.action.label}
-            </button>
+        {(r.action || hidden > 0) && (
+          <div className={`flex flex-wrap items-center gap-2 pt-1 ${r.action ? '' : 'md:hidden'}`}>
+            {hidden > 0 && (
+              <button type="button" onClick={() => setFull(v => !v)} aria-expanded={full} className={`${btnCls} md:hidden`}>
+                {full ? t('phoneLists.fewer') : t('phoneLists.moreLines', { count: hidden })}
+              </button>
+            )}
+            {r.action && (
+              <button type="button" onClick={r.action.onClick} className={btnCls}>
+                {r.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>
