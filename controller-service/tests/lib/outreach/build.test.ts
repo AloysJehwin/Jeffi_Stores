@@ -121,9 +121,10 @@ vi.mock('@/lib/site/studio', () => ({
 }))
 
 import { mergeBrief, OutreachBuildError, publish, requestChange, startDraft } from '@controller/lib/outreach/build'
-import { directionOf } from '@controller/lib/outreach/build/sketch'
+import { directionOf, pickTheme } from '@controller/lib/outreach/build/sketch'
+import { templateReady } from '@/lib/site/themes/pages'
 import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
-import { photoQueries } from '@controller/lib/outreach/build/sketch-copy'
+import { kindText, photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 
 const contact = (over: Record<string, unknown> = {}) => ({
   id: CONTACT,
@@ -250,6 +251,16 @@ describe('startDraft', () => {
     expect(h.mintPreview).toHaveBeenCalledTimes(3)
   })
 
+  it('wears the palette for its kind of business from the first link', async () => {
+    h.db.contacts.set(CONTACT, contact({ category: 'Plant nursery' }))
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'en' })
+    const worn = h.applyTheme.mock.calls[0][1]
+    expect(worn).toBe(pickTheme(undefined, CONTACT, null, kindText('Plant nursery', '')))
+    expect(worn).toBe(templateReady('glass', 'showcase') ? 'glass.mint' : 'minimalist.sage')
+    // Not the palette the contact's id alone would give.
+    expect(worn).not.toBe(pickTheme(undefined, CONTACT))
+  })
+
   it('looks for its pictures at once, and the link waits for none', async () => {
     let found!: (p: unknown) => void
     h.stock.mockReturnValue(new Promise(r => (found = r)))
@@ -312,6 +323,13 @@ describe('mergeBrief', () => {
     expect(h.syncShowcaseStudio).toHaveBeenCalled()
     expect(h.startRun).toHaveBeenCalledTimes(1)
     expect(events('brief_updated')[0].data.keys).toEqual(['whatTheyDo', 'hours', 'contact'])
+  })
+
+  it('keeps the colours of the link they have when what they do comes in', async () => {
+    h.session = { ...h.session, direction: directionOf('glass.lagoon') }
+    h.applyTheme.mockClear()
+    await mergeBrief(CONTACT, { whatTheyDo: 'Sweets and cakes for weddings' })
+    expect(h.applyTheme).not.toHaveBeenCalled()
   })
 
   it('counts nothing as missing that came with the lead or the run, and shows it', async () => {

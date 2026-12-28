@@ -19,6 +19,7 @@ import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, write
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
 import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
+import { kindText } from './build/sketch-copy'
 import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
 import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
@@ -184,7 +185,10 @@ export async function startDraft(contactId: string, input: { businessName: strin
   // The sketch: new, or one that never landed (a crash between the draft and its theme).
   let theme: string | null = null
   if (ours && !site.page) {
-    theme = await applySketch(holderId, site, pickTheme(readBrief(made.contact.extra).style, contactId)).catch(err => {
+    // The look they will see through the link, and keep: the palette for their kind of business, picked once here.
+    const b0 = readBrief(made.contact.extra)
+    const kind = kindText(tradeOf(made.contact, seedText(seed?.whatTheyDo)), b0.whatTheyDo ?? seedText(seed?.whatTheyDo))
+    theme = await applySketch(holderId, site, pickTheme(b0.style, contactId, null, kind)).catch(err => {
       console.warn(`[outreach-build] sketch failed for ${contactId}: ${errText(err)}`)
       return null
     })

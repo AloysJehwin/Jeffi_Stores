@@ -22,11 +22,12 @@ const ownServices = `(CASE WHEN jsonb_typeof(content->'services') = 'array' THEN
 // Pictures an outreach sketch put there (marked sketch) do not count: the design's own pictures replace them.
 const ownPictures = `(CASE WHEN jsonb_typeof(content->'pictures') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(content->'pictures') e WHERE e->>'sketch' IS DISTINCT FROM 'true') ELSE 0 END) > 0`
 
-export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrief): Promise<{ services: number; faqs: number; pictures: number }> {
+/** `keepPictures`: pictures only where there are none at all, so a sketch's (the opening picture they saw) stay. */
+export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrief, o: { keepPictures?: boolean } = {}): Promise<{ services: number; faqs: number; pictures: number }> {
   try {
     const c = site.content
     const wantText = !c.services?.length || bareServices(c.services) || !c.faqs?.length
-    const wantPictures = MOOD_PICTURES > 0 && (!c.pictures?.length || c.pictures.every(p => p.sketch)) && workViews(c).length < 2
+    const wantPictures = MOOD_PICTURES > 0 && (!c.pictures?.length || (!o.keepPictures && c.pictures.every(p => p.sketch))) && workViews(c).length < 2
     const [suggested, moods] = await Promise.all([
       wantText
         ? showcaseStarter(brief, site.business, bareServices(c.services) ? c.services!.map(s => s.title) : []).catch(err => {
@@ -44,7 +45,7 @@ export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrie
       `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb)
          || CASE WHEN $2::jsonb IS NULL OR ${ownServices} THEN '{}'::jsonb ELSE jsonb_build_object('services', $2::jsonb) END
          || CASE WHEN $3::jsonb IS NULL OR ${filled('faqs')} THEN '{}'::jsonb ELSE jsonb_build_object('faqs', $3::jsonb) END
-         || CASE WHEN $4::jsonb IS NULL OR ${ownPictures} THEN '{}'::jsonb ELSE jsonb_build_object('pictures', $4::jsonb) END,
+         || CASE WHEN $4::jsonb IS NULL OR ${o.keepPictures ? filled('pictures') : ownPictures} THEN '{}'::jsonb ELSE jsonb_build_object('pictures', $4::jsonb) END,
          updated_at = now()
        WHERE id = $1`,
       [site.id, fill.services ? JSON.stringify(fill.services) : null, fill.faqs ? JSON.stringify(fill.faqs) : null, pictures.length ? JSON.stringify(pictures) : null]

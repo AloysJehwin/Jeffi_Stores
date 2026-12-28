@@ -1,16 +1,15 @@
-import { cleanAnswers, directions, planShowcase, runStudioWithModel, showcaseBrief, StudioAiDownError, type DesignDirection, type StudioModel } from '@/lib/site/studio'
+import { cleanAnswers, runStudioWithModel, showcaseBrief, StudioAiDownError, type StudioModel } from '@/lib/site/studio'
 import { AI_UNAVAILABLE_MESSAGE } from '@/lib/site/ai-status'
 import { getShowcaseById, recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
-import { runShowcaseBuild } from '@controller/lib/showcase-builder/build'
+import { runWordsBuild, runWordsRebuild } from '@controller/lib/showcase-builder/words'
 import { qaShowcasePage, type QaReport } from '@controller/lib/showcase-builder/qa'
 import { copyStudioPage, publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
 import { detailsAnswers, startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
-import { runPageRebuild } from '@controller/lib/site-studio/build'
 import { freeBudgetLeft, funded } from '@controller/lib/site-studio/funded'
 import { BUDGET_INR, SHOWCASE_FREE_CAP_INR } from '@controller/lib/site-studio/allowance'
-import type { SseSend } from '@controller/lib/site-studio/http'
-import { claimBuild, claimRebuild, getStudioSession, getStudioSessionById, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { applyTheme } from '@controller/lib/site-studio/themes'
+import { claimBuild, claimRebuild, getStudioSession, getStudioSessionById, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { siteHolderId } from '../claim'
 import { getContact } from '../contacts'
 import { recordEvent } from '../events'
@@ -19,17 +18,18 @@ import { finishRun, readBuild, withContact, writeExtra } from './state'
 import { reconcileBrief } from './reconcile'
 import { kindText, stylesFor } from './sketch-copy'
 import type { UiStyleId } from '@/lib/site/studio/ui-styles'
-import { directionOf, pickTheme, wornTheme } from './sketch'
+import { pickTheme, wornTheme } from './sketch'
 import { contactFacts, factStatsOf, studioFactsOf, writeFactStats } from './facts'
 
-// The full generation, run in the background while the call goes on (never awaited by a tool). It is the studio's own
-// Showcase generation, the ecom studio's own: the first is the site's free one (runShowcaseBuild: claimed, counted,
-// starter content and mood pictures, the page copied onto the draft) on the 'deep' hint (Opus) like the ecom first
-// design, in the direction the studio would offer first (steered by the style they named); each follow-up is the
-// studio's "design this page again" (runPageRebuild) on the newer brief. Both run platform-funded (runStudioFunded:
-// ai_usage priced but no store's wallet touched), the first within SHOWCASE_STUDIO_BUDGET_INR. A failure leaves the
-// page as it was (the sketch, or the last design) and is recorded in outreach_events; nothing is thrown to the caller.
-// When the run ends and they had said yes to going live, the site is published and the links sent (auto-publish.ts).
+// The full generation, run in the background while the call goes on (never awaited by a tool). The page the preview
+// link showed is the owner's site: its look, colours, fonts, opening picture and order of sections stay, and the design
+// writes its words for the business inside it (showcase-builder/words.ts), the first time as the site's free
+// generation (claimed, counted, starter services and questions) and again after a later change. Another look only when
+// they asked for one (the style they named): that theme goes on first and its words are written the same way. Both run
+// platform-funded (runStudioFunded: ai_usage priced but no store's wallet touched), the first within
+// SHOWCASE_STUDIO_BUDGET_INR. A failure leaves the page as it was (the sketch, or the last design) and is recorded in
+// outreach_events; nothing is thrown to the caller. When the run ends and they had said yes to going live, the site
+// is published and the links sent (auto-publish.ts).
 
 const MODELS: StudioModel[] = ['deep', 'agent', 'fast']
 const override = () => MODELS.find(m => m === process.env.OUTREACH_STUDIO_MODEL)
@@ -43,7 +43,6 @@ const MIN_FIRST_INR = 40
 /** How long a run waits for the studio when a change holds it. */
 const CLAIM_WAIT_MS = 90_000
 
-const quiet: SseSend = () => {}
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
 
 async function waitFor<T>(claim: () => Promise<T | null>, ms = CLAIM_WAIT_MS): Promise<T | null> {
@@ -103,48 +102,45 @@ async function runOnce(contactId: string): Promise<RunResult> {
   const details = detailsAnswers(site)
   const guessed = !!inferred.about && details.about === inferred.about
   const answers = cleanAnswers({ ...session.answers, ...details, tagline: undefined, ...(guessed ? { about: undefined } : {}), ...own, ...kept, ...(brief.style && own.uiStyle ? { uiStyle: own.uiStyle } : {}) }) as unknown as Record<string, unknown>
-  // The theme the sketch wears, unless the owner asked for another look or colour. A direction the studio offered
-  // (not a ready-made theme) stays across follow-ups.
+  // The look stays: the theme the sketch wears, another only when the style they named asks for one; a page an earlier
+  // design made keeps its own. With no page yet (the sketch never landed) the theme for their kind of business goes on.
   const worn = wornTheme(session.direction)
-  const themeId = pickTheme(brief.style, contactId, worn)
-  const sketch = (themeId === worn && session.direction ? session.direction : directionOf(themeId)) as DesignDirection
+  const hasPage = !!session.pages?.[SHOWCASE_PAGE_KEY]
+  const asked = worn ? pickTheme(brief.style, contactId, worn) : null
+  const look = !hasPage ? pickTheme(brief.style, contactId, worn, kindText(contact.category, brief.whatTheyDo)) : asked && asked !== worn ? asked : null
   const kind: RunResult['kind'] = !session.generated_at && freeBudgetLeft(session) >= MIN_FIRST_INR ? 'first' : 'follow_up'
-  const keep = !!session.direction && !worn && kind === 'follow_up'
+  const notes = typeof answers.notes === 'string' ? answers.notes : undefined
   const spent = async () => Number((await getStudioSessionById(session.id))?.spent_inr ?? 0)
 
   return runStudioWithModel(outreachModel(), async (): Promise<RunResult> => {
+    const b = await funded(session.id, BUDGET_INR.small, () => showcaseBrief(answers))
+    if (look) {
+      const r = await applyTheme(session, look, { replace: true })
+      if (!r.ok) console.warn(`[outreach-build] theme ${look} not applied for ${contactId}: ${r.error}`)
+    }
+    await updateStudioSession(session.id, { answers, brief: b })
     if (kind === 'first') {
-      const { b, p, list } = await funded(session.id, BUDGET_INR.small, async () => {
-        const b = await showcaseBrief(answers)
-        const p = await planShowcase(b)
-        // The first direction the studio offers, steered by the style they named; the ready-made theme if it can't.
-        // One direction is enough: it is the one used, and each extra costs a model call's output.
-        const list = await directions(b, 1, { ask: brief.style ? `A look like: ${brief.style}` : undefined }).catch(err => {
-          if (err instanceof StudioAiDownError) throw err
-          return [] as DesignDirection[]
-        })
-        return { b, p, list }
-      })
-      const direction = list[0] ?? sketch
-      await updateStudioSession(session.id, { answers, brief: b, plan: p, direction, theme: direction.theme, ...(list.length ? { directions: list } : {}) })
       const claimed = await waitFor(() => claimBuild(session.id))
       if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
       await writeFactStats(site.id, factStatsOf(facts, city, siteLanguageCode(brief))).catch(() => {})
-      let done = await runShowcaseBuild(claimed, (await getShowcaseById(site.id)) ?? site, quiet)
+      let done = await runWordsBuild(claimed, (await getShowcaseById(site.id)) ?? site, { notes })
       const ok = done?.status === 'ready' && !!done.pages?.[SHOWCASE_PAGE_KEY]
       // Deterministic checks (no AI), the same ones the Design QA step runs alone.
       if (ok && done) done = (await checkPage(contactId, site.id, done)).session
       return { ok, kind, spentInr: await spent(), ...(ok ? {} : { error: done?.error ?? 'the generation stopped' }) }
     }
-    // The brief again from what is known now; "design this page again" plans the page afresh from it.
-    const b = await funded(session.id, BUDGET_INR.small, () => showcaseBrief(answers))
-    const direction = keep ? (session.direction as DesignDirection) : sketch
-    await updateStudioSession(session.id, { answers, brief: b, direction, theme: direction.theme })
     const claimed = await waitFor(() => claimRebuild(session.id, { allowEmpty: true }))
     if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
-    await runPageRebuild(claimed, SHOWCASE_PAGE_KEY, quiet, { run: async (_budget, fn) => ({ result: await funded(claimed.id, SHOWCASE_FREE_CAP_INR(), fn), chargedInr: 0 }) })
+    try {
+      await runWordsRebuild(claimed, SHOWCASE_FREE_CAP_INR(), { notes })
+    } catch (err) {
+      await settleRebuild(claimed.id, errText(err)).catch(() => null)
+      throw err
+    }
+    const after = await settleRebuild(claimed.id)
     const fresh = await getShowcaseById(site.id)
-    if (fresh) await pushPage(fresh, await getStudioSessionById(claimed.id))
+    // A draft took the words already; a live site (still the outreach owner's) is published again.
+    if (fresh?.status === 'live') await pushPage(fresh, after)
     await recordShowcaseGeneration(site.id).catch(err => console.warn('[outreach-build] generation not counted:', errText(err)))
     return { ok: true, kind, spentInr: await spent() }
   })

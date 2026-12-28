@@ -1,7 +1,7 @@
 import { seedOf, stockPicture, pictureFor, type StockShape } from '@/lib/ai/stock'
 import { platformFunding, runPlatformFunded } from '@/lib/ai/billing'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import type { ShowcaseContent, ShowcasePagePicture, ShowcaseService } from '@/lib/showcase/types'
+import { SHOWCASE_PAGE_KEY, type ShowcaseContent, type ShowcasePagePicture, type ShowcaseService } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
@@ -274,11 +274,12 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   const business = businessWith(site.business, brief, contact.category ?? null, inferred)
   if (JSON.stringify(business) !== JSON.stringify(site.business)) fresh = (await updateShowcase(site.id, { business })) ?? site
 
-  // No look named: the palette that suits the kind of business (a look they name is applied by updateSketch).
+  // The look worn is the one they saw through the link and stays (a look they name is applied by updateSketch); only a
+  // studio that never got its sketch takes the palette that suits the kind of business here.
   let session = await getStudioSession(fresh.ownerId, 'showcase', fresh.id)
   let worn = session ? wornTheme(session.direction) : null
-  if (session && !brief.style && !buildRunning(session)) {
-    const want = pickTheme(null, contact.id, worn, kindText(contact.category, brief.whatTheyDo))
+  if (session && !worn && !session.pages?.[SHOWCASE_PAGE_KEY] && !brief.style && !buildRunning(session)) {
+    const want = pickTheme(null, contact.id, null, kindText(contact.category, brief.whatTheyDo))
     if (want !== worn && (await applyTheme(session, want, { replace: true })).ok) {
       worn = want
       session = (await getStudioSession(fresh.ownerId, 'showcase', fresh.id)) ?? session

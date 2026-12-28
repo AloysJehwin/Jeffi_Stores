@@ -11,7 +11,7 @@ import { applyTheme } from '@controller/lib/site-studio/themes'
 // The instant sketch: a ready-made Showcase theme (pre-built sections that read the business's details live) applied
 // to the draft's studio, so the preview shows a real page within a second or two and fills in as the call goes on.
 // No AI, and the free generation stays unused. The theme is picked from the style the owner describes, else from
-// the contact, so the full design that replaces it keeps the same palette.
+// the kind of business, and is their site's look from then on: the full design writes its words inside it.
 
 const STYLE_WORDS: [ThemeStyleId, RegExp][] = [
   ['brutalist', /\b(bold|loud|bright|vibrant|colou?rful|fun|playful|young|street|funky|energetic)\b/i],
