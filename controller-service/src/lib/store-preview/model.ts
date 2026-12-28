@@ -83,6 +83,8 @@ export interface StorePreview {
   filling: boolean
   /** We know which shop it is, so removing it also ends all contact. */
   knowsShop: boolean
+  /** The link works until then. */
+  expiresAt: string
 }
 
 /** Where a preview stands, for the console. */

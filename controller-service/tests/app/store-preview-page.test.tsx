@@ -17,14 +17,14 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
+vi.mock('next/link', () => ({ default: ({ href, children, prefetch: _ahead, ...rest }: { href: string; prefetch?: boolean; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 vi.mock('@/contexts/AuthContext', async orig => ({ ...((await orig()) as object), useAuth: () => ({ user: null }) }))
 vi.mock('@/contexts/ToastContext', async orig => ({ ...((await orig()) as object), useToast: () => ({ showToast: vi.fn(), showConfirm: vi.fn() }) }))
 vi.mock('@controller/lib/store-preview/store', () => ({ previewByToken: h.previewByToken }))
-vi.mock('@controller/app/(studio)/ecom/store-preview/[token]/PreviewBar', () => ({ default: (p: object) => createElement('pre', { id: 'bar' }, JSON.stringify(p)) }))
+vi.mock('@controller/app/(store-preview)/ecom/store-preview/[token]/PreviewBar', () => ({ default: (p: object) => createElement('pre', { id: 'bar' }, JSON.stringify(p)) }))
 
 import { Resolve } from '@/components/visitor/site/code/interpret'
-import StorePreviewPage, { generateMetadata } from '@controller/app/(studio)/ecom/store-preview/[token]/[[...path]]/page'
+import StorePreviewPage, { generateMetadata } from '@controller/app/(store-preview)/ecom/store-preview/[token]/[[...path]]/page'
 import { signupRegion } from '@controller/lib/region/tenant-region'
 import { previewCatalog } from '@controller/lib/store-preview/catalog'
 import { pickLook } from '@controller/lib/store-preview/look'
@@ -37,7 +37,7 @@ const BASE = `/store-preview/${TOKEN}`
 function preview(o: Partial<PreviewInput> & Partial<Pick<StorePreview, 'knowsShop' | 'filling'>> = {}): StorePreview {
   const { name = 'Made-up Books', trade = 'books', country = 'IN', city = 'Madhuranagar', language = 'en', knowsShop = false, filling = false, theme = 'glass.mint', products } = o
   const { catalog, own } = previewCatalog({ name, trade, city, products, region: signupRegion({ country }) })
-  return { id: '1', token: TOKEN, name, trade, city: city ?? null, country, language: language!, look: pickLook({ name, trade, theme }), catalog, ownProducts: own, revision: 3, filling, knowsShop }
+  return { id: '1', token: TOKEN, name, trade, city: city ?? null, country, language: language!, look: pickLook({ name, trade, theme }), catalog, ownProducts: own, revision: 3, filling, knowsShop, expiresAt: '2027-01-28T06:30:00.000Z' }
 }
 
 // React 18's server renderer in the tests can't wait for async parts: they are resolved first.
@@ -47,7 +47,7 @@ async function resolved(node: any): Promise<any> {
   if (!isValidElement(node)) return node
   const { type, props } = node as { type: any; props: any }
   if (type === Resolve) return resolved(await props.promise)
-  if (typeof type === 'function' && (type.constructor.name === 'AsyncFunction' || ['ProductItem', 'Sections'].includes(type.name))) return resolved(await type(props))
+  if (typeof type === 'function' && (type.constructor.name === 'AsyncFunction' || ['ProductItem', 'Sections', 'Shelf'].includes(type.name))) return resolved(await type(props))
   const over: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(props)) if (holds(v)) over[k] = await resolved(v)
   return Object.keys(over).length ? cloneElement(node, over as never) : node
@@ -79,11 +79,12 @@ describe('a store preview', () => {
     const { text, bar } = await open('products')
     expect(text).toContain('€')
     expect(text).not.toMatch(/₹|pin ?code|GST/i)
-    expect([bar.lang, bar.dir, bar.words.take]).toEqual(['de', 'ltr', 'Das wird mein Shop'])
+    expect([bar.lang, bar.dir, bar.words.take, bar.words.close]).toEqual(['de', 'ltr', 'Das wird mein Shop', 'Schließen'])
+    expect(bar.words.until).toBe('Sie bleibt bis zum 28. Jan. 2027 offen.')
     expect(bar.words.about).toContain('Beispiele')
     expect(bar.words.removeBody).toContain('melden uns nicht wieder')
     h.previewByToken.mockResolvedValue(preview({ language: 'ar' }))
-    const { words, dir } = (await open('about')).bar
+    const { words, dir } = (await open('categories')).bar
     // We don't know which shop this one is, so nothing is promised about writing to it.
     expect([dir, words.removeBody]).toEqual(['rtl', 'تُحذف فورًا.'])
   }, 60_000)
@@ -107,6 +108,32 @@ describe('a store preview', () => {
     }
   }, 60_000)
 
+  it.each(['minimalist.ink', 'glass.mint', 'brutalist.safety-orange'])('opens %s with the name, the town and the first products, and goes on with others', async theme => {
+    const products = [{ name: 'Blue Fountain Pen', price: 250, category: 'Pens' }]
+    const made = preview({ theme, products })
+    made.catalog.products.forEach((p, i) => (p.images = [`https://example.com/${i}.jpg`]))
+    h.previewByToken.mockResolvedValue(made)
+    const { design } = await open()
+    const [, opening] = /<section data-opening=""[^>]*>([\s\S]*?)<\/section>/.exec(design)!
+    expect(opening).toMatch(/<h1[^>]*>Made-up Books<\/h1><p[^>]*>Madhuranagar<\/p>/)
+    const shown = made.catalog.products.slice(0, 4)
+    expect([...opening.matchAll(/href="([^"]+)"/g)].map(m => m[1])).toEqual([...shown.map(p => `${BASE}/products/${p.slug}`), `${BASE}/products`])
+    expect(shown[0].name).toBe('Blue Fountain Pen')
+    // The two a phone shows first load at once, the others when they come near.
+    expect([...opening.matchAll(/loading="(\w+)"/g)].map(m => m[1])).toEqual(['eager', 'eager', 'lazy', 'lazy'])
+    // The header is all that stands before it, and there is one main heading.
+    expect(design.slice(0, design.indexOf('<section data-opening'))).not.toContain('<section')
+    expect(design.match(/<h1/g)).toHaveLength(1)
+    const below = design.slice(design.indexOf('</section>', design.indexOf('data-opening')))
+    expect(below).toContain(made.catalog.products[4].name)
+  }, 60_000)
+
+  it('brings its fonts from our own host, after the page', async () => {
+    const { html } = await open()
+    expect(html).not.toContain('fonts.googleapis')
+    expect(html.indexOf('/api/fonts/css?')).toBeGreaterThan(html.indexOf('id="bar"'))
+  }, 60_000)
+
   it('has no cart, account or policies, and sends an unknown address back into the shop', async () => {
     await expect(open('cart')).rejects.toThrow(`to ${BASE}`)
     await expect(open('products/nothing-like-it')).rejects.toThrow(`to ${BASE}/products`)
@@ -125,16 +152,17 @@ describe("what the bar relies on in the designs' markup", () => {
   it.each(['minimalist.ink', 'glass.mint', 'brutalist.safety-orange'])('%s', async theme => {
     h.previewByToken.mockResolvedValue(preview({ theme }))
     const { design, bar } = await open()
-    // Links are store paths, which the bar turns into the preview's own.
+    // Same-site links stand under the preview's address, so they also work in a new tab.
     const links = [...design.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1])
-    expect(links.filter(l => previewPageOf(l.split(/[?#]/)[0])).length).toBeGreaterThan(5)
+    expect(links.filter(l => l.startsWith('/') && l !== BASE && !l.startsWith(`${BASE}/`))).toEqual([])
+    expect(links.filter(l => previewPageOf(l.slice(BASE.length).split(/[?#]/)[0])).length).toBeGreaterThan(5)
     expect(design).toContain('role="search"')
     if (theme !== 'minimalist.ink') {
       expect(design).toContain(`aria-label="${bar.words.openMenu}"`)
       // The built-in product card: its heart sits inside `.ui-card`.
       expect(design).toMatch(/class="ui-card[^"]*"[\s\S]*?<button aria-label="Add to wishlist"/)
     }
-    expect(bar.menu.map((m: { path: string }) => m.path)).toEqual(['/', '/products', ...preview().catalog.categories.map(c => `/categories/${c.slug}`), '/about', '/contact'])
+    expect(bar.menu.map((m: { href: string }) => m.href)).toEqual(['/', '/products', ...preview().catalog.categories.map(c => `/categories/${c.slug}`)])
   }, 60_000)
 })
 

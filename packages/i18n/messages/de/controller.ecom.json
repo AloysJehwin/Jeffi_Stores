@@ -760,10 +760,12 @@
     }
   },
   "storePreview": {
+    "label": "Vorschau",
     "about": "Eine Vorschau für {name}, erstellt von Jeffi Commerce. Produkte, Preise und Texte sind Beispiele.",
     "aboutOwn": "Eine Vorschau für {name}, erstellt von Jeffi Commerce. Zuerst kommen Ihre eigenen Produkte, der Rest sind Beispiele.",
+    "until": "Sie bleibt bis zum {date} offen.",
     "take": "Das wird mein Shop",
-    "later": "Das funktioniert, sobald der Shop Ihnen gehört. Hier sehen Sie eine Vorschau.",
+    "later": "Das funktioniert, sobald der Shop Ihnen gehört.",
     "remove": "Entfernen",
     "removeTitle": "Diese Vorschau entfernen?",
     "removeBody": "Sie wird sofort gelöscht, und wir melden uns nicht wieder bei Ihnen.",

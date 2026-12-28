@@ -14,7 +14,6 @@ describe('previewPageOf', () => {
     expect(at('/categories')).toEqual({ page: 'categories' })
     expect(at('/products/leather-journal')).toEqual({ page: 'product', slug: 'leather-journal' })
     expect(at('/product/caf%C3%A9-cup')).toEqual({ page: 'product', slug: 'café-cup' })
-    expect([at('/about')?.page, at('/contact')?.page]).toEqual(['about', 'contact'])
   })
 
   it('reads what was searched for', () => {
@@ -23,7 +22,7 @@ describe('previewPageOf', () => {
     expect(at('/search', `q=${'x'.repeat(200)}`)?.search).toHaveLength(80)
   })
 
-  it('has no cart, checkout, account or policies: those come with the real store', () => {
-    for (const p of ['/cart', '/checkout', '/account/orders', '/login', '/wishlist', '/compare', '/shipping-policy', '/returns', '/support', '/products/a/b', '/%E0%A4%A']) expect(at(p), p).toBeNull()
+  it('has no cart, checkout, account, policies or pages about the shop: those come with the real store', () => {
+    for (const p of ['/about', '/contact', '/cart', '/checkout', '/account/orders', '/login', '/wishlist', '/compare', '/shipping-policy', '/returns', '/support', '/products/a/b', '/%E0%A4%A']) expect(at(p), p).toBeNull()
   })
 })

@@ -760,10 +760,12 @@
     }
   },
   "storePreview": {
+    "label": "Vista previa",
     "about": "Una vista previa para {name}, hecha por Jeffi Commerce. Los productos, precios y textos son ejemplos.",
     "aboutOwn": "Una vista previa para {name}, hecha por Jeffi Commerce. Tus propios productos van primero; el resto son ejemplos.",
+    "until": "Estará abierta hasta el {date}.",
     "take": "Quiero esta tienda",
-    "later": "Esto funcionará cuando la tienda sea tuya. Lo que ves aquí es una vista previa.",
+    "later": "Esto funcionará cuando la tienda sea tuya.",
     "remove": "Eliminar",
     "removeTitle": "¿Eliminar esta vista previa?",
     "removeBody": "Se elimina al instante y no volveremos a contactarte.",

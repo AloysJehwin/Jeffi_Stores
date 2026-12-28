@@ -760,10 +760,12 @@
     }
   },
   "storePreview": {
+    "label": "Prévia",
     "about": "Uma prévia para {name}, feita pela Jeffi Commerce. Os produtos, preços e textos são exemplos.",
     "aboutOwn": "Uma prévia para {name}, feita pela Jeffi Commerce. Seus próprios produtos vêm primeiro; o restante são exemplos.",
+    "until": "Ela fica aberta até {date}.",
     "take": "Quero esta loja",
-    "later": "Isso funciona quando a loja for sua. O que você vê aqui é uma prévia.",
+    "later": "Isso funciona quando a loja for sua.",
     "remove": "Remover",
     "removeTitle": "Remover esta prévia?",
     "removeBody": "Ela é excluída na hora, e não entraremos mais em contato com você.",

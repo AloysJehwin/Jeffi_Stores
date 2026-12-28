@@ -760,10 +760,12 @@
     }
   },
   "storePreview": {
+    "label": "Pratinjau",
     "about": "Pratinjau untuk {name}, dibuat oleh Jeffi Commerce. Produk, harga, dan teks hanyalah contoh.",
     "aboutOwn": "Pratinjau untuk {name}, dibuat oleh Jeffi Commerce. Produk Anda sendiri tampil lebih dulu, sisanya contoh.",
+    "until": "Pratinjau ini bisa dibuka sampai {date}.",
     "take": "Jadikan toko saya",
-    "later": "Ini berfungsi setelah toko menjadi milik Anda. Yang Anda lihat di sini adalah pratinjau.",
+    "later": "Ini berfungsi setelah toko menjadi milik Anda.",
     "remove": "Hapus",
     "removeTitle": "Hapus pratinjau ini?",
     "removeBody": "Pratinjau langsung dihapus, dan kami tidak akan menghubungi Anda lagi.",

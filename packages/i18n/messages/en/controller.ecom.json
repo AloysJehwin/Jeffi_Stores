@@ -760,10 +760,12 @@
     }
   },
   "storePreview": {
+    "label": "Preview",
     "about": "A preview for {name}, made by Jeffi Commerce. Products, prices and texts are examples.",
     "aboutOwn": "A preview for {name}, made by Jeffi Commerce. Your own products come first, the rest are examples.",
+    "until": "It stays open until {date}.",
     "take": "Make this my store",
-    "later": "This works once the store is yours. What you see here is a preview.",
+    "later": "This works once the store is yours.",
     "remove": "Remove",
     "removeTitle": "Remove this preview?",
     "removeBody": "It is deleted right away, and we won't contact you again.",

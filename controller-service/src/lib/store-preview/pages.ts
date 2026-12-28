@@ -2,11 +2,17 @@
 
 export interface PreviewPage {
   /** The design's page: `store:<page>`. */
-  page: 'home' | 'products' | 'product' | 'category' | 'categories' | 'about' | 'contact'
+  page: 'home' | 'products' | 'product' | 'category' | 'categories'
   /** The product or category shown. */
   slug?: string
   /** What was searched for. */
   search?: string
+}
+
+/** A link in a preview's menu, by its store path. */
+export interface MenuLink {
+  label: string
+  href: string
 }
 
 const PAGES: [RegExp, PreviewPage['page']][] = [
@@ -15,8 +21,6 @@ const PAGES: [RegExp, PreviewPage['page']][] = [
   [/^\/categories\/?$/, 'categories'],
   [/^\/products?\/([^/]+)\/?$/, 'product'],
   [/^\/(?:products|shop|search|collections?(?:\/[^/]+)?)\/?$/, 'products'],
-  [/^\/about\/?$/, 'about'],
-  [/^\/contact\/?$/, 'contact'],
 ]
 
 const decoded = (s: string) => {
@@ -27,7 +31,7 @@ const decoded = (s: string) => {
   }
 }
 
-/** The page behind a store path, or null: the cart, the account and the policies come with the real store. */
+/** The page behind a store path, or null: the cart, the account and the pages about the shop come with the real store. */
 export function previewPageOf(path: string, query: URLSearchParams = new URLSearchParams()): PreviewPage | null {
   for (const [re, page] of PAGES) {
     const m = re.exec(path)

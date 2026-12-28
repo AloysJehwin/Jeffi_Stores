@@ -17,8 +17,8 @@ vi.mock('@controller/lib/store-preview/store', () => ({ previewByToken: h.previe
 vi.mock('@controller/lib/store-preview/picture', () => ({ previewPicture: h.previewPicture }))
 vi.mock('@controller/lib/store-preview/take', () => ({ takePreview: h.takePreview }))
 
-import { GET as picture } from '@controller/app/(studio)/ecom/store-preview/[token]/picture/route'
-import { GET as take } from '@controller/app/(studio)/ecom/store-preview/[token]/take/route'
+import { GET as picture } from '@controller/app/(store-preview)/ecom/store-preview/[token]/picture/route'
+import { GET as take } from '@controller/app/(store-preview)/ecom/store-preview/[token]/take/route'
 
 const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 const BASE = `/store-preview/${TOKEN}`

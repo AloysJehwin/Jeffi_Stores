@@ -1,10 +1,11 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
-import { asLocale, localeDir } from '@jeffi/i18n'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { DEFAULT_LOCALE, asLocale, createFormatters, localeDir } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
-import { cssVarsRule, googleFontsHref, isPageKey, themeCssVars, topBlocks, type PageDoc } from '@jeffi/site-blocks'
+import { cssVarsRule, isPageKey, themeCssVars, topBlocks, type PageDoc } from '@jeffi/site-blocks'
+import { LocaleRoutingProvider } from '@/components/i18n/LocaleRouting'
 import CodeSection, { GUARD_CSS } from '@/components/visitor/site/code/CodeSection'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
 import { StorePreviewConfig } from '@/contexts/StoreConfigContext'
@@ -12,19 +13,24 @@ import { previewRegion } from '@/lib/i18n/store-formatters'
 import { CARD_KEY, cardOf } from '@/lib/site/card'
 import type { CompiledSection } from '@/lib/site/code/compile'
 import { moneyFormat, runWithSiteData, sampleSiteData, type SampleCatalog, type SiteData } from '@/lib/site/data'
+import { selfHostedFontsHref } from '@/lib/site/self-hosted-fonts'
 import { ecomOrigin } from '@controller/lib/ecom/seo'
 import { signupRegion } from '@controller/lib/region/tenant-region'
-import { pageGoods, previewPages } from '@controller/lib/store-preview/design'
+import { OPENING, pageGoods, previewPages } from '@controller/lib/store-preview/design'
 import { lookTheme } from '@controller/lib/store-preview/look'
 import { PICTURE_SIZE, previewPath } from '@controller/lib/store-preview/model'
-import { previewPageOf, type PreviewPage } from '@controller/lib/store-preview/pages'
+import { previewPageOf, type MenuLink, type PreviewPage } from '@controller/lib/store-preview/pages'
 import { previewByToken } from '@controller/lib/store-preview/store'
+import Opening, { Shelf } from '../Opening'
 import PreviewBar from '../PreviewBar'
 
 // A store preview (/store-preview/<token> on the ecom host): the shop's name, colours and products in a ready-made
 // design, drawn like the studio's own preview. Open to whoever has the link; search engines never list it.
 
 export const dynamic = 'force-dynamic'
+
+/** Products on the shelf at the end of a home page that has none of its own. */
+const SHELF = 8
 
 type Props = { params: Promise<{ token: string; path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -81,16 +87,11 @@ async function Gone() {
 
 const text = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '')
 
-/** Where the phone menu leads: the preview's own pages, with the shelves in between. */
-async function menuOf(catalog: SampleCatalog) {
+/** The header's menu, and the longer one behind a phone's menu button: every shelf by name. */
+async function menusOf(catalog: SampleCatalog): Promise<{ short: MenuLink[]; long: MenuLink[] }> {
   const t = await getTranslations('storefront.chrome.nav')
-  return [
-    { path: '/', label: t('home') },
-    { path: '/products', label: t('products') },
-    ...catalog.categories.map(c => ({ path: `/categories/${c.slug}`, label: c.name })),
-    { path: '/about', label: t('about') },
-    { path: '/contact', label: t('contact') },
-  ]
+  const start = [{ href: '/', label: t('home') }, { href: '/products', label: t('products') }]
+  return { short: [...start, { href: '/categories', label: t('categories') }], long: [...start, ...catalog.categories.map(c => ({ href: `/categories/${c.slug}`, label: c.name }))] }
 }
 
 export default async function StorePreviewPage({ params, searchParams }: Props) {
@@ -106,7 +107,8 @@ export default async function StorePreviewPage({ params, searchParams }: Props) 
   if (!goods) redirect(`${previewPath(token)}/products`)
   const region = signupRegion({ country: p.country })
   previewRegion(region)
-  const pages = await previewPages(p, at.page, region.isIndia)
+  const menus = await menusOf(p.catalog)
+  const pages = await previewPages(p, at.page, menus.short, region.isIndia)
   if (!pages) return <Gone />
 
   const format = moneyFormat(region.currency)
@@ -114,32 +116,44 @@ export default async function StorePreviewPage({ params, searchParams }: Props) 
   const source = (catalog: SampleCatalog): SiteData => ({ ...sampleSiteData(catalog, format, region.isIndia), card })
   const whole = source(p.catalog)
   const own = goods === p.catalog ? whole : source(goods)
+  const home = at.page === 'home'
+  const others = Math.min(p.catalog.products.length - OPENING, SHELF)
+  const first = home ? await whole.products({ sort: 'new', limit: OPENING }) : []
+  const rest = home && look.style === 'minimalist' && others > 0 ? await own.products({ sort: 'new', limit: others }) : []
+  const everything = await getTranslations('storefront.siteTaxonomy')
+  const more = await getTranslations('storefront.home.feed')
   const body = await runWithSiteData(whole, async () => (
     <>
-      <Sections doc={pages['store:announcement']} page="announcement" data={whole} />
       <Sections doc={pages['store:header']} page="header" data={whole} />
       <main>
-        <Sections doc={pages[`store:${at.page}`]} page={at.page} data={own} lead />
+        {home && <Opening style={look.style} name={p.name} town={p.city} products={first} all={everything('allProducts')} />}
+        <Sections doc={pages[`store:${at.page}`]} page={at.page} data={own} lead={!home} />
+        <Shelf title={more('label')} products={rest} card={card} data={own} />
       </main>
       <Sections doc={pages['store:footer']} page="footer" data={whole} />
     </>
   ))
-  // The padding keeps the end of the page clear of the bar.
+  // The padding keeps the end of the page clear of the bar, on a phone with two lines of words above its buttons.
   const css = `html{overflow-x:hidden}
 ${GUARD_CSS}
 ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(look.theme))}
-.studio-preview{max-width:100%;overflow-x:clip;font-family:var(--font-body),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh;padding-bottom:9rem}
-@media(min-width:768px){.studio-preview{padding-bottom:5rem}}`
+.studio-preview{max-width:100%;overflow-x:clip;font-family:var(--font-body),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh;padding-bottom:6.5rem}
+@media(min-width:768px){.studio-preview{padding-bottom:4rem}}`
 
   // The bar speaks the shop's language, whoever looks; the design is in English.
-  const say = await getTranslator(p.language, 'controller.ecom.storePreview')
   const lang = asLocale(p.language)
+  const say = await getTranslator(lang, 'controller.ecom.storePreview')
+  const common = await getTranslator(lang, 'common.actions')
+  const header = await getTranslations('storefront.chrome.header')
+  const reader = asLocale(await getLocale())
   return (
     <>
-      <link rel="stylesheet" href={googleFontsHref(look.theme)} />
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div className="studio-preview">
-        <div data-preview-page="">{region.isIndia ? body : <StorePreviewConfig region={region}>{body}</StorePreviewConfig>}</div>
+        {/* The design's links lead into the preview by themselves, also in a new tab. */}
+        <LocaleRoutingProvider value={{ locale: reader, defaultLocale: DEFAULT_LOCALE, enabled: [reader], prefixed: false, base: previewPath(token) }}>
+          <div data-preview-page="">{region.isIndia ? body : <StorePreviewConfig region={region}>{body}</StorePreviewConfig>}</div>
+        </LocaleRoutingProvider>
         <PhotoCredits credits={p.catalog.products.map(x => x.imageCredit)} className="break-words px-4 py-3 text-center text-xs text-foreground-muted" />
       </div>
       <PreviewBar
@@ -147,10 +161,12 @@ ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(look.theme))}
         name={p.name}
         lang={lang}
         dir={localeDir(lang)}
-        menu={await menuOf(p.catalog)}
+        menu={menus.long}
         filling={p.filling}
         words={{
+          label: say('label'),
           about: say(p.ownProducts ? 'aboutOwn' : 'about', { name: p.name }),
+          until: say('until', { date: createFormatters(lang, region).date(p.expiresAt) }),
           take: say('take'),
           later: say('later'),
           remove: say('remove'),
@@ -158,9 +174,12 @@ ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(look.theme))}
           removeBody: say(p.knowsShop ? 'removeBody' : 'removeOnly'),
           keep: say('keep'),
           failed: say('failed'),
-          openMenu: (await getTranslations('storefront.chrome.header'))('openMenu'),
+          close: common('close'),
+          openMenu: header('openMenu'),
         }}
       />
+      {/* Last, so the page shows before its fonts are there; from our own host, so no visitor's address goes to Google. */}
+      <link rel="stylesheet" href={selfHostedFontsHref(look.theme)} />
     </>
   )
 }

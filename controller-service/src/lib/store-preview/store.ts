@@ -33,6 +33,7 @@ export class PreviewError extends Error {
   }
 }
 
+const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString())
 const oneLine = (v: string | null | undefined, max: number) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 
 /**
@@ -77,7 +78,7 @@ const LIVE = 'removed_at IS NULL AND expires_at > now()'
 export async function previewByToken(token: string): Promise<StorePreview | null> {
   if (!PREVIEW_TOKEN.test(token)) return null
   const r = await controlPlanePool().query(
-    `SELECT id, token, name, trade, city, country, language, look, catalog, own_products, revision, filled_at, source_ref FROM store_previews WHERE token = $1 AND ${LIVE}`,
+    `SELECT id, token, name, trade, city, country, language, look, catalog, own_products, revision, filled_at, source_ref, expires_at FROM store_previews WHERE token = $1 AND ${LIVE}`,
     [token]
   )
   const p = r.rows[0]
@@ -85,6 +86,7 @@ export async function previewByToken(token: string): Promise<StorePreview | null
   return {
     id: p.id, token: p.token, name: p.name, trade: p.trade as ShopTrade, city: p.city, country: p.country, language: p.language, look: p.look,
     catalog: p.catalog as SampleCatalog, ownProducts: p.own_products, revision: p.revision, filling: !p.filled_at, knowsShop: !!p.source_ref,
+    expiresAt: iso(p.expires_at)!,
   }
 }
 
@@ -152,7 +154,6 @@ export interface PreviewFilter {
 }
 
 const STATE = `CASE WHEN removed_at IS NOT NULL THEN 'removed' WHEN taken_at IS NOT NULL THEN 'taken' WHEN expires_at <= now() THEN 'ended' WHEN opened > 0 THEN 'opened' ELSE 'made' END`
-const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString())
 
 /** Newest first. Removed ones have no name left and show only when asked for. */
 export async function listPreviews(f: PreviewFilter = {}): Promise<PreviewList> {
