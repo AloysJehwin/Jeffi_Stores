@@ -96,7 +96,7 @@ export function ImagePlaceholder({ label, className = '', edit, motif }: { label
       {Sign ? (
         <>
           <Shapes seed={seed} />
-          <span aria-hidden className="absolute left-1/2 top-1/2 flex aspect-square w-1/4 min-w-9 max-w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary-50/90 shadow-lg shadow-primary-900/10 ring-1 ring-primary-200">
+          <span aria-hidden className="absolute left-1/2 top-1/2 flex aspect-square w-1/4 min-w-9 max-w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary-50/90 ui-raised shadow-lg shadow-primary-900/10 ring-1 ring-primary-200">
             <Sign aria-hidden strokeWidth={1.5} className="h-1/2 w-1/2 text-primary-700" />
           </span>
         </>
