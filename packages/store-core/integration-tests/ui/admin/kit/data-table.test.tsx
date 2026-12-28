@@ -303,6 +303,26 @@ describe('DataTable detail', () => {
   })
 })
 
+describe('DataTable on a page of its own', () => {
+  it('marks the computer table for the tour; a cell that keeps its clicks does not open the row', () => {
+    const open = vi.fn()
+    render(<DataTable rows={rows} cols={[{ ...cols[0], ownClick: true }, cols[1]]} rowKey={r => r.id} onRowClick={open} tour="items.table" mobile={<p>cards</p>} />)
+    expect(document.querySelector('[data-tour="items.table"] table')).toBeTruthy()
+    fireEvent.click(screen.getByText('Alpha'))
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('20'))
+    expect(open).toHaveBeenCalledWith(rows[1])
+  })
+
+  it('loads under the real headings when asked, numbers at the end', () => {
+    const { rerender } = render(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading loadingHeads rowActions={() => []} />)
+    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Name', 'Qty', ''])
+    expect(screen.getByRole('columnheader', { name: 'Qty' })).toHaveClass('text-end')
+    rerender(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading rowActions={() => []} />)
+    expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
+  })
+})
+
 describe('DataTable infinite source', () => {
   it('shows the first-page error with a Retry that calls it', () => {
     const retry = vi.fn()

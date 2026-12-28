@@ -12,6 +12,7 @@ import { StackedCard } from './stacked-card'
 import { ChosenCard, ColumnCard, TickCard, type CardHead } from './column-card'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
+import { LoadingTable } from './skeleton'
 import { DataToolbar, type FilterDef } from './data-toolbar'
 import { ActionCorner } from './core'
 import { OwnColumnLines, useOwnColumns, type OwnColumnsOptions } from './own-columns'
@@ -48,6 +49,8 @@ export interface DataCol<T> {
   hideBelow?: 'sm' | 'md' | 'lg' | 'xl'
   /** Let long text wrap (and unbroken tokens break) instead of widening the table. */
   wrap?: boolean
+  /** A click in this cell is the cell's own (a link with a hover card): it doesn't open the row. */
+  ownClick?: boolean
   className?: string
 }
 
@@ -119,6 +122,10 @@ export interface DataTableProps<T> {
   ownColumns?: OwnColumnsOptions<T>
   /** Once the person chose the columns, the phone cards are built from them, starting with these (keys of `cols`). */
   cardHead?: CardHead
+  /** The guided tour's mark on the table (data-tour; the computer layout only). */
+  tour?: string
+  /** Loading shows the real column headings over the rows (LoadingTable), as on a page that had them. */
+  loadingHeads?: boolean
 }
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' }
@@ -146,7 +153,7 @@ const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, o
         </td>
       )}
       {cols.map(c => (
-        <td key={c.key} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-end tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
+        <td key={c.key} onClick={c.ownClick ? e => e.stopPropagation() : undefined} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-end tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
           {c.render(r)}
         </td>
       ))}
@@ -338,7 +345,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
   // Rows on screen while a list navigation or the pager's next page loads: dimmed, never replaced.
   const busy = loading || !!pagerCtl?.loading
   let body: ReactNode
-  if (loading) body = <TableSkeleton cols={Math.min(cols.length, 6)} />
+  const heads = (c: DataCol<T>) => (typeof c.label === 'string' ? c.label : '')
+  if (loading)
+    body = props.loadingHeads ? (
+      <LoadingTable bare={bare} columns={[...(selectable ? [''] : []), ...cols.map(heads), ...(rowActions ? [''] : [])]} numeric={cols.filter(c => c.num).map(heads)} />
+    ) : (
+      <TableSkeleton cols={Math.min(cols.length, 6)} />
+    )
   else if (error)
     body = (
       <ErrorState
@@ -378,7 +391,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           </div>
         )}
         {(!(mobile || mobileCard) || wide !== false) && (
-        <div data-card={bare ? undefined : ''} className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
+        <div data-card={bare ? undefined : ''} data-tour={props.tour} className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
           {/* relative: the header's sr-only labels are absolute, and only a positioned scroller clips them. */}
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
