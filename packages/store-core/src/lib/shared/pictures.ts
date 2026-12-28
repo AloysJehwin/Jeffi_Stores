@@ -7,20 +7,27 @@ import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import sharp from 'sharp'
 import { staticAwsCredentials } from '@/lib/shared/aws-credentials'
 
-// The sizes behind /pic (paths from lib/shared/image-url.ts): each width is made once from the original and kept
-// twice, on this pod's disk (.next/cache, emptied by a release) and beside the original in its bucket under _pic/,
-// read back through the CDN. A release or the other pod reads the size instead of making it again.
+// The sizes behind /pic (paths from lib/shared/image-url.ts): each width is made once from the original and kept on
+// this pod's disk (.next/cache, emptied by a release) and, in the platform's bucket or the asking store's own, beside
+// the original under _pic/, read back through the CDN. A release or the other pod reads the size instead of making it.
 
 export interface Picture {
   body: Buffer
   from: 'disk' | 'store' | 'made'
 }
 
-interface Place {
+/** Too many sizes wait to be made: the browser shows the original instead. */
+export const BUSY = 'busy'
+
+interface Kept {
   bucket: string
   key: string
   url: string
+}
+
+interface Place {
   original: string
+  keep: Kept | null
 }
 
 const DISK_BUDGET = 128 * 1024 * 1024
@@ -28,6 +35,9 @@ const MAX_ORIGINAL = 25 * 1024 * 1024
 const STORE_WAIT_MS = 1500
 const ORIGINAL_WAIT_MS = 15_000
 const STORE_PAUSE_MS = 10 * 60_000
+// Originals in hand at once (up to 25 MB each), loading and resizing; past 100 waiting /pic says BUSY.
+const HANDS = 6
+const MAX_WAITING = 100
 // Resizing takes a libuv thread each; two leave the rest of the pool to page renders.
 const SLOTS = 2
 const S3_HOST = /^([a-z0-9][a-z0-9-]*)\.s3(?:[.-]([a-z0-9-]+))?\.amazonaws\.com$/i
@@ -41,8 +51,12 @@ const env = () => ({
 
 const digest = (s: string) => createHash('sha256').update(s).digest('hex')
 
-/** Where a size is kept: beside the original, in its bucket, read through the CDN when the CDN fronts that bucket. */
-export function picturePlace(src: string, width: number, quality: number): Place | null {
+/**
+ * Where the original is read, and where a size is kept besides the disk: beside the original, read through the CDN
+ * when the CDN fronts that bucket. Kept only in the platform's bucket and `ownBucket` (the asking store's), and not for
+ * ?v= originals, whose versions have no end; the rest stay on the disk.
+ */
+export function picturePlace(src: string, width: number, quality: number, ownBucket?: string | null): Place | null {
   const { region, platform, prefix, cdn } = env()
   let u: URL
   try {
@@ -54,11 +68,12 @@ export function picturePlace(src: string, width: number, quality: number): Place
   const bucket = s3 ? s3[1] : cdn && u.hostname === new URL(cdn).hostname ? platform : null
   if (!bucket) return null
   const viaCdn = bucket === platform && !!cdn
-  const key = `${prefix}_pic/v1/${digest(src).slice(0, 32)}/w${width}q${quality}.webp`
-  const base = viaCdn ? cdn : `https://${bucket}.s3.${region}.amazonaws.com`
   // The platform bucket's own URLs are read through the CDN too: an edge near the pod answers faster than the bucket.
   const original = s3 && viaCdn ? `${cdn}${u.pathname}${u.search}` : src
-  return { bucket, key, url: `${base}/${key}`, original }
+  if ((bucket !== platform && bucket !== ownBucket) || u.search) return { original, keep: null }
+  const key = `${prefix}_pic/v1/${digest(src).slice(0, 32)}/w${width}q${quality}.webp`
+  const base = viaCdn ? cdn : `https://${bucket}.s3.${region}.amazonaws.com`
+  return { original, keep: { bucket, key, url: `${base}/${key}` } }
 }
 
 const diskDir = () => path.join(process.cwd(), '.next', 'cache', 'pictures')
@@ -86,7 +101,7 @@ async function keepOnDisk(file: string, body: Buffer): Promise<void> {
 let s3: S3Client | null = null
 const pausedUntil = new Map<string, number>()
 
-async function keepInStore(place: Place, body: Buffer): Promise<void> {
+async function keepInStore(place: Kept, body: Buffer): Promise<void> {
   if ((pausedUntil.get(place.bucket) ?? 0) > Date.now()) return
   s3 ??= new S3Client({ region: env().region, credentials: staticAwsCredentials() })
   try {
@@ -129,60 +144,76 @@ async function readStored(url: string): Promise<Buffer | null> {
   }
 }
 
-let busy = 0
-const waiting: (() => void)[] = []
-async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
-  if (busy < SLOTS) busy++
-  else await new Promise<void>(resolve => waiting.push(resolve))
-  try {
-    return await fn()
-  } finally {
-    const next = waiting.shift()
-    if (next) next()
-    else busy--
+// `n` at a time, in order; past `maxWaiting` in line, BUSY at once.
+function places(n: number, maxWaiting = Infinity) {
+  let used = 0
+  const line: (() => void)[] = []
+  return async <T>(fn: () => Promise<T>): Promise<T | typeof BUSY> => {
+    if (used < n) used++
+    else if (line.length >= maxWaiting) return BUSY
+    else await new Promise<void>(resolve => line.push(resolve))
+    try {
+      return await fn()
+    } finally {
+      const next = line.shift()
+      if (next) next()
+      else used--
+    }
   }
 }
+const inHand = places(HANDS, MAX_WAITING)
+const resizing = places(SLOTS)
 
-async function make(url: string, width: number, quality: number): Promise<Buffer | null> {
-  const res = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(ORIGINAL_WAIT_MS) }).catch(() => null)
-  if (!res?.ok || Number(res.headers.get('content-length') ?? 0) > MAX_ORIGINAL) {
-    void res?.body?.cancel()
-    return null
-  }
-  const input = Buffer.from(await res.arrayBuffer())
-  if (input.length > MAX_ORIGINAL) return null
-  return withSlot(async () => {
-    const img = sharp(input, { failOn: 'none', limitInputPixels: 80_000_000 })
-    const { format } = await img.metadata()
-    if (!format || format === 'svg') return null
-    return img.rotate().resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer()
+function make(url: string, width: number, quality: number): Promise<Buffer | null | typeof BUSY> {
+  return inHand(async () => {
+    const res = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(ORIGINAL_WAIT_MS) }).catch(() => null)
+    if (!res?.ok || Number(res.headers.get('content-length') ?? 0) > MAX_ORIGINAL) {
+      void res?.body?.cancel()
+      return null
+    }
+    const input = Buffer.from(await res.arrayBuffer())
+    if (input.length > MAX_ORIGINAL) return null
+    const out = await resizing(async () => {
+      const img = sharp(input, { failOn: 'none', limitInputPixels: 80_000_000 })
+      const { format } = await img.metadata()
+      if (!format || format === 'svg') return null
+      return img.rotate().resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer()
+    })
+    return out === BUSY ? null : out
   })
 }
 
-async function readOrMake(src: string, width: number, quality: number, file: string): Promise<Picture | null> {
-  const place = picturePlace(src, width, quality)
-  const stored = place ? await readStored(place.url) : null
+type Answer = Picture | null | typeof BUSY
+type OwnBucket = () => Promise<string | null>
+
+async function readOrMake(src: string, width: number, quality: number, file: string, ownBucket: OwnBucket): Promise<Answer> {
+  const place = picturePlace(src, width, quality, await ownBucket().catch(() => null))
+  const stored = place?.keep ? await readStored(place.keep.url) : null
   if (stored) {
     keepOnDisk(file, stored).catch(() => {})
     return { body: stored, from: 'store' }
   }
   const body = await make(place?.original ?? src, width, quality).catch(() => null)
-  if (!body) return null
+  if (!body || body === BUSY) return body
   keepOnDisk(file, body).catch(() => {})
-  if (place) later(() => keepInStore(place, body))
+  const keep = place?.keep
+  if (keep) later(() => keepInStore(keep, body))
   return { body, from: 'made' }
 }
 
-const inflight = new Map<string, Promise<Picture | null>>()
+const inflight = new Map<string, Promise<Answer>>()
 
-/** The size of `src` at `width`: from this pod's disk, else the bucket, else made now (and kept in both). */
-export async function getPicture(src: string, width: number, quality: number): Promise<Picture | null> {
+/**
+ * The size of `src` at `width`: from this pod's disk, else the bucket, else made now (and kept); BUSY when too many
+ * wait to be made. `ownBucket` names the asking store's bucket, asked only when the disk has no copy.
+ */
+export async function getPicture(src: string, width: number, quality: number, ownBucket: OwnBucket = async () => null): Promise<Answer> {
   const name = `${digest(src).slice(0, 40)}-w${width}q${quality}.webp`
   let job = inflight.get(name)
   if (!job) {
     const file = path.join(diskDir(), name)
     job = readFile(file)
-      .then(body => ({ body, from: 'disk' as const }), () => readOrMake(src, width, quality, file))
+      .then(body => ({ body, from: 'disk' as const }), () => readOrMake(src, width, quality, file, ownBucket))
       .finally(() => inflight.delete(name))
     inflight.set(name, job)
   }

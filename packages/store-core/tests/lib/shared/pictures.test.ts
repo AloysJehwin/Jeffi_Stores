@@ -68,6 +68,28 @@ describe('picture paths', () => {
     }
   })
 
+  it('takes an original in one spelling only, and leaves the others untouched', () => {
+    vi.stubEnv('JEFFI_APP', 'storefront')
+    const others = [
+      `${CDN_SRC}?a=1`,
+      `${CDN_SRC}?v=1&a=2`,
+      `${CDN_SRC}?`,
+      `${CDN_SRC}#1`,
+      CDN_SRC.replace('https://', 'https://u@'),
+      CDN_SRC.replace('dm9rri2wgl1e', 'DM9RRI2WGL1E'),
+      CDN_SRC.replace('.net/', '.net:443/'),
+      CDN_SRC.replace('photo', '%70hoto'),
+      CDN_SRC.replace('/products/', '/products/x/../'),
+    ]
+    for (const other of others) {
+      expect(optimizedUrl(other, 200)).toBe(other)
+      expect(srcSetFor(other)).toBeUndefined()
+      const [, , size, file] = picturePath(other, 256).split('/')
+      expect(readPicturePath(size, file)).toBeNull()
+    }
+    expect(optimizedUrl(`${CDN_SRC}?v=1735480000000`, 200)).toMatch(/^\/pic\/w256q70\//)
+  })
+
   it('reads back what it wrote, query and all', () => {
     const src = 'https://jeffi-tenant-shop.s3.us-east-1.amazonaws.com/branding/logo.png?v=17'
     const [, , size, file] = picturePath(src, 640).split('/')
@@ -92,6 +114,12 @@ describe('pictures', () => {
   let dir: string
   let pictures: typeof import('@/lib/shared/pictures')
   const files = async () => (await readdir(path.join(dir, '.next/cache/pictures')).catch(() => [] as string[])).filter(f => f.endsWith('.webp'))
+  const pic = async (...a: Parameters<typeof pictures.getPicture>) => {
+    const got = await pictures.getPicture(...a)
+    if (got === pictures.BUSY) throw new Error('busy')
+    return got
+  }
+  const TENANT = 'https://jeffi-tenant-shop.s3.amazonaws.com/products/9/b.jpg'
 
   beforeEach(async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'pictures-'))
@@ -113,24 +141,56 @@ describe('pictures', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
-  it('keeps sizes beside the original, read through the CDN for the platform bucket', () => {
+  it("keeps sizes beside the original: the platform's bucket through the CDN, and the asking store's bucket", () => {
     const cdn = pictures.picturePlace(CDN_SRC, 256, 70)!
-    expect(cdn.bucket).toBe('jeffi-stores-bucket')
-    expect(cdn.key).toMatch(/^dev\/_pic\/v1\/[0-9a-f]{32}\/w256q70\.webp$/)
-    expect(cdn.url).toBe(`https://dm9rri2wgl1e.cloudfront.net/${cdn.key}`)
     expect(cdn.original).toBe(CDN_SRC)
-    const direct = pictures.picturePlace('https://jeffi-stores-bucket.s3.us-east-1.amazonaws.com/stock/a.webp?v=2', 640, 70)!
-    expect(direct.url.startsWith('https://dm9rri2wgl1e.cloudfront.net/dev/_pic/v1/')).toBe(true)
-    expect(direct.original).toBe('https://dm9rri2wgl1e.cloudfront.net/stock/a.webp?v=2')
-    const tenant = pictures.picturePlace('https://jeffi-tenant-shop.s3.amazonaws.com/products/9/b.jpg', 640, 70)!
-    expect(tenant.bucket).toBe('jeffi-tenant-shop')
-    expect(tenant.url).toBe(`https://jeffi-tenant-shop.s3.us-east-1.amazonaws.com/${tenant.key}`)
+    expect(cdn.keep!.bucket).toBe('jeffi-stores-bucket')
+    expect(cdn.keep!.key).toMatch(/^dev\/_pic\/v1\/[0-9a-f]{32}\/w256q70\.webp$/)
+    expect(cdn.keep!.url).toBe(`https://dm9rri2wgl1e.cloudfront.net/${cdn.keep!.key}`)
+    const direct = pictures.picturePlace('https://jeffi-stores-bucket.s3.us-east-1.amazonaws.com/stock/a.webp', 640, 70)!
+    expect(direct.keep!.url.startsWith('https://dm9rri2wgl1e.cloudfront.net/dev/_pic/v1/')).toBe(true)
+    expect(direct.original).toBe('https://dm9rri2wgl1e.cloudfront.net/stock/a.webp')
+    const own = pictures.picturePlace(TENANT, 640, 70, 'jeffi-tenant-shop')!
+    expect(own.keep!.bucket).toBe('jeffi-tenant-shop')
+    expect(own.keep!.url).toBe(`https://jeffi-tenant-shop.s3.us-east-1.amazonaws.com/${own.keep!.key}`)
     expect(pictures.picturePlace('https://elsewhere.example/a.jpg', 640, 70)).toBeNull()
+  })
+
+  it("keeps another store's sizes, and those of a versioned original, on the disk only", async () => {
+    expect(pictures.picturePlace(TENANT, 640, 70)).toEqual({ original: TENANT, keep: null })
+    expect(pictures.picturePlace(TENANT, 640, 70, 'jeffi-tenant-other')!.keep).toBeNull()
+    expect(pictures.picturePlace('https://jeffi-stores-bucket.s3.us-east-1.amazonaws.com/stock/a.webp?v=2', 640, 70)).toEqual({
+      original: 'https://dm9rri2wgl1e.cloudfront.net/stock/a.webp?v=2',
+      keep: null,
+    })
+    fetchMock.mockImplementation(async () => answer(200, Buffer.from('jpeg bytes')))
+    expect((await pic(TENANT, 640, 70, async () => 'jeffi-tenant-other'))?.from).toBe('made')
+    expect((await pic(`${CDN_SRC}?v=2`, 640, 70))?.from).toBe('made')
+    expect(fetchMock.mock.calls.map(c => c[0])).toEqual([TENANT, `${CDN_SRC}?v=2`])
+    expect(h.jobs).toEqual([])
+    await vi.waitFor(async () => expect(await files()).toHaveLength(2))
+  })
+
+  it('holds six originals at once and, past a hundred waiting, says busy', async () => {
+    const held: ((r: Response) => void)[] = []
+    let open = false
+    fetchMock.mockImplementation(() => (open ? Promise.resolve(answer(200, Buffer.from('jpeg bytes'))) : new Promise<Response>(r => held.push(r))))
+    const answered: unknown[] = []
+    const asks = Array.from({ length: 107 }, (_, i) =>
+      pictures.getPicture(`https://jeffi-tenant-x.s3.amazonaws.com/p/${i}.jpg`, 64, 70).then(a => (answered.push(a), a))
+    )
+    await vi.waitFor(() => expect(answered).toEqual([pictures.BUSY]))
+    expect(held).toHaveLength(6)
+    open = true
+    held.forEach(r => r(answer(200, Buffer.from('jpeg bytes'))))
+    expect((await Promise.all(asks)).filter(a => a === pictures.BUSY)).toHaveLength(1)
+    expect(h.resized).toHaveLength(106)
+    await vi.waitFor(async () => expect(await files()).toHaveLength(106))
   })
 
   it('makes a size once, keeps it in the bucket and on disk, then reads it from disk', async () => {
     fetchMock.mockImplementation(async (url: string) => (url.includes('/_pic/') ? answer(403) : answer(200, Buffer.from('jpeg bytes'))))
-    const first = await pictures.getPicture(CDN_SRC, 256, 70)
+    const first = await pic(CDN_SRC, 256, 70)
     expect(first?.from).toBe('made')
     expect(h.resized).toEqual([256])
     expect(h.sent).toEqual([])
@@ -138,22 +198,22 @@ describe('pictures', () => {
     expect(h.sent).toEqual([
       expect.objectContaining({
         Bucket: 'jeffi-stores-bucket',
-        Key: pictures.picturePlace(CDN_SRC, 256, 70)!.key,
+        Key: pictures.picturePlace(CDN_SRC, 256, 70)!.keep!.key,
         ContentType: 'image/webp',
         CacheControl: 'public, max-age=31536000, immutable',
       }),
     ])
     await vi.waitFor(async () => expect(await files()).toHaveLength(1))
     fetchMock.mockClear()
-    expect((await pictures.getPicture(CDN_SRC, 256, 70))?.from).toBe('disk')
+    expect((await pic(CDN_SRC, 256, 70))?.from).toBe('disk')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('reads a size another pod or release made from the bucket', async () => {
     fetchMock.mockResolvedValue(answer(200, WEBP))
-    const pic = await pictures.getPicture(CDN_SRC, 640, 70)
-    expect(pic?.from).toBe('store')
-    expect(pic?.body.equals(WEBP)).toBe(true)
+    const got = await pic(CDN_SRC, 640, 70)
+    expect(got?.from).toBe('store')
+    expect(got?.body.equals(WEBP)).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(h.resized).toEqual([])
     expect(h.jobs).toEqual([])
@@ -161,12 +221,12 @@ describe('pictures', () => {
 
   it('makes it again when the bucket holds something that is not a WebP', async () => {
     fetchMock.mockImplementation(async (url: string) => answer(200, Buffer.from(url.includes('/_pic/') ? '<html>' : 'jpeg bytes')))
-    expect((await pictures.getPicture(CDN_SRC, 640, 70))?.from).toBe('made')
+    expect((await pic(CDN_SRC, 640, 70))?.from).toBe('made')
   })
 
   it('makes a size requested twice at once only once', async () => {
     fetchMock.mockImplementation(async (url: string) => (url.includes('/_pic/') ? answer(403) : answer(200, Buffer.from('jpeg bytes'))))
-    const [a, b] = await Promise.all([pictures.getPicture(CDN_SRC, 384, 70), pictures.getPicture(CDN_SRC, 384, 70)])
+    const [a, b] = await Promise.all([pic(CDN_SRC, 384, 70), pic(CDN_SRC, 384, 70)])
     expect(a).toBe(b)
     expect(h.resized).toEqual([384])
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -174,10 +234,10 @@ describe('pictures', () => {
 
   it('answers nothing for a missing original or an SVG', async () => {
     fetchMock.mockResolvedValue(answer(404))
-    expect(await pictures.getPicture(CDN_SRC, 640, 70)).toBeNull()
+    expect(await pic(CDN_SRC, 640, 70)).toBeNull()
     fetchMock.mockImplementation(async (url: string) => (url.includes('/_pic/') ? answer(403) : answer(200, Buffer.from('<svg/>'))))
     h.format = 'svg'
-    expect(await pictures.getPicture(CDN_SRC, 828, 70)).toBeNull()
+    expect(await pic(CDN_SRC, 828, 70)).toBeNull()
     expect(h.resized).toEqual([])
   })
 
@@ -185,8 +245,8 @@ describe('pictures', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     fetchMock.mockImplementation(async (url: string) => (url.includes('/_pic/') ? answer(403) : answer(200, Buffer.from('jpeg bytes'))))
     h.sendFails = true
-    await pictures.getPicture(CDN_SRC, 64, 70)
-    await pictures.getPicture(CDN_SRC, 96, 70)
+    await pic(CDN_SRC, 64, 70)
+    await pic(CDN_SRC, 96, 70)
     for (const job of h.jobs) await job()
     expect(h.jobs).toHaveLength(2)
     expect(warn).toHaveBeenCalledTimes(1)

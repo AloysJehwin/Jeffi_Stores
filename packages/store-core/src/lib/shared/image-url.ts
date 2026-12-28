@@ -5,7 +5,8 @@ import cfg from './image-optimizer.json'
 // (the same JSON) and site-relative files are rewritten; GIFs (animation), SVGs, data:/blob: URLs and other hosts
 // pass through untouched. In the shop, remote originals go to its /pic route (lib/shared/pictures.ts), which makes
 // each size once and keeps it beside the original. Site-relative files, and every other app (Showcase hosts have an
-// ingress of their own that never reaches the shop), keep Next's optimizer (/_next/image).
+// ingress of their own that never reaches the shop), keep Next's optimizer (/_next/image). A remote original is taken
+// in one spelling only (oneSpelling); any other passes through untouched.
 
 export const IMAGE_WIDTHS: readonly number[] = [...cfg.imageSizes, ...cfg.deviceSizes]
 const MAX_WIDTH = IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1]
@@ -17,6 +18,17 @@ const remote = (src: string) => /^https:\/\//i.test(src)
 // Read per call: Next inlines it in each app's bundles, tests set it.
 const inShop = () => process.env.JEFFI_APP === 'storefront'
 
+// As our uploads write it: https, the host in lower case, no user, port or fragment, the path in its one encoding and
+// no query but our own ?v=<digits>. Any other spelling fetches the same file and would make another copy of each size.
+function oneSpelling(u: URL, src: string): boolean {
+  if (`https://${u.hostname}${u.pathname}${u.search}` !== src || (u.search && !/^\?v=\d{1,16}$/.test(u.search))) return false
+  try {
+    return encodeURI(decodeURI(u.pathname)) === u.pathname
+  } catch {
+    return false
+  }
+}
+
 export function canOptimize(src: string | null | undefined): src is string {
   if (!src) return false
   if (src.startsWith('/'))
@@ -27,7 +39,7 @@ export function canOptimize(src: string | null | undefined): src is string {
   } catch {
     return false
   }
-  return u.protocol === 'https:' && HOSTS.some(re => re.test(u.hostname)) && !PASS_THROUGH.test(u.pathname)
+  return u.protocol === 'https:' && HOSTS.some(re => re.test(u.hostname)) && !PASS_THROUGH.test(u.pathname) && oneSpelling(u, src)
 }
 
 /** The optimizer URL at the smallest allowed width ≥ `width`; `src` itself when it can't be optimized. */
