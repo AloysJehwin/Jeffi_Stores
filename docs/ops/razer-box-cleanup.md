@@ -1,43 +1,71 @@
 # Razer box: two models, one partition
 
-Wishes of 28 Dec 2026: the box keeps one small Gemma for the app plus the founder's own model, and its system disk
-holds Ubuntu alone, in one partition beside the EFI system partition (which stays: the computer cannot start without
-it). This page is the procedure. The exact lists come from the read-only look, and nothing below runs before the
-founder's yes to them.
+Wishes of 28 Dec 2026: the box keeps the one Gemma the app uses plus the founder's own ("liberated") model, and its
+disk becomes one partition with Ubuntu as the only system, beside the EFI system partition (the computer can't start
+without it). The read-only look of 28–29 Dec found what is below. Nothing here runs before the founder's yes to it.
 
-Every block starts with a guard that closes the shell on any machine but the box. In the box's terminal, set the
-expected name once: `export BOX=<box hostname>` (in the private notes).
+Every block starts with a guard that stops on any machine but the box. In the box's terminal, set the expected name
+once: `export BOX=<box hostname>` (in the private notes).
 
-## 1. Read-only look
+## 1. What the box holds
 
-From a Mac with Tailscale up:
+One NVMe disk of 953.9 GB: GPT, UEFI, one boot entry (`ubuntu`). Ubuntu 22.04, kernel 6.8.0-149 running, 6.8.0-163
+installed and first started at the next boot.
 
-```bash
-ssh razer-gpu 'bash -s' -- <box hostname> < ai-platform/deploy/overlays/razer/host/box-inventory.sh > razer-look.txt
-```
+| Where on the disk | Size | What |
+|---|---|---|
+| start | 19 GiB | unused, left by a removed system |
+| partition 1 | 100 MiB | EFI system partition (`/boot/efi`): stays |
+| partition 3 | 733 GiB | ext4, `/data`: Docker, containerd, the test store and runner, the founder's own folders. 359 GB used |
+| partition 4 | 200.8 GiB | ext4, `/`: Ubuntu with `/home`, k3s, Postgres and the Ollama models. 164 GB used (88 %) |
+| end | 1 GiB | unused |
 
-It writes nothing. Facts that need root are skipped when the login has none. For the full picture, run it in a
-terminal on the box after `sudo -v`, adding `--peek` to list each other partition's top folders (mounted read-only,
-then unmounted). From it, write two lists: Ollama models (keep or remove) and partitions (device, size, filesystem,
-what it holds, keep or remove).
+No other system is left: no other partition, no other boot entry. A few Windows leftovers sit in the EFI partition
+(the top-level `Boot` and `System Volume Information` folders, 26 MB in all), and a link `/mnt/windows` → `/data`;
+removing them is optional (3.9).
+
+Ollama models (one loaded at a time):
+
+| Model | On disk | Can do | Calls in the 7 days to 28 Dec | Then |
+|---|---|---|---|---|
+| `gemma4:12b` | 7.6 GB | text, pictures, tools | a few | the app's one model (`RAZER_MODEL`) |
+| `huihui_ai/gemma-4-abliterated:12b`, `gemma4-abliterated-64k:12b` | 7.6 GB once (same weights) | the same | the founder's own | stays |
+| `gemma4-64k:12b` | nothing extra (`gemma4:12b`'s weights, longer context) | the same | none | stays |
+| `qwen2.5vl:7b` | 6.0 GB | text, pictures | never loaded, named nowhere in the code | remove |
+| `qwen2.5:7b` | 4.7 GB | text, tools | a job of the founder's own on the box; named in the box's gateway copy's settings (no calls) | remove once nothing names it |
+| `gemma3:4b` | 3.3 GB | text, pictures | live's AI health check every 5 minutes; a job of the founder's own on the box | remove once nothing names it |
+| `nomic-embed-text` | 274 MB | search vectors only | none, but every stored search vector is its | stays while vectors are made on the box |
+
+Removing the three frees 14 GB.
 
 ## 2. Models, in this order
 
-1. Release the gateway with `OLLAMA_MODEL` (one model for every razer call). Until then live still asks for the old
-   models, and removing them breaks the Razer reserve.
-2. The box's own gateway copy, which local dev calls, keeps its own ConfigMap. `ai-gateway-release gateway <sha>`
-   rebuilds it, and it then runs the default model (another one:
-   `sudo kubectl -n ai-platform set env deploy/ai-gateway OLLAMA_MODEL=<model>`). Or retire it with
-   `ai-gateway-release retire-gateway` once local dev no longer uses it.
-3. Add every name from the look's `ollama list` to `RETIRED_RAZER_MODELS` (`ai-platform/gateway/src/config.ts`) and
-   release, so a store whose saved choice is a removed model gets the one model instead of an error.
-4. Remove the models on the list. The founder's own model is not on it.
+1. Release the gateway. Every razer text and picture call then runs `RAZER_MODEL` (`gemma4:12b`, in
+   `ai-platform/gateway/src/config.ts`), whatever the hint, the request or a store's saved choice names. Calls send
+   `think: false`: a warm reply takes about 0.4 s, loading the model after five idle minutes about 7 s (the health
+   check allows 60 s).
+2. The live gateway's start log: a line `... no longer read: razer runs gemma4:12b` names old per-hint settings still
+   set in its secret. Remove them there.
+3. The box's gateway copy (local dev) keeps its own ConfigMap, which still sets the old per-hint models. Rebuild it
+   from the released commit and drop those keys:
 
 ```bash
 [ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
+ai-gateway-release gateway <released sha>
+for k in OLLAMA_AGENT_MODEL OLLAMA_SQL_MODEL OLLAMA_COPY_MODEL OLLAMA_EMAIL_MODEL OLLAMA_FAST_MODEL OLLAMA_ENRICH_MODEL OLLAMA_VISION_MODEL; do
+  sudo kubectl -n ai-platform patch configmap ai-gateway-config --type json -p "[{\"op\":\"remove\",\"path\":\"/data/$k\"}]"
+done   # a key that isn't there only prints an error
+sudo kubectl -n ai-platform rollout restart deploy/ai-gateway
+```
+
+4. After a day of live calls on `gemma4:12b` without errors, remove the models. `qwen2.5:7b` and `gemma3:4b` only once
+   no job of your own on the box names them:
+
+```bash
+[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
+ollama rm qwen2.5vl:7b
+ollama rm qwen2.5:7b gemma3:4b
 ollama list
-ollama rm <model> <model>
-ollama list && sudo du -sh /usr/share/ollama/.ollama/models
 ```
 
 Search vectors (`nomic-embed-text`) stay unless the founder moves them to Azure:
@@ -53,104 +81,169 @@ Search vectors (`nomic-embed-text`) stay unless the founder moves them to Azure:
 Searches find only vectors of the current model, so results thin out from step 2 until step 3 is done: run them
 together, in a quiet hour.
 
-## 3. Which partition way
+## 3. One partition
 
-| The look shows | Way | Box offline |
+### 3.1 The way
+
+A partition grows only toward its end, and `/data` (partition 3) lies before Ubuntu's (partition 4). So Ubuntu moves
+into partition 3:
+
+1. Copy the running system into a folder on partition 3, with everything running.
+2. In a short window: stop the services, copy the last changes, rename `/data`'s contents into a folder `data` on the
+   same partition, make partition 3 the root, restart. Renames move nothing on disk: nothing of `/data` is copied.
+3. Once it has run well for some days: delete partition 4 and grow partition 3 to the end of the disk, while it runs.
+
+No reinstall, no USB stick, one restart (two with `finish`). Until step 3 the old system stays as it was, and it
+starts again by itself if the new one doesn't come up.
+
+`ai-platform/deploy/overlays/razer/host/root-move.sh` does it in phases: `check`, `copy`, `switch`, `verify`,
+`finish`, `grow`, and `undo`, the way back. It finds the partitions and UUIDs itself, checks before it changes
+anything, and asks for a typed word before each step that changes the disk or the boot.
+
+### 3.2 What is lost
+
+- At `grow`, and only then: partition 4, the old root. By then it is an old copy of a system that runs from
+  partition 3.
+- Not used: the 19 GiB at the start of the disk. Using them means moving all of `/data`, with the box offline for
+  hours, for 2 % more space.
+- Everything else stays. `/data`'s files are only renamed.
+
+### 3.3 Rehearsal
+
+`root-move-rehearse.sh` runs every phase on a 112 GB disk image laid out like the box (EFI, data, root at the end),
+with the traps planted: hard links, ACLs, extended attributes, a file capability, setuid, a sparse file, a fifo, a
+socket, device nodes, an overlay whiteout and opaque mark, a folder of another owner, a swap file, files hidden under
+`/data`, `/tmp` contents and an immutable file. On the box, 29 Dec 2026, all 31 checks passed: `check` refusing
+files hidden under `/data` and a second run after a switch, copy, switch, the old system starting again with its
+data at `/data`, undo, the switch again, verify, finish (the EFI stub), grow (partition 4 deleted, partition 3 grown
+online, file system clean). To run it again: `sudo BOX=$BOX ./root-move-rehearse.sh /data/<new empty folder>`
+(writes about 4 GiB, deletes it at the end).
+
+- `check` on the box itself passed the same day: 163 GiB and 1.62 million files to copy, 306 GiB free on `/data`,
+  nothing hidden under it. The checks `verify` makes after the restart all pass on the running system now, so a
+  failure after the move points at the move.
+- Known loss: rsync can't copy the immutable flag. The box has no immutable or append-only file in its system
+  folders (`/home` not checked).
+- Found by the rehearsal and fixed before any real run: Ubuntu 22.04's `mkswap` has no `-q`.
+- An image can't show the restart. The boot chain: the EFI stub, the old root's GRUB menu, the one-time entry, the
+  moved root's own GRUB menu, its kernel line with the moved root's UUID. `grub-reboot` makes the entry one-time:
+  GRUB clears it when it uses it, so a failed start and a power cycle come back on the old root.
+
+### 3.4 Before the window
+
+- Restart once on the old system: kernel 6.8.0-163 has never started. Then the first start of the moved root isn't
+  also the first start of a new kernel.
+- Back up what can't be lost, as always. The move copies the system and keeps the old one until `grow`; it never
+  copies or deletes anything in `/data`, it renames there.
+- Pick a quiet hour, outside your own scheduled jobs on the box. Close your own programs and log out of the desktop:
+  they write to `/home`, and what they write during the window stays behind on the old root.
+- Put this repository on the box and run the script from it, inside `tmux`, so a dropped SSH connection doesn't stop
+  a phase halfway.
+
+### 3.5 Commands
+
+```bash
+[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
+cd <repository>/ai-platform/deploy/overlays/razer/host
+tmux new -s move
+sudo BOX=$BOX ./root-move.sh check       # reads only: room, files hidden under /data, kernels, swap
+sudo BOX=$BOX ./root-move.sh copy        # services keep running; can be repeated
+```
+
+The window. Meanwhile live text and vision go to Claude and Azure, `/v1/ocr` answers 503 (KYB waits for a reviewer),
+pictures go to the cloud, and the test store and the box's gateway copy are down.
+
+```bash
+[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
+sudo BOX=$BOX ./root-move.sh switch      # type MOVE: stops k3s, Docker, Ollama, the image server, Postgres, cron, every timer
+sudo reboot
+```
+
+After the restart (it waits up to 5 minutes for each service):
+
+```bash
+[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
+sudo BOX=$BOX ./root-move.sh verify
+sudo BOX=$BOX ./root-move.sh finish      # type BOOT: the EFI stub starts the moved root from now on
+sudo reboot
+sudo BOX=$BOX ./root-move.sh verify
+```
+
+Run `finish` soon after the first `verify`: until then every restart starts the old system again.
+
+Days later, when nothing points back:
+
+```bash
+[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
+sudo BOX=$BOX ./root-move.sh grow        # type DELETE /dev/nvme0n1p4: deletes the old root, grows / over it
+df -h /                                  # about 920 GB
+```
+
+### 3.6 Times
+
+Measured on the box on 29 Dec, with everything running: copying `/usr` without the models (264,000 files, 12.9 GB)
+took 42 s, and a second pass with nothing to copy 3 s. A 3.2 GB model file took 7 s. Reading the root without
+`/home` (356,000 files) took 8 s. The root holds 1.62 million files in all.
+
+| Phase | Box | Time |
 |---|---|---|
-| The partitions to remove sit right after Ubuntu's on the same disk | delete them, grow Ubuntu's partition and filesystem while it runs (5) | one restart |
-| They sit before it (the other system was installed first) | move and grow from a live USB with GParted (6) | hours |
-| Ubuntu is on LVM | grow the LVM partition, or add the freed space to its volume group (7) | one restart |
-| Ubuntu's partition is encrypted (LUKS) | stop and ask: the steps differ | |
-| A second disk (such as `/data`) | leave it as one partition; joining two disks into one filesystem loses everything when either fails | none |
+| check | up | under a minute |
+| copy (158 GB, 1.6 million files) | up | about 10 minutes, up to 20 if `/home` reads slowly |
+| switch | services stopped | 3–5 minutes: stopping, the last pass (a minute or two), a pass by content over `/var/lib`, `/etc` and `/root` (11 GB, under a minute), the boot loader |
+| restart and verify | offline, then starting | 3–5 minutes |
+| finish and restart | one more restart | 2–3 minutes |
+| grow | up | seconds (the rehearsal grew 100 GiB online in under a second); the file system initialises the new space in the background afterwards |
 
-## 4. Back up first
+So the services are down for about 10 minutes, and once more for a restart at `finish`.
 
-Lost for good: everything on the partitions on the list (the other system, its recovery partition, any files the
-look's `--peek` shows) and their boot entries. Ubuntu's files stay, but a resize cut short by power or a disk error
-can lose them too, so:
+### 3.7 The way back
 
-- A full image of the system disk to an external drive (Clonezilla, device-image, booted from a USB stick), right
-  before. It is the way back, and needs a drive as big as the used space.
-- Recommended as well, for single files: a copy of what lives only here, with the services stopped. The box's
-  Postgres (`jeffi_replica`, the platform's search index) goes in it: stop it with the others if the look shows it
-  as a service, or `pg_dumpall` it to the drive first.
+| Where it stops | What to do |
+|---|---|
+| `copy` | nothing changed outside `/data/.root-move`. To give up: `sudo rm -rf --one-file-system /data/.root-move` |
+| `switch`, before "layout swapped" | nothing changed but the stopped services: restart |
+| `switch`, after "layout swapped" | restart: the old system comes up with the data at `/data` (the moved partition at `/mnt/newroot`), then `undo` |
+| the moved root doesn't come up | switch the box off and on: the old system starts; then `undo`, and later `copy` and `switch` again (the old system has written to its own root since) |
+| `verify` fails | fix it, or restart: the old system starts (until `finish`); then `undo` |
+| after `finish` | the boot menu (Esc while it starts) has "Ubuntu, old root (before the move)"; `/root/esp-before-root-move.tar` holds the old EFI stub |
+| after `grow` | no way back to the old root: it is gone |
 
-```bash
-[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
-sudo systemctl stop k3s docker ollama razer-sd               # and postgresql, if it is a service here
-sudo /usr/local/bin/k3s-killall.sh                            # k3s leaves its pods running when only the service stops
-sudo tar -cpzf /media/$USER/<drive>/razer-data-$(date +%F).tgz /etc /home /var/lib/rancher/k3s /var/lib/tailscale <data folders from the look>
-sudo systemctl start ollama razer-sd docker k3s              # and postgresql
-```
+`undo` runs on the old system: it puts `/data`'s contents back at the top of partition 3, moves the copied system
+into `/data/.root-move-undone` (delete it when sure) and restores the old fstab and boot menu.
 
-While the box is offline, live text and vision go to Claude and Azure, `/v1/ocr` answers 503 (KYB uploads wait for a
-reviewer), pictures go to the cloud providers, the platform's search index on the box is unreachable, and the test
-store and the box's gateway copy are down.
+### 3.8 Traps, and how the script meets them
 
-## 5. Partitions after Ubuntu's
+| Trap | How |
+|---|---|
+| Docker and containerd keep their data in `/data` | not copied: renamed in place, the paths (`/data/docker`, `/data/containerd`) stay |
+| k3s, Docker, containerd running during the copy | the last pass runs after they stop (and after `k3s-killall.sh`); the switch refuses while anything is mounted below `/data` |
+| k3s state and its local volumes (`/var/lib/rancher/k3s/storage`) | copied with the root, same paths |
+| Postgres on the root | stopped, copied, then copied again by content |
+| Mounts below `/` (`/proc`, snaps, pod volumes, `/data`, `/boot/efi`) | the copy reads a second view of `/` without them |
+| Files hidden under the `/data` mount point | `check` refuses |
+| Swap file | not copied: a new one is made on the moved root |
+| File capabilities, ACLs, extended attributes, hard links, sparse files, device nodes, overlay whiteouts, owners | `rsync -aHAXS --numeric-ids`, each checked in the rehearsal |
+| The immutable flag | rsync can't copy it; the system folders have none |
+| UUIDs | the moved root keeps partition 3's UUID; its fstab and GRUB menu are rewritten (GRUB by `update-grub` inside the moved root); the EFI stub at `finish`; nothing else in `/etc` names a UUID |
+| initramfs | holds no root UUID (no resume, encryption or RAID); the kernel line names the root, so it stays as copied |
+| A failed start | a one-time GRUB entry: a power cycle comes back on the old root |
+| Two kernels | restart once before the window |
+| Containers Docker doesn't start by itself (no restart policy: the test runner's database and Redis) | `check` and `verify` name them; start them again if still needed |
+| A dropped SSH connection | `tmux` |
+| Timers and scheduled jobs | stopped in the window; started again by the restart |
 
-```bash
-[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
-sudo parted /dev/<disk> unit GiB print free                  # the numbers again, against the list
-grep -v '^#' /etc/fstab                                       # a line naming a partition on the list goes (sudoedit /etc/fstab), or the next start waits for it
-sudo parted /dev/<disk> rm <number>                           # once per partition on the list, nothing else
-sudo partprobe /dev/<disk>
-sudo apt install -y cloud-guest-utils                         # growpart
-sudo growpart /dev/<disk> <Ubuntu's number>
-sudo resize2fs /dev/<Ubuntu's partition>
-df -h /
-```
-
-A swap partition on the list: before deleting it, `sudo swapoff` it, drop its fstab line, and unless `/swap.img`
-exists already make one (`sudo fallocate -l 16G /swap.img && sudo chmod 600 /swap.img && sudo mkswap /swap.img`, a
-line `/swap.img none swap sw 0 0` in fstab, `sudo swapon -a`).
-
-## 6. Partitions before Ubuntu's
-
-Boot an Ubuntu live USB, open GParted, delete the partitions on the list, drag Ubuntu's partition over the freed
-space (start, then end), apply, and wait: every used block is copied. Restart without the stick. Ubuntu's UUID does
-not change, so fstab and GRUB still find it.
-
-## 7. Ubuntu on LVM
+### 3.9 Optional: Windows leftovers
 
 ```bash
 [ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
-# Freed space right after the LVM partition (deleted as in 5): one partition again.
-sudo growpart /dev/<disk> <LVM partition's number> && sudo pvresize /dev/<LVM partition>
-# Elsewhere on the disk: each freed partition joins the volume group instead (one filesystem, two partitions).
-sudo wipefs -a /dev/<freed partition> && sudo pvcreate /dev/<freed partition> && sudo vgextend <volume group> /dev/<freed partition>
-# Either way:
-sudo lvextend -r -l +100%FREE /dev/<volume group>/<root volume>
-```
-
-## 8. Boot entries of other systems
-
-Before or after 5 to 7. The EFI partition mounted at `/boot/efi` stays; a second EFI partition, if the look shows one,
-goes with the other system.
-
-```bash
-[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
-sudo efibootmgr                                               # note each other system's number, e.g. Windows Boot Manager
-sudo efibootmgr -b <number> -B                                # only those; "ubuntu" stays
 sudo tar -czf /root/esp-$(date +%F).tgz -C /boot/efi .
-sudo rm -r /boot/efi/EFI/Microsoft                            # its loader; EFI/ubuntu and EFI/BOOT stay
-sudo update-grub                                              # drops menu entries of systems that are gone
+sudo rm -r "/boot/efi/Boot" "/boot/efi/System Volume Information"   # the top-level ones; /boot/efi/EFI stays whole
+sudo rm /mnt/windows
 ```
 
-## 9. After the restart
+## 4. Done when
 
-```bash
-[ "$(hostname)" = "${BOX:-unset}" ] || { echo "Run this on the Razer box, not this machine"; exit 1; }
-lsblk -e7 -o NAME,SIZE,FSTYPE,MOUNTPOINTS && df -h / && efibootmgr
-systemctl is-active k3s ollama razer-sd tailscaled docker
-systemctl list-timers --no-pager | grep -E 'k3s-ip-guard|ollama-gpu-guard'
-sudo kubectl get nodes && sudo kubectl get pods -A | grep -v -E 'Running|Completed'
-ai-gateway-release status                                     # document reader, translation, Ollama, image server, gateway copy
-ollama list
-```
-
-Then, from a Mac, the live gateway sees the box again (its razer backends answer):
-
-```bash
-kubectl --kubeconfig ~/.kube/jeffi-azure.yaml -n jeffi exec deploy/jeffi-stores-ai-gateway-service -- node -e "fetch('http://localhost:8080/healthz').then(r => r.text()).then(console.log)"
-```
+- `ollama list` shows `gemma4:12b`, `gemma4-64k:12b`, the two abliterated names (and `nomic-embed-text` while
+  vectors are made on the box).
+- `lsblk` shows partition 1 (`/boot/efi`) and partition 3 (`/`), and `df -h /` about 920 GB.
+- `sudo BOX=$BOX ./root-move.sh verify` passes, and the live gateway's razer backends answer again.
