@@ -36,7 +36,7 @@ vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.
 
 import { versionOf } from '@/lib/site/themes/showcase'
 import { designPreviewSession, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
-import { moveSection, recipeOf, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
+import { moveSection, recipeOf, refitDesign, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
 import { firstDesign, pickDesign } from '@controller/lib/showcase-builder/pick'
 import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
 
@@ -155,6 +155,17 @@ describe('changing the worn design, without AI', () => {
     await setWord(h.site, 'headline', '')
     expect(h.site.content.words?.headline).toBeUndefined()
     expect(h.updates).toBe(updates)
+  })
+
+  it('draws the worn design again once the site has more, and only then', async () => {
+    const updates = h.updates
+    expect(await refitDesign(h.site)).toBe(false)
+    expect(h.updates).toBe(updates)
+    h.site = { ...h.site, content: { ...h.site.content, pictures: [{ image: 'https://cdn.example.com/a.jpg', at: 0 }] } }
+    expect(await refitDesign(h.site)).toBe(true)
+    expect(recipeOf(h.session)).toMatchObject({ id: 'glass-trusted', colours: 'mint' })
+    expect(recipeOf(h.session)!.has).toContain('photo')
+    expect(await refitDesign(h.site)).toBe(false)
   })
 
   it('wears a custom design made for this site again, and no one else\'s', async () => {

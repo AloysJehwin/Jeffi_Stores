@@ -49,11 +49,14 @@ export interface DesignRecipe {
   hide?: SectionKind[]
   /** The owner's order; the header stays first and the footer last. */
   order?: SectionKind[]
+  /** What the site had when the page was drawn: refitDesign draws it again once that changes. */
+  has?: Need[]
 }
 
 export type DesignResult = { ok: true; site: ShowcaseSiteRow; session: StudioSession } | { ok: false; status: number; error: string; code?: string }
 
 const kinds = (v: unknown): SectionKind[] => (Array.isArray(v) ? [...new Set(v.filter(isSectionKind))] : [])
+const needs = (v: unknown): Need[] => (Array.isArray(v) ? [...new Set(v.filter((n): n is Need => typeof n === 'string'))].sort() : [])
 
 /** The design a site's studio wears, or null (a page from a theme, an AI design or none). */
 export function recipeOf(s: Pick<StudioSession, 'direction'> | null | undefined): DesignRecipe | null {
@@ -67,6 +70,7 @@ export function recipeOf(s: Pick<StudioSession, 'direction'> | null | undefined)
     ...(Object.keys(use).length ? { use } : {}),
     ...(kinds(d.hide).length ? { hide: kinds(d.hide) } : {}),
     ...(kinds(d.order).length ? { order: kinds(d.order) } : {}),
+    ...(Array.isArray(d.has) ? { has: needs(d.has) } : {}),
   }
 }
 
@@ -140,9 +144,10 @@ export async function drawDesign(site: ShowcaseSiteRow, recipe: DesignRecipe): P
   if (recipe.id.startsWith(CUSTOM_DESIGN)) return drawCustom(site, recipe)
   const design = showcaseDesign(recipe.id)
   if (!design) return null
-  const page = await designPage(design.id, { has: whatItHas(site), use: recipe.use, hide: recipe.hide, india: !abroad(site) })
+  const has = whatItHas(site)
+  const page = await designPage(design.id, { has, use: recipe.use, hide: recipe.hide, india: !abroad(site) })
   if (!page) return null
-  const direction = designDirection(design, recipe.colours, { ...recipe, trade: siteTrade(site) })
+  const direction = designDirection(design, recipe.colours, { ...recipe, trade: siteTrade(site), has: needs(has) })
   const order = byOrder(page.order, id => versionOf(page.blocks[id])?.kind, recipe.order)
   return { page: { ...page, order }, theme: direction.theme, direction }
 }
@@ -167,6 +172,18 @@ export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, 
   if (!saved) return { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
   if (site.status === 'draft') await copyStudioPage(site, saved).catch(err => console.warn('[showcase design] page not copied:', (err as Error).message))
   return { ok: true, site, session: saved }
+}
+
+/**
+ * The worn design drawn again once the site has more or less than when it was drawn (pictures found, words or reviews
+ * in): the same design, colours and choices, its sections in the versions that now fit. False when nothing changed.
+ */
+export async function refitDesign(site: ShowcaseSiteRow): Promise<boolean> {
+  const session = await startShowcaseStudio(site.ownerId, site)
+  const recipe = recipeOf(session)
+  if (!recipe || recipe.id.startsWith(CUSTOM_DESIGN) || buildRunning(session)) return false
+  if (recipe.has && recipe.has.join() === needs(whatItHas(site)).join()) return false
+  return (await wearDesign(site, session, recipe)).ok
 }
 
 /** A design (and colour set) as the site's: the same design again keeps the owner's sections, hidden ones and order. */

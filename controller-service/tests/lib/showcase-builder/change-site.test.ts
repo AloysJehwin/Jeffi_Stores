@@ -88,8 +88,8 @@ vi.mock('@controller/lib/showcase-builder/pictures', () => ({
 }))
 
 import { cleanContent } from '@/lib/showcase/clean'
-import type { SectionKind } from '@/lib/site/themes/showcase'
-import { changeSite, routeByRules } from '@controller/lib/showcase-builder/change-site'
+import { showcaseDesign, type SectionKind } from '@/lib/site/themes/showcase'
+import { changeSite, routeByRules, styleSite } from '@controller/lib/showcase-builder/change-site'
 import { recipeOf, useDesign } from '@controller/lib/showcase-builder/design'
 import { claimFree, writeWords } from '@controller/lib/showcase-builder/write-words'
 
@@ -235,12 +235,39 @@ describe('changeSite', () => {
     expect(h.site.business.hours).toBe('Mon to Sat, 9 am to 7 pm')
   })
 
+  it('says what kind of change it is before doing it, and leaves a detail to the caller that keeps the details', async () => {
+    const told: string[] = []
+    const saved: string[] = []
+    const hooks = { started: (what: string, label: string) => void told.push(`${what}: ${label}`), saveDetail: async (field: string, value: string) => (saved.push(`${field}: ${value}`), true) }
+    const text = await changeSite(h.site, 'change the headline to "Fresh every morning"', 'call', hooks)
+    expect(text.done).toMatchObject({ what: 'text', ok: true, key: 'headline' })
+    h.answers.push({ action: 'detail', field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' })
+    const detail = await changeSite(h.site, 'we now close at seven', 'call', hooks)
+    expect(detail.done).toMatchObject({ what: 'detail', label: 'the hours', ok: true })
+    expect(told).toEqual(['text: the headline', 'detail: the hours'])
+    expect(saved).toEqual(['hours: Mon to Sat, 9 am to 7 pm'])
+    expect(h.site.business.hours).toBe(BAKERY.business.hours)
+  })
+
   it('keeps the twenty newest wishes', () => {
     const many = Array.from({ length: 25 }, (_, i) => ({ text: `wish ${i}`, at: '2026-12-29T10:00:00.000Z', from: 'portal' }))
     const kept = cleanContent({ wishes: many }).wishes!
     expect(kept).toHaveLength(20)
     expect(kept[0].text).toBe('wish 5')
     expect(kept[19].text).toBe('wish 24')
+  })
+})
+
+describe('styleSite', () => {
+  it('puts the look they describe on the design they have: its colours, another design only for another look', async () => {
+    expect(await styleSite(h.site, 'something in blue')).toBe(true)
+    expect(recipeOf(h.session)).toMatchObject({ id: 'glass-local', colours: 'lagoon' })
+    expect(await styleSite(h.site, 'modern and sleek')).toBe(false)
+    expect(await styleSite(h.site, 'friendly and helpful')).toBe(false)
+    expect(recipeOf(h.session)).toMatchObject({ id: 'glass-local', colours: 'lagoon' })
+    expect(await styleSite(h.site, 'simple and clean')).toBe(true)
+    expect(showcaseDesign(recipeOf(h.session)!.id)!.look).toBe('minimalist')
+    expect(h.calls).toHaveLength(0)
   })
 })
 
@@ -287,6 +314,13 @@ describe('writeWords', () => {
     h.answers.push({ words: { cta: 'Order a cake', headline: 'Fresh from the oven' } })
     await writeWords(h.site)
     expect(h.site.content.words).toMatchObject({ cta: 'Call us today', headline: 'Fresh from the oven' })
+  })
+
+  it('fresh, for another trade, writes every text again but the ones the person asked for', async () => {
+    h.site.content.words = { headline: 'Bread for Madurai', cta: 'Call us today', lead: 'Our old line' }
+    h.answers.push({ words: { headline: 'Tailoring for every occasion', cta: 'Book a fitting', lead: 'Shirts and suits, cut to measure.' } })
+    await writeWords(h.site, { fresh: true, keep: ['cta'] })
+    expect(h.site.content.words).toMatchObject({ headline: 'Tailoring for every occasion', cta: 'Call us today', lead: 'Shirts and suits, cut to measure.' })
   })
 
   it('at the limit asks nothing and answers 402; the page keeps its words', async () => {

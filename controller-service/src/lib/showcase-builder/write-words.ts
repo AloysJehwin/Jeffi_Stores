@@ -84,9 +84,10 @@ function describedServices(have: ShowcaseService[], suggested: ReturnType<typeof
 }
 
 /** The words not written yet, the services' texts and the questions, written in one call and saved on the site. */
-export async function writeWords(site: ShowcaseSiteRow, o: { notes?: string | null } = {}): Promise<WordsResult> {
+export async function writeWords(site: ShowcaseSiteRow, o: { notes?: string | null; fresh?: boolean; keep?: readonly string[] } = {}): Promise<WordsResult> {
   const own = cleanWords(site.content.words)
-  const open = WORDS.map(w => w.key).filter(k => !own[k])
+  // `fresh` writes again every text but the ones in `keep` (the person's own), as for another trade.
+  const open = WORDS.map(w => w.key).filter(k => !own[k] || (o.fresh && !o.keep?.includes(k)))
   const notes = (o.notes ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTES_MAX)
   try {
     const out = await siteFunded(site, () => ask(site, open, notes))
@@ -98,7 +99,7 @@ export async function writeWords(site: ShowcaseSiteRow, o: { notes?: string | nu
     for (const w of WORDS) {
       const v = out.words?.[w.key]
       const t = typeof v === 'string' ? fitWord(v, w.max) : ''
-      if (words[w.key] || !t || !claimFree(t)) continue
+      if (!open.includes(w.key) || (words[w.key] && words[w.key] !== own[w.key]) || !t || !claimFree(t)) continue
       words[w.key] = t
       written++
     }

@@ -19,10 +19,10 @@ export async function left(site: Pick<ShowcaseSiteRow, 'id' | 'ownerId'>): Promi
   return leftOf(await getStudioSession(site.ownerId, 'showcase', site.id))
 }
 
-/** fn on what is left of the site's budget, its spend added to the site's studio; StudioBudgetError when nothing is left. */
-export async function siteFunded<T>(site: ShowcaseSiteRow, fn: () => Promise<T>): Promise<T> {
+/** fn on what is left of the site's budget (at most `max`), its spend added to the site's studio; StudioBudgetError when nothing is left. */
+export async function siteFunded<T>(site: ShowcaseSiteRow, fn: () => Promise<T>, max = Infinity): Promise<T> {
   const session = await startShowcaseStudio(site.ownerId, site)
   const rest = leftOf(session)
   if (rest <= 0) throw new StudioBudgetError()
-  return funded(session.id, rest, fn)
+  return funded(session.id, Math.min(rest, max), fn)
 }
