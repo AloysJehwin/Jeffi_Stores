@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 
 const confirm = vi.hoisted(() => vi.fn())
@@ -26,7 +26,7 @@ import { useAdjustable } from '@/components/admin/widgets/Adjustable'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { WidgetHostContext } from '@/components/admin/widgets/stores'
 import { AdminPagesContext } from '@/contexts/AdminPagesContext'
-import type { WidgetConfig } from '@/lib/dashboards/types'
+import { PICK_GRAINS, type WidgetConfig } from '@/lib/dashboards/types'
 import { CATALOG, answer, json } from './catalog'
 
 let layouts = { mine: {}, store: {}, canPublish: false }
@@ -215,6 +215,24 @@ describe('a card built from the catalog', () => {
     expect(dialog().getByRole('combobox', { name: 'Group by' }).textContent).toContain('Order status')
     draw('Line chart')
     expect((await saved())[0]).toMatchObject({ type: 'line', series: line.series })
+  })
+
+  it('forgets what a new type cannot show, so nothing stays out of sight', async () => {
+    const { saved } = await openOwn([{ ...line, derive: 'div', calc: 'avg', limit: 5 }])
+    for (const name of ['Pie chart', 'Line chart']) {
+      tab('Look')
+      fireEvent.click(within(dialog().getByRole('group', { name: 'Widget type' })).getByRole('button', { name }))
+    }
+    const [w] = await saved()
+    expect(w).toMatchObject({ type: 'line', series: line.series })
+    expect([w.derive, w.calc, w.limit]).toEqual([undefined, undefined, undefined])
+  })
+
+  it('holds the target of "first as % of second" as a share', async () => {
+    const { saved } = await openOwn([{ ...tile, series: line.series, derive: 'pct' }])
+    tab('Target')
+    type('Target', '25')
+    expect((await saved())[0].target).toBe(0.25)
   })
 
   it('covers its own dates and is compared with others', async () => {
@@ -445,6 +463,29 @@ describe('each part on its own', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Week' }))
     expect(last().grain).toBe('week')
   })
+  it('dates: offers the steps one can pick, and no hours of a value kept by the day', async () => {
+    render(<DatesTab cfg={line} onChange={change} ctx={ctx} follow="page" />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time step' }))
+    expect(screen.getAllByRole('option')).toHaveLength(PICK_GRAINS.length)
+    expect(screen.queryByRole('option', { name: /weekday_hour/ })).toBeNull()
+    cleanup()
+    render(<DatesTab cfg={{ ...line, series: [{ measure: 'expenses.amount' }] }} onChange={change} ctx={ctx} follow="page" />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time step' }))
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(PICK_GRAINS.length - 2))
+    expect(screen.queryByRole('option', { name: 'Hour' })).toBeNull()
+  })
+  it('dates: says when the page has no dates, and which days the card shows then', () => {
+    render(<DatesTab cfg={line} onChange={change} ctx={{ period: null }} follow="page" />)
+    expect(screen.getByText(/^No dates on this page: /)).toBeTruthy()
+    cleanup()
+    render(<DatesTab cfg={line} onChange={change} ctx={ctx} follow="page" />)
+    expect(screen.queryByText(/No dates on this page/)).toBeNull()
+  })
+  it('filters: names the page filters the card does not follow', async () => {
+    const page = { filters: [{ dim: 'status', op: 'is' as const, values: ['shipped'] }, { dim: 'device', op: 'is' as const, values: ['mobile'] }], unfiltered: ['Payment'] }
+    render(<FiltersTab cfg={tile} onChange={change} dims={dims} ctx={page} />)
+    expect(await screen.findByText('Not filtered by Payment and Device')).toBeTruthy()
+  })
   it('filters: says when a value has no fields, and keeps the number of groups in bounds', () => {
     render(<FiltersTab cfg={tile} onChange={change} dims={[]} />)
     expect(screen.getByText("These values can't be filtered.")).toBeTruthy()
@@ -542,6 +583,13 @@ describe('each part on its own', () => {
     expect(copy.dataset.widget).toBeUndefined()
     expect(onPage.querySelector('#t')).toBeTruthy()
   })
+  it('types: no week heat map of a value kept by the day, and no number of groups on a map', async () => {
+    render(<TypePictures cfg={{ ...line, series: [{ measure: 'expenses.amount' }] }} ctx={ctx} dims={dims} onPick={vi.fn()} />)
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Week heat map' }).disabled).toBe(true))
+    cleanup()
+    render(<FiltersTab cfg={{ ...tile, type: 'map', dim: 'city' }} onChange={change} dims={dims} />)
+    expect(screen.queryByLabelText('How many to show')).toBeNull()
+  })
   it('types: a pie needs a field to group by', () => {
     const pick = vi.fn()
     render(<TypePictures cfg={tile} ctx={ctx} dims={[]} onPick={pick} />)
@@ -618,6 +666,65 @@ describe('the hint for touch screens', () => {
     first.unmount()
     render(<WidgetArea area="adjust.hint.kpis">{kpis}</WidgetArea>)
     expect(screen.queryByText('Press and hold a card to adjust it.')).toBeNull()
+  })
+})
+
+describe('a board two people change', () => {
+  it("goes on from the newer version with this person's changes on top", async () => {
+    const other: WidgetConfig = { id: 'w9', type: 'tile', w: 1, h: 1, series: [{ measure: 'orders.placed' }], title: 'Theirs too' }
+    let theirs = () => {}
+    const save = vi.fn(async (_list: WidgetConfig[], since?: string) => {
+      if (since !== 'v1') return null
+      theirs()
+      return { version: 'v2' }
+    })
+    function Shared() {
+      const [board, setBoard] = useState({ cards: [line, tile], version: 'v1' })
+      theirs = () => setBoard({ cards: [{ ...line, title: 'Theirs' }, tile, other], version: 'v2' })
+      return <AdjustDialog area="dashboard" kind="blocks" follow="dashboard" widgets={board.cards} version={board.version} lookFor={() => ({})} ctx={{ period: { from: '2026-12-01', to: '2026-12-07' } }} onSave={save} onClose={() => {}} />
+    }
+    render(<Shared />)
+    await dialog().findByRole('tab', { name: 'Filters' })
+    press('Sales')
+    tab('Name and size')
+    type('Title', 'Mine')
+    press('Save')
+    expect(await dialog().findByText('Someone else saved these cards in the meantime. Load their version: your changes are kept.')).toBeTruthy()
+    expect(dialog().queryByRole('button', { name: 'Save' })).toBeNull()
+    press('Load the newer version')
+    press('Save')
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    const [list, since] = save.mock.lastCall!
+    expect(since).toBe('v2')
+    expect(list.map((w) => w.title)).toEqual(['Theirs', 'Mine', 'Theirs too'])
+  })
+
+  it('keeps the dialog and the change when the save is refused for a newer board with the same cards (a new name)', async () => {
+    let renamed = () => {}
+    let closed = false
+    const save = vi.fn(async (_list: WidgetConfig[], since?: string) => {
+      if (since !== 'v1') return null
+      renamed()
+      return { version: 'v2' }
+    })
+    function Renamed() {
+      const [version, setVersion] = useState('v1')
+      renamed = () => setVersion('v2')
+      return <AdjustDialog area="dashboard" kind="blocks" follow="dashboard" widgets={[line, tile]} version={version} lookFor={() => ({})} ctx={{ period: { from: '2026-12-01', to: '2026-12-07' } }} onSave={save} onClose={() => (closed = true)} />
+    }
+    render(<Renamed />)
+    await dialog().findByRole('tab', { name: 'Filters' })
+    press('Sales')
+    tab('Name and size')
+    type('Title', 'Mine')
+    press('Save')
+    expect(await dialog().findByText('Someone else saved these cards in the meantime. Load their version: your changes are kept.')).toBeTruthy()
+    expect(closed).toBe(false)
+    press('Load the newer version')
+    press('Save')
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    expect(save.mock.lastCall![1]).toBe('v2')
+    expect(save.mock.lastCall![0].map((w) => w.title)).toContain('Mine')
   })
 })
 

@@ -44,8 +44,21 @@ CREATE TABLE public.analytics_dashboard_shares (
 );
 
 --
+-- Who asked to be told when a board's card crosses a limit ("Tell me" is each person's own, kept from
+-- the session that switched it on; lib/dashboards/store.ts). rule: what the rule says, e.g. lt:10.
+--
+
+CREATE TABLE public.analytics_dashboard_watchers (
+    dashboard_id uuid NOT NULL,
+    card_id character varying(40) NOT NULL,
+    rule character varying(48) NOT NULL,
+    admin_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
 -- Which limits of a card's rules stand crossed, so a message goes out once per crossing
--- (lib/dashboards/alerts.ts). card_key: where the card is, its id and the rule's place.
+-- (lib/dashboards/alerts.ts). card_key: where the card is, its id and what the rule says.
 --
 
 CREATE TABLE public.admin_card_alert_states (

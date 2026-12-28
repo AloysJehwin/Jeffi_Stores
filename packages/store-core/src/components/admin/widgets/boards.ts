@@ -74,6 +74,15 @@ function storeOf(host: WidgetHost): Store {
   return store
 }
 
+/** A save refused because someone saved the cards since they were read. The page then shows theirs, which the editor
+ * goes on from (edit.ts onTop()). */
+export interface Newer {
+  version: string
+}
+
+/** What a save answers: nothing when saved, a message, or the newer version. */
+export type SaveResult = string | null | Newer
+
 export interface Boards {
   on: boolean
   /** This section's boards. */
@@ -96,14 +105,21 @@ export function useBoardActions() {
     const s = store.get()
     store.emit({ ...s, list: s.list.some((b) => b.id === doc.id) ? s.list.map((b) => (b.id === doc.id ? doc : b)) : [doc, ...s.list] })
   }
-  const patch = async (id: string, json: { name?: string; layout?: AreaLayout; teamAccess?: DashboardAccess }) => {
+  const patch = async (id: string, json: { name?: string; layout?: AreaLayout; teamAccess?: DashboardAccess; updatedAt?: string }): Promise<SaveResult> => {
     const { ok, data } = await api<{ dashboard?: DashboardDoc }>(`${store.url}/${id}`, { method: 'PATCH', json })
     if (ok && data.dashboard) put(data.dashboard)
     else if (ok) {
       const was = store.get().list.find((b) => b.id === id)
-      if (was) put({ ...was, ...json, updatedAt: new Date().toISOString() } as DashboardDoc)
+      const { updatedAt: _, ...changed } = json
+      if (was) put({ ...was, ...changed, updatedAt: new Date().toISOString() } as DashboardDoc)
     }
-    return ok ? null : (data.error ?? 'error')
+    if (ok) return null
+    // Saved by someone else since it was read: the page shows theirs, the editor goes on from it.
+    if (json.updatedAt && data.dashboard) {
+      put(data.dashboard)
+      return { version: data.dashboard.updatedAt }
+    }
+    return data.error ?? 'error'
   }
   const choose = (area: string, id: string | null) => {
     const s = store.get()
@@ -122,9 +138,10 @@ export function useBoardActions() {
       choose(area, data.dashboard.id)
       return null
     },
-    save: (id: string, layout: AreaLayout) => patch(id, { layout }),
-    rename: (id: string, name: string) => patch(id, { name }),
-    share: (id: string, teamAccess: DashboardAccess) => patch(id, { teamAccess }),
+    /** `since`: the board as the editor read it, so a save by someone else meanwhile is not overwritten. */
+    save: (id: string, layout: AreaLayout, since?: string) => patch(id, { layout, ...(since && { updatedAt: since }) }),
+    rename: async (id: string, name: string) => (await patch(id, { name })) as string | null,
+    share: async (id: string, teamAccess: DashboardAccess) => (await patch(id, { teamAccess })) as string | null,
     async remove(id: string): Promise<string | null> {
       const { ok, data } = await api(`${store.url}/${id}`, { method: 'DELETE' })
       if (!ok) return data.error ?? 'error'

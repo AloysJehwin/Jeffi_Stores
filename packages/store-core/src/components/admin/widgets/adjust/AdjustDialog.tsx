@@ -11,6 +11,7 @@ import { useSheetMenu, useSheetQuestion } from '@/components/admin/kit/in-sheet'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { numberDef } from '@/lib/dashboards/defs'
 import { newWidgetId } from '@/lib/dashboards/layout'
+import { fitShows } from '@/lib/dashboards/shape'
 import { MAX_WIDGETS, type CatalogMeta, type SeriesSpec, type WidgetConfig } from '@/lib/dashboards/types'
 import { arrowStep } from '@/lib/shared/reading-direction'
 import type { WidgetContext } from '../query'
@@ -20,7 +21,8 @@ import { WidgetCell } from '../WidgetGrid'
 import { BoardsTab } from './BoardsTab'
 import { Covers, DatesTab } from './DatesTab'
 import { DownloadMenu, useDownloads } from './DownloadMenu'
-import { fromDef, groupsFor, newCard, pageCard, seriesOf, sharedDims, similarTo, tidy, withType, type BuiltinInfo } from './edit'
+import type { Newer, SaveResult } from '../boards'
+import { fromDef, goalFormat, groupsFor, newCard, onTop, pageCard, seriesOf, sharedDims, similarTo, tidy, withType, type BuiltinInfo } from './edit'
 import { FiltersTab } from './FiltersTab'
 import { GoalTab } from './GoalTab'
 import { Library } from './Library'
@@ -55,7 +57,11 @@ export interface AdjustDialogProps {
   onPage?: (id?: string) => HTMLElement | null
   /** Whose dates a card follows. */
   follow?: 'page' | 'dashboard'
-  onSave: (widgets: WidgetConfig[]) => Promise<string | null>
+  /** `since`: the version given in `version`, or the newer one this person went on from. */
+  onSave: (widgets: WidgetConfig[], since?: string) => Promise<SaveResult>
+  /** The cards as read (a shared board's updatedAt). A save by someone else since then comes back as Newer, after the
+   * caller shows their version in `widgets`. */
+  version?: string
   /** Drops this person's own layout (given when there is one). */
   onReset?: () => Promise<string | null>
   /** Saves the layout as everyone's default. */
@@ -95,6 +101,7 @@ function Editor({
   onPage,
   follow = 'page',
   onSave,
+  version,
   onReset,
   onPublish,
   onUnpublish,
@@ -108,8 +115,11 @@ function Editor({
   const phone = useIsMobile()
   // A saved card the page doesn't have right now stays saved, out of sight.
   const there = (w: WidgetConfig) => !w.builtin || builtins.some((b) => b.id === w.builtin)
-  const [first] = useState(widgets)
+  const [first, setFirst] = useState(widgets)
   const [draft, setDraft] = useState(widgets)
+  /** The version the next save goes on from, and someone's newer one that a save met. */
+  const [since, setSince] = useState(version)
+  const [newer, setNewer] = useState<Newer | null>(null)
   const [current, setCurrent] = useState<string | null>(() => (widgets.find((w) => w.id === start && there(w)) ?? widgets.find(there))?.id ?? null)
   const [adding, setAdding] = useState(current === null)
   const [picked, setPicked] = useState<Tab | null>(null)
@@ -135,7 +145,9 @@ function Editor({
   const groups = useMemo(() => (catalog ? groupsFor(area, catalog.groups) : []), [area, catalog])
   const similar = useMemo(() => (catalog && measure && page?.label ? similarTo(page.label, catalog.measures.map((m) => ({ id: m.id, name: measure(m.id) }))) : []), [catalog, measure, page?.label])
 
-  const change = (next: WidgetConfig) => setDraft((l) => l.map((w) => (w.id === current ? next : w)))
+  const adds = (m: string) => !!catalog?.measures.find((x) => x.id === m)?.adds
+  // A setting the card no longer has room for goes with the change, not out of sight.
+  const change = (next: WidgetConfig) => setDraft((l) => l.map((w) => (w.id === current ? (catalog ? fitShows(next, adds) : next) : w)))
   const choose = (id: string) => {
     setCurrent(id)
     setAdding(false)
@@ -159,14 +171,32 @@ function Editor({
     else setAdding(true)
   }
 
-  const run = async (fn: () => Promise<string | null>) => {
+  const run = async (fn: () => Promise<SaveResult>) => {
     setBusy(true)
     setError(null)
-    const err = await fn()
+    const res = await fn()
     setBusy(false)
-    if (err) setError(err)
+    if (res && typeof res === 'object') setNewer(res)
+    else if (res) setError(res)
     else onClose()
   }
+  /** Someone's newer version, as the page now shows it, with this person's changes on top; the next save goes on from it. */
+  const loadNewer = () => {
+    if (!newer) return
+    const merged = onTop(widgets, first, draft)
+    setDraft(merged)
+    setFirst(widgets)
+    setSince(newer.version)
+    setNewer(null)
+    if (!merged.some((w) => w.id === current)) setCurrent(merged.find(there)?.id ?? null)
+  }
+  // The board moved on while this was open: by this person's own change of it (its name, who sees it), the cards are the
+  // same and the save goes on from there; other cards are someone's newer version.
+  useEffect(() => {
+    if (newer || version === since) return
+    if (JSON.stringify(widgets) === JSON.stringify(first)) setSince(version)
+    else if (version) setNewer({ version })
+  }, [version, since, newer, widgets, first])
   const publish = async () => {
     if (await ask({ title: t('publish'), message: t('publishConfirm'), confirmLabel: t('publish') })) run(() => onPublish!(draft.map(tidy)))
   }
@@ -185,7 +215,7 @@ function Editor({
   if (origin && JSON.stringify(origin) !== JSON.stringify(cfg)) resets.push({ label: t('resetCard'), onClick: () => change(origin) })
   if (onReset) resets.push({ label: t('resetAll'), onClick: async () => (await ask({ title: t('resetAll'), message: t('resetAllConfirm'), confirmLabel: t('reset') })) && run(onReset) })
   if (onUnpublish) resets.push({ label: t('unpublish'), onClick: unpublish })
-  const downloadProps = { cfg: cfg && own ? tidy(own) : null, name: cfg ? nameOf(cfg) : '', el: () => (cfg && onPage?.(cfg.id)) ?? null, ctx, adds: (m: string) => !!catalog?.measures.find((x) => x.id === m)?.adds, onError: setError }
+  const downloadProps = { cfg: cfg && own ? tidy(own) : null, name: cfg ? nameOf(cfg) : '', el: () => (cfg && onPage?.(cfg.id)) ?? null, ctx, adds, onError: setError }
   const downloads = useDownloads(downloadProps)
   // A phone keeps Save alone at the foot of the sheet, in reach of the thumb; the rest is behind "…" at its top.
   const more: MenuItem[] = phone ? [...downloads, ...(onPublish ? [{ label: t('publish'), onClick: publish }] : []), ...resets] : []
@@ -290,8 +320,8 @@ function Editor({
       />
     )
   } else if (tab === 'dates') body = <DatesTab cfg={own!} onChange={change} ctx={ctx} follow={follow} />
-  else if (tab === 'filters') body = <FiltersTab cfg={own!} onChange={change} dims={dims} />
-  else if (tab === 'goal') body = <GoalTab key={cfg.id} cfg={own!} onChange={change} format={catalog?.measures.find((m) => m.id === series[0]?.measure)?.format ?? 'number'} />
+  else if (tab === 'filters') body = <FiltersTab cfg={own!} onChange={change} dims={dims} ctx={ctx} />
+  else if (tab === 'goal') body = <GoalTab key={cfg.id} cfg={own!} onChange={change} format={goalFormat(own!, catalog)} />
   else body = <NameTab cfg={cfg} onChange={change} page={info} name={defaultName(cfg)} tiles={inRow(cfg)} linked={catalog !== undefined} />
 
   const preview = cfg && !(phone && tab === 'cards') && (
@@ -322,6 +352,11 @@ function Editor({
                   {error}
                 </p>
               )}
+              {newer && (
+                <p role="alert" data-part="newer" className="basis-full line-clamp-2 break-words text-sm text-foreground">
+                  {t('newer')}
+                </p>
+              )}
               {!phone && resets.length > 0 && <Menu label={t('reset')} icon={<RotateCcw className="h-4 w-4" aria-hidden />} items={resets} named disabled={busy} />}
               {!phone && cfg && own && <DownloadMenu {...downloadProps} />}
               {!phone && onPublish && (
@@ -329,9 +364,15 @@ function Editor({
                   {t('publish')}
                 </FormButton>
               )}
-              <FormButton type="button" pending={busy} onClick={() => run(() => onSave(draft.map(tidy)))} className="max-md:flex-1">
-                {t('save')}
-              </FormButton>
+              {newer ? (
+                <FormButton type="button" onClick={loadNewer} className="max-md:flex-1">
+                  {t('loadNewer')}
+                </FormButton>
+              ) : (
+                <FormButton type="button" pending={busy} onClick={() => run(() => onSave(draft.map(tidy), since))} className="max-md:flex-1">
+                  {t('save')}
+                </FormButton>
+              )}
             </>
           )
         }

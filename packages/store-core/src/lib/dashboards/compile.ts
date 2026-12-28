@@ -106,6 +106,7 @@ export function compileGroup(plan: GroupPlan): Sql {
 
   const groupExprs: string[] = []
   const select: string[] = []
+  let having = ''
   const bucket = plan.grain && t ? bucketExpr(t, plan.grain) : null
   if (bucket) {
     select.push(`${bucket} AS k`)
@@ -118,7 +119,12 @@ export function compileGroup(plan: GroupPlan): Sql {
     select.push(`${key} AS ${bucket ? 's' : 'k'}`)
     groupExprs.push(key)
     if (dim.name) select.push(`MAX((${dim.name})::text) AS nm`)
-    if (plan.keys) where.push(`${key} = ANY(${params.add(plan.keys)}::text[])`)
+    if (plan.keys) {
+      const keys = params.add(plan.keys)
+      // By group the total stays that of every group, so what lies past the keys is the rest (Others, a share of the whole).
+      if (bucket) where.push(`${key} = ANY(${keys}::text[])`)
+      else having = `GROUPING(${key}) = 1 OR ${key} = ANY(${keys}::text[])`
+    }
   }
   measures.forEach((m, i) => select.push(`(${m.expr}) AS m${i}`))
   const grouped = groupExprs.length > 0
@@ -129,6 +135,7 @@ export function compileGroup(plan: GroupPlan): Sql {
   if (where.length) text += `\nWHERE ${where.join('\n  AND ')}`
   if (grouped) {
     text += `\nGROUP BY GROUPING SETS ((${groupExprs.join(', ')}), ())`
+    if (having) text += `\nHAVING ${having}`
     // The total row first, so a LIMIT never cuts it.
     if (dim && !bucket) text += `\nORDER BY g DESC, m0 DESC NULLS LAST, k\nLIMIT ${params.add((plan.limit ?? 10) + 1)}`
   }

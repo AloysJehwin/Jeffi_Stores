@@ -247,6 +247,8 @@
   "resetAllConfirm": "O seu layout próprio desta seção será removido. Você verá de novo o layout da equipe ou os cartões próprios da página.",
   "more": "Mais",
   "discard": "Descartar suas alterações?",
+  "newer": "Outra pessoa salvou estes cartões nesse meio-tempo. Carregue a versão dela: suas alterações são mantidas.",
+  "loadNewer": "Carregar a versão mais recente",
   "discardYes": "Descartar",
   "keepEditing": "Continuar editando"
 }

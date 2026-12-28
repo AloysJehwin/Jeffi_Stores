@@ -11,6 +11,8 @@
   "ofTarget": "{pct}% dari {target}",
   "noTarget": "Tetapkan target untuk melacak kemajuan.",
   "noData": "Tidak ada data untuk tanggal ini.",
+  "unfiltered": "Tidak difilter menurut {names}",
+  "cardFailed": "Kartu ini tidak dapat ditampilkan.",
   "previousOf": "{name} (perbandingan)",
   "byDim": "{measure} menurut {dim}",
   "pickMetric": "Pilih metrik.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Sama seperti halaman",
     "dashboard": "Sama seperti dasbor",
+    "pageNone": "Halaman ini tidak punya tanggal: {days}",
     "custom": "Tanggal khusus"
   },
   "compare": {
@@ -192,6 +195,7 @@
     "queryFailed": "Tidak dapat memuat widget ini.",
     "loadFailed": "Tidak dapat memuat. Coba lagi.",
     "saveFailed": "Tidak dapat menyimpan. Coba lagi.",
+    "conflict": "Orang lain telah menyimpan papan ini sementara itu.",
     "noPublish": "Hanya pemilik yang dapat memublikasikan tata letak untuk tim.",
     "nameLength": "Beri nama hingga 80 karakter.",
     "limit": "Anda dapat memiliki hingga {count} dasbor.",

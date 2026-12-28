@@ -9,6 +9,7 @@ import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { AdminLink, BoardCard, EmptyNote, SERIES, SEVERITY_COLOR, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
+import type { Period } from '@/lib/overview/period'
 
 interface Row {
   key: string
@@ -23,7 +24,7 @@ const RANK = { high: 0, medium: 1, low: 2 } as const
 const SHOWN = 6
 
 /** Today's queue: open tasks, trends that slipped, and people waiting on a reply. */
-export default function ActNow({ trends, people, tasks }: { trends: OverviewAttention[]; people: AttentionItem[]; tasks: CrmSnapshot['tasks'] }) {
+export default function ActNow({ trends, people, tasks, period }: { trends: OverviewAttention[]; people: AttentionItem[]; tasks: CrmSnapshot['tasks']; period?: Period | null }) {
   const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [all, setAll] = useState(false)
@@ -48,7 +49,7 @@ export default function ActNow({ trends, people, tasks }: { trends: OverviewAtte
   const shown = all ? rows : rows.slice(0, SHOWN)
   return (
     <BoardCard title={t('crmBoard.attention.title')} hint={t('crmBoard.attention.hint')} className="h-full">
-      <WidgetArea area="crm.board.tasks" className="grid grid-cols-3 gap-2">
+      <WidgetArea area="crm.board.tasks" period={period} className="grid grid-cols-3 gap-2">
         <TaskTile key="mine" label={t('crmBoard.attention.mine')} value={tasks.mine} href="/admin/tasks?scope=mine&status=open" />
         <TaskTile key="overdue" label={t('crmBoard.attention.overdue')} value={tasks.overdue} href="/admin/tasks?status=overdue" alert />
         <TaskTile key="open" label={t('crmBoard.attention.open')} value={tasks.open} href="/admin/tasks?status=open" />

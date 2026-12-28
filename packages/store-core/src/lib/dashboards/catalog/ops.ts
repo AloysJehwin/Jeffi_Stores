@@ -30,6 +30,8 @@ export const googleAdsCube: Cube = {
   // The sync keeps each campaign's day and its ad groups' days: the campaign rows alone add up once.
   where: 'gad.ad_group_id = 0',
   time: { date: { sql: 'gad.date', type: 'date' } },
+  // Money in the account's currency, as the Google Ads page shows it.
+  currency: 'SELECT currency_code FROM ads_account WHERE id = 1',
   joins: { gc: 'LEFT JOIN ads_campaigns gc ON gc.campaign_id = gad.campaign_id' },
   dims: {
     campaign: { sql: 'gad.campaign_id::text', name: `COALESCE(gc.name, gad.campaign_id::text)`, kind: 'text', label: 'campaign', joins: ['gc'] },
@@ -44,6 +46,7 @@ export const metaAdsCube: Cube = {
   scope: 'meta_ads:read',
   from: 'mads_daily_metrics mad',
   time: { date: { sql: 'mad.date', type: 'date' } },
+  currency: 'SELECT currency FROM mads_account WHERE id = 1',
   joins: { mc: 'LEFT JOIN mads_campaigns mc ON mc.campaign_id = mad.campaign_id' },
   dims: {
     campaign: { sql: 'mad.campaign_id', name: `COALESCE(mc.name, mad.campaign_id)`, kind: 'text', label: 'campaign', joins: ['mc'] },
@@ -61,6 +64,7 @@ export const amazonAdsCube: Cube = {
   scope: 'amazon_ads:read',
   from: 'aads_daily_metrics aad',
   time: { date: { sql: 'aad.date', type: 'date' } },
+  currency: 'SELECT currency_code FROM aads_profile WHERE id = 1',
   joins: { ac: 'LEFT JOIN aads_campaigns ac ON ac.campaign_id = aad.campaign_id' },
   dims: { campaign: { sql: 'aad.campaign_id', name: `COALESCE(ac.name, aad.campaign_id)`, kind: 'text', label: 'campaign', joins: ['ac'] } },
 }

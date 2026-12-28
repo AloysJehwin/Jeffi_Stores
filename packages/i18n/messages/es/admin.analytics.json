@@ -11,6 +11,8 @@
   "ofTarget": "{pct} % de {target}",
   "noTarget": "Establece un objetivo para seguir el progreso.",
   "noData": "No hay datos para estas fechas.",
+  "unfiltered": "Sin filtrar por {names}",
+  "cardFailed": "No se pudo mostrar esta tarjeta.",
   "previousOf": "{name} (comparación)",
   "byDim": "{measure} por {dim}",
   "pickMetric": "Elige una métrica.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Igual que la página",
     "dashboard": "Igual que el panel",
+    "pageNone": "Esta página no tiene fechas: {days}",
     "custom": "Fechas personalizadas"
   },
   "compare": {
@@ -192,6 +195,7 @@
     "queryFailed": "No se pudo cargar este widget.",
     "loadFailed": "No se pudo cargar. Inténtalo de nuevo.",
     "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "conflict": "Otra persona guardó este tablero mientras tanto.",
     "noPublish": "Solo los propietarios pueden publicar un diseño para el equipo.",
     "nameLength": "Ponle un nombre de hasta 80 caracteres.",
     "limit": "Puedes tener hasta {count} paneles.",

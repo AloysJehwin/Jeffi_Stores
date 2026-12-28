@@ -247,6 +247,8 @@
   "resetAllConfirm": "Tata letak Anda sendiri untuk bagian ini dihapus. Anda akan melihat lagi tata letak tim, atau kartu bawaan halaman.",
   "more": "Lainnya",
   "discard": "Buang perubahan Anda?",
+  "newer": "Orang lain telah menyimpan kartu ini sementara itu. Muat versinya: perubahan Anda tetap ada.",
+  "loadNewer": "Muat versi terbaru",
   "discardYes": "Buang",
   "keepEditing": "Lanjutkan mengedit"
 }

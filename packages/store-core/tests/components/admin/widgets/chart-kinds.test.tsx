@@ -54,6 +54,8 @@ describe('what a card works out before drawing', () => {
     expect(shape(card({ derive: 'add' }), res({ series: [placed, placed] })).series[0].total).toBe(8)
     // One value has nothing to work out from.
     expect(shape(card({ derive: 'div' }), res({ series: [value] })).series[0]).toBe(value)
+    // Split by a field, the lines are the groups of one value: nothing to work out.
+    expect(shape(card({ derive: 'div', split: true, dim: 'status' }), res({ kind: 'time', series: [value, placed] })).series).toHaveLength(2)
   })
 
   it('the rest past the top ones, when the parts add up to the whole', () => {
@@ -68,14 +70,21 @@ describe('what a card works out before drawing', () => {
 
   it('each step as a running total, a recent average or a share', () => {
     const t = (values: (number | null)[], grain = 'day', more: ResultSeries[] = []) => res({ kind: 'time', grain: grain as WidgetResult['grain'], labels: values.map((_, i) => String(i)), series: [s({ values }), ...more] })
-    expect(shape(card({ calc: 'cum' }), t([1, null, 2])).series[0].values).toEqual([1, 1, 3])
+    const sums = { adds: () => true }
+    expect(shape(card({ calc: 'cum' }), t([1, null, 2]), sums).series[0].values).toEqual([1, 1, 3])
     expect(shape(card({ calc: 'avg' }), t([2, 4, 6])).series[0].values).toEqual([2, 3, 4])
     expect(shape(card({ calc: 'avg' }), t([2, 4, 6, 8], 'month')).series[0].values).toEqual([2, 3, 4, 6])
-    const two = shape(card({ calc: 'share' }), t([1, 3], 'day', [s({ key: 's1', values: [3, 1] })])).series
+    const two = shape(card({ calc: 'share' }), t([1, 3], 'day', [s({ key: 's1', values: [3, 1] })]), sums).series
     expect(two.map((x) => x.values)).toEqual([[0.25, 0.75], [0.75, 0.25]])
     expect(two[0].format).toBe('pct')
-    expect(shape(card({ calc: 'share' }), t([1, 3])).series[0].values).toEqual([0.25, 0.75])
-    expect(shape(card({ type: 'hbar', calc: 'share' }), res({ kind: 'dim', labels: ['a', 'b'], series: [s({ total: 100, values: [50, 30] })] })).series[0].values).toEqual([0.5, 0.3])
+    expect(shape(card({ calc: 'share' }), t([1, 3]), sums).series[0].values).toEqual([0.25, 0.75])
+    expect(shape(card({ type: 'hbar', calc: 'share' }), res({ kind: 'dim', labels: ['a', 'b'], series: [s({ total: 100, values: [50, 30] })] }), sums).series[0].values).toEqual([0.5, 0.3])
+    // Split by a field: a share of each step's whole, the groups past the top ones too.
+    expect(shape(card({ calc: 'share' }), { ...t([1, 3]), wholes: [4, 6] }, sums).series[0].values).toEqual([0.25, 0.5])
+    // No running total or share of values that don't add up, nor of one worked out from two; a recent average stays.
+    expect(shape(card({ calc: 'cum' }), t([1, null, 2])).series[0].values).toEqual([1, null, 2])
+    expect(shape(card({ calc: 'cum', derive: 'div' }), t([1, 2], 'day', [s({ key: 's1', values: [1, 1] })]), sums).series[0].values).toEqual([1, 2])
+    expect(shape(card({ calc: 'avg' }), t([2, 4])).series[0].values).toEqual([2, 3])
     const total = res({ series: [s()] })
     expect(shape(card({ type: 'tile', calc: 'cum' }), total)).toBe(total)
   })
@@ -88,6 +97,8 @@ describe('what the new kinds ask the server', () => {
     expect(buildQuery(card({ type: 'gauge', series: one }), { period: p })!.grain).toBeUndefined()
     expect(buildQuery(card({ type: 'heat', series: one, compare: 'year' }), { period: p })).toMatchObject({ grain: 'weekday_hour', compare: 'none' })
     expect(buildQuery(card({ type: 'map', series: one, dim: 'state' }), { period: p })).toMatchObject({ dim: 'state', limit: 40 })
+    // A number of groups kept from another type: a map still draws every state.
+    expect(buildQuery(card({ type: 'map', series: one, dim: 'state', limit: 5 }), { period: p })!.limit).toBe(40)
     expect(buildQuery(card({ type: 'multi', series: one }), { period: p })).toMatchObject({ grain: 'auto' })
     expect(buildQuery(card({ type: 'combo', series: one }), { period: p })).toMatchObject({ grain: 'auto' })
   })
@@ -221,6 +232,19 @@ describe('settings of what a card shows', () => {
     cleanup()
     const { container } = render(<ShowsField cfg={card({ type: 'tile', series: [{ measure: 'traffic.sessions' }] })} onChange={onChange} catalog={meta} />)
     expect(container.innerHTML).toBe('')
+  })
+
+  it('offers no running total, share or rest of values that do not add up', () => {
+    const onChange = vi.fn()
+    render(<ShowsField cfg={card({ series: [{ measure: 'traffic.sessions' }] })} onChange={onChange} catalog={meta} />)
+    expect(screen.getByRole('button', { name: 'Recent average' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Running total' })).toBeNull()
+    cleanup()
+    // Worked out from two, a ratio: no share of it, no rest.
+    render(<ShowsField cfg={card({ type: 'table', dim: 'status', series: [{ measure: 'orders.value' }, { measure: 'orders.placed' }], derive: 'div' })} onChange={onChange} catalog={meta} />)
+    expect(screen.getByText('Worked out from the first two')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Share of the whole' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Add the rest as Others' })).toBeNull()
   })
 
   it('stacks bars, writes numbers on the chart and hides the key', () => {

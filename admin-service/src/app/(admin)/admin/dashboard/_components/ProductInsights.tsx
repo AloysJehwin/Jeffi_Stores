@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
+import type { Period } from '@/lib/overview/period'
 import { Section, RankedBars, CompactStat, MiniStat, pctStr, Badge } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -17,7 +18,7 @@ function convTone(v: number | null): 'muted' | 'green' | 'amber' | 'red' {
   return 'red'
 }
 
-export default function ProductInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
+export default function ProductInsights({ data, host, period }: { data: DashboardAnalytics; host: string; period?: Period | null }) {
   const t = useTranslations('admin.core')
   const { rs, rsCompact, numStr } = useDashMoney()
   const { catalog: c, attention: a, engagement: e, money, topViewed, marginByProduct } = data.insights
@@ -27,7 +28,7 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
   const soldShare = c.activeProducts > 0 ? Math.round((c.productsSold / c.activeProducts) * 100) : 0
 
   return (
-    <WidgetArea area="dashboard.product" kind="blocks" cols={4} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+    <WidgetArea area="dashboard.product" period={period} kind="blocks" cols={4} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
       <Section title={t('dashboard.product.catalog')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.products')} />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat label={t('dashboard.product.active')} value={numStr(c.activeProducts)} href={ap('/admin/products', host)} />

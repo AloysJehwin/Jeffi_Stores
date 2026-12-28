@@ -11,6 +11,8 @@
   "ofTarget": "{pct}% of {target}",
   "noTarget": "Set a target to track progress.",
   "noData": "No data for these dates.",
+  "unfiltered": "Not filtered by {names}",
+  "cardFailed": "This card could not be shown.",
   "previousOf": "{name} (comparison)",
   "byDim": "{measure} by {dim}",
   "pickMetric": "Pick a metric.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Same as the page",
     "dashboard": "Same as the dashboard",
+    "pageNone": "No dates on this page: {days}",
     "custom": "Custom dates"
   },
   "compare": {
@@ -192,6 +195,7 @@
     "queryFailed": "Could not load this widget.",
     "loadFailed": "Could not load. Try again.",
     "saveFailed": "Could not save. Try again.",
+    "conflict": "Someone else saved this board in the meantime.",
     "noPublish": "Only owners can publish a layout for the team.",
     "nameLength": "Give it a name of up to 80 characters.",
     "limit": "You can have up to {count} dashboards.",

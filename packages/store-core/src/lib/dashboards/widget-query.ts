@@ -8,7 +8,10 @@ export interface WidgetContext {
   /** The page's period (or the dashboard's range) that widgets following the page use. */
   period?: Period | null
   compare?: Compare
+  /** The page's filters in use, as the catalog's fields: a card follows those its data has. */
   filters?: FilterSpec[]
+  /** The page's filters in use that no card can follow, by their names on the page. */
+  unfiltered?: string[]
   /** The store's day and financial year for presets (India's when not given). */
   today?: string
   fyStartMonth?: number
@@ -28,7 +31,8 @@ export function buildQuery(cfg: WidgetConfig, ctx: WidgetContext): WidgetQuery |
     if (time) q.grain = cfg.grain ?? 'auto'
     if (byDim && cfg.dim) q.dim = cfg.dim
     if (time && cfg.split && cfg.dim) q.split = true
-    if (q.dim && !time) q.limit = cfg.limit ?? (cfg.type === 'map' ? 40 : 10)
+    // A map draws every state, so it asks for all of them: one left out would read 0.
+    if (q.dim && !time) q.limit = cfg.type === 'map' ? 40 : (cfg.limit ?? 10)
     // The heat map's cells are the hours of a week.
     if (cfg.type === 'heat') Object.assign(q, { grain: 'weekday_hour', compare: 'none' })
   } else if (cfg.show?.spark) {

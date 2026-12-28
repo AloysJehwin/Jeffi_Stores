@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SplitRow } from '@/components/admin/kit/split-row'
 import { isCardLink } from '@/lib/dashboards/layout'
-import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
+import type { AreaLayout, CardWidth, Compare, FilterSpec, WidgetConfig } from '@/lib/dashboards/types'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { istToday, parsePeriod, type Period } from '@/lib/overview/period'
 import { pageCard, type BuiltinInfo } from './adjust/edit'
@@ -44,6 +44,10 @@ export interface WidgetAreaProps {
   /** The page's period, which widgets set to "follow the page" use; defaults to the URL's ?from&to (the kit's PeriodBar). */
   period?: Period | null
   compare?: Compare
+  /** The page's filters in use, as the catalog's fields: a changed card follows those its data has. */
+  filters?: FilterSpec[]
+  /** The page's filters in use that a changed card can't follow, by their names on the page: the card says so. */
+  unfiltered?: string[]
   /** Opens the settings from outside, for an area that may have no card yet; it then takes no room while it has none. */
   opener?: MutableRefObject<(() => void) | null>
   children?: ReactNode
@@ -148,6 +152,12 @@ export function currentWidgets(layout: AreaLayout, kids: { id: string; row?: unk
   return [...out, ...defaults.filter((d) => !shown.has(d.id) && !seen.has(d.id))]
 }
 
+/** What an area's cards take from their page: its dates (none when it has none: a card says what it shows instead), its
+ * comparison and its filters. */
+export function pageContext(from: string | null | undefined, to: string | null | undefined, today: string, compare?: Compare, filters: FilterSpec[] = [], unfiltered: string[] = []): WidgetContext {
+  return { period: from || to ? parsePeriod(from, to, today) : null, compare, ...(filters.length && { filters }), ...(unfiltered.length && { unfiltered }) }
+}
+
 const sameShape = (a: WidgetConfig[], b: WidgetConfig[]) => a.length === b.length && a.every((w, i) => w.id === b[i].id && w.w === b[i].w)
 
 /** What a card without a name of its own is headed on the page. */
@@ -157,7 +167,7 @@ function headingOf(root: HTMLElement | null, id: string): string {
   return text.length > 60 ? '' : text
 }
 
-export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, opener, children }: WidgetAreaProps) {
+export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, filters, unfiltered, opener, children }: WidgetAreaProps) {
   const host = useWidgetHost()
   const state = useLayouts()
   const t = useTranslations('admin.adjust')
@@ -188,7 +198,8 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   const pFrom = period?.from ?? sp?.get('from')
   const pTo = period?.to ?? sp?.get('to')
   const today = istToday(new Date(), useStoreConfig().region?.timeZone)
-  const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo, today), compare }), [pFrom, pTo, today, compare])
+  const seen = JSON.stringify([filters ?? [], unfiltered ?? []])
+  const ctx = useMemo(() => pageContext(pFrom, pTo, today, compare, ...(JSON.parse(seen) as [FilterSpec[], string[]])), [pFrom, pTo, today, compare, seen])
 
   const defaults = items.map(pageCard)
   const widgets = layout ? currentWidgets(layout, kids, defaults) : defaults
@@ -227,10 +238,10 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   // The page a layout is on, so a message about one of its cards can lead back to it.
   const path = typeof window === 'undefined' || !isCardLink(window.location.pathname) ? undefined : window.location.pathname
   const save = (list: WidgetConfig[]): AreaLayout => ({ v: 1, widgets: list, seen: [...new Set([...(layout?.seen ?? []), ...items.map((it) => it.id)])], ...(path && { page: path }) })
-  const saveTo = (list: WidgetConfig[]) => {
+  const saveTo = (list: WidgetConfig[], since?: string) => {
     if (!board) return saveMyLayout(area, save(list), host)
     // Someone else's board that this person may only read: the change becomes a board of their own.
-    return board.canEdit ? boardAct.save(board.id, save(list)) : boardAct.create(area, { name: t('cardKit.boards.copyName', { name: board.name }).slice(0, 80), kind, layout: save(list) })
+    return board.canEdit ? boardAct.save(board.id, save(list), since) : boardAct.create(area, { name: t('cardKit.boards.copyName', { name: board.name }).slice(0, 80), kind, layout: save(list) })
   }
   const editor = open !== null && (
     <Suspense fallback={null}>
@@ -246,6 +257,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
         ctx={ctx}
         onPage={(id) => (id ? (root.current?.querySelector<HTMLElement>(`[data-widget="${id}"]`) ?? null) : root.current)}
         onSave={saveTo}
+        version={board?.canEdit ? board.updatedAt : undefined}
         onSaveAs={boards.on ? (name, list) => boardAct.create(area, { name, kind, layout: save(list) }) : undefined}
         onReset={from === 'mine' ? () => resetMyLayout(area, host) : undefined}
         onPublish={state.canPublish ? (list) => publishLayout(area, save(list), host) : undefined}
@@ -254,15 +266,18 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
     </Suspense>
   )
   const empty = !widgets.some((w) => !w.builtin || items.some((it) => it.id === w.builtin))
-  if (empty && (opener || quiet)) return <>{!quiet && editor}</>
   const row = boards.on && boards.list.length > 0 && !quiet ? <BoardRow boards={boards} onChoose={(id) => boardAct.choose(area, id)} /> : null
-  if (empty && layout) {
+  // With boards the switcher stays, so an empty one can be left again.
+  if (empty && !row && (opener || quiet)) return <>{!quiet && editor}</>
+  if (empty && (layout || row)) {
     return (
       <div className="relative">
         {row}
-        <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
-          {t('allHidden')}
-        </button>
+        {layout && (
+          <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
+            {t('allHidden')}
+          </button>
+        )}
         {editor}
       </div>
     )

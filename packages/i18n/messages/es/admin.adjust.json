@@ -247,6 +247,8 @@
   "resetAllConfirm": "Se quitará tu diseño propio de esta sección. Volverás a ver el diseño del equipo o las tarjetas propias de la página.",
   "more": "Más",
   "discard": "¿Descartar tus cambios?",
+  "newer": "Otra persona guardó estas tarjetas mientras tanto. Carga su versión: tus cambios se mantienen.",
+  "loadNewer": "Cargar la versión más reciente",
   "discardYes": "Descartar",
   "keepEditing": "Seguir editando"
 }

@@ -1,14 +1,19 @@
 'use client'
 
+import { createContext, useContext } from 'react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatValue } from '@/lib/dashboards/format'
 import type { DeltaAs, Format, NumberLook, ResultSeries } from '@/lib/dashboards/types'
 import { useWidgetText } from './stores'
 
-/** Widget values in the store's currency, Jeffi's charges in rupees. */
+/** A card's money in its source's own currency (WidgetResult.currency): an ads account's, not the store's. */
+export const CardCurrency = createContext<string | undefined>(undefined)
+
+/** Widget values in the store's currency, or the card's source's; Jeffi's charges in rupees. */
 export function useValueText() {
-  const currency = useStoreConfig().region?.currency
-  return (v: number | null | undefined, format: Format, look?: NumberLook) => formatValue(v, format, currency, look)
+  const store = useStoreConfig().region?.currency
+  const card = useContext(CardCurrency)
+  return (v: number | null | undefined, format: Format, look?: NumberLook, currency?: string) => formatValue(v, format, currency ?? card ?? store, look)
 }
 
 export function useSeriesName() {

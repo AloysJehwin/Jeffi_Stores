@@ -29,6 +29,8 @@ export interface FilterSpec {
   dim: string
   op: FilterOp
   values: string[]
+  /** Only for this cube's data: a list's filter means its own field (a return's status is no order's). */
+  cube?: string
 }
 
 export interface SeriesSpec {
@@ -203,6 +205,10 @@ export interface WidgetResult {
   kind: 'total' | 'time' | 'dim'
   grain?: Exclude<Grain, 'auto'>
   series: ResultSeries[]
+  /** Split by a field: each step's whole, the groups past the top ones too, which a share of the step is of. */
+  wholes?: (number | null)[]
+  /** The money's currency when all of it is one source's own (an ads account's); the store's when not given. */
+  currency?: string
   from: string
   to: string
   compareFrom?: string
@@ -219,6 +225,8 @@ export interface CatalogMeasureMeta {
   snapshot: boolean
   /** Parts of it add up to the whole (a sum or a count), so the rest past the top ones is one more part. */
   adds?: true
+  /** Kept by the day, without the hour: no steps of hours, no heat map of a week's hours. */
+  daily?: true
 }
 
 export interface CatalogDimMeta {
@@ -256,3 +264,5 @@ export const MAX_BUCKETS = 400
 
 export const isTimeChart = (t: WidgetType) => t === 'line' || t === 'area' || t === 'bar' || t === 'combo' || t === 'multi'
 export const isDimChart = (t: WidgetType) => t === 'hbar' || t === 'pie' || t === 'donut' || t === 'map'
+/** Kinds that can show a value worked out from the first two. */
+export const DERIVED_TYPES = new Set<WidgetType>(['tile', 'number', 'progress', 'gauge', 'table', 'line', 'area', 'bar', 'combo', 'multi'])

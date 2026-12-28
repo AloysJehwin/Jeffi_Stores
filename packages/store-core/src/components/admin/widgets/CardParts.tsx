@@ -1,13 +1,14 @@
 'use client'
 
 import { useId } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react'
+import { formatList } from '@jeffi/i18n'
 import { colorOf, seriesDelta } from '@/lib/dashboards/format'
-import type { AlertRule, Format, NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
+import type { AlertRule, CatalogMeta, Format, NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
 import { TONE_COLOR, hitRule } from './card-look'
 import { useWidgetResult, type WidgetContext } from './query'
-import { useWidgetText } from './stores'
+import { useCatalog, useWidgetText } from './stores'
 import { useSeriesName, useValueText } from './value-text'
 
 // What a KPI card may carry under its value: a small line, a goal, further values, the limit it is past.
@@ -25,6 +26,35 @@ export function LimitNote({ rules, value, format, num }: { rules?: AlertRule[]; 
       {k(hit.op === 'lt' ? 'below' : 'above', { limit: valueText(hit.value, format, num) })}
     </p>
   )
+}
+
+/** The page's filters a catalogue card doesn't follow, by name: those no card can, and those its data has no field for. */
+export function notFollowed(cfg: WidgetConfig, ctx: WidgetContext, catalog: CatalogMeta | null | undefined, dimName: (label: string) => string): string[] {
+  if (cfg.builtin || !cfg.series?.length) return []
+  const out = [...(ctx.unfiltered ?? [])]
+  if (catalog) {
+    const cubes = cfg.series.map((s) => catalog.cubes.find((c) => c.id === catalog.measures.find((m) => m.id === s.measure)?.cube))
+    for (const f of ctx.filters ?? []) {
+      if (cubes.every((c) => c?.dims.some((d) => d.id === f.dim) && (!f.cube || f.cube === c.id))) continue
+      const meta = catalog.cubes.flatMap((c) => c.dims).find((d) => d.id === f.dim)
+      out.push(meta ? dimName(meta.label) : f.dim)
+    }
+  }
+  return [...new Set(out)]
+}
+
+/** The page's filters a catalogue card doesn't follow, in words; null when it follows them all. */
+export function useNotFollowed(cfg: WidgetConfig, ctx: WidgetContext): string | null {
+  const { t, dim } = useWidgetText()
+  const { catalog } = useCatalog()
+  const locale = useLocale()
+  const names = notFollowed(cfg, ctx, catalog, dim)
+  return names.length ? t('unfiltered', { names: formatList(names, locale) }) : null
+}
+
+/** Under a catalogue card, and atop its filters: the page's filters it doesn't follow. */
+export function NotFollowed({ text, className = 'mt-1.5 text-xs' }: { text: string | null; className?: string }) {
+  return text ? <p data-part="unfiltered" className={`break-words text-foreground-muted ${className}`}>{text}</p> : null
 }
 
 /** The value over the card's dates, as wide as the card. */
@@ -103,12 +133,14 @@ function Arrow({ d, better }: { d: number; better: 'up' | 'down' }) {
 export function BuiltinExtras({ cfg, ctx }: { cfg: WidgetConfig; ctx: WidgetContext }) {
   const own: WidgetConfig = { id: cfg.id, type: 'tile', w: 1, h: 1, series: cfg.extras, range: cfg.range, compare: cfg.compare, filters: cfg.filters, show: cfg.show, grain: cfg.grain }
   const { result, error } = useWidgetResult(own, ctx)
+  const skipped = useNotFollowed(own, ctx)
   if (error) return <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{error}</p>
   if (!result) return <div className="mt-1.5 h-4 animate-pulse rounded bg-surface-secondary" />
   return (
     <>
-      {cfg.show?.spark && <SmallLine values={result.series[0].values} color={cfg.color && colorOf(cfg.color, 0)} />}
+      {cfg.show?.spark && <SmallLine values={result.series[0]?.values ?? []} color={cfg.color && colorOf(cfg.color, 0)} />}
       <MoreValues series={result.series} colors={cfg.extras?.map((s) => s.color)} num={cfg.num} delta={cfg.show?.delta !== false} />
+      <NotFollowed text={skipped} />
     </>
   )
 }

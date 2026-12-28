@@ -11,6 +11,8 @@
   "ofTarget": "{pct}% de {target}",
   "noTarget": "Defina uma meta para acompanhar o progresso.",
   "noData": "Não há dados para estas datas.",
+  "unfiltered": "Não filtrado por {names}",
+  "cardFailed": "Não foi possível mostrar este cartão.",
   "previousOf": "{name} (comparação)",
   "byDim": "{measure} por {dim}",
   "pickMetric": "Escolha uma métrica.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Igual à página",
     "dashboard": "Igual ao painel",
+    "pageNone": "Esta página não tem datas: {days}",
     "custom": "Datas personalizadas"
   },
   "compare": {
@@ -192,6 +195,7 @@
     "queryFailed": "Não foi possível carregar este widget.",
     "loadFailed": "Não foi possível carregar. Tente novamente.",
     "saveFailed": "Não foi possível salvar. Tente novamente.",
+    "conflict": "Outra pessoa salvou este quadro nesse meio-tempo.",
     "noPublish": "Somente os proprietários podem publicar um layout para a equipe.",
     "nameLength": "Dê um nome com até 80 caracteres.",
     "limit": "Você pode ter até {count, plural, one {{count} painel} many {{count} painéis} other {{count} painéis}}.",

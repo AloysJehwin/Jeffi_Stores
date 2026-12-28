@@ -322,10 +322,20 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- admin_card_alert_states (new table: nothing to validate); analytics_dashboards.area_key (new column, all NULL).
+-- admin_card_alert_states, analytics_dashboard_watchers (new tables: nothing to validate); analytics_dashboards.area_key (new column, all NULL).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'admin_card_alert_states_admin_id_fkey' AND conrelid = 'public.admin_card_alert_states'::regclass) THEN
     ALTER TABLE ONLY public.admin_card_alert_states ADD CONSTRAINT admin_card_alert_states_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboard_watchers_dashboard_id_fkey' AND conrelid = 'public.analytics_dashboard_watchers'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboard_watchers_admin_id_fkey' AND conrelid = 'public.analytics_dashboard_watchers'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
   END IF;
 END $$;
 DO $$ BEGIN

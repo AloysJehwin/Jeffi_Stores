@@ -247,6 +247,8 @@
   "resetAllConfirm": "Your own layout of this section is removed. You see the team's layout again, or the page's own cards.",
   "more": "More",
   "discard": "Discard your changes?",
+  "newer": "Someone else saved these cards in the meantime. Load their version: your changes are kept.",
+  "loadNewer": "Load the newer version",
   "discardYes": "Discard",
   "keepEditing": "Keep editing"
 }

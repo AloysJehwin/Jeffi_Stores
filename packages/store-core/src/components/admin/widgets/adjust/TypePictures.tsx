@@ -6,7 +6,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { SERIES_COLORS, colorOf } from '@/lib/dashboards/format'
 import { WIDGET_TYPES, isDimChart, type CatalogDimMeta, type WidgetConfig, type WidgetType } from '@/lib/dashboards/types'
 import { useWidgetResult, type WidgetContext } from '../query'
-import { useWidgetText } from '../stores'
+import { useCatalog, useWidgetText } from '../stores'
 import { useValueText } from '../value-text'
 
 // The ways to draw a card, each as a small picture made of the card's own numbers (a sample shape until they are here).
@@ -35,6 +35,9 @@ export function TypePictures({ cfg, ctx, dims, onPick }: { cfg: WidgetConfig; ct
   const total = time && valueText(time.total, time.format, { short: true })
   const color = colorOf(cfg.color ?? cfg.series?.[0]?.color, 0)
   const goal = cfg.target && time?.total ? Math.min(1, Math.max(0, time.total / cfg.target)) : 0.6
+  const { catalog } = useCatalog()
+  // The heat map is the hours of a week: a value kept by the day has none.
+  const daily = !!catalog?.measures.find((m) => m.id === cfg.series?.[0]?.measure)?.daily
   return (
     <div role="group" aria-label={t('form.type')} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
       {types.map((type) => {
@@ -45,7 +48,7 @@ export function TypePictures({ cfg, ctx, dims, onPick }: { cfg: WidgetConfig; ct
             type="button"
             aria-pressed={on}
             // Slices and bars by group need a field to group by, a map a place.
-            disabled={(isDimChart(type) && !dim) || (type === 'map' && !dims.some((d) => d.geo))}
+            disabled={(isDimChart(type) && !dim) || (type === 'map' && !dims.some((d) => d.geo)) || (type === 'heat' && daily)}
             onClick={() => onPick(type)}
             className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl border p-2 text-xs disabled:opacity-40 ${on ? 'border-accent-500 bg-accent-500/5 font-medium text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
           >

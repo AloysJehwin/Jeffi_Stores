@@ -1,14 +1,15 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Kpi } from '@/components/admin/kit/core'
 import type { WidgetConfig } from '@/lib/dashboards/types'
+import { NotFollowed, useNotFollowed } from './CardParts'
 import { GaugeView, HeatView, MapView, MultiView } from './MoreViews'
 import { useWidgetResult, type WidgetContext } from './query'
 import { shape } from './shape'
 import { useCatalog, useWidgetText } from './stores'
-import { useSeriesName } from './value-text'
+import { CardCurrency, useSeriesName } from './value-text'
 import { DimView, FunnelView, NumberView, ProgressView, TableView, TileView, TimeView, WidgetCard } from './WidgetViews'
 
 // A widget built from the catalog: runs its query and draws the result.
@@ -20,21 +21,25 @@ export function CatalogWidget({ cfg, ctx }: { cfg: WidgetConfig; ctx: WidgetCont
   const { catalog } = useCatalog()
   const { query: q, result: raw, error } = useWidgetResult(cfg, ctx)
   const r = useShaped(cfg, raw)
+  const skipped = useNotFollowed(cfg, ctx)
   const measureName = cfg.series?.[0] ? text.measure(cfg.series[0].measure) : ''
   const cube = catalog?.measures.find((m) => m.id === cfg.series?.[0]?.measure)?.cube
   const dimMeta = cfg.dim ? catalog?.cubes.find((c) => c.id === cube)?.dims.find((d) => d.id === cfg.dim) : undefined
   const dimName = dimMeta ? text.dim(dimMeta.label) : (cfg.dim ?? '')
   const title = cfg.title ?? (cfg.series?.[0]?.label || (q?.dim && !q.split ? text.t('byDim', { measure: measureName, dim: dimName }) : measureName))
 
+  const money = (node: ReactNode) => <CardCurrency.Provider value={r?.currency}>{node}</CardCurrency.Provider>
   if (cfg.type === 'tile') {
-    if (!r) return <Kpi label={title} value={error ? '-' : '…'} sub={error ?? cfg.sub} />
-    return <TileView cfg={cfg.title ? cfg : { ...cfg, title }} result={r} compare={q?.compare} />
+    if (!r || !r.series.length) return <Kpi label={title} value={error || r ? '-' : '…'} sub={error ?? cfg.sub} />
+    return money(<TileView cfg={cfg.title ? cfg : { ...cfg, title }} result={r} compare={q?.compare} foot={skipped && <NotFollowed text={skipped} />} />)
   }
 
   let body
   if (!q) body = <p className="text-xs text-foreground-muted">{text.t('pickMetric')}</p>
   else if (error) body = <p className="text-xs text-red-600 dark:text-red-400 py-6 text-center">{error}</p>
   else if (!r) body = <div className={`${cfg.type === 'number' ? 'h-16' : BOX[cfg.h]} rounded-lg bg-surface-secondary animate-pulse`} />
+  // A split by a field that found no records has no values at all.
+  else if (!r.series.length) body = <p className="py-8 text-center text-xs text-foreground-muted">{text.t('noData')}</p>
   else {
     switch (cfg.type) {
       case 'number':
@@ -70,9 +75,10 @@ export function CatalogWidget({ cfg, ctx }: { cfg: WidgetConfig; ctx: WidgetCont
         body = <TimeView cfg={cfg} result={r} />
     }
   }
-  return (
+  return money(
     <WidgetCard title={title} hint={cfg.sub}>
       {body}
+      <NotFollowed text={skipped} />
     </WidgetCard>
   )
 }

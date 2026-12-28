@@ -11,6 +11,8 @@
   "ofTarget": "{pct} % de {target}",
   "noTarget": "Définissez un objectif pour suivre la progression.",
   "noData": "Aucune donnée pour ces dates.",
+  "unfiltered": "Non filtré par {names}",
+  "cardFailed": "Impossible d’afficher cette carte.",
   "previousOf": "{name} (comparaison)",
   "byDim": "{measure} par {dim}",
   "pickMetric": "Choisissez une métrique.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Identique à la page",
     "dashboard": "Identique au tableau de bord",
+    "pageNone": "Cette page n’a pas de dates : {days}",
     "custom": "Dates personnalisées"
   },
   "compare": {
@@ -192,6 +195,7 @@
     "queryFailed": "Impossible de charger ce widget.",
     "loadFailed": "Chargement impossible. Veuillez réessayer.",
     "saveFailed": "Enregistrement impossible. Veuillez réessayer.",
+    "conflict": "Quelqu'un d'autre a enregistré ce tableau entre-temps.",
     "noPublish": "Seuls les propriétaires peuvent publier une disposition pour l'équipe.",
     "nameLength": "Saisissez un nom de 80 caractères maximum.",
     "limit": "Vous pouvez avoir jusqu'à {count} tableaux de bord.",

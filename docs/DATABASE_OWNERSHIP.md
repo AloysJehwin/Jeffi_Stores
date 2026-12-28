@@ -99,6 +99,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_settlements` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
 | `analytics_dashboard_shares` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
+| `analytics_dashboard_watchers` | `tables/dashboards.sql` | writes: admin (who asked for a board card's limit messages) |
 | `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |

@@ -85,7 +85,7 @@ async function send(t: T, url: string, method: 'POST' | 'DELETE', body?: unknown
   return d
 }
 
-export default function ConversionsView({ d, currency }: { d: ConversionsSummary; currency: string }) {
+export default function ConversionsView({ d, currency, range }: { d: ConversionsSummary; currency: string; range?: { from: string; to: string } }) {
   const t = useTranslations('admin.marketing')
   const sf = useStoreFormatters()
   const canWrite = useCanWrite('google_ads')
@@ -295,7 +295,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
         </div>
       </Section>
 
-      <WidgetArea area="google_ads.conversions.kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <WidgetArea area="google_ads.conversions.kpis" period={range} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile label={t('googleAds.status.uploaded')} value={count(summary.counts.uploaded)} sub={t('googleAds.conversions.purchaseValue', { value: money(summary.uploadedValue, currency) })} />
         <Tile label={t('googleAds.status.pending')} value={count(summary.counts.pending)} sub={t('googleAds.conversions.waitingOverall', { n: count(summary.backlog.pending) })} />
         <Tile

@@ -3,6 +3,7 @@
 import { type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import { CardSlotContext, type CardLook } from '@/components/admin/kit/card-slot'
 import type { CardWidth, WidgetConfig } from '@/lib/dashboards/types'
+import { CardBoundary } from './CardBoundary'
 import { useCardLook } from './card-look'
 import { CatalogWidget } from './CatalogWidget'
 import type { WidgetContext } from './query'
@@ -23,7 +24,13 @@ const TILE_BASIS = 'basis-[calc(50%-0.5rem)] xl:basis-[calc(25%-0.75rem)]'
 /** One card: a page default or a catalog widget, told who it is and how to look (kit/card-slot). */
 export function WidgetCell({ cfg, ctx, builtin, look }: { cfg: WidgetConfig; ctx: WidgetContext; builtin: GridProps['builtin']; look?: CardLook }) {
   const node = cfg.builtin ? builtin(cfg) : <CatalogWidget cfg={cfg} ctx={ctx} />
-  return node ? <CardSlotContext.Provider value={{ id: cfg.id, look }}>{node}</CardSlotContext.Provider> : null
+  return node ? (
+    <CardSlotContext.Provider value={{ id: cfg.id, look }}>
+      <CardBoundary id={cfg.id} version={JSON.stringify(cfg)} title={cfg.title}>
+        {node}
+      </CardBoundary>
+    </CardSlotContext.Provider>
+  ) : null
 }
 
 export interface GridProps {

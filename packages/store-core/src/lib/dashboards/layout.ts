@@ -62,7 +62,7 @@ export function checkFilters(raw: unknown): FilterSpec[] {
     if (!op || !Array.isArray(f.values)) continue
     const values = f.values.filter((x): x is string => typeof x === 'string' && x.length <= 120).slice(0, 20)
     if (!values.length) continue
-    out.push({ dim: f.dim, op, values: op === 'is' || op === 'is_not' ? values : values.slice(0, 1) })
+    out.push({ dim: f.dim, op, values: op === 'is' || op === 'is_not' ? values : values.slice(0, 1), ...(typeof f.cube === 'string' && DIM_RE.test(f.cube) && { cube: f.cube }) })
   }
   return out
 }
@@ -96,6 +96,9 @@ export function checkSeries(raw: unknown): SeriesSpec[] {
   }
   return out
 }
+
+/** What a rule says, the key of who asked about it and of its state: a changed limit is another rule. */
+export const ruleKey = (r: Pick<AlertRule, 'op' | 'value'>) => `${r.op}:${r.value}`
 
 function checkAlerts(raw: unknown): AlertRule[] {
   if (!Array.isArray(raw)) return []

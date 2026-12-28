@@ -10,6 +10,7 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useAdjustable } from '@/components/admin/widgets/Adjustable'
+import type { SaveResult } from '@/components/admin/widgets/boards'
 import { useCardLook } from '@/components/admin/widgets/card-look'
 import { FiltersField } from '@/components/admin/widgets/FiltersField'
 import { WidgetGrid } from '@/components/admin/widgets/WidgetGrid'
@@ -66,6 +67,13 @@ export function DashboardView({ doc, onChange, opener, boards, onBoard }: { doc:
     const { ok, data } = await api<{ dashboard: DashboardDoc }>(`/api/admin/analytics/dashboards/${doc.id}`, { method: 'PATCH', json: body })
     if (ok) onChange(data.dashboard)
     return ok ? null : (data.error ?? t('api.saveFailed'))
+  }
+  /** The cards. Saved by someone else since `since`: the page shows theirs and the editor goes on from it. */
+  const saveCards = async (widgets: WidgetConfig[], since?: string): Promise<SaveResult> => {
+    const { ok, data } = await api<{ dashboard?: DashboardDoc }>(`/api/admin/analytics/dashboards/${doc.id}`, { method: 'PATCH', json: { layout: { v: 1, widgets }, ...(since && { updatedAt: since }) } })
+    if (data.dashboard) onChange(data.dashboard)
+    if (ok) return null
+    return since && data.dashboard ? { version: data.dashboard.updatedAt } : (data.error ?? t('api.saveFailed'))
   }
   const update = (next: DashboardSettings) => {
     setSettings(next)
@@ -174,7 +182,8 @@ export function DashboardView({ doc, onChange, opener, boards, onBoard }: { doc:
             lookFor={lookFor}
             ctx={ctx}
             onPage={(id) => (id ? (grid.current?.querySelector<HTMLElement>(`[data-widget="${id}"]`) ?? null) : grid.current)}
-            onSave={(widgets: WidgetConfig[]) => patch({ layout: { v: 1, widgets } })}
+            onSave={saveCards}
+            version={doc.canEdit ? doc.updatedAt : undefined}
           />
         </Suspense>
       )}

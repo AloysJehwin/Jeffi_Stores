@@ -73,7 +73,7 @@ export function Delta({ s, cfg }: { s: ResultSeries; cfg?: WidgetConfig }) {
 }
 
 /** `compare`: what the card's change is against, as its query asked. */
-export function TileView({ cfg, result, compare }: { cfg: WidgetConfig; result: WidgetResult; compare?: Compare }) {
+export function TileView({ cfg, result, compare, foot }: { cfg: WidgetConfig; result: WidgetResult; compare?: Compare; foot?: ReactNode }) {
   const name = useSeriesName()
   const valueText = useValueText()
   const deltaText = useDeltaText()
@@ -83,12 +83,13 @@ export function TileView({ cfg, result, compare }: { cfg: WidgetConfig; result: 
   const color = alertColor(cfg.alerts, s.total) ?? slot?.look?.color
   const line = cfg.show?.spark && s.values.length > 1
   const limit = !!alertColor(cfg.alerts, s.total)
-  const after = (line || limit || cfg.target !== undefined || more.length > 0) && (
+  const after = (line || limit || cfg.target !== undefined || more.length > 0 || !!foot) && (
     <>
       {limit && <LimitNote rules={cfg.alerts} value={s.total} format={s.format} num={cfg.num} />}
       {line && <SmallLine values={s.values} color={color} />}
       {cfg.target !== undefined && <GoalBar s={s} target={cfg.target} color={color} num={cfg.num} />}
       {more.length > 0 && <MoreValues series={more} colors={cfg.series?.slice(1).map((x) => x.color)} num={cfg.num} delta={cfg.show?.delta !== false} />}
+      {foot}
     </>
   )
   return (
@@ -270,6 +271,7 @@ export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetRes
   // Weekday and hour-of-day buckets are categories, not dates.
   if (result.grain === 'weekday' || result.grain === 'hour_of_day') {
     const s = result.series[0]
+    if (!s) return <p className="text-xs text-foreground-muted py-8 text-center">{t('noData')}</p>
     const label = (k: string) => (result.grain === 'weekday' ? t(`weekdays.${WEEKDAYS.indexOf(k) + 1}`) : `${k.padStart(2, '0')}:00`)
     return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format, cfg.num) }))} />
   }

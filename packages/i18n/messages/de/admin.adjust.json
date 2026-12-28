@@ -247,6 +247,8 @@
   "resetAllConfirm": "Ihr eigenes Layout dieses Abschnitts wird entfernt. Sie sehen wieder das Layout des Teams oder die Karten der Seite.",
   "more": "Mehr",
   "discard": "Ihre Änderungen verwerfen?",
+  "newer": "Inzwischen hat jemand anderes diese Karten gespeichert. Laden Sie diese Fassung, Ihre Änderungen bleiben erhalten.",
+  "loadNewer": "Neuere Fassung laden",
   "discardYes": "Verwerfen",
   "keepEditing": "Weiter bearbeiten"
 }

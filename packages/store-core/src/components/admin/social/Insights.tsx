@@ -6,13 +6,14 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useActionToast } from '@/components/admin/kit'
-import { DaysBar } from '@/components/admin/kit/period'
+import { DaysBar, useDaysPeriod } from '@/components/admin/kit/period'
 import { Kpi, KpiGrid, Section, Table, api, count, money, when } from '@/components/admin/channels/ui'
 import IconButton from '@/components/ui/IconButton'
 import { label } from './shared'
 import { InsightsLoading } from './loading-parts'
 import { useSocialSurface } from './surface-context'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import type { Period } from '@/lib/overview/period'
 
 interface Totals {
   posts: number
@@ -47,8 +48,8 @@ interface TopRow {
 }
 
 /** Each member arranges the store's tiles; ecom's Social page keeps no arrangement. */
-function Tiles({ store, children }: { store: boolean; children: ReactNode }) {
-  return store ? <WidgetArea area="social.insights.kpis">{children}</WidgetArea> : <KpiGrid>{children}</KpiGrid>
+function Tiles({ store, period, children }: { store: boolean; period: Period; children: ReactNode }) {
+  return store ? <WidgetArea area="social.insights.kpis" period={period}>{children}</WidgetArea> : <KpiGrid>{children}</KpiGrid>
 }
 
 export default function Insights({ onSynced }: { onSynced: () => void }) {
@@ -59,6 +60,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
   const sales = useSocialSurface().kind === 'store'
   const canWrite = useCanWrite('social')
   const [days, setDays] = useState(30)
+  const cardPeriod = useDaysPeriod(days)
   const [d, setD] = useState<{ totals: Totals; byNetwork: NetRow[]; top: TopRow[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
@@ -111,7 +113,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
         <InsightsLoading />
       ) : (
         <>
-          <Tiles store={sales}>
+          <Tiles store={sales} period={cardPeriod}>
             <Kpi label={t('socialPosts.insights.posts')} value={count(d.totals.posts, currency)} />
             <Kpi label={t('socialPosts.insights.impressions')} value={count(d.totals.impressions, currency)} />
             <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach, currency)} />

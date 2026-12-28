@@ -15,7 +15,8 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   try {
     const pages = request.nextUrl.searchParams.get('pages') === '1'
-    return NextResponse.json({ dashboards: await listDashboards(admin.adminId, { pages }) })
+    const may = (m: string) => canUseMeasure(admin.role, admin.scopes, m)
+    return NextResponse.json({ dashboards: await listDashboards(admin.adminId, { pages, may }) })
   } catch (err) {
     console.error('[analytics] list dashboards', err)
     const t = await getTranslations('admin.analytics')
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'dashboard:read') // gate: creates a private dashboard owned by the caller; sharing needs dashboard:write
   if (admin instanceof NextResponse) return admin
+  const may = (m: string) => canUseMeasure(admin.role, admin.scopes, m)
   const t = await getTranslations('admin.analytics')
   const body = await request.json().catch(() => null)
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
@@ -44,7 +46,7 @@ export async function POST(request: NextRequest) {
     let settings = body.settings ? checkSettings(body.settings) : DEFAULT_SETTINGS
     let templateKey: string | null = null
     if (typeof body.copyOf === 'string') {
-      const src = await getDashboard(body.copyOf, admin.adminId)
+      const src = await getDashboard(body.copyOf, admin.adminId, may)
       if (!src) return NextResponse.json({ error: t('api.notFound') }, { status: 404 })
       layout = src.layout
       settings = src.settings
@@ -59,7 +61,7 @@ export async function POST(request: NextRequest) {
       templateKey = tpl.key
     }
     const id = await createDashboard(admin.adminId, { name, description, layout, settings, templateKey, area })
-    return NextResponse.json({ dashboard: await getDashboard(id, admin.adminId) }, { status: 201 })
+    return NextResponse.json({ dashboard: await getDashboard(id, admin.adminId, may) }, { status: 201 })
   } catch (err) {
     console.error('[analytics] create dashboard', err)
     return NextResponse.json({ error: t('api.saveFailed') }, { status: 500 })

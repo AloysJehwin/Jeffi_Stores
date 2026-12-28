@@ -5,25 +5,19 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { FormField } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import Toggle from '@/components/ui/Toggle'
-import { CALCS, DERIVES, isDimChart, isTimeChart, type CatalogMeta, type WidgetConfig } from '@/lib/dashboards/types'
+import { shows } from '@/lib/dashboards/shape'
+import { DERIVES, isTimeChart, type CatalogMeta, type WidgetConfig } from '@/lib/dashboards/types'
 
 // What a card's values show besides themselves: a value worked out from the first two, the rest past the top ones,
-// and each step as a running total, a recent average or a share of the whole.
-
-const DERIVED_TYPES = new Set(['tile', 'number', 'progress', 'gauge', 'table', 'line', 'area', 'bar', 'combo', 'multi'])
+// and each step as a running total, a recent average or a share of the whole; where they make sense (shape.ts shows()).
 
 export function ShowsField({ cfg, onChange, catalog }: { cfg: WidgetConfig; onChange: (cfg: WidgetConfig) => void; catalog: CatalogMeta }) {
   // i18n-keys: admin.adjust.cardKit.calc.*
   // i18n-keys: admin.adjust.cardKit.derive.*
   const t = useTranslations('admin.adjust.cardKit')
   const set = (patch: Partial<WidgetConfig>) => onChange({ ...cfg, ...patch })
-  const series = cfg.series ?? []
-  const time = isTimeChart(cfg.type) || cfg.type === 'heat'
-  const byDim = isDimChart(cfg.type) || (cfg.type === 'table' && !!cfg.dim)
-  const adds = !!catalog.measures.find((m) => m.id === series[0]?.measure)?.adds
-  const calcs = time ? CALCS : byDim ? (['share'] as const) : []
-  const canDerive = series.length > 1 && DERIVED_TYPES.has(cfg.type)
-  if (!calcs.length && !canDerive && !(byDim && adds)) return null
+  const { derive: canDerive, calcs, others } = shows(cfg, (m) => !!catalog.measures.find((x) => x.id === m)?.adds)
+  if (!calcs.length && !canDerive && !others) return null
   return (
     <div className="space-y-5">
       {canDerive && (
@@ -46,7 +40,7 @@ export function ShowsField({ cfg, onChange, catalog }: { cfg: WidgetConfig; onCh
           />
         </FormField>
       )}
-      {byDim && adds && <Toggle size="sm" checked={!!cfg.others} onChange={(on) => set({ others: on || undefined })} label={t('othersToggle')} />}
+      {others && <Toggle size="sm" checked={!!cfg.others} onChange={(on) => set({ others: on || undefined })} label={t('othersToggle')} />}
     </div>
   )
 }

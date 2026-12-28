@@ -1,6 +1,20 @@
 import type { NumberDef } from '@/lib/dashboards/defs'
 import { newWidgetId } from '@/lib/dashboards/layout'
-import { MAX_SERIES, MAX_TILE_SERIES, isDimChart, isTimeChart, type CardWidth, type CatalogDimMeta, type CatalogMeta, type FilterSpec, type SeriesSpec, type WidgetConfig, type WidgetType } from '@/lib/dashboards/types'
+import { derivedFormat, shows } from '@/lib/dashboards/shape'
+import {
+  MAX_SERIES,
+  MAX_TILE_SERIES,
+  isDimChart,
+  isTimeChart,
+  type CardWidth,
+  type CatalogDimMeta,
+  type CatalogMeta,
+  type FilterSpec,
+  type Format,
+  type SeriesSpec,
+  type WidgetConfig,
+  type WidgetType,
+} from '@/lib/dashboards/types'
 
 // What the settings pop-up does to a card's settings. No screen code here.
 
@@ -58,6 +72,27 @@ export function withType(cfg: WidgetConfig, type: WidgetType, dims: CatalogDimMe
   if (cfg.type === 'tile') Object.assign(next, { h: Math.max(2, cfg.h), w: cfg.w === 1 ? 2 : cfg.w })
   else if (type === 'tile') Object.assign(next, { h: 1, w: cfg.w === 2 ? 1 : cfg.w })
   return next
+}
+
+/** Someone's newer version of the cards with this person's changes on top, by card: what they changed, added or took
+ * out since `first` is theirs, the rest as the newer version has it. */
+export function onTop(newer: WidgetConfig[], first: WidgetConfig[], draft: WidgetConfig[]): WidgetConfig[] {
+  const was = new Map(first.map((w) => [w.id, JSON.stringify(w)]))
+  const mine = new Map(draft.map((w) => [w.id, w]))
+  const out = newer
+    .filter((w) => mine.has(w.id) || !was.has(w.id))
+    .map((w) => {
+      const d = mine.get(w.id)
+      return d && was.get(w.id) !== JSON.stringify(d) ? d : w
+    })
+  for (const w of draft) if (!was.has(w.id) && !out.some((x) => x.id === w.id)) out.push(w)
+  return out
+}
+
+/** The unit of the number held against a card's goal and limits: a value worked out from two has its own. */
+export function goalFormat(cfg: WidgetConfig, catalog: CatalogMeta | null | undefined): Format {
+  const unit = (i: number) => catalog?.measures.find((m) => m.id === cfg.series?.[i]?.measure)?.format ?? 'number'
+  return cfg.derive && shows(cfg, () => false).derive ? derivedFormat(cfg.derive, unit(0), unit(1)) : unit(0)
 }
 
 /** Fields every value's data has, so filters and grouping work across all of them. */

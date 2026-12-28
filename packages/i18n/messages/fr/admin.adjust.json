@@ -247,6 +247,8 @@
   "resetAllConfirm": "Votre propre disposition de cette section sera supprimée. Vous verrez de nouveau celle de l'équipe, ou les cartes propres à la page.",
   "more": "Plus",
   "discard": "Supprimer vos modifications ?",
+  "newer": "Quelqu'un d'autre a enregistré ces cartes entre-temps. Chargez sa version : vos modifications sont conservées.",
+  "loadNewer": "Charger la version la plus récente",
   "discardYes": "Supprimer",
   "keepEditing": "Continuer à modifier"
 }

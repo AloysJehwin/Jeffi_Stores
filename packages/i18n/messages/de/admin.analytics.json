@@ -11,6 +11,8 @@
   "ofTarget": "{pct} % von {target}",
   "noTarget": "Legen Sie ein Ziel fest, um den Fortschritt zu verfolgen.",
   "noData": "Keine Daten für diesen Zeitraum.",
+  "unfiltered": "Nicht gefiltert nach {names}",
+  "cardFailed": "Diese Karte konnte nicht angezeigt werden.",
   "previousOf": "{name} (Vergleich)",
   "byDim": "{measure} nach {dim}",
   "pickMetric": "Wählen Sie eine Kennzahl aus.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Wie auf der Seite",
     "dashboard": "Wie im Dashboard",
+    "pageNone": "Diese Seite hat keinen Zeitraum: {days}",
     "custom": "Benutzerdefinierter Zeitraum"
   },
   "compare": {
@@ -192,6 +195,7 @@
     "queryFailed": "Dieses Widget konnte nicht geladen werden.",
     "loadFailed": "Laden fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "saveFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "conflict": "Inzwischen hat jemand anderes dieses Board gespeichert.",
     "noPublish": "Nur Inhaber können ein Layout für das Team veröffentlichen.",
     "nameLength": "Geben Sie einen Namen mit bis zu 80 Zeichen ein.",
     "limit": "Sie können bis zu {count} Dashboards haben.",

@@ -250,6 +250,7 @@ export function catalogMeta(role: string, scopes: string[], india = true): Catal
       better: m.better ?? 'up',
       snapshot: m.time === null,
       ...(adds(m.expr) && { adds: true as const }),
+      ...(m.time && CATALOG.cubes[m.cube]?.time[m.time]?.type === 'date' && { daily: true as const }),
     })),
     cubes: cubes
       .filter((c) => cubeIds.has(c.id))
