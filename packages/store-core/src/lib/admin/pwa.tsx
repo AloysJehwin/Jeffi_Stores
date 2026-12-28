@@ -31,6 +31,8 @@ export async function adminManifest(): Promise<MetadataRoute.Manifest> {
     start_url: `${at('/admin/home')}?source=pwa`,
     scope: at('/admin/'),
     display: 'standalone',
+    // A launch with a link (a captured link, a shortcut) comes to the window already open; AdminOpenHandoff shows it there.
+    launch_handler: { client_mode: ['focus-existing', 'auto'] },
     theme_color: ADMIN_PWA_THEME,
     background_color: schemes.light.surface,
     icons: [

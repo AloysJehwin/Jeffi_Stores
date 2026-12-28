@@ -8114,6 +8114,16 @@
       "body": "Vous êtes hors ligne. Reconnectez-vous pour continuer à travailler.",
       "retry": "Réessayer"
     },
+    "open": {
+      "opening": "Ouverture…",
+      "inApp": "Ouvert dans l’application",
+      "inTab": "Ouvert dans votre autre onglet",
+      "closeHint": "Passez-y pour continuer. Vous pouvez fermer cet onglet.",
+      "here": "Ouvrir ici",
+      "unsavedTitle": "Ouvrir le lien ?",
+      "unsaved": "Cette page contient des modifications non enregistrées. Elles seront perdues si vous ouvrez le lien.",
+      "leave": "Ouvrir le lien"
+    },
     "install": {
       "action": "Installer l’application",
       "iosAction": "Sur l’écran d’accueil",

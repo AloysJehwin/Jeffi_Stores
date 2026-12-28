@@ -128,6 +128,8 @@ export const NOT_SEARCHABLE: string[] = [
   '/admin/plan-locked',
   // The installed app's offline fallback; the service worker serves it, nobody navigates to it.
   '/admin/offline',
+  // The hand-over page of links from mails and WhatsApp (lib/admin/open-link).
+  '/admin/open',
 ]
 
 export interface SearchIndexOptions {

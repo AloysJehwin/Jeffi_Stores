@@ -8114,6 +8114,16 @@
       "body": "Anda sedang offline. Sambungkan kembali untuk melanjutkan pekerjaan.",
       "retry": "Coba lagi"
     },
+    "open": {
+      "opening": "Membuka…",
+      "inApp": "Dibuka di aplikasi",
+      "inTab": "Dibuka di tab Anda yang lain",
+      "closeHint": "Beralihlah ke sana untuk melanjutkan. Anda dapat menutup tab ini.",
+      "here": "Buka di sini saja",
+      "unsavedTitle": "Buka tautan?",
+      "unsaved": "Halaman ini memiliki perubahan yang belum disimpan. Perubahan akan hilang jika Anda membuka tautan.",
+      "leave": "Buka tautan"
+    },
     "install": {
       "action": "Instal aplikasi",
       "iosAction": "Tambahkan ke Layar Utama",

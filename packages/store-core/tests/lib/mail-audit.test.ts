@@ -189,6 +189,22 @@ describe('sendAuditedMail', () => {
     expect(mockSendMail).toHaveBeenCalledWith(expect.objectContaining({ text: 'plain text body' }))
   })
 
+  it('sends links into the admin through its hand-over page, and logs them so', async () => {
+    await sendAuditedMail({
+      to: 'owner@example.com',
+      subject: 'New order',
+      html: '<p><a href="https://admin-acme.example.in/orders/o1">Open</a> <a href="https://acme.example.in/">Shop</a></p>',
+      text: 'Open https://admin-acme.example.in/orders/o1',
+      kind: 'order',
+    })
+    const mail = mockSendMail.mock.calls[0][0]
+    expect(mail.html).toContain('href="https://admin-acme.example.in/open?to=/orders/o1"')
+    expect(mail.html).toContain('href="https://acme.example.in/"')
+    expect(mail.text).toBe('Open https://admin-acme.example.in/open?to=/orders/o1')
+    const [, args] = mockQueryOne.mock.calls.at(-1)!
+    expect(args[6]).toContain('/open?to=/orders/o1')
+  })
+
   it('passes attachments through to sendMail', async () => {
     const attachments = [{ filename: 'file.pdf', content: Buffer.from('data') }]
 

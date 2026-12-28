@@ -8114,6 +8114,16 @@
       "body": "No tienes conexión. Vuelve a conectarte para seguir trabajando.",
       "retry": "Reintentar"
     },
+    "open": {
+      "opening": "Abriendo…",
+      "inApp": "Abierto en la app",
+      "inTab": "Abierto en tu otra pestaña",
+      "closeHint": "Cambia a ella para continuar. Puedes cerrar esta pestaña.",
+      "here": "Abrir aquí",
+      "unsavedTitle": "¿Abrir el enlace?",
+      "unsaved": "Esta página tiene cambios sin guardar. Se perderán si abres el enlace.",
+      "leave": "Abrir enlace"
+    },
     "install": {
       "action": "Instalar app",
       "iosAction": "Añadir a pantalla de inicio",

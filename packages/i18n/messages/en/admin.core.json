@@ -8114,6 +8114,16 @@
       "body": "You’re offline. Reconnect to keep working.",
       "retry": "Retry"
     },
+    "open": {
+      "opening": "Opening…",
+      "inApp": "Opened in the app",
+      "inTab": "Opened in your other tab",
+      "closeHint": "Switch to it to go on. You can close this tab.",
+      "here": "Open here instead",
+      "unsavedTitle": "Open the link?",
+      "unsaved": "This page has changes that are not saved. They are lost if you open the link.",
+      "leave": "Open link"
+    },
     "install": {
       "action": "Install app",
       "iosAction": "Add to Home Screen",

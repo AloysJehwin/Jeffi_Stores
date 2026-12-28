@@ -8114,6 +8114,16 @@
       "body": "Sie sind offline. Stellen Sie die Verbindung wieder her, um weiterzuarbeiten.",
       "retry": "Erneut versuchen"
     },
+    "open": {
+      "opening": "Wird geöffnet…",
+      "inApp": "In der App geöffnet",
+      "inTab": "In Ihrem anderen Tab geöffnet",
+      "closeHint": "Wechseln Sie dorthin, um weiterzumachen. Diesen Tab können Sie schließen.",
+      "here": "Stattdessen hier öffnen",
+      "unsavedTitle": "Link öffnen?",
+      "unsaved": "Diese Seite hat ungespeicherte Änderungen. Sie gehen verloren, wenn Sie den Link öffnen.",
+      "leave": "Link öffnen"
+    },
     "install": {
       "action": "App installieren",
       "iosAction": "Zum Home-Bildschirm",

@@ -8114,6 +8114,16 @@
       "body": "Você está offline. Reconecte-se para continuar trabalhando.",
       "retry": "Tentar novamente"
     },
+    "open": {
+      "opening": "Abrindo…",
+      "inApp": "Aberto no app",
+      "inTab": "Aberto na sua outra aba",
+      "closeHint": "Vá até ela para continuar. Você pode fechar esta aba.",
+      "here": "Abrir aqui",
+      "unsavedTitle": "Abrir o link?",
+      "unsaved": "Esta página tem alterações não salvas. Elas serão perdidas se você abrir o link.",
+      "leave": "Abrir link"
+    },
     "install": {
       "action": "Instalar app",
       "iosAction": "Adicionar à Tela de Início",
