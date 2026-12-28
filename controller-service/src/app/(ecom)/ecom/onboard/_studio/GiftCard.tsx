@@ -180,7 +180,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
           className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)] max-md:static max-md:mb-4 max-md:pb-0"
         >
-          <div className="relative overflow-visible rounded-3xl max-md:rounded-2xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pe-11 max-md:p-4 max-md:pe-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
+          <div className="relative overflow-visible rounded-2xl max-md:rounded-xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pe-11 max-md:p-4 max-md:pe-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -192,7 +192,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
             <div className="flex items-start gap-4">
               <div className="relative shrink-0">
                 <motion.span
-                  className="org-peach relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-2xl"
+                  className="org-peach relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-2xl max-md:rounded-xl"
                   animate={reduce ? undefined : { rotate: [0, -12, 10, -6, 0], scale: [1, 1.08, 1] }}
                   transition={reduce ? undefined : { delay: 0.35, duration: 0.8, ease: 'easeInOut' }}
                 >
@@ -212,7 +212,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   ))}
               </div>
               <div className="min-w-0">
-                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{heading}</div>
+                <div className="org-brown text-[11px] font-bold">{heading}</div>
                 <p className="mt-1 break-words font-display text-lg font-black leading-snug text-foreground">{title}</p>
                 <p className="mt-1.5 break-words text-sm text-foreground-secondary">{body}</p>
                 {offering && error && <p role="alert" className={`mt-1.5 break-words text-sm ${errorCls}`}>{error}</p>}

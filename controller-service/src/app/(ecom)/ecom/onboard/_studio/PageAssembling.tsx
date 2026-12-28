@@ -28,7 +28,7 @@ export default function PageAssembling({ progress = 0, children }: { progress?: 
         <Block i={5} filled={filled} className="flex-1" />
         <Block i={6} filled={filled} className="h-8 shrink-0" />
       </div>
-      <div className="relative inline-flex max-w-full flex-col items-center gap-2 rounded-2xl border border-[var(--org-gold)] bg-surface-elevated px-5 py-4 text-center text-sm font-medium text-foreground shadow-lg">
+      <div className="relative inline-flex max-w-full flex-col items-center gap-2 rounded-2xl max-md:rounded-xl border border-[var(--org-gold)] bg-surface-elevated px-5 py-4 text-center text-sm font-medium text-foreground shadow-lg">
         {children}
       </div>
     </div>

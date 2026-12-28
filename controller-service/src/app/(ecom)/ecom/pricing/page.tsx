@@ -161,7 +161,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <section className="relative overflow-hidden">
         <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div aria-hidden className="ecom-float absolute top-24 end-[18%] -z-10 hidden h-14 w-14 rounded-full sm:block" style={{ background: 'var(--org-gold)', opacity: 0.55 }} />
-        <div aria-hidden className="ecom-float absolute bottom-6 start-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-[2rem] sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
+        <div aria-hidden className="ecom-float absolute bottom-6 start-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-3xl sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
@@ -198,7 +198,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       {/* What every plan includes */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
-        <Reveal className="rounded-3xl sm:rounded-[2rem] org-gold-soft px-5 py-6 sm:px-8">
+        <Reveal className="rounded-3xl org-gold-soft px-5 py-6 sm:px-8">
           <h2 className="font-display font-black text-xl sm:text-2xl">{t('pricing.includes.title')}</h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(['storefront', 'server', 'gst', 'cancel'] as const).map(k => (
@@ -272,7 +272,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             </div>
           ))}
         </div>
-        <div className="hidden md:block w-full rounded-[2rem] bg-surface-elevated">
+        <div className="hidden md:block w-full rounded-3xl bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -388,7 +388,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             },
           ].map(({ title, art, copy, price, usd, cta, href, tone }) => (
             <StaggerItem key={title} className="flex min-w-0">
-              <div className={`ecom-lift min-w-0 flex-1 rounded-3xl sm:rounded-[2rem] p-6 sm:p-8 flex flex-col ${tone}`}>
+              <div className={`ecom-lift min-w-0 flex-1 rounded-3xl p-6 sm:p-8 flex flex-col ${tone}`}>
                 {art}
                 <h3 className="mt-4 font-display font-black text-2xl">{title}</h3>
                 <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>

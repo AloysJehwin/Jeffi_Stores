@@ -1,15 +1,27 @@
 'use client'
 
-import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { animate, motion, useInView, useReducedMotion, type Variants } from 'motion/react'
+import { Children, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { animate, motion, MotionConfig, useInView, useReducedMotion, type Variants } from 'motion/react'
 import { formatNumber } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 
 // The ecom host's motion kit: everything rises softly into view once, numbers count to their value, and nothing moves
-// under prefers-reduced-motion. CSS-only effects (zari thread, float, marquee, shimmer, live dot, lift, sheen) are in ecom.css.
+// under prefers-reduced-motion or inside CalmMotion. CSS-only effects (zari thread, float, marquee, shimmer, live dot, lift,
+// sheen) are in ecom.css.
 
 const EASE = [0.2, 0.7, 0.2, 1] as const
 const STILL = 'motion-reduce:!opacity-100 motion-reduce:!transform-none'
+
+const Calm = createContext(false)
+
+/** Where owners work (the dashboard): everything inside draws at once, nothing rises or counts. */
+export function CalmMotion({ children }: { children: ReactNode }) {
+  return (
+    <Calm.Provider value>
+      <MotionConfig reducedMotion="always">{children}</MotionConfig>
+    </Calm.Provider>
+  )
+}
 
 type RevealProps = { children: ReactNode; className?: string; delay?: number; y?: number; as?: 'div' | 'section' | 'li' | 'span'; style?: CSSProperties }
 
@@ -17,6 +29,11 @@ type RevealProps = { children: ReactNode; className?: string; delay?: number; y?
  *  it appears at once (a CSS override also keeps it visible if the observer never fires). */
 export function Reveal({ children, className, delay = 0, y = 18, as = 'div', style }: RevealProps) {
   const reduce = useReducedMotion()
+  const calm = useContext(Calm)
+  if (calm) {
+    const Plain = as
+    return <Plain className={className} style={style}>{children}</Plain>
+  }
   const Tag = motion[as] as typeof motion.div
   return (
     <Tag
@@ -40,6 +57,11 @@ const itemStill: Variants = { hidden: { opacity: 0, y: 16 }, shown: { opacity: 1
 /** A grid or list whose children arrive one after another. Wrap each child in StaggerItem. */
 export function Stagger({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'ul' | 'ol' }) {
   const reduce = useReducedMotion()
+  const calm = useContext(Calm)
+  if (calm) {
+    const Plain = as
+    return <Plain className={className}>{children}</Plain>
+  }
   const Tag = motion[as] as typeof motion.div
   return (
     <Tag className={className} variants={reduce ? listStill : list} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.15 }}>
@@ -51,6 +73,11 @@ export function Stagger({ children, className, as = 'div' }: { children: ReactNo
 /** `listCard`: a row of a list inside a card, which drops its frame on phones (`data-list-card`). */
 export function StaggerItem({ children, className, as = 'div', listCard }: { children: ReactNode; className?: string; as?: 'div' | 'li'; listCard?: boolean }) {
   const reduce = useReducedMotion()
+  const calm = useContext(Calm)
+  if (calm) {
+    const Plain = as
+    return <Plain data-list-card={listCard ? '' : undefined} className={className}>{children}</Plain>
+  }
   const Tag = motion[as] as typeof motion.div
   return <Tag data-list-card={listCard ? '' : undefined} className={`${STILL} ${className ?? ''}`} variants={reduce ? itemStill : item}>{children}</Tag>
 }
@@ -68,7 +95,8 @@ const fmt = (n: number, format: Format, decimals: number) => {
 export function CountUp({ value, format = 'number', decimals = 0, duration = 1.1, className }: { value: number; format?: Format; decimals?: number; duration?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true, amount: 0.6 })
-  const reduce = useReducedMotion()
+  const calm = useContext(Calm)
+  const reduce = useReducedMotion() || calm
   const from = useRef(0)
   const [shown, setShown] = useState(value)
 

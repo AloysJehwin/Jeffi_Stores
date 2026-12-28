@@ -77,7 +77,7 @@ export default function CodeSamples({ base, services }: { base: string; services
         <Segmented<Endpoint> ariaLabel={t('apiKeys.code.endpoint')} size="sm" wrap="rows" value={endpoint} onChange={setEndpoint}
           options={endpoints.map(e => ({ value: e, label: e }))} />
       </div>
-      <div className="org-band relative mt-3 overflow-hidden rounded-2xl">
+      <div className="org-band relative mt-3 overflow-hidden rounded-2xl max-md:rounded-xl">
         {/* All three share one cell, so the panel keeps its height while they crossfade. */}
         <div className="grid grid-cols-[minmax(0,1fr)]">
           {LANGS.map(l => (

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, BarChart3, Check, Copy, ExternalLink, Globe, Inbox, Loader2, Pencil } from 'lucide-react'
+import { ArrowLeft, BarChart3, Check, Copy, ExternalLink, Globe, Inbox, Loader2, Pencil, Store } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import type { ShowcaseConsoleState, StorePlanOffer } from '@controller/lib/showcase/state'
@@ -145,7 +145,7 @@ function HostingAction({
 }
 
 /** One Showcase site's console page: its address, whether it is online, and its hosting. */
-export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null, revision = null }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null; revision?: RevisionView | null }) {
+export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null, revision = null, hasStore = true }: { initial: ShowcaseConsoleState; tenantSlug: string; hasStore?: boolean; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null; revision?: RevisionView | null }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const zone = useStoreZone()
@@ -366,6 +366,20 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
                   </div>
                 </Card>
               </Reveal>
+            )}
+
+            {!hasStore && s.status !== 'draft' && (
+              <Card title={t('showcase.upgrade.title')}>
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-sand org-burgundy-text">
+                    <Store className="h-5 w-5" />
+                  </span>
+                  <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">{t('showcase.upgrade.body')}</p>
+                  <Link href={`/dashboard/add-store${query}`} className={secondary}>
+                    <Truncate>{t('showcase.upgrade.action')}</Truncate>
+                  </Link>
+                </div>
+              </Card>
             )}
           </div>
         </div>

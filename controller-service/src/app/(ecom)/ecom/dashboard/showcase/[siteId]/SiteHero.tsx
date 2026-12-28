@@ -22,7 +22,7 @@ function Stat({ label, value, format, sub }: { label: string; value: number; for
   const { look, attrs } = useOwnCard()
   // On the dark band a tint is a deeper wash of the colour, not the light card tint.
   const box: CSSProperties = look?.tint && look.color ? { borderColor: look.color, background: `color-mix(in srgb, ${look.color} 25%, transparent)` } : { borderColor: edge, background: wash }
-  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-2xl border p-4'
+  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-2xl max-md:rounded-xl border p-4'
   const inner = (
     <>
       {look?.after}
@@ -55,7 +55,7 @@ function DraftSteps({ current }: { current: number }) {
     <ol className="space-y-3">
       {/* i18n-keys: controller.ecom.showcase.home.steps.* */}
       {STEPS.map((id, i) => (
-        <Reveal as="li" key={id} delay={0.15 + i * 0.07} y={10} className="flex gap-3 rounded-2xl border p-4" style={{ borderColor: i === current ? 'var(--org-gold)' : edge, background: i === current ? wash : 'transparent' }}>
+        <Reveal as="li" key={id} delay={0.15 + i * 0.07} y={10} className="flex gap-3 rounded-2xl max-md:rounded-xl border p-4" style={{ borderColor: i === current ? 'var(--org-gold)' : edge, background: i === current ? wash : 'transparent' }}>
           <span
             aria-hidden
             className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
@@ -85,18 +85,20 @@ export default function SiteHero({ s }: { s: ShowcaseConsoleState }) {
 
   return (
     <Reveal>
-      <section className="org-band-burgundy relative overflow-hidden rounded-[2rem]">
+      <section className="org-band-burgundy relative overflow-hidden rounded-2xl max-md:rounded-xl">
         <Zari />
-        <span aria-hidden className="ecom-float pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full" style={{ background: 'rgb(201 162 78 / 0.14)' }} />
-        <span aria-hidden className="ecom-float-slow pointer-events-none absolute -bottom-14 start-1/3 h-48 w-48 rounded-full" style={{ background: wash }} />
         <div className="relative grid grid-cols-1 gap-6 max-md:gap-4 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center">
           <Tilt>
-            <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
-              <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
-            </BrowserFrame>
+            <div className="relative">
+              <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
+                <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+              </BrowserFrame>
+              {/* The whole preview opens the site; keyboards use the header's Open site link. */}
+              {s.status === 'live' && <a href={s.previewUrl} target="_blank" rel="noopener noreferrer" aria-hidden tabIndex={-1} title={t('showcase.actions.openSite')} className="absolute inset-0" />}
+            </div>
           </Tilt>
           <div className="min-w-0">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold)' }}>
+            <p className="mb-3 text-xs font-bold" style={{ color: 'var(--org-gold)' }}>
               {draft ? t('showcase.home.howTitle') : t('showcase.site.stats.title')}
             </p>
             {draft ? (

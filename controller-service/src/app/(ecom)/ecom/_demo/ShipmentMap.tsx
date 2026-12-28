@@ -75,7 +75,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
     <div className="h-full w-full flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="ecom-accent-bg inline-flex h-7 whitespace-nowrap items-center rounded-md px-2 text-xs font-semibold text-white">
+          <span className="ecom-accent-bg inline-flex h-7 whitespace-nowrap items-center rounded-lg px-2 text-xs font-semibold text-white">
             {/* i18n-ignore: brand */}
             Delhivery
           </span>
@@ -83,7 +83,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
           <span className="text-xs font-medium text-foreground-muted">Surface Express</span>
         </div>
         {awb ? (
-          <span className="rounded-md border border-border-default bg-white px-2 py-1 font-mono text-[11px] font-semibold text-foreground-secondary">
+          <span className="rounded-lg border border-border-default bg-white px-2 py-1 font-mono text-[11px] font-semibold text-foreground-secondary">
             AWB {awb}
           </span>
         ) : null}

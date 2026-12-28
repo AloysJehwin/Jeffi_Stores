@@ -8,17 +8,17 @@ export const heroFigure = 'font-display text-3xl font-black tabular-nums [overfl
 /** The money pages' one focal point: burgundy silk with a gold zari edge. */
 export default function MoneyHero({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`org-band-burgundy relative isolate overflow-hidden rounded-[2rem] p-6 max-md:p-4 sm:p-8 ${className}`}>
+    <section className={`org-band-burgundy relative isolate overflow-hidden rounded-2xl max-md:rounded-xl p-6 max-md:p-4 sm:p-8 ${className}`}>
       <Zari className="absolute inset-x-0 top-0 !h-0.5" />
-      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -end-12 -top-16 -z-10 h-48 w-48 rounded-full border-2" style={{ borderColor: RULE }} />
-      <span aria-hidden className="ecom-float pointer-events-none absolute -bottom-20 end-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(201 162 78 / 0.09)' }} />
+      <span aria-hidden className="pointer-events-none absolute -end-12 -top-16 -z-10 h-48 w-48 rounded-full border-2" style={{ borderColor: RULE }} />
+      <span aria-hidden className="pointer-events-none absolute -bottom-20 end-20 -z-10 h-36 w-36 rounded-full" style={{ background: 'rgb(201 162 78 / 0.09)' }} />
       {children}
     </section>
   )
 }
 
 export function HeroLabel({ as: Tag = 'p', children }: { as?: 'p' | 'h2'; children: ReactNode }) {
-  return <Tag className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold)' }}>{children}</Tag>
+  return <Tag className="text-xs font-bold" style={{ color: 'var(--org-gold)' }}>{children}</Tag>
 }
 
 /** Rupees that count to their value; paise always show unless `whole` and there are none. */
@@ -34,7 +34,7 @@ export function HeroStats({ children }: { children: ReactNode }) {
 export function HeroStat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="break-words text-[11px] font-semibold uppercase tracking-widest opacity-70">{label}</dt>
+      <dt className="break-words text-[11px] font-semibold opacity-70">{label}</dt>
       <dd className="mt-1 font-display text-base font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{children}</dd>
     </div>
   )

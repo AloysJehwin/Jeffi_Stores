@@ -81,7 +81,7 @@ export default function B2bPricingDemo() {
 
           {step === 'buyer' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-xs rounded-[2rem] org-sand p-4">
+              <div className="w-full max-w-xs rounded-3xl org-sand p-4">
                 <div className="relative grid h-36 place-items-center rounded-2xl org-rose">
                   <Art kind="lamp" className="h-28 w-28" />
                   <Stamp when={beat >= 2} className="absolute end-2 top-2"><Chip tone="bad">{distributor}</Chip></Stamp>

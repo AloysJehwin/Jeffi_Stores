@@ -1000,7 +1000,7 @@ export default function OnboardWizard({
               ) : (
               <>
               {reusingPreviousDetails && (
-                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
+                <div className="mb-6 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
                   <p className="text-sm text-foreground">
                     {t('onboard.wizard.plan.carriedTitle')}
                   </p>
@@ -1025,9 +1025,9 @@ export default function OnboardWizard({
               </div>
               </Card>
               {(totalMonth != null || pickedIds.length > 0) && (
-                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 max-md:px-4 sm:p-7">
+                <Reveal className="relative mt-4 overflow-hidden rounded-2xl max-md:rounded-xl org-burgundy-bg p-6 max-md:px-4 sm:p-7">
                   <Zari className="absolute inset-x-0 top-0" />
-                  <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
+                  <div className="text-xs font-bold" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
                   {shownCharge != null && (
                     <div className="mt-2">
@@ -1062,7 +1062,7 @@ export default function OnboardWizard({
                           type="button"
                           aria-pressed={on}
                           onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
-                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-[1.5rem] p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl max-md:rounded-xl p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
                         >
                           <span className={`block pe-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
@@ -1739,7 +1739,7 @@ export default function OnboardWizard({
                         className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.ok ? 'ecom-accent-bg' : 'bg-[var(--org-sand-deep)]'}`}
                       />
                       {/* i18n-keys: controller.ecom.onboard.wizard.subdomain.* */}
-                      <span className="w-20 flex-shrink-0 break-words not-italic text-[10px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
+                      <span className="w-20 flex-shrink-0 break-words not-italic text-[11px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
                       <span className="min-w-0 break-all"><Ltr>{s.url}</Ltr></span>
                     </div>
                   ))}

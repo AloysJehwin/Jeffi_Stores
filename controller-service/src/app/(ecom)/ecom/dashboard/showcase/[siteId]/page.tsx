@@ -26,5 +26,5 @@ export default async function ShowcaseSitePage({ params, searchParams }: { param
   const initial = await showcaseConsoleState(site)
   const plans = needsKeepOnline(initial) ? await storePlanOffers(owner.id) : null
   const [multilingual, revision] = await Promise.all([site.status === 'draft' ? null : multilingualState(site).catch(() => null), openRevision(site.id).catch(() => null)])
-  return <ShowcaseClient initial={initial} tenantSlug={tenant.slug} plans={plans} multilingual={multilingual} revision={revision} />
+  return <ShowcaseClient initial={initial} tenantSlug={tenant.slug} plans={plans} multilingual={multilingual} revision={revision} hasStore={(tenant.service_types ?? ['store']).includes('store')} />
 }

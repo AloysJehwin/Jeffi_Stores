@@ -62,7 +62,7 @@ function DirectionCard({
   const t = useTranslations('controller.ecom')
   return (
     <div
-      className={`org-square ecom-lift relative flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-surface-elevated transition-colors motion-safe:animate-fade-in-up ${selected ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+      className={`org-square ecom-lift relative flex min-w-0 flex-col overflow-hidden rounded-2xl max-md:rounded-xl border-2 bg-surface-elevated transition-colors motion-safe:animate-fade-in-up ${selected ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
       style={{ animationDelay: `${order * 90}ms`, animationDuration: '500ms', animationFillMode: 'backwards' }}
     >
       <button type="button" onClick={onSelect} disabled={disabled} aria-pressed={selected} className="org-square ecom-focus flex flex-1 flex-col text-start disabled:cursor-not-allowed">

@@ -909,7 +909,7 @@ export default function BuildStep({
           {picked && !aiDown && (
             <form
               noValidate
-              className="mt-3 rounded-2xl border border-border-default bg-surface-elevated p-4"
+              className="mt-3 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4"
               onSubmit={e => {
                 e.preventDefault()
                 void tweak()
@@ -949,7 +949,7 @@ export default function BuildStep({
             >
               <StepSlide index={picked && openedFrom ? 1 : 0} room="-mx-1 px-1">
                 {picked && openedFrom ? (
-                  <div className="rounded-2xl border border-border-default bg-surface-elevated">
+                  <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated">
                     <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-border-default bg-surface-elevated px-2 py-1.5 lg:sticky lg:top-0 lg:z-10">
                       <button
                         type="button"

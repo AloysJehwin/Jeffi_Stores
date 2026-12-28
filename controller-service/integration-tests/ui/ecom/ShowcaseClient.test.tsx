@@ -106,7 +106,7 @@ describe('ShowcaseClient', () => {
     view(site({ lineStatus: 'trial', free: true, autopay: false, trialEndsAt: '2026-11-30T00:00:00Z' }))
     expect(screen.getByText(/nothing is charged until 30 Nov 2026, then ₹200\/month/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Set up autopay/ }))
-    expect(await screen.findByText('Opening Razorpay to approve autopay…')).toBeInTheDocument()
+    expect(await screen.findByText('Opening Razorpay to finish your payment…')).toBeInTheDocument()
     expect(action(f)).toBe('autopay')
     expect(loc.href).toBe('https://rzp.io/auto')
   })
@@ -133,10 +133,26 @@ describe('ShowcaseClient', () => {
     expect(await screen.findByText(/Autopay is off: the site goes offline on 15 Dec 2026/)).toBeInTheDocument()
   })
 
-  it('an unapproved autopay shows an approve link', () => {
+  it('an unfinished autopay links to finish the payment', () => {
     view(site({ checkoutUrl: 'https://rzp.io/approve', autopay: false }))
-    expect(screen.getByText('Waiting for your approval')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Approve autopay' })).toHaveAttribute('href', 'https://rzp.io/approve')
+    expect(screen.getByText('Waiting for your payment')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Finish payment' })).toHaveAttribute('href', 'https://rzp.io/approve')
+  })
+
+  it('a live site opens from its preview and offers a store to an owner without one', () => {
+    const { container } = render(
+      <ToastProvider>
+        <ShowcaseClient initial={site()} tenantSlug="acme ws" plans={null} hasStore={false} />
+      </ToastProvider>,
+    )
+    expect(container.querySelector('a[aria-hidden="true"][href="https://acme.jeffi.site/?p=1"]')).not.toBeNull()
+    expect(screen.getByText('Take orders too')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open a store' })).toHaveAttribute('href', '/dashboard/add-store?tenant=acme%20ws')
+  })
+
+  it('an owner with a store is not offered another', () => {
+    view(site())
+    expect(screen.queryByText('Take orders too')).toBeNull()
   })
 
   it('a wallet-paid site links to the subscription move', () => {

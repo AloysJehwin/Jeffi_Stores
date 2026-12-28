@@ -155,7 +155,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
   const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-burgundy)]' : soon ? 'border-[color:var(--org-gold)]' : 'border-border-default'
   return (
     <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
-      <div data-list-card="" className={`ecom-lift rounded-2xl border bg-surface p-4 ${edge}`}>
+      <div data-list-card="" className={`ecom-lift rounded-2xl max-md:rounded-xl border bg-surface p-4 ${edge}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 grow basis-60 items-start gap-3">
             <span className="org-gold-soft org-gold-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
@@ -251,7 +251,7 @@ function Summary({ documents, today }: { documents: LicenceDoc[]; today: string 
 function SummaryTile({ label, n, fill, sub }: { label: string; n: number; fill: string; sub?: ReactNode }) {
   const { look, attrs } = useOwnCard()
   const count = <CountUp value={n} className={`block font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black ${look?.color ? '' : 'text-foreground'} ${valueSize(look, 'sm:text-3xl', 'sm:text-2xl', 'sm:text-4xl')}`} />
-  const cls = `ecom-lift w-full min-w-0 rounded-2xl p-3 sm:p-4 ${fill}`
+  const cls = `ecom-lift w-full min-w-0 rounded-2xl max-md:rounded-xl p-3 sm:p-4 ${fill}`
   const inner = (
     <>
       {look?.color ? <div style={valueStyle(look)}>{count}</div> : count}

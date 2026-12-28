@@ -39,7 +39,7 @@ export default async function PartnerPage() {
     <>
       <PageHeader eyebrow={t('partnerConsole.eyebrow')} title={t('partnerConsole.title')} description={t('partnerConsole.description')} />
       <div className="space-y-6 max-md:space-y-4">
-        {partner.status === 'paused' && <p role="status" className="rounded-2xl org-gold-soft px-5 py-3 text-sm">{t('partnerConsole.paused')}</p>}
+        {partner.status === 'paused' && <p role="status" className="rounded-2xl max-md:rounded-xl org-gold-soft px-5 py-3 text-sm">{t('partnerConsole.paused')}</p>}
         <Card zari>
           <ReferClient link={link} waHref={waHref} />
         </Card>
@@ -71,7 +71,7 @@ export default async function PartnerPage() {
             <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-start text-xs uppercase tracking-widest text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                     <th className={th}>{t('partnerConsole.col.merchant')}</th>
                     <th className={th}>{t('partnerConsole.col.signedUp')}</th>
                     <th className={th}>{t('partnerConsole.col.firstPaid')}</th>
@@ -112,7 +112,7 @@ export default async function PartnerPage() {
             <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border-default text-start text-xs uppercase tracking-widest text-foreground-muted">
+                  <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                     <th className={th}>{t('partnerConsole.col.paidOn')}</th>
                     <th className={th}>{t('partnerConsole.col.reference')}</th>
                     <th className={`${th} text-end`}>{t('partnerConsole.col.amount')}</th>

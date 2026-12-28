@@ -100,7 +100,7 @@ export default function StoreOverview({
       )}
 
       {india && (
-        <div className={`w-fit max-w-full break-words rounded-2xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
+        <div className={`w-fit max-w-full break-words rounded-2xl max-md:rounded-xl px-3.5 max-md:px-4 py-1.5 text-xs font-medium ${ownRazorpay ? 'org-sage org-sage-text' : 'org-rose ecom-accent-text'}`}>
           {ownRazorpay ? t('overview.ownRazorpay') : t('overview.platformRazorpay')}
         </div>
       )}

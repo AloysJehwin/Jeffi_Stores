@@ -29,9 +29,9 @@ describe('MultilingualCard', () => {
     expect(sw().getAttribute('aria-checked')).toBe('true')
   })
 
-  it('links to approve a line waiting for payment', () => {
+  it('links to finish the payment of a line waiting for it', () => {
     render(<MultilingualCard siteId="s1" tenantSlug="ecom" initial={state({ lineStatus: 'awaiting_payment', checkoutUrl: 'https://rzp.io/x' })} />)
-    expect(screen.getByRole('link', { name: 'Approve payment' }).getAttribute('href')).toBe('https://rzp.io/x')
+    expect(screen.getByRole('link', { name: 'Finish payment' }).getAttribute('href')).toBe('https://rzp.io/x')
   })
 
   it('says what its coupon gives back while it is on the bill', () => {

@@ -32,7 +32,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
       initial={reduce ? false : { opacity: 0, x: -28 }}
       animate={{ opacity: 1, x: 0, transition: { duration: 0.45, delay: reduce ? 0 : Math.min(index, 8) * 0.07, ease: EASE } }}
       exit={{ opacity: 0, x: 28, transition: { duration: reduce ? 0 : 0.2 } }}
-      className="relative overflow-hidden rounded-[1.5rem] border border-border-default bg-surface-elevated p-5"
+      className="relative overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5"
       style={l.readAt ? undefined : { borderColor: 'var(--org-burgundy)' }}
     >
       {!l.readAt && <span aria-hidden className="absolute inset-y-0 start-0 w-1.5 ecom-accent-bg" />}
@@ -83,7 +83,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
             className="overflow-hidden"
           >
-            {l.message && <p className="mt-3 whitespace-pre-wrap break-words rounded-2xl org-sand px-4 py-3 text-sm text-foreground">{l.message}</p>}
+            {l.message && <p className="mt-3 whitespace-pre-wrap break-words rounded-2xl max-md:rounded-xl org-sand px-4 py-3 text-sm text-foreground">{l.message}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               {tel && (
                 <a href={tel} className={chip}>

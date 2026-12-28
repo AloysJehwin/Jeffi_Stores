@@ -70,7 +70,7 @@ function ListCard<T>({
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   {(item as { ai?: boolean }).ai && (
-                    <p className="org-sand mb-2 inline-flex max-w-full items-center gap-1.5 rounded-2xl px-2.5 py-1 text-xs text-foreground-secondary">
+                    <p className="org-sand mb-2 inline-flex max-w-full items-center gap-1.5 rounded-2xl max-md:rounded-xl px-2.5 py-1 text-xs text-foreground-secondary">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" /> {aiNote ?? t('showcase.content.suggested')}
                     </p>
                   )}

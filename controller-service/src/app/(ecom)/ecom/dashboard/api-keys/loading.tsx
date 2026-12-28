@@ -16,11 +16,11 @@ export default function Loading() {
           </div>
         </CardLoading>
         <div className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map(i => <Sk key={i} className="h-24 w-full rounded-2xl" />)}
+          {[0, 1, 2].map(i => <Sk key={i} className="h-24 w-full rounded-2xl max-md:rounded-xl" />)}
         </div>
         <CardLoading title={t('apiKeys.keys')}>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {[0, 1].map(i => <Sk key={i} className="h-56 w-full rounded-2xl" />)}
+            {[0, 1].map(i => <Sk key={i} className="h-56 w-full rounded-2xl max-md:rounded-xl" />)}
           </div>
         </CardLoading>
       </div>

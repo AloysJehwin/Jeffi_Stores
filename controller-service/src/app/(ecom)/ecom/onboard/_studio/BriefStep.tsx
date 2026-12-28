@@ -102,7 +102,7 @@ export default function BriefStep({
           </span>
         ))}
       </div>
-      <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
+      <div className="text-xs font-semibold text-foreground-muted">
         {t('studio.brief.progress', { current: i + 1, total: QUESTIONS.length })}
         {q.optional && <span className="ms-2 normal-case tracking-normal font-normal">{t('studio.brief.optional')}</span>}
       </div>

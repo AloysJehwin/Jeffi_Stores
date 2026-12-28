@@ -25,20 +25,17 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
   const arrived = reduce || typed === channel
 
   return (
-    <section className="org-band-burgundy overflow-hidden rounded-[2rem]">
+    <section className="org-band-burgundy overflow-hidden rounded-2xl max-md:rounded-xl">
       <Zari />
       <div className="grid grid-cols-1 gap-8 p-5 max-md:p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-widest opacity-75">{t('site.api.messagingEyebrow')}</p>
-          <h2 className="mt-2 font-display text-2xl font-black leading-tight [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.messagingTitle')}</h2>
+          <h2 className="font-display text-2xl font-black leading-tight [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.messagingTitle')}</h2>
           <ul className="mt-5 space-y-2.5 text-sm">
-            {MESSAGING_POINT_KEYS.map((k, i) => (
-              <motion.li key={k} className="flex items-start gap-2.5"
-                initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 + i * 0.07, ease: EASE }}>
+            {MESSAGING_POINT_KEYS.map(k => (
+              <li key={k} className="flex items-start gap-2.5">
                 <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{t(k)}</span>
-              </motion.li>
+              </li>
             ))}
           </ul>
           <Link href="/dashboard/api-keys" className="ecom-sheen mt-6 inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-2 rounded-full border border-current px-5 text-sm font-semibold ecom-focus">
@@ -48,11 +45,11 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
         </div>
 
         <div className="mx-auto w-full min-w-0 max-w-[20rem]">
-          <div className="ecom-float-slow rounded-[2.25rem] border border-[var(--org-gold)] bg-surface-elevated p-2.5 text-foreground shadow-2xl">
+          <div className="rounded-[2.25rem] border border-[var(--org-gold)] bg-surface-elevated p-2.5 text-foreground shadow-2xl">
             <div aria-hidden className="mx-auto mb-2.5 h-1.5 w-16 rounded-full org-sand" />
             <div className="flex min-h-[19.5rem] flex-col justify-end overflow-hidden rounded-[1.75rem] org-sand p-2" aria-hidden>
               {!arrived ? (
-                <div className="flex w-fit items-center gap-1 rounded-2xl rounded-es-sm bg-surface-elevated px-3.5 py-3">
+                <div className="flex w-fit items-center gap-1 rounded-2xl max-md:rounded-xl rounded-es-sm bg-surface-elevated px-3.5 py-3">
                   {[0, 1, 2].map(i => (
                     <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[var(--org-burgundy)]"
                       animate={{ y: [0, -4, 0] }} transition={{ duration: 0.6, delay: i * 0.12, repeat: Infinity }} />
@@ -62,7 +59,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
                 <motion.div key={channel} initial={reduce ? false : { opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.5, ease: EASE }}>
                   {channel === 'whatsapp' ? <WhatsAppPreview /> : (
-                    <div className="max-w-[15rem] rounded-2xl rounded-es-sm bg-surface-elevated px-3.5 py-3 text-[13px] leading-snug shadow-sm [overflow-wrap:anywhere]">
+                    <div className="max-w-[15rem] rounded-2xl max-md:rounded-xl rounded-es-sm bg-surface-elevated px-3.5 py-3 text-[13px] leading-snug shadow-sm [overflow-wrap:anywhere]">
                       {t('messaging.hero.smsText', { code: '4821', store: storeName || t('messaging.thisStore') })}
                     </div>
                   )}

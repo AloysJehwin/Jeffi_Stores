@@ -61,16 +61,16 @@ export default function DomainClient({
 
       <div className="space-y-6 max-md:space-y-4">
         <Reveal>
-          <section className="rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-8">
+          <section className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-8">
             <DomainSteps published={status !== 'draft'} connected={!!customDomain} live={status === 'live'} />
           </section>
         </Reveal>
 
         <Reveal delay={0.07}>
-          <section className="overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated text-sm">
+          <section className="overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated text-sm">
             <Zari />
             <div className="p-5 max-md:p-4 sm:p-8">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.contact.address')}</h2>
+              <h2 className="mb-3 text-base font-semibold text-foreground">{t('domains.contact.address')}</h2>
               {customDomain ? (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-lg">
@@ -88,7 +88,7 @@ export default function DomainClient({
                 </div>
               )}
               {status !== 'live' && (
-                <p className="mt-4 rounded-2xl org-peach px-4 py-3 text-foreground">
+                <p className="mt-4 rounded-2xl max-md:rounded-xl org-peach px-4 py-3 text-foreground">
                   {status === 'draft' ? t('showcase.domain.draftNote') : t('showcase.domain.pausedNote')}
                 </p>
               )}
@@ -102,7 +102,7 @@ export default function DomainClient({
             <CustomDomains tenantId={workspace.id} slug={`${SHOWCASE_HOST_PREFIX}${slug}`} maxDomains={1} siteId={siteId} />
           </>
         ) : (
-          <section className="rounded-[2rem] border border-dashed border-border-default bg-surface-elevated p-6 max-md:p-4 text-sm text-foreground-secondary sm:p-8">
+          <section className="rounded-2xl max-md:rounded-xl border border-dashed border-border-default bg-surface-elevated p-6 max-md:p-4 text-sm text-foreground-secondary sm:p-8">
             {t('showcase.domain.publishFirst')}
           </section>
         )}

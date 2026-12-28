@@ -107,7 +107,7 @@ export default function ComputeClient({
   const intervalWord = (i: Interval) => t(`compute.interval.${i}`)
   const bold = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
   const boldCap = (chunks: ReactNode) => <span className="font-medium capitalize text-foreground">{chunks}</span>
-  const label = 'text-xs font-semibold uppercase tracking-widest text-foreground-muted'
+  const label = 'text-xs font-semibold text-foreground-muted'
   // The configurator prices what is picked; compare it with what runs.
   const total = choice?.total ? Math.round(choice.total.total) : null
   const dearer = total != null && priceInrMonth != null ? total - Math.round(priceInrMonth) : null
@@ -184,7 +184,7 @@ export default function ComputeClient({
               coupon={{ interval, tenantId, onCoupon: setCoupon }}
             />
             {next && storefront && (
-              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
@@ -223,7 +223,7 @@ export default function ComputeClient({
             </div>
 
             {changed && (
-              <div className="space-y-3 rounded-2xl border border-border-default p-4">
+              <div className="space-y-3 rounded-2xl max-md:rounded-xl border border-border-default p-4">
                 <p className="text-sm font-medium text-foreground">{t('compute.diff.title')}</p>
                 {planChanged && (
                   <div className="text-sm text-foreground-secondary">
@@ -237,7 +237,7 @@ export default function ComputeClient({
                 )}
                 {delta.gained.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.gained')}</p>
+                    <p className="text-xs font-semibold text-foreground-muted">{t('compute.diff.gained')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.gained.map(f => <li key={`g:${f}`}>{f}</li>)}
                     </ul>
@@ -245,7 +245,7 @@ export default function ComputeClient({
                 )}
                 {delta.lost.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.lost')}</p>
+                    <p className="text-xs font-semibold text-foreground-muted">{t('compute.diff.lost')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.lost.map(f => <li key={`l:${f}`}>{f}</li>)}
                     </ul>

@@ -404,7 +404,7 @@ export function ComputeConfigurator({
 
       {/* ── Basic: fixed server, database on it or on RDS ── */}
       {isBasic ? (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
+        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'basic')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">
             {dbMode === 'dedicated' ? t('compute.basic.dedicated') : t('compute.basic.node')}
@@ -431,7 +431,7 @@ export function ComputeConfigurator({
           </div>
         </div>
       ) : plan.minPlacement === 'pool' ? (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
+        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'shared')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">{presetBlurb('shared')}</p>
           <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan) * (india ? 1 : 1 + catalog.settings.gstRate)) })}</p>
@@ -454,7 +454,7 @@ export function ComputeConfigurator({
               onChange={e => setVisitorIdx(Number(e.target.value))}
               className="w-full accent-foreground"
             />
-            <div className="mt-1 flex justify-between text-[10px] text-foreground-muted">
+            <div className="mt-1 flex justify-between text-[11px] text-foreground-muted">
               {TRAFFIC_BANDS.map((v, i) => <span key={i} className={i === visitorIdx ? 'text-foreground font-semibold' : ''}>{fmtVisitors(v)}</span>)}
             </div>
             <p className="mt-2 text-xs text-foreground-muted">{t('compute.recommendedNote')}</p>
@@ -546,7 +546,7 @@ export function ComputeConfigurator({
       )}
 
       {customising && (
-        <div className="space-y-4 rounded-2xl border border-border-default bg-surface-elevated p-4">
+        <div className="space-y-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ComputeSelect id={`${uid}-type`} label={t('compute.field.server')} value={spec.node.type ?? ''} options={typeOptions}
               onChange={type => edit(s => void (s.node.type = type))} />
@@ -666,7 +666,7 @@ export function ComputeConfigurator({
       {capacityError && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{capacityError === true ? t('compute.checkFailed') : capacityError}</p>}
 
       {choice?.quote && choice.total && (
-        <div className="rounded-2xl border border-border-default bg-surface p-4 text-sm">
+        <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-4 text-sm">
           {(india ? choice.quote.lines : linesInclGst(choice.quote, choice.total)).map(l => {
             const { label, detail } = plainQuoteLine(t, l)
             return (

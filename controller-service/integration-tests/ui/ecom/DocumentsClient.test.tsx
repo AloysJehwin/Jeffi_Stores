@@ -27,7 +27,8 @@ describe('DocumentsClient', () => {
   it('lists rendered documents with number, amount, price and View/PDF links', async () => {
     mockDocs([{ items: [doc()] }])
     view()
-    expect(screen.getByText('Developers')).toBeInTheDocument()
+    // Outside the console a lone menu label is not drawn over the title.
+    expect(screen.queryByText('Developers')).toBeNull()
     expect(await screen.findByText('INV-0001')).toBeInTheDocument()
     expect(screen.getByText('tax invoice')).toBeInTheDocument()
     expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
