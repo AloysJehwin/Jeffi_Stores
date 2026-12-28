@@ -5,6 +5,8 @@ let canWrite = true
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 vi.mock('@/contexts/ToastContext', () => ({ useToastOptional: () => ({ showToast }) }))
+const confirmMock = vi.fn<(...a: any[]) => any>()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => (...a: any[]) => confirmMock(...a) }))
 vi.mock('@/components/ui/CopySku', () => ({ default: ({ sku }: any) => <button aria-label={`copy ${sku}`} /> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options }: any) => (
@@ -30,6 +32,8 @@ const res = (ok: boolean, data: any = {}) => ({ ok, json: async () => data })
 
 beforeEach(() => {
   canWrite = true
+  fetchMock.mockReset()
+  confirmMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -111,23 +115,94 @@ describe('StockRow', () => {
     expect(screen.getByText('Hammer')).toBeInTheDocument()
     expect(screen.getByText('Steel')).toBeInTheDocument()
     expect(screen.getByText('HAM-1')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /10\s*pc/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '10 pieces' })).toBeInTheDocument()
   })
 
-  it('adjusts the quantity by posting the base-unit difference', async () => {
+  it('shows packs as the product page does, and adjusts in pieces', async () => {
     fetchMock.mockResolvedValue(res(true))
     const onRefresh = vi.fn<(...a: any[]) => any>()
-    render(<StockRow row={row({ unit_factor: 2, quantity: 10 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={onRefresh} />)
-    fireEvent.click(screen.getByRole('button', { name: /5\s*pc/ }))
-    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '7' } })
+    const box = row({ unit_name: 'box', unit_label: 'Box of 10', unit_factor: 10, quantity: 25 })
+    render(<StockRow row={box as any} locationId="l1" siblingLocations={siblings} onRefresh={onRefresh} />)
+    // A shelf of 25 pieces is not "2 boxes" nor "0 boxes": the pieces count, the packs stand beside them.
+    fireEvent.click(screen.getByRole('button', { name: '25 pieces = 2 boxes and 5 pieces' }))
+    expect(screen.getByText('pieces')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '29' } })
+    expect(screen.getByText('= 2 boxes and 9 pieces')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('Save'))
     await waitFor(() => expect(onRefresh).toHaveBeenCalled())
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ location_id: 'l1', product_id: 'p1', quantity_change: 4, reason: 'adjustment' })
   })
 
+  it('says less than one pack instead of a zero', () => {
+    render(<StockRow row={row({ unit_name: 'box', unit_label: 'Box of 10', unit_factor: 10, quantity: 5 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    expect(screen.getByRole('button', { name: '5 pieces (less than 1 box)' })).toBeInTheDocument()
+  })
+
+  it('refuses part of a piece', async () => {
+    render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '10 pieces' }))
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '2.5' } })
+    fireEvent.click(screen.getByLabelText('Save'))
+    expect(await screen.findByText('Enter valid quantity')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('types a measured stock in its own unit, with decimals', async () => {
+    fetchMock.mockResolvedValue(res(true))
+    const onRefresh = vi.fn<(...a: any[]) => any>()
+    const kg = row({ unit_name: 'kg', unit_label: 'kg', unit_dimension: 'weight', unit_factor: 1, quantity: 2.5 })
+    render(<StockRow row={kg as any} locationId="l1" siblingLocations={siblings} onRefresh={onRefresh} />)
+    fireEvent.click(screen.getByRole('button', { name: /2\.5\s*kg/ }))
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '1.25' } })
+    fireEvent.click(screen.getByLabelText('Save'))
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).quantity_change).toBe(-1.25)
+  })
+
+  it('shows what all shelves hold of the stock and what is not placed yet', () => {
+    render(<StockRow row={row({ stock: 40, shelved: 30 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    expect(screen.getByText('On all shelves: 30 pieces of 40 pieces · 10 pieces not placed yet')).toBeInTheDocument()
+  })
+
+  it('warns when the shelves hold more than the stock', () => {
+    render(<StockRow row={row({ stock: 8, shelved: 10 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    expect(screen.getByText('Shelves hold 2 pieces more than the stock')).toBeInTheDocument()
+  })
+
+  it('offers an empty row for deletion right where it is shown', async () => {
+    confirmMock.mockResolvedValue(true)
+    fetchMock.mockResolvedValue(res(true))
+    const onRefresh = vi.fn<(...a: any[]) => any>()
+    render(<StockRow row={row({ quantity: 0, variant_id: 'v1' }) as any} locationId="l1" siblingLocations={siblings} onRefresh={onRefresh} />)
+    expect(screen.getByText('Empty')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Move' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove empty entry' }))
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled())
+    expect(confirmMock.mock.calls[0][0]).toMatchObject({ title: 'Remove this empty entry?', variant: 'danger' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/shelving/stock?location_id=l1&product_id=p1&variant_id=v1', { method: 'DELETE' })
+  })
+
+  it('keeps an empty row when the delete is not confirmed, and toasts a refusal', async () => {
+    confirmMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    fetchMock.mockResolvedValue(res(false, { error: 'This shelf still holds stock of it' }))
+    render(<StockRow row={row({ quantity: 0 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove empty entry' }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(fetchMock).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove empty entry' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('This shelf still holds stock of it', 'error'))
+  })
+
+  it('shows no delete button on an empty row without write access', () => {
+    canWrite = false
+    render(<StockRow row={row({ quantity: 0 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    expect(screen.getByText('Empty')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove empty entry' })).not.toBeInTheDocument()
+  })
+
   it('closes the editor without a request when the quantity is unchanged', () => {
     render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: /10\s*pc/ }))
+    fireEvent.click(screen.getByRole('button', { name: '10 pieces' }))
     fireEvent.click(screen.getByLabelText('Save'))
     expect(fetchMock).not.toHaveBeenCalled()
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
@@ -136,7 +211,7 @@ describe('StockRow', () => {
   it('toasts an adjustment error', async () => {
     fetchMock.mockResolvedValue(res(false, { error: 'Not enough stock' }))
     render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: /10\s*pc/ }))
+    fireEvent.click(screen.getByRole('button', { name: '10 pieces' }))
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '3' } })
     fireEvent.click(screen.getByLabelText('Save'))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Not enough stock', 'error'))
@@ -211,7 +286,7 @@ describe('StockRow', () => {
   it('is read-only without shelving write access', () => {
     canWrite = false
     render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
-    expect(screen.getByRole('button', { name: /10\s*pc/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '10 pieces' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Move' })).not.toBeInTheDocument()
   })
 
@@ -223,16 +298,16 @@ describe('StockRow', () => {
     ]
     const onRefresh = vi.fn<(...a: any[]) => any>()
     render(<StockRow row={row({ perishable: true, batches }) as any} locationId="l1" siblingLocations={siblings} onRefresh={onRefresh} />)
-    fireEvent.click(screen.getByRole('button', { name: /10\s*pc/ }))
+    fireEvent.click(screen.getByRole('button', { name: '10 pieces' }))
     expect(screen.getByText('LOT-1')).toBeInTheDocument()
     expect(screen.getByText('FIFO')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Move' }))
     // all batches are pre-selected, total shown
-    expect(screen.getByText(/Total to move/)).toHaveTextContent('10 pc')
+    expect(screen.getByText(/Total to move/)).toHaveTextContent('10 pieces')
     fireEvent.change(screen.getByLabelText('destination'), { target: { value: 'l2' } })
     const boxes = screen.getAllByRole('checkbox')
     fireEvent.click(boxes[1])
-    expect(screen.getByText(/Total to move/)).toHaveTextContent('6 pc')
+    expect(screen.getByText(/Total to move/)).toHaveTextContent('6 pieces')
     fireEvent.click(screen.getAllByRole('button', { name: 'Move' })[1])
     await waitFor(() => expect(onRefresh).toHaveBeenCalled())
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).quantity).toBe(6)
@@ -241,14 +316,19 @@ describe('StockRow', () => {
   it('lists serial numbers for serialized stock', () => {
     const batches = [{ id: 'b1', lot_number: null, manufacture_date: null, expiry_date: null, quantity_remaining: 2, serials: ['SN-1', 'SN-2'] }]
     render(<StockRow row={row({ serialized: true, quantity: 2, batches }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: /2\s*pc/ }))
+    fireEvent.click(screen.getByRole('button', { name: '2 pieces' }))
     expect(screen.getByText('SN-1')).toBeInTheDocument()
     expect(screen.getByText('SN-2')).toBeInTheDocument()
   })
 
-  it('shows continuous quantities with three decimals', () => {
-    render(<StockRow row={row({ unit_dimension: 'weight', unit_label: 'kg', unit_factor: 1000, quantity: 2500 }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
-    expect(screen.getByRole('button', { name: /2\.500\s*kg/ })).toBeInTheDocument()
+  it('refuses to move more than the row holds', async () => {
+    render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    fireEvent.change(screen.getByLabelText('destination'), { target: { value: 'l2' } })
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '11' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move' })[1])
+    expect(await screen.findByText('Enter valid quantity')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 
@@ -277,7 +357,7 @@ describe('AssignStockForm', () => {
     fireEvent.click(screen.getByText('pick product'))
     expect(await screen.findByText('6 available')).toBeInTheDocument()
     expect(screen.getByText('Total inventory')).toBeInTheDocument()
-    expect(screen.getByText(/On shelves/)).toHaveTextContent('4 pc')
+    expect(screen.getByText(/On shelves/)).toHaveTextContent('4 pieces')
     expect(screen.getByRole('button', { name: 'All (6)' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'All (6)' }))
     expect(screen.getByRole('spinbutton')).toHaveValue(6)
@@ -308,7 +388,28 @@ describe('AssignStockForm', () => {
     await screen.findByText('5 available')
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '9' } })
     fireEvent.submit(screen.getByRole('button', { name: 'Assign' }).closest('form')!)
-    expect(await screen.findByText('Only 5 unit(s) unallocated')).toBeInTheDocument()
+    expect(await screen.findByText('Only 5 pieces not placed yet')).toBeInTheDocument()
+  })
+
+  it('takes a box product in pieces, with the packs beside', async () => {
+    typeaheadItem = { id: itemId({ inv: 30 }), label: 'Screws' }
+    const onSave = vi.fn<(...a: any[]) => any>()
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (init?.method === 'POST') return res(true)
+      return String(url).includes('/shelving/stock')
+        ? res(true, { locations: [] })
+        : res(true, { units: [{ id: 'u1', unit: 'box', display_label: 'Box of 10', factor: 10, dimension: 'count', is_base: false }] })
+    })
+    render(<AssignStockForm location={location} onSave={onSave} onCancel={() => {}} />)
+    fireEvent.click(screen.getByText('pick product'))
+    expect(await screen.findByText('30 pieces = 3 boxes')).toBeInTheDocument()
+    expect(screen.getByText('Quantity to assign (pieces)')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '25' } })
+    expect(screen.getByText('= 2 boxes and 5 pieces')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    const post = fetchMock.mock.calls.find(c => c[1]?.method === 'POST')!
+    expect(JSON.parse(post[1].body)).toMatchObject({ quantity_change: 25, reason: 'assign' })
   })
 
   it('disables Assign when everything is already on shelves', async () => {

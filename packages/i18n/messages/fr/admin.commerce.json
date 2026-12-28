@@ -7392,6 +7392,11 @@
       "title": "Supprimer l'emplacement ?",
       "message": "Aucun stock ne doit y être affecté."
     },
+    "rackDelete": {
+      "button": "Supprimer le rayonnage",
+      "title": "Supprimer le rayonnage {rack} ?",
+      "message": "Ses étagères et bacs disparaissent avec lui. Un rayonnage qui contient encore du stock ne peut pas être supprimé."
+    },
     "chips": {
       "warehouse": "Entrepôt",
       "noWarehouses": "Aucun entrepôt pour le moment",
@@ -7469,7 +7474,6 @@
       "notesPlaceholder": "ex. : Articles fragiles uniquement"
     },
     "stock": {
-      "unit": "unité",
       "selectDestination": "Sélectionnez la destination",
       "selectBatch": "Sélectionnez au moins un lot à déplacer",
       "invalidQty": "Saisissez une quantité valide",
@@ -7490,9 +7494,19 @@
       "totalToMove": "Total à déplacer : <b>{amount} {unit}</b>",
       "qtyWithUnit": "Qté ({unit})"
     },
+    "placement": {
+      "pieces": "pièces",
+      "placed": "Sur toutes les étagères : {shelved} sur {stock}",
+      "notPlaced": "Pas encore rangé : {amount}",
+      "overStock": "Les étagères contiennent {amount} de plus que le stock",
+      "empty": "Vide",
+      "remove": "Retirer l'entrée vide",
+      "removeTitle": "Retirer cette entrée vide ?",
+      "removeMessage": "Il n'y en a rien sur cette étagère. Seule l'entrée disparaît ; le produit et son stock restent.",
+      "onlyFree": "Seulement {amount} pas encore rangé"
+    },
     "assign": {
       "selectProduct": "Sélectionnez d'abord un produit",
-      "onlyUnallocated": "Seulement {amount} {unit} non attribué(s)",
       "title": "Attribuer du stock à <loc>{code}</loc>",
       "productSku": "Produit / SKU",
       "searchPlaceholder": "Rechercher un produit ou un SKU…",

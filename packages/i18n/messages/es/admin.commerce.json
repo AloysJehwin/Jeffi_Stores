@@ -7392,6 +7392,11 @@
       "title": "¿Eliminar ubicación?",
       "message": "No debe tener stock asignado."
     },
+    "rackDelete": {
+      "button": "Eliminar estantería",
+      "title": "¿Eliminar la estantería {rack}?",
+      "message": "Sus estantes y contenedores se eliminan con ella. No se puede eliminar una estantería que aún tiene stock."
+    },
     "chips": {
       "warehouse": "Almacén",
       "noWarehouses": "Aún no hay almacenes",
@@ -7469,7 +7474,6 @@
       "notesPlaceholder": "p. ej., solo artículos frágiles"
     },
     "stock": {
-      "unit": "unidad",
       "selectDestination": "Selecciona el destino",
       "selectBatch": "Selecciona al menos un lote para mover",
       "invalidQty": "Introduce una cantidad válida",
@@ -7490,9 +7494,19 @@
       "totalToMove": "Total a mover: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Cant. ({unit})"
     },
+    "placement": {
+      "pieces": "piezas",
+      "placed": "En todos los estantes: {shelved} de {stock}",
+      "notPlaced": "{amount} sin colocar todavía",
+      "overStock": "Los estantes tienen {amount} más que el stock",
+      "empty": "Vacío",
+      "remove": "Quitar entrada vacía",
+      "removeTitle": "¿Quitar esta entrada vacía?",
+      "removeMessage": "No hay nada de esto en este estante. Solo se quita la entrada; el producto y su stock se mantienen.",
+      "onlyFree": "Solo {amount} sin colocar todavía"
+    },
     "assign": {
       "selectProduct": "Selecciona primero un producto",
-      "onlyUnallocated": "Solo quedan {amount} {unit} sin asignar",
       "title": "Asignar existencias a <loc>{code}</loc>",
       "productSku": "Producto / SKU",
       "searchPlaceholder": "Buscar producto o SKU…",

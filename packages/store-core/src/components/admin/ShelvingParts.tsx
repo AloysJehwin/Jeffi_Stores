@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { Check, X } from 'lucide-react'
+import { Check, Trash2, X } from 'lucide-react'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -11,6 +11,9 @@ import CopySku from '@/components/ui/CopySku'
 import { ADMIN_INPUT_CLASS } from '@/lib/shared/format'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fieldInputCls, useActionToast } from '@/components/admin/kit'
+import { useConfirm } from '@/contexts/ConfirmContext'
+import { ShelfPlacement, shelfUnit, useShelfAmounts } from '@/components/admin/ShelfQuantity'
+import type { ProductUnitRow } from '@/lib/catalog/option-units'
 
 export interface Warehouse {
   id: string
@@ -49,8 +52,13 @@ export interface ShelfStock {
   variant_name: string | null
   sku: string
   unit_label?: string | null
+  unit_name?: string | null
   unit_factor?: number | null
   unit_dimension?: string | null
+  unit_meta?: Record<string, any> | null
+  /** The line's stock and what all its shelves hold. */
+  stock?: number | string | null
+  shelved?: number | string | null
   perishable?: boolean
   serialized?: boolean
   batches?: {
@@ -311,27 +319,24 @@ export function StockRow({
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const canWrite = useCanWrite('shelving')
-  const factor = Number(row.unit_factor) || 1
-  const isContinuous = ['length', 'weight', 'area', 'volume'].includes(row.unit_dimension ?? '')
-  const unitLabel = row.unit_label || t('shelvingParts.stock.unit')
-
-  function toSell(baseQty: number): string {
-    const v = baseQty / factor
-    return isContinuous ? v.toFixed(3) : String(Math.floor(v))
-  }
-  function toBase(sellQty: number): number {
-    const base = sellQty * factor
-    return isContinuous ? Math.round(base * 1000) / 1000 : Math.round(base)
-  }
+  const confirm = useConfirm()
+  // Shown and typed as on the product page: pieces with their packs beside, or the measure itself.
+  const amounts = useShelfAmounts()
+  const unit = shelfUnit(row)
+  const held = Number(row.quantity) || 0
+  const empty = !(held > 0)
+  const unitWord = amounts.unitOf(unit)
+  const unitStep = amounts.step(unit)
+  const plainNumber = (q: number) => String(Math.round(q * 1000) / 1000)
 
   const [editing, setEditing] = useState(false)
-  const [newQty, setNewQty] = useState(toSell(row.quantity))
+  const [newQty, setNewQty] = useState(plainNumber(held))
   const [moving, setMoving] = useState(false)
   const [destId, setDestId] = useState('')
   const [destWarehouse, setDestWarehouse] = useState(warehouseId)
   // Locations of another warehouse, fetched when it is picked; null = loading.
   const [otherLocations, setOtherLocations] = useState<ShelfLocation[] | null>([])
-  const [moveQty, setMoveQty] = useState(toSell(Math.min(factor, row.quantity)))
+  const [moveQty, setMoveQty] = useState(plainNumber(Math.min(Number(unit.factor) || 1, held)))
   // batch move selections: batchId → qty in base units
   const [batchMoveQtys, setBatchMoveQtys] = useState<Record<string, number>>({})
   const [batchMoveRaw, setBatchMoveRaw] = useState<Record<string, string>>({})
@@ -363,8 +368,12 @@ export function StockRow({
   }
 
   async function saveQty() {
-    const newBase = toBase(isContinuous ? parseFloat(newQty) : parseInt(newQty))
-    const diff = newBase - row.quantity
+    const next = amounts.parse(unit, newQty)
+    if (!(next >= 0)) {
+      setErr(t('shelvingParts.stock.invalidQty'))
+      return
+    }
+    const diff = Math.round((next - held) * 1000) / 1000
     if (diff === 0) {
       setEditing(false)
       return
@@ -428,13 +437,8 @@ export function StockRow({
         return
       }
     } else {
-      const sellVal = isContinuous ? parseFloat(moveQty) : parseInt(moveQty)
-      if (!sellVal || sellVal <= 0) {
-        setErr(t('shelvingParts.stock.invalidQty'))
-        return
-      }
-      qty = toBase(sellVal)
-      if (qty <= 0) {
+      qty = amounts.parse(unit, moveQty)
+      if (!(qty > 0) || qty > held) {
         setErr(t('shelvingParts.stock.invalidQty'))
         return
       }
@@ -465,9 +469,33 @@ export function StockRow({
     }
   }
 
-  const displayQty = toSell(row.quantity)
-  const maxSellQty = toSell(row.quantity)
-  const unitStep = isContinuous ? (factor < 1 ? factor : 0.001) : 1
+  // A row that holds nothing goes from the shelf; the product and its stock stay.
+  async function removeEmpty() {
+    const ok = await confirm({
+      title: t('shelvingParts.placement.removeTitle'),
+      message: t('shelvingParts.placement.removeMessage'),
+      variant: 'danger',
+      confirmLabel: tc('actions.delete'),
+    })
+    if (!ok) return
+    setSaving(true)
+    try {
+      const q = new URLSearchParams({ location_id: locationId, product_id: row.product_id })
+      if (row.variant_id) q.set('variant_id', row.variant_id)
+      if (row.sub_variant_id) q.set('sub_variant_id', row.sub_variant_id)
+      const res = await fetch(`/api/admin/shelving/stock?${q}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error((await res.json()).error)
+      onRefresh()
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const displayQty = amounts.full(unit, held)
+  const tracked = !!(row.perishable || row.serialized)
+  const hasPlacement = !tracked && row.stock != null && row.shelved != null
 
   return (
     <div className="px-4 py-3 sm:px-5">
@@ -489,12 +517,11 @@ export function StockRow({
                 type="number"
                 value={newQty}
                 onChange={e => setNewQty(e.target.value)}
-                min={unitStep}
+                min={0}
                 step={unitStep}
-                max={undefined}
                 className={`${fieldInputCls} !w-20 px-2 text-center`}
               />
-              <span className="text-xs text-foreground-muted">{unitLabel}</span>
+              <span className="text-xs text-foreground-muted">{unitWord}</span>
               <button
                 onClick={saveQty}
                 disabled={saving}
@@ -516,7 +543,7 @@ export function StockRow({
               onClick={() => setBatchesOpen(o => !o)}
               className="flex items-center gap-1 text-sm font-bold tabular-nums text-foreground hover:text-accent-500 transition-colors min-w-[2rem] text-end"
             >
-              {displayQty} <span className="text-xs font-normal text-foreground-muted">{unitLabel}</span>
+              {displayQty}
               <svg
                 className={`w-3 h-3 ms-0.5 transition-transform text-foreground-muted ${batchesOpen ? 'rotate-180' : ''}`}
                 fill="none"
@@ -526,19 +553,32 @@ export function StockRow({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
+          ) : empty ? (
+            <span className="text-xs font-medium text-foreground-muted">{t('shelvingParts.placement.empty')}</span>
           ) : (
             <button
               onClick={() => {
-                setNewQty(displayQty)
+                setNewQty(plainNumber(held))
                 setEditing(true)
               }}
               disabled={!canWrite}
               className="text-sm font-bold tabular-nums text-foreground enabled:hover:text-accent-500 transition-colors min-w-[2rem] text-end disabled:cursor-default"
             >
-              {displayQty} <span className="text-xs font-normal text-foreground-muted">{unitLabel}</span>
+              {displayQty}
             </button>
           )}
-          {canWrite && (
+          {canWrite && empty && (
+            <button
+              onClick={removeEmpty}
+              disabled={saving}
+              aria-label={t('shelvingParts.placement.remove')}
+              title={t('shelvingParts.placement.remove')}
+              className="w-control h-control flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-red-600 hover:bg-red-500/5 transition-colors disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {canWrite && !empty && (
             <button
               onClick={() => {
                 if (isPerishableWithBatches) initBatchMove()
@@ -551,6 +591,10 @@ export function StockRow({
           )}
         </div>
       </div>
+      {editing && amounts.hint(unit, Number(newQty)) && (
+        <p className="mt-1 text-xs text-foreground-muted text-end">{amounts.hint(unit, Number(newQty))}</p>
+      )}
+      {hasPlacement && <ShelfPlacement unit={unit} stock={Number(row.stock)} shelved={Number(row.shelved)} />}
 
       {(row.perishable || row.serialized) && batchesOpen && batches.length > 0 && (
         <div className="mt-2 rounded-lg border border-border-default overflow-x-auto">
@@ -600,8 +644,7 @@ export function StockRow({
                         )}
                       </td>
                       <td className="px-3 py-2 text-end font-medium text-foreground tabular-nums">
-                        {toSell(b.quantity_remaining)}{' '}
-                        <span className="font-normal text-foreground-muted">{unitLabel}</span>
+                        {amounts.short(unit, b.quantity_remaining)}
                       </td>
                     </tr>
                     {row.serialized && serials.length > 0 && (
@@ -757,7 +800,7 @@ export function StockRow({
                             <span className="text-foreground-muted">—</span>
                           )}
                         </td>
-                        <td data-label={t('shelvingParts.stock.avail')} className="px-3 py-2 text-end tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
+                        <td data-label={t('shelvingParts.stock.avail')} className="px-3 py-2 text-end tabular-nums text-foreground">{plainNumber(b.quantity_remaining)}</td>
                         <td data-label={t('shelvingParts.stock.moveQty')} className="px-3 py-2" onClick={e => e.stopPropagation()}>
                           {checked ? (
                             <div className="flex items-center gap-1">
@@ -812,8 +855,8 @@ export function StockRow({
               {totalBatchMoveQty > 0 && (
                 <div className="px-3 py-2 bg-surface border-t border-border-default text-xs text-foreground-muted text-end">
                   {t.rich('shelvingParts.stock.totalToMove', {
-                    amount: toSell(totalBatchMoveQty),
-                    unit: unitLabel,
+                    amount: plainNumber(totalBatchMoveQty),
+                    unit: unitWord,
                     b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
                   })}
                 </div>
@@ -821,17 +864,20 @@ export function StockRow({
             </div>
           ) : (
             /* Plain qty input for non-perishable */
-            <div className="w-24">
-              <label className={labelCls}>{t('shelvingParts.stock.qtyWithUnit', { unit: unitLabel })}</label>
+            <div>
+              <label className={labelCls}>{t('shelvingParts.stock.qtyWithUnit', { unit: unitWord })}</label>
               <input
                 type="number"
                 value={moveQty}
                 onChange={e => setMoveQty(e.target.value)}
-                className={`${fieldInputCls} px-2 text-center`}
+                className={`${fieldInputCls} !w-24 px-2 text-center`}
                 min={unitStep}
                 step={unitStep}
-                max={Number(maxSellQty)}
+                max={held}
               />
+              {amounts.hint(unit, Number(moveQty)) && (
+                <p className="mt-1 text-xs text-foreground-muted">{amounts.hint(unit, Number(moveQty))}</p>
+              )}
             </div>
           )}
 
@@ -873,13 +919,11 @@ export function AssignStockForm({
     variantId: string | null
     subVariantId: string | null
     label: string
-    inventoryQty: number // in base units
-    unallocatedQty: number | null // in base units
-    unitLabel: string
-    unitFactor: number
-    unitStep: number
-    isContinuous: boolean
+    inventoryQty: number // pieces, or the measure itself
+    unallocatedQty: number | null
+    unit: ProductUnitRow
   } | null>(null)
+  const amounts = useShelfAmounts()
   const [qty, setQty] = useState('1')
   const [saving, setSaving] = useState(false)
   const [loadingAvail, setLoadingAvail] = useState(false)
@@ -901,7 +945,7 @@ export function AssignStockForm({
       productId = ''
       variantId = parts[14] || null
     }
-    const inventoryQty = parseInt(parts[11] || '0') || 0 // base units
+    const inventoryQty = Number(parts[11]) || 0
     const resolvedProductId = parts[12] || productId
 
     setSelected({
@@ -911,10 +955,7 @@ export function AssignStockForm({
       label: item.label,
       inventoryQty,
       unallocatedQty: null,
-      unitLabel: t('shelvingParts.stock.unit'),
-      unitFactor: 1,
-      unitStep: 1,
-      isContinuous: false,
+      unit: shelfUnit({}),
     })
     setQuery(item.label)
     setErr('')
@@ -947,10 +988,7 @@ export function AssignStockForm({
         shelfTotal = (data.locations || []).reduce((s: number, l: { quantity: number }) => s + (l.quantity || 0), 0)
       }
 
-      let unitLabel = t('shelvingParts.stock.unit'),
-        unitFactor = 1,
-        unitStep = 1,
-        isContinuous = false
+      let unit = shelfUnit({})
       if (unitRes?.ok) {
         const udata = await unitRes.json()
         const units: {
@@ -964,20 +1002,18 @@ export function AssignStockForm({
         const sellUnitId = parts[13]
         // the set in force, default first
         const sellUnit = (sellUnitId && units.find(u => u.id === sellUnitId)) || units[0]
-        if (sellUnit) {
-          unitLabel = sellUnit.display_label || sellUnit.unit
-          unitFactor = Number(sellUnit.factor) || 1
-          isContinuous = ['length', 'weight', 'area', 'volume'].includes(sellUnit.dimension)
-          unitStep = isContinuous ? (unitFactor < 1 ? unitFactor : 0.001) : 1
-        }
+        if (sellUnit)
+          unit = shelfUnit({
+            unit_name: sellUnit.unit,
+            unit_label: sellUnit.display_label || sellUnit.unit,
+            unit_factor: sellUnit.factor,
+            unit_dimension: sellUnit.dimension,
+          })
       }
 
-      const unallocatedBase = Math.max(0, inventoryQty - shelfTotal)
-      setSelected(s =>
-        s ? { ...s, unallocatedQty: unallocatedBase, unitLabel, unitFactor, unitStep, isContinuous } : s
-      )
-      // Default qty = 1 sell unit
-      setQty(isContinuous ? unitStep.toFixed(3) : '1')
+      const unallocatedBase = Math.max(0, Math.round((inventoryQty - shelfTotal) * 1000) / 1000)
+      setSelected(s => (s ? { ...s, unallocatedQty: unallocatedBase, unit } : s))
+      setQty('1')
     } catch {
       /* non-critical */
     } finally {
@@ -991,16 +1027,14 @@ export function AssignStockForm({
       setErr(t('shelvingParts.assign.selectProduct'))
       return
     }
-    // qty entered in sell units — convert to base units for API
-    const qtyInSellUnits = selected.isContinuous ? parseFloat(qty) : parseInt(qty)
-    if (!qtyInSellUnits || qtyInSellUnits <= 0) {
+    // Typed as stock is kept: pieces, or the measure itself.
+    const qtyInBaseUnits = amounts.parse(selected.unit, qty)
+    if (!(qtyInBaseUnits > 0)) {
       setErr(t('shelvingParts.stock.invalidQty'))
       return
     }
-    const qtyInBaseUnits = Math.round(qtyInSellUnits * selected.unitFactor)
     if (selected.unallocatedQty !== null && qtyInBaseUnits > selected.unallocatedQty) {
-      const maxSellUnits = toSellUnits(selected.unallocatedQty, selected.unitFactor, selected.isContinuous)
-      setErr(t('shelvingParts.assign.onlyUnallocated', { amount: String(maxSellUnits), unit: selected.unitLabel }))
+      setErr(t('shelvingParts.placement.onlyFree', { amount: amounts.short(selected.unit, selected.unallocatedQty) }))
       return
     }
     setSaving(true)
@@ -1027,25 +1061,17 @@ export function AssignStockForm({
     }
   }
 
-  function toSellUnits(baseQty: number, factor: number, continuous: boolean): number | string {
-    const v = baseQty / factor
-    return continuous ? v.toFixed(3) : Math.floor(v)
-  }
-
   const unallocatedBase = selected?.unallocatedQty ?? null
-  const factor = selected?.unitFactor ?? 1
-  const isContinuous = selected?.isContinuous ?? false
   const inventoryBase = selected?.inventoryQty ?? 0
-  const allocatedBase = unallocatedBase !== null ? inventoryBase - unallocatedBase : null
+  const allocatedBase = unallocatedBase !== null ? Math.round((inventoryBase - unallocatedBase) * 1000) / 1000 : null
+  const unit = selected?.unit ?? shelfUnit({})
+  const plain = (q: number | null) => (q === null ? '' : String(Math.round(q * 1000) / 1000))
 
-  // Display values in sell units
-  const inventoryDisplay = toSellUnits(inventoryBase, factor, isContinuous)
-  const allocatedDisplay = allocatedBase !== null ? toSellUnits(allocatedBase, factor, isContinuous) : null
-  const unallocatedDisplay = unallocatedBase !== null ? toSellUnits(unallocatedBase, factor, isContinuous) : null
-  const maxQtyInSellUnits =
-    unallocatedBase !== null ? Number(toSellUnits(unallocatedBase, factor, isContinuous)) : undefined
-
-  const unitLabel = selected?.unitLabel ?? t('shelvingParts.stock.unit')
+  const inventoryDisplay = amounts.full(unit, inventoryBase)
+  const unallocatedDisplay = plain(unallocatedBase)
+  const maxQtyInSellUnits = unallocatedBase !== null ? unallocatedBase : undefined
+  const unitLabel = amounts.unitOf(unit)
+  const typedHint = amounts.hint(unit, Number(qty))
   const fillPct = inventoryBase > 0 && allocatedBase !== null ? Math.round((allocatedBase / inventoryBase) * 100) : 0
 
   return (
@@ -1083,9 +1109,7 @@ export function AssignStockForm({
             <>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground-muted">{t('shelvingParts.assign.totalInventory')}</span>
-                <span className="font-medium text-foreground">
-                  {inventoryDisplay} {unitLabel}
-                </span>
+                <span className="font-medium text-foreground">{inventoryDisplay}</span>
               </div>
               <div className="relative h-2 rounded-full bg-surface-secondary overflow-hidden">
                 <div
@@ -1096,7 +1120,7 @@ export function AssignStockForm({
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground-muted">
                   {t.rich('shelvingParts.assign.onShelves', {
-                    amount: String(allocatedDisplay),
+                    amount: plain(allocatedBase),
                     unit: unitLabel,
                     b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
                   })}
@@ -1121,8 +1145,8 @@ export function AssignStockForm({
               value={qty}
               onChange={e => setQty(e.target.value)}
               className={inputCls}
-              min={selected.unitStep}
-              step={selected.unitStep}
+              min={amounts.step(unit)}
+              step={amounts.step(unit)}
               max={maxQtyInSellUnits}
               disabled={loadingAvail || unallocatedBase === 0}
             />
@@ -1136,6 +1160,7 @@ export function AssignStockForm({
               </button>
             )}
           </div>
+          {typedHint && <p className="mt-1 text-xs text-foreground-muted">{typedHint}</p>}
         </div>
       )}
 

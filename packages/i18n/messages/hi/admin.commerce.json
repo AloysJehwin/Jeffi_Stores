@@ -7206,6 +7206,11 @@
       "title": "लोकेशन डिलीट करें?",
       "message": "इसमें कोई स्टॉक असाइन नहीं होना चाहिए।"
     },
+    "rackDelete": {
+      "button": "रैक डिलीट करें",
+      "title": "रैक {rack} डिलीट करें?",
+      "message": "इसके शेल्फ़ और बिन भी हट जाएँगे। जिस रैक में अभी स्टॉक है, उसे डिलीट नहीं किया जा सकता।"
+    },
     "chips": {
       "warehouse": "वेयरहाउस",
       "noWarehouses": "अभी कोई वेयरहाउस नहीं",
@@ -7283,7 +7288,6 @@
       "notesPlaceholder": "जैसे: सिर्फ़ नाज़ुक सामान"
     },
     "stock": {
-      "unit": "यूनिट",
       "selectDestination": "मंज़िल चुनें",
       "selectBatch": "मूव करने के लिए कम से कम एक बैच चुनें",
       "invalidQty": "सही मात्रा डालें",
@@ -7304,9 +7308,19 @@
       "totalToMove": "कुल मूव: <b>{amount} {unit}</b>",
       "qtyWithUnit": "मात्रा ({unit})"
     },
+    "placement": {
+      "pieces": "पीस",
+      "placed": "सभी शेल्फ़ पर: {stock} में से {shelved}",
+      "notPlaced": "{amount} अभी रखे नहीं गए",
+      "overStock": "शेल्फ़ पर स्टॉक से {amount} ज़्यादा है",
+      "empty": "खाली",
+      "remove": "खाली एंट्री हटाएँ",
+      "removeTitle": "यह खाली एंट्री हटाएँ?",
+      "removeMessage": "इस शेल्फ़ पर इसका कुछ नहीं है। सिर्फ़ एंट्री हटेगी; प्रोडक्ट और उसका स्टॉक बना रहेगा।",
+      "onlyFree": "सिर्फ़ {amount} अभी रखे नहीं गए"
+    },
     "assign": {
       "selectProduct": "पहले प्रोडक्ट चुनें",
-      "onlyUnallocated": "सिर्फ़ {amount} {unit} बिना आवंटन के हैं",
       "title": "<loc>{code}</loc> पर स्टॉक असाइन करें",
       "productSku": "प्रोडक्ट / SKU",
       "searchPlaceholder": "प्रोडक्ट या SKU खोजें…",

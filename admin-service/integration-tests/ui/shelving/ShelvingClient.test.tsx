@@ -249,6 +249,41 @@ describe('ShelvingClient', () => {
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Delete location?' }))
   })
 
+  it('deletes a whole rack after asking, and toasts when it still holds stock', async () => {
+    render(asAdmin(<ShelvingClient />))
+    fireEvent.click(await screen.findByText('Main'))
+    fireEvent.click(await screen.findByRole('button', { name: 'A' }))
+    fireEvent.click(await screen.findByRole('button', { name: '1' }))
+    const loads = () => fetchMock.mock.calls.filter(c => String(c[0]) === '/api/admin/shelving/locations?warehouse_id=w1').length
+    const before = loads()
+    fireEvent.click(await screen.findByTitle('Delete rack'))
+    await waitFor(() => expect(calls('DELETE').length).toBe(1))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Delete rack A-1?', variant: 'danger' }))
+    expect(calls('DELETE')[0][0]).toBe('/api/admin/shelving/locations?warehouse_id=w1&aisle=A&rack=1')
+    await waitFor(() => expect(loads()).toBeGreaterThan(before))
+
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (init?.method === 'DELETE') return json(false, { error: 'Cannot delete location with stock assigned' }, 409)
+      if (url === '/api/admin/shelving/warehouses' && !init?.method) return json(true, { warehouses })
+      if (url.startsWith('/api/admin/shelving/locations?')) return json(true, { locations })
+      return json(true, { stock })
+    })
+    fireEvent.click(await screen.findByRole('button', { name: '1' }))
+    fireEvent.click(await screen.findByTitle('Delete rack'))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Cannot delete location with stock assigned', 'error'))
+  })
+
+  it('does not delete a rack when the confirmation is declined', async () => {
+    confirm.mockResolvedValue(false)
+    render(asAdmin(<ShelvingClient />))
+    fireEvent.click(await screen.findByText('Main'))
+    fireEvent.click(await screen.findByRole('button', { name: 'A' }))
+    fireEvent.click(await screen.findByRole('button', { name: '1' }))
+    fireEvent.click(await screen.findByTitle('Delete rack'))
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(calls('DELETE')).toHaveLength(0)
+  })
+
   it('Print Label downloads a PDF for the location, and for the open shelf sends a synthetic item', async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     sp = new URLSearchParams('wh=w1&loc=l1')
@@ -281,6 +316,7 @@ describe('ShelvingClient', () => {
     expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '+ Assign Stock' })).not.toBeInTheDocument()
     expect(screen.queryByTitle('Edit location')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Delete rack')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Print Label' })).toBeInTheDocument()
   })
 

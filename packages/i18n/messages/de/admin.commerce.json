@@ -7392,6 +7392,11 @@
       "title": "Lagerplatz löschen?",
       "message": "Dem Lagerplatz darf kein Bestand zugeordnet sein."
     },
+    "rackDelete": {
+      "button": "Regal löschen",
+      "title": "Regal {rack} löschen?",
+      "message": "Seine Regalböden und Fächer gehen mit. Ein Regal, das noch Bestand hält, kann nicht gelöscht werden."
+    },
     "chips": {
       "warehouse": "Lager",
       "noWarehouses": "Noch keine Lager",
@@ -7469,7 +7474,6 @@
       "notesPlaceholder": "z. B. nur zerbrechliche Artikel"
     },
     "stock": {
-      "unit": "Einheit",
       "selectDestination": "Ziel auswählen",
       "selectBatch": "Wählen Sie mindestens eine Charge zum Umlagern aus",
       "invalidQty": "Gültige Menge eingeben",
@@ -7490,9 +7494,19 @@
       "totalToMove": "Gesamtmenge zum Umlagern: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Menge ({unit})"
     },
+    "placement": {
+      "pieces": "Stück",
+      "placed": "In allen Regalen: {shelved} von {stock}",
+      "notPlaced": "Noch nicht eingeräumt: {amount}",
+      "overStock": "Die Regale halten {amount} mehr als der Bestand",
+      "empty": "Leer",
+      "remove": "Leeren Eintrag entfernen",
+      "removeTitle": "Diesen leeren Eintrag entfernen?",
+      "removeMessage": "Davon liegt nichts auf diesem Regalboden. Nur der Eintrag geht; das Produkt und sein Bestand bleiben.",
+      "onlyFree": "Nur {amount} noch nicht eingeräumt"
+    },
     "assign": {
       "selectProduct": "Wählen Sie zuerst ein Produkt aus",
-      "onlyUnallocated": "Nur {amount} {unit} nicht zugewiesen",
       "title": "Bestand <loc>{code}</loc> zuweisen",
       "productSku": "Produkt / SKU",
       "searchPlaceholder": "Produkt oder SKU suchen…",

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { getStockAtLocation, getStockForProduct, adjustStock, moveStock, getBatchesAtLocation } from '@/lib/catalog/shelf'
+import { getStockAtLocation, getStockForProduct, adjustStock, moveStock, getBatchesAtLocation, deleteEmptyStock } from '@/lib/catalog/shelf'
 import { queryOne } from '@/lib/shared/db'
 import { recomputeOpenOrders } from '@/lib/warehouses/routing'
+
+// Pieces, or the measured amount (2.5 kg): three decimals, as stock is kept. NaN when missing.
+const amountOf = (v: unknown) => (v == null || v === '' ? NaN : Math.round(Number(v) * 1000) / 1000)
 
 async function getInventoryQuantity(
   productId: string,
@@ -124,7 +127,7 @@ export async function POST(request: NextRequest) {
       if (!from_location_id || !to_location_id) {
         return NextResponse.json({ error: 'from_location_id, to_location_id required' }, { status: 400 })
       }
-      const qty = parseInt(quantity) || 0
+      const qty = amountOf(quantity) || 0
       if (qty <= 0) return NextResponse.json({ error: 'quantity must be positive' }, { status: 400 })
 
       const resolvedProductId = await resolveProductId(product_id || '', variant_id || null, sub_variant_id || null)
@@ -146,7 +149,7 @@ export async function POST(request: NextRequest) {
     if (!location_id) {
       return NextResponse.json({ error: 'location_id required' }, { status: 400 })
     }
-    const change = parseInt(quantity_change)
+    const change = amountOf(quantity_change)
     if (isNaN(change)) return NextResponse.json({ error: 'quantity_change must be a number' }, { status: 400 })
 
     const resolvedProductId = await resolveProductId(product_id || '', variant_id || null, sub_variant_id || null)
@@ -178,6 +181,31 @@ export async function POST(request: NextRequest) {
   } catch (e: any) {
     if (e.message?.includes('Insufficient') || e.message?.includes('inactive'))
       return NextResponse.json({ error: e.message }, { status: 409 })
+    return NextResponse.json({ error: e.message }, { status: 500 })
+  }
+}
+
+// A row that holds nothing goes from its shelf: ?location_id=&product_id= (or variant_id / sub_variant_id).
+export async function DELETE(request: NextRequest) {
+  const admin = await authenticateAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasScope(admin.role, admin.scopes, 'shelving:write'))
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const q = request.nextUrl.searchParams
+  const locationId = q.get('location_id')
+  if (!locationId) return NextResponse.json({ error: 'location_id required' }, { status: 400 })
+  try {
+    const variantId = q.get('variant_id') || null
+    const subVariantId = q.get('sub_variant_id') || null
+    const productId = await resolveProductId(q.get('product_id') || '', variantId, subVariantId)
+    const deleted = await deleteEmptyStock(locationId, { productId, variantId, subVariantId })
+    if (!deleted) return NextResponse.json({ error: 'Not on this shelf' }, { status: 404 })
+    return NextResponse.json({ ok: true })
+  } catch (e: any) {
+    if (e.message?.includes('still holds')) return NextResponse.json({ error: e.message }, { status: 409 })
+    if (e.message?.includes('required') || e.message?.includes('not found'))
+      return NextResponse.json({ error: e.message }, { status: 400 })
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
 }

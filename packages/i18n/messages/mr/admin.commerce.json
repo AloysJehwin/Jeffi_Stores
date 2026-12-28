@@ -7206,6 +7206,11 @@
       "title": "लोकेशन हटवायचे?",
       "message": "यात कोणताही स्टॉक नेमलेला नसावा."
     },
+    "rackDelete": {
+      "button": "रॅक हटवा",
+      "title": "रॅक {rack} हटवायचा?",
+      "message": "त्याचे शेल्फ आणि बिनही जातील. ज्या रॅकमध्ये अजून स्टॉक आहे तो हटवता येत नाही."
+    },
     "chips": {
       "warehouse": "वेअरहाउस",
       "noWarehouses": "अजून वेअरहाउस नाहीत",
@@ -7283,7 +7288,6 @@
       "notesPlaceholder": "उदा. फक्त नाजूक वस्तू"
     },
     "stock": {
-      "unit": "युनिट",
       "selectDestination": "जाण्याचे ठिकाण निवडा",
       "selectBatch": "हलवण्यासाठी किमान एक बॅच निवडा",
       "invalidQty": "योग्य प्रमाण टाका",
@@ -7304,9 +7308,19 @@
       "totalToMove": "हलवायचे एकूण: <b>{amount} {unit}</b>",
       "qtyWithUnit": "प्रमाण ({unit})"
     },
+    "placement": {
+      "pieces": "नग",
+      "placed": "सर्व शेल्फवर: {stock} पैकी {shelved}",
+      "notPlaced": "{amount} अजून ठेवलेले नाहीत",
+      "overStock": "शेल्फवर स्टॉकपेक्षा {amount} जास्त आहे",
+      "empty": "रिकामे",
+      "remove": "रिकामी नोंद काढा",
+      "removeTitle": "ही रिकामी नोंद काढायची?",
+      "removeMessage": "या शेल्फवर याचे काहीच नाही. फक्त नोंद जाईल; उत्पादन आणि त्याचा स्टॉक राहील.",
+      "onlyFree": "फक्त {amount} अजून ठेवलेले नाहीत"
+    },
     "assign": {
       "selectProduct": "आधी उत्पादन निवडा",
-      "onlyUnallocated": "फक्त {amount} {unit} न नेमलेले आहेत",
       "title": "<loc>{code}</loc> ला स्टॉक नेमा",
       "productSku": "उत्पादन / SKU",
       "searchPlaceholder": "उत्पादन किंवा SKU शोधा…",

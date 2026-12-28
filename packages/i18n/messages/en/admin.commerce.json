@@ -7392,6 +7392,11 @@
       "title": "Delete location?",
       "message": "It must have no stock assigned."
     },
+    "rackDelete": {
+      "button": "Delete rack",
+      "title": "Delete rack {rack}?",
+      "message": "Its shelves and bins go with it. A rack that still holds stock can't be deleted."
+    },
     "chips": {
       "warehouse": "Warehouse",
       "noWarehouses": "No warehouses yet",
@@ -7469,7 +7474,6 @@
       "notesPlaceholder": "e.g. Fragile items only"
     },
     "stock": {
-      "unit": "unit",
       "selectDestination": "Select destination",
       "selectBatch": "Select at least one batch to move",
       "invalidQty": "Enter valid quantity",
@@ -7490,9 +7494,19 @@
       "totalToMove": "Total to move: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Qty ({unit})"
     },
+    "placement": {
+      "pieces": "pieces",
+      "placed": "On all shelves: {shelved} of {stock}",
+      "notPlaced": "{amount} not placed yet",
+      "overStock": "Shelves hold {amount} more than the stock",
+      "empty": "Empty",
+      "remove": "Remove empty entry",
+      "removeTitle": "Remove this empty entry?",
+      "removeMessage": "Nothing of it is on this shelf. Only the entry goes; the product and its stock stay.",
+      "onlyFree": "Only {amount} not placed yet"
+    },
     "assign": {
       "selectProduct": "Select a product first",
-      "onlyUnallocated": "Only {amount} {unit}(s) unallocated",
       "title": "Assign stock to <loc>{code}</loc>",
       "productSku": "Product / SKU",
       "searchPlaceholder": "Search product or SKU…",

@@ -8,19 +8,20 @@ vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/catalog/shelf', () => ({
   listLocations: vi.fn(),
   createLocation: vi.fn(),
+  deleteRack: vi.fn(),
 }))
 vi.mock('@/lib/shared/validate', () => ({
   parseBody: vi.fn(),
   zNonEmpty: 'zNonEmpty',
-  zUuid: 'zUuid',
+  zUuid: { safeParse: (v: unknown) => ({ success: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v)) }) },
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
-import { GET, POST } from '@admin/app/api/(admin)/admin/shelving/locations/route'
+import { GET, POST, DELETE } from '@admin/app/api/(admin)/admin/shelving/locations/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { listLocations, createLocation } from '@/lib/catalog/shelf'
+import { listLocations, createLocation, deleteRack } from '@/lib/catalog/shelf'
 import { parseBody } from '@/lib/shared/validate'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -220,5 +221,61 @@ describe('POST /api/admin/shelving/locations', () => {
     vi.mocked(createLocation).mockRejectedValue(new Error('db connection lost'))
     const res = await POST(makePost(VALID_BODY))
     expect(res.status).toBe(500)
+  })
+})
+
+describe('DELETE /api/admin/shelving/locations (a whole rack)', () => {
+  const WH = '11111111-2222-3333-4444-555555555555'
+  const del = (qs: string) => DELETE(new NextRequest(`http://localhost/api/admin/shelving/locations${qs}`, { method: 'DELETE' }))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(hasScope).mockReturnValue(true)
+  })
+
+  it('returns 401 when not authenticated', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
+    expect((await del(`?warehouse_id=${WH}&aisle=A&rack=1`)).status).toBe(401)
+    expect(deleteRack).not.toHaveBeenCalled()
+  })
+
+  it('needs shelving:write', async () => {
+    vi.mocked(hasScope).mockReturnValue(false)
+    expect((await del(`?warehouse_id=${WH}&aisle=A&rack=1`)).status).toBe(403)
+    expect(hasScope).toHaveBeenCalledWith('admin', ['inventory'], 'shelving:write')
+    expect(deleteRack).not.toHaveBeenCalled()
+  })
+
+  it('needs a warehouse id, an aisle and a rack', async () => {
+    expect((await del('?warehouse_id=nope&aisle=A&rack=1')).status).toBe(400)
+    expect((await del(`?warehouse_id=${WH}&rack=1`)).status).toBe(400)
+    expect((await del(`?warehouse_id=${WH}&aisle=A&rack=%20`)).status).toBe(400)
+    expect(deleteRack).not.toHaveBeenCalled()
+  })
+
+  it('deletes the rack and says how many shelves went', async () => {
+    vi.mocked(deleteRack).mockResolvedValueOnce(3)
+    const res = await del(`?warehouse_id=${WH}&aisle=%20A%20&rack=1`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, deleted: 3 })
+    expect(deleteRack).toHaveBeenCalledWith(WH, 'A', '1')
+  })
+
+  it('says 404 when there is no such rack', async () => {
+    vi.mocked(deleteRack).mockResolvedValueOnce(0)
+    expect((await del(`?warehouse_id=${WH}&aisle=A&rack=9`)).status).toBe(404)
+  })
+
+  it('refuses with 409 a rack that still holds stock', async () => {
+    vi.mocked(deleteRack).mockRejectedValueOnce(new Error('Cannot delete location with stock assigned'))
+    const res = await del(`?warehouse_id=${WH}&aisle=A&rack=1`)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Cannot delete location with stock assigned')
+  })
+
+  it('returns 500 on other errors', async () => {
+    vi.mocked(deleteRack).mockRejectedValueOnce(new Error('db down'))
+    expect((await del(`?warehouse_id=${WH}&aisle=A&rack=1`)).status).toBe(500)
   })
 })

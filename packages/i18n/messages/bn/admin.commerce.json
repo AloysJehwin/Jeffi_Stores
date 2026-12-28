@@ -7206,6 +7206,11 @@
       "title": "লোকেশন মুছবেন?",
       "message": "এতে কোনো স্টক বরাদ্দ থাকা চলবে না।"
     },
+    "rackDelete": {
+      "button": "র‍্যাক মুছুন",
+      "title": "র‍্যাক {rack} মুছবেন?",
+      "message": "এর তাক আর বিনও মুছে যাবে। যে র‍্যাকে এখনো স্টক আছে তা মোছা যায় না।"
+    },
     "chips": {
       "warehouse": "ওয়্যারহাউস",
       "noWarehouses": "এখনো কোনো ওয়্যারহাউস নেই",
@@ -7283,7 +7288,6 @@
       "notesPlaceholder": "যেমন: শুধু ভঙ্গুর জিনিস"
     },
     "stock": {
-      "unit": "ইউনিট",
       "selectDestination": "গন্তব্য বাছুন",
       "selectBatch": "সরাতে অন্তত একটি ব্যাচ বাছুন",
       "invalidQty": "সঠিক পরিমাণ দিন",
@@ -7304,9 +7308,19 @@
       "totalToMove": "সরাতে হবে মোট: <b>{amount} {unit}</b>",
       "qtyWithUnit": "পরিমাণ ({unit})"
     },
+    "placement": {
+      "pieces": "পিস",
+      "placed": "সব তাকে: {stock}-এর মধ্যে {shelved}",
+      "notPlaced": "{amount} এখনো রাখা হয়নি",
+      "overStock": "তাকে স্টকের চেয়ে {amount} বেশি আছে",
+      "empty": "খালি",
+      "remove": "খালি এন্ট্রি সরান",
+      "removeTitle": "এই খালি এন্ট্রি সরাবেন?",
+      "removeMessage": "এই তাকে এর কিছুই নেই। শুধু এন্ট্রিটি যাবে; পণ্য আর তার স্টক থাকবে।",
+      "onlyFree": "শুধু {amount} এখনো রাখা হয়নি"
+    },
     "assign": {
       "selectProduct": "আগে একটি পণ্য বাছুন",
-      "onlyUnallocated": "শুধু {amount} {unit} বরাদ্দ বাকি আছে",
       "title": "<loc>{code}</loc>-এ স্টক বরাদ্দ করুন",
       "productSku": "পণ্য / SKU",
       "searchPlaceholder": "পণ্য বা SKU খুঁজুন…",

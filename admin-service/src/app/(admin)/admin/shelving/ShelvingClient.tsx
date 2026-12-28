@@ -285,6 +285,28 @@ export default function ShelvingClient() {
     if (selectedWarehouse) await loadLocations(selectedWarehouse, null, true)
   }
 
+  // A whole rack, when none of its shelves holds stock (the API refuses otherwise).
+  async function deleteRack(aisle: string, rack: string) {
+    if (!selectedWarehouse) return
+    const ok = await confirm({
+      title: t('shelving.rackDelete.title', { rack: `${aisle}-${rack}` }),
+      message: t('shelving.rackDelete.message'),
+      variant: 'danger',
+      confirmLabel: tc('actions.delete'),
+    })
+    if (!ok) return
+    const q = new URLSearchParams({ warehouse_id: selectedWarehouse, aisle, rack })
+    const res = await fetch(`/api/admin/shelving/locations?${q}`, { method: 'DELETE' })
+    if (!res.ok) {
+      showToast((await res.json()).error || t('shelving.errors.delete'), 'error')
+      return
+    }
+    setSelectedRack(null)
+    setSelectedShelf(null)
+    setSelectedLocation(null)
+    await loadLocations(selectedWarehouse, null, true)
+  }
+
   async function downloadLabels(locationIds: string[], copies: number, filename: string) {
     setGeneratingLabels(true)
     try {
@@ -577,6 +599,16 @@ export default function ShelvingClient() {
                           >
                             <Plus aria-hidden className="w-3 h-3" />
                             {tc('actions.add')}
+                          </button>
+                        )}
+                        {canWrite && !(selectedAisle === 'OPEN' && selectedRack === 'SHELF') && (
+                          <button
+                            onClick={() => deleteRack(selectedAisle, selectedRack)}
+                            title={t('shelving.rackDelete.button')}
+                            aria-label={t('shelving.rackDelete.button')}
+                            className="flex items-center justify-center w-7 h-7 max-md:w-control max-md:h-control rounded-full text-foreground-muted hover:bg-red-500/10 hover:text-red-500 transition-colors"
+                          >
+                            <Trash2 aria-hidden className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>

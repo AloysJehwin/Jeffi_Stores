@@ -3,7 +3,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
+import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { changeStock } from '@/lib/catalog/stock-level'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
@@ -88,36 +89,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             [qty, item.batch_id]
           )
           batch = batchUpd.rows[0]
-        } else if (item.sub_variant_id) {
-          const row = await client.query<{ inventory_quantity: number }>(
-            `SELECT inventory_quantity FROM product_sub_variants WHERE id = $1 FOR UPDATE`,
-            [item.sub_variant_id]
-          )
-          stockBefore = parseFloat(row.rows[0]?.inventory_quantity as any) || 0
-          await client.query(
-            `UPDATE product_sub_variants SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`,
-            [qty, item.sub_variant_id]
-          )
-        } else if (item.variant_id) {
-          const row = await client.query<{ inventory_quantity: number }>(
-            `SELECT inventory_quantity FROM product_variants WHERE id = $1 FOR UPDATE`,
-            [item.variant_id]
-          )
-          stockBefore = parseFloat(row.rows[0]?.inventory_quantity as any) || 0
-          await client.query(`UPDATE product_variants SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`, [
-            qty,
-            item.variant_id,
-          ])
         } else {
-          const row = await client.query<{ inventory_quantity: number }>(
-            `SELECT inventory_quantity FROM products WHERE id = $1 FOR UPDATE`,
-            [item.product_id]
-          )
-          stockBefore = parseFloat(row.rows[0]?.inventory_quantity as any) || 0
-          await client.query(`UPDATE products SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`, [
-            qty,
-            item.product_id,
-          ])
+          // Plain stock goes back to the bin it left; tracked stock is shelved from its batches below.
+          const grain = { productId: item.product_id, variantId: item.variant_id, subVariantId: item.sub_variant_id }
+          stockBefore = (await changeStock(client, grain, { kind: 'return', by: qty, tracked: item.tracked, warehouseId: null, referenceId: id })).before
         }
 
         await logStockMovement(client, {
@@ -134,9 +109,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           expiryDate: batch?.expiry_date ?? null,
           serialNumber: item.serial_number,
         })
-        // Tracked stock is shelved from its batches below.
-        if (!item.tracked)
-          await restoreNonPerishableShelfStock(client, item.product_id, item.variant_id, item.sub_variant_id, qty, null, id)
       }
 
       // Reset serialized units back to in_stock. The deduction marked them sold

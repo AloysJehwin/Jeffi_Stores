@@ -502,15 +502,15 @@ describe('PATCH /api/admin/inventory/stock', () => {
       { rows: [] }, // BEGIN
       { rows: [{ inventory_quantity: 5 }] }, // SELECT products
       { rows: [] }, // UPDATE products
+      { rows: [] }, // DELETE shelf_stock elsewhere
       { rows: [] }, // COMMIT
     ])
     mockGetClient.mockResolvedValue(client as any)
-    // Source calls queryOne in order: (1) tracked-guard product row, (2) warehouse+product row,
-    // (3) DELETE shelf_stock, (4) product name
+    // Source calls queryOne in order: (1) tracked-guard product row, (2) warehouse code, (3) product name.
+    // The shelves change inside the same transaction as the count.
     mockQueryOne
       .mockResolvedValueOnce({ perishable: false, serialized: false } as any)
-      .mockResolvedValueOnce({ code: 'WH01', perishable: false, serialized: false } as any)
-      .mockResolvedValueOnce(undefined as any)
+      .mockResolvedValueOnce({ code: 'WH01' } as any)
       .mockResolvedValueOnce({ name: 'Test Bolt' } as any)
 
     const res = await PATCH(
@@ -523,9 +523,13 @@ describe('PATCH /api/admin/inventory/stock', () => {
     expect(res.status).toBe(200)
     expect(mockGetOrCreateOpenShelf).toHaveBeenCalled()
     expect(mockUpsertShelfStock).toHaveBeenCalledWith(
-      expect.anything(),
+      client,
       expect.objectContaining({ productId: PRODUCT_UUID, quantity: 20, mode: 'set' })
     )
+    const sqls = client.query.mock.calls.map((c: any[]) => String(c[0]))
+    const del = sqls.findIndex(q => q.includes('DELETE FROM shelf_stock'))
+    expect(del).toBeGreaterThan(sqls.findIndex(q => q.startsWith('UPDATE products')))
+    expect(del).toBeLessThan(sqls.indexOf('COMMIT'))
   })
 
   // Perishable/serialized products are batch/serial-tracked; a bare quantity PATCH is now

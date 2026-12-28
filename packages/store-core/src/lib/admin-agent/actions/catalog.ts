@@ -1,5 +1,6 @@
 import { queryOne, getClient } from '@/lib/shared/db'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
+import { changeStock } from '@/lib/catalog/stock-level'
 import type { AgentAction, ActionResult } from './shared'
 import { resolveGoogleCategory } from '@/lib/catalog/google-taxonomy'
 import { storeRegion } from '../region'
@@ -148,8 +149,8 @@ export async function adjustInventory(action: AgentAction): Promise<ActionResult
   const client = await getClient()
   try {
     await client.query('BEGIN')
-    const cur = await client.query<{ inventory_quantity: number }>(
-      `SELECT inventory_quantity FROM products WHERE id = $1::uuid FOR UPDATE`,
+    const cur = await client.query<{ inventory_quantity: number; tracked: boolean }>(
+      `SELECT inventory_quantity, (perishable OR serialized) AS tracked FROM products WHERE id = $1::uuid FOR UPDATE`,
       [productId]
     )
     if (cur.rows.length === 0) {
@@ -162,10 +163,13 @@ export async function adjustInventory(action: AgentAction): Promise<ActionResult
       await client.query('ROLLBACK')
       return { result: null, error: `Adjustment would drop stock to ${computed}` }
     }
-    await client.query(`UPDATE products SET inventory_quantity = $1, updated_at = NOW() WHERE id = $2::uuid`, [
-      computed,
-      productId,
-    ])
+    // A correction: the shelves give up what they hold over the new stock (lib/catalog/stock-level.ts).
+    await changeStock(
+      client,
+      { productId, variantId: null, subVariantId: null },
+      { kind: 'correction', by: delta, before: current, tracked: !!cur.rows[0].tracked }
+    )
+    await client.query('UPDATE products SET updated_at = NOW() WHERE id = $1::uuid', [productId])
     await logStockMovement(client, {
       productId,
       variantId: null,
