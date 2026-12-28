@@ -3,7 +3,7 @@
 # boot entries, what fills the disk, the services that keep data, and every AI model on the box. It writes nothing:
 # root-only facts come through `sudo -n` and are skipped when refused (`sudo -v` first in a terminal on the box).
 # `--peek` also mounts each unmounted partition read-only (ext4 without journal replay) to list its top folders, and
-# unmounts it. The sizes take a few minutes.
+# unmounts it. The sizes take a few minutes; the founder's own folders appear only inside totals.
 #   box-inventory.sh <box hostname> [--peek]
 #   from a Mac: ssh razer-gpu 'bash -s' -- <box hostname> < ai-platform/deploy/overlays/razer/host/box-inventory.sh
 # Everything runs inside main, called once bash has read the whole script, so no command can eat the rest of it.
@@ -86,17 +86,14 @@ main() {
   sec "unmounted partitions: what each is and how full (read-only tools)"
   partitions
 
-  sec "what fills each mounted disk filesystem (one level, same filesystem)"
-  for m in $(findmnt -n -l -o MAJ:MIN,TARGET -t ext4,xfs,btrfs | awk '!seen[$1]++ {print $2}'); do
-    echo "-- $m"
-    if [ "$ROOT" = 1 ]; then sudo -n du -xh --max-depth=1 "$m" 2>/dev/null | sort -h | tail -15
-    else du -xh --max-depth=1 "$m" 2>/dev/null | sort -h | tail -15; echo "(as this user: unreadable folders are missing)"; fi
-  done
-  sec "homes (sizes only)"
+  # The founder's own folders (homes, the rest of /data) count only as totals: never listed one by one.
+  sec "what fills the root filesystem (one level; each home is one total)"
+  if [ "$ROOT" = 1 ]; then sudo -n du -xh --max-depth=1 / 2>/dev/null | sort -h | tail -15
+  else du -xh --max-depth=1 / 2>/dev/null | sort -h | tail -15; echo "(as this user: unreadable folders are missing)"; fi
+  sec "homes (one total each)"
   asroot du -xsh /home/* /root
-  du -xsh "$HOME"/* "$HOME"/.cache/* "$HOME"/.local/share/* 2>/dev/null | sort -h | tail -25
-  sec "data folders"
-  for d in /data /var/lib/rancher/k3s /var/lib/docker /var/lib/postgresql /usr/share/ollama/.ollama /var/lib/tailscale /etc/jeffi; do
+  sec "our data folders (the rest of /data is the founder's own)"
+  for d in /data/docker /data/containerd /data/jeffi-runs /data/jeffi-test /var/lib/rancher/k3s /var/lib/docker /var/lib/postgresql /usr/share/ollama/.ollama /var/lib/tailscale /etc/jeffi; do
     [ -e "$d" ] && asroot du -xsh "$d"
   done
 
@@ -124,8 +121,8 @@ main() {
   done
   asroot du -sh /usr/share/ollama/.ollama/models
   sec "other model files"
-  if [ "$ROOT" = 1 ]; then sudo -n sh -c 'du -xsh /home/*/.cache/huggingface/hub/* /home/*/.cache/jeffi-mt /home/*/sd-cover /root/.cache/huggingface/hub/* 2>/dev/null'
-  else du -xsh "$HOME"/.cache/huggingface/hub/* "$HOME"/.cache/jeffi-mt "$HOME"/sd-cover 2>/dev/null; fi
+  if [ "$ROOT" = 1 ]; then sudo -n sh -c 'du -xsh /home/*/.cache/huggingface /home/*/.cache/jeffi-mt /home/*/sd-cover /root/.cache/huggingface 2>/dev/null'
+  else du -xsh "$HOME"/.cache/huggingface "$HOME"/.cache/jeffi-mt "$HOME"/sd-cover 2>/dev/null; fi
   echo '$ ctr images (name, size)'
   sudo -n ctr -n k8s.io images ls 2>&1 | awk '$1 !~ /^sha256/ {print $1, $4, $5}'
   run docker images --format '{{.Repository}}:{{.Tag}}\t{{.Size}}'
