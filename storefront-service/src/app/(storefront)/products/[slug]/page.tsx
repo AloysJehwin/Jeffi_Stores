@@ -384,7 +384,7 @@ export default async function ProductDetailPage({
   const cat = product.categories?.id ? product.categories : null
 
   // Independent reads, side by side: each would otherwise wait for the one before.
-  const [relatedProducts, deliverySettings, reviewSummary, region, origin, catSlugs, t] = await Promise.all([
+  const [relatedProducts, deliverySettings, reviewSummary, region, origin, catSlugs] = await Promise.all([
     cachedRelatedProducts({ productId: String(product.id), gstEnabled }, () =>
       getRelatedProducts(product.id, product.category_id, product.name, gstEnabled)
     ).then(rows => localizeProductCards(rows, locale)),
@@ -396,8 +396,8 @@ export default async function ProductDetailPage({
     siteOrigin(),
     // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).
     linkSlugs('category', [{ id: cat?.id, slug: cat?.slug }, { id: cat?.parent_id, slug: cat?.parent_slug }], locale),
-    getTranslations('storefront.product'),
   ])
+  const t = await getTranslations('storefront.product')
   const freeShippingThreshold = deliverySettings.freeThreshold
   const jsonLd = buildProductJsonLd(product, origin, region.currency, region.country)
   const faqLd = faqJsonLd(product.faqs ?? [])
