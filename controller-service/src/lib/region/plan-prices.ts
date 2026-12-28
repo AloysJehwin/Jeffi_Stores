@@ -1,13 +1,12 @@
 import 'server-only'
-import { abroadPriceInr, documentPriceInr, messagePriceInr, type DocumentType } from '@jeffi/pricing'
+import { SHOWCASE_PRICES_INR, abroadPriceInr, documentPriceInr, messagePriceInr, type DocumentType } from '@jeffi/pricing'
 import type { Catalog, PresetKey } from '@/lib/compute/spec'
 import { addonPrices } from '@/lib/billing/requested-addons'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PICTURE_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { computePlans, getCatalog, type PlanOption } from '@controller/lib/compute/catalog'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
-import { CORRECTIONS_FREE_PER_WEEK, CORRECTION_PRICE_INR, DESIGN_PRICES } from '@controller/lib/site-studio/allowance'
+import { CORRECTIONS_FREE_PER_WEEK, DESIGN_PRICES } from '@controller/lib/site-studio/allowance'
 import { toCoupon, whyNot } from '@controller/lib/platform-coupons/claims'
 import { planOffPaise } from '@controller/lib/platform-coupons/terms'
 import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
@@ -110,9 +109,9 @@ function unitPrices(country: string, unit: (inr: number) => number): UnitPrice[]
     ...DOCUMENTS.map(d => ({ id: d as UnitId, inr: documentPriceInr(d) })),
     { id: 'site_design_ai', inr: DESIGN_PRICES.ai.priceInr, list: DESIGN_PRICES.ai.listInr },
     { id: 'site_design_theme', inr: DESIGN_PRICES.theme.priceInr, list: DESIGN_PRICES.theme.listInr },
-    { id: 'studio_change', inr: CORRECTION_PRICE_INR, freePerWeek: CORRECTIONS_FREE_PER_WEEK },
-    { id: 'showcase_redesign', inr: SHOWCASE_REDESIGN_PRICE_INR },
-    { id: 'showcase_picture', inr: SHOWCASE_PICTURE_PRICE_INR },
+    { id: 'studio_change', inr: SHOWCASE_PRICES_INR.studio_change, freePerWeek: CORRECTIONS_FREE_PER_WEEK },
+    { id: 'showcase_redesign', inr: SHOWCASE_PRICES_INR.showcase_redesign },
+    { id: 'showcase_picture', inr: SHOWCASE_PRICES_INR.showcase_picture },
   ]
   return rows
     .filter(r => r.inr != null && r.inr > 0)
@@ -135,8 +134,8 @@ async function makeBook(country: string, now: Date, tenantId: string | null = nu
   const monthly: [AddonLineId, number | undefined][] = [
     ['messaging', addons.find(a => a.id === 'messaging')?.priceInr],
     ['ad_free', addons.find(a => a.id === 'ad_free')?.priceInr],
-    ['showcase_site', SHOWCASE_PRICE_INR],
-    ['showcase_multilingual', SHOWCASE_MULTILINGUAL_PRICE_INR],
+    ['showcase_site', SHOWCASE_PRICES_INR.showcase_site],
+    ['showcase_multilingual', SHOWCASE_PRICES_INR.showcase_multilingual],
   ]
   const bookOffer = offer ? (({ benefit: _b, ...rest }: Offer): BookOffer => rest)(offer) : null
   return {
