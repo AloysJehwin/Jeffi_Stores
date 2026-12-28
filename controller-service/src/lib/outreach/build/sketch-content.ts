@@ -17,7 +17,7 @@ import { wornTheme } from './sketch'
 import { clashes, categoryName, deriveProfession, kindPalette, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
 // What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner said
-// (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries, then gets a mood
+// (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries (two searches at a time), then gets a mood
 // picture made at draft quality, then a stock photo from another place's search; each is saved as it lands, so an open
 // preview shows it at once, and the worn design is drawn again for them in its turn (site-queue.ts). Making draws on the site's one
 // budget (showcase-builder/budget.ts), at most AI_PICTURE_CAP per site ever, counted on the contact first so restarts
@@ -30,6 +30,8 @@ const SLOTS: StockShape[] = ['hero', 'story', 'landscape', 'landscape']
 /** Also longer than a search goes without a save: its limits add up to 52 s. */
 const RETRY_AFTER_MS = 60_000
 const MAX_TRIES = 2
+/** One site's stock searches at once: the libraries refuse a burst (429), so a place waits for its turn. */
+export const STOCK_AT_ONCE = 2
 
 export const AI_PICTURE_CAP = 3
 /** Making a picture takes 10-40 s; they are made side by side. */
@@ -83,6 +85,23 @@ function leftHalf(content: ShowcaseContent): boolean {
   return at < Date.now() - RETRY_AFTER_MS && !!content.pictures?.every(p => p.sketch)
 }
 
+/** Runs each fn once fewer than `n` run; a finished one hands its turn on. */
+function turns(n: number) {
+  let running = 0
+  const queued: (() => void)[] = []
+  return async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (running < n) running++
+    else await new Promise<void>(go => queued.push(go))
+    try {
+      return await fn()
+    } finally {
+      const next = queued.shift()
+      if (next) next()
+      else running--
+    }
+  }
+}
+
 /** Waits for `work`, but no longer than `ms`. */
 async function within(work: Promise<unknown>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -120,6 +139,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
     if (photo) used.add(`${photo[1]}:${photo[2]}`)
   })
   const seed = seedOf(siteId)
+  const inTurn = turns(STOCK_AT_ONCE)
   // One save at a time, each over what the last one wrote. Once the list is another's, nothing more is saved or made.
   let prior: Stored = null
   let going = have.length > 0
@@ -150,7 +170,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
 
   const find = (i: number, queries: string[]) =>
     within(
-      stockPicture({ queries, shape: SLOTS[i], seed, used, skipGallery: true, noPeople: true, onTopic: true })
+      inTurn(() => stockPicture({ queries, shape: SLOTS[i], seed, used, skipGallery: true, noPeople: true, onTopic: true }))
         .then(p => (p?.credit ? put(i, { image: p.url, ...(p.alt ? { alt: p.alt.slice(0, 120) } : {}), credit: p.credit, sketch: true }) : undefined))
         .catch(warn('photo not found')),
       STOCK_LIMIT_MS
@@ -185,6 +205,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
       first.map(async (own, i) => {
         await own
         if (!got[i]) await make(i)
+        // Then the other places' words, in turn; a place still empty shows the design's shapes.
         if (!got[i] && !taken) await find(i, plan.flatMap((q, j) => (j === i ? [] : q)))
       })
     )

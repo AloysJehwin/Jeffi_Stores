@@ -280,12 +280,13 @@ describe('startDraft', () => {
     expect(events('draft_started')[0].data.theme).toBeNull()
   })
 
-  it('looks for its pictures at once, and the link waits for none', async () => {
+  it('looks for its pictures at once, two at a time, and the link waits for none', async () => {
     let found!: (p: unknown) => void
     h.stock.mockReturnValue(new Promise(r => (found = r)))
     expect((await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })).previewUrl).toContain('/preview?t=')
-    expect(h.stock).toHaveBeenCalledTimes(4)
+    expect(h.stock).toHaveBeenCalledTimes(2)
     found(PICTURE)
+    await vi.waitFor(() => expect(h.stock).toHaveBeenCalledTimes(4))
   })
 
   it('shows the address, hours and map that came with the lead or the run', async () => {
@@ -399,7 +400,7 @@ describe('mergeBrief', () => {
   it('looks for other pictures once they name another trade than the lead row', async () => {
     h.stock.mockClear()
     await mergeBrief(CONTACT, { whatTheyDo: 'We bake cakes' }, undefined, { source: 'call' })
-    expect(h.stock.mock.calls.map(c => c[0].queries[0])).toEqual(photoQueries('Bakery', 'We bake cakes')!.map(q => q[0]))
+    await vi.waitFor(() => expect(h.stock.mock.calls.map(c => c[0].queries[0])).toEqual(photoQueries('Bakery', 'We bake cakes')!.map(q => q[0])))
   })
 
   it('starts one words run once they say what they do; more details go onto the page, another trade queues one more', async () => {
@@ -426,6 +427,15 @@ describe('mergeBrief', () => {
     expect(r.building).toBe(false)
     expect(h.startRun).toHaveBeenCalledTimes(1)
     expect(h.site.business).toMatchObject({ hours: '8-8', address: '12 Anna Salai' })
+  })
+
+  it('starts nothing for the facts step after the call: its inputs fill what is missing and the words stay', async () => {
+    await mergeBrief(CONTACT, { whatTheyDo: 'Bakery', audience: 'Families' }, undefined, { source: 'call' })
+    const b = row().extra.build
+    h.db.contacts.get(CONTACT).extra.build = { ...b, state: 'done', builtAt: '2026-11-24T10:02:00.000Z' }
+    const r = await mergeBrief(CONTACT, {}, { whatTheyDo: 'Bakery', highlights: ['Eggless cakes', 'Fresh every morning'], hours: '8-8' })
+    expect(r.building).toBe(false)
+    expect(h.startRun).toHaveBeenCalledTimes(1)
   })
 
   it('starts no doomed run while the site AI is down: the words wait and the page keeps its ready-made ones', async () => {

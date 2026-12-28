@@ -100,19 +100,22 @@ afterEach(() => {
 })
 
 describe('searchPictures', () => {
-  it('looks for all four at once, shows each as it lands and keeps it in its place', async () => {
+  it('looks two at a time, hands each turn on, shows each picture as it lands and keeps it in its place', async () => {
     const waits: Record<string, ReturnType<typeof later>> = { a: later(), b: later(), c: later(), d: later() }
     h.stock.mockImplementation((r: any) => waits[own(r)!].p)
     const s = searchPictures('site-1', PLAN, CTX)
-    expect(h.stock).toHaveBeenCalledTimes(4)
+    const asked = () => h.stock.mock.calls.map(c => own(c[0]))
+    expect(asked()).toEqual(['a', 'b'])
     waits.b.done(stockPic('b'))
     await vi.waitFor(() => expect(h.saves).toHaveLength(1))
     // Past an empty first place it names its own, so it does not jump when that one is filled.
     expect(h.stored).toEqual([{ image: 'https://s/b.jpg', alt: 'b', credit: { name: 'P', source: 'pexels' }, sketch: true, at: 1 }])
     expect(h.going).toBe(true)
+    await vi.waitFor(() => expect(asked()).toEqual(['a', 'b', 'c']))
     waits.a.done(stockPic('a'))
     await vi.waitFor(() => expect(h.saves).toHaveLength(2))
     expect(h.stored!.map(p => [p.image, p.at])).toEqual([['https://s/a.jpg', undefined], ['https://s/b.jpg', undefined]])
+    await vi.waitFor(() => expect(asked()).toEqual(['a', 'b', 'c', 'd']))
     waits.d.done(stockPic('d'))
     waits.c.done(stockPic('c'))
     await s.done
@@ -122,6 +125,19 @@ describe('searchPictures', () => {
     expect(h.going).toBe(false)
     expect(s.empty()).toBe(0)
     expect(h.pictureFor).not.toHaveBeenCalled()
+  })
+
+  it('runs two stock searches at a time for a site, every place looking in its own words and then in the others\'', async () => {
+    let now = 0
+    let most = 0
+    h.stock.mockImplementation(async () => {
+      most = Math.max(most, ++now)
+      await new Promise(r => setTimeout(r, 1))
+      now--
+      return null
+    })
+    await searchPictures('site-1', PLAN, CTX).done
+    expect([most, h.stock.mock.calls.length]).toEqual([2, 8])
   })
 
   it('makes the first three places stock left empty side by side, in one run on the site budget', async () => {
