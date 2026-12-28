@@ -12,6 +12,7 @@ import { manifestTool } from '@controller/lib/outreach/agent/tool-manifest'
 import { CHANNELS, type AgentChannel, type RenderContext } from '@controller/lib/outreach/agent/types'
 import { PERSONA_NAMES, SCRIPT_VERSION } from '@controller/lib/outreach/prompt'
 import { legacySystemPrompt } from './legacy-prompt'
+import { ABOUT_US_HEADING } from '@controller/lib/outreach/about-us'
 
 const NOW = new Date('2026-12-02T06:00:00Z')
 const ctx = (over: Partial<RenderContext> = {}): RenderContext => ({
@@ -284,7 +285,9 @@ describe('skills without modules render exactly as today', () => {
     expect(DEFAULT.sections.follow_up).toBeUndefined()
     expect(DEFAULT.meta.scriptVersion).toBe(SCRIPT_VERSION)
     expect(entry.content).not.toContain('modules')
-    expect(entry.content).toContain('THE CALL\n1. They have heard the greeting')
+    expect(entry.content).toContain('THE CALL (a short one')
+    expect(entry.content).toContain('1. They have heard the opening, in one breath')
+    expect(DEFAULT.meta.opening).toBe('offer')
   })
 
   it.each([
@@ -364,12 +367,16 @@ describe('the lead agents built from modules', () => {
     }
   })
 
-  it('voice agents keep a way to end the call, WhatsApp-only agents have no voice, nothing quotes a price', () => {
+  it('voice agents keep a way to end the call, WhatsApp-only agents have no voice, a price only from what they know about us', () => {
     for (const b of LEAD_AGENT_SKILLS) {
       const s = parseSkill(b.content, { builtin: true }).skill!
       if (s.meta.channels.includes('voice')) expect(s.meta.tools.voice.some(t => ['markOutcome', 'endCall', 'scheduleCallback'].includes(t)), b.slug).toBe(true)
       else expect(s.sections.voice).toBeUndefined()
-      expect(renderSystemPrompt(s, ctx({ channel: s.meta.channels[0] }))).not.toMatch(/₹|Rs\.? ?\d|\$\d/)
+      // A price comes only from what the agent knows about us (about-us.ts), never from a skill's own words.
+      const p = renderSystemPrompt(s, ctx({ channel: s.meta.channels[0] }))
+      const at = p.indexOf(`\n${ABOUT_US_HEADING} (`)
+      expect(at, b.slug).toBeGreaterThan(-1)
+      expect(p.replace(p.slice(at, p.indexOf('\n\n', at + 1)), '')).not.toMatch(/₹|Rs\.? ?\d|\$\d/)
     }
   })
 

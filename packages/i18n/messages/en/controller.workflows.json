@@ -1063,6 +1063,13 @@
         "timeoutMinutes": {
           "label": "Give up after (minutes)"
         },
+        "aboutUsNotice": {
+          "label": "What the agent knows about us"
+        },
+        "aboutUs": {
+          "label": "Your additions",
+          "help": "More it should know about us, a line each; it learns them after the list above. Only for agents that talk with businesses."
+        },
         "instruction": {
           "label": "Goal for this step",
           "help": "Added to the agent's prompt."

@@ -8,6 +8,14 @@
       "again": "Hello! It's {name} from Jeffi Stores again. Just so you know, this call is being recorded. Can we talk now?",
       "called": "Hello! {name} from Jeffi Stores here. Just so you know, this call is being recorded. Tell me, how can I help?"
     },
+    "opening": {
+      "owner": "Hello {owner}! It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded. We make free websites for shops around here, and I'd love to show you one for {business}. Shall I WhatsApp you the link, on this number?",
+      "business": "Hello, {business}! It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded. We make free websites for shops around here, and I'd love to show you one for your shop. Shall I WhatsApp you the link, on this number?",
+      "name": "Hello {owner}! It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded. We make free websites for shops around here, and I'd love to make one for yours. What's your shop called?",
+      "nobody": "Hello! It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded. We make free websites for shops around here, and I'd love to make one for yours. What's your shop called?",
+      "sent": "Hello, {business}! It's {name} from Jeffi Stores, hope you're doing well. Just so you know, this call is being recorded. We sent you a free website for your shop on WhatsApp. Did you get a chance to look at it?",
+      "cutOff": "Hello, it's {name} from Jeffi Stores again, sorry, we got cut off. Just so you know, this call is being recorded. Shall we carry on from where we were?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",

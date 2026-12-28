@@ -8,6 +8,14 @@
       "again": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। पहले भी call की थी मैंने। वैसे बता दूँ, ये call record हो रही है। अभी बात हो सकती है क्या?",
       "called": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। हाँ जी, बताइए, क्या help चाहिए आपको?"
     },
+    "opening": {
+      "owner": "Hello {owner} जी! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, और {business} के लिए भी एक बनाके दिखाना चाहती हूँ। Link इसी number पे WhatsApp कर दूँ?",
+      "business": "Hello, {business}! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, और आपकी दुकान के लिए भी एक बनाके दिखाना चाहती हूँ। Link इसी number पे WhatsApp कर दूँ?",
+      "name": "Hello {owner} जी! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, आपकी दुकान के लिए भी बनाना चाहती हूँ। आपकी दुकान का नाम क्या है?",
+      "nobody": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, आपकी दुकान के लिए भी बनाना चाहती हूँ। आपकी दुकान का नाम क्या है?",
+      "sent": "Hello, {business}! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हमने आपकी दुकान की free website WhatsApp पे भेजी थी। देखने का time मिला?",
+      "cutOff": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से, sorry, call कट गई थी। वैसे बता दूँ, ये call record हो रही है। जहाँ रुके थे, वहीं से आगे बात करें?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",

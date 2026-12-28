@@ -225,7 +225,8 @@ describe('buildVoiceSession', () => {
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
-    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
+    // The default skill opens with the offer in one breath, its question the WhatsApp link.
+    expect(s.greeting).toBe(LINES.ta.opening('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
     expect(s.apology).toBe(LINES.ta.apologyCallBack)
     expect(s.consentWhatsApp).toBe(false)
     expect(s.maxDurationS).toBe(720)
@@ -247,6 +248,21 @@ describe('buildVoiceSession', () => {
     expect(s.skillRef).toBe(TWO_CALL.ref)
     expect(s.systemPrompt).toContain('SECOND CALL')
     expect(s.tools.map(t => t.name)).toContain('getSiteStatus')
+    // A skill without the offer opening keeps the plain greeting and the longer call.
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Ravi Silks', owner: 'Ravi' }))
+    expect(s.systemPrompt).toContain('Find out two or three of these at most on this call')
+  })
+
+  it('the default skill runs a short call: one thing asked at most, the language left to WhatsApp, the short sample', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', showcase_site_id: null }) })
+    const p = (await buildVoiceSession(CALL, NOW))!.systemPrompt
+    expect(p).toContain('THE CALL (a short one')
+    expect(p).toContain('Ask about one of these at most on this call')
+    expect(p).not.toContain('Find out two or three of these at most')
+    expect(p).toContain('Never bring it up on this call: it is asked on WhatsApp afterwards')
+    expect(p).toContain('Sending it now, to this number.')
+    expect(p).not.toContain('Is English okay for the website')
+    expect(p).not.toContain('How much is the plan?')
   })
 
   it('a follow-up call greets again, carries over what is known and promises WhatsApp only with consent', async () => {
@@ -263,7 +279,10 @@ describe('buildVoiceSession', () => {
 
   it('tells the agent the site is live by the site, not by the contact\'s status', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new' }) })
-    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp earlier')
+    const sent = (await buildVoiceSession(CALL, NOW))!
+    expect(sent.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp earlier')
+    // The link went out before this first talk: the opening asks whether they saw it, not whether to send it.
+    expect(sent.greeting).toBe(LINES.en.opening('Priya', { business: 'Ravi Silks', owner: 'Ravi', sent: true }))
     h.getShowcaseById.mockResolvedValue({ status: 'live' })
     expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already live')
   })
@@ -281,7 +300,7 @@ describe('buildVoiceSession', () => {
     const phone = '+919876543210'
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', phone, business_name: phone, owner_name: null }) })
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }))
+    expect(s.greeting).toBe(LINES.en.opening('Priya', { business: '', owner: null }))
     expect(s.greeting).not.toContain('98765')
     expect(s.systemPrompt).toContain('a business whose name we do not know yet')
     expect(s.systemPrompt).not.toContain(phone)

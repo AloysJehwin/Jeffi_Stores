@@ -6,7 +6,7 @@ import { perLanguage, voiceText } from './voice-catalog'
 // itself (tool replies are spoken verbatim by voice-service, so success is only ever claimed from here, after ok).
 // The lines' words are in the `voice` catalog. Bump SCRIPT_VERSION on any wording change, here or there: consent
 // evidence cites it.
-export const SCRIPT_VERSION = 'showcase-offer/2026-12-27.1'
+export const SCRIPT_VERSION = 'showcase-offer/2026-12-29.1'
 
 /** The persona rule, word for word from the Outreach contract. */
 export const PERSONA_RULE =
@@ -67,6 +67,10 @@ export interface Who {
 
 export interface Lines {
   greeting: (name: string, who: Who) => string
+  /** The offer's opening, in one breath: who calls, the recording notice, why, and one question. `sent`: its link went out already. */
+  opening: (name: string, who: Who & { sent?: boolean }) => string
+  /** A call back after the line dropped. */
+  openingCutOff: (name: string) => string
   greetingAgain: (name: string) => string
   /** They called us. */
   greetingCalled: (name: string) => string
@@ -113,6 +117,9 @@ export function helloAt(language: OutreachLanguage, at: Date = new Date()): stri
 
 export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>(t => ({
   greeting: (name, w) => t(`call.greeting.${w.business ? (w.owner ? 'owner' : 'business') : w.owner ? 'name' : 'nobody'}`, { name, owner: w.owner ?? '', business: w.business }),
+  opening: (name, w) =>
+    t(`call.opening.${w.sent && w.business ? 'sent' : w.business ? (w.owner ? 'owner' : 'business') : w.owner ? 'name' : 'nobody'}`, { name, owner: w.owner ?? '', business: w.business }),
+  openingCutOff: name => t('call.opening.cutOff', { name }),
   greetingAgain: name => t('call.greeting.again', { name }),
   greetingCalled: name => t('call.greeting.called', { name }),
   pitch: t('call.pitch'),
@@ -230,10 +237,19 @@ export const knownLines = (k: KnownBrief): string[] => {
   return out
 }
 
-export function greeting(p: Pick<PromptContext, 'language' | 'personaName' | 'business' | 'owner' | 'continuing'> & { called?: boolean }): string {
+/**
+ * The first line of a call. `opening`: the skill opens with the offer in one breath (front matter `opening: offer`), its
+ * question whether the link may go on WhatsApp, or, when it went already (`sent`), whether they saw it. `cutOff`: the last
+ * call dropped, and this one goes on from there.
+ */
+export function greeting(
+  p: Pick<PromptContext, 'language' | 'personaName' | 'business' | 'owner' | 'continuing'> & { called?: boolean; opening?: boolean; sent?: boolean; cutOff?: boolean },
+): string {
   const L = LINES[p.language]
   if (p.called) return L.greetingCalled(p.personaName)
-  return p.continuing ? L.greetingAgain(p.personaName) : L.greeting(p.personaName, { business: p.business, owner: p.owner })
+  if (p.cutOff) return L.openingCutOff(p.personaName)
+  if (p.continuing) return L.greetingAgain(p.personaName)
+  return p.opening ? L.opening(p.personaName, { business: p.business, owner: p.owner, sent: p.sent }) : L.greeting(p.personaName, { business: p.business, owner: p.owner })
 }
 
 /** An agent's own greeting, with the recording notice added (before its closing question) when it has none. */

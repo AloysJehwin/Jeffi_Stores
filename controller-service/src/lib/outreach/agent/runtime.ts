@@ -220,12 +220,14 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
       facts: shopper ? slots.facts : withoutPlace(slots.facts),
+      source: contact.source,
+      aboutUs: attached?.aboutUs,
       instruction: attached?.outcomes?.length ? [slots.instruction, outcomesLine(attached.outcomes)].filter(Boolean).join('\n') : slots.instruction,
     }),
     // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
     greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language, attached.announced) : shopper
       ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
-      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, called }),
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, called, opening: skill.skill.meta.opening === 'offer', sent: site.previewSent === true }),
     tools,
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),
@@ -314,6 +316,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     scriptVersion: skill.ref,
     trigger,
     windowOpen: windowOpen(contact, now),
+    source: contact.source,
     ...taskContext(skill, job),
   })
 

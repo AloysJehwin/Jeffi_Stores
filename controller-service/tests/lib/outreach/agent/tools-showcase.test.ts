@@ -266,6 +266,15 @@ describe('a call about another business than the lead row', () => {
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { hours: '9-9' }, { rating: 4.6 }, opts)
   })
 
+  it('their years in business are saved as said, a spoken number too, and win over what we had', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    const a = addDetails.args.parse({ years_running: '14' })
+    await addDetails.run(ctx({ channel: 'voice' }), a)
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { yearsRunning: 14 }, undefined, opts)
+    for (const v of [0, 151, 2.5, 'many']) expect(addDetails.args.safeParse({ years_running: v }).success, String(v)).toBe(false)
+    expect(addDetails.inputSchema.properties).toHaveProperty('years_running')
+  })
+
   it('startPreview saves the confirmed name even when the link cannot go', async () => {
     const r = await startPreview.run(ctx({ channel: 'voice', job }, { ...sweets, consent_whatsapp_at: null }), { business_name: 'Apple Store' })
     expect(r).toMatchObject({ ok: false, error: 'no_whatsapp_consent' })

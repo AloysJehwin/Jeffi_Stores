@@ -8,6 +8,14 @@
       "again": "Hello! मी {name} बोलतेय परत, Jeffi Stores मधून. हा call record होतोय, बरं का. आत्ता वेळ आहे का बोलायला?",
       "called": "Hello! मी {name} बोलतेय, Jeffi Stores मधून. हा call record होतोय, बरं का. बोला ना, काय help हवीय?"
     },
+    "opening": {
+      "owner": "Hello {owner}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, {business} साठी पण एक बनवून दाखवायची आहे. याच number वर WhatsApp करू का link?",
+      "business": "Hello, {business}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, तुमच्या दुकानासाठी पण एक बनवून दाखवायची आहे. याच number वर WhatsApp करू का link?",
+      "name": "Hello {owner}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, तुमच्या दुकानासाठी पण एक बनवायची आहे. तुमच्या दुकानाचं नाव काय?",
+      "nobody": "Hello! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. आम्ही ना, इथल्या दुकानांसाठी free मध्ये website बनवून देतो, तुमच्या दुकानासाठी पण एक बनवायची आहे. तुमच्या दुकानाचं नाव काय?",
+      "sent": "Hello, {business}! मी {name} बोलतेय, Jeffi Stores मधून, सगळं मजेत असेल अशी आशा आहे. हा call record होतोय, बरं का. तुमच्या दुकानाची free website WhatsApp वर पाठवली होती. बघायला वेळ मिळाला का?",
+      "cutOff": "Hello! मी {name} बोलतेय परत, Jeffi Stores मधून, sorry, call कट झाला. हा call record होतोय, बरं का. जिथे थांबलो तिथून पुढे बोलूया का?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",

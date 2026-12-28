@@ -201,10 +201,12 @@ const addDetailsArgs = z.object({
   address: s(300).optional(),
   style: s(200).optional(),
   language: z.enum(LANGUAGES).optional(),
+  // A spoken number may come as text ("14").
+  years_running: z.coerce.number().int().min(1).max(150).optional(),
 })
 export const addDetails: ToolDef<typeof addDetailsArgs> = {
   name: 'addDetails',
-  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. What we had about them may be wrong: when they correct the business name, owner, area or town, or what they do, pass the correction. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
+  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. What we had about them may be wrong: when they correct the business name, owner, area or town, what they do or how many years they have run, pass the correction at once; it wins over what we had. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   quiet: true,
@@ -231,6 +233,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       address: str('address or area', 300),
       style: str('a look or style they like', 200),
       language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
+      years_running: { type: 'integer', minimum: 1, maximum: 150, description: 'how many years the business has been running, when they say it or correct it' },
     },
   },
   async run({ contact, job, channel, language, unlimited, actor }, a) {
@@ -257,7 +260,8 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     }
     // Giving details on a call that opened on another business's name than the lead row's confirms the call's one.
     const opened = jobName(jobFacts(job))
-    const brief: build.BriefPatch = {
+    // yearsRunning: what they said wins over the start form's number (build/facts.ts reads it from the brief).
+    const brief: build.BriefPatch & { yearsRunning?: number } = {
       businessName: a.business_name ?? (opened && otherBusinessThan(contact, opened) ? opened : undefined),
       ownerName: a.owner_name,
       city: a.city,
@@ -269,6 +273,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       address: a.address,
       style: a.style,
       language: a.language,
+      yearsRunning: a.years_running,
     }
     const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.BriefPatch
     // A number that could not be saved is never confirmed: the say line asks for it again.

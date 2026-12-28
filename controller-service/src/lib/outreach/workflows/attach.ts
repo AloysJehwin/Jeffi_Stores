@@ -228,6 +228,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
   }
   const greeting = text(ac.greeting, 500)
   const instruction = text(ac.instruction, 1000)
+  const aboutUs = text(ac.aboutUs, 1500)
   const language = text(ac.language, 10)
   // The agent's Structured Output decides the outcomes the call may record; older calls declared them on the call's exits.
   const declared = outcomeValues(structuredOf(graph, agent.id))
@@ -248,6 +249,7 @@ export async function compileCallAgent(graph: WorkflowGraph, callNodeId: string,
     skillId,
     ...(greeting ? { greeting, announced: announcesRecording(text(agent.config?.greeting), greeting) } : {}),
     ...(instruction ? { instruction } : {}),
+    ...(aboutUs ? { aboutUs } : {}),
     ...(language ? { language } : {}),
     maxToolCallsPerTurn: Number.isFinite(max) && max >= 1 ? Math.min(Math.floor(max), 10) : 3,
     tools,

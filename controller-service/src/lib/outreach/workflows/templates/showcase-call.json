@@ -418,7 +418,8 @@
               "useCalledNumber": "{{= $fromAI('use_called_number', 'True to show the number we called', 'boolean', false) }}",
               "hours": "{{= $fromAI('hours', 'Opening hours', 'string', '') }}",
               "address": "{{= $fromAI('address', 'The business address', 'string', '') }}",
-              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}"
+              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}",
+              "yearsRunning": "{{= $fromAI('years_running', 'How many years the business has run, when they say or correct it', 'number', 0) }}"
             },
             "toolName": "addDetails"
           },
@@ -1143,7 +1144,8 @@
               "useCalledNumber": "{{= $fromAI('use_called_number', 'True to show the number we called', 'boolean', false) }}",
               "hours": "{{= $fromAI('hours', 'Opening hours', 'string', '') }}",
               "address": "{{= $fromAI('address', 'The business address', 'string', '') }}",
-              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}"
+              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}",
+              "yearsRunning": "{{= $fromAI('years_running', 'How many years the business has run, when they say or correct it', 'number', 0) }}"
             },
             "toolName": "addDetails"
           },
@@ -1392,7 +1394,8 @@
               "useCalledNumber": "{{= $fromAI('use_called_number', 'True to show the number we called', 'boolean', false) }}",
               "hours": "{{= $fromAI('hours', 'Opening hours', 'string', '') }}",
               "address": "{{= $fromAI('address', 'The business address', 'string', '') }}",
-              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}"
+              "style": "{{= $fromAI('style', 'A look they like', 'string', '') }}",
+              "yearsRunning": "{{= $fromAI('years_running', 'How many years the business has run, when they say or correct it', 'number', 0) }}"
             },
             "toolName": "addDetails"
           },

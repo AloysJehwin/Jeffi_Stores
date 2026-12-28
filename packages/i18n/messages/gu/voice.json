@@ -8,6 +8,14 @@
       "again": "Hello! હું {name}, Jeffi Stores માંથી પાછી બોલું છું. એક વાત કહી દઉં, આ call record થાય છે. હમણાં વાત થાય એવું છે?",
       "called": "Hello! હું {name} બોલું છું, Jeffi Stores માંથી. એક વાત કહી દઉં, આ call record થાય છે. બોલો ને, શું help કરું?"
     },
+    "opening": {
+      "owner": "Hello {owner}! હું {name}, Jeffi Stores માંથી, આશા છે તમે મજામાં હશો. એક વાત કહી દઉં, આ call record થાય છે. અમે અહીંની દુકાનો માટે free માં website બનાવીએ છીએ, {business} માટે પણ એક બનાવીને બતાવવી છે. આ જ number પર link WhatsApp કરી દઉં?",
+      "business": "Hello, {business}! હું {name}, Jeffi Stores માંથી, આશા છે તમે મજામાં હશો. એક વાત કહી દઉં, આ call record થાય છે. અમે અહીંની દુકાનો માટે free માં website બનાવીએ છીએ, તમારી દુકાન માટે પણ એક બનાવીને બતાવવી છે. આ જ number પર link WhatsApp કરી દઉં?",
+      "name": "Hello {owner}! હું {name}, Jeffi Stores માંથી, આશા છે તમે મજામાં હશો. એક વાત કહી દઉં, આ call record થાય છે. અમે અહીંની દુકાનો માટે free માં website બનાવીએ છીએ, તમારી દુકાન માટે પણ એક બનાવવી છે. તમારી દુકાનનું નામ શું છે?",
+      "nobody": "Hello! હું {name}, Jeffi Stores માંથી, આશા છે તમે મજામાં હશો. એક વાત કહી દઉં, આ call record થાય છે. અમે અહીંની દુકાનો માટે free માં website બનાવીએ છીએ, તમારી દુકાન માટે પણ એક બનાવવી છે. તમારી દુકાનનું નામ શું છે?",
+      "sent": "Hello, {business}! હું {name}, Jeffi Stores માંથી, આશા છે તમે મજામાં હશો. એક વાત કહી દઉં, આ call record થાય છે. તમારી દુકાનની free website WhatsApp પર મોકલી હતી. જોવાનો સમય મળ્યો?",
+      "cutOff": "Hello! હું {name}, Jeffi Stores માંથી પાછી બોલું છું, sorry, call કપાઈ ગયો હતો. એક વાત કહી દઉં, આ call record થાય છે. જ્યાં અટક્યા હતા ત્યાંથી વાત કરીએ?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",

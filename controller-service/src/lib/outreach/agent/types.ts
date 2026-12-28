@@ -182,6 +182,8 @@ export interface AgentAttachment {
   /** The greeting says in its own words that the call is recorded (recording-notice.ts). */
   announced?: boolean
   instruction?: string
+  /** The step's own lines after what the agent knows about us. */
+  aboutUs?: string
   language?: string
   maxToolCallsPerTurn: number
   /** Catalog tools from the attached tool.<name> nodes. */
@@ -389,6 +391,8 @@ export interface SkillMeta {
   scriptVersion: string | null
   /** Front matter `modules:` (skill/modules): the playbook, rendered as numbered steps before the skill's own section. Absent for a plain skill. */
   modules?: string[]
+  /** Front matter `opening: offer`: the call opens with the offer in one breath and stays short (prompt.ts greeting); absent: the plain greeting. */
+  opening?: 'offer'
 }
 
 export interface ParsedSkill {
@@ -474,6 +478,10 @@ export interface RenderContext {
   /** A workflow call's context: facts the prompt lists and an extra instruction. */
   facts?: Record<string, string | number | boolean>
   instruction?: string
+  /** The contact's source, for where their number came from (a workflow's source input wins: facts.source). */
+  source?: string | null
+  /** The AI Agent step's own lines after what the agent knows about us (about-us.ts). */
+  aboutUs?: string
 }
 
 /** The model behind a gateway turn. Production: aiChat through the AI gateway; tests and the E2E: a scripted brain. */

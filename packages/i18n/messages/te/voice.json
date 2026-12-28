@@ -8,6 +8,14 @@
       "again": "Hello! నేనండి, Jeffi Stores నుంచి {name}, మళ్ళీ చేస్తున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇప్పుడు మాట్లాడొచ్చా?",
       "called": "Hello! Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. చెప్పండి, ఏం help కావాలి?"
     },
+    "opening": {
+      "owner": "Hello {owner} గారు! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, {business} కి కూడా ఒకటి చేసి చూపించాలని ఉంది. Link ఈ number కి WhatsApp చేయనా అండి?",
+      "business": "Hello, {business}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేసి చూపించాలని ఉంది. Link ఈ number కి WhatsApp చేయనా అండి?",
+      "name": "Hello {owner} గారు! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేయాలని ఉంది. మీ shop పేరు ఏంటండి?",
+      "nobody": "Hello! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేయాలని ఉంది. మీ shop పేరు ఏంటండి?",
+      "sent": "Hello, {business}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. మీ shop కి ఒక free website WhatsApp లో పంపించామండి. చూడటానికి time దొరికిందా?",
+      "cutOff": "Hello! నేనండి, Jeffi Stores నుంచి {name}, sorry, call కట్ అయింది. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎక్కడ ఆగామో అక్కడి నుంచి మాట్లాడదామా?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",

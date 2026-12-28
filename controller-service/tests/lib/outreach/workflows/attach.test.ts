@@ -148,7 +148,7 @@ describe('compileCallAgent', () => {
       n('stock', 'tool.http', { name: 'lookup_stock', description: 'Checks stock', connectionId: 'c1', method: 'post', url: '/stock', params: { sku: 'The product code', size: 'The size asked for' }, headers: { Authorization: '{{secrets.STOCK_KEY}}' }, body: '{"shop":1}', timeoutSeconds: 4 }),
       n('wf', 'tool.workflow', { workflowId: 'w1', filler: 'Checking' }),
     ]
-    const g = attached(tools, { exits: 'outcomes', outcomes: ['Interested', 'Not now'] }, { greeting: 'Hello!', language: 'ta', instruction: 'Be brief', maxToolCallsPerTurn: 2 })
+    const g = attached(tools, { exits: 'outcomes', outcomes: ['Interested', 'Not now'] }, { greeting: 'Hello!', language: 'ta', instruction: 'Be brief', aboutUs: '  We also print visiting cards.  ', maxToolCallsPerTurn: 2 })
     const seen: string[] = []
     const out = await compileCallAgent(g, 'call', (node, config) => (seen.push(node.id), config), {
       workflow: async id => (id === 'w1' ? { slug: 'order_status', description: 'Gives the order status', inputSchema: { type: 'object', properties: { order: { type: 'string' } }, required: ['order'] } } : null),
@@ -160,6 +160,7 @@ describe('compileCallAgent', () => {
       greeting: 'Hello!',
       language: 'ta',
       instruction: 'Be brief',
+      aboutUs: 'We also print visiting cards.',
       maxToolCallsPerTurn: 2,
       tools: ['startPreview', 'getSiteStatus'],
       outcomes: ['interested', 'not_now'],
