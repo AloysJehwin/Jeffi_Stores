@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { ExternalLink, ListRestart, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, Badge } from '@/components/admin/kit/core'
-import { FormButton } from '@/components/admin/kit/form'
+import { DetailHeader } from '@/components/admin/kit/actions'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
-import { headerRow, headerSide, headerStates } from '@/components/admin/kit/header-layout'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
 import Popover from '@/components/ui/Popover'
@@ -49,9 +50,12 @@ export default function RunPage({ runId }: { runId: string }) {
   const [stale, setStale] = useState(false)
   const hasData = useRef(false)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [askCancel, setAskCancel] = useState(false)
   const [menu, setMenu] = useState(false)
   const menuBtn = useRef<HTMLElement>(null)
+  // On a phone the re-run menu hangs under the header: its row is folded into "…".
+  const corner = useRef<HTMLDivElement>(null)
+  const phone = useIsMobile()
   const [version, setVersion] = useState<'original' | 'latest'>('original')
   const [now, setNow] = useState(() => Date.now())
   const lastLog = useRef<string | null>(null)
@@ -136,8 +140,6 @@ export default function RunPage({ runId }: { runId: string }) {
     router.push(runPath(data.run.id))
   }
   async function cancel() {
-    if (!confirmCancel) return setConfirmCancel(true)
-    setConfirmCancel(false)
     const { ok, data } = await api(`${WF_API}/runs/${runId}`, { method: 'DELETE' })
     if (!ok) return setActionError(data.error || tr('cancelFailed'))
     load()
@@ -159,50 +161,57 @@ export default function RunPage({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className={headerRow}>
-        <div className="min-w-0">
-          <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
-            {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
-            {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
-          </h1>
-        </div>
-        {/* The actions stay a plain row (the re-run menu hangs off one); where the run stands goes below them. */}
-        <div className={headerSide}>
-        <div className="relative flex items-center gap-1">
-          <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
-          <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
-          <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
-          {open &&
-            (confirmCancel ? (
-              <FormButton type="button" variant="secondary" onClick={cancel}>{tr('confirmCancel')}</FormButton>
-            ) : (
-              <IconButton icon={X} label={tr('cancelRun')} variant="danger" onClick={cancel} />
-            ))}
-          {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
-          {d.execution && <IconButton icon={ExternalLink} label={tp('openExecution')} href={executionPath(d.execution.id)} />}
-          <Popover open={menu} anchor={menuBtn} placement="bottom-end" onDismiss={() => setMenu(false)} role="menu" aria-label={tp('rerunFromNode')} className="w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
-              {latestDiffers && (
-                <SegmentedControl className="mb-2" ariaLabel={tp('versionAria')} value={version} onChange={setVersion} options={[{ value: 'original', label: tp('thisVersion') }, { value: 'latest', label: tp('latestPublished') }]} />
-              )}
-              <ul className="max-h-64 overflow-auto">
-                {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
-                {nodeChoices.map(n => (
-                  <li key={n.id}>
-                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
-                      {n.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-          </Popover>
-        </div>
-        <div className={headerStates}>
-          <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
-          {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
-          {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
-        </div>
-        </div>
+      {/* On a phone the actions are rows of "…", Cancel last; the subject and its number wait in Details. */}
+      <div ref={corner} className="relative">
+        <DetailHeader
+          title={d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
+          subtitle={subject || undefined}
+          states={
+            <>
+              <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
+              {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
+              {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
+            </>
+          }
+          actions={
+            <>
+              <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
+              <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
+              <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
+              {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
+              {d.execution && <IconButton icon={ExternalLink} label={tp('openExecution')} href={executionPath(d.execution.id)} />}
+              {open && <IconButton icon={X} label={tr('cancelRun')} variant="danger" onClick={() => setAskCancel(true)} />}
+            </>
+          }
+        />
+        <Popover open={menu} anchor={phone ? corner : menuBtn} placement="bottom-end" onDismiss={() => setMenu(false)} role="menu" aria-label={tp('rerunFromNode')} className="w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
+            {latestDiffers && (
+              <SegmentedControl className="mb-2" ariaLabel={tp('versionAria')} value={version} onChange={setVersion} options={[{ value: 'original', label: tp('thisVersion') }, { value: 'latest', label: tp('latestPublished') }]} />
+            )}
+            <ul className="max-h-64 overflow-auto">
+              {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
+              {nodeChoices.map(n => (
+                <li key={n.id}>
+                  <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                    {n.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+        </Popover>
       </div>
+      <ConfirmDialog
+        open={askCancel}
+        variant="danger"
+        title={tr('cancelRun')}
+        message={tp('cancelMessage')}
+        confirmLabel={tr('cancelRun')}
+        cancelLabel={tp('keepRunning')}
+        onClose={yes => {
+          setAskCancel(false)
+          if (yes) cancel()
+        }}
+      />
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
       {stale && <p className="text-xs text-foreground-muted">{tp('stale')}</p>}
 

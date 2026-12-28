@@ -4128,7 +4128,9 @@
       "agentRun": "Held by an earlier AI conversation ({what}), open since {since}.",
       "job": "Held by an agent job ({what}), open since {since}.",
       "call": "Held by a call in progress since {since}."
-    }
+    },
+    "cancelMessage": "The run stops at the step it is on. What it has done so far stays done.",
+    "keepRunning": "Keep it running"
   },
   "executions": {
     "title": "Executions",
@@ -4242,7 +4244,10 @@
       "runsHint": "One subject going through the execution's version.",
       "showingNewest": "Showing the newest {shown} of {total} runs.",
       "seeAll": "See all runs of this execution",
-      "noRuns": "No runs started yet."
+      "noRuns": "No runs started yet.",
+      "cancelMessage": "Runs still going stop at the step they are on. What they have done so far stays done.",
+      "deleteMessage": "The execution and all its runs are deleted for good.",
+      "keepRunning": "Keep it running"
     },
     "create": {
       "title": "New execution",

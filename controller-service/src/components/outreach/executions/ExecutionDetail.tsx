@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { Eye, Repeat2, RefreshCw, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, Table, type Col } from '@/components/admin/kit/core'
+import { ActionCorner, api, Badge, btnGhost, Table, type Col } from '@/components/admin/kit/core'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -59,8 +60,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   const toast = useActionToast()
   const [d, setD] = useState<ExecutionDetailData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [ask, setAsk] = useState<'cancel' | 'delete' | null>(null)
   const [busy, setBusy] = useState(false)
   const [stale, setStale] = useState(false)
   const hasData = useRef(false)
@@ -97,7 +97,6 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
     setBusy(true)
     const { ok, data } = await api(`${EXEC_API}/${executionId}/cancel`, { method: 'POST' })
     setBusy(false)
-    setConfirming(false)
     if (!ok) return toast.error(data.error || te('detail.cancelFailed'))
     toast.success(te('detail.cancelled'))
     await load()
@@ -107,7 +106,6 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
     setBusy(true)
     const { ok, data } = await api(`${EXEC_API}/${executionId}`, { method: 'DELETE' })
     setBusy(false)
-    setConfirmDelete(false)
     if (!ok) return toast.error(data.error || te('detail.deleteFailed'))
     toast.success(te('detail.deleted'))
     onChanged?.()
@@ -152,31 +150,23 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
     <div className="space-y-4" data-testid="execution-detail">
       <Card
         title={<Link href={`/workflows/${e.workflowId}`} className="break-words hover:underline">{e.workflowName}</Link>}
-        hint={hint()}
+        hint={<>{e.dry && <span className="md:hidden">{te('dryRun')} · </span>}{hint()}</>}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            {e.dry && <Badge tone="muted">{te('dryRun')}</Badge>}
+          // On a phone one status and Open run stay; the rest are rows of "…".
+          <div className="flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:gap-1.5">
+            {e.dry && <span className="max-md:hidden"><Badge tone="muted">{te('dryRun')}</Badge></span>}
             <Badge tone={EXEC_STATUS_TONE[e.status]}>{words.status(e.status)}</Badge>
-            {onlyRun && <Link href={runPath(onlyRun.id)} className={btnGhost}>{te('detail.openRun')}</Link>}
-            {canWrite && onOpen && <IconButton icon={Repeat2} label={te('detail.runAgain')} disabled={busy} onClick={again} />}
-            <IconButton icon={RefreshCw} label={te('detail.refresh')} onClick={load} />
-            {canWrite && open && (confirming ? (
-              <button type="button" className={btnGhost} disabled={busy} onClick={cancel}>
-                {te('detail.confirmCancel')}
-              </button>
-            ) : (
-              <button type="button" className={btnGhost} onClick={() => setConfirming(true)}>
-                {te('detail.cancel')}
-              </button>
-            ))}
-            {canWrite && (confirmDelete ? (
-              <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={busy} onClick={remove}>
-                {te('detail.confirmDelete')}
-              </button>
-            ) : (
-              <IconButton icon={Trash2} label={te('detail.delete')} variant="danger" disabled={busy} onClick={() => setConfirmDelete(true)} />
-            ))}
-            {closeBtn}
+            <ActionCorner className="flex items-center gap-2 max-md:gap-1.5" primary={onlyRun && <Link href={runPath(onlyRun.id)} className={`${btnGhost} md:order-first`}>{te('detail.openRun')}</Link>}>
+              {canWrite && onOpen && <IconButton icon={Repeat2} label={te('detail.runAgain')} disabled={busy} onClick={again} />}
+              <IconButton icon={RefreshCw} label={te('detail.refresh')} onClick={load} />
+              {canWrite && open && (
+                <button type="button" className={btnGhost} disabled={busy} onClick={() => setAsk('cancel')}>
+                  {te('detail.cancel')}
+                </button>
+              )}
+              {canWrite && <IconButton icon={Trash2} label={te('detail.delete')} variant="danger" disabled={busy} onClick={() => setAsk('delete')} />}
+              {closeBtn}
+            </ActionCorner>
           </div>
         }
       >
@@ -191,6 +181,29 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
         {stale && <p className="mt-2 text-xs text-foreground-muted">{te('detail.stale')}</p>}
         {e.error && <p role="alert" className="mt-3 break-words rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-900/20 dark:text-red-300">{e.error}</p>}
       </Card>
+      <ConfirmDialog
+        open={ask === 'cancel'}
+        variant="danger"
+        title={te('detail.cancel')}
+        message={te('detail.cancelMessage')}
+        confirmLabel={te('detail.confirmCancel')}
+        cancelLabel={te('detail.keepRunning')}
+        onClose={yes => {
+          setAsk(null)
+          if (yes) cancel()
+        }}
+      />
+      <ConfirmDialog
+        open={ask === 'delete'}
+        variant="danger"
+        title={te('detail.delete')}
+        message={te('detail.deleteMessage')}
+        confirmLabel={te('detail.confirmDelete')}
+        onClose={yes => {
+          setAsk(null)
+          if (yes) remove()
+        }}
+      />
 
       {(e.skippedCount ?? 0) > 0 && (
         <Card title={te('detail.couldNotStart', { count: e.skippedCount! })} hint={te('detail.leftOut')}>

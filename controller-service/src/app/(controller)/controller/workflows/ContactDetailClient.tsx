@@ -6,11 +6,10 @@ import { useTranslations } from 'next-intl'
 import { Ban, PhoneCall, RotateCcw, ThumbsDown, Trash2, Undo2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { DetailHeader } from '@/components/admin/kit/actions'
 import { fieldInputCls } from '@/components/admin/kit/form'
-import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
-import { headerRow, headerSide, headerStates } from '@/components/admin/kit/header-layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AgentRunRow, AgentTaskRow } from '@controller/lib/outreach/agent/types'
 import { flagList } from '@controller/lib/outreach/flags'
@@ -116,79 +115,46 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
 
   return (
     <div className="mt-3 space-y-5 max-md:space-y-4">
-      <div className={headerRow}>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-foreground break-words">{c.business_name}</h1>
-          <p className="text-sm text-foreground-muted mt-0.5">
-            {maskPhone(c.phone)} · {c.city || tx('outreach.contact.noCity')} · {(c.language && LANGUAGE_LABEL[c.language]) || tx('outreach.contact.noLanguage')}
-          </p>
-        </div>
-        {/* Where the contact stands goes below the actions. */}
-        <div className={headerSide}>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {canWrite && restorable && (
-            <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.restore')} disabled={!!busy} onClick={() => setConfirmRestore(true)}>
-              <Undo2 className="h-4 w-4 md:hidden" aria-hidden />
-              {tx('outreach.contact.restore')}
-            </button>
-          )}
-          {canWrite && callable && (
-            <button type="button" className={`${btnPrimary} inline-flex items-center gap-1.5 ${phoneIcon}`} disabled={!!busy || live} onClick={() => act('call_now')}>
-              <PhoneCall className="h-4 w-4" aria-hidden />
-              {busy === 'call_now' ? tx('outreach.contact.calling') : live ? tx('outreach.contact.onCall') : tx('outreach.contact.callNow')}
-            </button>
-          )}
-          {canWrite && !restorable && (
-            <>
-              <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.requeue')} disabled={!!busy} onClick={() => act('requeue')}>
-                <RotateCcw className="h-4 w-4 md:hidden" aria-hidden />
-                {tx('outreach.contact.requeue')}
-              </button>
-              <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.notInterested')} disabled={!!busy} onClick={() => act('not_interested')}>
-                <ThumbsDown className="h-4 w-4 md:hidden" aria-hidden />
-                {tx('outreach.contact.notInterested')}
-              </button>
-              <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.suppress')} disabled={!!busy} onClick={() => act('suppress')}>
-                <Ban className="h-4 w-4 md:hidden" aria-hidden />
-                {tx('outreach.contact.suppress')}
-              </button>
-            </>
-          )}
-          {canWrite && (
-            <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400 ${phoneIcon}`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-4 w-4" aria-hidden />
-              {busy === 'delete' ? tx('outreach.contact.deleting') : tx('outreach.contact.deleteData')}
-            </button>
-          )}
-          <ConfirmDialog
-            open={confirmDelete}
-            variant="danger"
-            title={tx('outreach.contact.deleteTitle')}
-            message={c.showcase_site_id
-              ? tx('outreach.contact.deleteMessageWithSite', { name: String(c.business_name), phone: maskPhone(c.phone) })
-              : tx('outreach.contact.deleteMessage', { name: String(c.business_name), phone: maskPhone(c.phone) })}
-            confirmLabel={tx('outreach.contact.deleteData')}
-            onClose={yes => {
-              setConfirmDelete(false)
-              if (yes) erase()
-            }}
-          />
-          <ConfirmDialog
-            open={confirmRestore}
-            title={tx('outreach.contact.restoreTitle')}
-            message={tx('outreach.contact.restoreMessage', { phone: maskPhone(c.phone) })}
-            confirmLabel={tx('outreach.contact.restore')}
-            onClose={yes => {
-              setConfirmRestore(false)
-              if (yes) act('restore')
-            }}
-          />
-        </div>
-        <div className={headerStates}>
-          <StatusChip status={c.status} />
-        </div>
-        </div>
-      </div>
+      {/* On a phone Call now stays and the rest are rows of "…", Delete last; the number, city and language wait in Details. */}
+      <DetailHeader
+        title={c.business_name}
+        subtitle={`${maskPhone(c.phone)} · ${c.city || tx('outreach.contact.noCity')} · ${(c.language && LANGUAGE_LABEL[c.language]) || tx('outreach.contact.noLanguage')}`}
+        states={<StatusChip status={c.status} />}
+        primary={canWrite && callable ? { key: 'call', label: busy === 'call_now' ? tx('outreach.contact.calling') : live ? tx('outreach.contact.onCall') : tx('outreach.contact.callNow'), icon: PhoneCall, disabled: !!busy || live, onClick: () => { void act('call_now') } } : undefined}
+        secondary={canWrite ? [
+          ...(restorable
+            ? [{ key: 'restore', label: tx('outreach.contact.restore'), icon: Undo2, disabled: !!busy, onClick: () => setConfirmRestore(true) }]
+            : [
+                { key: 'requeue', label: tx('outreach.contact.requeue'), icon: RotateCcw, disabled: !!busy, onClick: () => { void act('requeue') } },
+                { key: 'not_interested', label: tx('outreach.contact.notInterested'), icon: ThumbsDown, disabled: !!busy, onClick: () => { void act('not_interested') } },
+                { key: 'suppress', label: tx('outreach.contact.suppress'), icon: Ban, disabled: !!busy, onClick: () => { void act('suppress') } },
+              ]),
+          { key: 'delete', label: busy === 'delete' ? tx('outreach.contact.deleting') : tx('outreach.contact.deleteData'), icon: Trash2, danger: true, disabled: !!busy || live, onClick: () => setConfirmDelete(true) },
+        ] : undefined}
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        variant="danger"
+        title={tx('outreach.contact.deleteTitle')}
+        message={c.showcase_site_id
+          ? tx('outreach.contact.deleteMessageWithSite', { name: String(c.business_name), phone: maskPhone(c.phone) })
+          : tx('outreach.contact.deleteMessage', { name: String(c.business_name), phone: maskPhone(c.phone) })}
+        confirmLabel={tx('outreach.contact.deleteData')}
+        onClose={yes => {
+          setConfirmDelete(false)
+          if (yes) erase()
+        }}
+      />
+      <ConfirmDialog
+        open={confirmRestore}
+        title={tx('outreach.contact.restoreTitle')}
+        message={tx('outreach.contact.restoreMessage', { phone: maskPhone(c.phone) })}
+        confirmLabel={tx('outreach.contact.restore')}
+        onClose={yes => {
+          setConfirmRestore(false)
+          if (yes) act('restore')
+        }}
+      />
 
       {!!d.questions?.length && (
         <Card

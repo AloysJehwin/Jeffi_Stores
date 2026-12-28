@@ -82,7 +82,7 @@ describe('RunNotice', () => {
     const { rerender } = render(<RunNotice runId="r1" run={{ ...waiting, status: 'completed' }} steps={[step({ port: 'failed', output: { error: 'not_test_number: +919876543210 is not a test number' } })]} labelOf={labelOf} onChanged={() => {}} />)
     expect(screen.getByText('First call placed no call.')).toBeTruthy()
     expect(screen.getByText(/only calls the allowed test numbers/)).toBeTruthy()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Try again now' })).toBeNull()
     rerender(<RunNotice runId="r1" run={{ ...waiting, status: 'completed' }} steps={[step({ port: 'failed', output: { error: 'carrier said 9876543210 is barred' } })]} labelOf={labelOf} onChanged={() => {}} />)
     expect(screen.getByText(/Reason: carrier said/)).toBeTruthy()
     expect(screen.queryByText(/9876543210/)).toBeNull()
@@ -91,5 +91,35 @@ describe('RunNotice', () => {
   it('tells a dry run that no call was placed', () => {
     render(<RunNotice runId="r1" run={{ ...waiting, is_dry: true, wait: { event: 'call.ended', nodeId: 'call', match: {} } }} steps={[step({ status: 'waiting' })]} labelOf={labelOf} onChanged={() => {}} />)
     expect(screen.getByText(/Dry run: First call placed no call/)).toBeTruthy()
+  })
+
+  it('closes with "×" and stays closed for that hold, which comes back once held for another reason', () => {
+    localStorage.clear()
+    const { rerender } = render(<RunNotice runId="r1" run={waiting} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('status')).toBeNull()
+    rerender(<RunNotice runId="r1" run={{ ...waiting }} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
+    expect(screen.queryByRole('status')).toBeNull()
+    rerender(<RunNotice runId="r1" run={waiting} steps={[held('outside_window')]} labelOf={labelOf} onChanged={() => {}} />)
+    expect(screen.getByText(/outside the calling window/)).toBeTruthy()
+    localStorage.clear()
+  })
+
+  it('shows only its first line on a phone until tapped, then the reason and Try again now', () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as typeof window.matchMedia
+    try {
+      render(<RunNotice runId="r1" run={waiting} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
+      const head = screen.getByRole('button', { name: 'First call has not run yet.' })
+      expect(head.getAttribute('aria-expanded')).toBe('false')
+      expect(head.querySelector('.line-clamp-2')).toBeTruthy()
+      expect(screen.queryByText(/The number is busy/)).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Try again now' })).toBeNull()
+      fireEvent.click(head)
+      expect(screen.getByText(/The number is busy/)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Try again now' })).toBeTruthy()
+    } finally {
+      window.matchMedia = real
+    }
   })
 })
