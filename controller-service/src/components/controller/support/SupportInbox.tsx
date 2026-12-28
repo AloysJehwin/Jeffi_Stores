@@ -44,7 +44,7 @@ function assigneeText(t: Translate, p: Pick<InboxPerson, 'assigneeId' | 'assigne
 }
 
 /** Support: one list of people over owner conversations and Team WhatsApp chats | the open person | their context. */
-export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { me: string | null; meName: string | null; initialId?: string | null; onOpenCanned?: () => void }) {
+export default function SupportInbox({ me, meName, initialId, onOpenCanned, onOpenIncident }: { me: string | null; meName: string | null; initialId?: string | null; onOpenCanned?: () => void; onOpenIncident?: (incidentId: string) => void }) {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('support:write')
@@ -314,7 +314,7 @@ export default function SupportInbox({ me, meName, initialId, onOpenCanned }: { 
         open={!!selected}
         infoOpen={infoOpen}
         list={list}
-        thread={selected && <PersonThread key={selected} id={selected} sent={sent} me={me} meName={meName} onChange={onChange} onClose={onClose} infoOpen={infoOpen} onToggleInfo={() => setInfoOpen(v => !v)} />}
+        thread={selected && <PersonThread key={selected} id={selected} sent={sent} me={me} meName={meName} onChange={onChange} onClose={onClose} infoOpen={infoOpen} onToggleInfo={() => setInfoOpen(v => !v)} onOpenIncident={onOpenIncident} />}
         empty={<ChatEmptyState icon={<MessagesSquare className="h-8 w-8" aria-hidden />} title={t('support.title')} body={t('support.inbox.emptyBody')} />}
         info={selected && <PersonInfoPane key={selected} person={openPerson} onClose={() => setInfoOpen(false)} />}
       />

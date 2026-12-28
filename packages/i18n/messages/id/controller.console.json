@@ -74,6 +74,171 @@
       "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
     }
   },
+  "support": {
+    "tabs": {
+      "inbox": "Kotak masuk",
+      "incidents": "Insiden"
+    },
+    "incidents": {
+      "title": "Insiden",
+      "new": "Insiden baru",
+      "noun": "insiden",
+      "views": "Status insiden",
+      "viewOpen": "Terbuka",
+      "viewAll": "Semua",
+      "search": "Cari judul atau #nomor",
+      "filters": "Filter",
+      "any": "Apa saja",
+      "loadError": "Insiden tidak dapat dimuat.",
+      "saveError": "Insiden tidak dapat disimpan.",
+      "uploadError": "File tidak dapat diunggah.",
+      "emptyOpenTitle": "Tidak ada insiden terbuka",
+      "emptyOpenBody": "Saat pelanggan menulis tentang sesuatu yang rusak, laporkan dari percakapan mereka dan insidennya muncul di sini.",
+      "emptyTitle": "Tidak ada insiden yang cocok",
+      "emptyBody": "Coba status, filter, atau pencarian lain.",
+      "edit": "Edit insiden",
+      "status": {
+        "new": "Baru",
+        "investigating": "Sedang diselidiki",
+        "fixing": "Sedang diperbaiki",
+        "fixed": "Sudah diperbaiki",
+        "closed": "Ditutup"
+      },
+      "severity": {
+        "critical": "Kritis",
+        "major": "Berat",
+        "minor": "Ringan"
+      },
+      "area": {
+        "storefront": "Situs toko",
+        "checkout": "Checkout",
+        "payments": "Pembayaran",
+        "orders": "Pesanan",
+        "admin": "Admin toko",
+        "messages": "Pesan",
+        "domains": "Domain",
+        "billing": "Penagihan",
+        "other": "Lainnya"
+      },
+      "span": {
+        "minutes": "{m} mnt",
+        "hours": "{h} j {m} mnt",
+        "days": "{d} h {h} j"
+      },
+      "cards": {
+        "open": "Insiden terbuka",
+        "critical": "{count, plural, other {{count} kritis}}",
+        "toAnswer": "Waktu untuk menjawab",
+        "toFix": "Waktu untuk memperbaiki",
+        "window": "Median, 30 hari terakhir"
+      },
+      "list": {
+        "reports": "{count, plural, other {{count} laporan}}"
+      },
+      "form": {
+        "editTitle": "Edit insiden #{number}",
+        "withReports": "{count, plural, other {Dengan {count} laporan}}",
+        "create": "Buat insiden",
+        "title": "Judul",
+        "titleHint": "Orang yang melaporkannya melihat judul ini di portal mereka.",
+        "severity": "Seberapa parah",
+        "area": "Yang terdampak",
+        "detail": "Detail untuk tim",
+        "owner": "Penanggung jawab",
+        "state": "Status"
+      },
+      "facts": {
+        "firstReport": "Laporan pertama",
+        "told": "Pelapor diberi tahu"
+      },
+      "reports": {
+        "title": "Laporan ({count})",
+        "empty": "Belum ada laporan. Tambahkan dari percakapan di kotak masuk.",
+        "openConversation": "Buka percakapan dengan {name}",
+        "remove": "Hapus laporan dari {name}",
+        "told": "Diberi tahu",
+        "failed": "Tidak terkirim"
+      },
+      "timeline": {
+        "title": "Linimasa",
+        "empty": "Belum ada apa-apa.",
+        "note": "Catatan internal",
+        "notePlaceholder": "Tambahkan catatan internal. Pelanggan tidak pernah melihatnya.",
+        "addNote": "Tambah catatan",
+        "attach": "Lampirkan file",
+        "uploading": "Mengunggah…",
+        "attachHint": "Gambar dan dokumen hingga 10 MB, video hingga 25 MB, pesan suara hingga 16 MB.",
+        "opened": "{who} membuka insiden",
+        "status": "{who} mengubah status dari {from} menjadi {to}",
+        "severity": "{who} mengatur tingkat keparahan menjadi {to}",
+        "owner": "{who} menjadikan {name} penanggung jawab",
+        "ownerNone": "{who} menghapus penanggung jawab",
+        "edit": "{who} mengedit {field}",
+        "fields": {
+          "title": "judul",
+          "area": "area yang terdampak",
+          "detail": "detail"
+        },
+        "report": "{who} menambahkan laporan dari {name}",
+        "unreport": "{who} menghapus laporan dari {name}",
+        "file": "{who} melampirkan file",
+        "notify": "{who} memberi tahu para pelapor: {sent} terkirim, {failed} tidak terkirim, {refused} tidak dapat dihubungi",
+        "ownerNote": "{who} menambahkan detail",
+        "ownerFile": "{who} menambahkan file",
+        "noted": "{who} menambahkan catatan"
+      },
+      "media": {
+        "title": "Yang mereka kirim",
+        "include": "{count, plural, other {Tambahkan {count} file yang mereka kirim}}",
+        "notKept": "Hanya namanya yang disimpan, bukan filenya.",
+        "open": "Buka {name}",
+        "tooLarge": "{name} terlalu besar. Gambar dan dokumen bisa hingga 10 MB, video hingga 25 MB, dan pesan suara hingga 16 MB.",
+        "unsupported": "{name} tidak dapat ditambahkan. Gunakan gambar, video, pesan suara, atau file PDF, teks, CSV, JSON, ZIP, Word, atau Excel.",
+        "kind": {
+          "image": "Gambar",
+          "video": "Video",
+          "audio": "Audio",
+          "document": "Dokumen"
+        }
+      },
+      "notify": {
+        "open": "Beri tahu pelapor",
+        "title": "Beri tahu bahwa #{number} sudah diperbaiki",
+        "intro": "Setiap orang yang melaporkannya menerima pesan ini satu kali, di saluran tempat mereka menulis. Jika 24 jam di WhatsApp sudah lewat, pesan dikirim sebagai templat dukungan yang disetujui.",
+        "message": "Pesan",
+        "messageHint": "Semua orang menerima kata-kata yang sama. Edit sebelum mengirim.",
+        "defaultText": "Kabar baik: masalah yang Anda laporkan (#{number} {title}) sudah diperbaiki. Terima kasih telah melaporkannya. Jika masih terjadi, cukup balas di sini.",
+        "who": "Penerima",
+        "nobody": "Semua orang sudah diberi tahu.",
+        "again": "{count, plural, other {Kirim lagi ke {count} orang yang sudah diberi tahu}}",
+        "send": "{count, plural, other {Kirim ke {count} orang}}",
+        "sending": "Mengirim…",
+        "sendError": "Pesan tidak dapat dikirim.",
+        "viaTemplate": "{channel} · templat (24 jam sudah lewat)",
+        "unreachable": "Tidak dapat dihubungi",
+        "pending": "{count, plural, other {Sudah diperbaiki. {count} pelapor belum diberi tahu.}}",
+        "allTold": "Sudah diperbaiki dan semua pelapor sudah diberi tahu."
+      },
+      "suggest": {
+        "title": "Beberapa orang menulis tentang hal yang sama",
+        "line": "{count, plural, other {{count} orang menulis tentang: {words}}}",
+        "show": "Tampilkan",
+        "hide": "Sembunyikan",
+        "create": "Buka insiden"
+      },
+      "report": {
+        "button": "Laporkan sebagai insiden",
+        "whatTheyWrote": "Yang ditulis {name}",
+        "excerptHint": "Disimpan bersama laporan. Persingkat jika perlu.",
+        "openOnes": "Insiden terbuka, yang paling mirip lebih dulu",
+        "noneOpen": "Tidak ada insiden terbuka. Mulai yang baru.",
+        "addHere": "Tambahkan di sini",
+        "added": "Ditambahkan ke insiden #{number}.",
+        "already": "Percakapan ini sudah ada di insiden #{number}.",
+        "openIncident": "Buka #{number}"
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Pratinjau situs",
     "yourStore": "Toko Anda",

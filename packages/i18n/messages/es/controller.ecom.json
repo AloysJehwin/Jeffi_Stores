@@ -1612,6 +1612,55 @@
     "via": "a través de {channel}",
     "email": "Correo electrónico"
   },
+  "problems": {
+    "eyebrow": "Ayuda",
+    "title": "Problemas reportados",
+    "description": "Los problemas que nos contaste y que sigue nuestro equipo, y en qué punto está cada uno.",
+    "status": {
+      "new": "Recibido",
+      "investigating": "En revisión",
+      "fixing": "En reparación",
+      "fixed": "Resuelto",
+      "closed": "Cerrado"
+    },
+    "meaning": {
+      "new": "Tenemos tu reporte y lo revisaremos pronto.",
+      "investigating": "Nuestro equipo está buscando la causa.",
+      "fixing": "Conocemos la causa y lo estamos arreglando.",
+      "fixed": "Está resuelto. Si aún lo ves, añade detalles abajo.",
+      "closed": "Este problema está cerrado."
+    },
+    "reportedOn": "Reportado el {date}",
+    "fixedOn": "Resuelto el {date}",
+    "youWrote": "Lo que nos contaste",
+    "additions": "Detalles que añadiste",
+    "addedOn": "Añadido el {date}",
+    "openFile": "Abrir {name}",
+    "media": {
+      "image": "Imagen",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Documento"
+    },
+    "add": "Añadir detalles",
+    "addLabel": "Más detalles",
+    "addPlaceholder": "¿Qué más notaste? ¿Cuándo y dónde ocurre?",
+    "attach": "Añadir archivos",
+    "attachHint": "Capturas de pantalla, grabaciones de pantalla, notas de voz o documentos. Imágenes y documentos de hasta 10 MB, videos de hasta 25 MB y notas de voz de hasta 16 MB.",
+    "filesToSend": "Archivos por enviar",
+    "removeFile": "Quitar {name}",
+    "fileUnsupported": "No se puede añadir {name}. Usa una imagen, un video, una nota de voz o un documento, por ejemplo un PDF.",
+    "fileTooLarge": "{name} es demasiado grande. Las imágenes y los documentos pueden ocupar hasta 10 MB, los videos hasta 25 MB y las notas de voz hasta 16 MB.",
+    "tooManyFiles": "Puedes enviar hasta {count} archivos a la vez.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "Enviado. Nuestro equipo lo ve junto al problema, y también está en tu chat de ayuda.",
+    "sendError": "No se pudo enviar. Inténtalo de nuevo.",
+    "uploadError": "No se pudo enviar {name}. Inténtalo de nuevo.",
+    "loadError": "No se pudieron cargar tus problemas reportados.",
+    "emptyTitle": "No hay problemas reportados",
+    "emptyBody": "Cuando nos cuentes algo que no funciona y lo sigamos, aparecerá aquí con su estado."
+  },
   "console": {
     "nav": {
       "overview": "Resumen",
@@ -1634,6 +1683,7 @@
       "billing": "Facturación",
       "verification": "Verificación del negocio",
       "licences": "Licencias",
+      "problems": "Problemas reportados",
       "partner": "Socio"
     },
     "navGroups": {

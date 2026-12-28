@@ -1612,6 +1612,55 @@
     "via": "via {channel}",
     "email": "E-mail"
   },
+  "problems": {
+    "eyebrow": "Aide",
+    "title": "Problèmes signalés",
+    "description": "Les problèmes que vous nous avez signalés et que notre équipe suit, et où en est chacun.",
+    "status": {
+      "new": "Reçu",
+      "investigating": "En cours d’analyse",
+      "fixing": "En cours de correction",
+      "fixed": "Corrigé",
+      "closed": "Clos"
+    },
+    "meaning": {
+      "new": "Nous avons reçu votre signalement et l’examinerons bientôt.",
+      "investigating": "Notre équipe en recherche la cause.",
+      "fixing": "Nous connaissons la cause et le corrigeons.",
+      "fixed": "C’est corrigé. Si vous le voyez encore, ajoutez des détails ci-dessous.",
+      "closed": "Ce problème est clos."
+    },
+    "reportedOn": "Signalé le {date}",
+    "fixedOn": "Corrigé le {date}",
+    "youWrote": "Ce que vous nous avez dit",
+    "additions": "Détails ajoutés",
+    "addedOn": "Ajouté le {date}",
+    "openFile": "Ouvrir {name}",
+    "media": {
+      "image": "Image",
+      "video": "Vidéo",
+      "audio": "Audio",
+      "document": "Document"
+    },
+    "add": "Ajouter des détails",
+    "addLabel": "Plus de détails",
+    "addPlaceholder": "Qu’avez-vous remarqué d’autre ? Quand et où cela se produit-il ?",
+    "attach": "Ajouter des fichiers",
+    "attachHint": "Captures d’écran, enregistrements d’écran, messages vocaux ou documents. Images et documents jusqu’à 10 Mo, vidéos jusqu’à 25 Mo, messages vocaux jusqu’à 16 Mo.",
+    "filesToSend": "Fichiers à envoyer",
+    "removeFile": "Retirer {name}",
+    "fileUnsupported": "Impossible d’ajouter {name}. Utilisez une image, une vidéo, un message vocal ou un document, par exemple un PDF.",
+    "fileTooLarge": "{name} est trop volumineux. Les images et les documents peuvent faire jusqu’à 10 Mo, les vidéos jusqu’à 25 Mo et les messages vocaux jusqu’à 16 Mo.",
+    "tooManyFiles": "Vous pouvez envoyer jusqu’à {count} fichiers à la fois.",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sent": "Envoyé. Notre équipe le voit avec le problème, et il figure aussi dans votre chat d’aide.",
+    "sendError": "Envoi impossible. Réessayez.",
+    "uploadError": "Impossible d’envoyer {name}. Réessayez.",
+    "loadError": "Impossible de charger vos problèmes signalés.",
+    "emptyTitle": "Aucun problème signalé",
+    "emptyBody": "Quand vous nous signalez un dysfonctionnement et que nous le suivons, il apparaît ici avec son état."
+  },
   "console": {
     "nav": {
       "overview": "Vue d'ensemble",
@@ -1634,6 +1683,7 @@
       "billing": "Facturation",
       "verification": "Vérification de l'entreprise",
       "licences": "Licences",
+      "problems": "Problèmes signalés",
       "partner": "Partenaire"
     },
     "navGroups": {

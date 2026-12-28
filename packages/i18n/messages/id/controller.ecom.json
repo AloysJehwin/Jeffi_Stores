@@ -1612,6 +1612,55 @@
     "via": "melalui {channel}",
     "email": "Email"
   },
+  "problems": {
+    "eyebrow": "Bantuan",
+    "title": "Masalah yang dilaporkan",
+    "description": "Masalah yang Anda laporkan dan dipantau tim kami, beserta status masing-masing.",
+    "status": {
+      "new": "Diterima",
+      "investigating": "Sedang diselidiki",
+      "fixing": "Sedang diperbaiki",
+      "fixed": "Sudah diperbaiki",
+      "closed": "Ditutup"
+    },
+    "meaning": {
+      "new": "Laporan Anda sudah kami terima dan akan segera kami periksa.",
+      "investigating": "Tim kami sedang mencari penyebabnya.",
+      "fixing": "Kami sudah tahu penyebabnya dan sedang memperbaikinya.",
+      "fixed": "Sudah diperbaiki. Jika masih terjadi, tambahkan detail di bawah.",
+      "closed": "Masalah ini sudah ditutup."
+    },
+    "reportedOn": "Dilaporkan {date}",
+    "fixedOn": "Diperbaiki {date}",
+    "youWrote": "Yang Anda sampaikan",
+    "additions": "Detail yang Anda tambahkan",
+    "addedOn": "Anda tambahkan pada {date}",
+    "openFile": "Buka {name}",
+    "media": {
+      "image": "Gambar",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Dokumen"
+    },
+    "add": "Tambah detail",
+    "addLabel": "Detail lainnya",
+    "addPlaceholder": "Apa lagi yang Anda perhatikan? Kapan dan di mana terjadinya?",
+    "attach": "Tambahkan file",
+    "attachHint": "Tangkapan layar, rekaman layar, pesan suara, atau dokumen. Gambar dan dokumen hingga 10 MB, video hingga 25 MB, pesan suara hingga 16 MB.",
+    "filesToSend": "File yang akan dikirim",
+    "removeFile": "Hapus {name}",
+    "fileUnsupported": "{name} tidak dapat ditambahkan. Gunakan gambar, video, pesan suara, atau dokumen seperti PDF.",
+    "fileTooLarge": "{name} terlalu besar. Gambar dan dokumen bisa hingga 10 MB, video hingga 25 MB, dan pesan suara hingga 16 MB.",
+    "tooManyFiles": "Anda dapat mengirim hingga {count} file sekaligus.",
+    "send": "Kirim",
+    "sending": "Mengirim…",
+    "sent": "Terkirim. Tim kami melihatnya bersama masalah ini, dan pesan ini juga ada di chat bantuan Anda.",
+    "sendError": "Tidak dapat mengirim. Coba lagi.",
+    "uploadError": "{name} tidak dapat dikirim. Coba lagi.",
+    "loadError": "Masalah yang Anda laporkan tidak dapat dimuat.",
+    "emptyTitle": "Tidak ada masalah yang dilaporkan",
+    "emptyBody": "Saat Anda memberi tahu kami sesuatu yang tidak berfungsi dan kami memantaunya, masalah itu muncul di sini beserta statusnya."
+  },
   "console": {
     "nav": {
       "overview": "Ringkasan",
@@ -1634,6 +1683,7 @@
       "billing": "Penagihan",
       "verification": "Verifikasi bisnis",
       "licences": "Lisensi",
+      "problems": "Masalah yang dilaporkan",
       "partner": "Mitra"
     },
     "navGroups": {

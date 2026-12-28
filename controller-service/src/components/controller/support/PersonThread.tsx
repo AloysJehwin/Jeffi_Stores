@@ -18,6 +18,7 @@ import { TEAM_WA_BASE } from '@controller/lib/team-whatsapp/types'
 import OwnerMessageRow from './OwnerMessageRow'
 import PersonComposer from './PersonComposer'
 import TeamWaMessageRow from './TeamWaMessageRow'
+import ReportIncident from './incidents/ReportIncident'
 import TenantSearch from './TenantSearch'
 import { channelText, responseError, statusText, type Translate } from './text'
 import Ltr from '@/components/ui/Ltr'
@@ -69,6 +70,7 @@ export default function PersonThread({
   onClose,
   infoOpen = false,
   onToggleInfo,
+  onOpenIncident,
 }: {
   id: string
   sent?: number
@@ -78,6 +80,8 @@ export default function PersonThread({
   onClose: () => void
   infoOpen?: boolean
   onToggleInfo?: () => void
+  /** Shows "Report as an incident"; opens the incident it went into. */
+  onOpenIncident?: (incidentId: string) => void
 }) {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
@@ -365,6 +369,7 @@ export default function PersonThread({
               </li>
             </Popover>
           </div>
+          {onOpenIncident && <ReportIncident person={person} onOpen={onOpenIncident} />}
         </div>
         {team && (
           <div className={`flex flex-wrap items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs ${team.takenOverAt ? 'bg-primary-500/10 text-foreground-secondary' : 'bg-surface-secondary text-foreground-muted'}`}>

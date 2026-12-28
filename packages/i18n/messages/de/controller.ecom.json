@@ -1612,6 +1612,55 @@
     "via": "über {channel}",
     "email": "E-Mail"
   },
+  "problems": {
+    "eyebrow": "Hilfe",
+    "title": "Gemeldete Probleme",
+    "description": "Probleme, die Sie uns gemeldet haben und die unser Team verfolgt, und wie der Stand jeweils ist.",
+    "status": {
+      "new": "Eingegangen",
+      "investigating": "Wird untersucht",
+      "fixing": "Wird behoben",
+      "fixed": "Behoben",
+      "closed": "Geschlossen"
+    },
+    "meaning": {
+      "new": "Ihre Meldung ist bei uns eingegangen, wir sehen sie uns bald an.",
+      "investigating": "Unser Team sucht nach der Ursache.",
+      "fixing": "Wir kennen die Ursache und beheben das Problem.",
+      "fixed": "Es ist behoben. Falls Sie es noch sehen, ergänzen Sie unten Details.",
+      "closed": "Dieses Problem ist geschlossen."
+    },
+    "reportedOn": "Gemeldet am {date}",
+    "fixedOn": "Behoben am {date}",
+    "youWrote": "Was Sie uns geschrieben haben",
+    "additions": "Ihre Ergänzungen",
+    "addedOn": "Ergänzt am {date}",
+    "openFile": "{name} öffnen",
+    "media": {
+      "image": "Bild",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Dokument"
+    },
+    "add": "Details ergänzen",
+    "addLabel": "Weitere Details",
+    "addPlaceholder": "Was ist Ihnen noch aufgefallen? Wann und wo passiert es?",
+    "attach": "Dateien hinzufügen",
+    "attachHint": "Screenshots, Bildschirmaufnahmen, Sprachnachrichten oder Dokumente. Bilder und Dokumente bis 10 MB, Videos bis 25 MB, Sprachnachrichten bis 16 MB.",
+    "filesToSend": "Zu sendende Dateien",
+    "removeFile": "{name} entfernen",
+    "fileUnsupported": "{name} kann nicht hinzugefügt werden. Verwenden Sie ein Bild, ein Video, eine Sprachnachricht oder ein Dokument wie eine PDF.",
+    "fileTooLarge": "{name} ist zu groß. Bilder und Dokumente dürfen bis zu 10 MB groß sein, Videos bis zu 25 MB und Sprachnachrichten bis zu 16 MB.",
+    "tooManyFiles": "Sie können bis zu {count} Dateien auf einmal senden.",
+    "send": "Senden",
+    "sending": "Wird gesendet…",
+    "sent": "Gesendet. Unser Team sieht es beim Problem, und es steht auch in Ihrem Hilfe-Chat.",
+    "sendError": "Senden fehlgeschlagen. Bitte erneut versuchen.",
+    "uploadError": "{name} konnte nicht gesendet werden. Versuchen Sie es erneut.",
+    "loadError": "Ihre gemeldeten Probleme konnten nicht geladen werden.",
+    "emptyTitle": "Keine gemeldeten Probleme",
+    "emptyBody": "Wenn Sie uns melden, dass etwas nicht funktioniert, und wir es verfolgen, erscheint es hier mit seinem Status."
+  },
   "console": {
     "nav": {
       "overview": "Übersicht",
@@ -1634,6 +1683,7 @@
       "billing": "Abrechnung",
       "verification": "Unternehmensverifizierung",
       "licences": "Lizenzen",
+      "problems": "Gemeldete Probleme",
       "partner": "Partner"
     },
     "navGroups": {

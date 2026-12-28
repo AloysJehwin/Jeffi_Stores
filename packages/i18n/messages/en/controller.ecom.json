@@ -1612,6 +1612,55 @@
     "via": "via {channel}",
     "email": "Email"
   },
+  "problems": {
+    "eyebrow": "Help",
+    "title": "Reported problems",
+    "description": "Problems you told us about that our team tracks, and where each one stands.",
+    "status": {
+      "new": "Received",
+      "investigating": "Looking into it",
+      "fixing": "Being fixed",
+      "fixed": "Fixed",
+      "closed": "Closed"
+    },
+    "meaning": {
+      "new": "We have your report and will look at it soon.",
+      "investigating": "Our team is finding out what causes it.",
+      "fixing": "We know the cause and are fixing it.",
+      "fixed": "It is fixed. If you still see it, add details below.",
+      "closed": "This problem is closed."
+    },
+    "reportedOn": "Reported {date}",
+    "fixedOn": "Fixed {date}",
+    "youWrote": "What you told us",
+    "additions": "Details you added",
+    "addedOn": "You added on {date}",
+    "openFile": "Open {name}",
+    "media": {
+      "image": "Picture",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Document"
+    },
+    "add": "Add details",
+    "addLabel": "More details",
+    "addPlaceholder": "What else did you notice? When and where does it happen?",
+    "attach": "Add files",
+    "attachHint": "Screenshots, screen recordings, voice notes or documents. Pictures and documents up to 10 MB, videos up to 25 MB, voice notes up to 16 MB.",
+    "filesToSend": "Files to send",
+    "removeFile": "Remove {name}",
+    "fileUnsupported": "{name} cannot be added. Use a picture, a video, a voice note or a document such as a PDF.",
+    "fileTooLarge": "{name} is too large. Pictures and documents can be up to 10 MB, videos up to 25 MB and voice notes up to 16 MB.",
+    "tooManyFiles": "You can send up to {count} files at a time.",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Sent. Our team sees it with the problem, and it is in your Help chat too.",
+    "sendError": "Could not send. Try again.",
+    "uploadError": "Could not send {name}. Try again.",
+    "loadError": "Could not load your reported problems.",
+    "emptyTitle": "No reported problems",
+    "emptyBody": "When you tell us about something that is not working and we track it, it shows up here with its state."
+  },
   "console": {
     "nav": {
       "overview": "Overview",
@@ -1634,6 +1683,7 @@
       "billing": "Billing",
       "verification": "Business verification",
       "licences": "Licences",
+      "problems": "Reported problems",
       "partner": "Partner"
     },
     "navGroups": {

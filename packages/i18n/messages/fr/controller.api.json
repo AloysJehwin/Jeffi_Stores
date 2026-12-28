@@ -52,6 +52,14 @@
   "invalidAgentId": "Identifiant d'agent non valide",
   "unknownProgram": "Programme inconnu",
   "conversationNotFound": "Conversation introuvable",
+  "incidents": {
+    "notFound": "Cet incident est introuvable.",
+    "notFixed": "Les personnes concernées ne peuvent être prévenues qu’une fois l’incident corrigé.",
+    "closed": "Ce problème est clos et n’accepte plus de détails.",
+    "fileTooLarge": "Le fichier est trop volumineux. Les images et les documents peuvent faire jusqu’à 10 Mo, les vidéos jusqu’à 25 Mo et les messages vocaux jusqu’à 16 Mo.",
+    "unsupportedFile": "Ce type de fichier ne peut pas être ajouté. Utilisez une image, une vidéo, un message vocal ou un fichier PDF, texte, CSV, JSON, ZIP, Word ou Excel.",
+    "tooManyFiles": "Ce problème ne peut plus recevoir de fichiers. Décrivez le reste par écrit."
+  },
   "storeNotFound": "Boutique introuvable",
   "unknownDocumentType": "Type de document inconnu",
   "jeffiStoresIsNotProvisionedOrManaged": "Jeffi Stores n'est ni provisionné ni géré par le contrôleur",

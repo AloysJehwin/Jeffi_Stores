@@ -1612,6 +1612,55 @@
     "via": "via {channel}",
     "email": "E-mail"
   },
+  "problems": {
+    "eyebrow": "Ajuda",
+    "title": "Problemas relatados",
+    "description": "Os problemas que você nos contou e que nossa equipe acompanha, e em que pé está cada um.",
+    "status": {
+      "new": "Recebido",
+      "investigating": "Em análise",
+      "fixing": "Em correção",
+      "fixed": "Corrigido",
+      "closed": "Fechado"
+    },
+    "meaning": {
+      "new": "Recebemos seu relato e vamos analisá-lo em breve.",
+      "investigating": "Nossa equipe está descobrindo a causa.",
+      "fixing": "Já sabemos a causa e estamos corrigindo.",
+      "fixed": "Está corrigido. Se ainda o vir, adicione detalhes abaixo.",
+      "closed": "Este problema está fechado."
+    },
+    "reportedOn": "Relatado em {date}",
+    "fixedOn": "Corrigido em {date}",
+    "youWrote": "O que você nos contou",
+    "additions": "Detalhes que você adicionou",
+    "addedOn": "Você adicionou em {date}",
+    "openFile": "Abrir {name}",
+    "media": {
+      "image": "Imagem",
+      "video": "Vídeo",
+      "audio": "Áudio",
+      "document": "Documento"
+    },
+    "add": "Adicionar detalhes",
+    "addLabel": "Mais detalhes",
+    "addPlaceholder": "O que mais você notou? Quando e onde acontece?",
+    "attach": "Adicionar arquivos",
+    "attachHint": "Capturas de tela, gravações de tela, mensagens de voz ou documentos. Imagens e documentos de até 10 MB, vídeos de até 25 MB e mensagens de voz de até 16 MB.",
+    "filesToSend": "Arquivos a enviar",
+    "removeFile": "Remover {name}",
+    "fileUnsupported": "Não é possível adicionar {name}. Use uma imagem, um vídeo, uma mensagem de voz ou um documento, como um PDF.",
+    "fileTooLarge": "{name} é grande demais. Imagens e documentos podem ter até 10 MB, vídeos até 25 MB e mensagens de voz até 16 MB.",
+    "tooManyFiles": "Você pode enviar até {count} arquivos de uma vez.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "Enviado. Nossa equipe vê isso junto com o problema, e também está no seu chat de ajuda.",
+    "sendError": "Não foi possível enviar. Tente de novo.",
+    "uploadError": "Não foi possível enviar {name}. Tente de novo.",
+    "loadError": "Não foi possível carregar seus problemas relatados.",
+    "emptyTitle": "Nenhum problema relatado",
+    "emptyBody": "Quando você nos contar algo que não funciona e nós o acompanharmos, ele aparece aqui com o estado."
+  },
   "console": {
     "nav": {
       "overview": "Visão geral",
@@ -1634,6 +1683,7 @@
       "billing": "Faturamento",
       "verification": "Verificação da empresa",
       "licences": "Licenças",
+      "problems": "Problemas relatados",
       "partner": "Parceiro"
     },
     "navGroups": {
