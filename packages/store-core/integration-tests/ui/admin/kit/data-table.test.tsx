@@ -35,6 +35,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
 }))
 
 import { DataTable, DataToolbar, type DataCol } from '@/components/admin/kit/data-table'
+import { SelectionBar } from '@/components/admin/kit/selection-bar'
 import { useExportRowsSnapshot } from '@/components/admin/export/export-rows'
 
 type R = { id: string; name: string; qty: number }
@@ -228,6 +229,45 @@ describe('DataTable selection and bulk actions', () => {
     expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
   })
 
+  it('on a phone puts the bar of ticked rows after the list, stuck to the bottom; on a computer above it', () => {
+    const list = () => <DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable bulkActions={[{ key: 'a', label: 'Act', onRun: () => {} }]} />
+    media(false)
+    const { unmount } = render(list())
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    const bar = screen.getByText(/1 selected/).closest('[data-selection-bar]')!
+    expect(bar.className).toContain('sticky')
+    expect(screen.getByRole('table').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clear selection' }).className).toContain('hit-44')
+    unmount()
+    media(true)
+    render(list())
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    const top = screen.getByText(/1 selected/).closest('[data-selection-bar]')!
+    expect(top.className).not.toContain('sticky')
+    expect(screen.getByRole('table').compareDocumentPosition(top) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
+  it("keeps the table's own ticks to the rows it has, so the bar counts what its action gets", async () => {
+    const onRun = vi.fn()
+    const list = (some: R[]) => <DataTable rows={some} cols={cols} rowKey={r => r.id} selectable bulkActions={[{ key: 'a', label: 'Act', onRun }]} />
+    const { rerender } = render(list(rows))
+    const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
+    fireEvent.click(boxes[0])
+    fireEvent.click(boxes[1])
+    expect(screen.getByText(/2 selected/)).toBeInTheDocument()
+    rerender(list([rows[0], rows[2]]))
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    rerender(list(rows))
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Act' }))
+    await vi.waitFor(() => expect(onRun).toHaveBeenCalledWith([rows[0]]))
+  })
+
+  it('counts only the loaded rows of ticks a list holds itself', () => {
+    render(<DataTable rows={rows.slice(0, 2)} cols={cols} rowKey={r => r.id} selectable selection={{ selected: new Set(['2', '3']), onChange: vi.fn() }} bulkActions={[{ key: 'a', label: 'Act', onRun: () => {} }]} />)
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+  })
+
   it('gives an export the ticked rows, and with `all` none: it takes whatever matches, not only what is loaded', () => {
     const Probe = () => <p>{JSON.stringify(useExportRowsSnapshot('probe'))}</p>
     const list = (all: boolean) => (
@@ -240,6 +280,16 @@ describe('DataTable selection and bulk actions', () => {
     expect(screen.getByText('{"page":["1","2"],"selected":["2"]}')).toBeInTheDocument()
     rerender(list(true))
     expect(screen.getByText('{"page":["1","2"]}')).toBeInTheDocument()
+  })
+})
+
+describe('SelectionBar', () => {
+  it('counts the rows its actions get and clears', () => {
+    const clear = vi.fn()
+    render(<SelectionBar actions={[]} rows={[rows[0]]} total={3} clear={clear} below={false} />)
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(clear).toHaveBeenCalled()
   })
 })
 

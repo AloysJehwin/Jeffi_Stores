@@ -4,21 +4,19 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type
 import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
-import { useConfirm } from '@/contexts/ConfirmContext'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { EmptyState, ErrorState, TableSkeleton, type EmptyStateProps } from './states'
 import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type LoadPage } from './infinite'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
 import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
 import { StackedCard } from './stacked-card'
 import { ChosenCard, ColumnCard, TickCard, type CardHead } from './column-card'
-import { fitLabel } from './fit-label'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
 import { DataToolbar, type FilterDef } from './data-toolbar'
 import { ActionCorner } from './core'
 import { OwnColumnLines, useOwnColumns, type OwnColumnsOptions } from './own-columns'
 import { useTakenChips } from './phone-chips'
+import { SelectionBar } from './selection-bar'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
 // arrows and a fixed page of rows. Client mode sorts in memory and reveals
@@ -124,34 +122,6 @@ export interface DataTableProps<T> {
 }
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' }
-
-function BulkButton<T>({ a, rows, done }: { a: BulkAction<T>; rows: T[]; done: () => void }) {
-  const confirm = useConfirm()
-  const allowed = useCanWrite(a.scope ?? 'none')
-  const [busy, setBusy] = useState(false)
-  const { label, full } = fitLabel(a.label)
-  return (
-    <button
-      type="button"
-      title={full}
-      disabled={busy || (!!a.scope && !allowed)}
-      onClick={async () => {
-        if (a.confirm && !(await confirm({ message: a.confirm, variant: a.danger ? 'danger' : 'default' }))) return
-        setBusy(true)
-        try {
-          await a.onRun(rows)
-          done()
-        } finally {
-          setBusy(false)
-        }
-      }}
-      className={`control-sm whitespace-nowrap border disabled:opacity-50 ${full ? 'min-w-0 max-w-full ' : ''}${a.danger ? 'border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
-    >
-      {a.icon}
-      {label}
-    </button>
-  )
-}
 
 interface DataRowProps<T> {
   r: T
@@ -321,6 +291,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
   held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
   const selectedRows = loadedRows.filter(r => selected.has(rowKey(r)))
+  // The table's own ticks keep to the rows it has: a new filter or search drops the others.
+  const ownTicks = !props.selection
+  useEffect(() => {
+    if (ownTicks && !loading)
+      setOwn(prev => {
+        if (!prev.size) return prev
+        const live = new Set(loadedRows.map(rowKey))
+        const keep = [...prev].filter(k => live.has(k))
+        return keep.length === prev.size ? prev : new Set(keep)
+      })
+  }, [ownTicks, loading, loadedRows, rowKey])
   // With `all` ticked an export takes every row that matches, not only the loaded ones.
   useExportRows(props.exportKey, keys, selectable && !props.selection?.all ? [...selected] : undefined)
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
@@ -465,25 +446,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </>
     )
 
+  const bar = selectable && bulkActions && selectedRows.length > 0 && (
+    <SelectionBar actions={bulkActions} rows={selectedRows} total={loadedRows.length} clear={() => setSelected(() => new Set())} below={wide === false} />
+  )
   return (
     <div className="min-w-0 space-y-3">
       {toolbarNode}
-      {selectable && bulkActions && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent-500/40 bg-accent-500/5 px-3 py-2 text-sm">
-          <span className="font-medium text-foreground">
-            {t.rich('table.selected', { count: selected.size, total: loadedRows.length, m: c => <span className="font-normal text-foreground-muted">{c}</span> })}
-          </span>
-          {bulkActions.map(a => (
-            <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(() => new Set())} />
-          ))}
-          <button type="button" onClick={() => setSelected(() => new Set())} className="ms-auto text-xs text-foreground-muted hover:text-foreground">
-            {t('table.clearSelection')}
-          </button>
-        </div>
-      )}
+      {wide !== false && bar}
       <ListBusy busy={busy} dim={!loading}>
         {body}
       </ListBusy>
+      {wide === false && bar}
       {pagerCtl ? (
         !loading && !props.error && (bare ? <Pager className="px-3 pb-3" control={pagerCtl} noun={noun} /> : <Pager dock control={pagerCtl} noun={noun} />)
       ) : (
