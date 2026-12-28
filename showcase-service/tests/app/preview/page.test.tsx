@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
+  after: vi.fn((fn: () => unknown) => fn()),
+  recordPreviewOpened: vi.fn(async () => {}),
 }))
 // The app's React (Next's) has cache(); the test runner's does not.
 vi.mock('react', async importOriginal => ({ ...(await importOriginal<typeof import('react')>()), cache: <T,>(fn: T) => fn }))
@@ -23,6 +25,9 @@ vi.mock('@/lib/showcase/preview-token', () => ({ checkShowcasePreviewToken: h.ch
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 vi.mock('@showcase/lib/site', () => ({ requestHost: h.requestHost, siteOrigin: async () => 'https://site-latte.jeffistores.in' }))
 vi.mock('next/navigation', () => ({ redirect: h.redirect, notFound: h.notFound }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36' }) }))
+vi.mock('next/server', () => ({ after: h.after }))
+vi.mock('@showcase/lib/preview-opened', () => ({ recordPreviewOpened: h.recordPreviewOpened }))
 vi.mock('@/components/visitor/site/PhotoCredits', () => ({ default: () => null }))
 vi.mock('@/lib/ai/stock-credits', () => ({ pageCredits: () => [], pictureCredits: () => [] }))
 vi.mock('@/lib/site/data', () => ({ runWithSiteData: (_d: unknown, fn: () => unknown) => fn() }))
@@ -64,6 +69,13 @@ describe('/preview', () => {
     expect(out).toContain('data-expires="2026-11-25T10:00:00.000Z"')
   })
 
+  it('counts an open of a valid link for its lead, after the response', async () => {
+    h.recordPreviewOpened.mockClear()
+    await html('tok')
+    expect(h.after).toHaveBeenCalled()
+    expect(h.recordPreviewOpened).toHaveBeenCalledWith('s-1', expect.stringContaining('Android'))
+  })
+
   it('says the site is being built while it has no page yet', async () => {
     h.getShowcaseById.mockResolvedValue({ ...SITE, page: null })
     const out = await html('tok')
@@ -79,10 +91,12 @@ describe('/preview', () => {
 
   it('shows the expired note when the site is not live', async () => {
     h.checkShowcasePreviewToken.mockResolvedValue({ state: 'revoked', siteId: 's-1', jti: 'j' })
+    h.recordPreviewOpened.mockClear()
     const out = await html('tok')
     expect(out).toContain('This preview link has expired')
     expect(out).not.toContain('data-sections')
     expect(h.redirect).not.toHaveBeenCalled()
+    expect(h.recordPreviewOpened).not.toHaveBeenCalled()
   })
 
   it("is not found for another site's host, a bad token, or no token", async () => {

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, normalizeDoc, normalizeTheme, themeCssVars } from '@jeffi/site-blocks'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
@@ -12,13 +14,15 @@ import { SHOWCASE_OWNER_HOME } from '@/lib/showcase/host'
 import { requestHost, siteOrigin } from '@showcase/lib/site'
 import { previewMetadata } from '@showcase/lib/seo'
 import { loadPreview, previewState, servedLive } from '@showcase/lib/preview'
+import { recordPreviewOpened } from '@showcase/lib/preview-opened'
 import SiteSections, { PHONE_FIELDS_CSS } from '../SiteSections'
 import PreviewClient from './PreviewClient'
 
 export const dynamic = 'force-dynamic'
 
 // The no-login preview link (/preview?t=<token>) on the site's own host: the site's current page, a draft too,
-// refreshed live (PreviewClient). Forms are inert and nothing is tracked. Once the link has run out, the live site
+// refreshed live (PreviewClient). Forms are inert; an opened link counts once a day for its lead (preview-opened.ts),
+// and nothing else is tracked. Once the link has run out, the live site
 // when there is one, else a note. Never indexed, never cached, no referrer (the token is in the address).
 
 type Props = { searchParams: Promise<{ t?: string | string[] }> }
@@ -57,6 +61,8 @@ export default async function PreviewPage({ searchParams }: Props) {
   }
 
   const { site } = p
+  const ua = (await headers()).get('user-agent')
+  after(() => recordPreviewOpened(site.id, ua).catch(e => console.warn('[showcase-preview] open not recorded', e?.message || e)))
   const live = <PreviewClient token={token} state={previewState(site, p.expiresAt)} />
   if (!site.page) {
     const t = await getTranslations('showcase')
