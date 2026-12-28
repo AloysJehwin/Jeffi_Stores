@@ -399,6 +399,12 @@ async function stockAgents(): Promise<Record<string, string>> {
   return out
 }
 
+/** A template's graph as a new workflow made from it now gets it. Null for an unknown template. */
+export async function buildTemplateGraph(key: string): Promise<WorkflowGraph | null> {
+  const template = getWorkflowTemplate(key)
+  return template ? template.build({ showcaseAgentId: await showcaseAgentId(), agents: await stockAgents().catch(() => ({})) }) : null
+}
+
 export interface CreateWorkflowInput {
   name: string
   description?: string

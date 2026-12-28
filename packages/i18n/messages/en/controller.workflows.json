@@ -3177,7 +3177,7 @@
       "loadError": "Could not load the run",
       "loading": "Loading the run…",
       "started": "started {time} · {steps} steps",
-      "startedVersion": "started {time} · {steps} steps · v{version}",
+      "startedVersion": "started {time} · {steps} steps · {version}",
       "counts": "Runs per connection",
       "countsLoading": "Runs per connection…",
       "pinQuestion": "Pin this run's outputs on the draft?",
@@ -3338,6 +3338,28 @@
     "compareFrom": "Compare from",
     "compareTo": "Compare to",
     "draft": "Draft"
+  },
+  "takeOver": {
+    "open": "New version of the template",
+    "title": "Take over the new version of “{name}”",
+    "intro": "This makes a draft from the template's current version. Your agents, providers, numbers, test numbers and your own texts stay as they are. Nothing changes in the live workflow until you publish the draft.",
+    "newSteps": "New steps",
+    "changedSteps": "Steps that change",
+    "newInputs": "New inputs",
+    "keptTexts": "Steps where your own texts are kept",
+    "keptChoices": "Steps where your agents, providers and numbers are kept",
+    "ownSteps": "Your own steps, kept",
+    "ownInputs": "Your own inputs, kept",
+    "unreached": "Your steps that nothing leads to any more: delete them if they are not needed",
+    "links": "Connections: {added} added, {removed} removed",
+    "make": "Make a draft",
+    "cancel": "Cancel",
+    "made": "Draft made from the template's new version. Check it, then publish.",
+    "failed": "Could not make the draft"
+  },
+  "versionName": {
+    "published": "v{n}",
+    "test": "draft test {n}"
   },
   "testRun": {
     "fillRequired": "Fill in every required field (row {rows})",
