@@ -100,6 +100,8 @@ export interface DataTableProps<T> {
   selection?: { selected: Set<string>; all?: boolean; onChange: (next: Set<string>) => void }
   bulkActions?: BulkAction<T>[]
   rowActions?: (r: T) => RowAction[]
+  /** More in the actions cell, after the row's actions (a button of its own, a second group). */
+  rowAside?: (r: T) => ReactNode
   onRowClick?: (r: T) => void
   /** What opens under a row, across the table (its options); nothing for a closed row. */
   detail?: (r: T) => ReactNode
@@ -139,11 +141,12 @@ interface DataRowProps<T> {
   onToggle: (k: string) => void
   onRowClick?: (r: T) => void
   rowActions?: (r: T) => RowAction[]
+  rowAside?: (r: T) => ReactNode
 }
 
 // Memoized: appending a page renders only the new rows (cols and handlers keep their identity until
 // the parent itself re-renders).
-const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, onToggle, onRowClick, rowActions }: DataRowProps<T>) {
+const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, onToggle, onRowClick, rowActions, rowAside }: DataRowProps<T>) {
   const t = useTranslations('admin.kit')
   return (
     <tr onClick={onRowClick ? () => onRowClick(r) : undefined} className={`border-b border-border-default/60 last:border-0 ${onRowClick ? 'cursor-pointer hover:bg-surface-secondary/60' : ''}`}>
@@ -157,9 +160,16 @@ const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, o
           {c.render(r)}
         </td>
       ))}
-      {rowActions && (
+      {(rowActions || rowAside) && (
         <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
-          <RowActions actions={rowActions(r)} size="sm" />
+          {rowAside ? (
+            <div className="flex items-center justify-end gap-1">
+              {rowActions && <RowActions actions={rowActions(r)} size="sm" />}
+              {rowAside(r)}
+            </div>
+          ) : (
+            rowActions && <RowActions actions={rowActions(r)} size="sm" />
+          )}
         </td>
       )}
     </tr>
@@ -185,7 +195,8 @@ const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; rend
 }) as <T>(p: { r: T; render: (r: T) => ReactNode }) => ReactNode
 
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { rows, cols: baseCols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
+  const { rows, cols: baseCols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, rowAside, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
+  const actionsCol = !!(rowActions || rowAside)
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
   // An infinite list sorts through its API, like a server one.
@@ -314,7 +325,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
 
   // The phone list's first line: how many rows, then the sort.
-  const rowCount = server ? (props.total ?? sv.rows.length) : infinite ? (q.trim() ? visible.length : (infinite.total ?? visible.length)) : shownRows.length
+  const rowCount = server ? (props.total ?? sv.rows.length) : infinite ? (q.trim() ? visible.length : (infinite.total ?? visible.length)) : (pager?.total ?? shownRows.length)
   const countLine = t.rich('phone.count', { count: rowCount, noun: noun ?? t('infinite.rows'), n: c => <span className="font-medium tabular-nums text-foreground">{c}</span> })
 
   const hasToolbar = !!(search || filters?.length || toolbar)
@@ -348,7 +359,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const heads = (c: DataCol<T>) => (typeof c.label === 'string' ? c.label : '')
   if (loading)
     body = props.loadingHeads ? (
-      <LoadingTable bare={bare} columns={[...(selectable ? [''] : []), ...cols.map(heads), ...(rowActions ? [''] : [])]} numeric={cols.filter(c => c.num).map(heads)} />
+      <LoadingTable bare={bare} columns={[...(selectable ? [''] : []), ...cols.map(heads), ...(actionsCol ? [''] : [])]} numeric={cols.filter(c => c.num).map(heads)} />
     ) : (
       <TableSkeleton cols={Math.min(cols.length, 6)} />
     )
@@ -425,7 +436,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       </th>
                     )
                   })}
-                  {rowActions && (
+                  {actionsCol && (
                     <th className="px-3 py-2.5 text-end font-medium">
                       <span className="sr-only">{t('table.actions')}</span>
                     </th>
@@ -435,7 +446,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               <tbody>
                 {visible.map(r => {
                   const k = rowKey(r)
-                  const row = <DataRow key={k} r={r} k={k} cols={cols} selectable={selectable} isSelected={selected.has(k)} onToggle={toggleRow} onRowClick={onRowClick} rowActions={rowActions} />
+                  const row = <DataRow key={k} r={r} k={k} cols={cols} selectable={selectable} isSelected={selected.has(k)} onToggle={toggleRow} onRowClick={onRowClick} rowActions={rowActions} rowAside={rowAside} />
                   if (!props.detail) return row
                   const more = props.detail(r)
                   return (
@@ -443,7 +454,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       {row}
                       {more && (
                         <tr className="border-b border-border-default/60 last:border-0">
-                          <td colSpan={cols.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0)} className="px-3 pb-3 pt-0">
+                          <td colSpan={cols.length + (selectable ? 1 : 0) + (actionsCol ? 1 : 0)} className="px-3 pb-3 pt-0">
                             {more}
                           </td>
                         </tr>

@@ -16,7 +16,7 @@ import { query, queryMany } from '@/lib/shared/db'
 const root = path.resolve(__dirname, '../../../../..')
 const MESSAGES = path.join(root, 'packages/i18n/messages')
 const labelsOf = (locale: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(MESSAGES, locale, 'admin.kit.json'), 'utf8')).listTools.columns.label
-const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings']
+const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings', 'quotations']
 const lists = Object.values(FILTER_ENTITIES).filter(e => listColumnsOf(e).length)
 
 beforeEach(() => {
@@ -43,6 +43,8 @@ describe('the extra columns of the admin lists', () => {
         seen.add(key ?? expr)
         if (!src.includes(key ? `ownColumns={{ list: '${key}'` : `ownColumns={{ list: ${expr} `)) missing.push(`${path.relative(root, f)}: ${key ?? expr}`)
       }
+      // A table that offers its rows to no export still holds the person's columns.
+      for (const [, key] of src.matchAll(/ownColumns=\{\{ list: '([^']+)'/g)) seen.add(key)
     }
     expect(missing).toEqual([])
     expect([...OWN_LISTS, 'entity'].filter(k => !seen.has(k))).toEqual([])

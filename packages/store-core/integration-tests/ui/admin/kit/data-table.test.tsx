@@ -321,6 +321,22 @@ describe('DataTable on a page of its own', () => {
     rerender(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading rowActions={() => []} />)
     expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
   })
+
+  it('puts what a row has besides its actions after them, in the same cell', () => {
+    const open = vi.fn()
+    render(<DataTable rows={rows.slice(0, 1)} cols={cols} rowKey={r => r.id} onRowClick={open} rowActions={r => [{ key: 'v', label: `View ${r.name}` }]} rowAside={r => <button>{`Convert ${r.name}`}</button>} />)
+    const cell = within(screen.getAllByRole('row')[1]).getAllByRole('cell').at(-1)!
+    expect(within(cell).getAllByRole('button').map(b => b.textContent)).toEqual(['View Bravo', 'Convert Bravo'])
+    fireEvent.click(within(cell).getByRole('button', { name: 'Convert Bravo' }))
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+  })
+
+  it("counts a server-paged list's every row on the phone, not only the page", () => {
+    media(false)
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} noun="items" mobile={<p>cards</p>} pager={{ page: 1, pageSize: 3, total: 40, hasNext: true, loading: false, setPage: vi.fn() }} />)
+    expect(screen.getAllByText((_, el) => el?.textContent === '40 items').length).toBeGreaterThan(0)
+  })
 })
 
 describe('DataTable infinite source', () => {
