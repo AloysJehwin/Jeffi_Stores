@@ -129,6 +129,7 @@ import { templateReady } from '@/lib/site/themes/pages'
 import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
 import { kindText, photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 import { factStatsOf } from '@controller/lib/outreach/build/facts'
+import { STARTER_QUESTIONS } from '@/lib/showcase/starter'
 
 const contact = (over: Record<string, unknown> = {}) => ({
   id: CONTACT,
@@ -531,6 +532,20 @@ describe('one language per site, and their own numbers', () => {
     await mergeBrief(CONTACT, { hours: '9-6' })
     const drop = h.cp.mock.calls.find(q => String(q[0]).includes(`'{"reviews": []}'`))
     expect(JSON.parse(String(drop?.[1]?.[1]))).toEqual(meena)
+  })
+
+  it('asks the everyday questions on the first link, answers them with the ways to reach the business, and only in English', async () => {
+    const asked = (call?: unknown[]) => JSON.parse(String(call?.[1]?.[1] ?? 'null'))
+    const sketchPatch = () => asked([...h.cp.mock.calls].reverse().find(c => /"faqs"/.test(String(c[1]?.[1] ?? ''))))
+    h.cp.mockClear()
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })
+    const first = asked(h.cp.mock.calls.find(c => /jsonb_build_object\('faqs'/.test(String(c[0]))))
+    expect(first.map((f: { q: string }) => f.q)).toEqual(STARTER_QUESTIONS)
+    h.site = { ...h.site, content: { faqs: first } }
+    await mergeBrief(CONTACT, { contact: { email: 'hello@example.com' } })
+    expect(sketchPatch().faqs[0].a).toBe('Email us or leave your details in the form on this page, and we will get back to you.')
+    await mergeBrief(CONTACT, { language: 'ta' }, undefined, { source: 'call' })
+    expect(sketchPatch().faqs).toEqual([])
   })
 
   it('takes no years from an input as theirs', async () => {

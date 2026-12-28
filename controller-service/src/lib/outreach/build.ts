@@ -18,10 +18,11 @@ import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readInferre
 import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState } from './build/state'
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
-import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
+import { dropSketchPhotos, fillSketch, startPictures, writeFirstLink } from './build/sketch-content'
 import { kindText } from './build/sketch-copy'
-import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeFacts, pastedReviews, readFacts, refreshFactStats, writeFactStats, writeReviews, type BuildFacts } from './build/facts'
-import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
+import { contactFacts, currentFacts, dropReviews, factStatsOf, heldBrief, mergeFacts, pastedReviews, readFacts, refreshFactStats, type BuildFacts } from './build/facts'
+import { leadOf, type BriefPatch } from './build/patch'
+import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource } from './lead-facts'
 import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
 import { askedBack, besides, takenOff } from './build/leave-out'
 import { requestRevision, type RevisionAsk } from './build/revision'
@@ -73,22 +74,7 @@ export interface BuildSeed {
 
 const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
-/** A brief update, with the corrections only a person gives (name, owner, place) and the years they say they have run (the call's `years_running`). */
-export type BriefPatch = OutreachBrief & Pick<LeadFacts, 'businessName' | 'ownerName' | 'city'> & { yearsRunning?: number | string }
-
-const leadOf = (p: BriefPatch): LeadFacts => ({
-  businessName: p.businessName,
-  ownerName: p.ownerName,
-  city: p.city,
-  whatTheyDo: p.whatTheyDo,
-  address: p.address,
-  hours: p.hours,
-  siteLanguage: p.language,
-  audience: p.audience,
-  style: p.style,
-  contact: p.contact,
-  highlights: p.highlights,
-})
+export type { BriefPatch } from './build/patch'
 
 /** The seed's brief fields (those with a value). */
 function seedBrief(seed?: BuildSeed): OutreachBrief {
@@ -198,10 +184,9 @@ export async function startDraft(contactId: string, input: { businessName: strin
     })
     if (!theme) await recordEvent(contactId, 'sketch_failed', { actor: 'build', data: { site_id: site.id } }).catch(() => {})
   }
-  // The listing's numbers show on the sketch at once ("4.6★ on Google"), where the site has none yet.
+  // The first link is complete without AI: the listing's numbers, pasted reviews and the everyday questions at once.
   const undesigned = ours && !readBuild(made.contact.extra).builtAt
-  if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city, siteLanguageCode(readBrief(made.contact.extra)))).catch(() => {})
-  if (undesigned) await writeReviews(site.id, facts.reviews).catch(() => {})
+  if (undesigned) await writeFirstLink(site.id, site.business, facts, made.contact.city, siteLanguageCode(readBrief(made.contact.extra)))
   // A short map link is followed after the answer; the page shows the map once its place is known.
   if (ours) void pinLater(site.id, site.business)
   // Nothing waits for its pictures. mergeBrief starts them itself, once what they said is saved (`photos: false`).

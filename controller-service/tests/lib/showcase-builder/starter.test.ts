@@ -7,10 +7,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const m = vi.hoisted(() => ({ query: vi.fn(), starter: vi.fn(), pictures: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: m.query }) }))
 vi.mock('@/lib/site/studio', () => ({ showcaseStarter: m.starter, showcasePictures: m.pictures, StudioAiDownError: class extends Error {} }))
-vi.mock('@/lib/showcase/starter', () => ({ bareServices: () => false, starterFill: () => ({ faqs: [{ question: 'Q', answer: 'A' }] }) }))
+vi.mock('@/lib/showcase/starter', async orig => ({ ...(await orig<typeof import('@/lib/showcase/starter')>()), bareServices: () => false, starterFill: () => ({ faqs: [{ question: 'Q', answer: 'A' }] }) }))
 vi.mock('@/lib/showcase/views', () => ({ workViews: () => [] }))
 
 import { addStarterContent } from '@controller/lib/showcase-builder/starter'
+import { STARTER_QUESTIONS } from '@/lib/showcase/starter'
 
 const SKETCHED = { image: 'https://images.example.com/a.jpg', sketch: true }
 const site = (content: Record<string, unknown>) => ({ id: 'site-1', business: { name: 'Lens & Light' }, content }) as never
@@ -37,5 +38,16 @@ describe('addStarterContent', () => {
     const sql = m.query.mock.calls.at(-1)![0] as string
     expect(sql).toContain("jsonb_array_length(content->'pictures')")
     expect(sql).not.toContain("e->>'sketch'")
+  })
+
+  it('writes its questions over the everyday ones a sketch wrote, never over questions of the owner', async () => {
+    const services = [{ title: 'Portraits' }]
+    await addStarterContent(site({ services, faqs: [{ q: STARTER_QUESTIONS[0], a: 'Leave your details in the form on this page.', ai: true }] }), {} as never)
+    expect(m.starter).toHaveBeenCalledTimes(1)
+    const [sql, params] = m.query.mock.calls[0]
+    expect(sql).toContain("COALESCE(e->>'q', '') <> ALL($5::text[])")
+    expect(params[4]).toEqual(STARTER_QUESTIONS)
+    await addStarterContent(site({ services, faqs: [{ q: 'Do you travel?', a: 'Yes.' }], pictures: [{ image: 'https://images.example.com/own.jpg' }] }), {} as never)
+    expect(m.starter).toHaveBeenCalledTimes(1)
   })
 })

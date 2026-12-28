@@ -1,14 +1,15 @@
 import { seedOf, stockPicture, pictureFor, type StockShape } from '@/lib/ai/stock'
 import { platformFunding, runPlatformFunded } from '@/lib/ai/billing'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import { SHOWCASE_PAGE_KEY, type ShowcaseContent, type ShowcasePagePicture, type ShowcaseService } from '@/lib/showcase/types'
+import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseContent, type ShowcaseFaq, type ShowcasePagePicture, type ShowcaseService } from '@/lib/showcase/types'
+import { bareFaqs, starterFaqs } from '@/lib/showcase/starter'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
 import { outreachPool } from '../db'
 import { businessWith, siteLanguageCode, type InferredBrief, type StoredBrief } from './brief'
-import { factStatsOf, isFactStat, mergeStats, ownStatsIn, type BuildFacts } from './facts'
+import { factStatsOf, isFactStat, mergeStats, ownStatsIn, writeFactStats, writeReviews, type BuildFacts } from './facts'
 import { pickTheme, wornTheme } from './sketch'
 import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
@@ -301,6 +302,10 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   if ((copy.stats.length || stats.some(isFactStat)) && JSON.stringify(stats) !== JSON.stringify(copy.stats)) patch.stats = copy.stats
   // Reviews pasted on the start form, on a site that has none yet (never over the owner's).
   if (facts.reviews?.length && !fresh.content.reviews?.length) patch.reviews = facts.reviews
+  // The questions every business gets follow the ways to reach it; English, so off a site in another language.
+  const faqs = fresh.content.faqs ?? []
+  const want = language ? [] : starterFaqs(fresh.business)
+  if ((!faqs.length || bareFaqs(faqs)) && JSON.stringify(want) !== JSON.stringify(faqs)) patch.faqs = want
   if (Object.keys(patch).length) {
     await controlPlanePool().query(`UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || $2::jsonb, updated_at = now() WHERE id = $1`, [fresh.id, JSON.stringify(patch)])
     fresh = (await getShowcaseById(fresh.id)) ?? fresh
@@ -309,6 +314,25 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
 
   // `photos: false` leaves them to the Find pictures step (findPhotos).
   if (opts.photos !== false) startPictures(fresh, brief, contact)
+}
+
+/**
+ * What the first link shows at once on a site not designed yet, without AI: the listing's numbers ("4.6★ on Google"),
+ * the reviews pasted on the start form and, on an English site, the questions every business gets. Each only where the
+ * site has none; quiet on any failure.
+ */
+export async function writeFirstLink(siteId: string, business: ShowcaseBusiness, facts: BuildFacts, city: string | null, language: string | null): Promise<void> {
+  await writeFactStats(siteId, factStatsOf(facts, city || business.city, language)).catch(() => {})
+  await writeReviews(siteId, facts.reviews).catch(() => {})
+  if (!language) await writeFaqs(siteId, starterFaqs(business)).catch(() => {})
+}
+
+async function writeFaqs(siteId: string, faqs: ShowcaseFaq[]): Promise<void> {
+  await controlPlanePool().query(
+    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('faqs', $2::jsonb), updated_at = now()
+     WHERE id = $1 AND (CASE WHEN jsonb_typeof(content->'faqs') = 'array' THEN jsonb_array_length(content->'faqs') ELSE 0 END) = 0`,
+    [siteId, JSON.stringify(faqs)]
+  )
 }
 
 /** The Find pictures step: waits for the stock photos only. `coming` is how many places are still being filled; those pictures land on the site by themselves. */

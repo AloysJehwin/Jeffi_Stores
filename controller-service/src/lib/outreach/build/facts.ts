@@ -168,7 +168,6 @@ export async function refreshFactStats(site: { id: string; content?: { stats?: S
   return (r.rowCount ?? 0) > 0
 }
 
-/** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
 /** Pasted reviews on a site that has none yet, so the first link shows them. */
 export async function writeReviews(siteId: string, reviews: ShowcaseReview[] | undefined): Promise<void> {
   if (!reviews?.length) return
@@ -185,6 +184,7 @@ export async function dropReviews(siteId: string, reviews: ShowcaseReview[]): Pr
   await controlPlanePool().query(`UPDATE showcase_sites SET content = content || '{"reviews": []}'::jsonb, updated_at = now() WHERE id = $1 AND content->'reviews' = $2::jsonb`, [siteId, JSON.stringify(reviews)])
 }
 
+/** Writes the fact stats into the site's numbers when it has none yet (never over stats already there). */
 export async function writeFactStats(siteId: string, stats: ShowcaseStat[]): Promise<void> {
   if (!stats.length) return
   await controlPlanePool().query(
