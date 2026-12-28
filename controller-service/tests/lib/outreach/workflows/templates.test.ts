@@ -142,6 +142,24 @@ describe('the Showcase site builder in the templates', () => {
     for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
   })
 
+  it('a preview that does not go out is tried again 10 minutes later, in calling hours, before the team hears of it', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    expect(to('preview', 'error')).toEqual(['preview_wait'])
+    expect(g.nodes.find(n => n.id === 'preview_wait')!.config).toEqual({ resume: 'interval', amount: 10, unit: 'minutes', callingHoursOnly: true })
+    expect(to('preview_wait', 'out')).toEqual(['preview_again'])
+    // The same step again: a preview that did go out the first time says alreadySent, so nothing is sent twice.
+    const step = (id: string) => g.nodes.find(n => n.id === id)!
+    expect(step('preview_again').config).toEqual(step('preview').config)
+    // Each try is retried twice more (after 2 and 4 minutes) before its error exit: about 20 minutes in all.
+    expect(step('preview_again').settings).toEqual(step('preview').settings)
+    expect(step('preview').settings).toMatchObject({ retry: { maxAttempts: 3, delaySeconds: 120 }, onError: 'errorOutput' })
+    expect(to('preview_again', 'out')).toEqual(to('preview', 'out'))
+    expect(to('preview_again', 'error')).toEqual(['send_alert'])
+    const message = g.nodes.find(n => n.id === 'send_alert')!.config.message
+    expect(await renderTemplateAsync(message, { nodes: { preview: { error: 'provider_error' }, preview_again: { error: 'not_on_whatsapp' } } })).toBe('not_on_whatsapp')
+  })
+
   it('a call cut off before an outcome is called back once after 3 minutes, or their call is taken; a second cut-off takes the slow path', async () => {
     const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
     const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)

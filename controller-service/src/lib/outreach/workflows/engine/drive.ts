@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { edgeFrom, withDefaults } from '../graph'
-import { heldMessage } from '../hold-text'
+import { heldMessage, waitMessage } from '../hold-text'
 import { installHttpCapture } from '../http-capture'
 import { nodePorts, nodeSpec } from '../node-manifest'
 import { specNeedsContact } from '../node-manifest/types'
@@ -486,8 +486,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
       }
       case 'wait': {
         await recordStep(run, node, 'waiting', null, ctx.config, result.output ?? result.wait, null, now, attempt, bid)
-        const events = [result.wait.event, ...(result.wait.events ?? [])].filter((e, i, a) => a.indexOf(e) === i)
-        A({ kind: 'wait', message: `Waiting for ${events.join(' or ')}${result.wait.timeoutAt ? ` until ${result.wait.timeoutAt}` : ''}`, data: { wait: result.wait, output: result.output ?? null }, durationMs: took })
+        A({ kind: 'wait', message: waitMessage([result.wait.event, ...(result.wait.events ?? [])], result.wait.timeoutAt, now), data: { wait: result.wait, output: result.output ?? null }, durationMs: took })
         if (result.output) apply(node, result.output)
         run.steps++
         if (await failIfContextTooLarge(run)) return { out: { status: 'failed' } }

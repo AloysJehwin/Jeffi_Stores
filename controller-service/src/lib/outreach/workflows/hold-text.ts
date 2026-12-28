@@ -31,3 +31,34 @@ export function heldMessage(reason: string | undefined, until: string, heldBy?: 
   const by = heldBy ? ` (by ${HOLDER[kind] ?? kind} ${str(heldBy.what) || str(heldBy.id).slice(0, 8)}${since ? `, open since ${since}` : ''})` : ''
   return `Held: ${holdText(reason || 'held')}${by}. Tries again at ${until}`
 }
+
+// What a parked step waits for, in plain words, for the run log.
+const WAITS_FOR: Record<string, string> = {
+  'site.ready': 'the site to be finished',
+  'site.published': 'the site to go live',
+  'whatsapp.reply': 'their reply on WhatsApp',
+  'call.ended': 'the call to end',
+  'call.ringback': 'the call to be rung back',
+  'call.event': 'news from the call',
+  'call.incoming': 'their call',
+  'agent.finished': 'the agent to finish',
+  webhook: 'the outside system',
+  'workflow.finished': 'the other workflow to finish',
+  'approval.decided': "a team member's decision",
+  'contact.stopped': 'a stop from them',
+  custom: 'the custom event',
+}
+
+const span = (ms: number): string => {
+  const m = Math.max(1, Math.round(ms / 60_000))
+  if (m < 90) return m === 1 ? 'a minute' : `${m} minutes`
+  const h = Math.round(m / 60)
+  return h < 48 ? `about ${h} hours` : `about ${Math.round(h / 24)} days`
+}
+
+/** "Waiting for the site to be finished or their call, at most 30 minutes (until …)" */
+export function waitMessage(events: readonly string[], timeoutAt: string | null | undefined, now: Date): string {
+  const what = [...new Set(events)].map(e => WAITS_FOR[e] ?? e).join(' or ')
+  const left = timeoutAt ? Date.parse(timeoutAt) - now.getTime() : NaN
+  return `Waiting for ${what}${Number.isFinite(left) ? `, at most ${span(left)} (until ${timeoutAt})` : ''}`
+}

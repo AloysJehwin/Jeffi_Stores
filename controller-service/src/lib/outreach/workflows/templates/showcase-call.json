@@ -1033,6 +1033,43 @@
           }
         },
         {
+          "id": "preview_wait",
+          "type": "flow.wait",
+          "label": "Wait 10 min, then send again",
+          "config": {
+            "resume": "interval",
+            "amount": 10,
+            "unit": "minutes",
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 4608,
+            "y": 180
+          }
+        },
+        {
+          "id": "preview_again",
+          "type": "showcase",
+          "label": "Send preview again",
+          "config": {
+            "resource": "site",
+            "operation": "send_link",
+            "link": "preview"
+          },
+          "position": {
+            "x": 4840,
+            "y": 180
+          },
+          "settings": {
+            "retry": {
+              "maxAttempts": 3,
+              "delaySeconds": 120,
+              "backoff": "exponential"
+            },
+            "onError": "errorOutput"
+          }
+        },
+        {
           "id": "ask_check",
           "type": "showcase",
           "label": "Still missing?",
@@ -1162,7 +1199,7 @@
           "config": {
             "operation": "notify_staff",
             "title": "Preview not sent: {{lead.business_name}}",
-            "message": "{{nodes.preview.error}}",
+            "message": "{{= $nodes.preview_again.error ? $nodes.preview_again.error : $nodes.preview.error }}",
             "severity": "warning"
           },
           "position": {
@@ -2526,8 +2563,26 @@
           "to": "preview"
         },
         {
-          "id": "preview.error>send_alert",
+          "id": "e_preview_error_preview_wait",
           "from": "preview",
+          "fromPort": "error",
+          "to": "preview_wait"
+        },
+        {
+          "id": "e_preview_wait_out_preview_again",
+          "from": "preview_wait",
+          "fromPort": "out",
+          "to": "preview_again"
+        },
+        {
+          "id": "e_preview_again_out_ask_check",
+          "from": "preview_again",
+          "fromPort": "out",
+          "to": "ask_check"
+        },
+        {
+          "id": "e_preview_again_error_send_alert",
+          "from": "preview_again",
           "fromPort": "error",
           "to": "send_alert"
         },
