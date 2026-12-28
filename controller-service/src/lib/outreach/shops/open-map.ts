@@ -46,12 +46,13 @@ export function shopQuery(region: ShopRegion, trades: readonly ShopTrade[], limi
 
 /** Asks the map. `cut`: it had more shops than one search reads. */
 export async function askMap(region: ShopRegion, trades: readonly ShopTrade[], limit = SHOPS_PER_SEARCH): Promise<{ elements: MapElement[]; cut: boolean }> {
+  const data = shopQuery(region, trades, limit)
   let res: Response
   try {
     res = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'shop-search/1.0' },
-      body: new URLSearchParams({ data: shopQuery(region, trades, limit) }),
+      body: new URLSearchParams({ data }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: 'no-store',
     })
