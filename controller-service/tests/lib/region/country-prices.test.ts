@@ -65,10 +65,10 @@ describe('countryMoney', () => {
     expect(state.sql).toEqual([])
   })
 
-  it("converts with the country's confirmed prices once all is on, own plan prices first", async () => {
+  it("converts with the country's confirmed prices once all is on, own plan and item prices first", async () => {
     state.billed.push('USD')
     state.on = true
-    state.rows = { 'FROM country_price_sets WHERE country': [row({ factor: 1.1, plan_prices: { grow: { small: 39 } } })] }
+    state.rows = { 'FROM country_price_sets WHERE country': [row({ factor: 1.1, plan_prices: { grow: { small: 39 } }, item_prices: { showcase_site: 3 } })] }
     const money = await countryMoney('us')
     const set = { country: 'US', currency: 'USD', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1.1, rounding: 'whole' as const, planPrices: {} }
     expect(money.currency).toBe('USD')
@@ -78,6 +78,7 @@ describe('countryMoney', () => {
     expect(money.month(3076.95, { slug: 'grow', size: 'small' })).toBe(39)
     expect(money.month(3076.95, { slug: 'grow', size: 'medium' })).toBe(localMonthly(set, 3076.95))
     expect(money.unit(1.2)).toBe(localUnit(set, 1.2))
+    expect([money.own('showcase_site'), money.own('showcase_picture'), RUPEES.own('showcase_site')]).toEqual([3, null, null])
     expect(money.normal(16.2)).toBe(17)
     expect(asked('confirmed_at IS NOT NULL')[0].params).toEqual(['US'])
   })
@@ -112,12 +113,13 @@ describe('drafts and the confirmation', () => {
     expect(await saveDraft({ ...draft, country: 'IN' }, actor)).toEqual({ ok: false, error: 'country' })
     expect(await saveDraft({ ...draft, country: 'JP' }, actor)).toEqual({ ok: false, error: 'country' })
     expect(await saveDraft({ ...draft, factor: 9 }, actor)).toEqual({ ok: false, error: 'factor' })
+    expect(await saveDraft({ ...draft, itemPrices: { sms: 1 } }, actor)).toEqual({ ok: false, error: 'itemPrice' })
     expect(state.sql).toEqual([])
     const r = await saveDraft(draft, actor)
     expect(r).toMatchObject({ ok: true, set: { id: 'set-us-1', confirmedAt: null } })
     const insert = asked('INSERT INTO country_price_sets')[0]
     expect(insert.sql).toContain('ON CONFLICT (country) WHERE confirmed_at IS NULL')
-    expect(insert.params).toEqual(['US', 'USD', 0.0107, '2026-12-28', null, 1, 'whole', '{}', 'first', 'staff@example.com'])
+    expect(insert.params).toEqual(['US', 'USD', 0.0107, '2026-12-28', null, 1, 'whole', '{}', '{}', 'first', 'staff@example.com'])
   })
 
   it('fills drafts from the proposal for the countries that have nothing yet', async () => {
@@ -126,6 +128,7 @@ describe('drafts and the confirmation', () => {
     const inserts = asked('INSERT INTO country_price_sets')
     expect(inserts.map(i => i.params[0])).not.toContain('US')
     expect(inserts.every(i => i.params[3] === PROPOSAL_RATES_AS_OF)).toBe(true)
+    for (const i of inserts) expect(JSON.parse(String(i.params[8]))).toEqual(PROPOSED_SETS.find(p => p.country === i.params[0])!.itemPrices)
   })
 
   it('confirms a draft only with its country typed again, once, and records who did', async () => {

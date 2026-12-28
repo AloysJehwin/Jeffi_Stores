@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.country_price_sets (
     factor       numeric(6,3) NOT NULL DEFAULT 1,       -- times the converted Indian price
     rounding     character varying(8) NOT NULL DEFAULT 'whole',
     plan_prices  jsonb NOT NULL DEFAULT '{}'::jsonb,    -- own monthly prices: {plan slug: {size: price}}
+    item_prices  jsonb NOT NULL DEFAULT '{}'::jsonb,    -- own prices of single items: {item id: price}, a Showcase month or one use
     note         text,
     created_by   character varying(255),
     created_at   timestamp with time zone NOT NULL DEFAULT now(),

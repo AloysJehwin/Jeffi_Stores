@@ -1,6 +1,7 @@
 // Store plans abroad in the country's own currency: our Indian price at the exchange rate of a given day, times the
 // country's factor, made a normal price. Pure. The controller keeps one set per country with its history
 // (country_price_sets); the price book (controller-service/src/lib/region/plan-prices.ts) applies the set in force.
+import { SHOWCASE_ITEMS, SHOWCASE_PRICES_INR, SHOWCASE_PRICE_STEPS, type ShowcaseItem } from './showcase-prices'
 
 export const PRICE_ROUNDINGS = ['whole', 'nine', 'cents'] as const
 export type PriceRounding = (typeof PRICE_ROUNDINGS)[number]
@@ -18,7 +19,12 @@ export interface CountryPriceRule {
   rounding: PriceRounding
   /** Own monthly prices in `currency`, by plan slug and size; they replace the computed ones. */
   planPrices: Record<string, Record<string, number>>
+  /** Own prices in `currency` of single items (a Showcase month, a picture), by id; they replace the computed ones. */
+  itemPrices?: Record<string, number>
 }
+
+/** The items a country can have its own price for. */
+export const OWN_PRICE_ITEMS: readonly string[] = SHOWCASE_ITEMS
 
 /** What one rupee of the Indian price is in the country's currency. */
 export const perInr = (r: Pick<CountryPriceRule, 'rate' | 'factor'>): number => r.rate * r.factor
@@ -63,7 +69,20 @@ export function ownPlanPrice(rule: Pick<CountryPriceRule, 'planPrices'>, slug: s
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null
 }
 
+/** The item's own price in this country (a month of a line, one use), when one was set. */
+export function ownItemPrice(rule: Pick<CountryPriceRule, 'itemPrices'>, id: string): number | null {
+  const v = rule.itemPrices?.[id]
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null
+}
+
 const SANE = { rate: [1e-6, 1000], factor: [0.5, 5], price: 1_000_000 } as const
+
+/** An amount the currency can charge as it is: positive, sane, no more decimals than the currency has. */
+function chargeableAmount(v: unknown, currency: string): boolean {
+  if (!(typeof v === 'number' && v > 0 && v <= SANE.price)) return false
+  const m = v * 10 ** minorDigits(currency)
+  return Math.abs(m - Math.round(m)) < 1e-6
+}
 
 /** Why a set can't be saved: the first problem, or null. */
 export function ruleProblem(r: CountryPriceRule, today = new Date().toISOString().slice(0, 10)): string | null {
@@ -74,7 +93,8 @@ export function ruleProblem(r: CountryPriceRule, today = new Date().toISOString(
   if (!(r.factor >= SANE.factor[0] && r.factor <= SANE.factor[1])) return 'factor'
   if (!PRICE_ROUNDINGS.includes(r.rounding)) return 'rounding'
   for (const sizes of Object.values(r.planPrices ?? {}))
-    for (const v of Object.values(sizes ?? {})) if (!(typeof v === 'number' && v > 0 && v <= SANE.price)) return 'planPrice'
+    for (const v of Object.values(sizes ?? {})) if (!chargeableAmount(v, r.currency)) return 'planPrice'
+  for (const [id, v] of Object.entries(r.itemPrices ?? {})) if (!OWN_PRICE_ITEMS.includes(id) || !chargeableAmount(v, r.currency)) return 'itemPrice'
   return null
 }
 
@@ -123,13 +143,34 @@ export interface ProposedSet {
   rate: number
   factor: number
   rounding: PriceRounding
+  /** The Showcase items' own prices (proposedItemPrices). */
+  itemPrices: Record<string, number>
+}
+
+/** Up to the next `step`, unless the amount is less than 1% over one: 2.14 → 3 and 2.0034 → 2 by whole units, 0.214 → 0.25 by 0.05. */
+export function roundUpToStep(amount: number, step: number): number {
+  if (!(amount > 0) || !(step > 0)) return 0
+  const below = Math.floor(amount / step + 1e-9)
+  const steps = below > 0 && amount - below * step <= amount * 0.01 ? below : below + 1
+  return Math.round(steps * step * 1e6) / 1e6
+}
+
+/**
+ * Fixed prices for the Showcase items: India's price (GST in it) at the set's rate, rounded up a step (a month or a design
+ * to a whole unit, a picture or a change to five cents; never finer than the currency charges).
+ */
+export function proposedItemPrices(set: Pick<CountryPriceRule, 'currency' | 'rate' | 'factor'>): Record<ShowcaseItem, number> {
+  const unit = 10 ** -minorDigits(set.currency)
+  return Object.fromEntries(
+    SHOWCASE_ITEMS.map(id => [id, roundUpToStep(SHOWCASE_PRICES_INR[id] * perInr(set), Math.max(SHOWCASE_PRICE_STEPS[id], unit))])
+  ) as Record<ShowcaseItem, number>
 }
 
 // The Indian total with its GST in it, at the day's rate, rounded up to whole units: the export owes no GST, and that
 // share pays the card and exchange fees. Factor 1 everywhere, so the price follows our dollar server costs as India's
 // does; a country's factor is raised later if its stores show they'd pay more. One price for the whole euro area.
 const EURO = { currency: 'EUR', rate: 0.010017, factor: 1, rounding: 'whole' } as const
-export const PROPOSED_SETS: readonly ProposedSet[] = [
+const SETS: readonly Omit<ProposedSet, 'itemPrices'>[] = [
   { country: 'US', currency: 'USD', rate: 0.010695, factor: 1, rounding: 'whole' },
   { country: 'GB', currency: 'GBP', rate: 0.008368, factor: 1, rounding: 'whole' },
   { country: 'CA', currency: 'CAD', rate: 0.015347, factor: 1, rounding: 'whole' },
@@ -145,5 +186,6 @@ export const PROPOSED_SETS: readonly ProposedSet[] = [
   { country: 'SG', currency: 'SGD', rate: 0.013916, factor: 1, rounding: 'whole' },
   { country: 'MY', currency: 'MYR', rate: 0.044572, factor: 1, rounding: 'whole' },
 ]
+export const PROPOSED_SETS: readonly ProposedSet[] = SETS.map(s => ({ ...s, itemPrices: proposedItemPrices(s) }))
 
 export const proposedSet = (country: string): ProposedSet | null => PROPOSED_SETS.find(p => p.country === country) ?? null

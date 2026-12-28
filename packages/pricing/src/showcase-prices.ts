@@ -19,6 +19,15 @@ export const SHOWCASE_PRICES_INR: Readonly<Record<ShowcaseItem, number>> = {
   studio_change: 20,
 }
 
+/** What an own price abroad is rounded up to, in the currency's main unit: a whole unit, or five cents for a single use. */
+export const SHOWCASE_PRICE_STEPS: Readonly<Record<ShowcaseItem, number>> = {
+  showcase_site: 1,
+  showcase_multilingual: 1,
+  showcase_redesign: 1,
+  showcase_picture: 0.05,
+  studio_change: 0.05,
+}
+
 /** The part of a price book an item is read from. */
 export interface ItemBook {
   currency: string

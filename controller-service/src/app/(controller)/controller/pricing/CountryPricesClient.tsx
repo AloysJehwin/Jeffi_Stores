@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
-import CountryDraftDialog, { type DraftValues, type PlanTotals } from './CountryDraftDialog'
+import CountryDraftDialog, { type DraftValues, type ItemTotals, type PlanTotals } from './CountryDraftDialog'
 
 /** One version of a country's prices, as GET /api/admin/ecom/country-prices gives it. */
 export type Version = DraftValues & { id: string; createdAt: string; confirmedAt: string | null; confirmedBy: string | null }
@@ -23,6 +23,7 @@ export type CountryPricesView = {
   sets: Version[]
   stores: Record<string, number>
   plans: PlanTotals[]
+  items: ItemTotals[]
 }
 type Row = { code: string; live: Version | null; draft: Version | null; older: Version[] }
 
@@ -64,7 +65,7 @@ export default function CountryPricesClient() {
     <span className="tabular-nums">
       {t('pricing.countries.version', { currency: v.currency, rate: String(v.rate), date: day(v.rateAsOf), factor: String(v.factor) })}
       <span className="text-foreground-muted"> · {t(`pricing.countries.rounding.${v.rounding}`)}</span>
-      {Object.keys(v.planPrices ?? {}).length > 0 && <span className="text-foreground-muted"> · {t('pricing.countries.ownPrices')}</span>}
+      {Object.keys({ ...v.planPrices, ...v.itemPrices }).length > 0 && <span className="text-foreground-muted"> · {t('pricing.countries.ownPrices')}</span>}
     </span>
   )
   const startFrom = (r: Row): DraftValues => {
@@ -73,7 +74,7 @@ export default function CountryPricesClient() {
     const p = view.proposal.sets.find(s => s.country === r.code)
     return p
       ? { ...p, rateAsOf: view.proposal.asOf, planPrices: {}, rateSource: null, note: null }
-      : { country: r.code, currency: '', rate: 0, rateAsOf: '', factor: 1, rounding: 'whole', planPrices: {}, rateSource: null, note: null }
+      : { country: r.code, currency: '', rate: 0, rateAsOf: '', factor: 1, rounding: 'whole', planPrices: {}, itemPrices: {}, rateSource: null, note: null }
   }
   const fill = async () => {
     setFilling(true)
@@ -192,7 +193,7 @@ export default function CountryPricesClient() {
           </ul>
         </div>
       )}
-      <CountryDraftDialog start={editing} plans={view.plans} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), load())} />
+      <CountryDraftDialog start={editing} plans={view.plans} items={view.items} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), load())} />
       <ConfirmDialog
         open={!!confirming}
         title={confirming ? t('pricing.countries.confirmTitle', { country: name(confirming.country) }) : ''}

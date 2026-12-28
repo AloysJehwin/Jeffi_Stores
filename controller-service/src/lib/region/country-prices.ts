@@ -1,7 +1,7 @@
 import 'server-only'
 import {
-  BILLED_CURRENCIES, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit, minorDigits, normalPrice, ownPlanPrice, perInr, providerFor,
-  ruleProblem,
+  BILLED_CURRENCIES, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit, minorDigits, normalPrice, ownItemPrice, ownPlanPrice, perInr,
+  providerFor, ruleProblem,
   type CountryPriceRule, type PriceRounding,
 } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
@@ -35,7 +35,7 @@ export const PRICED_COUNTRIES = SIGNUP_ALLOWLIST.filter(c => c !== HOME_COUNTRY)
 
 const cols = (a = '') =>
   `${a}id::text AS id, ${a}country, ${a}currency, ${a}fx_per_inr::float8 AS rate, to_char(${a}fx_as_of, 'YYYY-MM-DD') AS rate_as_of, ${a}fx_source,
-   ${a}factor::float8 AS factor, ${a}rounding, ${a}plan_prices, ${a}note, ${a}created_by, ${a}created_at, ${a}updated_at, ${a}confirmed_by, ${a}confirmed_at`
+   ${a}factor::float8 AS factor, ${a}rounding, ${a}plan_prices, ${a}item_prices, ${a}note, ${a}created_by, ${a}created_at, ${a}updated_at, ${a}confirmed_by, ${a}confirmed_at`
 const COLS = cols()
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v == null ? null : String(v))
@@ -51,6 +51,7 @@ function toSet(r: Record<string, unknown>): CountrySet {
     factor: Number(r.factor),
     rounding: r.rounding as PriceRounding,
     planPrices: (r.plan_prices as CountryPriceRule['planPrices']) ?? {},
+    itemPrices: (r.item_prices as Record<string, number>) ?? {},
     note: (r.note as string | null) ?? null,
     createdBy: (r.created_by as string | null) ?? null,
     createdAt: iso(r.created_at)!,
@@ -95,17 +96,20 @@ export type DraftResult = { ok: true; set: CountrySet } | { ok: false; error: st
 export async function saveDraft(input: DraftInput, actor: Actor): Promise<DraftResult> {
   const country = normalCountry(input.country)
   if (!country || !PRICED_COUNTRIES.includes(country)) return { ok: false, error: 'country' }
-  const rule: CountryPriceRule = { ...input, country, currency: input.currency.trim().toUpperCase(), planPrices: input.planPrices ?? {} }
+  const rule: CountryPriceRule = { ...input, country, currency: input.currency.trim().toUpperCase(), planPrices: input.planPrices ?? {}, itemPrices: input.itemPrices ?? {} }
   const problem = ruleProblem(rule)
   if (problem) return { ok: false, error: problem }
   const { rows } = await q(
-    `INSERT INTO country_price_sets (country, currency, fx_per_inr, fx_as_of, fx_source, factor, rounding, plan_prices, note, created_by)
-     VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9, $10)
+    `INSERT INTO country_price_sets (country, currency, fx_per_inr, fx_as_of, fx_source, factor, rounding, plan_prices, item_prices, note, created_by)
+     VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11)
      ON CONFLICT (country) WHERE confirmed_at IS NULL DO UPDATE SET
-       currency = EXCLUDED.currency, fx_per_inr = EXCLUDED.fx_per_inr, fx_as_of = EXCLUDED.fx_as_of, fx_source = EXCLUDED.fx_source,
-       factor = EXCLUDED.factor, rounding = EXCLUDED.rounding, plan_prices = EXCLUDED.plan_prices, note = EXCLUDED.note, updated_at = now()
+       currency = EXCLUDED.currency, fx_per_inr = EXCLUDED.fx_per_inr, fx_as_of = EXCLUDED.fx_as_of, fx_source = EXCLUDED.fx_source, factor = EXCLUDED.factor,
+       rounding = EXCLUDED.rounding, plan_prices = EXCLUDED.plan_prices, item_prices = EXCLUDED.item_prices, note = EXCLUDED.note, updated_at = now()
      RETURNING ${COLS}`,
-    [country, rule.currency, rule.rate, rule.rateAsOf, input.rateSource?.trim() || null, rule.factor, rule.rounding, JSON.stringify(rule.planPrices), input.note?.trim() || null, actor.email]
+    [
+      country, rule.currency, rule.rate, rule.rateAsOf, input.rateSource?.trim() || null, rule.factor, rule.rounding,
+      JSON.stringify(rule.planPrices), JSON.stringify(rule.itemPrices), input.note?.trim() || null, actor.email,
+    ]
   )
   return { ok: true, set: toSet(rows[0]) }
 }
@@ -145,7 +149,7 @@ export async function confirmDraft(id: string, confirm: string, actor: Actor, re
   await controllerAudit({
     actorId: actor.id, actorEmail: actor.email, action: 'confirm', entityType: 'country_price_set', entityId: id,
     summary: `Prices for ${set.country} in ${set.currency} confirmed (rate ${set.rate} of ${set.rateAsOf}, factor ${set.factor})`,
-    metadata: { country: set.country, currency: set.currency, rate: set.rate, rateAsOf: set.rateAsOf, factor: set.factor, rounding: set.rounding, planPrices: set.planPrices },
+    metadata: { country: set.country, currency: set.currency, rate: set.rate, rateAsOf: set.rateAsOf, factor: set.factor, rounding: set.rounding, planPrices: set.planPrices, itemPrices: set.itemPrices },
     request: request ?? null,
   })
   return { ok: true, set }
@@ -200,11 +204,13 @@ export interface BookMoney {
   month: (inr: number, plan?: { slug: string; size: string }) => number
   /** A price per use: a message, a document, an AI job. */
   unit: (inr: number) => number
+  /** The country's own price of a line's month or of one use (a Showcase item), when one was set. */
+  own: (id: string) => number | null
   /** An amount already in the book's currency made a normal price (an offer's month). */
   normal: (amount: number) => number
 }
 
-export const RUPEES: BookMoney = { currency: PLATFORM_CURRENCY, fx: null, month: inr => inr, unit: inr => inr, normal: n => Math.round(n * 100) / 100 }
+export const RUPEES: BookMoney = { currency: PLATFORM_CURRENCY, fx: null, month: inr => inr, unit: inr => inr, own: () => null, normal: n => Math.round(n * 100) / 100 }
 
 export function moneyOf(set: CountryPriceRule): BookMoney {
   return {
@@ -212,6 +218,7 @@ export function moneyOf(set: CountryPriceRule): BookMoney {
     fx: { perInr: perInr(set), asOf: set.rateAsOf },
     month: (inr, plan) => (plan && ownPlanPrice(set, plan.slug, plan.size)) || localMonthly(set, inr),
     unit: inr => localUnit(set, inr),
+    own: id => ownItemPrice(set, id),
     normal: amount => normalPrice(amount, set.rounding, minorDigits(set.currency)),
   }
 }

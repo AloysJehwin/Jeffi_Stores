@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { BILLED_CURRENCIES, PLATFORM_PROVIDERS, PRICE_ROUNDINGS, PROPOSAL_RATES_AS_OF, PROPOSED_SETS } from '@jeffi/pricing'
+import {
+  BILLED_CURRENCIES, PLATFORM_PROVIDERS, PRICE_ROUNDINGS, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, SHOWCASE_ITEMS, SHOWCASE_MONTHLY_ITEMS, SHOWCASE_PRICES_INR, bookItem,
+} from '@jeffi/pricing'
 import { parseBody } from '@/lib/shared/validate'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { PRICED_COUNTRIES, countrySets, saveDraft, storesPerSet } from '@controller/lib/region/country-prices'
@@ -10,7 +12,7 @@ import { planPricesFor } from '@controller/lib/region/plan-prices'
 export const dynamic = 'force-dynamic'
 
 // Console → Pricing → Countries: each country's prices abroad. GET: every version, the stores on each, India's plan totals
-// (what a country's prices are made from), the providers and the switch. PUT: save a country's draft.
+// and Showcase prices (what a country's prices are made from), the providers and the switch. PUT: save a country's draft.
 
 export async function GET(request: NextRequest) {
   const caller = await countryPricesGate(request, 'read')
@@ -25,6 +27,7 @@ export async function GET(request: NextRequest) {
     sets,
     stores,
     plans: india.plans.map(p => ({ slug: p.slug, name: p.name, sizes: p.sizes.map(s => ({ size: s.size, monthInr: s.month.total })) })),
+    items: SHOWCASE_ITEMS.map(id => ({ id, inr: bookItem(india, id)?.amount ?? SHOWCASE_PRICES_INR[id], monthly: SHOWCASE_MONTHLY_ITEMS.includes(id) })),
   })
 }
 
@@ -37,6 +40,7 @@ const Body = z.object({
   factor: z.number().min(0.5).max(5),
   rounding: z.enum(PRICE_ROUNDINGS),
   planPrices: z.record(z.string().max(40), z.record(z.string().max(20), z.number().positive().max(1_000_000))).optional(),
+  itemPrices: z.record(z.string().max(40), z.number().positive().max(1_000_000)).optional(),
   note: z.string().trim().max(500).nullable().optional(),
 })
 

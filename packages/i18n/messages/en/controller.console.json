@@ -4600,7 +4600,7 @@
         "actions": "Actions"
       },
       "version": "{currency} {rate} per rupee of {date}, ×{factor}",
-      "ownPrices": "own plan prices",
+      "ownPrices": "own prices",
       "stale": "Rate older than two weeks: update it before confirming",
       "rounding": {
         "whole": "Whole",
@@ -4659,11 +4659,24 @@
         "rateAsOf": "The rate's date must be a real day, not in the future.",
         "factor": "The factor must be between 0.5 and 5.",
         "rounding": "Choose a rounding.",
-        "planPrice": "Own prices must be numbers above zero.",
+        "planPrice": "Own prices must be above zero, with no more decimals than the currency has.",
         "confirmMismatch": "The country code typed doesn't match.",
         "notDraft": "This draft was already confirmed or thrown away.",
         "notFound": "This draft no longer exists.",
-        "generic": "That didn't work. Try again."
+        "generic": "That didn't work. Try again.",
+        "itemPrice": "Item prices must be above zero, with no more decimals than the currency has."
+      },
+      "items": {
+        "title": "Showcase prices",
+        "hint": "India's price with GST in it, then a fixed price here for each item. Leave one empty to take the computed price.",
+        "item": "Item"
+      },
+      "item": {
+        "showcase_site": "Showcase site, a month",
+        "showcase_multilingual": "More languages, a month",
+        "showcase_redesign": "Custom design, once",
+        "showcase_picture": "A picture made by AI",
+        "studio_change": "An AI change after the week's free one"
       }
     }
   },

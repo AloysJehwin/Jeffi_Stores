@@ -63,6 +63,8 @@ describe('the price of one item', () => {
     expect(await itemPriceFor('showcase_picture', { tenantId: 't1' })).toEqual({ amount: localUnit(US, 20), currency: 'USD' })
     expect(await itemPriceFor('showcase_site', { tenantId: 't1' })).toEqual({ amount: localMonthly(US, 200), currency: 'USD' })
     expect(state.calls).toContainEqual(['US', { tenantId: 't1' }])
+    state.money.set('US', moneyOf({ ...US, itemPrices: { showcase_site: 3 } }))
+    expect(await itemPriceFor('showcase_site', { country: 'US' })).toEqual({ amount: 3, currency: 'USD' })
   })
 
   it('stays in rupees abroad while the country has no prices billing can charge', async () => {

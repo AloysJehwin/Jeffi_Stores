@@ -14,12 +14,13 @@ const version = (o: Partial<Version> & Pick<Version, 'id' | 'country' | 'currenc
   rateAsOf: '2026-12-28', factor: 1, rounding: 'whole', planPrices: {}, rateSource: null, note: null, createdAt: '2026-12-29T08:00:00Z', confirmedAt: null, confirmedBy: null, ...o,
 })
 const plans = [{ slug: 'grow', name: 'Grow', sizes: [{ size: 'small', monthInr: 3076.95 }, { size: 'medium', monthInr: 4700.66 }] }]
+const items = [{ id: 'showcase_site', inr: 200, monthly: true }, { id: 'showcase_picture', inr: 20, monthly: false }]
 const view: CountryPricesView = {
   enabled: false,
   billed: ['INR'],
   providers: [...PLATFORM_PROVIDERS],
   countries: ['US', 'DE', 'MY'],
-  proposal: { asOf: '2026-12-28', sets: [{ country: 'MY', currency: 'MYR', rate: 0.044572, factor: 1, rounding: 'whole' }] },
+  proposal: { asOf: '2026-12-28', sets: [{ country: 'MY', currency: 'MYR', rate: 0.044572, factor: 1, rounding: 'whole', itemPrices: { showcase_site: 9 } }] },
   sets: [
     version({ id: 'de-draft', country: 'DE', currency: 'EUR', rate: 0.010017, rateAsOf: '2026-11-02' }),
     version({ id: 'us-live', country: 'US', currency: 'USD', rate: 0.010695, confirmedAt: '2026-12-29T09:00:00Z', confirmedBy: 'founder@example.test' }),
@@ -27,6 +28,7 @@ const view: CountryPricesView = {
   ],
   stores: { 'us-live': 2, 'us-old': 1 },
   plans,
+  items,
 }
 
 let calls: { url: string; method: string; body: unknown }[] = []
@@ -115,6 +117,39 @@ describe('CountryDraftDialog', () => {
       body: { country: 'US', currency: 'USD', rate: 0.010695, rateAsOf: '2026-12-28', factor: 1.1, rounding: 'whole', planPrices: { grow: { medium: 49 } }, rateSource: null, note: null },
     })
     expect(toast.success).toHaveBeenCalledWith('Draft saved')
+  })
+
+  it("shows each Showcase item's computed price, starts from the own ones and saves the changed ones", async () => {
+    const onSaved = vi.fn()
+    render(<CountryDraftDialog start={{ ...start, itemPrices: { showcase_site: 3 } }} plans={plans} items={items} onClose={() => {}} onSaved={onSaved} />)
+    const site = await screen.findByTestId('cp-item-showcase_site')
+    expect(site.textContent).toContain('200')
+    expect(site.textContent).toMatch(/\$3\b/)
+    expect((screen.getByLabelText('Own price for Showcase site, a month') as HTMLInputElement).value).toBe('3')
+    expect(screen.getByTestId('cp-item-showcase_picture').textContent).toContain('$0.21')
+    const picture = screen.getByLabelText('Own price for A picture made by AI') as HTMLInputElement
+    expect(picture.inputMode).toBe('decimal')
+    fireEvent.change(picture, { target: { value: '0.25' } })
+    expect(screen.getByTestId('cp-item-showcase_picture').innerHTML).toContain('line-through')
+    fireEvent.click(screen.getByRole('button', { name: 'Save the draft' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(calls[0].body).toMatchObject({ itemPrices: { showcase_site: 3, showcase_picture: 0.25 } })
+  })
+
+  it('stacks a price on a phone: name and own price on one line, India and the computed price under them', async () => {
+    render(<CountryDraftDialog start={start} plans={plans} items={items} onClose={() => {}} onSaved={() => {}} />)
+    const row = await screen.findByTestId('cp-row-grow:small')
+    expect(row.className).toContain('grid-cols-[minmax(0,1fr)_6rem]')
+    const [name, values, own] = Array.from(row.children) as HTMLElement[]
+    expect(name.textContent).toBe('Grow · small')
+    expect(values.className).toContain('row-start-2')
+    expect(values.className).toContain('md:contents')
+    expect(values.textContent).toMatch(/^India .*Computed /)
+    expect(own.className).toContain('row-start-1')
+    expect(own.querySelector('input')).toBeTruthy()
+    const heads = Array.from(document.querySelectorAll('[aria-hidden="true"].max-md\\:hidden'))
+    expect(heads.map(h => h.textContent)).toEqual(['PlanIndiaComputedOwn price', 'ItemIndiaComputedOwn price'])
+    expect((screen.getByLabelText('Currency') as HTMLInputElement).getAttribute('autocapitalize')).toBe('characters')
   })
 
   it('says what is wrong and keeps a draft that breaks the rules from being saved', async () => {

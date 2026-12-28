@@ -89,6 +89,15 @@ describe('the price book in a country’s own currency', () => {
     expect(unitAmount(us, 'sms')).toBe(localUnit(US, abroadPriceInr('sms', 'US')!))
   })
 
+  it("charges a country's own Showcase prices, the computed ones for the rest", async () => {
+    state.money.set('US', moneyOf({ ...US, itemPrices: { showcase_site: 3, showcase_picture: 0.25 } }))
+    const us = await planPricesFor('US', { now: NOW })
+    expect(addonAmount(us, 'showcase_site')).toEqual({ net: 3, tax: 0, total: 3 })
+    expect(addonAmount(us, 'showcase_multilingual')?.total).toBe(localMonthly(US, 99))
+    expect(unitAmount(us, 'showcase_picture')).toBe(0.25)
+    expect(unitAmount(us, 'showcase_redesign')).toBe(localUnit(US, 199))
+  })
+
   it('takes the same share off for an offer', async () => {
     state.money.set('US', moneyOf(US))
     state.coupons = [{

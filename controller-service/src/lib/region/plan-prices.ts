@@ -99,8 +99,8 @@ export async function publicOffer(country: string, now = new Date()): Promise<Of
 
 const DOCUMENTS: DocumentType[] = ['invoice', 'quotation', 'receipt', 'packing_slip', 'label', 'purchase_order']
 
-/** Per message (to the country's own numbers), per document and per AI job. */
-function unitPrices(country: string, unit: (inr: number) => number): UnitPrice[] {
+/** Per message (to the country's own numbers), per document and per AI job; a country's own price of one first. */
+function unitPrices(country: string, money: BookMoney): UnitPrice[] {
   const india = country === HOME_COUNTRY
   const rows: (Omit<UnitPrice, 'amount'> & { inr: number | null })[] = [
     { id: 'sms', inr: india ? messagePriceInr('sms') : abroadPriceInr('sms', country) },
@@ -115,7 +115,7 @@ function unitPrices(country: string, unit: (inr: number) => number): UnitPrice[]
   ]
   return rows
     .filter(r => r.inr != null && r.inr > 0)
-    .map(({ inr, list, ...r }) => ({ ...r, amount: unit(inr!), ...(list && list > inr! ? { list: unit(list) } : {}) }))
+    .map(({ inr, list, ...r }) => ({ ...r, amount: money.own(r.id) ?? money.unit(inr!), ...(list && list > inr! ? { list: money.unit(list) } : {}) }))
 }
 
 async function makeBook(country: string, now: Date, tenantId: string | null = null): Promise<PlanPriceBook> {
@@ -145,8 +145,8 @@ async function makeBook(country: string, now: Date, tenantId: string | null = nu
     tax,
     yearlyMonths: YEARLY_MULTIPLIER,
     plans: [...plans].sort((a, b) => a.tier - b.tier).map(p => planPrice(p, c)).filter((p): p is PlanPrice => !!p),
-    addons: monthly.filter((a): a is [AddonLineId, number] => !!a[1] && a[1] > 0).map(([id, inr]) => ({ id, month: splitTax(money.month(inr), tax) })),
-    units: unitPrices(country, money.unit),
+    addons: monthly.filter((a): a is [AddonLineId, number] => !!a[1] && a[1] > 0).map(([id, inr]) => ({ id, month: splitTax(money.own(id) ?? money.month(inr), tax) })),
+    units: unitPrices(country, money),
     offer: bookOffer,
     at: now.toISOString(),
   }
