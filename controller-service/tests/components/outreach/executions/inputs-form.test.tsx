@@ -89,6 +89,26 @@ describe('InputsForm', () => {
     expect(shown).toContain('Google Maps link: not a link')
   })
 
+  it('closes what it read with ×', async () => {
+    answer = () => ({ ok: true, body: { found: { hours: '9 to 9' }, dropped: [] } })
+    render(<Harness start={{ notes: 'open 9 to 9' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Read the notes/ }))
+    await screen.findByTestId('notes-read')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByTestId('notes-read')).toBeNull()
+    expect(row().hours).toBe('9 to 9')
+  })
+
+  it('brings the first field left out into view when the start is refused', () => {
+    const seen = vi.fn()
+    Element.prototype.scrollIntoView = seen
+    const { rerender } = render(<InputsForm inputs={INPUTS} row={{}} onChange={() => {}} />)
+    expect(seen).not.toHaveBeenCalled()
+    rerender(<InputsForm inputs={INPUTS} row={{}} onChange={() => {}} issue={{ row: 0, missing: ['business_name'] }} />)
+    expect(seen).toHaveBeenCalledTimes(1)
+    expect((seen.mock.contexts[0] as Element).textContent).toBeTruthy()
+  })
+
   it('says when the notes could not be read', async () => {
     answer = () => ({ ok: false, body: { error: 'down' } })
     render(<Harness start={{ notes: 'x' }} />)
