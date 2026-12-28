@@ -5,7 +5,8 @@ import brutalist from './brutalist.json'
 import crafted from './crafted.json'
 import editorial from './editorial.json'
 import glass from './glass.json'
+import luxury from './luxury.json'
 import minimalist from './minimalist.json'
 import playful from './playful.json'
 
-export const SHOWCASE_VERSION_FILES = [bazaar, brutalist, crafted, editorial, glass, minimalist, playful] as unknown as ShowcaseVersionFile[]
+export const SHOWCASE_VERSION_FILES = [bazaar, brutalist, crafted, editorial, glass, luxury, minimalist, playful] as unknown as ShowcaseVersionFile[]

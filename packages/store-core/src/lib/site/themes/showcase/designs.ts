@@ -39,4 +39,8 @@ export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
   d('bazaar-practical', 'practical', 'Rate Card', ['header.dense', 'opening.counter', 'services.pricelist', 'steps.compact', 'reviews.top', 'call.strip', 'contact.form', 'footer.dense'], ['repair', 'beauty', 'other'], ['hours', 'prices']),
   d('bazaar-trusted', 'trusted', 'Crowd Favourite', ['header.dense', 'opening.ticker', 'numbers.band', 'reviews.grid', 'services.rows', 'why.badges', 'questions.compact', 'contact.full', 'footer.dense'], ['food', 'teaching', 'shop'], ['reviews2']),
   d('bazaar-portfolio', 'portfolio', 'Shop Window', ['header.dense', 'opening.banner', 'work.wall', 'services.rows', 'reviews.strip', 'call.strip', 'contact.full', 'footer.dense'], ['events', 'beauty', 'shop'], ['photo', 'work3']),
+  d('luxury-personal', 'personal', 'Atelier', ['header.centered', 'opening.portrait', 'story.atelier', 'services.menu', 'steps.ritual', 'reviews.single', 'contact.full', 'footer.quiet'], ['beauty', 'health', 'teaching', 'other'], ['photo', 'story']),
+  d('luxury-portfolio', 'portfolio', 'Maison', ['header.centered', 'opening.panorama', 'work.salon', 'services.gallery', 'reviews.carousel', 'call.evening', 'contact.form', 'footer.quiet'], ['events', 'beauty', 'stay', 'other'], ['photo', 'work3']),
+  d('luxury-trusted', 'trusted', 'Reserve', ['header.centered', 'opening.invitation', 'why.trio', 'numbers.quiet', 'reviews.duo', 'services.split', 'contact.full', 'footer.quiet'], ['stay', 'food', 'health', 'office'], ['reviews2']),
+  d('luxury-local', 'local', 'Salon', ['header.centered', 'opening.monogram', 'reviews.duo', 'services.menu', 'visit.salon', 'questions.quiet', 'contact.form', 'footer.quiet'], ['beauty', 'food', 'stay'], ['map']),
 ]
