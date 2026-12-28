@@ -13,6 +13,8 @@ import { spotId } from '@/lib/showcase/spots'
 import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
 import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/parts/showcase/LeadFormPart'
 import MapFrame from '@/components/visitor/site/code/parts/showcase/MapFrame'
+import BusinessMark from '@/components/visitor/site/code/parts/showcase/BusinessMark'
+import { monogram } from '@/lib/site/monogram'
 
 // The Showcase parts: a business's one-page site reads its details and content (services, work, reviews, stats, FAQs)
 // through these, from SiteData.showcase() (lib/showcase/site-data.ts), and takes leads with LeadForm. Only the
@@ -36,7 +38,7 @@ defineCodeComponent({
     profession: 'what they do, e.g. "Wedding photographer" (may be empty)',
     about: 'about text (may be empty)',
     logo: 'logo URL or null',
-    initial: "the name's first letter, for a mark when there is no logo",
+    initial: "the name's first letter (for their mark where there is no logo, use <BusinessMark />)",
     phone: 'phone as written (may be empty)',
     phoneUrl: 'tel: link for the phone, or empty',
     whatsapp: 'WhatsApp number (may be empty)',
@@ -81,6 +83,18 @@ defineCodeComponent({
     if (!v || !map) return null
     const t = await getTranslations('ui.showcaseParts.map')
     return <MapFrame {...map} title={t('title', { name: v.business.name })} showLabel={t('show')} consentNote={t('consent')} directionsLabel={t('directions')} className={str(props.className)} />
+  },
+})
+
+defineCodeComponent({
+  name: 'BusinessMark',
+  pages: PAGES,
+  props: z.object({}),
+  describe:
+    "The business's own mark where it has no logo: the first two letters of its name on the theme's colours, the same drawing as its browser tab icon. In the top bar and footer: {b.logo ? <Image src={b.logo} … /> : <BusinessMark className=\"h-10 w-10 shrink-0 rounded-lg\" />}. It fills the box className gives it (size and rounding).",
+  async render(props, ctx) {
+    const v = await view(ctx.data)
+    return v ? <BusinessMark letters={monogram(v.business.name)} className={str(props.className)} /> : null
   },
 })
 

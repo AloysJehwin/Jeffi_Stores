@@ -2,10 +2,15 @@ import type { Metadata } from 'next'
 import { businessView, pictureViews } from '@/lib/showcase/views'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHARE_SIZE, shareVersion } from '@showcase/lib/share-image'
+import { markDataUrl } from '@/lib/site/monogram'
 
 // Title, description and share cards from the business, and its LocalBusiness record for search engines.
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
+
+/** The tab icon: their logo, else their mark (two letters of the name in the site's colours). */
+const tabIcon = (site: ShowcaseSiteRow, logo: string | null) => logo || [{ url: markDataUrl(businessView(site.business).name, site.theme), type: 'image/svg+xml' }]
+const absolute = (origin: string) => (u: string) => (u.startsWith('/') ? `${origin}${u}` : u)
 
 /** The `showcase` translator. */
 type Words = (key: string, values?: Record<string, string>) => string
@@ -18,7 +23,7 @@ export function siteMetadata(site: ShowcaseSiteRow, origin: string, t: Words): M
   const description = clip(b.about || [b.tagline, b.profession && placed(b.profession)].filter(Boolean).join('. ') || `${placed(b.name)}.`, 160)
   // The page's first picture (a work photo, else one made for the page) is the card; with none, the generated card
   // (/og.png: name, line and area on the site's colours), so a link always shows a large image.
-  const abs = (u: string) => (u.startsWith('/') ? `${origin}${u}` : u)
+  const abs = absolute(origin)
   const picture = pictureViews(site.content).find(p => p.image)?.image || null
   const image = picture ? { url: abs(picture) } : { url: `${origin}/og.png?v=${shareVersion(site)}`, ...SHARE_SIZE, alt: b.name }
   return {
@@ -27,7 +32,7 @@ export function siteMetadata(site: ShowcaseSiteRow, origin: string, t: Words): M
     description,
     alternates: { canonical: '/' },
     robots: site.status === 'live' && !site.workspaceSuspended ? { index: true, follow: true } : { index: false, follow: false },
-    icons: b.logo ? { icon: abs(b.logo), apple: abs(b.logo) } : undefined,
+    icons: { icon: tabIcon(site, b.logo && abs(b.logo)), apple: b.logo ? abs(b.logo) : `${origin}/mark.png?v=${shareVersion(site)}` },
     openGraph: { type: 'website', url: '/', siteName: b.name, title, description, images: [image] },
     twitter: { card: 'summary_large_image', title, description, images: [image.url] },
   }
@@ -45,6 +50,7 @@ export function previewMetadata(site: ShowcaseSiteRow, token: string, origin: st
     description,
     robots: { index: false, follow: false, nocache: true },
     referrer: 'no-referrer',
+    icons: { icon: tabIcon(site, b.logo && absolute(origin)(b.logo)) },
     openGraph: { type: 'website', siteName: b.name, title, description, images: [image] },
     twitter: { card: 'summary_large_image', title, description, images: [image.url] },
   }

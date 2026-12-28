@@ -140,6 +140,18 @@ describe('a Showcase template with only a name and a phone', () => {
       expect(none.textContent).not.toContain('Show the map')
     }, 60_000)
 
+    it(`${style}: without a logo the top bar and footer draw the mark, two letters of the name, and the bar still links to the top; a logo replaces it`, async () => {
+      const { root } = await drawPage(sources, bare())
+      const marks = [...root.querySelectorAll('span[aria-hidden="true"] > svg')].filter(m => m.textContent === 'La')
+      expect(marks.length).toBeGreaterThanOrEqual(2)
+      expect(root.querySelector('a[href="#top"] svg')?.textContent).toBe('La')
+      const ids = [...root.querySelectorAll('linearGradient[id^="mark-"]')].map(g => g.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      const logo = (await drawPage(sources, { ...bare(), business: { ...BARE, logo: 'https://cdn.example.com/logo.png' } })).root
+      expect([...logo.querySelectorAll('svg')].some(m => m.textContent === 'La')).toBe(false)
+      expect(logo.querySelector('img[src*="logo.png"]')).not.toBeNull()
+    }, 60_000)
+
     it(`${style}: with starter services and questions their sections draw and the links to them stay`, async () => {
       const content = { ...emptyShowcaseContent(), ...starterFill(emptyShowcaseContent(), { services: [{ title: 'Filter coffee', ai: true }, { title: 'Fresh bakes', ai: true }], faqs: [] }, BARE) }
       const { root } = await drawPage(sources, bare(content as ShowcaseContent))

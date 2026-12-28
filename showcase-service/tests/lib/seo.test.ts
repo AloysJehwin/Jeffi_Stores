@@ -29,6 +29,16 @@ describe('siteMetadata', () => {
     expect(m.twitter).toMatchObject({ card: 'summary_large_image', images: [`${ORIGIN}/og.png?v=${v}`] })
   })
 
+  it('shows their mark as the tab and home-screen icon without a logo, and their logo with one', () => {
+    const m = siteMetadata(site(), ORIGIN, t) as any
+    expect(m.icons.icon).toHaveLength(1)
+    expect(m.icons.icon[0].type).toBe('image/svg+xml')
+    expect(decodeURIComponent(m.icons.icon[0].url)).toContain('>La</text>')
+    expect(m.icons.apple).toBe(`${ORIGIN}/mark.png?v=${Date.parse('2026-11-24T10:00:00.000Z')}`)
+    const logo = siteMetadata(site({ business: { name: 'Latte Cafe', logo: '/logo.png' } }), ORIGIN, t) as any
+    expect(logo.icons).toEqual({ icon: `${ORIGIN}/logo.png`, apple: `${ORIGIN}/logo.png` })
+  })
+
   it('indexes only a live site', () => {
     expect((siteMetadata(site(), ORIGIN, t) as any).robots).toEqual({ index: true, follow: true })
     expect((siteMetadata(site({ status: 'paused' }), ORIGIN, t) as any).robots).toEqual({ index: false, follow: false })
@@ -44,6 +54,11 @@ describe('previewMetadata', () => {
     expect(m.referrer).toBe('no-referrer')
     expect(m.openGraph.images[0]).toMatchObject({ url: `${ORIGIN}/preview/og.png?t=a%20b&v=${Date.parse('2026-11-24T10:00:00.000Z')}`, width: 1200, height: 630 })
     expect(m.twitter.card).toBe('summary_large_image')
+  })
+
+  it('shows their mark in the tab, or their logo', () => {
+    expect((previewMetadata(site(), 'tok', ORIGIN, t) as any).icons.icon[0].url).toMatch(/^data:image\/svg\+xml,/)
+    expect((previewMetadata(site({ business: { name: 'Latte Cafe', logo: 'https://x.in/l.png' } }), 'tok', ORIGIN, t) as any).icons).toEqual({ icon: 'https://x.in/l.png' })
   })
 
   it('carries no phone or email', () => {
