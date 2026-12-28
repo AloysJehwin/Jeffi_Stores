@@ -31,15 +31,16 @@ Jeffi_Stores ◀──PR into main (OSS-Source:)── approval (promote env) �
 Written into the org repos on every export (managed, like `.github/` and `LICENSE`):
 
 - `docs/CODE_STYLE.md`, from this repo, in every repo. PR checks run `scripts/check-conventions.mjs --repo <name>`.
-- `graphify-out/graph.json` in each service repo: that service's cut of this repo's merged graph, as committed at the
-  exported commit, naming only files some repo publishes. A graph that lags the code upstream lags there too, and a
-  graph change alone is enough for an export commit.
+- `graphify-out/graph.json` in each service repo: that service's code map from branch `code-maps` (built by
+  `.github/workflows/code-map.yml` after every push to `main`), cut again to name only files some repo publishes. The
+  export runs alongside that build, so a map can lag the code by one push; a map change alone is enough for an export
+  commit. When the maps can't be read, each repo keeps the map it has.
 
 A service folder's `CLAUDE.md` is exported with its code. Taking a file off an `include` list leaves it in the org
 repo; name it in that repo's `retired` list and the next export removes it.
 
 Never exported: `deploy/` (except `deploy/load-secrets.mjs`, which `npm run dev` needs), this repo's `.github/`,
-`docs/` (but `CODE_STYLE.md`), `graphify-out/` (but the cuts above), `.claude/`, the root `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
+`docs/` (but `CODE_STYLE.md`), the old common `graphify-out/`, `.claude/`, the root `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
 build, test and local setup ones, `ai-platform/deploy/` (Razer box and Tailscale addresses),
 `mobile-service/client/google-services.json` (Firebase key), and three store-core tests that hold real-looking
 personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase-complete`).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Opt-in git hooks for docs/CODE_STYLE.md; nothing runs this for you.
-//   npm run hooks:install              pre-commit + commit-msg, and the graphify-keep merge driver
+//   npm run hooks:install              pre-commit + commit-msg
 //   npm run hooks:install -- --remove  take them out again
 // Hooks are shared by every worktree of the clone; one without the check script is left to commit as before.
 import { execFileSync } from 'node:child_process'
@@ -38,10 +38,5 @@ for (const [name, args] of Object.entries(HOOKS)) {
   console.log(`installed ${target}`)
 }
 
-if (remove) {
-  try { git('config', '--remove-section', 'merge.graphify-keep') } catch { /* not set */ }
-} else {
-  git('config', 'merge.graphify-keep.name', 'keep ours; rebuild with npm run graphify:update')
-  git('config', 'merge.graphify-keep.driver', 'true')
-  console.log('merge driver graphify-keep set')
-}
+// The merge driver of the old common graph (graphify-keep) has nothing left to merge.
+try { git('config', '--remove-section', 'merge.graphify-keep') } catch { /* not set */ }
