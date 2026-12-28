@@ -125,8 +125,8 @@ export const DECOR = new Set([
   'Image', 'Icon', 'Link', 'Reveal', 'Marquee', 'Carousel', 'Tabs', 'Tab', 'Accordion', 'AccordionItem', 'Countdown', 'Store',
   // The card parts draw a product they are given; they never carry a section on their own.
   'QuickAdd', 'WishlistToggle', 'PriceTag', 'DiscountBadge', 'StockBadge', 'RatingStars',
-  // A Showcase's identity and picture, as Store is a store's (a <Business> that tells the business's story carries it).
-  'Business', 'BusinessPicture',
+  // A Showcase's identity, picture and words, as Store is a store's (a <Business> that tells the business's story carries it).
+  'Business', 'BusinessPicture', 'Words',
 ])
 
 type CmpNode = Extract<CodeNode, { t: 'cmp' }>

@@ -841,6 +841,26 @@
       "consent": "Google Maps లోడ్ అవుతుంది, ఇది కుకీలను ఉంచవచ్చు.",
       "directions": "దిశలు"
     },
+    "labels": {
+      "call": "కాల్ చేయండి",
+      "whatsapp": "WhatsApp",
+      "email": "ఇమెయిల్",
+      "directions": "దారి చూడండి",
+      "hours": "సమయం",
+      "address": "చిరునామా",
+      "phone": "ఫోన్",
+      "backToTop": "పైకి వెళ్లండి",
+      "sections": "విభాగాలు",
+      "viewProject": "పని చూడండి",
+      "follow": "మమ్మల్ని ఫాలో అవ్వండి",
+      "rated": "రేటింగ్",
+      "about": "మా గురించి",
+      "services": "సేవలు",
+      "gallery": "గ్యాలరీ",
+      "reviews": "రివ్యూలు",
+      "questions": "ప్రశ్నలు",
+      "contact": "సంప్రదించండి"
+    },
     "leadForm": {
       "name": "మీ పేరు",
       "phone": "ఫోన్",

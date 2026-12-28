@@ -841,6 +841,26 @@
       "consent": "Memuat Google Maps, yang dapat menyimpan cookie.",
       "directions": "Petunjuk arah"
     },
+    "labels": {
+      "call": "Telepon",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "directions": "Petunjuk arah",
+      "hours": "Jam buka",
+      "address": "Alamat",
+      "phone": "Nomor telepon",
+      "backToTop": "Kembali ke atas",
+      "sections": "Bagian",
+      "viewProject": "Lihat proyek",
+      "follow": "Ikuti kami",
+      "rated": "Rating",
+      "about": "Tentang kami",
+      "services": "Layanan",
+      "gallery": "Galeri",
+      "reviews": "Ulasan",
+      "questions": "Pertanyaan",
+      "contact": "Kontak"
+    },
     "leadForm": {
       "name": "Nama Anda",
       "phone": "Telepon",

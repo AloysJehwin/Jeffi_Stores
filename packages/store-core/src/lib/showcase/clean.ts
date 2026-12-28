@@ -1,6 +1,7 @@
 import { socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { cleanStockCredit, isStockImageUrl } from '@/lib/ai/stock-credits'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseMapPin, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWork, SocialNetwork } from './types'
+import { cleanWords } from './words'
 
 // What an owner types into a Showcase (the signup's Details step, the dashboard editor), trimmed, capped and checked:
 // links and pictures must be https (pictures are the owner's uploads), socials become profile URLs, WhatsApp digits
@@ -111,7 +112,8 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .map(x => opt({ image: https(x.image), alt: text(x.alt, 120), ...ai(x), ...(x.sketch === true ? { sketch: true as const } : {}), credit: creditOf(x), at: isPictureIndex(x.at) ? x.at : undefined }) as ShowcasePagePicture)
     .filter(x => x.image)
     .slice(0, SHOWCASE_LIMITS.pictures)
-  return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}) }
+  const words = cleanWords(c.words)
+  return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}), ...(Object.keys(words).length ? { words } : {}) }
 }
 
 /** The ways a visitor can reach the business (a Showcase needs one). */
