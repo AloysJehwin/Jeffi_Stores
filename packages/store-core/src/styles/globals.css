@@ -733,6 +733,13 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
     @apply absolute end-0 top-full z-50 mt-1 flex w-max min-w-[13rem] max-w-[calc(100vw-2rem)] flex-col items-stretch gap-0 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg;
     max-height: min(70vh, 28rem);
   }
+  /* The menu went, but a popup one of its rows rendered in place stays (data-held): the rows hide, the popup shows. */
+  .action-corner[data-fold='menu'][data-held]:not([data-open]) > [data-fold-panel] {
+    @apply absolute end-0 top-full block h-0 w-0;
+  }
+  .action-corner[data-fold='menu'][data-held]:not([data-open]) [data-fold-item] {
+    display: none;
+  }
   /* Each row: the action's icon and name, one control high. A label hidden for space shows again; an icon-only action
      is named from its label (data-fold-name). */
   .action-corner[data-fold='menu'] [data-fold-box] {

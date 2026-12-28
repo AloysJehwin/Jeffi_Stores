@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { OnePopupScope, useOnePopup } from '@/hooks/useOnePopup'
+import { shownTrigger } from '@/lib/shared/anchor'
 import { ownWay } from '@/components/ui/Ltr'
 import { kitWordId } from './word-id'
 import { fitLabel } from './fit-label'
@@ -70,7 +72,9 @@ export function useFocusTrap(open: boolean, panel: React.RefObject<HTMLDivElemen
     return () => {
       clearTimeout(t)
       el.removeEventListener('keydown', onKey)
-      if (back && typeof back.focus === 'function' && document.contains(back)) back.focus()
+      // A trigger folded behind "…" since (the menu closed when it opened this) gives the focus to "…".
+      const to = back && document.contains(back) ? (shownTrigger(back) as HTMLElement) : null
+      if (to && typeof to.focus === 'function') to.focus()
     }
   }, [open, panel])
 }
@@ -111,8 +115,10 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
   const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
+  const one = useOnePopup(open, onClose, 'dialog')
   if (!open || typeof document === 'undefined') return null
   return createPortal(
+    <OnePopupScope value={one}>
     <div
       className={`fixed inset-0 ${zIndex} flex items-end justify-center md:items-center md:p-4${portalScope()}`}
       style={portalStyle}
@@ -157,7 +163,8 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
         {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-5'}>{children}</div>}
         {footer && <div className="dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>,
+    </div>
+    </OnePopupScope>,
     document.body
   )
 }
@@ -252,8 +259,10 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
   const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
+  const one = useOnePopup(open, onClose, 'dialog')
   if (!open || typeof document === 'undefined') return null
   return createPortal(
+    <OnePopupScope value={one}>
     <div
       className={`fixed inset-0 z-[1000] flex items-end justify-center md:items-center md:p-4${portalScope()}`}
       style={portalStyle}
@@ -289,7 +298,8 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
         {children != null && <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>}
         {footer && <div className="dialog-footer flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>,
+    </div>
+    </OnePopupScope>,
     document.body
   )
 }

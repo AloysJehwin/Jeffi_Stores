@@ -82,6 +82,13 @@ Buttons that end a form or a card (`ButtonRow`, dialog footers):
 Dialogs (`Dialog`, `ConfirmDialog`, `Sheet`) are bottom sheets, with the main button on the last line. A notice that
 floats in a corner from md up (the wizard's welcome gift) stands in the page on phones, so it covers no button.
 
+One pop-up at a time, on every width (`useOnePopup`):
+- a menu or popover that opens closes the others; a list inside one (a select in the share form) leaves it open;
+- a dialog or sheet closes them too, and is never closed by one;
+- a row chosen in a "…" menu closes the menu, and what it opened hangs on "…" and gives the focus back to it;
+- Esc, a tap outside or a tap on "…" closes it. The phone's back gesture leaves the page as before: pop-ups add no
+  history entry.
+
 ## Checks
 
 - `node scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields

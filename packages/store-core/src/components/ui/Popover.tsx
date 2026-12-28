@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useRef, type CSSProperties, type ForwardedRef, type HTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, usePopoverDismiss, type AnchoredOptions, type AnchorTarget, type DismissReason } from '@/hooks/useAnchoredPosition'
+import { OnePopupScope, useOnePopup } from '@/hooks/useOnePopup'
 import { isVertical } from '@/lib/shared/anchor'
 import { portalRoot } from '@/lib/shared/portal-root'
 
@@ -31,7 +32,8 @@ function setRefs<T>(el: T, ...refs: (ForwardedRef<T> | ((el: T) => void) | undef
 }
 
 /** A popup anchored to its trigger: placed by side and alignment with a small gap, flipped to the side with room,
- *  kept on screen, following scroll and resize. Carries data-popover and data-side. */
+ *  kept on screen, following scroll and resize. Carries data-popover and data-side. One with onDismiss is one pop-up at
+ *  a time (useOnePopup): opening it closes the others, except those it sits in. */
 const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
   { open, anchor, placement, offset, padding, flip, sameWidth, onDismiss, portal = true, fit, zIndex = 9999, as = 'div', style, children, onPointerDownCapture, onKeyDown, ...rest },
   ref
@@ -39,6 +41,7 @@ const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
   const pos = useAnchoredPosition(open, anchor, { placement, offset, padding, flip, sameWidth })
   const elRef = useRef<HTMLElement | null>(null)
   const dismiss = usePopoverDismiss(open, onDismiss, anchor, elRef)
+  const one = useOnePopup(open, onDismiss && (() => onDismiss('outside')))
   const setRef = useCallback((el: HTMLElement | null) => setRefs(el, pos.ref, ref, elRef), [pos.ref, ref])
   if (!open || typeof document === 'undefined') return null
   const info = pos.info
@@ -64,7 +67,7 @@ const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
         dismiss.onKeyDown(e)
       }}
     >
-      {typeof children === 'function' ? children(info?.side ?? 'bottom', info?.arrow ?? 0) : children}
+      <OnePopupScope value={one}>{typeof children === 'function' ? children(info?.side ?? 'bottom', info?.arrow ?? 0) : children}</OnePopupScope>
     </Tag>
   )
   return portal ? createPortal(node, portalRoot()) : node
