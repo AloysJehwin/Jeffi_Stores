@@ -1181,10 +1181,6 @@
       "description": "Buat produk baru di persediaan Anda"
     },
     "edit": {
-      "errorTitle": "Halaman edit produk tidak dapat dimuat",
-      "errorBody": "Terjadi kesalahan tak terduga saat menampilkan halaman ini.",
-      "reference": "Referensi: {digest}",
-      "reload": "Muat ulang",
       "title": "Edit Produk",
       "draftTitle": "Edit Draf",
       "draftTitleNamed": "Edit Draf · {name}",

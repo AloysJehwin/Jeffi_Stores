@@ -1181,10 +1181,6 @@
       "description": "Créez un nouveau produit dans votre stock"
     },
     "edit": {
-      "errorTitle": "Impossible de charger la page de modification du produit",
-      "errorBody": "Une erreur inattendue s'est produite lors de l'affichage de cette page.",
-      "reference": "Référence : {digest}",
-      "reload": "Recharger",
       "title": "Modifier le produit",
       "draftTitle": "Modifier le brouillon",
       "draftTitleNamed": "Modifier le brouillon · {name}",

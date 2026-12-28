@@ -1181,10 +1181,6 @@
       "description": "Crie um novo produto no seu estoque"
     },
     "edit": {
-      "errorTitle": "Não foi possível carregar a página de edição do produto",
-      "errorBody": "Ocorreu um erro inesperado ao exibir esta página.",
-      "reference": "Referência: {digest}",
-      "reload": "Recarregar",
       "title": "Editar produto",
       "draftTitle": "Editar rascunho",
       "draftTitleNamed": "Editar rascunho · {name}",

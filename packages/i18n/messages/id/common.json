@@ -70,6 +70,18 @@
     "noResults": "Tidak ada hasil yang ditemukan",
     "error": "Terjadi kesalahan. Silakan coba lagi."
   },
+  "fault": {
+    "title": "Terjadi kesalahan",
+    "body": "Halaman ini tidak dapat ditampilkan saat ini. Coba lagi, atau kembali ke tempat Anda sebelumnya.",
+    "retry": "Coba lagi",
+    "back": "Kembali",
+    "reference": "Referensi",
+    "copy": "Salin referensi",
+    "copied": "Disalin",
+    "updatedTitle": "Halaman ini telah diperbarui",
+    "updatedBody": "Versi yang lebih baru sudah siap. Muat ulang halaman untuk melanjutkan.",
+    "reload": "Muat ulang"
+  },
   "apiErrors": {
     "unauthorized": "Tidak diizinkan",
     "forbidden": "Akses ditolak",

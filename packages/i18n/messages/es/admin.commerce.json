@@ -1181,10 +1181,6 @@
       "description": "Crea un nuevo producto en tu inventario"
     },
     "edit": {
-      "errorTitle": "No se pudo cargar la página de edición del producto",
-      "errorBody": "Se produjo un error inesperado al mostrar esta página.",
-      "reference": "Referencia: {digest}",
-      "reload": "Recargar",
       "title": "Editar producto",
       "draftTitle": "Editar borrador",
       "draftTitleNamed": "Editar borrador · {name}",

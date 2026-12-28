@@ -70,6 +70,18 @@
     "noResults": "No results found",
     "error": "Something went wrong. Please try again."
   },
+  "fault": {
+    "title": "Something went wrong",
+    "body": "This page couldn't be shown just now. Try again, or go back to where you were.",
+    "retry": "Try again",
+    "back": "Back",
+    "reference": "Reference",
+    "copy": "Copy the reference",
+    "copied": "Copied",
+    "updatedTitle": "This page has been updated",
+    "updatedBody": "A newer version is ready. Reload the page to carry on.",
+    "reload": "Reload"
+  },
   "apiErrors": {
     "unauthorized": "Unauthorized",
     "forbidden": "Forbidden",

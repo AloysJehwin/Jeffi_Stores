@@ -1181,10 +1181,6 @@
       "description": "Create a new product in your inventory"
     },
     "edit": {
-      "errorTitle": "The product edit page could not load",
-      "errorBody": "An unexpected error occurred while rendering this page.",
-      "reference": "Reference: {digest}",
-      "reload": "Reload",
       "title": "Edit Product",
       "draftTitle": "Edit Draft",
       "draftTitleNamed": "Edit Draft · {name}",

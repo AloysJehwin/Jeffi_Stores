@@ -1181,10 +1181,6 @@
       "description": "Neues Produkt im Lagerbestand anlegen"
     },
     "edit": {
-      "errorTitle": "Die Seite zum Bearbeiten des Produkts konnte nicht geladen werden",
-      "errorBody": "Beim Anzeigen dieser Seite ist ein unerwarteter Fehler aufgetreten.",
-      "reference": "Referenz: {digest}",
-      "reload": "Neu laden",
       "title": "Produkt bearbeiten",
       "draftTitle": "Entwurf bearbeiten",
       "draftTitleNamed": "Entwurf bearbeiten · {name}",

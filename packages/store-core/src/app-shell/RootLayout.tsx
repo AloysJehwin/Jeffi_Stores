@@ -35,6 +35,7 @@ import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
+import FaultWatch from '@/components/shared/fault/FaultWatch'
 import { requestLocale } from '@/lib/i18n/server'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { deliveryIsExtra } from '@/lib/shipping/zones-load'
@@ -330,6 +331,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {showAds && <AdSense />}
         {themedStore && <NavigationProgress />}
         <IntlProvider>
+        <FaultWatch />
         <ConditionalLayout
           initialStoreConfig={initialStoreConfig}
           isFormsSubdomain={isFormsSubdomain}
