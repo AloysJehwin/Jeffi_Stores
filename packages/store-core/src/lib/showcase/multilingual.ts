@@ -4,6 +4,7 @@ import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { aiChat } from '@/lib/shared/ai-client'
 import { collect, fieldKey, inPlace, isTranslatable, replaceFrom, walkDoc, type TextVisit } from '@/lib/site/translatable'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseSite } from './types'
+import type { ShowcaseWords } from './words'
 
 // The Multilingual add-on (a showcase_multilingual line per site, ₹99/month): the footer switcher and the page translated
 // into the visitor's language, both only while the line is paid on a running autopay subscription. Translations are
@@ -82,6 +83,8 @@ export function walkSiteTexts(site: TranslatableSite, visit: TextVisit): Transla
     stats: each(c.stats, 'stat', ['label']),
     faqs: each(c.faqs, 'faq', ['q', 'a']),
     ...(c.pictures ? { pictures: each(c.pictures, 'pic', ['alt']) } : {}),
+    // A ready-made design's words; the trade is a key, not a text.
+    ...(c.words ? { words: Object.fromEntries(Object.entries(c.words).map(([k, v]) => [k, k === 'trade' || typeof v !== 'string' ? v : put(`words.${k}`, v, 'words', k, null)])) as ShowcaseWords } : {}),
   }
   return { business, content, page: site.page ? walkDoc(site.page, visit) : site.page }
 }

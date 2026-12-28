@@ -47,6 +47,14 @@ describe('site texts', () => {
     expect(site.business.tagline).toBe('Slow coffee')
   })
 
+  it('translates a ready-made design\'s words, never its trade', () => {
+    const designed = { ...site, content: { ...site.content, words: { headline: 'Coffee worth the wait', cta: 'Visit us', trade: 'food' } } }
+    expect(siteTexts(designed).map(t => t.key)).toEqual(expect.arrayContaining(['words.headline', 'words.cta']))
+    expect(siteTexts(designed).map(t => t.key)).not.toContain('words.trade')
+    const out = walkSiteTexts(designed, replaceFrom(new Map([['words.headline', 'Kaapi kaaththirukka thagum']])))
+    expect(out.content.words).toEqual({ headline: 'Kaapi kaaththirukka thagum', cta: 'Visit us', trade: 'food' })
+  })
+
   it('hashes the content so an edit changes it', () => {
     const a = contentHash(siteTexts(site))
     const b = contentHash(siteTexts({ ...site, business: { ...site.business, tagline: 'Fast coffee' } }))
