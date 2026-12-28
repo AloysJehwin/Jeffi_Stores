@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 
 // Bars over time, side by side or on top of each other, with lines over them: on the second scale when their unit is
-// another. Drawn in the card's own pixels; a hover (or the arrow keys) reads every value of a step.
+// another. Drawn in the card's own pixels; a hover, a tap (it stays when the finger lifts) or the arrow keys read every
+// value of a step. Phones: labels at 11 px, the colour key under the chart.
 
 export interface ColSeries {
   key: string
@@ -33,6 +34,11 @@ export interface ColumnsChartProps {
 
 const PAD = { top: 12, bottom: 22, side: 44 }
 const SURFACE = 'var(--color-surface-elevated, #fff)'
+/** Text on the chart: 10 px, 11 on phones (docs/MOBILE_UI.md). Marks are measured at the larger size. */
+const TEXT = 'text-[10px] max-md:text-[11px]'
+const MARK_PX = 11
+/** Room a value written on a mark takes: about 0.6 of the font size a character, and a little air. */
+export const markWidth = (text: string) => text.length * MARK_PX * 0.6 + 4
 
 export function niceStep(span: number, count = 4): number {
   if (!(span > 0)) return 1
@@ -62,6 +68,9 @@ function barPath(x: number, top: number, w: number, h: number, round: boolean): 
   const r = round ? Math.min(4, w / 2, h) : 0
   return `M${x},${top + h}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${top + h}Z`
 }
+
+/** A stack's height at step `i`: its positive parts. */
+const stackTotal = (bars: ColSeries[], i: number) => bars.reduce((t, s) => t + Math.max(0, s.values[i] ?? 0), 0)
 
 interface Scale {
   min: number
@@ -103,7 +112,9 @@ export function ColumnsChart({ labels, series, stack, marks, legend = true, heig
   const shapes: ReactNode[] = []
   const tips: { x: number; y: number; text: string }[] = []
   const barW = stack || bars.length < 2 ? Math.min(24, band * 0.7) : Math.min(24, (band * 0.8 - 2 * (bars.length - 1)) / bars.length)
-  const room = barW >= 14 || n <= 12
+  // A value on a bar only where every one fits over its own bar: none at all rather than numbers on top of each other.
+  const slot = stack || bars.length < 2 ? band : barW + 2
+  const room = !!marks && bars.every((s) => labels.every((_, i) => s.values[i] == null || markWidth(s.text(stack ? stackTotal(bars, i) : s.values[i])) <= slot))
   for (let i = 0; i < n; i++) {
     if (stack) {
       let base = 0
@@ -115,7 +126,7 @@ export function ColumnsChart({ labels, series, stack, marks, legend = true, heig
         shapes.push(<path key={`${s.key}${i}`} d={barPath(cx(i) - barW / 2, top, barW, bottom - top, j === parts.length - 1)} fill={s.color} opacity={hover == null || hover === i ? 1 : 0.55} />)
         base += val
       })
-      if (marks && room && parts.length) tips.push({ x: cx(i), y: y(base, scales[0]) - 4, text: bars[0].text(base) })
+      if (room && parts.length) tips.push({ x: cx(i), y: y(base, scales[0]) - 4, text: bars[0].text(base) })
     } else {
       const total = bars.length * barW + 2 * (bars.length - 1)
       bars.forEach((s, j) => {
@@ -125,7 +136,7 @@ export function ColumnsChart({ labels, series, stack, marks, legend = true, heig
         const at = y(val, sc)
         const x = cx(i) - total / 2 + j * (barW + 2)
         shapes.push(<path key={`${s.key}${i}`} d={val >= 0 ? barPath(x, at, barW, zero - at, true) : barPath(x, zero, barW, at - zero, false)} fill={s.color} opacity={hover == null || hover === i ? 1 : 0.55} />)
-        if (marks && room && s.values[i] != null) tips.push({ x: x + barW / 2, y: Math.min(at, zero) - 4, text: s.text(s.values[i]) })
+        if (room && s.values[i] != null) tips.push({ x: x + barW / 2, y: Math.min(at, zero) - 4, text: s.text(s.values[i]) })
       })
     }
   }
@@ -162,10 +173,16 @@ export function ColumnsChart({ labels, series, stack, marks, legend = true, heig
   }
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(plotW / 64))))
 
-  const pick = (e: PointerEvent<SVGSVGElement>) => {
+  const at = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const i = Math.floor((e.clientX - r.left - plotL) / band)
-    setHover(i >= 0 && i < n ? i : null)
+    return i >= 0 && i < n ? i : null
+  }
+  // A mouse reads where it is; a finger reads where it taps or slides, and a tap on the same step puts the reading away.
+  const move = (e: PointerEvent<SVGSVGElement>) => (e.pointerType === 'mouse' || e.buttons) && setHover(at(e))
+  const tap = (e: PointerEvent<SVGSVGElement>) => {
+    const i = at(e)
+    setHover((h) => (e.pointerType !== 'mouse' && h === i ? null : i))
   }
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -176,9 +193,9 @@ export function ColumnsChart({ labels, series, stack, marks, legend = true, heig
   }
 
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-col">
       {legend && series.length > 1 && (
-        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-secondary">
+        <ul data-part="legend" className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-secondary max-md:order-last max-md:mb-0 max-md:mt-2">
           {series.map((s) => (
             <li key={s.key} className="inline-flex items-center gap-1.5">
               {s.kind === 'line' ? <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: s.color }} /> : <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />}
@@ -189,31 +206,31 @@ export function ColumnsChart({ labels, series, stack, marks, legend = true, heig
       )}
       <div ref={box} className="relative outline-none focus-visible:ring-2 focus-visible:ring-accent-500 rounded-md" style={{ height }} tabIndex={0} role="group" aria-label={ariaLabel} onKeyDown={keys} onBlur={() => setHover(null)}>
         {width > 0 && (
-          <svg width={width} height={height} className="block overflow-visible" onPointerMove={pick} onPointerLeave={() => setHover(null)}>
+          <svg width={width} height={height} className="block touch-pan-y overflow-visible" onPointerDown={tap} onPointerMove={move} onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}>
             {grid(scales[0]).map((t) => (
               <g key={`l${t}`}>
                 <line x1={plotL} x2={plotR} y1={y(t, scales[0])} y2={y(t, scales[0])} className="stroke-border-default" strokeWidth={1} />
-                <text x={plotL - 6} y={y(t, scales[0])} dy="0.32em" textAnchor="end" className="fill-foreground-muted text-[10px] tabular-nums">
+                <text x={plotL - 6} y={y(t, scales[0])} dy="0.32em" textAnchor="end" className={`fill-foreground-muted ${TEXT} tabular-nums`}>
                   {ticks[0](t)}
                 </text>
               </g>
             ))}
             {two &&
               grid(scales[1]).map((t) => (
-                <text key={`r${t}`} x={plotR + 6} y={y(t, scales[1])} dy="0.32em" className="fill-foreground-muted text-[10px] tabular-nums">
+                <text key={`r${t}`} x={plotR + 6} y={y(t, scales[1])} dy="0.32em" className={`fill-foreground-muted ${TEXT} tabular-nums`}>
                   {ticks[1](t)}
                 </text>
               ))}
             {hover != null && <rect x={plotL + band * hover} y={PAD.top} width={band} height={plotH} className="fill-foreground" opacity={0.05} />}
             {shapes}
             {tips.map((tp, i) => (
-              <text key={i} x={tp.x} y={tp.y} textAnchor="middle" className="fill-foreground text-[10px] font-medium tabular-nums">
+              <text key={i} x={tp.x} y={tp.y} textAnchor="middle" className={`fill-foreground ${TEXT} font-medium tabular-nums`}>
                 {tp.text}
               </text>
             ))}
             {labels.map((k, i) =>
               i % every === 0 ? (
-                <text key={k} x={cx(i)} y={height - 6} textAnchor="middle" className="fill-foreground-muted text-[10px]">
+                <text key={k} x={cx(i)} y={height - 6} textAnchor="middle" className={`fill-foreground-muted ${TEXT}`}>
                   {step(k, false)}
                 </text>
               ) : null

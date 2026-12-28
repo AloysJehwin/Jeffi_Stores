@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { FormButton, FormField, TextInput } from '@/components/admin/kit/form'
@@ -54,6 +54,12 @@ export function BoardsTab({ area, kind, draft, onSaveAs, onDone }: Props) {
       if (from === 'none') return act.create(area, { name: n, kind, layout: { v: 1, widgets: [] } })
       return act.create(area, { name: n, kind, template: from })
     }, true)
+  const canRename = !!board && !!rename.trim() && rename.trim() !== board.name
+  // A form each, so the keyboard's own key renames or makes the board.
+  const submit = (fn: () => void) => (e: FormEvent) => {
+    e.preventDefault()
+    if (!busy) fn()
+  }
   const remove = async () => {
     if (board && (await confirm({ message: t('deleteConfirm', { name: board.name }), confirmLabel: t('delete') }))) run(() => act.remove(board.id), true)
   }
@@ -71,12 +77,12 @@ export function BoardsTab({ area, kind, draft, onSaveAs, onDone }: Props) {
           <h3 className="text-sm font-semibold text-foreground">{t('current')}</h3>
           {board.mine || board.canEdit ? (
             <FormField label={t('name')}>
-              <div className="flex gap-2">
-                <TextInput aria-label={t('name')} value={rename} maxLength={80} onChange={(e) => setRename(e.target.value)} />
-                <FormButton type="button" variant="secondary" disabled={busy || !rename.trim() || rename.trim() === board.name} onClick={() => run(() => act.rename(board.id, rename.trim()))}>
+              <form className="flex gap-2" onSubmit={submit(() => canRename && run(() => act.rename(board.id, rename.trim())))}>
+                <TextInput aria-label={t('name')} enterKeyHint="done" value={rename} maxLength={80} onChange={(e) => setRename(e.target.value)} />
+                <FormButton variant="secondary" disabled={busy || !canRename}>
                   {t('rename')}
                 </FormButton>
-              </div>
+              </form>
             </FormField>
           ) : (
             <p className="text-sm text-foreground-secondary">{t('viewOnly', { name: board.ownerName ?? '' })}</p>
@@ -99,18 +105,16 @@ export function BoardsTab({ area, kind, draft, onSaveAs, onDone }: Props) {
           )}
         </section>
       )}
-      <section className="space-y-4" aria-label={t('new')}>
+      <form className="space-y-4" aria-label={t('new')} onSubmit={submit(() => name.trim() && create())}>
         <h3 className="text-sm font-semibold text-foreground">{t('new')}</h3>
         <FormField label={t('name')}>
-          <TextInput aria-label={t('newName')} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <TextInput aria-label={t('newName')} enterKeyHint="go" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         </FormField>
         <FormField label={t('startFrom')}>
           <AdminSelect ariaLabel={t('startFrom')} value={from} options={sources} onChange={setFrom} />
         </FormField>
-        <FormButton type="button" disabled={busy || !name.trim()} onClick={create}>
-          {t('create')}
-        </FormButton>
-      </section>
+        <FormButton disabled={busy || !name.trim()}>{t('create')}</FormButton>
+      </form>
       {error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {error}

@@ -28,7 +28,7 @@ export function CatalogWidget({ cfg, ctx }: { cfg: WidgetConfig; ctx: WidgetCont
 
   if (cfg.type === 'tile') {
     if (!r) return <Kpi label={title} value={error ? '-' : '…'} sub={error ?? cfg.sub} />
-    return <TileView cfg={cfg.title ? cfg : { ...cfg, title }} result={r} />
+    return <TileView cfg={cfg.title ? cfg : { ...cfg, title }} result={r} compare={q?.compare} />
   }
 
   let body
@@ -47,7 +47,7 @@ export function CatalogWidget({ cfg, ctx }: { cfg: WidgetConfig; ctx: WidgetCont
         body = <GaugeView cfg={cfg} result={r} />
         break
       case 'heat':
-        body = <HeatView cfg={cfg} result={r} />
+        body = <HeatView cfg={cfg} result={r} adds={!!catalog?.measures.find((m) => m.id === cfg.series?.[0]?.measure)?.adds} />
         break
       case 'map':
         body = <MapView cfg={cfg} result={r} dimLabel={dimMeta?.label} />

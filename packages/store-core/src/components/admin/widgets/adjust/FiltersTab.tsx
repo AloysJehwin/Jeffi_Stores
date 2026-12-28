@@ -31,7 +31,7 @@ export function FiltersTab({ cfg, onChange, dims }: { cfg: WidgetConfig; onChang
       )}
       {groups && cfg.dim && !time && (
         <FormField label={t('form.limit')}>
-          <NumberInput aria-label={t('form.limit')} value={cfg.limit ?? DEFAULT_LIMIT} min={1} max={MAX_LIMIT} onChange={(e) => set({ limit: Math.min(MAX_LIMIT, Math.max(1, Math.round(Number(e.target.value) || DEFAULT_LIMIT))) })} />
+          <NumberInput aria-label={t('form.limit')} inputMode="numeric" enterKeyHint="done" value={cfg.limit ?? DEFAULT_LIMIT} min={1} max={MAX_LIMIT} onChange={(e) => set({ limit: Math.min(MAX_LIMIT, Math.max(1, Math.round(Number(e.target.value) || DEFAULT_LIMIT))) })} />
         </FormField>
       )}
     </div>

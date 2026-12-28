@@ -66,6 +66,8 @@
     "more": "Más",
     "offMap": "Fuera del mapa: {names}",
     "others": "Otros",
+    "most": "Máximo: {name} · {value}",
+    "vsYear": "vs. el año pasado",
     "derived": {
       "div": "{a} por {b}",
       "pct": "{a} como % de {b}",
@@ -103,6 +105,10 @@
       "below": "{name} bajó de {limit}",
       "above": "{name} superó {limit}",
       "message": "Ahora es {value}, del {from} al {to}."
+    },
+    "limit": {
+      "below": "Por debajo de {limit}",
+      "above": "Por encima de {limit}"
     },
     "download": {
       "label": "Descargar",
@@ -238,6 +244,7 @@
   "reset": "Restablecer",
   "resetCard": "Restablecer esta tarjeta",
   "resetAll": "Restablecer toda la sección",
+  "resetAllConfirm": "Se quitará tu diseño propio de esta sección. Volverás a ver el diseño del equipo o las tarjetas propias de la página.",
   "more": "Más",
   "discard": "¿Descartar tus cambios?",
   "discardYes": "Descartar",

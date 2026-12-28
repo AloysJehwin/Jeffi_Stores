@@ -38,8 +38,10 @@ const tileLayout = {
 
 const fetchMock = vi.fn((url: string, init?: RequestInit) => answer(url, init, { mine: { 'test.custom.kpis': tileLayout }, store: {}, canPublish: false }))
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubGlobal('fetch', fetchMock)
+  // The settings pop-up loads lazily: load it once here, not inside a test's one-second wait.
+  await import('@/components/admin/widgets/adjust/AdjustDialog')
 })
 afterEach(cleanup)
 afterEach(() => {

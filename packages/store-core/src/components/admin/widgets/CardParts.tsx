@@ -1,14 +1,31 @@
 'use client'
 
 import { useId } from 'react'
-import { TrendingDown, TrendingUp } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react'
 import { colorOf, seriesDelta } from '@/lib/dashboards/format'
-import type { NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
+import type { AlertRule, Format, NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
+import { TONE_COLOR, hitRule } from './card-look'
 import { useWidgetResult, type WidgetContext } from './query'
 import { useWidgetText } from './stores'
 import { useSeriesName, useValueText } from './value-text'
 
-// What a KPI card may carry under its value: a small line, a goal, further values.
+// What a KPI card may carry under its value: a small line, a goal, further values, the limit it is past.
+
+/** The limit a value is past, in words beside its colour: never colour alone. */
+export function LimitNote({ rules, value, format, num }: { rules?: AlertRule[]; value: number | null | undefined; format: Format; num?: NumberLook }) {
+  // i18n-keys: admin.adjust.cardKit.limit.*
+  const k = useTranslations('admin.adjust.cardKit.limit')
+  const valueText = useValueText()
+  const hit = hitRule(rules, value)
+  if (!hit) return null
+  return (
+    <p data-part="limit" className="mt-1 flex items-start gap-1 break-words text-xs text-foreground-secondary">
+      <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" style={{ color: TONE_COLOR[hit.tone] }} aria-hidden />
+      {k(hit.op === 'lt' ? 'below' : 'above', { limit: valueText(hit.value, format, num) })}
+    </p>
+  )
+}
 
 /** The value over the card's dates, as wide as the card. */
 export function SmallLine({ values, color, height = 28 }: { values: (number | null)[]; color?: string; height?: number }) {

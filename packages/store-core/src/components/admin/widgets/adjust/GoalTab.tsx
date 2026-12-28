@@ -32,11 +32,12 @@ export function GoalTab({ cfg, onChange, format }: { cfg: WidgetConfig; onChange
       <FormField label={t('adjust.rules')} hint={rules.length > 1 ? t('adjust.rulesHint') : undefined}>
         <div className="space-y-2">
           {rules.map((r, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+            // A phone gives a rule two lines: when and how much, then its colour and the way to remove it.
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 max-md:grid-cols-2">
               <AdminSelect sm ariaLabel={t('filterOp')} value={r.op} options={(['lt', 'gt'] as const).map((op) => ({ value: op, label: t(`ops.${op}`) }))} onChange={(op) => setRule(i, { op: op as AlertRule['op'] })} />
               <Amount label={t('filterValue')} format={format} value={r.value} onChange={(value) => setRule(i, { value: value ?? 0 })} />
               <AdminSelect sm ariaLabel={t('form.color')} value={r.tone} options={ALERT_TONES.map((tone) => ({ value: tone, label: word(TONE[tone]) }))} onChange={(tone) => setRule(i, { tone: tone as AlertTone })} />
-              <button type="button" onClick={() => setRules(rules.filter((_, j) => j !== i))} aria-label={t('adjust.removeRule')} title={t('adjust.removeRule')} className="control-md control-icon text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+              <button type="button" onClick={() => setRules(rules.filter((_, j) => j !== i))} aria-label={t('adjust.removeRule')} title={t('adjust.removeRule')} className="max-md:justify-self-end control-md control-icon text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
                 <X className="h-4 w-4" />
               </button>
               <span aria-hidden className="col-span-full -mt-1 h-0.5 rounded-full" style={{ background: TONE_COLOR[r.tone] }} />
@@ -76,6 +77,7 @@ function Amount({ label, format, value, onChange }: { label: string; format: For
       {sign && format !== 'pct' && <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">{sign}</span>}
       <NumberInput
         aria-label={label}
+        enterKeyHint="done"
         value={text}
         step="any"
         onChange={(e) => {

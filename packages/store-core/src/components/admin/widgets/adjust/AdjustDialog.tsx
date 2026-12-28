@@ -19,7 +19,7 @@ import { useCatalog, useWidgetHost, useWidgetText } from '../stores'
 import { WidgetCell } from '../WidgetGrid'
 import { BoardsTab } from './BoardsTab'
 import { Covers, DatesTab } from './DatesTab'
-import { DownloadMenu } from './DownloadMenu'
+import { DownloadMenu, useDownloads } from './DownloadMenu'
 import { fromDef, groupsFor, newCard, pageCard, seriesOf, sharedDims, similarTo, tidy, withType, type BuiltinInfo } from './edit'
 import { FiltersTab } from './FiltersTab'
 import { GoalTab } from './GoalTab'
@@ -187,8 +187,12 @@ function Editor({
   const origin = cfg && (page ? pageCard(page) : first.find((w) => w.id === cfg.id))
   const resets: MenuItem[] = []
   if (origin && JSON.stringify(origin) !== JSON.stringify(cfg)) resets.push({ label: t('resetCard'), onClick: () => change(origin) })
-  if (onReset) resets.push({ label: t('resetAll'), onClick: () => run(onReset) })
+  if (onReset) resets.push({ label: t('resetAll'), onClick: async () => (await confirm({ title: t('resetAll'), message: t('resetAllConfirm'), confirmLabel: t('reset') })) && run(onReset) })
   if (onUnpublish) resets.push({ label: t('unpublish'), onClick: unpublish })
+  const downloadProps = { cfg: cfg && own ? tidy(own) : null, name: cfg ? nameOf(cfg) : '', el: () => (cfg && onPage?.(cfg.id)) ?? null, ctx, adds: (m: string) => !!catalog?.measures.find((x) => x.id === m)?.adds, onError: setError }
+  const downloads = useDownloads(downloadProps)
+  // A phone keeps Save alone at the foot of the sheet, in reach of the thumb; the rest is behind "…" at its top.
+  const more: MenuItem[] = phone ? [...downloads, ...(onPublish ? [{ label: t('publish'), onClick: publish }] : []), ...resets] : []
 
   const draw = (w: WidgetConfig) => <WidgetCell cfg={tidy(w)} ctx={ctx} builtin={builtin} look={lookFor(tidy(w))} />
   const strip = (
@@ -313,9 +317,7 @@ function Editor({
               </p>
             )}
             {!phone && resets.length > 0 && <Menu label={t('reset')} icon={<RotateCcw className="h-4 w-4" aria-hidden />} items={resets} named disabled={busy} />}
-            {cfg && own && (
-              <DownloadMenu cfg={tidy(own)} name={nameOf(cfg)} el={() => onPage?.(cfg.id) ?? null} ctx={ctx} adds={(m) => !!catalog?.measures.find((x) => x.id === m)?.adds} onError={setError} />
-            )}
+            {!phone && cfg && own && <DownloadMenu {...downloadProps} />}
             {!phone && onPublish && (
               <FormButton type="button" variant="secondary" disabled={busy} onClick={publish}>
                 {t('publish')}
@@ -324,9 +326,9 @@ function Editor({
             <FormButton type="button" pending={busy} onClick={() => run(() => onSave(draft.map(tidy)))} className="max-md:flex-1">
               {t('save')}
             </FormButton>
-            {phone && (onPublish || resets.length > 0) && <Menu label={t('more')} icon={<MoreHorizontal className="h-4 w-4" aria-hidden />} items={[...(onPublish ? [{ label: t('publish'), onClick: publish }] : []), ...resets]} disabled={busy} />}
           </>
         }
+        headerActions={more.length > 0 ? <Menu label={t('more')} icon={<MoreHorizontal className="h-4 w-4" aria-hidden />} items={more} disabled={busy} down /> : undefined}
       >
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {(preview || !phone) && (
@@ -353,38 +355,62 @@ function Tabs({ tabs, value, onChange, focused }: { tabs: Tab[]; value: Tab; onC
   const row = useRef<HTMLDivElement>(null)
   const focus = (id: Tab) => row.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus({ preventScroll: true })
   const opened = useRef(focused && value)
+  // Wider than a phone, the row scrolls sideways: a fade at an edge says there are more tabs that way.
+  const [edges, setEdges] = useState({ start: false, end: false })
+  const measure = () => {
+    const el = row.current
+    if (!el) return
+    const at = Math.abs(el.scrollLeft)
+    setEdges({ start: at > 2, end: at + el.clientWidth < el.scrollWidth - 2 })
+  }
   // The pop-up opens on its tabs, not in the first field, which would open its list.
   useEffect(() => {
     if (opened.current) focus(opened.current)
   }, [])
+  useEffect(() => {
+    measure()
+    const el = row.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [tabs.length])
+  useEffect(() => {
+    row.current?.querySelector<HTMLElement>(`[data-tab="${value}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [value])
   return (
-    <div
-      ref={row}
-      role="tablist"
-      aria-label={t('settings')}
-      className="flex shrink-0 overflow-x-auto border-b border-border-default px-3 pt-2"
-      onKeyDown={(e) => {
-        const step = arrowStep(e.key, e.currentTarget)
-        if (!step) return
-        const next = tabs[(tabs.indexOf(value) + step + tabs.length) % tabs.length]
-        onChange(next)
-        focus(next)
-      }}
-    >
-      {tabs.map((id) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          data-tab={id}
-          aria-selected={id === value}
-          tabIndex={id === value ? 0 : -1}
-          onClick={() => onChange(id)}
-          className={`h-control shrink-0 whitespace-nowrap border-b-2 px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${id === value ? 'border-accent-500 font-semibold text-foreground' : 'border-transparent text-foreground-muted hover:text-foreground'}`}
-        >
-          {t(`tabs.${id}`)}
-        </button>
-      ))}
+    <div className="relative shrink-0">
+      <div
+        ref={row}
+        role="tablist"
+        aria-label={t('settings')}
+        onScroll={measure}
+        className="flex shrink-0 overflow-x-auto border-b border-border-default px-3 pt-2 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
+        onKeyDown={(e) => {
+          const step = arrowStep(e.key, e.currentTarget)
+          if (!step) return
+          const next = tabs[(tabs.indexOf(value) + step + tabs.length) % tabs.length]
+          onChange(next)
+          focus(next)
+        }}
+      >
+        {tabs.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            data-tab={id}
+            aria-selected={id === value}
+            tabIndex={id === value ? 0 : -1}
+            onClick={() => onChange(id)}
+            className={`h-control shrink-0 whitespace-nowrap border-b-2 px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${id === value ? 'border-accent-500 font-semibold text-foreground' : 'border-transparent text-foreground-muted hover:text-foreground'}`}
+          >
+            {t(`tabs.${id}`)}
+          </button>
+        ))}
+      </div>
+      {edges.start && <span aria-hidden data-edge="start" className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r from-surface-elevated to-transparent md:hidden rtl:bg-gradient-to-l" />}
+      {edges.end && <span aria-hidden data-edge="end" className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-surface-elevated to-transparent md:hidden rtl:bg-gradient-to-r" />}
     </div>
   )
 }

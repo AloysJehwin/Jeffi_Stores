@@ -26,8 +26,10 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   return json({})
 })
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubGlobal('fetch', fetchMock)
+  // The settings pop-up loads lazily: load it once here, not inside a test's one-second wait.
+  await import('@/components/admin/widgets/adjust/AdjustDialog')
 })
 afterEach(cleanup)
 

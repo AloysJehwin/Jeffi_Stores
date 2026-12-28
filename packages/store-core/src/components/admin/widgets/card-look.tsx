@@ -13,10 +13,13 @@ import { CARD_ICON } from './card-icons'
 
 export const TONE_COLOR: Record<AlertTone, string> = { red: 'rgb(220 38 38)', amber: 'rgb(217 119 6)', green: 'rgb(22 163 74)' }
 
+/** The first rule `value` meets. */
+export const hitRule = (rules: AlertRule[] | undefined, value: number | null | undefined): AlertRule | undefined =>
+  value == null ? undefined : rules?.find((r) => (r.op === 'lt' ? value < r.value : value > r.value))
+
 /** Colour of the first rule `value` meets. */
 export function alertColor(rules: AlertRule[] | undefined, value: number | null | undefined): string | undefined {
-  if (value == null) return undefined
-  const hit = rules?.find((r) => (r.op === 'lt' ? value < r.value : value > r.value))
+  const hit = hitRule(rules, value)
   return hit && TONE_COLOR[hit.tone]
 }
 

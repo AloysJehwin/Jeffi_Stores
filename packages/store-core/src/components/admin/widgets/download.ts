@@ -62,8 +62,29 @@ export async function elementPng(el: HTMLElement): Promise<Blob | null> {
   }
 }
 
+const asBlob = (data: Blob | string, type: string) => (typeof data === 'string' ? new Blob(['\uFEFF', data], { type }) : data)
+
+/** A touch screen hands the file to the phone's own share sheet (keep it in Files, send it…); a computer, or a phone
+ * that can't share files, downloads it. Putting the sheet away keeps nothing and downloads nothing. */
+export async function deliver(data: Blob | string, file: string, type = 'text/csv;charset=utf-8'): Promise<void> {
+  const blob = asBlob(data, type)
+  const nav = typeof navigator === 'undefined' ? undefined : navigator
+  if (nav?.share && nav.canShare && window.matchMedia?.('(pointer: coarse)').matches) {
+    const shared = new File([blob], file, { type: blob.type || type })
+    if (nav.canShare({ files: [shared] })) {
+      try {
+        await nav.share({ files: [shared], title: file })
+        return
+      } catch (e) {
+        if ((e as { name?: string } | null)?.name === 'AbortError') return
+      }
+    }
+  }
+  saveFile(blob, file, type)
+}
+
 export function saveFile(data: Blob | string, file: string, type = 'text/csv;charset=utf-8') {
-  const blob = typeof data === 'string' ? new Blob(['\uFEFF', data], { type }) : data
+  const blob = asBlob(data, type)
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = file

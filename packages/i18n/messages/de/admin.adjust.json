@@ -66,6 +66,8 @@
     "more": "Mehr",
     "offMap": "Nicht auf der Karte: {names}",
     "others": "Sonstige",
+    "most": "Höchster Wert: {name} · {value}",
+    "vsYear": "ggü. Vorjahr",
     "derived": {
       "div": "{a} pro {b}",
       "pct": "{a} in % von {b}",
@@ -103,6 +105,10 @@
       "below": "{name} ist unter {limit} gefallen",
       "above": "{name} ist über {limit} gestiegen",
       "message": "Jetzt {value}, vom {from} bis {to}."
+    },
+    "limit": {
+      "below": "Unter {limit}",
+      "above": "Über {limit}"
     },
     "download": {
       "label": "Herunterladen",
@@ -238,6 +244,7 @@
   "reset": "Zurücksetzen",
   "resetCard": "Diese Karte zurücksetzen",
   "resetAll": "Gesamten Abschnitt zurücksetzen",
+  "resetAllConfirm": "Ihr eigenes Layout dieses Abschnitts wird entfernt. Sie sehen wieder das Layout des Teams oder die Karten der Seite.",
   "more": "Mehr",
   "discard": "Ihre Änderungen verwerfen?",
   "discardYes": "Verwerfen",

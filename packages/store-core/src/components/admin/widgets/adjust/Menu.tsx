@@ -8,7 +8,7 @@ export interface MenuItem {
   onClick: () => void
 }
 
-export function Menu({ label, icon, items, named, disabled }: { label: string; icon: ReactNode; items: MenuItem[]; /** Shows its label beside the icon. */ named?: boolean; disabled?: boolean }) {
+export function Menu({ label, icon, items, named, disabled, down }: { label: string; icon: ReactNode; items: MenuItem[]; /** Shows its label beside the icon. */ named?: boolean; disabled?: boolean; /** Opens under the button (in a header). */ down?: boolean }) {
   const [open, setOpen] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
   return (
@@ -27,7 +27,7 @@ export function Menu({ label, icon, items, named, disabled }: { label: string; i
         {icon}
         {named && label}
       </button>
-      <Popover open={open} anchor={btn} placement={named ? 'top-start' : 'top-end'} onDismiss={() => setOpen(false)} role="menu" className="min-w-48 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-lg">
+      <Popover open={open} anchor={btn} placement={down ? 'bottom-end' : named ? 'top-start' : 'top-end'} onDismiss={() => setOpen(false)} role="menu" className="min-w-48 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-lg">
         {items.map((it) => (
           <button
             key={it.label}
@@ -37,7 +37,7 @@ export function Menu({ label, icon, items, named, disabled }: { label: string; i
               setOpen(false)
               it.onClick()
             }}
-            className="flex min-h-8 w-full items-center px-3 py-1.5 text-start text-sm text-foreground hover:bg-surface-secondary max-md:min-h-control"
+            className="flex min-h-8 w-full items-center px-3 py-1.5 text-start text-sm text-foreground hover:bg-surface-secondary max-md:min-h-11"
           >
             {it.label}
           </button>

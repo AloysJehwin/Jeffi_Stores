@@ -342,10 +342,48 @@ describe('on a phone', () => {
     expect(document.querySelector('[data-part="preview"]')).toBeTruthy()
     expect(screen.getByRole('dialog', { name: 'Adjust Sales' })).toBeTruthy()
     expect(dialog().getByRole('tab', { name: 'Values' }).getAttribute('aria-selected')).toBe('true')
+    // Save stands alone at the foot, in reach of the thumb; the rest is behind "…" at the top.
+    const foot = document.querySelector<HTMLElement>('.dialog-footer')!
+    expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save'])
+    expect(foot.contains(dialog().getByRole('button', { name: 'More' }))).toBe(false)
     press('More')
-    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Publish for the team', 'Reset the whole section'])
+    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Picture (PNG)', 'Table (CSV)', 'Publish for the team', 'Reset the whole section'])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Reset the whole section' }))
     await waitFor(() => expect(reset).toHaveBeenCalled())
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reset the whole section' }))
+  })
+
+  it('does not reset the whole section when the question is put away', async () => {
+    phone = true
+    confirm.mockResolvedValue(false)
+    const reset = vi.fn().mockResolvedValue(null)
+    await openOwn([line], { onReset: reset })
+    press('More')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset the whole section' }))
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(reset).not.toHaveBeenCalled()
+  })
+
+  it('fades the edge of the tabs where more of them lie to the side', async () => {
+    phone = true
+    const sizes = ['clientWidth', 'scrollWidth'].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)] as const)
+    const wide = (k: string, n: number) => Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return this.getAttribute('role') === 'tablist' ? n : 0 } })
+    wide('clientWidth', 300)
+    wide('scrollWidth', 900)
+    try {
+      await openOwn([line])
+      const list = dialog().getByRole('tablist')
+      const edge = (side: string) => list.parentElement!.querySelector(`[data-edge="${side}"]`)
+      expect(edge('end')).toBeTruthy()
+      expect(edge('start')).toBeNull()
+      Object.defineProperty(list, 'scrollLeft', { configurable: true, value: 600 })
+      fireEvent.scroll(list)
+      expect(edge('start')).toBeTruthy()
+      expect(edge('end')).toBeNull()
+    } finally {
+      for (const [k, d] of sizes) if (d) Object.defineProperty(HTMLElement.prototype, k, d)
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[k]
+    }
   })
 })
 
@@ -374,6 +412,8 @@ describe('each part on its own', () => {
     render(<FiltersTab cfg={{ ...tile, type: 'hbar', dim: 'city' }} onChange={change} dims={dims} />)
     fireEvent.change(screen.getByLabelText('How many to show'), { target: { value: '5000' } })
     expect(last().limit).toBeLessThan(5000)
+    // A whole number: a phone shows its keypad of digits.
+    expect(screen.getByLabelText('How many to show').getAttribute('inputmode')).toBe('numeric')
   })
   it('target: a share is typed as per cent', () => {
     render(<GoalTab cfg={{ ...tile, target: 0.25, alerts: [{ op: 'gt', value: 0.5, tone: 'green' }] }} onChange={change} format="pct" />)

@@ -66,6 +66,8 @@
     "more": "Banyak",
     "offMap": "Tidak ada di peta: {names}",
     "others": "Lainnya",
+    "most": "Terbanyak: {name} · {value}",
+    "vsYear": "vs tahun lalu",
     "derived": {
       "div": "{a} per {b}",
       "pct": "{a} sebagai % dari {b}",
@@ -103,6 +105,10 @@
       "below": "{name} turun di bawah {limit}",
       "above": "{name} naik di atas {limit}",
       "message": "Sekarang {value}, dari {from} sampai {to}."
+    },
+    "limit": {
+      "below": "Di bawah {limit}",
+      "above": "Di atas {limit}"
     },
     "download": {
       "label": "Unduh",
@@ -238,6 +244,7 @@
   "reset": "Atur ulang",
   "resetCard": "Atur ulang kartu ini",
   "resetAll": "Atur ulang seluruh bagian",
+  "resetAllConfirm": "Tata letak Anda sendiri untuk bagian ini dihapus. Anda akan melihat lagi tata letak tim, atau kartu bawaan halaman.",
   "more": "Lainnya",
   "discard": "Buang perubahan Anda?",
   "discardYes": "Buang",

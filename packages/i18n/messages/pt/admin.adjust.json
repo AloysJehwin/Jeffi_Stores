@@ -66,6 +66,8 @@
     "more": "Mais",
     "offMap": "Fora do mapa: {names}",
     "others": "Outros",
+    "most": "Máximo: {name} · {value}",
+    "vsYear": "vs. ano passado",
     "derived": {
       "div": "{a} por {b}",
       "pct": "{a} como % de {b}",
@@ -103,6 +105,10 @@
       "below": "{name} ficou abaixo de {limit}",
       "above": "{name} passou de {limit}",
       "message": "Agora é {value}, de {from} a {to}."
+    },
+    "limit": {
+      "below": "Abaixo de {limit}",
+      "above": "Acima de {limit}"
     },
     "download": {
       "label": "Baixar",
@@ -238,6 +244,7 @@
   "reset": "Redefinir",
   "resetCard": "Redefinir este cartão",
   "resetAll": "Redefinir a seção inteira",
+  "resetAllConfirm": "O seu layout próprio desta seção será removido. Você verá de novo o layout da equipe ou os cartões próprios da página.",
   "more": "Mais",
   "discard": "Descartar suas alterações?",
   "discardYes": "Descartar",

@@ -66,6 +66,8 @@
     "more": "Plus",
     "offMap": "Hors de la carte : {names}",
     "others": "Autres",
+    "most": "Maximum : {name} · {value}",
+    "vsYear": "par rapport à l'an dernier",
     "derived": {
       "div": "{a} par {b}",
       "pct": "{a} en % de {b}",
@@ -103,6 +105,10 @@
       "below": "{name} est passé sous {limit}",
       "above": "{name} a dépassé {limit}",
       "message": "Valeur actuelle : {value}, du {from} au {to}."
+    },
+    "limit": {
+      "below": "Sous {limit}",
+      "above": "Au-dessus de {limit}"
     },
     "download": {
       "label": "Télécharger",
@@ -238,6 +244,7 @@
   "reset": "Réinitialiser",
   "resetCard": "Réinitialiser cette carte",
   "resetAll": "Réinitialiser toute la section",
+  "resetAllConfirm": "Votre propre disposition de cette section sera supprimée. Vous verrez de nouveau celle de l'équipe, ou les cartes propres à la page.",
   "more": "Plus",
   "discard": "Supprimer vos modifications ?",
   "discardYes": "Supprimer",

@@ -66,6 +66,8 @@
     "more": "More",
     "offMap": "Not on the map: {names}",
     "others": "Others",
+    "most": "Most: {name} · {value}",
+    "vsYear": "vs last year",
     "derived": {
       "div": "{a} per {b}",
       "pct": "{a} as % of {b}",
@@ -103,6 +105,10 @@
       "below": "{name} fell below {limit}",
       "above": "{name} went above {limit}",
       "message": "It is {value} now, for {from} to {to}."
+    },
+    "limit": {
+      "below": "Below {limit}",
+      "above": "Above {limit}"
     },
     "download": {
       "label": "Download",
@@ -238,6 +244,7 @@
   "reset": "Reset",
   "resetCard": "Reset this card",
   "resetAll": "Reset the whole section",
+  "resetAllConfirm": "Your own layout of this section is removed. You see the team's layout again, or the page's own cards.",
   "more": "More",
   "discard": "Discard your changes?",
   "discardYes": "Discard",
