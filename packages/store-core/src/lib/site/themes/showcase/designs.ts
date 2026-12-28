@@ -35,4 +35,8 @@ export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
   d('crafted-portfolio', 'portfolio', 'Album', ['header.warm', 'opening.hearth', 'work.album', 'services.labels', 'reviews.notes', 'call.band', 'contact.form', 'footer.warm'], ['events', 'beauty', 'repair', 'other'], ['work3']),
   d('crafted-local', 'local', 'Market Stall', ['header.warm', 'opening.basket', 'services.list', 'reviews.carousel', 'questions.warm', 'visit.card', 'contact.form', 'footer.warm'], ['food', 'shop', 'stay'], ['hours', 'photos3']),
   d('crafted-trusted', 'trusted', 'Open House', ['header.warm', 'opening.bunting', 'numbers.tags', 'services.list', 'why.stitched', 'reviews.notes', 'questions.warm', 'contact.full', 'footer.warm'], ['stay', 'food', 'teaching', 'health'], ['reviews2']),
+  d('bazaar-local', 'local', 'Market Lane', ['header.dense', 'opening.grid', 'services.tiles', 'reviews.grid', 'questions.compact', 'visit.map', 'contact.form', 'footer.dense'], ['food', 'shop', 'repair'], ['hours', 'photos3']),
+  d('bazaar-practical', 'practical', 'Rate Card', ['header.dense', 'opening.counter', 'services.pricelist', 'steps.compact', 'reviews.top', 'call.strip', 'contact.form', 'footer.dense'], ['repair', 'beauty', 'other'], ['hours', 'prices']),
+  d('bazaar-trusted', 'trusted', 'Crowd Favourite', ['header.dense', 'opening.ticker', 'numbers.band', 'reviews.grid', 'services.rows', 'why.badges', 'questions.compact', 'contact.full', 'footer.dense'], ['food', 'teaching', 'shop'], ['reviews2']),
+  d('bazaar-portfolio', 'portfolio', 'Shop Window', ['header.dense', 'opening.banner', 'work.wall', 'services.rows', 'reviews.strip', 'call.strip', 'contact.full', 'footer.dense'], ['events', 'beauty', 'shop'], ['photo', 'work3']),
 ]
