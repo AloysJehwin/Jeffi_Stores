@@ -6019,6 +6019,7 @@
       "result": "{state}: {added} చేర్చాము, {updated} అప్‌డేట్ చేశాము",
       "left": {
         "chain": "{count, plural, one {{count} దుకాణం చైన్‌కు చెందినది} other {{count} దుకాణాలు చైన్‌లకు చెందినవి}}",
+        "unfit": "{count, plural, one {{count} దుకాణం సేవ లేదా పంపలేని ఆహారం ఇస్తుంది} other {{count} దుకాణాలు సేవ లేదా పంపలేని ఆహారం ఇస్తాయి}}",
         "website": "{count, plural, one {{count} దుకాణానికి సొంత వెబ్‌సైట్ ఉంది} other {{count} దుకాణాలకు సొంత వెబ్‌సైట్ ఉంది}}",
         "noWay": "{count, plural, one {{count} దుకాణానికి ఈ దేశంలో అనుమతి ఉన్న సంప్రదింపు లేదు} other {{count} దుకాణాలకు ఈ దేశంలో అనుమతి ఉన్న సంప్రదింపు లేదు}}",
         "repeat": "{count, plural, one {{count} దుకాణం మ్యాప్‌లో రెండుసార్లు ఉంది} other {{count} దుకాణాలు మ్యాప్‌లో రెండుసార్లు ఉన్నాయి}}",

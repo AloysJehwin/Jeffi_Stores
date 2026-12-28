@@ -6309,6 +6309,7 @@
       "result": "{state}: {added} added, {updated} brought up to date",
       "left": {
         "chain": "{count, plural, one {{count} belongs to a chain} other {{count} belong to a chain}}",
+        "unfit": "{count, plural, one {{count} offers a service or food that can't be sent} other {{count} offer a service or food that can't be sent}}",
         "website": "{count, plural, one {{count} has its own website} other {{count} have their own website}}",
         "noWay": "{count, plural, one {{count} has no contact this country allows} other {{count} have no contact this country allows}}",
         "repeat": "{count, plural, one {{count} is on the map twice} other {{count} are on the map twice}}",

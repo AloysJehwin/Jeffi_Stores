@@ -26,7 +26,7 @@ const shop = (o: Partial<ShopRow> = {}): ShopRow => ({
   id: 'b1', ref: 'node/1', name: 'Mala Silks', trade: 'clothes', country: 'IN', region: 'IN-TN', city: 'Madurai', address: '4 East Street, 625001', language: 'ta',
   phone: '+919876543210', email: null, website: null, social: null, way: 'call', listedAt: '2026-11-02T00:00:00.000Z', status: 'found', createdAt: '2026-12-28T00:00:00.000Z', ...o,
 })
-const empty = { chain: 0, website: 0, noWay: 0, repeat: 0, known: 0 }
+const empty = { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0, known: 0 }
 
 const calls: { method: string; url: string; body: unknown }[] = []
 let rows: ShopRow[] = []

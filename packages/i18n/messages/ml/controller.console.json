@@ -6019,6 +6019,7 @@
       "result": "{state}: {added} ചേർത്തു, {updated} പുതുക്കി",
       "left": {
         "chain": "{count, plural, one {{count} കട ഒരു ശൃംഖലയുടേതാണ്} other {{count} കടകൾ ശൃംഖലകളുടേതാണ്}}",
+        "unfit": "{count, plural, one {{count} കട സേവനമോ അയയ്ക്കാനാവാത്ത ഭക്ഷണമോ നൽകുന്നു} other {{count} കടകൾ സേവനമോ അയയ്ക്കാനാവാത്ത ഭക്ഷണമോ നൽകുന്നു}}",
         "website": "{count, plural, one {{count} കടയ്ക്ക് സ്വന്തം വെബ്സൈറ്റുണ്ട്} other {{count} കടകൾക്ക് സ്വന്തം വെബ്സൈറ്റുണ്ട്}}",
         "noWay": "{count, plural, one {{count} കടയ്ക്ക് ഈ രാജ്യത്ത് അനുവദനീയമായ ബന്ധപ്പെടൽ മാർഗമില്ല} other {{count} കടകൾക്ക് ഈ രാജ്യത്ത് അനുവദനീയമായ ബന്ധപ്പെടൽ മാർഗമില്ല}}",
         "repeat": "{count, plural, one {{count} കട മാപ്പിൽ രണ്ടുതവണ ഉണ്ട്} other {{count} കടകൾ മാപ്പിൽ രണ്ടുതവണ ഉണ്ട്}}",

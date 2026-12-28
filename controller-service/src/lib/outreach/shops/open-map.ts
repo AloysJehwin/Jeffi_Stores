@@ -137,7 +137,16 @@ const addressOf = (t: Record<string, string>) =>
   clean([[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:suburb'], t['addr:postcode']].filter(Boolean).join(', '), 200)
 
 const isBrand = (t: Record<string, string>) => !!(t.brand || t['brand:wikidata'] || t['operator:wikidata'])
-const nameKey = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+// \p{M}: without the vowel signs of Indian scripts ராஜா and ரோஜா would be one name.
+const words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+const nameKey = (s: string) => words(s).join('')
+/** "The Raymond Shop": raymond, raymond shop. */
+const startsOf = (name: string): string[] => {
+  const w = words(name).filter((v, i) => i > 0 || v !== 'the')
+  return w.map((_, i) => w.slice(0, i + 1).join(' '))
+}
+// Repairs, salons, hire, a tea stall, fresh meat: tagged like the shops of the trade, but nothing a store can send.
+const CANT_SEND = /\b(?:repair(?:s|ing)?|servic(?:es?|ing)|salons?|saloon|parlou?rs?|spa|tattoos?|piercing|hire|rentals?|op shop|ration shop|(?:tea|coffee|chai) (?:stall|point|corner)|(?:net|internet|cyber|gaming) cafe|chicken|mutton|veg(?:etables?)? (?:&|and) fruits?|fruits? (?:&|and) veg(?:etables?)?)\b/i
 /** The same name, number or mail on this many shops: a chain, or the one who put them on the map. */
 const CHAIN = 3
 
@@ -147,7 +156,7 @@ export function readShops(elements: MapElement[], region: ShopRegion, o: { witho
   const towns = elements.flatMap((e): Town[] =>
     e.tags?.place && !e.tags.shop && e.lat != null && e.lon != null ? [{ name: e.tags['name:en'] || e.tags.name, lat: e.lat, lon: e.lon, city: e.tags.place === 'city' }] : []
   )
-  const left = { chain: 0, website: 0, noWay: 0, repeat: 0 }
+  const left = { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0 }
   const read = elements.flatMap(e => {
     const tags = e.tags
     const trade = tradeOf(tags?.shop)
@@ -161,6 +170,11 @@ export function readShops(elements: MapElement[], region: ShopRegion, o: { witho
   const keys = (r: { name: string; phone: string | null; email: string | null }) => [`n:${nameKey(r.name)}`, r.phone, r.email].filter((k): k is string => !!k && k !== 'n:')
   for (const r of read) for (const k of keys(r)) seen.set(k, (seen.get(k) ?? 0) + 1)
 
+  // The map tags a brand on some of its shops only: a name of the same trade that starts with it is one more of them.
+  const brands = new Set(read.filter(r => isBrand(r.tags)).map(r => `${r.trade} ${startsOf(r.tags.brand || r.name).at(-1)}`))
+  const chain = (r: (typeof read)[number]) =>
+    isBrand(r.tags) || keys(r).some(k => (seen.get(k) ?? 0) >= CHAIN) || startsOf(r.name).some(s => brands.has(`${r.trade} ${s}`))
+
   const taken = new Set<string>()
   const leave = (why: keyof typeof left): MapShop[] => {
     left[why]++
@@ -168,7 +182,8 @@ export function readShops(elements: MapElement[], region: ShopRegion, o: { witho
   }
   const shops = read.flatMap((r): MapShop[] => {
     const { e, tags, trade, name, phone, email } = r
-    if (isBrand(tags) || keys(r).some(k => (seen.get(k) ?? 0) >= CHAIN)) return leave('chain')
+    if (chain(r)) return leave('chain')
+    if (CANT_SEND.test(name)) return leave('unfit')
     const way = wayFor(country, { phone, email })
     if (!way) return leave('noWay')
     const { website, social } = sitesOf(tags)

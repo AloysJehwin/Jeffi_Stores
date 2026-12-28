@@ -307,9 +307,10 @@ charge and also for shops outside India. Google's search above stays as it is.
   (`src/lib/outreach/shops/contact-rules.ts`, the reading in [`docs/SHOP_CONTACT_RULES.md`](../SHOP_CONTACT_RULES.md)).
   India: a mobile number. United States and Australia: a mail address. A country that is not listed is closed.
 - **Flow.** Find shops reads one state for the trades picked (`ecom_outreach:write`, 60 searches an hour for the program)
-  and adds the suitable ones. Left out, with the reason and the count: chains (a brand, or the same name, number or mail
-  three times), shops with a site of their own unless asked for, no allowed contact, entered twice, already a contact or
-  suppressed. A landline is no mobile, whatever its length.
+  and adds the suitable ones. Left out, with the reason and the count: chains (a brand, a name that
+  starts with a brand of the same trade, or the same name, number or mail three times), services and food that can't be
+  sent, by the name, shops with a site of their own unless asked for, no allowed contact, entered twice, already a contact
+  or suppressed. A landline is no mobile, whatever its length.
 - **What is kept.** Name, trade, place, language, the one allowed contact, site or social page, the map's reference. The
   names of the people who edit the map are never read. The outreach-calls cron deletes a shop nobody contacted after 180
   days without being found again; one taken off the list keeps its map reference only after 30 days, so that it stays off.

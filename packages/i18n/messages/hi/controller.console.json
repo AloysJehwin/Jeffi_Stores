@@ -6019,6 +6019,7 @@
       "result": "{state}: {added} जोड़ी गईं, {updated} अपडेट हुईं",
       "left": {
         "chain": "{count, plural, one {{count} किसी चेन की है} other {{count} किसी चेन की हैं}}",
+        "unfit": "{count, plural, one {{count} सेवा या ऐसा खाना देती है जो भेजा नहीं जा सकता} other {{count} सेवा या ऐसा खाना देती हैं जो भेजा नहीं जा सकता}}",
         "website": "{count, plural, one {{count} की अपनी वेबसाइट है} other {{count} की अपनी वेबसाइट है}}",
         "noWay": "{count, plural, one {{count} का इस देश में मान्य कोई संपर्क नहीं है} other {{count} का इस देश में मान्य कोई संपर्क नहीं है}}",
         "repeat": "{count, plural, one {{count} नक्शे पर दो बार है} other {{count} नक्शे पर दो बार हैं}}",

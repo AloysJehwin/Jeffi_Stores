@@ -46,7 +46,7 @@ describe.skipIf(!API_DB_ENABLED)('shops from the open map (real DB)', () => {
     const a = shop({ name: `Apitest Sarees ${tag}`, phone: phone(1) })
     const b = shop({ name: `Apitest Books ${tag}`, shop: 'books', phone: phone(2), website: `https://books-${tag}.example` })
     answer(town('Madhuranagar', 11.02, 77.01), a, b)
-    expect(await find()).toEqual({ found: 2, added: 2, updated: 0, left: { chain: 0, website: 0, noWay: 0, repeat: 0, known: 0 }, cut: false })
+    expect(await find()).toEqual({ found: 2, added: 2, updated: 0, left: { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0, known: 0 }, cut: false })
 
     a.tags!.name = `Apitest Silks ${tag}`
     expect(await find()).toMatchObject({ found: 2, added: 0, updated: 2 })

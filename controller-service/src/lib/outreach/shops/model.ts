@@ -63,7 +63,7 @@ export interface MapShop {
 }
 
 /** Why a shop of the search is not kept. */
-export const LEFT_OUT = ['chain', 'website', 'noWay', 'repeat', 'known'] as const
+export const LEFT_OUT = ['chain', 'unfit', 'website', 'noWay', 'repeat', 'known'] as const
 export type LeftOut = Record<(typeof LEFT_OUT)[number], number>
 
 export interface ShopSearchResult {

@@ -6019,6 +6019,7 @@
       "result": "{state}: {added}টি যোগ হয়েছে, {updated}টি আপডেট হয়েছে",
       "left": {
         "chain": "{count, plural, one {{count}টি দোকান কোনও চেনের} other {{count}টি দোকান কোনও চেনের}}",
+        "unfit": "{count, plural, one {{count}টি দোকান পরিষেবা বা পাঠানো যায় না এমন খাবার দেয়} other {{count}টি দোকান পরিষেবা বা পাঠানো যায় না এমন খাবার দেয়}}",
         "website": "{count, plural, one {{count}টি দোকানের নিজের ওয়েবসাইট আছে} other {{count}টি দোকানের নিজের ওয়েবসাইট আছে}}",
         "noWay": "{count, plural, one {{count}টি দোকানের এই দেশে অনুমোদিত যোগাযোগ নেই} other {{count}টি দোকানের এই দেশে অনুমোদিত যোগাযোগ নেই}}",
         "repeat": "{count, plural, one {{count}টি দোকান মানচিত্রে দুবার আছে} other {{count}টি দোকান মানচিত্রে দুবার আছে}}",

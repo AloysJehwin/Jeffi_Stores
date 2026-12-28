@@ -6019,6 +6019,7 @@
       "result": "{state}: {added} ಸೇರಿಸಲಾಗಿದೆ, {updated} ನವೀಕರಿಸಲಾಗಿದೆ",
       "left": {
         "chain": "{count, plural, one {{count} ಅಂಗಡಿ ಚೈನ್‌ಗೆ ಸೇರಿದೆ} other {{count} ಅಂಗಡಿಗಳು ಚೈನ್‌ಗಳಿಗೆ ಸೇರಿವೆ}}",
+        "unfit": "{count, plural, one {{count} ಅಂಗಡಿ ಸೇವೆ ಅಥವಾ ಕಳುಹಿಸಲಾಗದ ಆಹಾರ ನೀಡುತ್ತದೆ} other {{count} ಅಂಗಡಿಗಳು ಸೇವೆ ಅಥವಾ ಕಳುಹಿಸಲಾಗದ ಆಹಾರ ನೀಡುತ್ತವೆ}}",
         "website": "{count, plural, one {{count} ಅಂಗಡಿಗೆ ಸ್ವಂತ ವೆಬ್‌ಸೈಟ್ ಇದೆ} other {{count} ಅಂಗಡಿಗಳಿಗೆ ಸ್ವಂತ ವೆಬ್‌ಸೈಟ್ ಇದೆ}}",
         "noWay": "{count, plural, one {{count} ಅಂಗಡಿಗೆ ಈ ದೇಶದಲ್ಲಿ ಅನುಮತಿ ಇರುವ ಸಂಪರ್ಕವಿಲ್ಲ} other {{count} ಅಂಗಡಿಗಳಿಗೆ ಈ ದೇಶದಲ್ಲಿ ಅನುಮತಿ ಇರುವ ಸಂಪರ್ಕವಿಲ್ಲ}}",
         "repeat": "{count, plural, one {{count} ಅಂಗಡಿ ನಕ್ಷೆಯಲ್ಲಿ ಎರಡು ಬಾರಿ ಇದೆ} other {{count} ಅಂಗಡಿಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಎರಡು ಬಾರಿ ಇವೆ}}",

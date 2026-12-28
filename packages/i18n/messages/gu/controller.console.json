@@ -6019,6 +6019,7 @@
       "result": "{state}: {added} ઉમેરી, {updated} અપડેટ કરી",
       "left": {
         "chain": "{count, plural, one {{count} દુકાન ચેઇનની છે} other {{count} દુકાનો ચેઇનની છે}}",
+        "unfit": "{count, plural, one {{count} દુકાન સેવા અથવા મોકલી ન શકાય એવો ખોરાક આપે છે} other {{count} દુકાનો સેવા અથવા મોકલી ન શકાય એવો ખોરાક આપે છે}}",
         "website": "{count, plural, one {{count} દુકાનની પોતાની વેબસાઇટ છે} other {{count} દુકાનોની પોતાની વેબસાઇટ છે}}",
         "noWay": "{count, plural, one {{count} દુકાનનો આ દેશમાં મંજૂર સંપર્ક નથી} other {{count} દુકાનોનો આ દેશમાં મંજૂર સંપર્ક નથી}}",
         "repeat": "{count, plural, one {{count} દુકાન નકશા પર બે વાર છે} other {{count} દુકાનો નકશા પર બે વાર છે}}",

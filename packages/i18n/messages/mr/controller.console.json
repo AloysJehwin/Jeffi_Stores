@@ -6019,6 +6019,7 @@
       "result": "{state}: {added} जोडली, {updated} अद्ययावत केली",
       "left": {
         "chain": "{count, plural, one {{count} दुकान साखळीचे आहे} other {{count} दुकाने साखळीची आहेत}}",
+        "unfit": "{count, plural, one {{count} दुकान सेवा किंवा पाठवता न येणारे खाद्यपदार्थ देते} other {{count} दुकाने सेवा किंवा पाठवता न येणारे खाद्यपदार्थ देतात}}",
         "website": "{count, plural, one {{count} दुकानाची स्वतःची वेबसाइट आहे} other {{count} दुकानांची स्वतःची वेबसाइट आहे}}",
         "noWay": "{count, plural, one {{count} दुकानाचा या देशात परवानगी असलेला संपर्क नाही} other {{count} दुकानांचा या देशात परवानगी असलेला संपर्क नाही}}",
         "repeat": "{count, plural, one {{count} दुकान नकाशावर दोनदा आहे} other {{count} दुकाने नकाशावर दोनदा आहेत}}",

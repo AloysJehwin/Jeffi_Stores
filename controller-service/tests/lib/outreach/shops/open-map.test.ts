@@ -94,7 +94,7 @@ describe('readShops', () => {
   it('reads one shop in India: called on its mobile, its mail not taken over', () => {
     const r = read([town('Madhuranagar', 11.01, 77), shop({ name: ' Kaveri  Silks ', phone: '98765 43210', email: 'a@b.example', 'addr:housenumber': '4', 'addr:street': 'Car Street', 'addr:postcode': '600001' }, { id: 7 })])
     expect(r).toEqual({
-      found: 1, left: { chain: 0, website: 0, noWay: 0, repeat: 0 },
+      found: 1, left: { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0 },
       shops: [{
         ref: 'node/7', name: 'Kaveri Silks', trade: 'clothes', city: 'Madhuranagar', address: '4 Car Street, 600001', language: 'ta',
         phone: '+919876543210', email: null, website: null, social: null, way: 'call', listedAt: '2026-05-01T10:00:00Z',
@@ -125,6 +125,24 @@ describe('readShops', () => {
     ], TN, true)
     expect(r.shops.map(s => s.name)).toEqual(['First'])
     expect(r).toMatchObject({ found: 11, left: { chain: 7, website: 1, noWay: 1, repeat: 1 } })
+  })
+
+  const kept = (...tags: Record<string, string>[]) => read(tags.map((t, i) => shop({ phone: `98765001${10 + i}`, ...t }))).shops.map(s => s.name)
+
+  it('knows a brand by its name where the map forgot the tag, within its trade', () => {
+    expect(kept({ name: 'Bigbrand', brand: 'Bigbrand' }, { name: 'The Bigbrand Shop' }, { name: 'BIGBRAND, Main Road' }, { name: 'Bigbrands Tailoring' }, { name: 'Bigbrand Sofas', shop: 'furniture' }))
+      .toEqual(['Bigbrands Tailoring', 'Bigbrand Sofas'])
+  })
+
+  it('never takes names that differ in their vowel signs for a chain', () => {
+    expect(kept({ name: 'ராஜா' }, { name: 'ரோஜா' }, { name: 'ராஜி' })).toHaveLength(3)
+  })
+
+  it('leaves out services and food that cannot be sent, by the name', () => {
+    const names = ['Quick Mobile Repair', 'City Laptop Service Centre', 'Corner Tea Stall', 'Party Hire', 'Bridal Salon', 'Fresh Chicken', 'Veg & Fruits']
+    const r = read(names.map((name, i) => shop({ name, phone: `98765002${10 + i}` })))
+    expect(r).toMatchObject({ shops: [], left: { unfit: names.length } })
+    expect(kept({ name: 'Highland Tea Merchants' }, { name: 'Repairman Toys' })).toHaveLength(2)
   })
 
   it('goes by the script on the sign before the language of the state', () => {
