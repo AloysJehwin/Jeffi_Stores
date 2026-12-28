@@ -9,6 +9,7 @@ import { businessView, faqViews, pictureView, serviceViews, statViews, testimoni
 import { ASPECTS, CodeImage, ItemsLayout, TESTIMONIAL_SLIDE, markSpot } from '@/components/visitor/site/code/common/tiles'
 import { layoutProps } from './common'
 import { spotId } from '@/lib/showcase/spots'
+import { LABEL_KEYS, WORDS_BINDING, wordsRecord, type WordLabels } from '@/lib/showcase/words'
 import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
 import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/parts/showcase/LeadFormPart'
 
@@ -59,6 +60,23 @@ defineCodeComponent({
     if (!ctx.renderItem) return null
     const v = await view(ctx.data)
     return v ? ctx.renderItem(businessView(v.business), 0) : null
+  },
+})
+
+defineCodeComponent({
+  name: 'Words',
+  pages: PAGES,
+  props: z.object({}),
+  binding: WORDS_BINDING,
+  describe:
+    "The page's words, once: <Words>{w => <h2>{w.services_title}</h2>}</Words>. Every heading, sentence and button text comes from here and always has a text; the short labels from w.label, the section links from w.nav, the first way to reach the business from w.reach. A section writes no words of its own.",
+  async render(_props, ctx) {
+    if (!ctx.renderItem) return null
+    const v = await view(ctx.data)
+    if (!v) return null
+    // i18n-keys: ui.showcaseParts.labels.*
+    const t = await getTranslations('ui.showcaseParts.labels')
+    return ctx.renderItem(wordsRecord(v, Object.fromEntries(LABEL_KEYS.map(k => [k, t(k)])) as WordLabels), 0)
   },
 })
 
