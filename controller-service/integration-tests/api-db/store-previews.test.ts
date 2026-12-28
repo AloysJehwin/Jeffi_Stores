@@ -227,4 +227,34 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     expect(await s.listPreviews({ q: tag, pageSize: 1, page: 2 })).toMatchObject({ total: 2, page: 2, pageSize: 1, rows: [{ id: a.id, city: 'Madhuranagar', filling: true }] })
     expect(await s.deletePreviews([a.id, b.id])).toBe(2)
   })
+
+  it('makes one from the words of a call, and tells where it stands by the shop', async () => {
+    const w = await import('@controller/lib/store-preview/words')
+    const ref = { source: 'contact', sourceRef: crypto.randomUUID() }
+    const words = { name: `Apitest Silks ${tag}`, category: 'Textile shop', city: 'Madurai', language: 'ta', ...ref }
+    const first = await w.previewFromWords(words, ACTOR)
+    expect(first).toMatchObject({ ok: true, ownProducts: 0 })
+    expect(await w.previewStanding({ ...ref, sentAt: new Date().toISOString() })).toMatchObject({ state: 'made', opened: 0, reminder: { kind: 'not_opened' } })
+    // Told on the call what sells: the same link, now with their own things.
+    const second = await w.previewFromWords({ ...words, sells: ['cotton sarees', 'silk saree 4500'] }, ACTOR)
+    expect(second).toMatchObject({ ok: true, ownProducts: 2, url: first.ok ? first.url : '' })
+    if (!second.ok) throw new Error('refused')
+    expect((await s.previewByToken(second.token))?.ownProducts).toBe(2)
+    const { look, name } = (await s.previewByToken(second.token))!
+    // Later, in the chat: another product, then only a colour.
+    expect(await w.previewFromWords({ name, sells: ['Silk sarees', 'blouses 650'], ...ref }, ACTOR)).toMatchObject({ ok: true, ownProducts: 3 })
+    expect((await s.previewByToken(second.token))!.look).toEqual(look)
+    expect(await w.previewFromWords({ name, colours: 'maroon', ...ref }, ACTOR)).toMatchObject({ ok: true, ownProducts: 3, url: second.url })
+    const now = (await s.previewByToken(second.token))!
+    expect(now.look.primary).toBe('#7b1e3a')
+    expect(now).toMatchObject({ trade: 'clothes', city: 'Madurai', language: 'ta' })
+    expect(now.catalog.products.slice(0, 3).map(p => [p.name, p.price])).toEqual([['Cotton sarees', expect.any(Number)], ['Silk sarees', 4500], ['Blouses', 650]])
+    await s.noteOpened(second.token)
+    expect(await w.previewStanding({ ...ref, sentAt: new Date().toISOString(), reminders: 1 })).toMatchObject({ state: 'opened', opened: 1, url: second.url, reminder: { kind: 'last' } })
+    expect(await w.previewStanding({ source: 'contact', sourceRef: crypto.randomUUID() })).toEqual({ state: 'none' })
+    // Taken off by the shop: nothing of it is left to make again.
+    await s.removeForShop(second.token)
+    expect(await s.previewFor(ref.source, ref.sourceRef)).toMatchObject({ state: 'removed', token: null, made: null })
+    expect(await w.previewFromWords({ ...words, sells: ['shirts'] }, ACTOR)).toEqual({ ok: false, error: 'removed' })
+  })
 })

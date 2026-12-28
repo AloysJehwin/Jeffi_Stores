@@ -10,11 +10,11 @@ import type { ShopTrade } from '@controller/lib/outreach/shops/model'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { normalCountry, signupAccess } from '@controller/lib/region/signup-countries'
 import { signupRegion } from '@controller/lib/region/tenant-region'
-import { previewCatalog } from './catalog'
+import { ownProductsOf, previewCatalog } from './catalog'
 import { pickLook } from './look'
 import {
   NAME_MAX, PREVIEW_DAYS, PREVIEW_KEEP_DAYS, PREVIEW_TOKEN, PREVIEWS_PAGE_SIZE,
-  type PreviewInput, type PreviewList, type PreviewRow, type PreviewState, type StorePreview,
+  type PreviewInput, type PreviewList, type PreviewLook, type PreviewProduct, type PreviewRow, type PreviewState, type StorePreview,
 } from './model'
 import { fillPictures, withKnownPictures } from './pictures'
 import { saidNo, wantsNone } from './refusal'
@@ -156,6 +156,36 @@ export interface PreviewFilter {
 }
 
 const STATE = `CASE WHEN removed_at IS NOT NULL THEN 'removed' WHEN taken_at IS NOT NULL THEN 'taken' WHEN expires_at <= now() THEN 'ended' WHEN opened > 0 THEN 'opened' ELSE 'made' END`
+
+/** A shop's preview: where it stands, and what it was made from, to make it again with more. */
+export interface ShopPreview {
+  state: PreviewState
+  /** Only while its link works. */
+  token: string | null
+  opened: number
+  expiresAt: string
+  /** Null once it was removed: nothing of it is left. */
+  made: Pick<PreviewInput, 'trade' | 'city' | 'country' | 'language' | 'colours' | 'theme' | 'logo'> & { products: PreviewProduct[] } | null
+}
+
+/** The preview made for a shop, by the list it is on and its id there. */
+export async function previewFor(source: string, sourceRef: string): Promise<ShopPreview | null> {
+  const r = await controlPlanePool().query(
+    `SELECT ${STATE} AS state, CASE WHEN ${LIVE} THEN token END AS token, opened, expires_at, trade, city, country, language, look, catalog, own_products
+       FROM store_previews WHERE source = $1 AND source_ref = $2`,
+    [source, sourceRef]
+  )
+  const p = r.rows[0]
+  if (!p) return null
+  const look = p.look as PreviewLook
+  return {
+    state: p.state, token: p.token, opened: p.opened, expiresAt: iso(p.expires_at)!,
+    made: p.state === 'removed' ? null : {
+      trade: p.trade, city: p.city, country: p.country, language: p.language, theme: look.theme, logo: look.logo,
+      colours: [look.primary, look.accent].filter(Boolean).join(' ') || null, products: ownProductsOf(p.catalog, p.own_products),
+    },
+  }
+}
 
 /** Newest first. Removed ones have no name left and show only when asked for. */
 export async function listPreviews(f: PreviewFilter = {}): Promise<PreviewList> {

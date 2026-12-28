@@ -62,6 +62,15 @@ function acrossShelves(products: Product[]): Product[] {
     .map(x => x.p)
 }
 
+const NO_WORDS_YET = 'Your own words about this product go here.'
+
+/** The shop's own products read back from its preview, to make it again with more of them. */
+export const ownProductsOf = (catalog: SampleCatalog, own: number): PreviewProduct[] =>
+  catalog.products.slice(0, own).map(p => ({
+    name: p.name, price: p.price, category: catalog.categories.find(c => c.slug === p.category)?.name,
+    description: p.description === NO_WORDS_YET ? null : p.description, picture: p.imageCredit ? null : p.images?.[0],
+  }))
+
 /** The preview's catalogue, prices in the shop's currency, and how many of its first products are the shop's own. */
 export function previewCatalog(o: {
   name: string
@@ -98,7 +107,7 @@ export function previewCatalog(o: {
       const price = typeof p.price === 'number' && p.price > 0 && p.price < 1e9 ? Math.round(p.price * digits) / digits : usual
       return {
         slug, name: p.name, price, category: shelf(line(p.category, 40) || 'Our products'), inStock: true, featured: true, photoQuery: p.name,
-        description: line(p.description, 600) || 'Your own words about this product go here.', images: picture ? [picture] : [],
+        description: line(p.description, 600) || NO_WORDS_YET, images: picture ? [picture] : [],
       }
     })
 

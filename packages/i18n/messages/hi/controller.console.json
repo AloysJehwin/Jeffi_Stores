@@ -5986,6 +5986,7 @@
         "trade": "क्या बेचती है",
         "place": "जगह",
         "language": "भाषा",
+        "hours": "खुलने का समय",
         "website": "वेबसाइट",
         "contact": "पहला संपर्क",
         "listed": "पिछला बदलाव"
@@ -5993,6 +5994,8 @@
       "websiteNone": "कोई नहीं",
       "websiteNo": "अपनी नहीं है",
       "websiteYes": "अपनी है",
+      "closed": "बंद",
+      "always": "24 घंटे खुला",
       "ways": {
         "call": "कॉल",
         "mail": "ईमेल",
@@ -6005,6 +6008,7 @@
       },
       "rule": "नियम {date} को पढ़ा गया",
       "openMap": "{name} को नक्शे पर खोलें",
+      "startCall": "कॉल शुरू करें",
       "drop": "सूची से हटाएँ",
       "putBack": "सूची में वापस रखें",
       "dropped": "{count, plural, one {{count} दुकान सूची से हटाई गई} other {{count} दुकानें सूची से हटाई गईं}}",

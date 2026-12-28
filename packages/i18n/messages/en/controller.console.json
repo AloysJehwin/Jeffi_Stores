@@ -6276,6 +6276,7 @@
         "trade": "Sells",
         "place": "Place",
         "language": "Language",
+        "hours": "Opening hours",
         "website": "Website",
         "contact": "First contact",
         "listed": "Last changed"
@@ -6283,6 +6284,8 @@
       "websiteNone": "None",
       "websiteNo": "Without their own",
       "websiteYes": "With their own",
+      "closed": "closed",
+      "always": "open 24 hours",
       "ways": {
         "call": "Call",
         "mail": "Email",
@@ -6295,6 +6298,7 @@
       },
       "rule": "Rule read on {date}",
       "openMap": "Open {name} on the map",
+      "startCall": "Start a call",
       "drop": "Take off the list",
       "putBack": "Put back on the list",
       "dropped": "{count, plural, one {{count} shop taken off the list} other {{count} shops taken off the list}}",

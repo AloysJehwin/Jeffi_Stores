@@ -59,13 +59,13 @@ export async function findShops(o: { region: ShopRegion; trades: ShopTrade[]; wi
 
 async function save(country: string, region: string, shops: MapShop[], actor: string): Promise<{ added: number; updated: number }> {
   const r = await outreachPool().query(
-    `INSERT INTO outreach_shops (source_ref, name, trade, country, region, city, address, language, phone, email, website, social, way, listed_at, found_by)
-     SELECT x.ref, x.name, x.trade, $2::text, $3::text, x.city, x.address, x.language, x.phone, x.email, x.website, x.social, x.way, x."listedAt", $4::text
+    `INSERT INTO outreach_shops (source_ref, name, trade, country, region, city, address, language, phone, email, website, social, hours, way, listed_at, found_by)
+     SELECT x.ref, x.name, x.trade, $2::text, $3::text, x.city, x.address, x.language, x.phone, x.email, x.website, x.social, x.hours, x.way, x."listedAt", $4::text
        FROM jsonb_to_recordset($1::jsonb) AS x(ref text, name text, trade text, city text, address text, language text, phone text, email text,
-            website text, social text, way text, "listedAt" timestamptz)
+            website text, social text, hours text, way text, "listedAt" timestamptz)
      ON CONFLICT (source, source_ref) DO UPDATE SET name = EXCLUDED.name, trade = EXCLUDED.trade, region = EXCLUDED.region, city = EXCLUDED.city,
             address = EXCLUDED.address, language = EXCLUDED.language, phone = EXCLUDED.phone, email = EXCLUDED.email, website = EXCLUDED.website,
-            social = EXCLUDED.social, way = EXCLUDED.way, listed_at = EXCLUDED.listed_at, updated_at = now()
+            social = EXCLUDED.social, hours = EXCLUDED.hours, way = EXCLUDED.way, listed_at = EXCLUDED.listed_at, updated_at = now()
       WHERE outreach_shops.status = 'found'
      RETURNING (xmax = 0) AS added`,
     [JSON.stringify(shops), country, region, actor]
@@ -91,7 +91,7 @@ export interface ShopFilter {
 const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString())
 const toRow = (r: Record<string, any>): ShopRow => ({
   id: r.id, ref: r.source_ref, name: r.name, trade: r.trade, country: r.country, region: r.region, city: r.city, address: r.address,
-  language: r.language, phone: r.phone, email: r.email, website: r.website, social: r.social, way: r.way, status: r.status,
+  language: r.language, phone: r.phone, email: r.email, website: r.website, social: r.social, hours: r.hours, way: r.way, status: r.status,
   listedAt: iso(r.listed_at), createdAt: iso(r.created_at) as string,
 })
 
@@ -142,7 +142,7 @@ export async function sweepShops(): Promise<{ deleted: number; cleared: number }
   const db = outreachPool()
   const gone = await db.query(`DELETE FROM outreach_shops WHERE status = 'found' AND updated_at < now() - make_interval(days => $1::int)`, [SHOP_KEEP_DAYS])
   const cleared = await db.query(
-    `UPDATE outreach_shops SET name = '', city = NULL, address = NULL, phone = NULL, email = NULL, website = NULL, social = NULL
+    `UPDATE outreach_shops SET name = '', city = NULL, address = NULL, phone = NULL, email = NULL, website = NULL, social = NULL, hours = NULL
       WHERE status = 'dropped' AND name <> '' AND updated_at < now() - make_interval(days => $1::int)`,
     [SHOP_DROPPED_DAYS]
   )

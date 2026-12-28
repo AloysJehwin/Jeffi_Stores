@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExternalLink, MapPinned, Search, Store, Trash2, Undo2 } from 'lucide-react'
+import { ExternalLink, MapPinned, Phone, Search, Store, Trash2, Undo2 } from 'lucide-react'
 import { countryName } from '@jeffi/i18n'
 import { splitFilterValues, type FilterField } from '@jeffi/list-filters/client'
 import { api, Badge, DataTable, ListFilters, TabAction, useFilterQuery, type DataCol } from '@/components/admin/kit'
@@ -13,14 +13,16 @@ import MobilePickCard from '@/components/admin/mobile/MobilePickCard'
 import Ltr from '@/components/ui/Ltr'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { dateIN } from '@controller/components/admin/ecom/cells'
+import { callValues } from '@controller/lib/outreach/shops/call-values'
 import { OPEN_COUNTRIES, SHOP_WAYS } from '@controller/lib/outreach/shops/contact-rules'
 import { MAP_CREDIT, SHOP_KEEP_DAYS, SHOPS_API, SHOPS_PAGE_SIZE, TRADES, mapUrl, type ShopList, type ShopRow, type ShopStatus } from '@controller/lib/outreach/shops/model'
-import { SHOP_REGIONS } from '@controller/lib/outreach/shops/regions'
+import { handToStartForm } from '@controller/lib/outreach/shops/start-form'
 import MakePreview from '../previews/MakePreview'
-import { LANGUAGE_LABEL, maskPhone } from '../shared'
+import { BASE, LANGUAGE_LABEL, maskPhone } from '../shared'
 import FindShops from './FindShops'
+import ShopHours from './ShopHours'
 import ShopSheet from './ShopSheet'
-import { shopPlace, siteHost, WAY_TONE } from './shop-text'
+import { shopPlace, siteHost, stateChoices, WAY_TONE } from './shop-text'
 
 /** The shops found on the open map. Filters live in the address; the search opens as a dialog. */
 export default function ShopsClient({ states }: {
@@ -43,9 +45,7 @@ export default function ShopsClient({ states }: {
 
   // i18n-keys: controller.console.outreach.shops.trades.*, controller.console.outreach.shops.ways.*
   const fields = useMemo<FilterField[]>(() => {
-    const listed = new Set([...states, ...splitFilterValues(region, { commas: true })])
-    const abroad = new Set([...listed].map(code => code.slice(0, 2))).size > 1
-    const regions = OPEN_COUNTRIES.flatMap(c => SHOP_REGIONS[c].filter(r => listed.has(r.code)).map(r => ({ value: r.code, label: abroad ? `${r.name} (${countryName(c, locale)})` : r.name })))
+    const regions = stateChoices([...states, ...splitFilterValues(region, { commas: true })], locale)
     return [
       { key: 'country', name: 'country', type: 'multi-select', quick: true, label: t('outreach.shops.country'), options: OPEN_COUNTRIES.map(c => ({ value: c, label: countryName(c, locale) })) },
       ...(regions.length ? [{ key: 'region', name: 'region', type: 'multi-select' as const, quick: true, label: t('outreach.shops.state'), options: regions }] : []),
@@ -81,6 +81,12 @@ export default function ShopsClient({ states }: {
     setPreviewed(s)
     setMaking(true)
   }
+  const callable = (s: ShopRow) => canWrite && !dropped && s.way === 'call'
+  // Fills the start form only: the workflow is picked and started there.
+  function call(s: ShopRow) {
+    handToStartForm(callValues(s))
+    router.push(`${BASE}?tab=executions`)
+  }
 
   const trade = (s: ShopRow) => t(`outreach.shops.trades.${s.trade}`)
   const way = (s: ShopRow) => <Badge tone={WAY_TONE[s.way]}>{t(`outreach.shops.ways.${s.way}`)}</Badge>
@@ -105,6 +111,7 @@ export default function ShopsClient({ states }: {
     { key: 'trade', label: t('outreach.shops.cols.trade'), render: trade },
     { key: 'place', label: t('outreach.shops.cols.place'), render: shopPlace },
     { key: 'language', label: t('outreach.shops.cols.language'), hideBelow: 'lg', render: language },
+    { key: 'hours', label: t('outreach.shops.cols.hours'), hideBelow: 'xl', className: 'text-xs', render: s => s.hours && <span className="block max-w-[16rem] whitespace-normal"><ShopHours text={s.hours} /></span> },
     {
       key: 'website', label: t('outreach.shops.cols.website'),
       render: s => {
@@ -144,6 +151,7 @@ export default function ShopsClient({ states }: {
         selection={{ selected: picked, onChange: setPicked }}
         bulkActions={[{ key: 'status', scope: 'ecom_outreach:write', onRun: move, label: moveLabel, icon: dropped ? <Undo2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" /> }]}
         rowActions={s => canWrite ? [
+          { key: 'call', hidden: !callable(s), onSelect: () => call(s), label: t('outreach.shops.startCall'), icon: Phone },
           { key: 'preview', hidden: dropped, onSelect: () => preview(s), label: t('outreach.previews.makeFor'), icon: Store },
           { key: 'status', onSelect: () => move([s]), label: moveLabel, icon: dropped ? Undo2 : Trash2, variant: dropped ? 'default' : 'danger' },
         ] : []}
@@ -184,6 +192,7 @@ export default function ShopsClient({ states }: {
         moveLabel={moveLabel}
         onMove={canWrite ? s => void move([s]) : undefined}
         onPreview={canWrite && !dropped ? preview : undefined}
+        onCall={shown && callable(shown) ? call : undefined}
       />
     </div>
   )

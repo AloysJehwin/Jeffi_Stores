@@ -11,7 +11,8 @@ on a link nobody can guess. Making one costs nothing: no AI, only our designs, e
 |---|---|
 | The console | Workflows, Shops: "Make a preview" on a listed shop. Or Workflows, Store previews: "New preview" for any shop. |
 | The admin API | `POST /api/admin/ecom/outreach/store-previews` (scope `ecom_outreach:write`); answers `{ id, url, filling, expiresAt }`. |
-| Code, a workflow step | `makePreview(input, actor)` in `controller-service/src/lib/store-preview/store.ts`. |
+| Code | `makePreview(input, actor)` in `controller-service/src/lib/store-preview/store.ts`. |
+| A call, a chat, a workflow step | `previewFromWords(words, actor)` in `words.ts` beside it: see below. |
 
 The inputs are plain values, so a step can fill them from its trigger:
 
@@ -28,8 +29,25 @@ The inputs are plain values, so a step can fill them from its trigger:
 | `theme` | A ready-made design such as `minimalist.ocean`. Left out, the trade picks it. |
 | `source`, `sourceRef` | Where the shop comes from (`shop_list`, `contact`) and its id there. One preview per shop: made again, it keeps its link. |
 
-It refuses with a `PreviewError`: `name` (none given), `country` (no sign-up from there), `removed` (the shop said no on
+`makePreview` refuses with a `PreviewError`: `name` (none given), `country` (no sign-up from there), `removed` (the shop said no on
 any channel, was taken off the list, or removed its preview before).
+
+## From words said or typed
+
+`previewFromWords` takes what a shop says of itself and answers `{ ok: true, url, token, ownProducts, expiresAt }`, or
+`{ ok: false, error }` with one of the refusals above or `trade`: nobody can tell from the words what they sell, so ask.
+
+- `category` and `sells` in English words: "textile shop", "cotton sarees", "silk saree 4500". The trade is read from them
+  (`lib/outreach/shops/trade-words.ts`); a number at the end is the price.
+- With `source` and `sourceRef` later words add to earlier ones on the same link: products add up, one named again gets the
+  new price, new colours or another trade choose the design again.
+
+`previewStanding({ source, sourceRef, sentAt, reminders })` tells the state, the link while it works, and the next message
+with its time: one day after the link if nobody opened it, three if somebody did, a last one on day seven. Never more than
+two, and none after a yes or a no.
+
+What an agent may say about a store, its price, our share of the sales and the offer that runs now comes from the settings:
+`storeFacts()` and `storeLines()` in `lib/outreach/shops/store-facts.ts`.
 
 ## What the shop sees
 
@@ -62,7 +80,7 @@ the list and its number is suppressed. Staff deleting a preview is no opt-out.
 
 - `controller-service/src/lib/store-preview/`: `store` (the table), `look` (design and colours), `catalog` and `examples`
   (products), `pictures` (free photos, found after the answer and used again), `design` and `pages` (what of a design is
-  shown), `take` (the sign-up form), `refusal` (a no, both ways).
+  shown), `take` (the sign-up form), `words` (from a call or a chat, and the reminders), `refusal` (a no, both ways).
 - `controller-service/src/app/(store-preview)/`: the public page, its picture and "Make this my store".
 - `controller-service/src/app/(controller)/controller/workflows/previews/`: the console page.
 - Table `store_previews` in `controller-service/database/control-plane/`. Its foreign key to `owners` reaches production
@@ -71,5 +89,5 @@ the list and its number is suppressed. Staff deleting a preview is no opt-out.
 ## Not there yet
 
 - Uploading a logo or product photos in the console, and reading products from a photo, a sheet or Instagram.
-- A workflow step that makes one, and the messages that carry the link.
+- The workflow step and the agent's tool that call `words.ts`, and the messages that carry the link.
 - The previewed look first in the sign-up's design gallery.

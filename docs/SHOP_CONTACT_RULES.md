@@ -27,11 +27,32 @@ the link and the day, then the entry in the code.
 | Germany | closed | only with consent | [UWG section 7](https://www.gesetze-im-internet.de/uwg_2004/__7.html) |
 
 ### India
-- Commercial calls come only from a sender registered with an access provider (regulations 3(2) and 32), from the number
-  series for promotion, and never to a number that has blocked the category.
-- Calls made by software or with an artificial voice are declared to the originating carrier beforehand, with the numbers
-  used (regulation 4).
-- The hours before 10:00 and after 21:00 are off for everybody who has not switched them on.
+Read on 28 and 29 December 2026; the numbers are those of the consolidated regulations.
+
+- **Who may call.** Only a sender registered with an access provider (regulations 3(2) and 32), from the number series for
+  promotion. A call that mixes an offer with anything else is a promotional call.
+- **Calls by software.** A call started by software or spoken by an artificial voice is declared to the originating provider
+  beforehand, with the numbers used (regulation 4). Undeclared, it counts as unsolicited.
+- **Hours: 10:00 to 21:00.** The bands before and after are off for everybody who has not switched them on (Schedule II,
+  item 3). People can block single bands, days, subjects, and robo-calls as a kind of call.
+- **Whom not to call is not public.** The provider, or a telemarketer registered for it, compares the list with the registers
+  of preferences and consents: subject, consent, hours, day (Schedule I, item 6(2)). Only that answer may set a contact's
+  do-not-disturb state to clear. A number look-up can rule a number out, never clear it: Exotel's `DND` field
+  ([reference](https://developer.exotel.com/docs/voice-v1/api-reference/number-metadata)) comes with the note that it
+  [may not be accurate](https://support.exotel.com/support/solutions/articles/126130-metadata-of-a-phone-number).
+- **A yes.** Consent that is in the register goes before a blocked subject; hours and days still count. An enquiry to us in
+  writing or digitally, kept as proof, allows an answer for seven days, an application for three months, unless they end it
+  (definition of a relationship).
+- **Collected numbers.** Senders who gather numbers with software from the Internet or directories and call them unasked are
+  barred from the network (Schedule IV, item 3). Before a list from the map is called, the provider says in writing that it
+  accepts such a list.
+- **Limits.** In 24 hours at most 3% of the calls may end without a voice on our side and 1% be silent (Schedule IV,
+  item 3). Complaints from five people within ten days, or three if the number is already suspected, stop the sender's lines
+  at once. A confirmed breach bars all of them for 15 days, a second one for a year (regulation 25).
+- **Not settled.** Whether calls placed through Exotel's voice API are compared with the registers by Exotel; whether a
+  voice call needs a registered text; how many calls one number may make a day. Exotel's own page names other
+  [hours](https://developer.exotel.com/docs/faqs/calling-hours) (9:00 to 21:00) and says its API does not stop a call
+  outside them: the regulation counts, and our own code has to keep the hours.
 - Cold mail: not read yet, so a shop with a mail address only is not kept.
 
 ### United States

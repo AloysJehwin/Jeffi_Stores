@@ -92,12 +92,12 @@ describe('nearestTown', () => {
 
 describe('readShops', () => {
   it('reads one shop in India: called on its mobile, its mail not taken over', () => {
-    const r = read([town('Madhuranagar', 11.01, 77), shop({ name: ' Kaveri  Silks ', phone: '98765 43210', email: 'a@b.example', 'addr:housenumber': '4', 'addr:street': 'Car Street', 'addr:postcode': '600001' }, { id: 7 })])
+    const r = read([town('Madhuranagar', 11.01, 77), shop({ name: ' Kaveri  Silks ', phone: '98765 43210', email: 'a@b.example', 'addr:housenumber': '4', 'addr:street': 'Car Street', 'addr:postcode': '600001', opening_hours: ' Mo-Sa  10:00-20:00' }, { id: 7 })])
     expect(r).toEqual({
       found: 1, left: { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0 },
       shops: [{
         ref: 'node/7', name: 'Kaveri Silks', trade: 'clothes', city: 'Madhuranagar', address: '4 Car Street, 600001', language: 'ta',
-        phone: '+919876543210', email: null, website: null, social: null, way: 'call', listedAt: '2026-05-01T10:00:00Z',
+        phone: '+919876543210', email: null, website: null, social: null, hours: 'Mo-Sa 10:00-20:00', way: 'call', listedAt: '2026-05-01T10:00:00Z',
       }],
     })
   })

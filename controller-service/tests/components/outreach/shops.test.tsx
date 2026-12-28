@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
-const nav = vi.hoisted(() => ({ query: '', write: true, refresh: vi.fn() }))
+const nav = vi.hoisted(() => ({ query: '', write: true, refresh: vi.fn(), push: vi.fn() }))
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(nav.query),
   usePathname: () => '/workflows/shops',
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: nav.refresh }),
+  useRouter: () => ({ push: nav.push, replace: vi.fn(), refresh: nav.refresh }),
 }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => nav.write }))
 vi.mock('@/components/admin/AdminSelect', () => ({
@@ -19,13 +19,15 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
+import { stateChoices } from '@controller/app/(controller)/controller/workflows/shops/shop-text'
 import ShopsClient from '@controller/app/(controller)/controller/workflows/shops/ShopsClient'
 import { CONTACT_RULES } from '@controller/lib/outreach/shops/contact-rules'
 import { SHOPS_API, type ShopRow } from '@controller/lib/outreach/shops/model'
+import { takeStartValues } from '@controller/lib/outreach/shops/start-form'
 
 const shop = (o: Partial<ShopRow> = {}): ShopRow => ({
   id: 'b1', ref: 'node/1', name: 'Mala Silks', trade: 'clothes', country: 'IN', region: 'IN-TN', city: 'Madurai', address: '4 East Street, 625001', language: 'ta',
-  phone: '+919876543210', email: null, website: null, social: null, way: 'call', listedAt: '2026-11-02T00:00:00.000Z', status: 'found', createdAt: '2026-12-28T00:00:00.000Z', ...o,
+  phone: '+919876543210', email: null, website: null, social: null, hours: null, way: 'call', listedAt: '2026-11-02T00:00:00.000Z', status: 'found', createdAt: '2026-12-28T00:00:00.000Z', ...o,
 })
 const empty = { chain: 0, unfit: 0, website: 0, noWay: 0, repeat: 0, known: 0 }
 
@@ -38,6 +40,8 @@ beforeEach(() => {
   nav.query = ''
   nav.write = true
   nav.refresh.mockReset()
+  nav.push.mockReset()
+  sessionStorage.clear()
   rows = [shop()]
   answer = { status: 200, body: { changed: 1 } }
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -55,7 +59,6 @@ afterEach(() => {
 
 const show = (states = ['IN-TN']) => render(<ToastProvider><ConfirmProvider><ShopsClient states={states} /></ConfirmProvider></ToastProvider>)
 const onPhone = () => vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList)
-const states = () => screen.queryAllByRole('option', { name: /^State: / }).map(o => o.textContent!.slice(7))
 const sent = (method: string) => calls.filter(c => c.method === method)
 const asked = () => new URL(sent('GET').at(-1)!.url, 'http://x').searchParams
 const openSearch = async () => {
@@ -83,6 +86,25 @@ describe('ShopsClient', () => {
     expect(link.getAttribute('rel')).toMatch(/noopener/)
   })
 
+  it('says when a shop is open, and shows the map’s own text where it can’t be read', async () => {
+    rows = [shop({ hours: 'Mo-Sa 10:00-20:00; Su off' }), shop({ id: 'b2', name: 'Ravi Books', hours: 'Mo-Fr by appointment' })]
+    show()
+    for (const text of [/^Mon–Sat: 10:00\s?am–8:00\s?pm$/, 'Sun: closed', 'Mo-Fr by appointment']) expect(await screen.findByText(text), String(text)).toBeTruthy()
+  })
+
+  it('hands a shop to the start form of a call, and starts nothing', async () => {
+    rows = [shop({ hours: '24/7' }), shop({ id: 'b2', name: 'Ravi Books', phone: null, email: 'ravi@books.example', way: 'mail' })]
+    show()
+    // Only the shop that may be called has the button.
+    fireEvent.click(await screen.findByRole('button', { name: 'Start a call' }))
+    expect(nav.push).toHaveBeenCalledWith('/workflows?tab=executions')
+    expect(sent('POST')).toEqual([])
+    expect(takeStartValues()).toEqual({
+      business_name: 'Mala Silks', phone: '+919876543210', category: 'clothes shop', city: 'Madurai', address: '4 East Street, 625001', language: 'ta',
+      hours: 'Mon–Sun: open 24 hours', source: 'open_map',
+    })
+  })
+
   it('asks the API for what the address filters by, several states and trades at once', async () => {
     nav.query = 'country=IN&region=IN-TN%7CIN-KL&trade=clothes%7Cbooks&way=call&website=no&q=silk'
     show()
@@ -93,17 +115,16 @@ describe('ShopsClient', () => {
   })
 
   it('offers only states that have shops, with their country once there are several', async () => {
-    const view = show(['IN-TN'])
+    const names = (codes: string[]) => stateChoices(codes, 'en').map(o => o.label)
+    expect(names(['IN-TN'])).toEqual(['Tamil Nadu'])
+    expect(names(['US-TX', 'IN-TN', 'IN-XX'])).toEqual(['Tamil Nadu (India)', 'Texas (United States)'])
+    show(['IN-TN'])
     await screen.findAllByText('Mala Silks')
-    expect(states()).toEqual(['Tamil Nadu'])
-    view.unmount()
-    show(['US-TX', 'IN-TN', 'IN-XX'])
-    await screen.findAllByText('Mala Silks')
-    expect(states()).toEqual(['Tamil Nadu (India)', 'Texas (United States)'])
+    expect(screen.queryAllByText(/^State: /)).not.toHaveLength(0)
     cleanup()
     show([])
     await screen.findAllByText('Mala Silks')
-    expect(states()).toEqual([])
+    expect(screen.queryAllByText(/^State: /)).toHaveLength(0)
   })
 
   it('takes a shop off the list, undoes it, and puts one back in the other view', async () => {
@@ -120,8 +141,8 @@ describe('ShopsClient', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Put back on the list' }))[0])
     await waitFor(() => expect(sent('PATCH')[2]?.body).toEqual({ ids: ['b1'], status: 'found' }))
     expect(asked().get('dropped')).toBe('true')
-    // A shop off the list gets no preview.
-    expect(screen.queryByRole('button', { name: 'Make a preview' })).toBeNull()
+    // A shop off the list gets no preview and no call.
+    for (const name of ['Make a preview', 'Start a call']) expect(screen.queryByRole('button', { name }), name).toBeNull()
   })
 
   it('makes a preview for a listed shop, with what the list knows already typed', async () => {
@@ -139,9 +160,7 @@ describe('ShopsClient', () => {
     nav.write = false
     show()
     await screen.findAllByText('Mala Silks')
-    expect(screen.queryByRole('button', { name: 'Find shops' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Take off the list' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Make a preview' })).toBeNull()
+    for (const name of ['Find shops', 'Take off the list', 'Make a preview', 'Start a call']) expect(screen.queryByRole('button', { name }), name).toBeNull()
   })
 })
 
@@ -161,6 +180,21 @@ describe('ShopsClient on a phone', () => {
     for (const text of ['••••3210', '4 East Street, 625001', 'None']) expect(sheet.getByText(text), text).toBeTruthy()
     expect(sheet.getByRole('link', { name: 'Open Mala Silks on the map' }).getAttribute('href')).toBe('https://www.openstreetmap.org/node/1')
     expect(document.body.textContent).not.toContain('9876543210')
+  })
+
+  it('starts a call from the details of a shop that may be called', async () => {
+    rows = [shop({ hours: 'Mo-Sa 10:00-20:00' }), rows[1]]
+    show()
+    fireEvent.click(within(await waitFor(() => card('Ravi Books'))).getByRole('button'))
+    expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: 'Start a call' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(within(card('Mala Silks')).getByRole('button'))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByText(/^Mon–Sat: /)).toBeTruthy()
+    fireEvent.click(sheet.getByRole('button', { name: 'Start a call' }))
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/workflows?tab=executions'))
+    expect(takeStartValues()).toMatchObject({ business_name: 'Mala Silks', source: 'open_map' })
   })
 
   it('takes one off from its details, or several ticked cards at once', async () => {
