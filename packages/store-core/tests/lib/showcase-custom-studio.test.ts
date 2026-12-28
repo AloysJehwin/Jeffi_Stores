@@ -9,6 +9,7 @@ vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: 
 vi.mock('@/lib/site/studio/ai', async original => ({ ...(await original<object>()), studioBudgetLeft: () => 100, chat: vi.fn(), askJson: vi.fn(async () => null) }))
 
 import { askJson, chat } from '@/lib/site/studio/ai'
+import { writeSections } from '@/lib/site/studio/generate'
 import { customOpenings, customPlan, customRest, customWords, pageFor, safeWords, withColours, type CustomAsk, type CustomOpeningMade, type CustomPlan } from '@/lib/site/studio/custom'
 import { templateBrief } from '@/lib/site/themes/template-rules'
 import { THEME_PALETTES, themeDirection } from '@/lib/site/themes/catalog'
@@ -152,6 +153,54 @@ describe('the rest of the page', () => {
     ])
     expect(page.order[1]).toBe(first.page.order[1])
     expect(asked().sort()).toEqual(['Our story', 'Questions', 'What we make'])
+  }, 60_000)
+})
+
+describe("Claude's prompt cache", () => {
+  /** The AI's section writes; the first one waits for `open` before it answers. */
+  const slowFirst = () => {
+    let open!: () => void
+    const gate = new Promise<void>(r => (open = r))
+    const started: string[] = []
+    vi.mocked(chat).mockImplementation(async messages => {
+      const label = String(messages[1].content).match(/Write section \d+, "([^"]+)"/)?.[1] ?? ''
+      started.push(label)
+      if (started.length === 1) await gate
+      return code(BODIES[label] ?? '<p>x</p>')
+    })
+    return { started, open }
+  }
+  const tick = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+  it('gets the first section of the rest alone until its answer is back, so the others read the look’s system text', async () => {
+    writes('Hello')
+    const [first] = await customOpenings(brief, cp, ask, [{ direction, look: 'minimalist' }, { direction, look: 'minimalist' }], ['map'])
+    const { started, open } = slowFirst()
+    const rest = customRest(brief, cp, first as CustomOpeningMade, ask, ['map'])
+    await tick(300)
+    expect(started).toHaveLength(1)
+    open()
+    await rest
+    expect(started.sort()).toEqual(['Our story', 'Questions', 'What we make'])
+  }, 60_000)
+
+  it('sends the others once the hold is over, and all together without one, as the store’s own design does', async () => {
+    const page = pageFor(cp, cp.concepts[0], ask)
+    const ctx = { brief, plan: cp.plan, direction }
+    let slow = slowFirst()
+    const together = writeSections(ctx, page, [2, 3, 5])
+    await tick(100)
+    expect(slow.started).toHaveLength(3)
+    slow.open()
+    await together
+    slow = slowFirst()
+    const held = writeSections(ctx, page, [2, 3, 5], 50)
+    await tick(20)
+    expect(slow.started).toHaveLength(1)
+    await tick(300)
+    expect(slow.started).toHaveLength(3)
+    slow.open()
+    expect((await held).map(b => b?.props.label)).toEqual(['Our story', 'What we make', 'Questions'])
   }, 60_000)
 })
 

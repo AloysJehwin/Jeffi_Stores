@@ -26,6 +26,9 @@ export interface UsageUnits {
   /** Price this unit from another provider/model's row (a post-step such as background removal). */
   provider?: string
   model?: string
+  /** A Claude prompt's tokens (thousands) read from and written to its prompt cache: shown only, qty already prices them. */
+  cacheReadK?: number
+  cacheWriteK?: number
 }
 
 export interface UsageInput {

@@ -69,6 +69,8 @@ export interface CustomOpeningMade extends CustomConcept {
 const SPEC = SHOWCASE[0]
 const [FEWEST, MOST] = SPEC.sections
 const OPENING_WORDS = ['eyebrow', 'headline', 'lead', 'cta', 'cta2'] as const
+/** The first section the AI writes for a look goes alone this long at most, so that the others read the look's system text from Claude's prompt cache. */
+const HOLD_FIRST_MS = 15_000
 /** Kinds the library may stand for when no wish concerns them. */
 export const LIBRARY_KINDS: readonly SectionKind[] = ['header', 'visit', 'questions', 'contact', 'footer']
 const BY_PART: [string, SectionKind][] = [
@@ -273,7 +275,7 @@ export async function customOpenings(b: StudioBrief, cp: CustomPlan, ask: Custom
       const ctx = ctxFor(b, cp, page, direction, look)
       // The header is written only when a wish concerns it; either way the other one stands in when it fails.
       const own = !cp.library.includes(0)
-      const [[opening, written], ready] = await Promise.all([writeSections(ctx, page, own ? [cp.opening, 0] : [cp.opening]), own ? null : readyMade(ctx, page, 0, 'header', look, has)])
+      const [[opening, written], ready] = await Promise.all([writeSections(ctx, page, own ? [cp.opening, 0] : [cp.opening], HOLD_FIRST_MS), own ? null : readyMade(ctx, page, 0, 'header', look, has)])
       if (!opening) throw new Error(`the opening of "${concept.name}" could not be written`)
       const header = (own ? written : ready) ?? (own ? await readyMade(ctx, page, 0, 'header', look, has) : (await writeSections(ctx, page, [0]))[0])
       const doc = docOf(header ? [header, opening] : [opening])
@@ -294,7 +296,7 @@ export async function customRest(b: StudioBrief, cp: CustomPlan, chosen: Pick<Cu
   if (top.length > 1) written.set(0, top[0])
   const ready = await Promise.all(cp.library.filter(i => i !== 0).map(async i => [i, await readyMade(ctx, page, i, cp.kinds[i] ?? null, chosen.look, has)] as const))
   for (const [i, block] of ready) if (block) written.set(i, block)
-  return generatePage(ctx, page, () => {}, { written })
+  return generatePage(ctx, page, () => {}, { written, holdFirstMs: HOLD_FIRST_MS })
 }
 
 /**
