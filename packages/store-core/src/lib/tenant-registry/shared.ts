@@ -66,7 +66,16 @@ export function controlPlanePool(): Pool {
     throw new Error('Control-plane DB not configured: set CONTROL_PLANE_DATABASE_URL (or CONTROL_PLANE_IAM_AUTH=true).')
   }
   const poolMax = Math.min(Math.max(parseInt(process.env.CONTROL_PLANE_POOL_MAX || '', 10) || 3, 1), 50)
-  const config: any = { max: poolMax, idleTimeoutMillis: 30000, connectionTimeoutMillis: 8000, keepAlive: true }
+  // One connection stays, the rest ten minutes: store lookups come about once a minute per host, and with a 30 s idle
+  // time nearly each opened a new connection (name lookup, TLS, password exchange). Keepalive after 10 s holds it open.
+  const config: any = {
+    max: poolMax,
+    min: 1,
+    idleTimeoutMillis: 600_000,
+    connectionTimeoutMillis: 8000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
+  }
   if (iam) {
     const host = process.env.CONTROL_PLANE_RDS_HOST!
     const port = parseInt(process.env.CONTROL_PLANE_RDS_PORT || '5432', 10)

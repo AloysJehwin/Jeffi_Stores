@@ -370,6 +370,8 @@ ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
     CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);
 
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_token_key UNIQUE (token);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_code_key UNIQUE (code);
 ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_status_check CHECK (status IN ('active','paused','ended'));

@@ -61,6 +61,19 @@ describe('SupportInbox', () => {
     expect((await screen.findByRole('link', { name: /Open WhatsApp/ })).getAttribute('href')).toContain('/admin/whatsapp')
   })
 
+  it('keeps New chat as the main action and puts the views and the channels on one line on phones', async () => {
+    fetchMock.mockResolvedValue(list([session('a')], { open: 1 }))
+    render(<AdminScopesProvider role="member" scopes={['customers:write']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
+    await screen.findByText('Cust a')
+    const corner = document.querySelector('.action-corner')!
+    expect((corner.querySelector('[data-fold-primary]') as HTMLElement).querySelector('[data-tour="support.newChat"]')).toBeTruthy()
+    const views = screen.getByRole('group', { name: 'Filter conversations' })
+    const channels = screen.getByRole('group', { name: 'Filter by channel' })
+    expect(views.parentElement).toBe(channels.parentElement)
+    expect(views.parentElement!.className).toContain('max-md:overflow-x-auto')
+    expect(channels.className).toContain('max-md:overflow-visible')
+  })
+
   it('hides the WhatsApp link on 403', async () => {
     fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: false, json: async () => ({}) }) : Promise.resolve(list([session('a')], { open: 1 }))))
     render(<AdminScopesProvider role="member" scopes={['whatsapp:read']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)

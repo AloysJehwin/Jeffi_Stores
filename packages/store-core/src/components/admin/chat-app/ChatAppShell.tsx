@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { ActionCorner } from '@/components/admin/kit/core'
 
 // The full-page chat layout shared by WhatsApp, Support and the controller's owner inbox: a list pane, the open
 // thread and an optional info pane, filling the area below the top bar (the page renders it in `h-full min-h-0`,
@@ -55,8 +56,8 @@ export function ChatEmptyState({ icon, title, body }: { icon: ReactNode; title: 
   )
 }
 
-/** The top of the list pane: who or what this inbox is, and its actions. */
-export function ChatListHeader({ avatar, title, subtitle, actions }: { avatar?: ReactNode; title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+/** The top of the list pane: who or what this inbox is, and its actions; on phones the main one and "…" (ActionCorner). */
+export function ChatListHeader({ avatar, title, subtitle, primary, actions }: { avatar?: ReactNode; title: string; subtitle?: ReactNode; primary?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-default px-3">
       {avatar}
@@ -64,7 +65,11 @@ export function ChatListHeader({ avatar, title, subtitle, actions }: { avatar?: 
         <p className="truncate text-sm font-semibold text-foreground">{title}</p>
         {subtitle && <div className="truncate text-xs text-foreground-muted">{subtitle}</div>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      {(actions || primary) && (
+        <ActionCorner className="flex shrink-0 items-center gap-1" primary={primary}>
+          {actions}
+        </ActionCorner>
+      )}
     </div>
   )
 }

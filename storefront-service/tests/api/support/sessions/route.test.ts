@@ -176,12 +176,16 @@ describe('POST /api/support/sessions', () => {
     )
   })
 
-  it('drops an unsupported language and marks app clients', async () => {
+  it('drops an unsupported language, keeps any shop language (French, Arabic) and marks app clients', async () => {
     mockAuth.mockResolvedValue(USER)
     mockOpen.mockResolvedValue(null)
     mockCreate.mockResolvedValue(row())
-    await POST(makePost({ lang: 'fr' }, { ua: 'JeffiStoresApp/2.1 (ios)' }))
+    await POST(makePost({ lang: 'xx' }, { ua: 'JeffiStoresApp/2.1 (ios)' }))
     expect(mockCreate).toHaveBeenCalledWith({ userId: 'user-1', channel: 'app', customerLang: null })
+    for (const lang of ['fr', 'ar']) {
+      await POST(makePost({ lang }, { ua: 'JeffiStoresApp/2.1 (ios)' }))
+      expect(mockCreate).toHaveBeenLastCalledWith({ userId: 'user-1', channel: 'app', customerLang: lang })
+    }
   })
 
   it('treats an unreadable body as empty', async () => {

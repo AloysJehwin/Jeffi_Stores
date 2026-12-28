@@ -5,11 +5,14 @@ import { loadMessages } from '@jeffi/i18n/load'
 import { resolveRequestLocale } from '@/lib/i18n/resolve-locale'
 import { SURFACES } from '@/lib/i18n/surfaces'
 
-const PREVIEW = '/onboard/studio/preview/'
+const STUDIO_PREVIEW = '/onboard/studio/preview/'
+const STORE_PREVIEW = '/store-preview/'
 
 /** A design preview reads the texts of the store it shows; the platform's own pages read India's. */
 async function shownRegion(path: string | null) {
-  return path?.startsWith(PREVIEW) ? (await import('@controller/lib/region/draft-region')).studioSessionRegion(path.slice(PREVIEW.length).split('/')[0]) : null
+  if (path?.startsWith(STUDIO_PREVIEW)) return (await import('@controller/lib/region/draft-region')).studioSessionRegion(path.slice(STUDIO_PREVIEW.length).split('/')[0])
+  if (path?.startsWith(STORE_PREVIEW)) return (await import('@controller/lib/store-preview/store')).previewStoreRegion(path.slice(STORE_PREVIEW.length).split('/')[0]).catch(() => null)
+  return null
 }
 
 // The ecom marketing pages follow the URL: the middleware forwards the prefix (English with none) and drops any

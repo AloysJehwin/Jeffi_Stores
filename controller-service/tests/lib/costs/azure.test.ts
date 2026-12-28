@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { azureCategory, azureFetcher, parseQueryRows, _setRetryDelay } from '@controller/lib/costs/azure'
+import { azureCategory, azureFetcher, parseQueryRows, _setWait } from '@controller/lib/costs/azure'
 
 const SUB = '00000000-0000-0000-0000-0000000000aa'
 const COLUMNS = [{ name: 'Cost' }, { name: 'UsageDate' }, { name: 'ServiceName' }, { name: 'Currency' }]
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers })
 const range = { from: '2026-11-01', to: '2026-11-02' }
 const ctx = { pool: {} as any }
-const calls: { url: string; body: string }[] = []
+const calls: { url: string; body: string; headers: Record<string, string>; at: number }[] = []
 let queryReplies: Response[] = []
 
 const configure = () => {
@@ -20,13 +20,13 @@ const configure = () => {
 }
 
 beforeEach(() => {
-  _setRetryDelay(1)
+  _setWait({ unasked: 1, extra: 1, budget: 300 })
   calls.length = 0
   queryReplies = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: any) => {
-      calls.push({ url, body: String(init?.body ?? '') })
+      calls.push({ url, body: String(init?.body ?? ''), headers: init?.headers ?? {}, at: Date.now() })
       if (url.includes('/oauth2/v2.0/token')) return json(200, { access_token: 'tok' })
       return queryReplies.shift() ?? json(200, { properties: { columns: COLUMNS, rows: [] } })
     })
@@ -103,18 +103,26 @@ describe('Azure fetch', () => {
     expect(q[1].body).toBe(q[0].body)
   })
 
-  it('retries once after a 429', async () => {
+  const busy = (headers: Record<string, string> = {}, message = 'slow down') => json(429, { error: { code: 'TooManyRequests', message } }, headers)
+  const queries = () => calls.filter(c => !c.url.includes('/oauth2'))
+
+  it('waits as long as the slowest of its limits asks, as often as it takes', async () => {
     configure()
-    queryReplies.push(json(429, { error: { code: 'TooManyRequests', message: 'slow down' } }, { 'Retry-After': '1' }), json(200, { properties: { columns: COLUMNS, rows: [[1, 20261101, 'Storage', 'USD']] } }))
-    const rows = await azureFetcher.fetch(range, ctx)
-    expect(rows).toHaveLength(1)
-    expect(calls.filter(c => !c.url.includes('/oauth2'))).toHaveLength(2)
+    const limits = { 'Retry-After': '0.01', 'x-ms-ratelimit-microsoft.costmanagement-qpu-retry-after': '0.05', 'x-ms-ratelimit-microsoft.costmanagement-entity-retry-after': '0.02' }
+    queryReplies.push(busy(limits), busy(), busy(limits), json(200, { properties: { columns: COLUMNS, rows: [[1, 20261101, 'Storage', 'USD']] } }))
+    expect(await azureFetcher.fetch(range, ctx)).toHaveLength(1)
+    const at = queries().map(c => c.at)
+    expect(at).toHaveLength(4)
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(49)
+    expect(at[3] - at[2]).toBeGreaterThanOrEqual(49)
+    expect(queries().every(c => c.headers.ClientType === 'cost-sync')).toBe(true)
   })
 
-  it('gives up after a second 429, with the Azure message', async () => {
+  it('gives up when the wait would outlast the job, and names the limit', async () => {
     configure()
-    queryReplies.push(json(429, { error: { code: 'TooManyRequests', message: 'slow down' } }), json(429, { error: { code: 'TooManyRequests', message: 'still slow' } }))
-    await expect(azureFetcher.fetch(range, ctx)).rejects.toThrow('still slow')
+    queryReplies.push(busy(), busy({ 'x-ms-ratelimit-microsoft.costmanagement-entity-retry-after': '600' }, 'still slow'))
+    await expect(azureFetcher.fetch(range, ctx)).rejects.toThrow('Azure cost query failed (429 TooManyRequests): still slow (try 2; entity-retry-after asks for 600 s)')
+    expect(queries()).toHaveLength(2)
   })
 
   it('throws the Azure error message on a non-2xx', async () => {

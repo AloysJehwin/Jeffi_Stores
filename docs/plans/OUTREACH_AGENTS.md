@@ -295,3 +295,25 @@ collected: a listing gives a business name, address, phone, website, types, stat
   listings are never resold. Confirm the 30-day window against the current Places policies before relying on it.
 - **Key.** `GOOGLE_PLACES_API_KEY` in `jeffi/production` and Key Vault only, named by the `places` row in Providers ›
   Registry (`docs/PROVIDER_REGISTRY.md`, Lead sources).
+
+### Shops from the open map (2026-12-28)
+
+Workflows › Lists › Find businesses links to `/workflows/shops`: a list of its own, read from OpenStreetMap, free of
+charge and also for shops outside India. Google's search above stays as it is.
+
+- **Why a list of its own.** `outreach_contacts` is the call queue: a row there is due for dialling. A shop found here is
+  only listed (`outreach_shops`); the step that calls or writes takes it over and asks every gate again.
+- **Countries.** Only those whose rules for a first contact somebody has read, and only with the contact they allow
+  (`src/lib/outreach/shops/contact-rules.ts`, the reading in [`docs/SHOP_CONTACT_RULES.md`](../SHOP_CONTACT_RULES.md)).
+  India: a mobile number. United States and Australia: a mail address. A country that is not listed is closed.
+- **Flow.** Find shops reads one state for the trades picked (`ecom_outreach:write`, 30 searches an hour for the program)
+  and adds the suitable ones. Left out, with the reason and the count: chains (a brand, a name that
+  starts with a brand of the same trade, or the same name, number or mail three times), services and food that can't be
+  sent, by the name, shops with a site of their own unless asked for, no allowed contact, entered twice, already a contact
+  or suppressed. A landline is no mobile, whatever its length.
+- **What is kept.** Name, trade, place, language, the one allowed contact, site or social page, the map's reference. The
+  names of the people who edit the map are never read. The outreach-calls cron deletes a shop nobody contacted after 180
+  days without being found again; one taken off the list keeps its map reference only after 30 days, so that it stays off.
+- **Licence.** ODbL: kept and used commercially with the credit "© OpenStreetMap contributors", which the page shows.
+- **Preview.** A listed shop can be shown its own store before it signs up: [`docs/STORE_PREVIEWS.md`](../STORE_PREVIEWS.md).
+  One taken off the list gets none.

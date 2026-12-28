@@ -47,6 +47,17 @@ for _ in $(seq 1 30); do TS_IP=$(tailscale ip -4 2>/dev/null | head -1 || true);
 EXTERNAL_IP_ARGS=()
 [ -n "$PUBLIC_IP" ] && EXTERNAL_IP_ARGS=(--node-external-ip "$PUBLIC_IP")
 
+# Old releases' images go once the disk is 70% full, down to 55%, and after 4 days unused. The kubelet's own limits (85%,
+# down to 80%, no age) keep a disk that sees a release a day at the monitoring's limit for good.
+mkdir -p /var/lib/rancher/k3s/agent/etc/kubelet.conf.d
+cat > /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-images.conf <<'EOF'
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+imageGCHighThresholdPercent: 70
+imageGCLowThresholdPercent: 55
+imageMaximumGCAge: 96h
+EOF
+
 if ! command -v k3s >/dev/null; then
   K3S_TOKEN=$(kv_get jeffi-production-k3s K3S_TOKEN)
   # svccontroller…enablelb: ServiceLB (the bundled Traefik's 80/443) runs on the core only, never on the AWS edge,

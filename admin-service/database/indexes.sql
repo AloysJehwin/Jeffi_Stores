@@ -1521,6 +1521,8 @@ CREATE INDEX idx_support_message_attachments_message ON public.support_message_a
 
 CREATE INDEX idx_support_ai_actions_session ON public.support_ai_actions USING btree (session_id, created_at DESC);
 
+CREATE INDEX idx_support_note_closes_session ON public.support_note_closes USING btree (session_id);
+
 CREATE INDEX idx_support_ai_actions_awaiting_admin ON public.support_ai_actions USING btree (created_at DESC) WHERE (((awaiting)::text = 'admin'::text) AND ((status)::text = 'pending'::text));
 
 CREATE INDEX idx_support_ai_actions_entity ON public.support_ai_actions USING btree (entity_type, entity_id) WHERE (entity_id IS NOT NULL);

@@ -1544,6 +1544,9 @@ ALTER TABLE ONLY public.support_message_attachments
 ALTER TABLE ONLY public.support_ai_actions
     ADD CONSTRAINT support_ai_actions_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.support_note_closes
+    ADD CONSTRAINT support_note_closes_pkey PRIMARY KEY (admin_id, session_id);
+
 ALTER TABLE public.support_ai_actions
     ADD CONSTRAINT support_ai_actions_status_check CHECK (status IN ('pending','confirmed','declined','done','failed','expired'));
 

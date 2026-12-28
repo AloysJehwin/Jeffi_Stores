@@ -1021,8 +1021,9 @@ const DAILY_AT_IST: Record<string, string> = {
   google_ads_audiences: '0 6',
   // Early morning IST: trials and grace periods end before most store traffic.
   billing_sweep: '0 5',
-  // After 05:30 IST (UTC midnight), once yesterday's bills have mostly landed.
-  cost_sync: '30 10',
+  // After 05:30 IST (UTC midnight), once yesterday's bills have mostly landed. Not on the hour in UTC, when Azure's cost
+  // queries are busiest.
+  cost_sync: '37 10',
   domain_renew: '20 5',
   drive_purge_trash: '15 3',
   wallet_drift: '45 3',

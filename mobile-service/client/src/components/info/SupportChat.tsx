@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { ScrollView, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -11,7 +12,7 @@ import { primary, useTokens } from '../../theme'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { currentLocale } from '../../i18n'
 import { closeSupportSession, getOpenSupportSession, startSupportSession } from '../../api/info'
-import { isActive, isSupportLanguage, type SupportMessage } from '../../types/support'
+import { firstSupportLanguage, isActive, isSupportLanguage, type SupportMessage } from '../../types/support'
 import Composer from '../chat/Composer'
 import LanguagePicker from '../chat/LanguagePicker'
 import MessageList from '../chat/MessageList'
@@ -37,6 +38,9 @@ function deviceLang(): string | null {
   }
 }
 
+// The language the shopper picks is kept on this phone for their next chats.
+const LANG_KEY = 'support-chat-lang'
+
 export default function SupportChat() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -49,6 +53,12 @@ export default function SupportChat() {
   const [starting, setStarting] = useState(false)
   const [focused, setFocused] = useState(true)
   const queued = useRef<{ text: string; attachments: ReadyAttachment[] } | null>(null)
+  const [chosen, setChosen] = useState<string | null>(null)
+  useEffect(() => {
+    AsyncStorage.getItem(LANG_KEY)
+      .then(l => setChosen(firstSupportLanguage(l, deviceLang())))
+      .catch(() => setChosen(deviceLang()))
+  }, [])
 
   useFocusEffect(
     useCallback(() => {
@@ -82,7 +92,7 @@ export default function SupportChat() {
     startingRef.current = true
     setStarting(true)
     try {
-      const d = await startSupportSession(deviceLang())
+      const d = await startSupportSession(chosen ?? deviceLang())
       if (!d.session?.id) throw new Error(tr('screen.startFailed'))
       queued.current = { text: first, attachments: [] }
       setSessionId(d.session.id)
@@ -93,9 +103,14 @@ export default function SupportChat() {
       startingRef.current = false
       setStarting(false)
     }
-  }, [tr])
+  }, [tr, chosen])
 
   const closed = s?.status === 'closed'
+  const chooseLanguage = (lang: string) => {
+    AsyncStorage.setItem(LANG_KEY, lang).catch(() => {})
+    setChosen(lang)
+    if (sessionId && !closed) void chat.setLanguage(lang)
+  }
   const say = useCallback(
     (text: string, attachments: ReadyAttachment[] = []) => {
       if (!sessionId || closed) return void start(text)
@@ -175,7 +190,7 @@ export default function SupportChat() {
               {s?.ticket ? ` · ${s.ticket}` : ''}
             </Text>
           </View>
-          {sessionId && !closed ? <LanguagePicker value={s?.customerLang ?? deviceLang() ?? 'en'} onChange={chat.setLanguage} /> : null}
+          <LanguagePicker value={(!closed && s?.customerLang) || chosen || 'en'} onChange={chooseLanguage} />
           {sessionId && !closed ? <IconButton icon={LogOut} label={tr('screen.end')} color={t.foregroundSecondary} onPress={endChat} /> : null}
         </View>
       </View>

@@ -24,6 +24,16 @@ DO $$ BEGIN
 END $$;
 ALTER TABLE public.offer_drafts VALIDATE CONSTRAINT offer_drafts_offer_id_fkey;
 DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_note_closes_admin_id_fkey' AND conrelid = 'public.support_note_closes'::regclass) THEN
+    ALTER TABLE ONLY public.support_note_closes ADD CONSTRAINT support_note_closes_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_note_closes_session_id_fkey' AND conrelid = 'public.support_note_closes'::regclass) THEN
+    ALTER TABLE ONLY public.support_note_closes ADD CONSTRAINT support_note_closes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_adjustment_lines_adjustment_id_fkey' AND conrelid = 'public.order_adjustment_lines'::regclass) THEN
     ALTER TABLE ONLY public.order_adjustment_lines ADD CONSTRAINT order_adjustment_lines_adjustment_id_fkey FOREIGN KEY (adjustment_id) REFERENCES public.order_adjustments(id) ON DELETE CASCADE NOT VALID;
   END IF;

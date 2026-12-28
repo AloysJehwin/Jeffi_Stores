@@ -51,4 +51,11 @@ describe('GET /api/cron/s3-usage', () => {
     expect(await res.json()).toEqual({ error: 'Error: s3 down' })
   })
 
+  it('a bucket that cannot be read is a failure with its reason', async () => {
+    const result = { scanned: 3, missing: 2, failed: 1, error: 'jeffi-tenant-a: Access Denied' }
+    mock.mockResolvedValue(result)
+    const res = await call()
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual(result)
+  })
 })

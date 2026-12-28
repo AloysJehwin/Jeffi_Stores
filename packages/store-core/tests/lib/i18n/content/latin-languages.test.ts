@@ -12,8 +12,9 @@ import { readsIn } from '@/lib/i18n/content/on-demand-shared'
 import { latinLocale, scriptProblem } from '@/lib/i18n/content/script'
 import { acceptTranslation } from '@/lib/i18n/content/translate'
 import { classifyText, customerLanguage, needsTranslation } from '@/lib/support/lang-detect'
-import { detectLang, translateMany } from '@/lib/support/translate'
-import { languageLabel } from '@/lib/support/types'
+import { LOCALES, LOCALE_INFO } from '@jeffi/i18n'
+import { detectLang, detectLangAi, translateMany } from '@/lib/support/translate'
+import { SUPPORT_LANGUAGES, firstSupportLanguage, isSupportLanguage, languageLabel } from '@/lib/support/types'
 
 const GERMAN = 'Die Lieferung kam heute, aber das Paket war leider beschädigt.'
 const ENGLISH = 'The parcel arrived today but the box was damaged.'
@@ -77,6 +78,21 @@ describe('support chats in a store abroad', () => {
     expect(detectLang('أين طلبي؟')).toBe('ur')
     expect(languageLabel('de')).toBe('German')
     expect(languageLabel('ta')).toBe('Tamil')
+  })
+
+  it('offer every shop language to pick, and tell one from abroad in a message only in a store abroad', async () => {
+    for (const l of LOCALES) {
+      expect(isSupportLanguage(l), l).toBe(true)
+      expect(SUPPORT_LANGUAGES.find(x => x.code === l)?.native, l).toBe(LOCALE_INFO[l].label)
+      expect(languageLabel(l), l).toBe(LOCALE_INFO[l].english)
+    }
+    expect(firstSupportLanguage(null, 'xx', 'ar', 'de')).toBe('ar')
+    expect(firstSupportLanguage(undefined, null)).toBeNull()
+    vi.mocked(aiChat).mockResolvedValue({ content: JSON.stringify({ lang: 'de' }) } as never)
+    expect(await detectLangAi(GERMAN, 'ta')).toBeNull()
+    expect(await detectLangAi(GERMAN, 'de')).toBe('de')
+    vi.mocked(aiChat).mockResolvedValue({ content: JSON.stringify({ lang: 'hi' }) } as never)
+    expect(await detectLangAi('mera order kab aayega', 'ta')).toBe('hi')
   })
 
   it('drop a chat translation the model left in its source language', async () => {
