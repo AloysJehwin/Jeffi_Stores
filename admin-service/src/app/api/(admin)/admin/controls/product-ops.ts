@@ -209,7 +209,7 @@ async function applyUnit(db: Db, value: any, ids: string[], inherit: boolean): P
     await db.query(
       `INSERT INTO product_units (product_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, false)
-       ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL
+       ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL AND sub_variant_id IS NULL
        DO UPDATE SET unit=$2, factor=$3, dimension=$4, display_label=$5, min_qty=$6, max_qty=$7, qty_step=$8, updated_at=NOW()`,
       [id, u.unit, u.factor, u.dimension, u.display_label, u.minQ, u.maxQ, u.stepQ]
     )
@@ -282,7 +282,7 @@ async function restoreUnit(db: Db, kind: 'products' | 'variantUnits', row: any):
     await db.query(
       `INSERT INTO product_units (product_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, false)
-       ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL
+       ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL AND sub_variant_id IS NULL
        DO UPDATE SET unit=$2, factor=$3, dimension=$4, display_label=$5, min_qty=$6, max_qty=$7, qty_step=$8, updated_at=NOW()`,
       [row.id, unitName(b), b.factor, b.dimension, b.display_label, b.min_qty, b.max_qty, b.qty_step]
     )

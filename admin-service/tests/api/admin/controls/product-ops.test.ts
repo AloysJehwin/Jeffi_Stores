@@ -174,6 +174,15 @@ describe('applyProductOp', () => {
     expect(db.writes(/^UPDATE product_variants SET unit/)[0][1]).toEqual(['box', ['p1']])
   })
 
+  it('set_selling_unit: the base unit upsert names the whole one-base index, in the change and in its rollback', async () => {
+    const db = fakeDb([[/FROM products p\s+LEFT JOIN product_units/, [{ id: 'p1', name: 'P', unit: null }]]])
+    await applyProductOp(db, 'set_selling_unit', { unit: 'box', factor: 12 }, ['p1'], { inheritToVariants: false })
+    await restoreProductUnit(db, 'set_selling_unit', { kind: 'products', row: { id: 'p1', before: { unit: 'pcs', factor: 1, dimension: 'count' } } })
+    const upserts = db.writes(/ON CONFLICT \(product_id\)/)
+    expect(upserts).toHaveLength(2)
+    for (const [sql] of upserts) expect(sql).toMatch(/WHERE is_base = true AND variant_id IS NULL AND sub_variant_id IS NULL\s+DO UPDATE/)
+  })
+
   it('set_selling_unit: leaves variants alone when they are not to inherit', async () => {
     const db = fakeDb([[/FROM products p/, [{ id: 'p1', name: 'P' }]]])
     const r = await applyProductOp(db, 'set_selling_unit', { unit: 'pcs', factor: 1 }, ['p1'], { inheritToVariants: false })
