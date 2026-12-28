@@ -97,8 +97,8 @@ else:
     if a > nv / 2: bad.append("average CPU above half of %d vCPU" % nv)
     if p95 > nv: bad.append("CPU peaks above %d vCPU" % nv)
     if used > nm * .85: bad.append("memory: %.1f GB in use > 85%% of %g GB" % (used, nm))
-# Requests, not use: a pod waits where they don't fit. Jobs' pods come and go; the 20% left is for the cron pods at :00
-# and :30 and a release's extra pod.
+# Requests, not use: a pod waits where they don't fit. Jobs' pods come and go; the 20% left is for a release's extra pod
+# and the two ordinary CronJobs.
 def millis(v):
     return 0 if not v else float(v[:-1]) if v.endswith("m") else float(v) * 1000
 def mib(v):
