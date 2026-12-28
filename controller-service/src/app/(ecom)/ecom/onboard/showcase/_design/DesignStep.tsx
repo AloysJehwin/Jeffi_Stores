@@ -1,0 +1,247 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { Loader2, RotateCcw, Send } from 'lucide-react'
+import { useToast } from '@/contexts/ToastContext'
+import type { WordKey } from '@/lib/showcase/words'
+import type { ShowcaseDesignAction } from '@/lib/site/themes/showcase/state'
+import { Card } from '../../../dashboard/_components/Card'
+import { Segmented } from '../../../_ui'
+import { errorCls, fieldInput, ghostBtn, primaryBtn, secondaryBtn } from '../../ui'
+import { studioErrorText } from '../../_studio/api'
+import StudioPreview, { DeviceToggle, usePreviewDevice } from '../../_studio/StudioPreview'
+import { designGet, designPost, isBudgetSpent, type DesignState } from './api'
+import DesignPicker from './DesignPicker'
+import SectionRows, { type SectionAction } from './SectionRows'
+import WordFields from './WordFields'
+
+// A Showcase's one design step (plan of 29 Dec, order 4): the page at once, with the owner's details and words; other
+// designs and colour sets to try on it; each section's other versions, show or hide, moves; the words as fields or by
+// clicking them in the preview; "Write it for me" and "Say what to change", the only two that use AI. The same step
+// designs a new site and a live one.
+
+type Tab = 'designs' | 'sections' | 'texts'
+
+export default function DesignStep({ onReady, children }: { onReady?: (ready: boolean) => void; children?: ReactNode }) {
+  const t = useTranslations('controller.ecom')
+  const { showToast } = useToast()
+  const [state, setState] = useState<DesignState | null>(null)
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState<ShowcaseDesignAction['action'] | null>(null)
+  const [tab, setTab] = useState<Tab>('designs')
+  const [trying, setTrying] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [focusWord, setFocusWord] = useState<string | null>(null)
+  const [wish, setWish] = useState('')
+  const [version, setVersion] = useState(0)
+  const [device, setDevice] = usePreviewDevice()
+  const previewBox = useRef<HTMLDivElement>(null)
+  const report = useRef(onReady)
+  report.current = onReady
+
+  const show = useCallback((s: DesignState) => {
+    setState(s)
+    setVersion(v => v + 1)
+    report.current?.(!!s.design && s.sections.some(x => !x.hidden))
+  }, [])
+
+  // On a phone the controls sit under the page: bring the page back into view to show what a tap changed.
+  const seePage = () => {
+    const el = previewBox.current
+    const top = el?.getBoundingClientRect().top ?? 0
+    if (el && (top < 0 || top > window.innerHeight / 2)) el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
+
+  const load = useCallback(async () => {
+    setLoadErr(null)
+    try {
+      const s = await designGet()
+      show(s.design ? s : await designPost({ action: 'start' }))
+    } catch (e) {
+      setLoadErr(studioErrorText(t, (e as Error).message))
+    }
+  }, [show, t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // A word clicked in this step's preview opens its field.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const frame = previewBox.current?.querySelector('iframe')?.contentWindow
+      const d = e.data
+      if (!frame || e.source !== frame || e.origin !== window.location.origin || d?.type !== 'studio-preview' || d.event !== 'word' || typeof d.key !== 'string') return
+      setTab('texts')
+      setFocusWord(d.key)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+
+  async function act(action: ShowcaseDesignAction): Promise<DesignState | null> {
+    setBusy(action.action)
+    try {
+      const s = await designPost(action)
+      show(s)
+      if (action.action !== 'word') seePage()
+      return s
+    } catch (e) {
+      showToast(isBudgetSpent(e) ? t('showcase.design.budgetSpent') : studioErrorText(t, (e as Error).message), 'error')
+      return null
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function takeTried() {
+    if (!trying) return
+    const same = state?.design && state.designs.find(d => d.id === trying)?.look === state.designs.find(d => d.id === state.design?.id)?.look
+    if (await act(same && state?.design ? { action: 'design', design: trying, colours: state.design.colours } : { action: 'design', design: trying })) setTrying(null)
+  }
+
+  async function change() {
+    const text = wish.trim()
+    if (!text) return
+    const s = await act({ action: 'change', wish: text })
+    if (!s) return
+    setWish('')
+    if (s.done) showToast(s.done, 'success')
+  }
+
+  if (loadErr)
+    return (
+      <Card className="max-sm:px-4">
+        <p className={`${errorCls} text-sm`}>{loadErr}</p>
+        <button type="button" onClick={() => void load()} className={`${secondaryBtn} mt-3`}>
+          <RotateCcw className="h-4 w-4" /> {t('showcase.design.retry')}
+        </button>
+      </Card>
+    )
+
+  if (!state)
+    return (
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true">
+        <div className="flex aspect-[4/5] items-center justify-center rounded-[1.25rem] bg-surface-secondary sm:aspect-[16/10]">
+          <p className="inline-flex items-center gap-2 text-sm text-foreground-secondary">
+            <Loader2 className="h-4 w-4 animate-spin" /> {t('showcase.design.loading')}
+          </p>
+        </div>
+        <div className="hidden h-96 rounded-[1.25rem] bg-surface-secondary lg:block" />
+      </div>
+    )
+
+  const worn = state.designs.find(d => d.id === state.design?.id)
+  const tried = trying ? state.designs.find(d => d.id === trying) : null
+  const working = !!busy
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div ref={previewBox} className="min-w-0 scroll-mt-4 space-y-3 lg:sticky lg:top-24">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 break-words text-sm text-foreground-secondary" aria-live="polite">
+            {tried ? t('showcase.design.trying', { name: tried.name }) : worn ? t('showcase.design.wearing', { name: worn.name }) : null}
+          </p>
+          <DeviceToggle value={device} onChange={setDevice} />
+        </div>
+        <StudioPreview
+          sessionId={state.preview.session}
+          page={state.preview.page}
+          device={device}
+          version={version}
+          query={tried ? { design: tried.id, ...(tried.look === worn?.look && state.design ? { colours: state.design.colours } : {}) } : undefined}
+          picked={picked && !tried ? { page: state.preview.page, blockId: picked, label: '' } : null}
+          overlay={
+            working ? (
+              <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm shadow">
+                <Loader2 className="h-4 w-4 animate-spin" /> {busy === 'write' ? t('showcase.design.writing') : t('showcase.design.changing')}
+              </span>
+            ) : undefined
+          }
+        />
+        {tried && (
+          <div className="sticky bottom-0 z-10 flex gap-2 border-t border-border-default bg-surface pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+            <button type="button" disabled={working} onClick={() => void takeTried()} className={`${primaryBtn} max-sm:flex-1`}>
+              {busy === 'design' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('showcase.design.use')}
+            </button>
+            <button type="button" disabled={working} onClick={() => setTrying(null)} className={`${ghostBtn} max-sm:flex-1`}>
+              {t('showcase.design.keep')}
+            </button>
+          </div>
+        )}
+      </div>
+      <Card className="min-w-0 space-y-4 max-sm:px-4">
+        <Segmented<Tab>
+          ariaLabel={t('showcase.design.tabsLabel')}
+          wrap="fill"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'designs', label: t('showcase.design.tabs.designs') },
+            { value: 'sections', label: t('showcase.design.tabs.sections') },
+            { value: 'texts', label: t('showcase.design.tabs.texts') },
+          ]}
+        />
+        {tab === 'designs' && (
+          <>
+            <DesignPicker
+              state={state}
+              trying={trying}
+              busy={working}
+              onTry={id => {
+                setTrying(id)
+                if (id) seePage()
+              }}
+              onColours={c => state.design && void act({ action: 'design', design: state.design.id, colours: c })}
+            />
+            {children}
+          </>
+        )}
+        {tab === 'sections' && (
+          <SectionRows
+            sections={state.sections}
+            busy={working || !!tried}
+            picked={picked}
+            onPick={block => {
+              setPicked(block)
+              seePage()
+            }}
+            onAct={(a: SectionAction) => void act(a)}
+          />
+        )}
+        {tab === 'texts' && (
+          <WordFields
+            state={state}
+            busy={working || !!tried}
+            writing={busy === 'write'}
+            focus={focusWord}
+            onFocused={() => setFocusWord(null)}
+            onSave={(key: WordKey, text: string) => void act({ action: 'word', key, text })}
+            onWrite={notes => void act(notes.trim() ? { action: 'write', notes: notes.trim() } : { action: 'write' })}
+          />
+        )}
+        {state.ai && (
+          <form
+            className="border-t border-border-default pt-4"
+            onSubmit={e => {
+              e.preventDefault()
+              void change()
+            }}
+          >
+            <label htmlFor="design-wish" className="block text-sm font-semibold text-foreground">
+              {t('showcase.design.change')}
+            </label>
+            <p className="mt-1 text-xs text-foreground-secondary">{t('showcase.design.changeHint')}</p>
+            <div className="mt-2 flex gap-2">
+              <input id="design-wish" type="text" enterKeyHint="send" value={wish} maxLength={500} disabled={working || !!tried} onChange={e => setWish(e.target.value)} placeholder={t('showcase.design.changePlaceholder')} className={`${fieldInput} min-w-0 flex-1`} />
+              <button type="submit" disabled={working || !!tried || !wish.trim()} aria-label={t('showcase.design.send')} title={t('showcase.design.send')} className={`${secondaryBtn} shrink-0 px-3`}>
+                {busy === 'change' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </div>
+          </form>
+        )}
+      </Card>
+    </div>
+  )
+}
