@@ -13,9 +13,19 @@ import { localTime } from './shared'
 import { changedBy, createdBy, lc } from './columns'
 import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 
+/** What product `p` cost the shop, null where nobody typed one (0); with options, the lowest typed cost of an active one.
+ *  The list's column, its margin and the export read it alike. */
+export const PRODUCT_COST_SQL = `COALESCE(CASE WHEN p.has_variants THEN (SELECT MIN(NULLIF(pv.cost_price, 0)) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true) END, NULLIF(p.cost_price, 0))`
+
+// The price that cost belongs to: an option's cost, the lowest asked for an option at it (itself or a sub-option; 0 where
+// none is on offer, so no margin); the product's own cost, the product's price.
+const costPrice = (cost: string) => `COALESCE(CASE WHEN p.has_variants THEN (SELECT COALESCE(MIN(NULLIF(COALESCE(lcsv.price, lcv.price, p.base_price), 0)), 0)
+    FROM product_variants lcv LEFT JOIN product_sub_variants lcsv ON lcsv.variant_id = lcv.id AND lcsv.is_active = true
+    WHERE lcv.product_id = p.id AND lcv.is_active = true AND lcv.cost_price = ${cost} HAVING count(*) > 0) END, ${EFFECTIVE_PRICE_SQL})`
+
 /** Margin on the price without tax, in percent; none without a cost. */
-const PRODUCT_MARGIN_SQL = `(SELECT CASE WHEN lcm.x > 0 AND COALESCE(p.cost_price, 0) > 0 THEN round(((lcm.x - p.cost_price) / lcm.x * 100)::numeric, 1) END
-  FROM (SELECT (${EFFECTIVE_PRICE_SQL}) / (1 + ${PRICE_TAX_SQL} / 100.0) AS x) lcm)`
+const PRODUCT_MARGIN_SQL = `(SELECT CASE WHEN lcm.x > 0 AND lcm.c > 0 THEN round(((lcm.x - lcm.c) / lcm.x * 100)::numeric, 1) END
+  FROM (SELECT lcc.c, ${costPrice('lcc.c')} / (1 + ${PRICE_TAX_SQL} / 100.0) AS x FROM (SELECT ${PRODUCT_COST_SQL} AS c) lcc) lcm)`
 
 // Products keep their own filter SQL (product-attribute-filters.ts); this adapter registers it so
 // the product list gets the shared toolbar, saved views, export and overview scoping.
@@ -125,7 +135,7 @@ export const PRODUCTS_ENTITY: FilterEntity = {
     createdBy(['products', 'product'], 'p.id'),
     changedBy(['products', 'product', 'inventory'], 'p.id'),
     lc('supplier', '(SELECT lcs.name FROM suppliers lcs WHERE lcs.id = p.supplier_id)'),
-    lc('cost', 'p.cost_price', 'money'),
+    lc('cost', PRODUCT_COST_SQL, 'money'),
     lc('margin', PRODUCT_MARGIN_SQL, 'percent'),
     lc('tax_rate', PRICE_TAX_SQL, 'percent', { sort: false }),
   ],
@@ -156,12 +166,7 @@ export const PRODUCTS_ENTITY: FilterEntity = {
       // A product with options is priced on them: the lowest active one, as the list shows it.
       { key: 'price', label: 'Price', sql: PRODUCT_SORTS.price },
       { key: 'mrp', label: 'MRP', sql: EFFECTIVE_MRP_SQL },
-      // 0 is a cost nobody typed, so the cell stays empty; with options, the lowest typed cost of an active one.
-      {
-        key: 'cost',
-        label: 'Cost price',
-        sql: `COALESCE(CASE WHEN p.has_variants THEN (SELECT MIN(NULLIF(pv.cost_price, 0)) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true) END, NULLIF(p.cost_price, 0))`,
-      },
+      { key: 'cost', label: 'Cost price', sql: PRODUCT_COST_SQL },
       { key: 'gst', label: 'GST %', sql: 'p.gst_percentage' },
       { key: 'hsn', label: 'HSN code', sql: 'p.hsn_code' },
       // With options, what stands on them: the product's own figure is only written when it is saved.
