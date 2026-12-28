@@ -12,7 +12,7 @@ import MessageList from '@/components/chat/MessageList'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import { useSupportChat } from '@/components/chat/useSupportChat'
 import { useVisitorPresence } from '@/components/chat/useVisitorPresence'
-import { isActive, isSupportLanguage, type SupportMessage } from '@/lib/support/types'
+import { firstSupportLanguage, isActive, isSupportLanguage, type SupportMessage } from '@/lib/support/types'
 
 // Each sends its `text` as the shopper's own message; the chat translates it for staff.
 // i18n-keys: storefront.support.starters.*
@@ -21,6 +21,21 @@ const STARTERS = ['order', 'cancel', 'refund', 'address', 'payment', 'person']
 const browserLang = () => {
   const l = typeof navigator !== 'undefined' ? navigator.language?.slice(0, 2) : null
   return isSupportLanguage(l) ? l : null
+}
+
+// The language the shopper picks is kept on this device for their next chats.
+const LANG_KEY = 'support-chat-lang'
+const remembered = () => {
+  try {
+    return localStorage.getItem(LANG_KEY)
+  } catch {
+    return null
+  }
+}
+const remember = (lang: string) => {
+  try {
+    localStorage.setItem(LANG_KEY, lang)
+  } catch {}
 }
 
 /** The customer's support chat: the store's assistant answers first, and a person joins when needed. */
@@ -36,6 +51,9 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
   const [starting, setStarting] = useState(false)
   const [text, setText] = useState('')
   const [confirmEnd, setConfirmEnd] = useState(false)
+  // The choice remembered, else the page's language (on English, the browser's).
+  const [chosen, setChosen] = useState<string | null>(null)
+  useEffect(() => setChosen(firstSupportLanguage(remembered(), locale !== 'en' ? locale : null, browserLang())), [locale])
   const queued = useRef<{ text: string; attachments: ReadyAttachment[] } | null>(null)
 
   const chat = useSupportChat({ sessionId, role: 'customer', portal })
@@ -69,8 +87,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json', ...headers },
-          // The language chosen on the page wins; on English, the browser's as before.
-          body: JSON.stringify({ lang: locale !== 'en' && isSupportLanguage(locale) ? locale : browserLang() }),
+          body: JSON.stringify({ lang: chosen ?? firstSupportLanguage(remembered(), locale !== 'en' ? locale : null, browserLang()) }),
         })
         const d = await r.json().catch(() => ({}))
         if (!r.ok || !d.session?.id) throw new Error(d?.error || t('startFailed'))
@@ -83,7 +100,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [starting, t, locale]
+    [starting, t, locale, chosen]
   )
 
   const say = (message: string, attachments: ReadyAttachment[] = []) => {
@@ -115,6 +132,11 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
   const agentName = human ? s?.adminName : null
   const agentOnline = human && isActive(s?.adminLastSeenAt)
   const closed = s?.status === 'closed'
+  const chooseLanguage = (lang: string) => {
+    remember(lang)
+    setChosen(lang)
+    if (sessionId && !closed) void chat.setLanguage(lang)
+  }
   const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? t('assistantTyping') : t('nameTyping', { name: chat.typing.name || t('agent') })) : null
 
   const isMine = useCallback((m: SupportMessage) => m.sender === 'customer', [])
@@ -141,7 +163,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
           {s?.ticket ? ` · ${s.ticket}` : ''}
         </p>
       </div>
-      {sessionId && !closed && <LanguagePicker tone="onPrimary" value={s?.customerLang ?? browserLang() ?? 'en'} onChange={chat.setLanguage} />}
+      <LanguagePicker tone="onPrimary" value={(!closed && s?.customerLang) || chosen || 'en'} onChange={chooseLanguage} />
       {sessionId && !closed && (
         // theme-exempt: white hover tint over the primary header
         <button type="button" onClick={() => setConfirmEnd(true)} title={t('endChat')} aria-label={t('endChat')} className="ui-btn relative hit-44 h-control w-control rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">

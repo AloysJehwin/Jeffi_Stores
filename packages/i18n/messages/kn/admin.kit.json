@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "ನಿಮಗೆ ಬರೆಯುವ ಪ್ರವೇಶ ಇಲ್ಲ",
     "copy": "ಕಾಪಿ ಮಾಡಿ",
+    "details": "ವಿವರಗಳು",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "ವಿವರಗಳು: ಇನ್ನೂ {count}",
     "done": "ಮುಗಿದಿದೆ.",
     "failed": "ಏನೋ ತಪ್ಪಾಗಿದೆ.",
     "kind": {

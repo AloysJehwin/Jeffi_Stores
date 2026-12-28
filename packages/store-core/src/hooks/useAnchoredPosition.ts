@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { anchorClippedOut, clippingAncestors, fixedOrigin, isVertical, placeFloating, type Align, type PlaceOptions, type Side } from '@/lib/shared/anchor'
+import { anchorClippedOut, clippingAncestors, fixedOrigin, focusBackTo, isVertical, placeFloating, shownTrigger, type Align, type PlaceOptions, type Side } from '@/lib/shared/anchor'
 import { isRtl } from '@/lib/shared/reading-direction'
 
 type Rectish = { top: number; left: number; width: number; height: number }
@@ -53,7 +53,9 @@ export function useAnchoredPosition<T extends HTMLElement = HTMLElement>(open: b
     let clips: Element[] = []
     const update = () => {
       frame = 0
-      const a = resolveAnchor(anchorRef.current)
+      const raw = resolveAnchor(anchorRef.current)
+      // A trigger folded behind "…" hangs its popup on "…".
+      const a = raw instanceof Element ? shownTrigger(raw) : raw
       const s = el.style
       if (!a) {
         s.visibility = 'hidden'
@@ -136,6 +138,8 @@ export function usePopoverDismiss(open: boolean, onDismiss: ((reason: DismissRea
   const anchorRef = useRef(anchor)
   anchorRef.current = anchor
   const active = open && !!onDismiss
+  // After Escape: focus on the trigger, or on what stands for it when it is folded away.
+  const refocus = () => setTimeout(() => focusBackTo(resolveAnchor(anchorRef.current)), 0)
 
   useEffect(() => {
     if (!active) return
@@ -149,8 +153,9 @@ export function usePopoverDismiss(open: boolean, onDismiss: ((reason: DismissRea
       if (inside.current === e) return
       const a = resolveAnchor(anchorRef.current)
       if (a instanceof Element && e.target instanceof Node && a.contains(e.target)) return
-      // A copy for another breakpoint, its trigger hidden or not rendered, leaves the visible one to answer.
-      if (!a || (a instanceof Element && a.getClientRects().length === 0)) return
+      // A copy for another breakpoint, its trigger hidden or not rendered, leaves the visible one to answer. A trigger
+      // folded behind "…" answers through "…"; a press on "…" closes the popup, so the menu opens alone.
+      if (!a || (a instanceof Element && shownTrigger(a).getClientRects().length === 0)) return
       if (e.pointerType === 'touch') {
         // A touch that turns into a scroll is not a tap: wait for its click.
         pendingTap = () => {
@@ -167,6 +172,7 @@ export function usePopoverDismiss(open: boolean, onDismiss: ((reason: DismissRea
       // From inside the popup it reaches onKeyDown unless a control in it (an open select) kept it.
       if (e.target instanceof Node && floating?.current?.contains(e.target)) return
       cb.current?.('escape')
+      refocus()
     }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
@@ -188,6 +194,7 @@ export function usePopoverDismiss(open: boolean, onDismiss: ((reason: DismissRea
       // Kept from a dialog around the trigger, so Escape closes only the popup.
       e.stopPropagation()
       cb.current?.('escape')
+      refocus()
     },
   }
 }

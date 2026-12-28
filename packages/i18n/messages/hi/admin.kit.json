@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "आपके पास बदलाव करने की अनुमति नहीं है",
     "copy": "कॉपी करें",
+    "details": "विवरण",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "विवरण: {count} और",
     "done": "हो गया।",
     "failed": "कुछ गड़बड़ हो गई।",
     "kind": {

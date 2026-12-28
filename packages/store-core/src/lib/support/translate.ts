@@ -74,7 +74,7 @@ export async function detectLangAi(text: string, source?: string | null): Promis
       feature: 'support_translate',
     })
     const lang = JSON.parse(r.content || '{}').lang
-    return isSupportLanguage(lang) || (abroad(source) && ABROAD.includes(lang)) ? lang : null
+    return abroad(lang) ? (abroad(source) ? lang : null) : isSupportLanguage(lang) ? lang : null
   } catch {
     return null
   }

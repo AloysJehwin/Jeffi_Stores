@@ -98,6 +98,25 @@ export function fixedOrigin(el: Element): { x: number; y: number } {
   return { x: 0, y: 0 }
 }
 
+/** What stands for a trigger on screen: the trigger, or the "…" of the action row it is folded into while that menu is
+ *  closed (ActionCorner on phones, kit/core.tsx). What the trigger opened hangs there, and focus goes back there. */
+export function shownTrigger(el: Element): Element {
+  if (el.getClientRects().length > 0) return el
+  const corner = el.closest('[data-fold-panel]')?.parentElement
+  const more = corner && Array.from(corner.children).find(c => c.hasAttribute('data-fold-more'))
+  return more && more.getClientRects().length > 0 ? more : el
+}
+
+/** Focus back on a trigger whose popup closed, where the popup's own code could not put it: focus fell to the page, or
+ *  onto a trigger now folded away. Focus already elsewhere (a tap on another field) stays. */
+export function focusBackTo(trigger: Element | null) {
+  if (!(trigger instanceof HTMLElement) || typeof document === 'undefined') return
+  const at = document.activeElement
+  const shown = shownTrigger(trigger)
+  if (at && at !== document.body && at.isConnected && !(at === trigger && shown !== trigger)) return
+  ;(shown as HTMLElement).focus?.({ preventScroll: true })
+}
+
 /** Ancestors whose overflow can clip `el` (scroll panes, overflow-hidden boxes). */
 export function clippingAncestors(el: Element): Element[] {
   const out: Element[] = []

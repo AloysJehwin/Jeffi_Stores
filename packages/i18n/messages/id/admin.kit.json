@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "Anda tidak memiliki akses tulis",
     "copy": "Salin",
+    "details": "Detail",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Detail: {count} lainnya",
     "done": "Selesai.",
     "failed": "Terjadi kesalahan.",
     "kind": {
