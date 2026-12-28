@@ -1,5 +1,5 @@
 import 'server-only'
-import { getOwnerTenants } from '@/lib/tenant-registry'
+import { businessWorkspace } from '@/lib/showcase/workspace'
 import { createShowcaseDraft, getOwnedShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { setShowcaseSlug } from '@/lib/showcase/builder-data'
 import { cleanBusiness, cleanContent } from '@/lib/showcase/clean'
@@ -20,11 +20,11 @@ export const ownedShowcase = async (ownerId: string, siteId: unknown): Promise<S
 /** A Showcase studio session's site. */
 export const sessionShowcase = (session: { owner_id: string; site_id?: string | null }) => ownedShowcase(session.owner_id, session.site_id)
 
-/** The workspace a new Showcase joins (its wallet pays for hosting and paid generations): the owner's active one. */
-async function ownerWorkspace(ownerId: string): Promise<string | null> {
-  const tenants = (await getOwnerTenants(ownerId).catch(() => [])).filter(t => t.status !== 'terminated')
-  return tenants.find(t => t.status === 'active')?.id ?? null
-}
+/**
+ * The workspace a new Showcase joins (its wallet pays for hosting and paid generations): the owner's active one of the
+ * same business. A site for another business has none until it is published (ensureShowcaseWorkspace makes its own).
+ */
+const ownerWorkspace = (ownerId: string, name: string): Promise<string | null> => businessWorkspace(ownerId, name).catch(() => null)
 
 /**
  * The Details step (or the editor's forms) saved for `siteId`, or, without one, a new draft created on the first save
@@ -39,7 +39,7 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
   const business = cleanBusiness(input.business)
   if (!site) {
     if (business.name.length < 2) return { ok: false, error: 'Give your business a name.', field: 'name' }
-    const created = await createShowcaseDraft({ ownerId, tenantId: await ownerWorkspace(ownerId), slug: String(input.slug ?? ''), business, content })
+    const created = await createShowcaseDraft({ ownerId, tenantId: await ownerWorkspace(ownerId, business.name), slug: String(input.slug ?? ''), business, content })
     return created.ok ? created : { ...created, field: 'slug' }
   }
   // The details save even when the new address can't be taken; the answer says why it wasn't.
