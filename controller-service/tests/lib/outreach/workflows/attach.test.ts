@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { attachedAgent, compileCallAgent, subNodes } from '@controller/lib/outreach/workflows/attach'
+import { QUIET_TOOLS } from '@controller/lib/outreach/workflows/node-manifest/attach'
+import { TOOLS } from '@controller/lib/outreach/agent/catalog'
+import template from '@controller/lib/outreach/workflows/templates/showcase-call.json'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import type { EdgeKind, WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
@@ -179,6 +182,20 @@ describe('compileCallAgent', () => {
     expect(http.config).toMatchObject({ connectionId: 'c1', method: 'POST', url: '/stock', headers: { Authorization: '{{secrets.STOCK_KEY}}' }, body: '{"shop":1}' })
     expect(out!.custom[1]).toMatchObject({ description: 'Gives the order status', config: { workflowId: 'w1' } })
     expect(out!.custom[1].inputSchema).toMatchObject({ required: ['order'] })
+  })
+
+  it('runs a node doing a quiet tool\'s job as quietly, so the agent never waits for a save, a change or the link', async () => {
+    const g = template.workflow.graph as unknown as WorkflowGraph
+    const out = (await compileCallAgent(g, 'call', identity))!
+    for (const name of ['recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange']) expect(out.meta[name], name).toEqual({ quiet: true })
+    for (const name of ['getSiteStatus', 'publishSite']) expect(out.meta[name], name).toBeUndefined()
+    // Asked to run in the background, it does.
+    const bg = attached([n('save', 'contacts', { resource: 'contact', operation: 'update', toolName: 'addDetails', runtime: 'background', filler: 'One sec' })])
+    expect((await compileCallAgent(bg, 'call', identity))!.meta.addDetails).toEqual({ filler: 'One sec', background: true })
+  })
+
+  it('knows the quiet tools the catalog has', () => {
+    expect([...QUIET_TOOLS].sort()).toEqual(Object.values(TOOLS).filter(t => t.quiet).map(t => t.name).sort())
   })
 
   it('defaults: three tool calls per turn, no outcomes in classic mode, no empty overrides', async () => {

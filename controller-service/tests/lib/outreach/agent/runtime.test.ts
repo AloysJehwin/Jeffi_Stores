@@ -385,6 +385,14 @@ describe('attachmentTools', () => {
     for (const t of [send, own]) expect(Object.keys(t.input_schema.properties as object)).toEqual(['note', 'whatsapp_consent', 'consent_quote'])
     expect(Object.keys(plain.input_schema.properties as object)).toEqual(['note'])
   })
+
+  it('tells voice-service which canvas steps run behind the talk: quiet ones, and background ones as such', () => {
+    const meta = { startPreview: { quiet: true }, lookup: { background: true, quiet: true } }
+    const [quiet, bg] = attachmentTools(attached({ custom: [tool(), tool({ name: 'lookup' })], meta })).slice(-2)
+    expect(quiet).toMatchObject({ name: 'startPreview', quiet: true })
+    expect(bg).toMatchObject({ name: 'lookup', background: true })
+    expect(bg).not.toHaveProperty('quiet')
+  })
 })
 
 describe('voiceAgentContext', () => {

@@ -157,6 +157,8 @@ export interface ToolMeta {
   cancelOnInterrupt?: boolean
   /** Runs in the background: the model hears "started" at once and the result is spoken in later (agent/background.ts). */
   background?: boolean
+  /** Decides nothing for the talk, as a quiet catalog tool (ToolDef.quiet): the agent's line goes on and the tool runs behind it. */
+  quiet?: boolean
 }
 
 /** A tool built on the canvas rather than taken from the catalog. */
