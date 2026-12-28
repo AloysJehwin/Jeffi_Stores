@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
-import { DataTable, OwnLines, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
+import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
+import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import { useUnitWord } from '@/components/shared/UnitLabel'
 import { countText, formatters, intervalText, statusMap } from '../_status'
 import type { AdminSubscriptionListItem as SubscriptionRow } from '@/lib/queries/subscriptions'
@@ -105,13 +106,14 @@ export default function SubscriptionsTable({
       rowKey={s => s.id}
       exportKey="subscriptions"
       ownColumns={{ list: 'subscriptions' }}
+      cardHead={{ title: 'customer', status: 'status', amount: 'amount' }}
       total={total}
       page={page}
       pageSize={pageSize}
       pageHref={pageHref}
       empty={t('subscriptions.table.empty')}
       mobileCard={s => (
-        <Link href={href(s)} className="block rounded-xl border border-border-default bg-surface-elevated p-4">
+        <MobileListCard href={href(s)} ownId={s.id} ariaLabel={[s.customerName, s.productName].filter(Boolean).join(' · ')}>
           <div className="flex justify-between gap-2">
             <p className="min-w-0 break-words font-medium text-foreground">{s.customerName}</p>
             <div className="shrink-0 text-end">
@@ -124,8 +126,7 @@ export default function SubscriptionsTable({
               ? t('subscriptions.table.mobileMetaOf', { plan: plan(s), amount: inr(s.amount), current: s.currentCycle, total: s.totalCycles })
               : t('subscriptions.table.mobileMeta', { plan: plan(s), amount: inr(s.amount), current: s.currentCycle })}
           </p>
-          <OwnLines id={s.id} />
-        </Link>
+        </MobileListCard>
       )}
     />
   )

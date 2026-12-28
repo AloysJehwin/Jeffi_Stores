@@ -38,7 +38,14 @@ interface ListLoad {
 }
 
 const Ctx = createContext<OwnColumnsState | null>(null)
-const LinesCtx = createContext<((id: string) => ReactNode) | null>(null)
+/** What a phone card of a table with own columns reads by its row id: the extra columns' lines, and once the person
+ *  chose the columns the whole card body (ColumnCard). */
+interface CardParts {
+  lines: ((id: string) => ReactNode) | null
+  card: ((id: string) => ReactNode) | null
+}
+
+const LinesCtx = createContext<CardParts | null>(null)
 
 const ENTRY_KEY = /^[a-z][a-z0-9_]{0,47}$/
 const NUMERIC = new Set(['money', 'number', 'percent'])
@@ -292,23 +299,46 @@ export function useOwnColumns<T>(own: OwnColumnsOptions<T> | undefined, cols: Da
     [extras, label, map, failed, show]
   )
 
-  return { cols: shownCols, need, lines: extras.length ? lines : null, idOf: idRef }
+  return { cols: shownCols, need, lines: extras.length ? lines : null, idOf: idRef, chosen: !!arranged }
 }
 
-/** Hands a phone list's cards the lines of the extra columns (MobileListCard reads them by `ownId`). */
-export function OwnColumnLines({ lines, children }: { lines: ((id: string) => ReactNode) | null; children: ReactNode }) {
-  return <LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider>
+/** Hands a phone list's cards their parts by row id (MobileListCard reads them by `ownId`). */
+export function OwnColumnLines({ lines, card = null, children }: { lines: CardParts['lines']; card?: CardParts['card']; children: ReactNode }) {
+  const value = useMemo(() => (lines || card ? { lines, card } : null), [lines, card])
+  return <LinesCtx.Provider value={value}>{children}</LinesCtx.Provider>
 }
 
 /** The extra columns of one row, for a phone card; nothing outside a table with own columns. */
 export function useOwnColumnLines(id: string | undefined): ReactNode {
-  const lines = useContext(LinesCtx)
-  return lines && id ? lines(id) : null
+  const parts = useContext(LinesCtx)
+  return parts?.lines && id ? parts.lines(id) : null
+}
+
+/** The card body built from the person's columns, or null while they keep the list's standard ones. */
+export function useColumnCard(id: string | undefined): ReactNode {
+  const parts = useContext(LinesCtx)
+  return parts?.card && id ? parts.card(id) : null
 }
 
 /** The same lines inside a card a table builds in place (`mobileCard`). */
 export function OwnLines({ id }: { id: string }) {
   return <>{useOwnColumnLines(id)}</>
+}
+
+/** A `mobileCard`'s own content while the person keeps the standard columns; their columns once they chose. */
+export function OwnCardBody({ id, children }: { id: string; children: ReactNode }) {
+  const card = useColumnCard(id)
+  const lines = useOwnColumnLines(id)
+  return (
+    <>
+      {card ?? (
+        <>
+          {children}
+          {lines}
+        </>
+      )}
+    </>
+  )
 }
 
 /** The export keys of the columns a person sees on a list, in order: for Export's "My columns". */

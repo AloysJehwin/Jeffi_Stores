@@ -395,6 +395,12 @@
       "broke": "Nach {done} von {total} abgebrochen: {reason}"
     }
   },
+  "phoneLists": {
+    "moreLines": "+{count} weitere",
+    "fewer": "Weniger anzeigen",
+    "columnsHint": "Schalten Sie die gewünschten Spalten ein und ordnen Sie sie mit den Pfeilen. Die Karten zeigen sie in dieser Reihenfolge. Nur Ihre Ansicht dieser Liste ändert sich.",
+    "showResults": "Ergebnisse anzeigen"
+  },
   "list": {
     "sortBy": "Sortieren nach",
     "sortDefault": "Sortierung: Standard",

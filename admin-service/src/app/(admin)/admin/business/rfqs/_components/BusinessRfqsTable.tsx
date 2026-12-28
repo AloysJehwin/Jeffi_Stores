@@ -66,6 +66,7 @@ export default function BusinessRfqsTable({ rfqs, total, page, pageSize, loadPag
       rowKey={r => r.id}
       exportKey="business_rfqs"
       ownColumns={{ list: 'business_rfqs' }}
+      cardHead={{ title: 'rfq', status: 'status' }}
       total={total}
       page={page}
       pageSize={pageSize}

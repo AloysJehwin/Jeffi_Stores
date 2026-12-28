@@ -194,6 +194,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         rowKey={o => o.id}
         exportKey="orders"
         ownColumns={{ list: 'orders' }}
+        cardHead={{ title: 'order_number', status: 'status', amount: 'total' }}
         total={total}
         page={page}
         pageSize={pageSize}

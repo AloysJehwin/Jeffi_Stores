@@ -66,6 +66,7 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
       rowKey={c => c.user_id}
       exportKey="business_customers"
       ownColumns={{ list: 'business_customers' }}
+      cardHead={{ title: 'company', status: 'status' }}
       total={total}
       page={page}
       pageSize={pageSize}

@@ -71,4 +71,14 @@ describe('MobileListCard (render + tap)', () => {
     fireEvent.click(more)
     expect(onTap).toHaveBeenCalledTimes(1)
   })
+
+  it('with href and no onTap, is the link alone, without a More button', () => {
+    render(
+      <MobileListCard href="/admin/subscriptions/s1" ariaLabel="Open the subscription">
+        <span>Monthly plan</span>
+      </MobileListCard>
+    )
+    expect(screen.getByRole('link', { name: 'Open the subscription' })).toHaveAttribute('href', '/admin/subscriptions/s1')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 })

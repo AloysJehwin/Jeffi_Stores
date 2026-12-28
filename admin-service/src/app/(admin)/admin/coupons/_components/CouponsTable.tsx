@@ -230,6 +230,7 @@ export default function CouponsTable({
         rowKey={c => c.id}
         exportKey="coupons"
         ownColumns={{ list: 'coupons' }}
+        cardHead={{ title: 'code', status: 'status', amount: 'value' }}
         total={total}
         page={page}
         pageSize={pageSize}

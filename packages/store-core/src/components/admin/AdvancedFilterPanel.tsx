@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { Sheet } from './kit/dialog'
+import { CheckList } from './kit/check-list'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useListNav } from './kit/list-busy'
 import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
@@ -204,6 +206,8 @@ export default function AdvancedFilterPanel({
     else router.push(`?${params.toString()}`)
   }
   const t = useTranslations('admin.kit')
+  // Phones: a field of several choices is a list of rows to tap, not a drop-down.
+  const phone = useIsMobile()
   const chipWords: ChipWords = {
     from: value => t('filters.chipFrom', { value }),
     to: value => t('filters.chipTo', { value }),
@@ -288,8 +292,9 @@ export default function AdvancedFilterPanel({
           <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact}>
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
+              const rows = phone && (f.type === 'select' || f.type === 'multi-select') && !!f.options?.length
               return (
-                <div key={i} className={`flex min-w-0 flex-col justify-end ${isWide && !compact ? 'col-span-2' : ''}`}>
+                <div key={i} className={`flex min-w-0 flex-col justify-end ${rows ? 'col-span-full' : isWide && !compact ? 'col-span-2' : ''}`}>
                   <label className="block break-words text-[11px] font-medium text-foreground-muted mb-1">{f.label}</label>
                   {renderField(f)}
                 </div>
@@ -351,6 +356,18 @@ export default function AdvancedFilterPanel({
             </button>
           ))}
         </div>
+      )
+    }
+    if ((f.type === 'select' || f.type === 'multi-select') && phone && f.options?.length) {
+      const multi = f.type === 'multi-select'
+      return (
+        <CheckList
+          label={f.label}
+          multi={multi}
+          options={f.options}
+          values={splitFilterValues(local[name], { commas: multi })}
+          onChange={v => setLocalVal(name, multi ? joinFilterValues(v) : (v[0] ?? ''))}
+        />
       )
     }
     if (f.type === 'select') {
@@ -460,6 +477,25 @@ export default function AdvancedFilterPanel({
     return null
   }
 
+  const chipRow = (
+    <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border-default">
+      {activeFields.map((f, i) => (
+        <span
+          key={i}
+          className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
+        >
+          {chipLabel(f, searchParams, chipWords)}
+          <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
+            <X className="w-3 h-3" />
+          </button>
+        </span>
+      ))}
+      <button type="button" onClick={reset} className="text-xs text-foreground-muted hover:text-foreground underline">
+        {t('filters.clearAll')}
+      </button>
+    </div>
+  )
+
   // mode='trigger' → inline button only (placed next to search in AdminFilters)
   // mode='content' → sections only (placed full-width below filter row)
   // mode='both' (default) → trigger + sections together (legacy)
@@ -488,7 +524,7 @@ export default function AdvancedFilterPanel({
               onClick={apply}
               className="px-5 h-control whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
             >
-              {t('filters.apply')}
+              {t('phoneLists.showResults')}
             </button>
           </>
         }
@@ -502,28 +538,7 @@ export default function AdvancedFilterPanel({
     if (!expanded && (activeCount === 0 || !chips)) return null
     return (
       <div className={`space-y-1.5 ${chips ? 'mt-2 pt-2 border-t border-border-default' : ''}`}>
-        {chips && activeCount > 0 && (
-          <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border-default">
-            {activeFields.map((f, i) => (
-              <span
-                key={i}
-                className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
-              >
-                {chipLabel(f, searchParams, chipWords)}
-                <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={reset}
-              className="text-xs text-foreground-muted hover:text-foreground underline"
-            >
-              {t('filters.clearAll')}
-            </button>
-          </div>
-        )}
+        {chips && activeCount > 0 && chipRow}
         {expanded && (
           <>
             {sectionList()}
@@ -557,28 +572,7 @@ export default function AdvancedFilterPanel({
       </div>
       {(expanded || activeCount > 0) && (
         <div className="mt-2 pt-2 border-t border-border-default space-y-1.5">
-          {activeCount > 0 && (
-            <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border-default">
-              {activeFields.map((f, i) => (
-                <span
-                  key={i}
-                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
-                >
-                  {chipLabel(f, searchParams, chipWords)}
-                  <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-              <button
-                type="button"
-                onClick={reset}
-                className="text-xs text-foreground-muted hover:text-foreground underline"
-              >
-                {t('filters.clearAll')}
-              </button>
-            </div>
-          )}
+          {activeCount > 0 && chipRow}
           {expanded && (
             <>
               {sectionList()}

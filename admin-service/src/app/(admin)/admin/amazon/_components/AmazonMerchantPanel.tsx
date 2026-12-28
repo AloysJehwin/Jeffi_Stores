@@ -11,7 +11,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
 import { groupAmazonSyncErrors } from '@/lib/amazon/sync-errors'
-import { DataTable, ListFilters, OwnLines, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { DataTable, ListFilters, OwnCardBody, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { AMAZON_LISTING_FIELDS, AMAZON_LISTING_SEARCH } from '@/lib/filters/fields/amazon-listings'
 import Ltr from '@/components/ui/Ltr'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -303,19 +303,21 @@ export default function AmazonMerchantPanel() {
           rowKey={r => r.sku}
           exportKey="amazon.listings"
           ownColumns={{ list: 'amazon.listings' }}
+          cardHead={{ title: 'sku', status: 'status' }}
           empty={summary?.last_refreshed_at ? t('amazon.listings.noMatch') : t('amazon.listings.noData')}
           mobileCard={r => (
             <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground">
-                  <span className="truncate" title={r.sku}><Ltr>{r.sku}</Ltr></span>
-                  {r.sku && <CopySku sku={r.sku} />}
-                </span>
-                <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />
-              </div>
-              <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
-              {r.issues?.[0]?.message && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{r.issues[0].message}</p>}
-              <OwnLines id={r.sku} />
+              <OwnCardBody id={r.sku}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground">
+                    <span className="truncate" title={r.sku}><Ltr>{r.sku}</Ltr></span>
+                    {r.sku && <CopySku sku={r.sku} />}
+                  </span>
+                  <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />
+                </div>
+                <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
+                {r.issues?.[0]?.message && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{r.issues[0].message}</p>}
+              </OwnCardBody>
             </div>
           )}
         />

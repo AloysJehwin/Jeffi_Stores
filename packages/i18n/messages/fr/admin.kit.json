@@ -395,6 +395,12 @@
       "broke": "Arrêté après {done} sur {total} : {reason}"
     }
   },
+  "phoneLists": {
+    "moreLines": "+{count} de plus",
+    "fewer": "Afficher moins",
+    "columnsHint": "Activez les colonnes voulues et ordonnez-les avec les flèches. Les cartes les affichent dans cet ordre. Seul votre affichage de cette liste change.",
+    "showResults": "Voir les résultats"
+  },
   "list": {
     "sortBy": "Trier par",
     "sortDefault": "Tri : par défaut",

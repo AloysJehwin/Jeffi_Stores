@@ -11,7 +11,6 @@ import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { useListSort } from '@/components/admin/kit/list-sort'
-import { OwnLines } from '@/components/admin/kit/own-columns'
 import { ErrorState } from '@/components/admin/kit/states'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import IconButton from '@/components/ui/IconButton'
@@ -238,6 +237,7 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
         selection={{ selected, all, onChange: pick }}
         exportKey={entity}
         ownColumns={{ list: entity }}
+        cardHead={{ title: 'name', status: 'state', amount: 'price' }}
         noun={t('channelProducts.noun')}
         empty={t('channelProducts.empty')}
         detail={options}
@@ -252,8 +252,8 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
               onPick={canWrite ? () => pick(flip(selected, p.id)) : undefined}
               toggle={toggle(p)}
               onSend={label ? { label, run: () => act.current.send(p), busy: busy.has(`send ${p.id}`) } : undefined}
+              ownId={p.id}
             >
-              <OwnLines id={p.id} />
               {options(p)}
             </ProductCard>
           )

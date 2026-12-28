@@ -211,7 +211,8 @@ export default function AddProductsDialog({ supplierId, onClose, onAdded }: {
         </>
       }
     >
-      <div className="min-h-[28rem] space-y-3">
+      {/* Phones: the sheet takes the screen's height; the count stays on the main button below. */}
+      <div className="min-h-[28rem] space-y-3 max-md:min-h-[calc(92dvh-14rem-env(safe-area-inset-bottom,0px))]">
         <div className="flex flex-wrap items-center gap-2">
           <ListSearch value={search} onChange={setSearch} placeholder={t('suppliers.products.pickSearch')} />
           <button

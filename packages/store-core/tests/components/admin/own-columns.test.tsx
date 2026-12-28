@@ -15,7 +15,8 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { ColumnsMenu } from '@/components/admin/kit/columns-menu'
-import { ListColumnsProvider, OwnLines, useShownColumnKeys, type OwnColumnsInitial } from '@/components/admin/kit/own-columns'
+import { ListColumnsProvider, OwnCardBody, OwnLines, useShownColumnKeys, type OwnColumnsInitial } from '@/components/admin/kit/own-columns'
+import { ColumnCard } from '@/components/admin/kit/column-card'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 
 type R = { id: string; name: string; qty: number }
@@ -34,8 +35,9 @@ let stored: string[] | null = null
 const calls: { url: string; method: string; body: any }[] = []
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } })
 
-function media(matches: boolean) {
-  window.matchMedia = ((q: string) => ({ matches, media: q, addEventListener() {}, removeEventListener() {} })) as any
+// A computer (wide) or a phone: the min-width queries match on one, the max-width ones on the other.
+function media(wide: boolean) {
+  window.matchMedia = ((q: string) => ({ matches: q.includes('max-width') ? !wide : wide, media: q, addEventListener() {}, removeEventListener() {} })) as any
 }
 
 beforeEach(() => {
@@ -164,5 +166,107 @@ describe('own columns on a list', () => {
       </ListColumnsProvider>
     )
     expect(keys).toEqual(['quantity', 'city'])
+  })
+})
+
+type P = { id: string; name: string; state: string; total: string; a: string; b: string; c: string; d: string; e: string; f: string }
+const bolt: P = { id: 'p1', name: 'Bolt', state: 'Paid', total: '₹10', a: 'A1', b: 'B1', c: 'C1', d: 'D1', e: 'E1', f: 'F1' }
+const pcols: DataCol<P>[] = (['name', 'state', 'total', 'a', 'b', 'c', 'd', 'e', 'f'] as const).map(k => ({ key: k, label: k.toUpperCase(), render: (r: P) => r[k] }))
+const head = { title: 'name', status: 'state', amount: 'total' }
+const fieldsOf = (card: Element) => [...card.querySelectorAll('[data-own-field]')].map(f => f.getAttribute('data-own-field'))
+const CHOICE = ['f', 'e', 'total', 'name', 'd', 'c', 'b', '-a', '-state']
+
+describe('phone cards from the chosen columns', () => {
+  it("keeps the page's card for the standard columns; a choice shows what the row is, its state and amount, then four and more", () => {
+    media(false)
+    const onTap = vi.fn()
+    const list = (initial?: OwnColumnsInitial) => (
+      <ListColumnsProvider initial={initial}>
+        <DataTable
+          rows={[bolt]}
+          cols={pcols}
+          rowKey={r => r.id}
+          ownColumns={{ list: 'products' }}
+          cardHead={head}
+          mobile={shown => shown.map(r => <MobileListCard key={r.id} ownId={r.id} onTap={onTap} ariaLabel={`Open ${r.name}`}>{r.name} as the page draws it</MobileListCard>)}
+        />
+      </ListColumnsProvider>
+    )
+    const { unmount } = render(list())
+    expect(screen.getByText('Bolt as the page draws it')).toBeTruthy()
+    expect(document.querySelector('[data-own-card]')).toBeNull()
+    unmount()
+
+    render(list({ choices: { products: CHOICE } }))
+    expect(screen.queryByText('Bolt as the page draws it')).toBeNull()
+    const card = document.querySelector('[data-own-card]')!
+    // The state is hidden as a column but still leads the card; A stays hidden.
+    expect(card.textContent).toMatch(/^BoltPaid₹10F/)
+    expect(fieldsOf(card)).toEqual(['f', 'e', 'd', 'c'])
+    fireEvent.click(within(card as HTMLElement).getByRole('button', { name: '+1 more' }))
+    expect(fieldsOf(card)).toEqual(['f', 'e', 'd', 'c', 'b'])
+    expect(card.textContent).not.toContain('A1')
+    expect(onTap).not.toHaveBeenCalled()
+    fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Show less' }))
+    expect(fieldsOf(card)).toEqual(['f', 'e', 'd', 'c'])
+    fireEvent.click(screen.getByRole('button', { name: 'Open Bolt' }))
+    expect(onTap).toHaveBeenCalledTimes(1)
+  })
+
+  it("does the same for a page's own card body and for the table's own cards", () => {
+    media(false)
+    const { unmount } = render(
+      <ListColumnsProvider initial={{ choices: { products: CHOICE } }}>
+        <DataTable rows={[bolt]} cols={pcols} rowKey={r => r.id} ownColumns={{ list: 'products' }} cardHead={head} mobileCard={r => <div><OwnCardBody id={r.id}>{r.name} drawn</OwnCardBody></div>} />
+      </ListColumnsProvider>
+    )
+    expect(screen.queryByText('Bolt drawn')).toBeNull()
+    expect(fieldsOf(document.querySelector('[data-own-card]')!)).toEqual(['f', 'e', 'd', 'c'])
+    unmount()
+    render(
+      <ListColumnsProvider initial={{ choices: { products: CHOICE } }}>
+        <DataTable rows={[bolt]} cols={pcols} rowKey={r => r.id} ownColumns={{ list: 'products' }} cardHead={head} autoCards />
+      </ListColumnsProvider>
+    )
+    expect(document.querySelector('[data-list-card] [data-own-card]')?.textContent).toMatch(/^BoltPaid₹10F/)
+  })
+
+  it("keeps a linked card's link beside its own button", () => {
+    media(false)
+    render(
+      <ListColumnsProvider initial={{ choices: { products: CHOICE } }}>
+        <DataTable rows={[bolt]} cols={pcols} rowKey={r => r.id} ownColumns={{ list: 'products' }} cardHead={head} mobile={shown => shown.map(r => <MobileListCard key={r.id} ownId={r.id} href={`/admin/products/${r.id}`} ariaLabel={`Open ${r.name}`}>{r.name}</MobileListCard>)} />
+      </ListColumnsProvider>
+    )
+    expect(screen.getByRole('link', { name: 'Open Bolt' }).getAttribute('href')).toBe('/admin/products/p1')
+    expect(screen.getByRole('link', { name: 'Open Bolt' }).contains(screen.getByRole('button', { name: '+1 more' }))).toBe(false)
+    expect(screen.queryByRole('button', { name: /More actions/ })).toBeNull()
+  })
+
+  it('without a head starts with the first titled column', () => {
+    const icon: DataCol<P> = { key: 'pick', label: <span aria-hidden />, render: () => 'x' }
+    render(<ColumnCard r={bolt} cols={[icon, ...pcols.slice(3, 6)]} all={pcols} />)
+    const card = document.querySelector('[data-own-card]')!
+    expect(card.textContent).toMatch(/^A1B/)
+    expect(fieldsOf(card)).toEqual(['b', 'c'])
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('chooses the columns on a phone with a switch each and up / down, no dragging', async () => {
+    media(false)
+    render(withMenu())
+    fireEvent.click(screen.getByRole('button', { name: 'Choose columns' }))
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'City' })).toBeTruthy())
+    expect(within(dialog).queryByRole('checkbox')).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: /^Drag/ })).toBeNull()
+    expect(within(dialog).getByText(/put them in order with the arrows/)).toBeTruthy()
+    expect(within(dialog).getByRole('switch', { name: 'Name' }).getAttribute('aria-checked')).toBe('true')
+
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'City' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Move City up' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.find(c => c.method === 'PUT')?.body).toEqual({ list: 'orders', columns: ['name', '+city', 'qty'] })
   })
 })

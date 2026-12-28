@@ -103,6 +103,7 @@ export default function SuppliersTab() {
         rowKey={s => s.id}
         exportKey="suppliers"
         ownColumns={{ list: 'suppliers' }}
+        cardHead={{ title: 'name', status: 'status' }}
         infinite={list}
         empty={search ? t('suppliers.list.emptySearch', { search }) : t('suppliers.list.empty')}
         mobile={rows => <SuppliersMobileList suppliers={rows} canWrite={canWriteSuppliers} onToggleActive={toggleActive} />}

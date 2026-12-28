@@ -395,6 +395,12 @@
       "broke": "Berhenti setelah {done} dari {total}: {reason}"
     }
   },
+  "phoneLists": {
+    "moreLines": "+{count} lainnya",
+    "fewer": "Tampilkan lebih sedikit",
+    "columnsHint": "Aktifkan kolom yang Anda inginkan dan urutkan dengan tanda panah. Kartu menampilkannya dalam urutan ini. Hanya tampilan daftar ini untuk Anda yang berubah.",
+    "showResults": "Tampilkan hasil"
+  },
   "list": {
     "sortBy": "Urutkan berdasarkan",
     "sortDefault": "Urutkan: bawaan",

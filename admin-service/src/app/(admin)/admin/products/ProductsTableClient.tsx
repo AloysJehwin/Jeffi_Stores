@@ -356,6 +356,7 @@ export default function ProductsTableClient({
         hide={p => gone.has(String(p.id))}
         exportKey="products"
         ownColumns={{ list: 'products' }}
+        cardHead={{ title: 'name', status: 'status', amount: 'price' }}
         total={total}
         page={page}
         pageSize={pageSize}

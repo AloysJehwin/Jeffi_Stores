@@ -87,6 +87,7 @@ export function SortBar({
   dir,
   onChange,
   count,
+  chips,
   wide,
   className = '',
 }: {
@@ -95,6 +96,8 @@ export function SortBar({
   dir: SortDir
   onChange: (key: string | null, dir?: SortDir) => void
   count?: ReactNode
+  /** The list's active filters: after the count, the line scrolling sideways. */
+  chips?: ReactNode
   wide?: boolean
   className?: string
 }) {
@@ -105,10 +108,18 @@ export function SortBar({
   const dirText = col ? t(`list.sortDir.${col.type ?? 'text'}.${dir}`) : ''
   return (
     <div className={`flex min-h-control items-center gap-2 ${wide ? '' : 'md:hidden'} ${className}`}>
-      {count != null && <p className="min-w-0 flex-1 truncate text-sm text-foreground-muted">{count}</p>}
+      {chips ? (
+        // The padding holds the chips' 44 px tap areas inside the scrolling line; the margins keep the line 32 high.
+        <div className="-my-2.5 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-2.5" data-phone-chips="">
+          {count != null && <span className="shrink-0 text-sm text-foreground-muted">{count}</span>}
+          {chips}
+        </div>
+      ) : (
+        count != null && <p className="min-w-0 flex-1 truncate text-sm text-foreground-muted">{count}</p>
+      )}
       {cols.length > 0 && (
         <AdminSelect
-          className={count != null ? 'ms-auto min-w-0 max-w-[60%] shrink' : 'min-w-0 flex-1'}
+          className={chips ? 'ms-auto min-w-0 max-w-[40%] shrink' : count != null ? 'ms-auto min-w-0 max-w-[60%] shrink' : 'min-w-0 flex-1'}
           ariaLabel={t('list.sortBy')}
           value={col?.key ?? ''}
           options={[{ value: '', label: t('list.sortDefault') }, ...cols.map(c => ({ value: c.key, label: t('list.sortNamed', { label: c.label }) }))]}

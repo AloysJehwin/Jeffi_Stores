@@ -113,6 +113,7 @@ export default function EnquiriesTable({ rows, total, page, pageSize, loadPage, 
       rowKey={r => r.id}
       exportKey="enquiries"
       ownColumns={{ list: 'enquiries' }}
+      cardHead={{ title: 'product', status: 'status' }}
       total={total}
       page={page}
       pageSize={pageSize}

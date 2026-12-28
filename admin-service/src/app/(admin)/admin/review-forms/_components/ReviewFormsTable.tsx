@@ -211,6 +211,7 @@ export default function ReviewFormsTable({
         rowKey={f => f.id}
         exportKey="review_forms"
         ownColumns={{ list: 'review_forms' }}
+        cardHead={{ title: 'title', status: 'status' }}
         total={total}
         page={page}
         pageSize={pageSize}

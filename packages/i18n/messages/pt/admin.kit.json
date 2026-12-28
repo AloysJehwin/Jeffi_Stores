@@ -395,6 +395,12 @@
       "broke": "Parou após {done} de {total}: {reason}"
     }
   },
+  "phoneLists": {
+    "moreLines": "+{count} mais",
+    "fewer": "Mostrar menos",
+    "columnsHint": "Ative as colunas que quiser e ordene-as com as setas. Os cartões mostram-nas nesta ordem. Só a sua vista desta lista muda.",
+    "showResults": "Ver resultados"
+  },
   "list": {
     "sortBy": "Ordenar por",
     "sortDefault": "Ordenar: padrão",

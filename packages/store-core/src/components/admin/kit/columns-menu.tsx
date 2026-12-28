@@ -7,13 +7,16 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, Columns3, GripVertical } from 'lucide-react'
 import { arrangeColumns, columnId, encodeColumnChoice, type ArrangedColumn, type ListColumnMeta } from '@jeffi/list-filters/client'
+import Toggle from '@/components/ui/Toggle'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { Dialog } from './dialog'
 import { useActionToast } from './toast'
 import { useColumnLabel, useListColumnsState, type StandardColumn } from './own-columns'
 
 // The Columns icon of a list's filter row: tick the columns to show, drag (or move) them into order,
 // "Standard" brings back the list's own. Saved for the person on the server; shown only where a
-// table of the list offers its columns (DataTable `ownColumns`).
+// table of the list offers its columns (DataTable `ownColumns`). On a phone a switch per column and
+// up / down, no dragging.
 
 interface Row extends ArrangedColumn {
   label: string
@@ -35,11 +38,29 @@ function rowsOf(std: StandardColumn[], choice: string[] | undefined, extra: List
   return { rows, shown }
 }
 
-function ColumnRow({ row, index, count, on, onToggle, onMove }: { row: Row; index: number; count: number; on: boolean; onToggle: () => void; onMove: (d: -1 | 1) => void }) {
+function ColumnRow({ row, index, count, on, onToggle, onMove, phone }: { row: Row; index: number; count: number; on: boolean; onToggle: () => void; onMove: (d: -1 | 1) => void; phone: boolean }) {
   const t = useTranslations('admin.kit')
   const id = columnId(row)
   const { setNodeRef, setActivatorNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({ id })
   const iconBtn = 'control-sm control-icon text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-30'
+  const moves = (
+    <>
+      <button type="button" className={iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('listTools.columns.moveUp', { column: row.label })}>
+        <ArrowUp className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" className={iconBtn} disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t('listTools.columns.moveDown', { column: row.label })}>
+        <ArrowDown className="h-3.5 w-3.5" />
+      </button>
+    </>
+  )
+  if (phone)
+    return (
+      <li ref={setNodeRef} data-column-row={id} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1">
+        <span className="min-w-0 flex-1 text-sm text-foreground [overflow-wrap:anywhere]">{row.label}</span>
+        {moves}
+        <Toggle checked={on} onChange={onToggle} ariaLabel={row.label} />
+      </li>
+    )
   return (
     <li
       ref={setNodeRef}
@@ -60,12 +81,7 @@ function ColumnRow({ row, index, count, on, onToggle, onMove }: { row: Row; inde
         <input type="checkbox" checked={on} onChange={onToggle} />
         <span className="truncate">{row.label}</span>
       </label>
-      <button type="button" className={iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('listTools.columns.moveUp', { column: row.label })}>
-        <ArrowUp className="h-3.5 w-3.5" />
-      </button>
-      <button type="button" className={iconBtn} disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t('listTools.columns.moveDown', { column: row.label })}>
-        <ArrowDown className="h-3.5 w-3.5" />
-      </button>
+      {moves}
     </li>
   )
 }
@@ -82,6 +98,7 @@ function ColumnsMenuButton({ list, std }: { list: string; std: StandardColumn[] 
   const st = useListColumnsState()!
   const label = useColumnLabel()
   const toast = useActionToast()
+  const phone = useIsMobile()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState<Row[]>([])
@@ -162,7 +179,7 @@ function ColumnsMenuButton({ list, std }: { list: string; std: StandardColumn[] 
         open={open}
         onClose={() => setOpen(false)}
         title={t('listTools.columns.title')}
-        description={t('listTools.columns.hint')}
+        description={phone ? t('phoneLists.columnsHint') : t('listTools.columns.hint')}
         size="sm"
         footer={
           <div className="flex w-full flex-wrap items-center gap-2">
@@ -195,7 +212,7 @@ function ColumnsMenuButton({ list, std }: { list: string; std: StandardColumn[] 
           <SortableContext items={rows.map(columnId)} strategy={verticalListSortingStrategy}>
             <ul className="space-y-1.5" aria-label={t('listTools.columns.title')}>
               {rows.map((r, i) => (
-                <ColumnRow key={columnId(r)} row={r} index={i} count={rows.length} on={shown.has(columnId(r))} onToggle={() => toggle(columnId(r))} onMove={d => move(i, d)} />
+                <ColumnRow key={columnId(r)} row={r} index={i} count={rows.length} on={shown.has(columnId(r))} onToggle={() => toggle(columnId(r))} onMove={d => move(i, d)} phone={phone} />
               ))}
             </ul>
           </SortableContext>

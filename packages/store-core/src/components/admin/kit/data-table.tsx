@@ -11,12 +11,14 @@ import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type L
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
 import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
 import { StackedCard } from './stacked-card'
+import { ChosenCard, ColumnCard, TickCard, type CardHead } from './column-card'
 import { fitLabel } from './fit-label'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
 import { DataToolbar, type FilterDef } from './data-toolbar'
 import { ActionCorner } from './core'
 import { OwnColumnLines, useOwnColumns, type OwnColumnsOptions } from './own-columns'
+import { useTakenChips } from './phone-chips'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
 // arrows and a fixed page of rows. Client mode sorts in memory and reveals
@@ -117,6 +119,8 @@ export interface DataTableProps<T> {
   exportKey?: string
   /** The person's own columns on this list (order, hidden, extra ones; the Columns icon of its filter row). */
   ownColumns?: OwnColumnsOptions<T>
+  /** Once the person chose the columns, the phone cards are built from them, starting with these (keys of `cols`). */
+  cardHead?: CardHead
 }
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' }
@@ -203,19 +207,6 @@ const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; rend
   return <div>{render(r)}</div>
 }) as <T>(p: { r: T; render: (r: T) => ReactNode }) => ReactNode
 
-/** A table's own phone card while its rows can be ticked: the box beside it. */
-function TickCard({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: ReactNode }) {
-  const t = useTranslations('admin.kit')
-  return (
-    <div className="flex items-start gap-1">
-      <label className="flex h-control w-8 shrink-0 cursor-pointer items-center justify-center">
-        <input type="checkbox" aria-label={t('table.selectRow')} checked={on} onChange={onToggle} />
-      </label>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  )
-}
-
 export function DataTable<T>(props: DataTableProps<T>) {
   const { rows, cols: baseCols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
   const t = useTranslations('admin.kit')
@@ -223,9 +214,16 @@ export function DataTable<T>(props: DataTableProps<T>) {
   // An infinite list sorts through its API, like a server one.
   const ownCols = useOwnColumns(props.ownColumns, baseCols, rowKey, mode === 'server' || !!infinite)
   const cols = ownCols.cols
+  const chosen = ownCols.chosen
+  const cardHead = props.cardHead
   const autoCard = useCallback(
-    (r: T) => <StackedCard r={r} cols={cols} onClick={onRowClick ? () => onRowClick(r) : undefined} footer={rowActions && <RowActions actions={rowActions(r)} size="sm" />} />,
-    [cols, onRowClick, rowActions]
+    (r: T) =>
+      chosen ? (
+        <ChosenCard r={r} cols={cols} all={baseCols} head={cardHead} onClick={onRowClick ? () => onRowClick(r) : undefined} footer={rowActions && <RowActions actions={rowActions(r)} size="sm" />} />
+      ) : (
+        <StackedCard r={r} cols={cols} onClick={onRowClick ? () => onRowClick(r) : undefined} footer={rowActions && <RowActions actions={rowActions(r)} size="sm" />} />
+      ),
+    [chosen, cols, baseCols, cardHead, onRowClick, rowActions]
   )
   const mobileCard = props.mobileCard ?? (autoCards ? autoCard : undefined)
   const server = mode === 'server'
@@ -266,10 +264,24 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const pagerCtl = pager ?? (props.paged && !server ? paging.pager : null)
   const visibleAll = server ? sv.rows : infinite || pager ? shownRows : props.paged ? paging.shown : reveal.shown
   const visible = hide ? visibleAll.filter(r => !hide(r)) : visibleAll
+  // The person's columns build the page's own phone cards too (MobileListCard and OwnCardBody read this by row id).
+  const idOf = ownCols.idOf
+  const card = useMemo(() => {
+    if (!chosen) return null
+    const byId = new Map(visible.map(r => [idOf.current(r), r] as const))
+    return (id: string) => {
+      const r = byId.get(id)
+      return r === undefined ? null : <ColumnCard r={r} cols={cols} all={baseCols} head={cardHead} />
+    }
+  }, [chosen, visible, idOf, cols, baseCols, cardHead])
   const control: InfiniteControl = server ? sv.control : infinite ? { ...infinite, total: q.trim() ? null : infinite.total } : reveal.control
   const loading = props.loading || !!infinite?.loading
   const firstPageError = infinite && !rows.length ? infinite.error : null
   const error = props.error ?? firstPageError
+  // The phone list's sort line also carries the list's filter chips (phone-chips), only while it shows: an empty or failed
+  // list leaves them in the filter bar.
+  const phoneList = !!(mobile || mobileCard) && wide !== true && !loading && !error && visible.length > 0
+  const chips = useTakenChips(props.ownColumns?.list ?? props.exportKey, phoneList)
   const loadedRows = server ? sv.rows : rows
 
   const sortParamOf = (c: DataCol<T>) => (server ? c.sortParam : (c.sortParam ?? (c.sort ? c.key : undefined)))
@@ -366,8 +378,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <>
         {(mobile || mobileCard) && wide !== true && (
           <div className={`space-y-3 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
-            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} />
-            <OwnColumnLines lines={ownCols.lines}>
+            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} chips={chips} />
+            <OwnColumnLines lines={ownCols.lines} card={card}>
               {typeof mobile === 'function'
                 ? mobile(visible)
                 : (mobile ??
