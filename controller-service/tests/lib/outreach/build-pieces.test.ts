@@ -2,8 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuild, siteLanguage, studioAnswersOf } from '@controller/lib/outreach/build/brief'
 import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
-import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
-import { routeByWords } from '@controller/lib/outreach/build/change'
+import { pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
 import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/leave-out'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
 import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
@@ -368,23 +367,6 @@ describe('the sketch theme', () => {
     expect(pickTheme(undefined, 'c1')).toBe(pickTheme(undefined, 'c1'))
     expect(wornTheme(directionOf('glass.mint'))).toBe('glass.mint')
     expect(wornTheme({ id: 'ai-direction' })).toBeNull()
-    expect([namesColourOrLook('make it pink'), namesColourOrLook('add our timings')]).toEqual([true, false])
   })
 })
 
-describe('routing a change without the AI', () => {
-  const sections = [
-    { id: 'a', label: 'Header' },
-    { id: 'b', label: 'Opening' },
-    { id: 'c', label: 'Our services' },
-    { id: 'd', label: 'Get in touch' },
-    { id: 'e', label: 'Footer' },
-  ]
-  it('finds the section the owner means, a colour change, or the whole page', () => {
-    expect(routeByWords(sections, 'change the headline to Fresh every morning')).toEqual({ target: 'section', id: 'b', label: 'Opening' })
-    expect(routeByWords(sections, 'add a price to the services')).toEqual({ target: 'section', id: 'c', label: 'Our services' })
-    expect(routeByWords(sections, 'put the enquiry form higher')).toEqual({ target: 'section', id: 'd', label: 'Get in touch' })
-    expect(routeByWords(sections, 'make it blue')).toEqual({ target: 'colours' })
-    expect(routeByWords(sections, 'it feels too busy')).toEqual({ target: 'page' })
-  })
-})

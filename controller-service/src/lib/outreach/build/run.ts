@@ -1,56 +1,35 @@
-import { cleanAnswers, runStudioWithModel, showcaseBrief, StudioAiDownError, type StudioModel } from '@/lib/site/studio'
+import { runStudioWithModel, StudioAiDownError, type StudioModel } from '@/lib/site/studio'
 import { AI_UNAVAILABLE_MESSAGE } from '@/lib/site/ai-status'
 import { getShowcaseById, recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
-import { runWordsBuild, runWordsRebuild } from '@controller/lib/showcase-builder/words'
 import { qaShowcasePage, type QaReport } from '@controller/lib/showcase-builder/qa'
 import { copyStudioPage, publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
-import { detailsAnswers, startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
-import { freeBudgetLeft, funded } from '@controller/lib/site-studio/funded'
-import { BUDGET_INR, SHOWCASE_FREE_CAP_INR } from '@controller/lib/site-studio/allowance'
-import { applyTheme } from '@controller/lib/site-studio/themes'
-import { claimBuild, claimRebuild, getStudioSession, getStudioSessionById, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { recipeOf } from '@controller/lib/showcase-builder/design'
+import { firstDesign } from '@controller/lib/showcase-builder/pick'
+import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
+import { writeWords } from '@controller/lib/showcase-builder/write-words'
+import { getStudioSession, getStudioSessionById, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { siteHolderId } from '../claim'
 import { getContact } from '../contacts'
 import { recordEvent } from '../events'
-import { briefHash, readBrief, readInferred, siteLanguageCode, studioAnswersOf } from './brief'
+import { readBrief, readInferred, siteLanguageCode, wordsHash, wordsNotesOf } from './brief'
 import { finishRun, readBuild, withContact, writeExtra } from './state'
 import { tellWishes } from './wishes'
 import { reconcileBrief } from './reconcile'
-import { kindText, stylesFor } from './sketch-copy'
-import type { UiStyleId } from '@/lib/site/studio/ui-styles'
-import { pickTheme, wornTheme } from './sketch'
-import { contactFacts, factStatsOf, studioFactsOf, writeFactStats } from './facts'
+import { redraw } from './site-queue'
+import { kindPalette, kindText } from './sketch-copy'
+import { contactFacts, factStatsOf, writeFactStats } from './facts'
 
-// The full generation, in the background while the call goes on. The page the preview showed stays (look, order,
-// pictures); the design writes its words inside it (showcase-builder/words.ts), and another look goes on first only when
-// they named one. Platform-funded, all of a lead's runs within one SHOWCASE_STUDIO_BUDGET_INR. A failure keeps the page
-// and is recorded in outreach_events; a yes to going live publishes when the run ends (auto-publish.ts).
+// The words of a call's site, in the background once a person has spoken (build.ts mergeBrief): the one design they saw
+// stays, the words are written in one call on the site's budget (showcase-builder/write-words.ts), and the page is drawn
+// again for what the site has then. Another trade they name writes the words again around the texts they asked for. A
+// failure keeps the page and is recorded in outreach_events; a yes to going live publishes when the run ends (auto-publish.ts).
 
 const MODELS: StudioModel[] = ['deep', 'agent', 'fast']
-const override = () => MODELS.find(m => m === process.env.OUTREACH_STUDIO_MODEL)
-/** The gateway hint the full designs write on: the ecom studio's ('deep', Opus) unless OUTREACH_STUDIO_MODEL says otherwise. */
-export const outreachModel = (): StudioModel => override() ?? 'deep'
-/** A single section changed mid-call: Sonnet ('agent') for speed, unless OUTREACH_STUDIO_MODEL says otherwise. */
-export const outreachTweakModel = (): StudioModel => override() ?? 'agent'
-
-/** The free generation is used for the first design while this much of its budget (₹) is left. */
-const MIN_FIRST_INR = 40
-/** A later design of the lead runs on what is left of that budget while at least this much (₹) is: a words pass. */
-const MIN_FOLLOW_UP_INR = 20
-/** How long a run waits for the studio when a change holds it. */
-const CLAIM_WAIT_MS = 90_000
+/** The gateway hint the words are written on: the studio's ('deep') unless OUTREACH_STUDIO_MODEL says otherwise. */
+export const outreachModel = (): StudioModel => MODELS.find(m => m === process.env.OUTREACH_STUDIO_MODEL) ?? 'deep'
 
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
-
-async function waitFor<T>(claim: () => Promise<T | null>, ms = CLAIM_WAIT_MS): Promise<T | null> {
-  const until = Date.now() + ms
-  for (;;) {
-    const got = await claim()
-    if (got || Date.now() >= until) return got
-    await new Promise(r => setTimeout(r, 2000))
-  }
-}
 
 /** The studio's page onto the site: a draft takes it at once; a live one (still the outreach owner's) is published again. */
 export async function pushPage(site: ShowcaseSiteRow, session: StudioSession | null): Promise<boolean> {
@@ -73,79 +52,44 @@ export async function checkPage(contactId: string, siteId: string, session: Stud
 
 type RunResult = { ok: boolean; kind: 'first' | 'follow_up'; error?: string; spentInr?: number; aiDown?: boolean }
 
+/** One run of the words; `follow_up` is one for another trade, after the first words were written. */
 async function runOnce(contactId: string): Promise<RunResult> {
   const contact0 = await getContact(contactId)
   const site0 = contact0?.showcase_site_id ? await getShowcaseById(contact0.showcase_site_id) : null
   if (!contact0 || !site0) return { ok: false, kind: 'first', error: 'no site to build' }
-  if (site0.ownerId !== (await siteHolderId(contact0)) || contact0.status === 'claimed') return { ok: false, kind: 'first', error: 'the site was claimed' }
-  const session0 = (await getStudioSession(site0.ownerId, 'showcase', site0.id)) ?? (await startShowcaseStudio(site0.ownerId, site0))
-  // The brief checked against what they said: corrections onto the contact, the site's details and the sketch follow
-  // them (build.ts updateSketch), what the call missed inferred. Then everything is read again.
-  const checked = await reconcileBrief(contactId, session0.id)
+  const kind: RunResult['kind'] = readBuild(contact0.extra).builtAt ? 'follow_up' : 'first'
+  if (site0.ownerId !== (await siteHolderId(contact0)) || contact0.status === 'claimed') return { ok: false, kind, error: 'the site was claimed' }
+  // The brief checked against what they said: corrections onto the contact, the site's details follow them
+  // (build.ts updateSketch), what the call missed inferred. Then everything is read again.
+  const checked = await reconcileBrief(contactId, site0)
   const contact = (checked && (await getContact(contactId))) || contact0
   const brief = readBrief(contact.extra)
   if (checked) await import('../build').then(m => m.updateSketch(contact, brief, readBuild(contact.extra))).catch(err => console.warn(`[outreach-build] sketch not updated after the check for ${contactId}: ${errText(err)}`))
-  const site = (checked && (await getShowcaseById(site0.id))) || site0
-  const session = (checked && (await getStudioSession(site.ownerId, 'showcase', site.id))) || session0
-  // The lead's real numbers and the look for its kind of business, fixed per lead (an earlier choice stays across runs
-  // while it suits the kind of business, which a correction may have changed).
-  const city = contact.city || site.business.city
-  const facts = contactFacts(contact)
-  const inferred = readInferred(contact.extra, brief)
-  const own = studioAnswersOf(brief, { seed: contactId, category: contact.category, facts: studioFactsOf(facts, city), inferred })
-  const was = typeof session.answers?.uiStyle === 'string' ? session.answers.uiStyle : ''
-  const kept = was && stylesFor(kindText(contact.category, brief.whatTheyDo)).includes(was as UiStyleId) ? { uiStyle: was } : {}
-  // The tagline on the site is ours (the sketch's or inferred), never theirs, and so is an inferred about: the studio
-  // reads both as the owner's words, so it gets neither (the inferred ones reach it marked, in the notes).
-  const details = detailsAnswers(site)
-  const guessed = !!inferred.about && details.about === inferred.about
-  const answers = cleanAnswers({ ...session.answers, ...details, tagline: undefined, ...(guessed ? { about: undefined } : {}), ...own, ...kept, ...(brief.style && own.uiStyle ? { uiStyle: own.uiStyle } : {}) }) as unknown as Record<string, unknown>
-  // The look stays: the theme the sketch wears, another only when the style they named asks for one; a page an earlier
-  // design made keeps its own. With no page yet (the sketch never landed) the theme for their kind of business goes on.
-  const worn = wornTheme(session.direction)
-  const hasPage = !!session.pages?.[SHOWCASE_PAGE_KEY]
-  const asked = worn ? pickTheme(brief.style, contactId, worn) : null
-  const look = !hasPage ? pickTheme(brief.style, contactId, worn, kindText(contact.category, brief.whatTheyDo)) : asked && asked !== worn ? asked : null
-  const kind: RunResult['kind'] = !session.generated_at && freeBudgetLeft(session) >= MIN_FIRST_INR ? 'first' : 'follow_up'
-  const notes = typeof answers.notes === 'string' ? answers.notes : undefined
+  let site = (await getShowcaseById(site0.id)) ?? site0
+  const session = await startShowcaseStudio(site.ownerId, site)
   const spent = async () => Number((await getStudioSessionById(session.id))?.spent_inr ?? 0)
-
-  // Every design of a lead draws on its one free budget (₹150 of our cost): a later one gets what is left of it, or none.
-  const left = Math.min(SHOWCASE_FREE_CAP_INR(), freeBudgetLeft(session))
-  if (kind === 'follow_up' && left < MIN_FOLLOW_UP_INR) return { ok: false, kind, error: 'the free design budget is used up' }
-
-  return runStudioWithModel(outreachModel(), async (): Promise<RunResult> => {
-    const b = await funded(session.id, Math.min(BUDGET_INR.small, left), () => showcaseBrief(answers))
-    if (look) {
-      const r = await applyTheme(session, look, { replace: true })
-      if (!r.ok) console.warn(`[outreach-build] theme ${look} not applied for ${contactId}: ${r.error}`)
-    }
-    await updateStudioSession(session.id, { answers, brief: b })
-    if (kind === 'first') {
-      const claimed = await waitFor(() => claimBuild(session.id))
-      if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
-      await writeFactStats(site.id, factStatsOf(facts, city, siteLanguageCode(brief))).catch(() => {})
-      let done = await runWordsBuild(claimed, (await getShowcaseById(site.id)) ?? site, { notes })
-      const ok = done?.status === 'ready' && !!done.pages?.[SHOWCASE_PAGE_KEY]
-      // Deterministic checks (no AI), the same ones the Design QA step runs alone.
-      if (ok && done) done = (await checkPage(contactId, site.id, done)).session
-      return { ok, kind, spentInr: await spent(), ...(ok ? {} : { error: done?.error ?? 'the generation stopped' }) }
-    }
-    const claimed = await waitFor(() => claimRebuild(session.id, { allowEmpty: true }))
-    if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
-    try {
-      await runWordsRebuild(claimed, Math.min(SHOWCASE_FREE_CAP_INR(), freeBudgetLeft(claimed)), { notes })
-    } catch (err) {
-      await settleRebuild(claimed.id, errText(err)).catch(() => null)
-      throw err
-    }
-    const after = await settleRebuild(claimed.id)
-    const fresh = await getShowcaseById(site.id)
-    // A draft took the words already; a live site (still the outreach owner's) is published again.
-    if (fresh?.status === 'live') await pushPage(fresh, after)
-    await recordShowcaseGeneration(site.id).catch(err => console.warn('[outreach-build] generation not counted:', errText(err)))
-    return { ok: true, kind, spentInr: await spent() }
-  })
+  // The design they saw stays; a site whose design never landed gets its first now (no AI).
+  if (!recipeOf(session) && !session.pages?.[SHOWCASE_PAGE_KEY]) {
+    const r = await firstDesign(site, { wish: brief.style, kind: kindPalette(kindText(contact.category, brief.whatTheyDo)) })
+    if (!r.ok) return { ok: false, kind, error: r.error }
+    site = r.site
+  }
+  const facts = contactFacts(contact)
+  if (kind === 'first') await writeFactStats(site.id, factStatsOf(facts, contact.city || site.business.city, siteLanguageCode(brief))).catch(() => {})
+  const notes = wordsNotesOf(brief, { notes: facts.notes, inferred: readInferred(contact.extra, brief) })
+  const keep = kind === 'follow_up' ? { fresh: true, keep: readBuild(contact.extra).ownWords ?? [] } : {}
+  const w = await runStudioWithModel(outreachModel(), async () => writeWords((await getShowcaseById(site.id)) ?? site, { notes, ...keep }))
+  if (!w.ok) return { ok: false, kind, error: w.error, spentInr: await spent(), ...(w.code === 'ai_down' ? { aiDown: true } : {}) }
+  // The services and questions the words brought can change which versions the design shows; then the checks.
+  const redrawn = await redraw(w.site.id)
+  const after = await getStudioSessionById(session.id)
+  if (after?.pages?.[SHOWCASE_PAGE_KEY]) {
+    const done = (await checkPage(contactId, site.id, after)).session
+    // A live site (still the outreach owner's) shows the words at once; a page drawn again is published again.
+    if (redrawn && w.site.status === 'live') await pushPage(w.site, done).catch(err => console.warn(`[outreach-build] live page not updated for ${contactId}: ${errText(err)}`))
+  }
+  if (kind === 'follow_up') await recordShowcaseGeneration(site.id).catch(err => console.warn('[outreach-build] generation not counted:', errText(err)))
+  return { ok: true, kind, spentInr: await spent() }
 }
 
 /** Runs the claimed generation and any follow-up queued behind it; never throws. */
@@ -171,7 +115,7 @@ export async function runLoop(contactId: string, runId: string): Promise<void> {
       data: { kind: r.kind, ms, ...(aiDown ? { ai_down: true } : {}), ...(r.spentInr !== undefined ? { spent_inr: r.spentInr } : {}), ...(r.error ? { error: r.error } : {}) },
     }).catch(() => {})
     const again = await withContact(contactId, async (c, tx) => {
-      const f = finishRun(readBuild(c.extra), runId, { ok: r.ok, ms, error: r.error, aiDown }, briefHash(readBrief(c.extra)))
+      const f = finishRun(readBuild(c.extra), runId, { ok: r.ok, ms, error: r.error, aiDown }, wordsHash(readBrief(c.extra)))
       if (!f) return false
       await writeExtra(tx, contactId, { build: f.next })
       await tellWishes(contactId, f.told, tx)

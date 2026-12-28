@@ -16,7 +16,7 @@ export interface BuildState {
   queued?: boolean
   /** Full generations started for this contact. */
   builds: number
-  /** briefHash of the brief the latest generation started from. */
+  /** wordsHash of the brief the latest run wrote the words from. */
   hash?: string
   /** When the first full generation finished: publish needs it. */
   builtAt?: string
@@ -26,6 +26,10 @@ export interface BuildState {
   publishWhenReady?: boolean
   /** The site AI is down: the design waits and the preview stays the ready-made sketch, which can go live as it is. */
   waitingOnAi?: boolean
+  /** The words wait for a person to speak (the call answered, or a chat): the ready-made page can go out as it is. */
+  wordsWait?: boolean
+  /** The texts a person asked for on the call (word keys): a later run of the words keeps them. */
+  ownWords?: string[]
   /** The theme the sketch wears (style.palette). */
   theme?: string
   callLanguage?: string

@@ -138,6 +138,26 @@ export const briefHash = (b: StoredBrief) =>
     .digest('hex')
     .slice(0, 16)
 
+/** The notes the words are written with (write-words.ts): what they said, the listing's notes, then the check's guesses, marked. */
+export function wordsNotesOf(b: StoredBrief, o: { notes?: string | null; inferred?: InferredBrief } = {}): string {
+  const i = o.inferred ?? {}
+  const guessed = [!b.audience && i.audience ? `who they serve: ${i.audience}` : '', i.standout?.length ? `what stands out: ${i.standout.join('; ')}` : '', i.offerings?.length ? `what they offer: ${i.offerings.map(x => x.title).join(', ')}` : ''].filter(Boolean)
+  return [
+    b.whatTheyDo ? `What they do, in their words: ${b.whatTheyDo}.` : '',
+    b.audience ? `Who they serve: ${b.audience}.` : '',
+    b.highlights?.length ? `What stands out, in the owner's words: ${b.highlights.join('; ')}.` : '',
+    b.changes?.length ? `The owner asked for: ${b.changes.join('; ')}.` : '',
+    b.style ? `The look they like: ${b.style}.` : '',
+    o.notes ? `From their listing: ${o.notes}` : '',
+    guessed.length ? `Guessed from the call, never said, so only a hint: ${guessed.join('; ')}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** What the words are written from: what they do. Another trade writes them again (mergeBrief); the other details show where the page shows them. */
+export const wordsHash = (b: StoredBrief) => createHash('sha256').update((b.whatTheyDo ?? '').trim().toLowerCase()).digest('hex').slice(0, 16)
+
 const LANGUAGE_NAMES: Record<string, string> = { hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati', pa: 'Punjabi' }
 
 /** The site's language by name, null for English. Accepts a code or a name. */

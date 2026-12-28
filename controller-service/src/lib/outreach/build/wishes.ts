@@ -5,11 +5,11 @@ import type { Wish, WishKind, WishNote } from './state'
 
 // Each change asked for is told honestly, once each and in order: change_requested (change_id, asked: their words),
 // change_started when work on it begins (what: its kind, label: a few words, seconds: how long it usually takes), then
-// change_applied once the page the link shows has it, or change_failed with the reason in plain words. One for the
-// whole page waits in the build state for the design run that carries it (state.ts joinWishes, finishRun).
+// change_applied once the page the link shows has it, or change_failed with the reason in plain words. Each is done
+// on the page by the design engine, one after another per site (build/change.ts).
 
-/** How long a change of each kind usually takes, in seconds: what the call can say while it is done. */
-export const USUAL_SECONDS: Record<WishKind, number> = { detail: 2, look: 3, photo: 15, section: 20, text: 15 }
+/** How long a change of each kind usually takes, in seconds: what the call can say while it is done (no AI but a text's). */
+export const USUAL_SECONDS: Record<WishKind, number> = { detail: 2, look: 3, photo: 8, section: 3, text: 6 }
 
 export const newWish = (asked: string, now = Date.now()): Wish => ({ id: randomUUID(), asked, at: new Date(now).toISOString() })
 

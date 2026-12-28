@@ -1,18 +1,18 @@
 import { askJson } from '@/lib/site/studio/ai'
 import { cleanStarter, makesClaim } from '@/lib/showcase/starter'
-import { funded } from '@controller/lib/site-studio/funded'
+import type { ShowcaseSiteRow } from '@/lib/showcase/store'
+import { siteFunded } from '@controller/lib/showcase-builder/budget'
 import { getContact } from '../contacts'
 import { outreachPool, type Queryable } from '../db'
 import { recordEvent } from '../events'
 import { nameOf, planFacts, readStamps, writeFacts, type FactsPlan, type FactsRow } from '../lead-facts'
 import { normalizeTurns } from '../turns'
-import { briefHash, readBrief, readInferred, siteLanguage, type InferredBrief, type StoredBrief } from './brief'
+import { briefHash, readBrief, readInferred, wordsHash, type InferredBrief, type StoredBrief } from './brief'
 import { contactFacts } from './facts'
 import { categoryName, clashes, kindOf } from './sketch-copy'
 import { isRunning, readBuild, withContact, writeExtra } from './state'
 
-// Before a full design, one model call (the studio's feature, on the copy hint, platform-funded within the run's
-// session budget) reads what the owner said on the call and on WhatsApp against what the contact holds. A
+// Before the words are written, one model call (the studio's feature, on the copy hint, on the site's budget) reads what the owner said on the call and on WhatsApp against what the contact holds. A
 // contradiction their own words prove (the quote is found in what they said) corrects the kind of business or the city
 // as said on the call, so the contact, the brief, the site and the messages agree; one it cannot prove is only logged.
 // What the call did not collect (who it is for, the feel, a tagline, an about, what each offering is) it infers, kept
@@ -153,11 +153,6 @@ const SYSTEM = `You check what a sales call collected about an Indian local busi
  "standout": [up to 3 short phrases on what could make them stand out, from the owner's words]}
 Never invent facts. audience, mood, tagline, about, offerings and standout carry no numbers, prices, discounts, ratings, reviews, years, dates, timings, phone numbers, addresses, guarantees, awards or claims like "best" or "trusted". Offerings only as the owner named them or their words clearly imply, at most 6. Quotes are copied word for word from Owner lines, never from Agent lines. Write in English.`
 
-/** What a site in another language needs besides: its words in that language. */
-const inLanguage = (language: string | null) =>
-  language
-    ? `\nThe website is in ${language}. Add "kind_label": what the business is, in ${language}, 1-4 words. Write "kind_label", "tagline", "about" and "offerings" in ${language}, in its own script and the everyday way people there say it (the shop's own name stays as it is); every other field in English.`
-    : ''
 
 /** The records (the listing's notes unless a person has since named another business or trade) and the conversation. */
 export function checkInput(c: FactsRow, brief: StoredBrief, words: Dialogue): string {
@@ -186,7 +181,7 @@ export function correctionPlan(c: FactsRow, brief: StoredBrief, check: BriefChec
  * Checks the brief before a design: the AI call (skipped when this brief was already checked), proven corrections
  * written, the inferred brief stored, a brief_checked event. Never throws; null when nothing could be checked.
  */
-export async function reconcileBrief(contactId: string, sessionId: string): Promise<InferredBrief | null> {
+export async function reconcileBrief(contactId: string, site: ShowcaseSiteRow): Promise<InferredBrief | null> {
   try {
     const c0 = await getContact(contactId)
     if (!c0) return null
@@ -194,7 +189,7 @@ export async function reconcileBrief(contactId: string, sessionId: string): Prom
     const known = readInferred(c0.extra, brief0)
     if (known.brief) return known
     const words = await ownerWords(contactId)
-    const raw = await funded(sessionId, BUDGET_INR, () => askJson(SYSTEM + inLanguage(siteLanguage(brief0)), checkInput(c0, brief0, words), { maxTokens: siteLanguage(brief0) ? 3000 : 1200, temperature: 0.2, modelHint: 'copy' }))
+    const raw = await siteFunded(site, () => askJson(SYSTEM, checkInput(c0, brief0, words), { maxTokens: 1200, temperature: 0.2, modelHint: 'copy' }), BUDGET_INR)
     const check = readCheck(raw ?? {}, words.owner)
     return await withContact(contactId, async (c, tx) => {
       const plan = correctionPlan(c, readBrief(c.extra), check)
@@ -204,7 +199,7 @@ export async function reconcileBrief(contactId: string, sessionId: string): Prom
       const inferred: InferredBrief = { ...check.inferred, brief: briefHash(brief) }
       // The run going on is for this brief: a correction does not queue another.
       const build = readBuild(c.extra)
-      await writeExtra(tx, c.id, { inferred, ...(plan && isRunning(build) ? { build: { ...build, hash: inferred.brief } } : {}) })
+      await writeExtra(tx, c.id, { inferred, ...(plan && isRunning(build) ? { build: { ...build, hash: wordsHash(brief) } } : {}) })
       await recordEvent(
         c.id,
         'brief_checked',

@@ -6,13 +6,9 @@ import type { DesignDirection } from '@/lib/site/studio'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import { kindPalette } from './sketch-copy'
 import { GLASS_OF, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
-import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
-import { applyTheme } from '@controller/lib/site-studio/themes'
 
-// The instant sketch: a ready-made Showcase theme (pre-built sections that read the business's details live) applied
-// to the draft's studio, so the preview shows a real page within a second or two and fills in as the call goes on.
-// No AI, and the free generation stays unused. The theme is picked from the style the owner describes, else from
-// the kind of business, and is their site's look from then on: the full design writes its words inside it.
+// The call's draft and the older theme looks. A new draft wears a ready-made design (showcase-builder/pick.ts); the
+// themes here stay for the sites made before it and for a claimed site's new version (revision.ts).
 
 const DEFAULT_ORDER: ThemeStyleId[] = ['glass', 'minimalist', 'brutalist']
 
@@ -51,9 +47,6 @@ export function directionOf(themeId: string): DesignDirection {
   return themeDirection(t.style, t.palette)
 }
 
-/** Whether a description names a colour or a look (a change the palette or style can make). */
-export const namesColourOrLook = (s: string) => Object.values(PALETTE_WORDS).some(re => re.test(s)) || STYLE_WORDS.some(([, re]) => re.test(s))
-
 const slugBase = (name: string) =>
   name
     .toLowerCase()
@@ -79,15 +72,4 @@ export async function createOutreachDraft(ownerId: string, business: ShowcaseBus
     if (r.ok) return r.site
   }
   throw new Error('No free site address for this business')
-}
-
-/** The theme as the draft's studio site, copied onto the draft at once; null when it could not be applied. */
-export async function applySketch(ownerId: string, site: ShowcaseSiteRow, themeId: string): Promise<string | null> {
-  const session = await startShowcaseStudio(ownerId, site)
-  const r = await applyTheme(session, themeId, { replace: true })
-  if (!r.ok) {
-    console.warn(`[outreach-build] sketch theme ${themeId} not applied: ${r.error}`)
-    return null
-  }
-  return themeId
 }
