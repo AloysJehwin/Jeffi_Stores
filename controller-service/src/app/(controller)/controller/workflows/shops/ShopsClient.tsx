@@ -9,6 +9,7 @@ import { splitFilterValues, type FilterField } from '@jeffi/list-filters/client'
 import { api, Badge, DataTable, ListFilters, TabAction, useFilterQuery, type DataCol } from '@/components/admin/kit'
 import { fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useActionToast } from '@/components/admin/kit/toast'
+import MobilePickCard from '@/components/admin/mobile/MobilePickCard'
 import Ltr from '@/components/ui/Ltr'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { dateIN } from '@controller/components/admin/ecom/cells'
@@ -18,7 +19,6 @@ import { SHOP_REGIONS } from '@controller/lib/outreach/shops/regions'
 import MakePreview from '../previews/MakePreview'
 import { LANGUAGE_LABEL, maskPhone } from '../shared'
 import FindShops from './FindShops'
-import PickCard from './PickCard'
 import ShopSheet from './ShopSheet'
 import { shopPlace, siteHost, WAY_TONE } from './shop-text'
 
@@ -148,7 +148,7 @@ export default function ShopsClient({ states }: {
           { key: 'status', onSelect: () => move([s]), label: moveLabel, icon: dropped ? Undo2 : Trash2, variant: dropped ? 'default' : 'danger' },
         ] : []}
         mobileCard={s => (
-          <PickCard
+          <MobilePickCard
             name={s.name}
             badge={way(s)}
             picked={picked.has(s.id)}
@@ -157,7 +157,7 @@ export default function ShopsClient({ states }: {
           >
             <span className="block">{[trade(s), shopPlace(s)].filter(Boolean).join(' · ')}</span>
             <span className="block">{language(s)}</span>
-          </PickCard>
+          </MobilePickCard>
         )}
         empty={query ? t('outreach.shops.noneMatch') : { icon: <MapPinned className="h-5 w-5" />, title: t('outreach.shops.emptyTitle'), body: t('outreach.shops.emptyBody') }}
       />

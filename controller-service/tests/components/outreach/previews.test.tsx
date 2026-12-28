@@ -21,7 +21,6 @@ import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import MakePreview from '@controller/app/(controller)/controller/workflows/previews/MakePreview'
 import PreviewsClient from '@controller/app/(controller)/controller/workflows/previews/PreviewsClient'
-import PickCard from '@controller/app/(controller)/controller/workflows/shops/PickCard'
 import { PREVIEWS_API, type PreviewLink } from '@controller/lib/store-preview/model'
 
 const LINK = 'https://ecom.example/store-preview/abcdefghijklmnopqrstuv'
@@ -153,16 +152,6 @@ describe('PreviewsClient on a phone', () => {
     expect(sent('DELETE')).toHaveLength(0)
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(sent('DELETE')[0]?.body).toEqual({ ids: ['p1'] }))
-  })
-
-  it('ticks a card without opening it', () => {
-    const pick = vi.fn()
-    const open = vi.fn()
-    render(<PickCard name="Mala Silks" badge={null} picked={false} onPick={pick} onOpen={open}>Clothes</PickCard>)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select row: Mala Silks' }))
-    expect([pick.mock.calls.length, open.mock.calls.length]).toEqual([1, 0])
-    fireEvent.click(screen.getByRole('button'))
-    expect(open).toHaveBeenCalledTimes(1)
   })
 })
 
