@@ -328,6 +328,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `owner_conversion_uploads` | `control-plane/tables/owner-attribution.sql` | control-plane set |
 | `owner_referral_codes` | `control-plane/tables/owner-referrals.sql` | control-plane set |
 | `owner_referrals` | `control-plane/tables/owner-referrals.sql` | control-plane set |
+| `owner_sign_in_links` | `control-plane/tables/owner-sign-in-links.sql` | control-plane set |
 | `platform_coupons` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_claims` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_uses` | `control-plane/tables/platform-coupons.sql` | control-plane set |
@@ -354,6 +355,9 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `sheet_product_links` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `showcase_translation_usage` | `control-plane/tables/showcase-translations.sql` | control-plane set |
 | `showcase_translations` | `control-plane/tables/showcase-translations.sql` | control-plane set |
+| `support_incidents` | `control-plane/tables/support-incidents.sql` | control-plane set |
+| `support_incident_reports` | `control-plane/tables/support-incidents.sql` | control-plane set |
+| `support_incident_events` | `control-plane/tables/support-incidents.sql` | control-plane set |
 | `social_autopost_rules` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_autopost_seen` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_inbox` | `control-plane/tables/control-plane.sql` | control-plane set |

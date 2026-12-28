@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ sendPhoneCode: vi.fn(), query: vi.fn() }))
+const m = vi.hoisted(() => ({ sendPhoneCode: vi.fn(), query: vi.fn(), take: vi.fn() }))
 
 vi.mock('@/lib/tenant-registry', () => ({
   controlPlanePool: () => ({ query: m.query }),
@@ -11,6 +11,7 @@ vi.mock('@/lib/tenant-registry', () => ({
   },
 }))
 vi.mock('@controller/lib/ecom/phone-auth', () => ({ sendPhoneCode: m.sendPhoneCode }))
+vi.mock('@controller/lib/ecom/sign-in-link', () => ({ takeLinkSend: m.take }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/auth/phone/send-otp/route'
 
@@ -68,6 +69,30 @@ describe('POST /api/ecom/auth/phone/send-otp', () => {
     expect(await res.json()).toEqual({ error: 'Codes reach Indian numbers only for now. Use your email.' })
     expect(m.sendPhoneCode).not.toHaveBeenCalled()
     expect(m.query).not.toHaveBeenCalled()
+  })
+
+  it("a sign-in link's code: the code goes to the number behind it, which the answer never holds", async () => {
+    m.take.mockResolvedValue('+919876543210')
+    const res = await POST(req({ link: 'k'.repeat(22) }))
+    expect(res.status).toBe(200)
+    expect(m.take).toHaveBeenCalledWith('k'.repeat(22))
+    expect(m.sendPhoneCode).toHaveBeenCalledWith(expect.anything(), '+919876543210', { email: 'o@acme.test' })
+    expect(JSON.stringify(await res.json())).not.toMatch(/98765/)
+  })
+
+  it('an ended or used-up link is a 410 and sends nothing', async () => {
+    m.take.mockResolvedValue(null)
+    const res = await POST(req({ link: 'k'.repeat(22), phone: '9876543210' }))
+    expect(res.status).toBe(410)
+    expect(await res.json()).toEqual({ error: 'This sign-in link has ended. Enter your number or email to get a new code.', linkEnded: true })
+    expect(m.sendPhoneCode).not.toHaveBeenCalled()
+  })
+
+  it('a link to a number abroad gets the India-only sentence', async () => {
+    m.take.mockResolvedValue('+4915112345678')
+    const res = await POST(req({ link: 'k'.repeat(22) }))
+    expect(res.status).toBe(400)
+    expect(m.sendPhoneCode).not.toHaveBeenCalled()
   })
 
   it('an Indian number written with its country code still goes through', async () => {

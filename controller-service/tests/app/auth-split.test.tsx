@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-const s = vi.hoisted(() => ({ owner: null as { id: string } | null, form: null as Record<string, unknown> | null }))
+const s = vi.hoisted(() => ({
+  owner: null as { id: string; phone?: string } | null,
+  form: null as Record<string, unknown> | null,
+  rows: [] as unknown[],
+  query: vi.fn(),
+}))
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }), headers: async () => new Headers() }))
@@ -12,7 +17,16 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'owner_sid', resolveOwnerSession: async () => s.owner }))
-vi.mock('@/lib/tenant-registry', () => ({ listPlans: async () => [{ slug: 'grow' }] }))
+vi.mock('@/lib/tenant-registry', () => ({
+  listPlans: async () => [{ slug: 'grow' }],
+  controlPlanePool: () => ({ query: s.query }),
+  normalizeOwnerPhone: (raw: string) => {
+    const d = String(raw ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
+    return /^[6-9]\d{9}$/.test(d) ? { e164: `+91${d}`, local: d } : null
+  },
+  ownerPhoneE164: () => null,
+}))
+vi.mock('@/lib/messaging/short-links', () => ({ smsShortUrl: async (u: string) => u }))
 vi.mock('@controller/app/(ecom)/ecom/AuthArt', () => ({ default: () => null, authPoints: () => [] }))
 vi.mock('@controller/app/(ecom)/ecom/OwnerAuthForm', () => ({
   default: (p: Record<string, unknown>) => {
@@ -29,6 +43,9 @@ describe('AuthSplit', () => {
   beforeEach(() => {
     s.owner = null
     s.form = null
+    s.query.mockReset()
+    s.query.mockImplementation(async () => ({ rows: s.rows }))
+    s.rows = []
   })
 
   it('carries the shop name typed on the first page to the store step', async () => {
@@ -52,5 +69,44 @@ describe('AuthSplit', () => {
     s.owner = { id: 'o-1' }
     await expect(open({ mode: 'signup', name: 'Asha' })).rejects.toThrow('redirect /onboard?name=Asha')
     await expect(open({ mode: 'signup' })).rejects.toThrow('redirect /dashboard')
+  })
+
+  const code = 'k'.repeat(22)
+  const live = { phone: '+919876543210', next_path: '/dashboard/showcase/s-1', sends: 3 }
+
+  it('a sign-in link fills the form with the number masked and lands on its page', async () => {
+    s.rows = [live]
+    await open({ mode: 'signin', k: code })
+    expect(s.form).toMatchObject({ returnTo: '/dashboard/showcase/s-1', link: { code, masked: '••••••3210', codes: true } })
+    expect(JSON.stringify(s.form)).not.toMatch(/98765/)
+  })
+
+  it('an unknown, ended or used-up link opens the plain form', async () => {
+    await open({ mode: 'signin', k: code })
+    expect(s.form).toMatchObject({ link: null, returnTo: null })
+    s.rows = [{ ...live, sends: 10 }]
+    await open({ mode: 'signin', k: code })
+    expect(s.form).toMatchObject({ link: null, returnTo: null })
+    s.query.mockClear()
+    await open({ mode: 'signin', k: 'not a code' })
+    expect(s.query).not.toHaveBeenCalled()
+  })
+
+  it("signed in already: the link's page only for the owner it was made for", async () => {
+    s.rows = [live]
+    s.owner = { id: 'o-1', phone: '+919876543210' }
+    await expect(open({ mode: 'signin', k: code })).rejects.toThrow('redirect /dashboard/showcase/s-1')
+    s.owner = { id: 'o-2', phone: '+919999999999' }
+    await expect(open({ mode: 'signin', k: code })).rejects.toThrow(/^redirect \/dashboard$/)
+  })
+
+  it("?next= returns to our own pages only, a store preview's 'make this my store' among them", async () => {
+    const take = `/store-preview/${'p'.repeat(22)}/take`
+    await open({ mode: 'signin', next: take })
+    expect(s.form).toMatchObject({ returnTo: take })
+    for (const next of ['//evil.test', 'https://evil.test/dashboard', '/admin']) {
+      await open({ mode: 'signin', next })
+      expect(s.form).toMatchObject({ returnTo: null })
+    }
   })
 })

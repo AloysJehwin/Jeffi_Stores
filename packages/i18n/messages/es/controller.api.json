@@ -108,6 +108,7 @@
   "teamWaSystemTakeover": "{name} tomó el control del flujo de trabajo",
   "teamWaSystemHandback": "{name} devolvió el control al flujo de trabajo",
   "codesReachIndianNumbersOnly": "Por ahora, los códigos solo llegan a números de la India. Usa tu correo electrónico.",
+  "signInLinkEnded": "Este enlace de inicio de sesión ha caducado. Introduce tu número o correo electrónico para recibir un código nuevo.",
   "topUpAbroad": "Las recargas en línea aún no están disponibles para tiendas fuera de la India. Escribe a support@jeffistores.in para añadir saldo.",
   "upiIndiaOnly": "UPI solo funciona para tiendas en la India.",
   "payAbroad": "Los pagos en línea aún no están disponibles para tiendas fuera de la India. Escribe a support@jeffistores.in y lo gestionaremos contigo.",

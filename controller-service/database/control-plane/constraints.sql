@@ -269,6 +269,9 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
     CHECK (status IN ('pending','uploaded','failed'));
 
 -- Merchant referrals (tables/owner-referrals.sql).
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_code_hash_key UNIQUE (code_hash);
+ALTER TABLE ONLY public.owner_sign_in_links ADD CONSTRAINT owner_sign_in_links_sends_check CHECK (sends >= 0);
 ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_pkey PRIMARY KEY (owner_id);
 ALTER TABLE ONLY public.owner_referral_codes ADD CONSTRAINT owner_referral_codes_code_key UNIQUE (code);
 ALTER TABLE ONLY public.owner_referrals ADD CONSTRAINT owner_referrals_pkey PRIMARY KEY (referred_owner_id);

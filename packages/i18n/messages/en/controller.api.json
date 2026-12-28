@@ -108,6 +108,7 @@
   "teamWaSystemTakeover": "{name} took over from the workflow",
   "teamWaSystemHandback": "{name} handed back to the workflow",
   "codesReachIndianNumbersOnly": "Codes reach Indian numbers only for now. Use your email.",
+  "signInLinkEnded": "This sign-in link has ended. Enter your number or email to get a new code.",
   "topUpAbroad": "Online top-ups are not open for stores outside India yet. Write to support@jeffistores.in to add balance.",
   "upiIndiaOnly": "UPI works for stores in India only.",
   "payAbroad": "Online payments are not open for stores outside India yet. Write to support@jeffistores.in and we will arrange it with you.",

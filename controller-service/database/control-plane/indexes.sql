@@ -133,6 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tena
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
 -- Referrals: a referrer's list and monthly cap, and the pending rows a sign-in or charge retries.
+CREATE INDEX IF NOT EXISTS idx_owner_sign_in_links_expires ON public.owner_sign_in_links USING btree (expires_at);
 CREATE INDEX IF NOT EXISTS idx_owner_referrals_referrer ON public.owner_referrals USING btree (referrer_owner_id, created_at DESC) WHERE (referrer_owner_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_owner_referrals_pending ON public.owner_referrals USING btree (referrer_owner_id) WHERE (status = 'pending');
 CREATE INDEX IF NOT EXISTS idx_ecom_ads_change_log_created ON public.ecom_ads_change_log USING btree (created_at DESC);

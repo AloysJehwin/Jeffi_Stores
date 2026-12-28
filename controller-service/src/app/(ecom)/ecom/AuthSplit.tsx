@@ -8,6 +8,7 @@ import OwnerAuthForm from './OwnerAuthForm'
 import { CheckMark } from './Shapes'
 import AuthArt, { authPoints } from './AuthArt'
 import { typedStoreName } from './_ui/store-name'
+import { linkUsedUp, linkView, readSignInLink, signInNext } from '@controller/lib/ecom/sign-in-link'
 
 // Full-page split auth layout: branded value panel (left) + form (right).
 // Collapses to a single column on mobile with a compact brand header.
@@ -15,8 +16,8 @@ import { typedStoreName } from './_ui/store-name'
 // auth form is never shown to an authenticated session. A plan picked on the pricing page
 // (?plan=&interval=) is carried through to /onboard, and so is ?service=showcase, which /onboard sends on to the Showcase
 // builder, and the shop name typed on the first page (?name=), which the store step starts with. ?next= returns to a
-// claim link (/claim/<token>) and nowhere else.
-const RETURN_TO = /^\/claim\/[0-9a-z]{1,11}\.[A-Za-z0-9_-]{43}$/
+// claim link, a dashboard page or a store preview's "make this my store" (signInNext), and nowhere else. ?k= is a sign-in
+// link's code: the number behind it is looked up here and reaches the form only masked; an ended link opens the plain form.
 
 export default async function AuthSplit({
   mode,
@@ -25,6 +26,7 @@ export default async function AuthSplit({
   next,
   service,
   name,
+  k,
 }: {
   mode: 'signup' | 'signin'
   plan?: string
@@ -32,6 +34,7 @@ export default async function AuthSplit({
   next?: string
   service?: string
   name?: string
+  k?: string
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -46,7 +49,11 @@ export default async function AuthSplit({
   const shop = service === 'showcase' ? null : typedStoreName(name)
   const onboardQuery =
     [picked ?? (service === 'showcase' ? 'service=showcase' : null), shop ? `name=${encodeURIComponent(shop)}` : null].filter(Boolean).join('&') || null
-  const returnTo = next && RETURN_TO.test(next) ? next : null
+  const found = mode === 'signin' ? await readSignInLink(k) : null
+  const link = found && !linkUsedUp(found) ? found : null
+  // Signed in already: the link's page only for the owner it was made for.
+  const linkNext = link && (!owner || owner.phone === link.phone) ? link.next : null
+  const returnTo = linkNext ?? signInNext(next)
   if (owner) redirect(returnTo ?? (onboardQuery ? `/onboard?${onboardQuery}` : '/dashboard'))
   const t = await getTranslations('controller.ecom')
   const points = authPoints(t)
@@ -63,7 +70,7 @@ export default async function AuthSplit({
           </span>
           Jeffi Commerce
         </Link>
-        <OwnerAuthForm mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} />
+        <OwnerAuthForm mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} link={link && k ? linkView(k, link) : null} />
         <div className="lg:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-sand p-5">
           <p className="font-display font-black text-lg leading-snug text-foreground">
             {t('auth.split.title')}
