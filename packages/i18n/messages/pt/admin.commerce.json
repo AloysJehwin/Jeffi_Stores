@@ -4653,6 +4653,17 @@
       "removeTitle": "Tirar este produto da lista?",
       "removeMessage": "{product} fica fora da lista deste fornecedor, mesmo que você compre de novo, até que alguém o adicione outra vez. Os pedidos de compra anteriores e o histórico de preços serão mantidos.",
       "removed": "Tirado da lista",
+      "bulk": {
+        "remove": "Tirar da lista",
+        "title": "{count, plural, one {Tirar {shown} produto da lista?} many {Tirar {shown} produtos da lista?} other {Tirar {shown} produtos da lista?}}",
+        "message": "Eles ficam fora da lista deste fornecedor, mesmo que você compre de novo, até que alguém os adicione outra vez. Os pedidos de compra anteriores e o histórico de preços continuam.",
+        "removing": "{count, plural, one {Tirando {shown} produto da lista…} many {Tirando {shown} produtos da lista…} other {Tirando {shown} produtos da lista…}}",
+        "removed": "{count, plural, one {{shown} produto tirado da lista.} many {{shown} produtos tirados da lista.} other {{shown} produtos tirados da lista.}}",
+        "missing": "{count, plural, one {{shown} já estava fora da lista.} many {{shown} já estavam fora da lista.} other {{shown} já estavam fora da lista.}}",
+        "more": "{count, plural, one {Mais {shown} corresponde à busca: tire-o em outra rodada.} many {Mais {shown} correspondem à busca: tire-os em outra rodada.} other {Mais {shown} correspondem à busca: tire-os em outra rodada.}}",
+        "matching": "{search, select, yes {Selecionar todos os {count} que correspondem à busca} other {Selecionar todos os {count} da lista}}",
+        "allPicked": "{search, select, yes {Todos os {count} que correspondem à busca estão selecionados} other {Todos os {count} da lista estão selecionados}}"
+      },
       "empty": "Ainda não há produtos",
       "emptyHint": "Os produtos que você compra deste fornecedor aparecem aqui automaticamente. Você também pode adicioná-los agora.",
       "noMatch": "Nenhum produto deste fornecedor corresponde à sua busca",

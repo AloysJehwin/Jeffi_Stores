@@ -376,6 +376,16 @@
         "last_renewed_at": "Última renovação",
         "cancelled_at": "Cancelado"
       }
+    },
+    "run": {
+      "progress": "{done} de {total}",
+      "stop": "Parar",
+      "stopping": "Parando…",
+      "keepOpen": "Mantenha esta página aberta até terminar.",
+      "more": "{count, plural, one {e mais {shown}} many {e mais {shown}} other {e mais {shown}}}",
+      "close": "Fechar",
+      "stopped": "Parou após {done} de {total}.",
+      "broke": "Parou após {done} de {total}: {reason}"
     }
   },
   "list": {

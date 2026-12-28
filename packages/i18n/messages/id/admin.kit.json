@@ -376,6 +376,16 @@
         "last_renewed_at": "Terakhir diperpanjang",
         "cancelled_at": "Dibatalkan"
       }
+    },
+    "run": {
+      "progress": "{done} dari {total}",
+      "stop": "Hentikan",
+      "stopping": "Menghentikan…",
+      "keepOpen": "Biarkan halaman ini tetap terbuka sampai selesai.",
+      "more": "{count, plural, other {dan {shown} lainnya}}",
+      "close": "Tutup",
+      "stopped": "Dihentikan setelah {done} dari {total}.",
+      "broke": "Berhenti setelah {done} dari {total}: {reason}"
     }
   },
   "list": {

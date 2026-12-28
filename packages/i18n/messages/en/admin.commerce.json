@@ -4653,6 +4653,17 @@
       "removeTitle": "Take this product off the list?",
       "removeMessage": "{product} stays off this supplier's list, also when you buy it again, until somebody adds it back. Past purchase orders and the price history stay.",
       "removed": "Taken off the list",
+      "bulk": {
+        "remove": "Take off the list",
+        "title": "{count, plural, one {Take {shown} product off the list?} other {Take {shown} products off the list?}}",
+        "message": "They stay off this supplier's list, also when you buy them again, until somebody adds them back. Past purchase orders and the price history stay.",
+        "removing": "{count, plural, one {Taking {shown} product off the list…} other {Taking {shown} products off the list…}}",
+        "removed": "{count, plural, one {{shown} product taken off the list.} other {{shown} products taken off the list.}}",
+        "missing": "{count, plural, one {{shown} was off the list already.} other {{shown} were off the list already.}}",
+        "more": "{count, plural, one {{shown} more matches the search: take it off in another round.} other {{shown} more match the search: take them off in another round.}}",
+        "matching": "{search, select, yes {Select all {count} that match the search} other {Select all {count} on the list}}",
+        "allPicked": "{search, select, yes {All {count} that match the search are selected} other {All {count} on the list are selected}}"
+      },
       "empty": "No products yet",
       "emptyHint": "Products you buy from this supplier appear here by themselves. You can also add them now.",
       "noMatch": "No product of this supplier matches your search",

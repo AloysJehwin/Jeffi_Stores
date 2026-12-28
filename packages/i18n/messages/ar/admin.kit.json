@@ -376,6 +376,16 @@
         "last_renewed_at": "آخر تجديد",
         "cancelled_at": "تاريخ الإلغاء"
       }
+    },
+    "run": {
+      "progress": "{done} من {total}",
+      "stop": "إيقاف",
+      "stopping": "جارٍ الإيقاف…",
+      "keepOpen": "أبقِ هذه الصفحة مفتوحة حتى ينتهي.",
+      "more": "{count, plural, zero {و{shown} أخرى} one {و{shown} آخر} two {و{shown} آخران} few {و{shown} أخرى} many {و{shown} أخرى} other {و{shown} أخرى}}",
+      "close": "إغلاق",
+      "stopped": "توقف بعد {done} من {total}.",
+      "broke": "توقف بعد {done} من {total}: {reason}"
     }
   },
   "list": {

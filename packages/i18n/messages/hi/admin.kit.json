@@ -376,6 +376,16 @@
         "last_renewed_at": "आख़िरी नवीनीकरण",
         "cancelled_at": "रद्द"
       }
+    },
+    "run": {
+      "progress": "{total} में से {done}",
+      "stop": "रोकें",
+      "stopping": "रोका जा रहा है…",
+      "keepOpen": "पूरा होने तक यह पेज खुला रखें।",
+      "more": "{count, plural, one {और {shown}} other {और {shown}}}",
+      "close": "बंद करें",
+      "stopped": "{total} में से {done} के बाद रोका गया।",
+      "broke": "{total} में से {done} के बाद रुक गया: {reason}"
     }
   },
   "list": {

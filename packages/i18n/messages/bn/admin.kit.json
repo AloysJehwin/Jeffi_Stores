@@ -376,6 +376,16 @@
         "last_renewed_at": "শেষ নবায়ন",
         "cancelled_at": "বাতিল হয়েছে"
       }
+    },
+    "run": {
+      "progress": "{total}-এর মধ্যে {done}",
+      "stop": "থামান",
+      "stopping": "থামানো হচ্ছে…",
+      "keepOpen": "শেষ না হওয়া পর্যন্ত এই পেজটি খোলা রাখুন।",
+      "more": "{count, plural, one {আরও {shown}টি} other {আরও {shown}টি}}",
+      "close": "বন্ধ করুন",
+      "stopped": "{total}-এর মধ্যে {done}টির পরে থামানো হয়েছে।",
+      "broke": "{total}-এর মধ্যে {done}টির পরে থেমে গেছে: {reason}"
     }
   },
   "list": {

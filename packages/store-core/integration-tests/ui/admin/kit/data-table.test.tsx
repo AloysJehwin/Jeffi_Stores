@@ -141,6 +141,20 @@ describe('DataTable (client mode)', () => {
     expect(screen.getByText('card Alpha')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
   })
+
+  it("puts a tick box beside its own phone cards when rows can be ticked, and none beside a list's own", () => {
+    media(false)
+    const onChange = vi.fn()
+    const { unmount } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} autoCards selectable selection={{ selected: new Set(['2']), onChange }} />)
+    const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
+    expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, true, false])
+    fireEvent.click(boxes[0])
+    expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
+    unmount()
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable mobileCard={r => <article>{`card ${r.name}`}</article>} />)
+    expect(screen.getByText('card Alpha')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
 })
 
 describe('DataTable selection and bulk actions', () => {

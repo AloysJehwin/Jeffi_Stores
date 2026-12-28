@@ -4653,6 +4653,17 @@
       "removeTitle": "Retirer ce produit de la liste ?",
       "removeMessage": "{product} ne reviendra pas dans la liste de ce fournisseur, même si vous le rachetez, tant que personne ne l'ajoute de nouveau. Les bons de commande passés et l'historique des prix sont conservés.",
       "removed": "Retiré de la liste",
+      "bulk": {
+        "remove": "Retirer de la liste",
+        "title": "{count, plural, one {Retirer {shown} produit de la liste ?} many {Retirer {shown} produits de la liste ?} other {Retirer {shown} produits de la liste ?}}",
+        "message": "Ils ne reviendront pas dans la liste de ce fournisseur, même si vous les rachetez, tant que personne ne les ajoute de nouveau. Les bons de commande passés et l'historique des prix restent.",
+        "removing": "{count, plural, one {Retrait de {shown} produit de la liste…} many {Retrait de {shown} produits de la liste…} other {Retrait de {shown} produits de la liste…}}",
+        "removed": "{count, plural, one {{shown} produit retiré de la liste.} many {{shown} produits retirés de la liste.} other {{shown} produits retirés de la liste.}}",
+        "missing": "{count, plural, one {{shown} n'était déjà plus dans la liste.} many {{shown} n'étaient déjà plus dans la liste.} other {{shown} n'étaient déjà plus dans la liste.}}",
+        "more": "{count, plural, one {{shown} autre correspond à la recherche : retirez-le lors d’un autre passage.} many {{shown} autres correspondent à la recherche : retirez-les lors d’un autre passage.} other {{shown} autres correspondent à la recherche : retirez-les lors d’un autre passage.}}",
+        "matching": "{search, select, yes {Sélectionner les {count} qui correspondent à la recherche} other {Sélectionner les {count} de la liste}}",
+        "allPicked": "{search, select, yes {Les {count} qui correspondent à la recherche sont sélectionnés} other {Les {count} de la liste sont sélectionnés}}"
+      },
       "empty": "Aucun produit pour le moment",
       "emptyHint": "Les produits que vous achetez à ce fournisseur apparaissent ici automatiquement. Vous pouvez aussi les ajouter dès maintenant.",
       "noMatch": "Aucun produit de ce fournisseur ne correspond à votre recherche",

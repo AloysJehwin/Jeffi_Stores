@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { useBulkRun, type BulkRun, type RunResult } from '@/components/admin/kit/bulk-run'
 import { api } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -14,7 +15,8 @@ import type { ChannelProduct } from '@/lib/channels/product-list'
 import type { Reach, SendOutcome } from '@/lib/channels/product-send'
 
 // Putting products on a sales channel and taking them off it: the question before something that is there goes, what
-// came of it in a toast, and "Send now". For the channel's product list and the product's own page alike.
+// came of it in a toast, and "Send now". For the channel's product list and the product's own page alike. Many products
+// at once (chooseMany, sendMany) go with a run: its progress, then a line with what came of it (kit/bulk-run.tsx).
 
 /** Products, options, or every product a list's filters match, with what the choices of just now `moved` out of them. */
 export type Picked = { ids: string[] } | { units: UnitRef[] } | { filter: string; moved?: Moved[] }
@@ -33,6 +35,12 @@ export function standingOf(p: ChannelProduct): Standing {
 }
 
 type Sent = { products: number; started?: boolean; failed?: number } & Partial<SendOutcome>
+type Answer<T> = { ok: true; data: T } | { ok: false; error?: string }
+/** Products, or every product a list's filters match. */
+type Many = Exclude<Picked, { units: UnitRef[] }>
+
+/** Products a send takes in one request: the route answers when they are there. */
+const PART = 50
 interface Asking {
   standing: Standing & { products?: number }
   answer: (go: { remove: boolean } | null) => void
@@ -56,22 +64,34 @@ export interface ChannelChoice {
   /** Resolves to false when it was called off or refused. */
   choose: (what: Picked, listed: boolean, known?: Standing) => Promise<boolean>
   send: (what: Picked | { batch: string }, remove?: boolean) => Promise<boolean>
+  /** Many products, with the run's progress and line instead of a toast. */
+  chooseMany: (what: Many, listed: boolean, count: number) => Promise<boolean>
+  sendMany: (what: Many | { batch: string }, remove?: boolean) => Promise<boolean>
+  /** Render it with RunLine. */
+  run: BulkRun
   /** The question; render it. */
   dialog: ReactNode
 }
 
 export function useChannelChoice(channel: ProductChannel, reach: Reach | null, onChanged: (batch?: string) => void): ChannelChoice {
   const t = useTranslations('admin.marketing.channelProducts')
+  const tk = useTranslations('admin.kit')
   const counted = useCounted()
   const toast = useActionToast()
+  const run = useBulkRun()
   const [asking, setAsking] = useState<Asking | null>(null)
   const { name, off, silent, writeScope } = productChannel(channel)
   const canWrite = useCanWrite(writeScope)
 
-  async function post<T>(json: Record<string, unknown>): Promise<T | null> {
+  async function call<T>(json: Record<string, unknown>): Promise<Answer<T>> {
     const r = await api<T>(`/api/admin/channels/${channel}/products`, { method: 'POST', json }).catch(() => null)
-    if (r?.ok) return r.data
-    toast.result({ ok: false, error: r?.data.error })
+    return r?.ok ? { ok: true, data: r.data } : { ok: false, error: r?.data.error }
+  }
+
+  async function post<T>(json: Record<string, unknown>): Promise<T | null> {
+    const r = await call<T>(json)
+    if (r.ok) return r.data
+    toast.result({ ok: false, error: r.error })
     return null
   }
 
@@ -110,16 +130,9 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
   // i18n-keys: admin.marketing.channelProducts.next.*
   // i18n-keys: admin.marketing.channelProducts.off.*
   const choose: ChannelChoice['choose'] = async (what, listed, known) => {
-    let there = false
-    let remove = false
-    if (!listed) {
-      const standing = known ?? (await post<Standing & { products: number }>({ action: 'choose', listed, preview: true, ...what }))
-      if (!standing) return false
-      there = standing.there + standing.theirs > 0
-      const go = there ? await ask(standing) : { remove }
-      if (!go) return false
-      remove = go.remove
-    }
+    const going = listed ? { there: false, remove: false } : await takeOff(what, known)
+    if (!going) return false
+    const { there, remove } = going
     const r = await post<ChoiceResult>({ action: 'choose', listed, ...what })
     if (!r) return false
     onChanged(r.changed ? r.batch : undefined)
@@ -138,10 +151,99 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
     return true
   }
 
+  /** Whether to take products off, after the question when some of them are on sale there; null when called off. */
+  async function takeOff(what: Picked, known?: Standing): Promise<{ there: boolean; remove: boolean } | null> {
+    const standing = known ?? (await post<Standing & { products: number }>({ action: 'choose', listed: false, preview: true, ...what }))
+    if (!standing) return null
+    const there = standing.there + standing.theirs > 0
+    const go = there ? await ask(standing) : { remove: false }
+    return go && { there, remove: go.remove }
+  }
+
+  const failed = (error?: string) => {
+    run.finish({ tone: 'error', lines: [error || tk('actions.failed')] })
+    return false
+  }
+
+  const sendMany: ChannelChoice['sendMany'] = async (what, remove) => {
+    run.begin(t('done.sending', { channel: name }))
+    const opts = remove ? { remove } : {}
+    let ids: string[]
+    if ('ids' in what) ids = what.ids
+    else {
+      const r = await call<{ ids: string[]; more: number }>({ action: 'ids', ...what })
+      if (!r.ok) return failed(r.error)
+      ids = r.data.ids
+      if (r.data.more) {
+        // More than one run takes: the server sends them after its answer, as it always did.
+        const all = await call<Sent>({ action: 'send', ...what, ...opts })
+        if (!all.ok) return failed(all.error)
+        onChanged()
+        run.finish({ tone: 'success', lines: [t('done.started', counted(all.data.products))] })
+        return true
+      }
+    }
+    const sum = { sent: 0, off: 0, theirs: 0, failed: 0, problems: [] as SendOutcome['problems'] }
+    let error: string | undefined
+    const out = await run.parts(ids, PART, async part => {
+      const r = await call<Sent>({ action: 'send', ids: part, ...opts })
+      if (!r.ok) {
+        error = r.error || tk('actions.failed')
+        return false
+      }
+      sum.sent += r.data.sent ?? 0
+      sum.off += r.data.off ?? 0
+      sum.theirs += r.data.theirs ?? 0
+      sum.failed += r.data.failed ?? 0
+      sum.problems.push(...(r.data.problems ?? []))
+      return true
+    })
+    onChanged()
+    const cut = out.stopped || !!error
+    const went = sum.sent + sum.off > 0
+    const lines = [
+      sum.sent && t('done.sent', { ...counted(sum.sent), channel: name }),
+      sum.off && t('done.gone', counted(sum.off)),
+      !went && !sum.failed && !cut && t('done.upToDate', { channel: name }),
+      sum.theirs && t('theirs', { ...counted(sum.theirs), channel: name }),
+      sum.failed && t('run.failed', counted(sum.failed)),
+    ].filter((x): x is string => !!x)
+    const of = { done: counted(out.done).shown, total: counted(ids.length).shown }
+    if (cut) lines.push(error ? tk('listTools.run.broke', { ...of, reason: error }) : tk('listTools.run.stopped', of))
+    const tone: RunResult['tone'] = !went && (error || sum.failed) ? 'error' : sum.failed || cut ? 'warning' : 'success'
+    run.finish({ tone, lines, problems: sum.problems.map(p => ({ label: p.sku, reason: p.error })), problemCount: sum.failed })
+    return !error
+  }
+
+  const chooseMany: ChannelChoice['chooseMany'] = async (what, listed, count) => {
+    const going = listed ? { there: false, remove: false } : await takeOff(what)
+    if (!going) return false
+    run.begin(t(listed ? 'run.choosingOn' : 'run.choosingOff', { ...counted(count), channel: name }))
+    const r = await call<ChoiceResult & { held?: number }>({ action: 'choose', listed, ...what })
+    if (!r.ok) return failed(r.error)
+    const { changed, batch, held = 0 } = r.data
+    onChanged(changed ? batch : undefined)
+    if (changed && going.remove) return sendMany({ batch }, true)
+    const lines = [changed ? t(listed ? 'done.on' : 'done.off', { ...counted(changed), channel: name }) : t('done.same')]
+    if (held) lines.push(t('run.held', { ...counted(held), channel: name }))
+    const next = !changed ? null : listed ? reach && t(`next.${nextStep(channel, reach)}`) : going.there && t(`off.${off}`)
+    if (next) lines.push(next)
+    const sendable = changed && reach && (listed ? reach.sends : reach.takesOff && (going.there || silent))
+    run.finish({
+      tone: held ? 'warning' : 'success',
+      lines,
+      action: sendable ? { label: t('sendNow'), onClick: () => void sendMany({ batch }) } : undefined,
+    })
+    return true
+  }
+
   return {
     canWrite,
     choose,
     send,
+    chooseMany,
+    sendMany,
+    run,
     dialog: asking && <TakeOffDialog channel={channel} standing={asking.standing} atOnce={!!reach?.takesOff} onAnswer={asking.answer} />,
   }
 }

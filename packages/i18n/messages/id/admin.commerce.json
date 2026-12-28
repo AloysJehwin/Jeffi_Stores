@@ -4653,6 +4653,17 @@
       "removeTitle": "Keluarkan produk ini dari daftar?",
       "removeMessage": "{product} tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap tersimpan.",
       "removed": "Dikeluarkan dari daftar",
+      "bulk": {
+        "remove": "Keluarkan dari daftar",
+        "title": "{count, plural, other {Keluarkan {shown} produk dari daftar?}}",
+        "message": "Produk ini tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap ada.",
+        "removing": "{count, plural, other {Mengeluarkan {shown} produk dari daftar…}}",
+        "removed": "{count, plural, other {{shown} produk dikeluarkan dari daftar.}}",
+        "missing": "{count, plural, other {{shown} sudah tidak ada di daftar.}}",
+        "more": "{count, plural, other {{shown} lagi cocok dengan pencarian: keluarkan pada putaran berikutnya.}}",
+        "matching": "{search, select, yes {Pilih semua {count} yang cocok dengan pencarian} other {Pilih semua {count} di daftar}}",
+        "allPicked": "{search, select, yes {Semua {count} yang cocok dengan pencarian sudah dipilih} other {Semua {count} di daftar sudah dipilih}}"
+      },
       "empty": "Belum ada produk",
       "emptyHint": "Produk yang Anda beli dari pemasok ini muncul di sini secara otomatis. Anda juga bisa menambahkannya sekarang.",
       "noMatch": "Tidak ada produk pemasok ini yang cocok dengan pencarian Anda",

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ListPlus, Send } from 'lucide-react'
 import type { FilterField } from '@jeffi/list-filters/client'
+import { RunLine } from '@/components/admin/kit/bulk-run'
 import { Kpi } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
@@ -21,13 +22,14 @@ import type { Reach } from '@/lib/channels/product-send'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { channelProductsKey } from '@/lib/filters/fields/channel-products'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
-import { NewProductsDialog, standingOf, useChannelChoice, type Picked } from './ChannelChoice'
+import { NewProductsDialog, standingOf, useChannelChoice } from './ChannelChoice'
 import { OptionList, Price, ProductCard, ProductCell, StateCell, Stock, type UnitSwitch } from './ChannelProductParts'
 import PickedBar, { pickedCls } from './PickedBar'
 import { ChannelProductsLoading } from './skeletons'
 
 // The tab "Products" of a seller console: every product of the store that could be sold there, with the Products page's
-// filters, and a switch that puts it on the channel or takes it off. Choosing works without an account.
+// filters, and a switch that puts it on the channel or takes it off. Choosing works without an account. Ticked products,
+// or all that match the filters, go on or off (or are sent) in one go, with its progress and a line with what came of it.
 
 type Summary = ProductsSummary & Reach
 type Keys = ReadonlySet<string>
@@ -148,9 +150,11 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
   const selected = useMemo(() => new Set(all ? rows.map(p => p.id) : ticked), [all, ticked, rows])
   const many = (what: 'on' | 'off' | 'send') =>
     void hold('many', async () => {
-      const target: Picked = all ? { filter: filters } : { ids: [...ticked] }
-      if (await (what === 'send' ? choice.send(target) : choice.choose(target, what === 'on'))) pick(NONE)
+      const target = all ? { filter: filters } : { ids: [...ticked] }
+      const count = all ? total : ticked.size
+      if (await (what === 'send' ? choice.sendMany(target) : choice.chooseMany(target, what === 'on', count))) pick(NONE)
     })
+  const manyBusy = busy.has('many') || choice.run.running
 
   // ── The table ──
   const toggle = useCallback(
@@ -208,20 +212,21 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
       </ListFilters>
 
       {canWrite && selected.size > 0 && (
-        <PickedBar all={all} number={all ? total : ticked.size} total={total} busy={busy.has('many')} onAll={() => setAll(true)} onClear={() => pick(NONE)}>
-          <button type="button" onClick={() => many('on')} disabled={busy.has('many')} className={pickedCls}>
+        <PickedBar all={all} number={all ? total : ticked.size} total={total} busy={manyBusy} onAll={() => setAll(true)} onClear={() => pick(NONE)}>
+          <button type="button" onClick={() => many('on')} disabled={manyBusy} className={pickedCls}>
             {t('channelProducts.pick.on', { channel: name })}
           </button>
-          <button type="button" onClick={() => many('off')} disabled={busy.has('many')} className={pickedCls}>
+          <button type="button" onClick={() => many('off')} disabled={manyBusy} className={pickedCls}>
             {t('channelProducts.pick.off', { channel: name })}
           </button>
           {sends && (
-            <button type="button" onClick={() => many('send')} disabled={busy.has('many')} className={pickedCls}>
+            <button type="button" onClick={() => many('send')} disabled={manyBusy} className={pickedCls}>
               {t('channelProducts.send', { channel: name })}
             </button>
           )}
         </PickedBar>
       )}
+      <RunLine run={choice.run} />
 
       <DataTable
         rows={rows}

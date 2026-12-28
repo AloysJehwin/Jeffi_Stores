@@ -203,6 +203,19 @@ const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; rend
   return <div>{render(r)}</div>
 }) as <T>(p: { r: T; render: (r: T) => ReactNode }) => ReactNode
 
+/** A table's own phone card while its rows can be ticked: the box beside it. */
+function TickCard({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: ReactNode }) {
+  const t = useTranslations('admin.kit')
+  return (
+    <div className="flex items-start gap-1">
+      <label className="flex h-control w-8 shrink-0 cursor-pointer items-center justify-center">
+        <input type="checkbox" aria-label={t('table.selectRow')} checked={on} onChange={onToggle} />
+      </label>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}
+
 export function DataTable<T>(props: DataTableProps<T>) {
   const { rows, cols: baseCols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
   const t = useTranslations('admin.kit')
@@ -355,7 +368,19 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <div className={`space-y-3 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
             <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} />
             <OwnColumnLines lines={ownCols.lines}>
-              {typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}
+              {typeof mobile === 'function'
+                ? mobile(visible)
+                : (mobile ??
+                  visible.map(r => {
+                    const k = rowKey(r)
+                    return selectable && mobileCard === autoCard ? (
+                      <TickCard key={k} on={selected.has(k)} onToggle={() => toggleRow(k)}>
+                        <MobileCardRow r={r} render={mobileCard} />
+                      </TickCard>
+                    ) : (
+                      <MobileCardRow key={k} r={r} render={mobileCard!} />
+                    )
+                  }))}
             </OwnColumnLines>
           </div>
         )}

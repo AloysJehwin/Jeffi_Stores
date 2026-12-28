@@ -40,6 +40,8 @@ export interface ProductPage {
 }
 
 export const MAX_ADD = 500
+/** Most products "all that match" names in one answer. */
+export const MAX_KEYS = 5000
 
 const picture = (product: string, variant: string) => `COALESCE(
            (SELECT COALESCE(vi.thumbnail_url, vi.image_url) FROM variant_images vi WHERE vi.variant_id = ${variant}
@@ -113,10 +115,10 @@ LEFT JOIN (
 ) d ON TRUE
 ORDER BY d.product_name, d.variant_name NULLS FIRST, d.sub_variant_name NULLS FIRST, d.product_id, d.variant_id, d.sub_variant_id`
 
-// Every word of $4 is in the name, the option or one of the codes.
-const PRODUCTS_SQL = pageSql(
-  `CONCAT_WS(' ', p.name, pv.variant_name, sv.sub_variant_name, COALESCE(sv.sku, pv.sku, p.sku), l.supplier_sku) ILIKE ALL ($4::text[])`
-)
+// Every word of $<at> is in the name, the option or one of the codes.
+const matches = (at: number) =>
+  `CONCAT_WS(' ', p.name, pv.variant_name, sv.sub_variant_name, COALESCE(sv.sku, pv.sku, p.sku), l.supplier_sku) ILIKE ALL ($${at}::text[])`
+const PRODUCTS_SQL = pageSql(matches(4))
 // Only what sold lately can be suggested.
 const SOLD_SQL = pageSql(`EXISTS (
     SELECT 1 FROM inventory_transactions it
@@ -196,6 +198,24 @@ export async function supplierProducts(supplierId: string, { q, page, limit }: P
   return { rows: r.rows.map(supplierProduct), total: r.total }
 }
 
+/** Every product of the list that matches `q`, as the list orders them, for taking many off at once. */
+export async function supplierProductLeaves(supplierId: string, q = ''): Promise<{ leaves: Leaf[]; more: number }> {
+  const rows = await queryMany<Leaf & { total: number }>(
+    `WITH ${LISTED}
+SELECT l.product_id::text, l.variant_id::text, l.sub_variant_id::text, COUNT(*) OVER ()::int AS total
+FROM listed l
+JOIN products p ON p.id = l.product_id
+LEFT JOIN product_sub_variants sv ON sv.id = l.sub_variant_id
+LEFT JOIN product_variants pv ON pv.id = COALESCE(l.variant_id, sv.variant_id)
+WHERE ${matches(2)}
+ORDER BY p.name, pv.variant_name NULLS FIRST, sv.sub_variant_name NULLS FIRST, l.product_id, l.variant_id, l.sub_variant_id
+LIMIT $3`,
+    [supplierId, words(q), MAX_KEYS]
+  )
+  const leaves = rows.map(r => ({ product_id: r.product_id, variant_id: r.sub_variant_id ? null : r.variant_id, sub_variant_id: r.sub_variant_id }))
+  return { leaves, more: Math.max(0, num(rows[0]?.total) - rows.length) }
+}
+
 /** How many products the supplier has. */
 export async function supplierProductCount(supplierId: string) {
   return num((await queryOne<{ n: number }>(`WITH ${LISTED} SELECT COUNT(*)::int AS n FROM listed`, [supplierId]))?.n)
@@ -261,6 +281,13 @@ SELECT (SELECT COUNT(*)::int FROM want) AS known, (SELECT COUNT(*)::int FROM fre
     [supplierId, items.map(i => i.product_id), items.map(i => i.variant_id), items.map(i => i.sub_variant_id)]
   )
   return { known: num(r.rows[0]?.known), added: num(r.rows[0]?.added) }
+}
+
+/** Takes these off the list, one by one as dropProduct does; `missing` were not on it. */
+export async function dropProducts(client: PoolClient, supplierId: string, leaves: Leaf[]): Promise<{ removed: number; missing: number }> {
+  let removed = 0
+  for (const leaf of leaves) if (await dropProduct(client, supplierId, leaf)) removed++
+  return { removed, missing: leaves.length - removed }
 }
 
 /** Takes a product off the supplier's list, where it stays off until a person adds it again. False: it wasn't on it. */

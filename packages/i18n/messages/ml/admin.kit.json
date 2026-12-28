@@ -376,6 +376,16 @@
         "last_renewed_at": "അവസാന പുതുക്കൽ",
         "cancelled_at": "റദ്ദാക്കി"
       }
+    },
+    "run": {
+      "progress": "{total}-ൽ {done}",
+      "stop": "നിർത്തുക",
+      "stopping": "നിർത്തുന്നു…",
+      "keepOpen": "പൂർത്തിയാകുന്നതുവരെ ഈ പേജ് തുറന്നുവെക്കുക.",
+      "more": "{count, plural, one {കൂടാതെ {shown} എണ്ണം കൂടി} other {കൂടാതെ {shown} എണ്ണം കൂടി}}",
+      "close": "അടയ്ക്കുക",
+      "stopped": "{total}-ൽ {done} എണ്ണത്തിനു ശേഷം നിർത്തി.",
+      "broke": "{total}-ൽ {done} എണ്ണത്തിനു ശേഷം നിന്നുപോയി: {reason}"
     }
   },
   "list": {

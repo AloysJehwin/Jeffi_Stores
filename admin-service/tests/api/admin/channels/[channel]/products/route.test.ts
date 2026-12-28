@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   setRule: vi.fn(),
   batch: vi.fn(),
   send: vi.fn(),
+  held: vi.fn(),
   later: [] as (() => Promise<unknown>)[],
 }))
 vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<typeof import('next/server')>()), after: (job: () => Promise<unknown>) => void m.later.push(job) }))
@@ -20,6 +21,7 @@ vi.mock('@/lib/channels/product-list', () => ({
   onSaleThere: m.onSale,
   filterTarget: async (channel: string, q: Record<string, string>, moved?: object[]) => ({ query: { sql: `every ${channel}`, params: moved ? [q, ...moved] : [q] } }),
   targetIds: async (t: any) => t.productIds ?? Array.from({ length: 60 }, (_, i) => `p${i}`),
+  brandHeldCount: m.held,
 }))
 vi.mock('@/lib/channels/product-choice', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/channels/product-choice')>()),
@@ -53,6 +55,7 @@ beforeEach(() => {
   m.setRule.mockResolvedValue({ ok: true, problems: [] })
   m.batch.mockResolvedValue([P1])
   m.send.mockResolvedValue({ ok: true, problems: [], result: { sent: 1, off: 0, still: 0, theirs: 0, problems: [] } })
+  m.held.mockResolvedValue(0)
 })
 
 describe('the products of a sales channel', () => {
@@ -90,7 +93,7 @@ describe('the products of a sales channel', () => {
 
   it('puts products, options or everything the filters match on the channel', async () => {
     const res = await post('amazon', { action: 'choose', listed: true, ids: [P1, P2] })
-    expect(await res.json()).toEqual({ ok: true, chosen: 2, changed: 2, batch: '2026-12-26 10:00:00.123456+00' })
+    expect(await res.json()).toEqual({ ok: true, chosen: 2, changed: 2, batch: '2026-12-26 10:00:00.123456+00', held: 0 })
     expect(m.setListed).toHaveBeenLastCalledWith('amazon', { productIds: [P1, P2] }, true, ACTOR)
     await post('amazon', { action: 'choose', listed: false, units: [{ productId: P1, variantId: P2 }] })
     expect(m.setListed).toHaveBeenLastCalledWith('amazon', { units: [{ productId: P1, variantId: P2 }] }, false, ACTOR)
@@ -104,6 +107,34 @@ describe('the products of a sales channel', () => {
     expect(m.setListed).toHaveBeenLastCalledWith('amazon', { query: { sql: 'every amazon', params: [{ on_flipkart: 'false' }, ...moved] } }, true, ACTOR)
     await post('amazon', { action: 'choose', listed: false, preview: true, filter: 'on_flipkart=false', moved })
     expect(m.onSale).toHaveBeenLastCalledWith('amazon', { query: { sql: 'every amazon', params: [{ on_flipkart: 'false' }, ...moved] } })
+  })
+
+  it('says how many of the products just put on wait for their brand there, counted on the choice itself', async () => {
+    m.held.mockResolvedValue(3)
+    // A filter that asks for what is not listed no longer matches them once they are: the batch names them.
+    expect((await (await post('amazon', { action: 'choose', listed: true, filter: 'listed=false' })).json()).held).toBe(3)
+    expect(m.batch).toHaveBeenCalledWith('amazon', '2026-12-26 10:00:00.123456+00')
+    expect(m.held).toHaveBeenCalledWith('amazon', [P1])
+    m.held.mockClear()
+    expect((await (await post('amazon', { action: 'choose', listed: false, ids: [P1] })).json()).held).toBe(0)
+    await post('amazon', { action: 'choose', listed: true, units: [{ productId: P1, variantId: P2 }] })
+    m.setListed.mockResolvedValue({ ok: true, result: { chosen: 2, changed: 0, batch: '2026-12-26 10:00:00.123456+00' }, problems: [] })
+    await post('amazon', { action: 'choose', listed: true, ids: [P1] })
+    expect(m.held).not.toHaveBeenCalled()
+  })
+
+  it('names the products of a choice, of ids or of the filters, for a send in parts, and sends nothing', async () => {
+    expect(await (await post('amazon', { action: 'ids', batch: '2026-12-26 10:00:00.123456+00' })).json()).toEqual({ ids: [P1], more: 0 })
+    const all = await (await post('amazon', { action: 'ids', filter: '' })).json()
+    expect([all.ids.length, all.more]).toEqual([60, 0])
+    // More than one run takes: the first ones, and how many more there are.
+    m.batch.mockResolvedValue(Array.from({ length: 5003 }, (_, i) => `q${i}`))
+    const big = await (await post('amazon', { action: 'ids', batch: '2026-12-26 10:00:00.123456+00' })).json()
+    expect([big.ids.length, big.ids[4999], big.more]).toEqual([5000, 'q4999', 3])
+    expect((await post('amazon', { action: 'ids', units: [{ productId: P1, variantId: P2 }] })).status).toBe(400)
+    expect((await post('amazon', { action: 'ids', ids: [P1], filter: '' })).status).toBe(400)
+    expect(m.send).not.toHaveBeenCalled()
+    expect(m.later).toEqual([])
   })
 
   it('a preview counts what is on sale there and changes nothing', async () => {

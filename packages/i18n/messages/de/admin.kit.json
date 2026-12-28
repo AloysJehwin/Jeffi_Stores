@@ -376,6 +376,16 @@
         "last_renewed_at": "Zuletzt verlängert",
         "cancelled_at": "Storniert"
       }
+    },
+    "run": {
+      "progress": "{done} von {total}",
+      "stop": "Anhalten",
+      "stopping": "Wird angehalten …",
+      "keepOpen": "Lassen Sie diese Seite offen, bis es fertig ist.",
+      "more": "{count, plural, one {und {shown} weiterer} other {und {shown} weitere}}",
+      "close": "Schließen",
+      "stopped": "Nach {done} von {total} angehalten.",
+      "broke": "Nach {done} von {total} abgebrochen: {reason}"
     }
   },
   "list": {

@@ -376,6 +376,16 @@
         "last_renewed_at": "చివరి పునరుద్ధరణ",
         "cancelled_at": "రద్దయింది"
       }
+    },
+    "run": {
+      "progress": "{total}లో {done}",
+      "stop": "ఆపండి",
+      "stopping": "ఆపుతున్నాం…",
+      "keepOpen": "పూర్తయ్యే వరకు ఈ పేజీని తెరిచే ఉంచండి.",
+      "more": "{count, plural, one {ఇంకా {shown}} other {ఇంకా {shown}}}",
+      "close": "మూసివేయండి",
+      "stopped": "{total}లో {done} తర్వాత ఆపేశాం.",
+      "broke": "{total}లో {done} తర్వాత ఆగిపోయింది: {reason}"
     }
   },
   "list": {

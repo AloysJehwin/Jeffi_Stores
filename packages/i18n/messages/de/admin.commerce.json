@@ -4653,6 +4653,17 @@
       "removeTitle": "Dieses Produkt von der Liste nehmen?",
       "removeMessage": "{product} steht dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis es jemand wieder hinzufügt. Frühere Einkaufsbestellungen und der Preisverlauf bleiben erhalten.",
       "removed": "Von der Liste genommen",
+      "bulk": {
+        "remove": "Von der Liste nehmen",
+        "title": "{count, plural, one {{shown} Produkt von der Liste nehmen?} other {{shown} Produkte von der Liste nehmen?}}",
+        "message": "Sie stehen dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis sie jemand wieder hinzufügt. Frühere Bestellungen und der Preisverlauf bleiben.",
+        "removing": "{count, plural, one {{shown} Produkt wird von der Liste genommen …} other {{shown} Produkte werden von der Liste genommen …}}",
+        "removed": "{count, plural, one {{shown} Produkt von der Liste genommen.} other {{shown} Produkte von der Liste genommen.}}",
+        "missing": "{count, plural, one {{shown} stand schon nicht mehr auf der Liste.} other {{shown} standen schon nicht mehr auf der Liste.}}",
+        "more": "{count, plural, one {{shown} weiteres passt zur Suche: Nehmen Sie es in einer weiteren Runde herunter.} other {{shown} weitere passen zur Suche: Nehmen Sie sie in einer weiteren Runde herunter.}}",
+        "matching": "{search, select, yes {Alle {count} auswählen, die zur Suche passen} other {Alle {count} auf der Liste auswählen}}",
+        "allPicked": "{search, select, yes {Alle {count}, die zur Suche passen, sind ausgewählt} other {Alle {count} auf der Liste sind ausgewählt}}"
+      },
       "empty": "Noch keine Produkte",
       "emptyHint": "Produkte, die Sie bei diesem Lieferanten kaufen, erscheinen hier von selbst. Sie können sie auch jetzt schon hinzufügen.",
       "noMatch": "Kein Produkt dieses Lieferanten entspricht Ihrer Suche",

@@ -376,6 +376,16 @@
         "last_renewed_at": "शेवटचे नूतनीकरण",
         "cancelled_at": "रद्द झाले"
       }
+    },
+    "run": {
+      "progress": "{total} पैकी {done}",
+      "stop": "थांबवा",
+      "stopping": "थांबवत आहे…",
+      "keepOpen": "पूर्ण होईपर्यंत हे पेज उघडे ठेवा.",
+      "more": "{count, plural, one {आणखी {shown}} other {आणखी {shown}}}",
+      "close": "बंद करा",
+      "stopped": "{total} पैकी {done} नंतर थांबवले.",
+      "broke": "{total} पैकी {done} नंतर थांबले: {reason}"
     }
   },
   "list": {

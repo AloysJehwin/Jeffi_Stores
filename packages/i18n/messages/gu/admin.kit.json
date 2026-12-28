@@ -376,6 +376,16 @@
         "last_renewed_at": "છેલ્લું નવીકરણ",
         "cancelled_at": "રદ થયું"
       }
+    },
+    "run": {
+      "progress": "{total} માંથી {done}",
+      "stop": "રોકો",
+      "stopping": "રોકાઈ રહ્યું છે…",
+      "keepOpen": "પૂરું ન થાય ત્યાં સુધી આ પેજ ખુલ્લું રાખો.",
+      "more": "{count, plural, one {અને બીજી {shown}} other {અને બીજી {shown}}}",
+      "close": "બંધ કરો",
+      "stopped": "{total} માંથી {done} પછી રોક્યું.",
+      "broke": "{total} માંથી {done} પછી અટકી ગયું: {reason}"
     }
   },
   "list": {

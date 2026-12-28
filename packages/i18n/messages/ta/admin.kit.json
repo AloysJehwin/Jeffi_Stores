@@ -376,6 +376,16 @@
         "last_renewed_at": "கடைசி புதுப்பிப்பு",
         "cancelled_at": "ரத்துசெய்யப்பட்டது"
       }
+    },
+    "run": {
+      "progress": "{total}-இல் {done}",
+      "stop": "நிறுத்து",
+      "stopping": "நிறுத்தப்படுகிறது…",
+      "keepOpen": "முடியும் வரை இந்தப் பக்கத்தைத் திறந்து வையுங்கள்.",
+      "more": "{count, plural, one {மேலும் {shown}} other {மேலும் {shown}}}",
+      "close": "மூடு",
+      "stopped": "{total}-இல் {done}-க்குப் பிறகு நிறுத்தப்பட்டது.",
+      "broke": "{total}-இல் {done}-க்குப் பிறகு நின்றுவிட்டது: {reason}"
     }
   },
   "list": {

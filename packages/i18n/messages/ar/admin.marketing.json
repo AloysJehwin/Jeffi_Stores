@@ -4999,6 +4999,12 @@
       "failed": "{count, plural, zero {تعذّر إرسال {shown}. {reason}} one {تعذّر إرسال {shown}. {reason}} two {تعذّر إرسال {shown}. {reason}} few {تعذّر إرسال {shown}. {reason}} many {تعذّر إرسال {shown}. {reason}} other {تعذّر إرسال {shown}. {reason}}}",
       "started": "{count, plural, zero {يجري إرسال {shown} منتج. يعرض سجل التغييرات النتيجة.} one {يجري إرسال {shown} منتج. يعرض سجل التغييرات النتيجة.} two {يجري إرسال {shown} منتجات. يعرض سجل التغييرات النتيجة.} few {يجري إرسال {shown} منتجات. يعرض سجل التغييرات النتيجة.} many {يجري إرسال {shown} منتجًا. يعرض سجل التغييرات النتيجة.} other {يجري إرسال {shown} منتج. يعرض سجل التغييرات النتيجة.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, zero {جارٍ اختيار {shown} منتج لـ {channel}…} one {جارٍ اختيار منتج واحد ({shown}) لـ {channel}…} two {جارٍ اختيار منتجين ({shown}) لـ {channel}…} few {جارٍ اختيار {shown} منتجات لـ {channel}…} many {جارٍ اختيار {shown} منتجًا لـ {channel}…} other {جارٍ اختيار {shown} منتج لـ {channel}…}}",
+      "choosingOff": "{count, plural, zero {جارٍ إزالة {shown} منتج من {channel}…} one {جارٍ إزالة منتج واحد ({shown}) من {channel}…} two {جارٍ إزالة منتجين ({shown}) من {channel}…} few {جارٍ إزالة {shown} منتجات من {channel}…} many {جارٍ إزالة {shown} منتجًا من {channel}…} other {جارٍ إزالة {shown} منتج من {channel}…}}",
+      "failed": "{count, plural, zero {تعذّر إرسال {shown} منتج معروض.} one {تعذّر إرسال منتج معروض واحد ({shown}).} two {تعذّر إرسال منتجين معروضين ({shown}).} few {تعذّر إرسال {shown} منتجات معروضة.} many {تعذّر إرسال {shown} منتجًا معروضًا.} other {تعذّر إرسال {shown} منتج معروض.}}",
+      "held": "{count, plural, zero {{shown} منها علامتها التجارية لم يوافق عليها {channel}، لذا لا تُرسل إليه.} one {منتج واحد ({shown}) منها علامته التجارية لم يوافق عليها {channel}، لذا لا يُرسل إليه.} two {منتجان ({shown}) منها علامتهما التجارية لم يوافق عليها {channel}، لذا لا يُرسلان إليه.} few {{shown} منتجات منها علامتها التجارية لم يوافق عليها {channel}، لذا لا تُرسل إليه.} many {{shown} منتجًا منها علامتها التجارية لم يوافق عليها {channel}، لذا لا تُرسل إليه.} other {{shown} منتج منها علامتها التجارية لم يوافق عليها {channel}، لذا لا تُرسل إليه.}}"
+    },
     "rule": {
       "title": "منتجات جديدة",
       "toggle": "اختيار المنتجات الجديدة تلقائيًا",
