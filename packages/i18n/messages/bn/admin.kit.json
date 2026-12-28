@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "আপনার লেখার অ্যাক্সেস নেই",
     "copy": "কপি করুন",
+    "details": "বিবরণ",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "বিবরণ: আরও {count}টি",
     "done": "হয়ে গেছে।",
     "failed": "কিছু একটা ভুল হয়েছে।",
     "kind": {

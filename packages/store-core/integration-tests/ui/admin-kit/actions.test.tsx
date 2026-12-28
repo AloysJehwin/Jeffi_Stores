@@ -1,6 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react'
 import { Plus } from 'lucide-react'
+import { LOCALES } from '@jeffi/i18n'
+import { loadMessages } from '@jeffi/i18n/load'
 import { ActionButton, DetailHeader, CopyValue, type KitAction } from '@/components/admin/kit/actions'
 
 // next/link -> anchor; the confirm + write-scope contexts are mocked so the button logic runs
@@ -97,6 +99,73 @@ describe('DetailHeader (render)', () => {
     expect(screen.getByText('Generate invoice').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Where it comes from stays beside the title.
     expect(container.querySelector('h1')!.parentElement!.textContent).toBe('JS-1Amazon')
+  })
+})
+
+// The phone is the width matchMedia reports: useIsMobile and the "…" fold both ask it.
+describe('DetailHeader on a phone', () => {
+  const realMatchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
+  })
+  afterEach(() => {
+    cleanup()
+    window.matchMedia = realMatchMedia
+    vi.restoreAllMocks()
+  })
+
+  it('is the title and one status line, the state that matters now and "+n"; the rest and the facts wait in "Details"', () => {
+    render(
+      <DetailHeader
+        title="JS-1"
+        subtitle="Placed today"
+        identifiers={[{ label: 'Ref', value: 'ORD-42', copy: true }]}
+        status={<i>Amazon</i>}
+        states={<><b>Confirmed</b><b>Payment: Paid</b></>}
+        primary={{ label: 'Refund', onClick: () => {} }}
+        secondary={[{ label: 'Print', onClick: () => {} }]}
+      />
+    )
+    expect(document.querySelector('[data-status-line]')!.textContent).toBe('Confirmed+2')
+    expect(screen.queryByText('Payment: Paid')).toBeNull()
+    expect(screen.queryByText('Amazon')).toBeNull()
+    expect(document.querySelector('h1')!.parentElement!.textContent).toBe('JS-1')
+    expect(screen.queryByText('Placed today')).toBeNull()
+    expect(screen.queryByText('ORD-42')).toBeNull()
+    const corner = document.querySelector('.action-corner')!
+    expect(corner.getAttribute('data-fold')).toBe('menu')
+    expect(within(corner.querySelector('[data-fold-primary]') as HTMLElement).getByRole('button', { name: 'Refund' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Details' }))
+    const sheet = screen.getByRole('dialog', { name: 'Details' })
+    expect(within(sheet).getByText('Payment: Paid')).toBeTruthy()
+    expect(within(sheet).getByText('Amazon')).toBeTruthy()
+    expect(within(sheet).getByText('Placed today')).toBeTruthy()
+    expect(within(sheet).getByText('ORD-42')).toBeTruthy()
+    expect(within(sheet).getByRole('button', { name: 'Copy' })).toBeTruthy()
+  })
+
+  it('"+n" opens the same Details', () => {
+    render(<DetailHeader title="X" status={<><i>Amazon</i>{false}<i>Subscription</i></>} />)
+    expect(document.querySelector('[data-status-line]')!.textContent).toBe('Amazon+1')
+    fireEvent.click(screen.getByRole('button', { name: 'Details: 1 more' }))
+    expect(within(screen.getByRole('dialog', { name: 'Details' })).getByText('Subscription')).toBeTruthy()
+  })
+
+  it('names "Details" in every shop language', async () => {
+    for (const l of LOCALES) {
+      const m = (await loadMessages(l, ['admin.kit'])) as { admin: { kit: { actions: { details?: string; moreChipsLabel?: string } } } }
+      expect(m.admin.kit.actions.details, l).toMatch(/\S/)
+      expect(m.admin.kit.actions.moreChipsLabel, l).toContain('{count}')
+    }
+  })
+
+  it('with only facts "Details" is its own button, and with no status there is no status line', () => {
+    render(<DetailHeader title="X" identifiers={[{ label: 'Id', value: 'abc' }]} />)
+    expect(document.querySelector('[data-status-line]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(within(screen.getByRole('dialog', { name: 'Details' })).getByText('abc')).toBeTruthy()
   })
 })
 

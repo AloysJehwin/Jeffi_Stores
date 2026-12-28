@@ -57,7 +57,11 @@ large size on phones. The number stands once, in `packages/store-core/tailwind.p
 2. **Header line**, at least 32: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
    keyboard. The main action takes the header's primary slot (`TabAction`, or `PrimarySlot` around an `ActionButton` or
-   an outside link), so it is never folded; from md up it stands after Share.
+   an outside link), so it is never folded; from md up it stands after Share. Under it at most one **status line**
+   (`data-status-line`): `PageHeader`'s badges, on one line that scrolls sideways when long, or `DetailHeader`'s one chip
+   that matters now (the first state, else the first status) and "+n". Facts leave the top: a page's description is
+   hidden; a record's other chips, subtitle and identifiers wait in a "Details" sheet, opened by "+n" or a row of "…"
+   (`DetailHeader` chooses its phone layout on the client, as the fold does).
 3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them. A stepper
    (the studios' Brief, Pages, Look, Build) shows its steps as numbers on phones, the current one with its name, with no
    connectors: one line in every language.
