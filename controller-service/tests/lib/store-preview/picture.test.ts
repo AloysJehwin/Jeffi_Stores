@@ -20,7 +20,7 @@ function preview(o: { name?: string; country?: string; theme?: string; photos?: 
   if (o.photos) catalog.products.forEach(p => (p.images = [o.photos!]))
   return {
     id: '1', token: 'AAAAAAAAAAAAAAAAAAAAAA', name, trade: 'books', city: 'Madhuranagar', country, language: 'en', look: pickLook({ name, trade: 'books', theme: o.theme }),
-    catalog, ownProducts: 0, revision: 1, filling: false, knowsShop: false,
+    catalog, ownProducts: 0, revision: 1, filling: false, knowsShop: false, expiresAt: '2027-01-31T00:00:00.000Z',
   }
 }
 const drawn = async (p: StorePreview) => sharp(Buffer.from(await (await previewPicture(p))!.arrayBuffer())).metadata()
