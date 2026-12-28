@@ -10,7 +10,7 @@ on a link nobody can guess. Making one costs nothing: no AI, only our designs, e
 | From | How |
 |---|---|
 | The console | Workflows, Shops: "Make a preview" on a listed shop. Or Workflows, Store previews: "New preview" for any shop. |
-| The admin API | `POST /api/admin/ecom/store-previews` (scope `ecom_outreach:write`); answers `{ id, url, filling, expiresAt }`. |
+| The admin API | `POST /api/admin/ecom/outreach/store-previews` (scope `ecom_outreach:write`); answers `{ id, url, filling, expiresAt }`. |
 | Code, a workflow step | `makePreview(input, actor)` in `controller-service/src/lib/store-preview/store.ts`. |
 
 The inputs are plain values, so a step can fill them from its trigger:

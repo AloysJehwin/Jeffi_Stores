@@ -7,12 +7,12 @@ vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: vi.fn() }))
 vi.mock('@controller/lib/store-preview/store', async orig => ({ ...(await orig<object>()), makePreview: m.make, listPreviews: m.list, deletePreviews: m.remove }))
 
-import { DELETE, GET, POST } from '@controller/app/api/(admin)/admin/ecom/store-previews/route'
+import { DELETE, GET, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/store-previews/route'
 import { PreviewError } from '@controller/lib/store-preview/store'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 
-const url = 'http://localhost/api/admin/ecom/store-previews'
+const url = 'http://localhost/api/admin/ecom/outreach/store-previews'
 const get = (query = '') => GET(new NextRequest(url + query))
 const send = (method: 'POST' | 'DELETE', body: unknown) =>
   (method === 'POST' ? POST : DELETE)(new NextRequest(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
@@ -29,7 +29,7 @@ beforeEach(() => {
   m.remove.mockResolvedValue(1)
 })
 
-describe('/api/admin/ecom/store-previews', () => {
+describe('/api/admin/ecom/outreach/store-previews', () => {
   it('reads with outreach read; making and deleting need outreach write', async () => {
     await get()
     expect(requireAdminScope).toHaveBeenLastCalledWith(expect.anything(), 'ecom_outreach:read')

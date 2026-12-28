@@ -4,7 +4,7 @@ import type { ShopTrade } from '@controller/lib/outreach/shops/model'
 // A store preview: a shop's own name, colours and a few products in a ready-made design, on a link nobody can guess,
 // before anybody signs up or pays. Client-safe: no DB, no env. docs/STORE_PREVIEWS.md.
 
-export const PREVIEWS_API = '/api/admin/ecom/store-previews'
+export const PREVIEWS_API = '/api/admin/ecom/outreach/store-previews'
 /** The visitor's own calls: opened, removed. */
 export const previewApi = (token: string) => `/api/ecom/store-preview/${token}`
 /** On the ecom host. */
