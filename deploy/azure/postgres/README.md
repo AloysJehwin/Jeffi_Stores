@@ -46,9 +46,12 @@ zone `jeffi-prod.private.postgres.database.azure.com` and no address.
 ```jsonc
 // Store nodes (AWS) reach the managed Postgres and Azure DNS through the core's routes.
 { "action": "accept", "src": ["tag:server-prod"], "dst": ["10.60.2.0/24:5432", "168.63.129.16:53"] },
-// The release scripts from an admin's Mac.
-{ "action": "accept", "src": ["autogroup:admin"], "dst": ["10.60.2.0/24:5432"] },
+// The release scripts from the owner's or an admin's Mac (autogroup:admin leaves the tailnet owner out).
+{ "action": "accept", "src": ["autogroup:owner", "autogroup:admin"], "dst": ["10.60.2.0/24:5432"] },
 ```
+
+Check too that the `tag:ci` rule has `10.60.2.0/24:5432` (as in `deploy/tailscale/azure-acl-snippet.hujson`): the
+releases after the switch reach the server through it.
 
 **When the core is down**, store pods on AWS can't reach the flagship database (control-plane tables, sessions) until
 it is back; their own databases on their nodes keep working. That is no worse than today, when the database itself is
