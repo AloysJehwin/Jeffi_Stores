@@ -4646,10 +4646,15 @@
       "addHint": "Busque seus produtos, marque os que este fornecedor vende e adicione todos de uma vez.",
       "pickSearch": "Buscar por nome, marca ou SKU",
       "onList": "Na lista",
-      "tickPage": "Marcar todos desta página",
-      "addCount": "{count, plural, =0 {Adicionar produtos} one {Adicionar {count} produto} many {Adicionar {count} produtos} other {Adicionar {count} produtos}}",
-      "addedToast": "{count, plural, =0 {Eles já estavam na lista} one {{count} produto adicionado à lista} many {{count} produtos adicionados à lista} other {{count} produtos adicionados à lista}}",
+      "addCount": "{count, plural, =0 {Adicionar produtos} one {Adicionar {shown} produto} many {Adicionar {shown} produtos} other {Adicionar {shown} produtos}}",
+      "addedToast": "{count, plural, =0 {Eles já estavam na lista} one {{shown} produto adicionado à lista} many {{shown} produtos adicionados à lista} other {{shown} produtos adicionados à lista}}",
       "addFailed": "Não foi possível adicionar os produtos",
+      "pick": {
+        "adding": "{count, plural, one {Adicionando {shown} produto…} many {Adicionando {shown} produtos…} other {Adicionando {shown} produtos…}}",
+        "matching": "{filtered, select, yes {Selecionar todos os {count} que correspondem} other {Selecionar todos os {count} que podem ser adicionados}}",
+        "allPicked": "{filtered, select, yes {Todos os {count} que correspondem estão selecionados} other {Todos os {count} que podem ser adicionados estão selecionados}}",
+        "capped": "Só os primeiros {shown} estão selecionados. Adicione-os e depois selecione o resto."
+      },
       "removeTitle": "Tirar este produto da lista?",
       "removeMessage": "{product} fica fora da lista deste fornecedor, mesmo que você compre de novo, até que alguém o adicione outra vez. Os pedidos de compra anteriores e o histórico de preços serão mantidos.",
       "removed": "Tirado da lista",

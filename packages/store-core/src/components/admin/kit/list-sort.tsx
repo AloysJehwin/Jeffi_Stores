@@ -78,14 +78,16 @@ export function SortArrow({ state }: { state: SortDir | null }) {
   return <ArrowUpDown className="h-3 w-3 opacity-30" />
 }
 
-/** A card list has no column titles to click: the same sort as a dropdown plus a direction button, below md. With
- * `count` it is the list's first line: the row count at the start, the sort at the end (docs/MOBILE_UI.md). */
+/** A card list has no column titles to click: the same sort as a dropdown plus a direction button, below md (`wide`: at
+ * every width, for a list without titles). With `count` it is the list's first line: the row count at the start, the sort
+ * at the end (docs/MOBILE_UI.md). */
 export function SortBar({
   cols,
   sort,
   dir,
   onChange,
   count,
+  wide,
   className = '',
 }: {
   cols: SortCol[]
@@ -93,6 +95,7 @@ export function SortBar({
   dir: SortDir
   onChange: (key: string | null, dir?: SortDir) => void
   count?: ReactNode
+  wide?: boolean
   className?: string
 }) {
   const t = useTranslations('admin.kit')
@@ -101,7 +104,7 @@ export function SortBar({
   // i18n-keys: admin.kit.list.sortDir.*
   const dirText = col ? t(`list.sortDir.${col.type ?? 'text'}.${dir}`) : ''
   return (
-    <div className={`flex min-h-control items-center gap-2 md:hidden ${className}`}>
+    <div className={`flex min-h-control items-center gap-2 ${wide ? '' : 'md:hidden'} ${className}`}>
       {count != null && <p className="min-w-0 flex-1 truncate text-sm text-foreground-muted">{count}</p>}
       {cols.length > 0 && (
         <AdminSelect

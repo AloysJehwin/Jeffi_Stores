@@ -4646,10 +4646,15 @@
       "addHint": "Cari produk Anda, centang yang dijual pemasok ini, lalu tambahkan sekaligus.",
       "pickSearch": "Cari berdasarkan nama, merek, atau SKU",
       "onList": "Ada di daftar",
-      "tickPage": "Centang semua di halaman ini",
-      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {count} produk}}",
-      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{count} produk ditambahkan ke daftar}}",
+      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {shown} produk}}",
+      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{shown} produk ditambahkan ke daftar}}",
       "addFailed": "Tidak dapat menambahkan produk",
+      "pick": {
+        "adding": "{count, plural, other {Menambahkan {shown} produk…}}",
+        "matching": "{filtered, select, yes {Pilih semua {count} yang cocok} other {Pilih semua {count} yang bisa ditambahkan}}",
+        "allPicked": "{filtered, select, yes {Semua {count} yang cocok sudah dipilih} other {Semua {count} yang bisa ditambahkan sudah dipilih}}",
+        "capped": "Hanya {shown} pertama yang dipilih. Tambahkan dulu, lalu pilih sisanya."
+      },
       "removeTitle": "Keluarkan produk ini dari daftar?",
       "removeMessage": "{product} tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap tersimpan.",
       "removed": "Dikeluarkan dari daftar",

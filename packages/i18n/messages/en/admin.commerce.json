@@ -4646,10 +4646,15 @@
       "addHint": "Search your products, tick those this supplier sells and add them together.",
       "pickSearch": "Search by name, brand or SKU",
       "onList": "On the list",
-      "tickPage": "Tick all on this page",
-      "addCount": "{count, plural, =0 {Add products} one {Add {count} product} other {Add {count} products}}",
-      "addedToast": "{count, plural, =0 {They were on the list already} one {{count} product added to the list} other {{count} products added to the list}}",
+      "addCount": "{count, plural, =0 {Add products} one {Add {shown} product} other {Add {shown} products}}",
+      "addedToast": "{count, plural, =0 {They were on the list already} one {{shown} product added to the list} other {{shown} products added to the list}}",
       "addFailed": "Could not add the products",
+      "pick": {
+        "adding": "{count, plural, one {Adding {shown} product…} other {Adding {shown} products…}}",
+        "matching": "{filtered, select, yes {Select all {count} that match} other {Select all {count} that can be added}}",
+        "allPicked": "{filtered, select, yes {All {count} that match are selected} other {All {count} that can be added are selected}}",
+        "capped": "Only the first {shown} are selected. Add them, then select the rest."
+      },
       "removeTitle": "Take this product off the list?",
       "removeMessage": "{product} stays off this supplier's list, also when you buy it again, until somebody adds it back. Past purchase orders and the price history stay.",
       "removed": "Taken off the list",

@@ -4,8 +4,8 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
 import { CATALOGUE_DAYS, type Leaf } from '@/lib/purchasing/supplier-catalogue'
 import {
-  MAX_ADD, addProducts, dropProduct, dropProducts, pickableProducts, suggestedProducts, supplierProductCount, supplierProductLeaves,
-  supplierProducts,
+  MAX_ADD, addProducts, dropProduct, dropProducts, pickableLeaves, pickableProducts, suggestedProducts, supplierProductCount,
+  supplierProductLeaves, supplierProducts,
 } from '@/lib/purchasing/supplier-products'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +25,8 @@ function leafOf(v: { product_id?: unknown; variant_id?: unknown; sub_variant_id?
 
 /**
  * One page of the supplier's products (?page, ?limit, ?q). ?count=1 answers how many there are, ?suggested=1 those to
- * order again now, ?pick=1 a page of all products for choosing new ones, ?keys=1 every product that matches ?q.
+ * order again now, ?keys=1 every product that matches ?q. ?pick=1 a page of all products for choosing new ones, with the
+ * product list's filters, ?sort and ?dir; with ?keys=1 every one of them not on the list yet.
  */
 export async function GET(request: NextRequest, { params }: Params) {
   const admin = await requireAdminScope(request, 'inventory:read')
@@ -41,7 +42,10 @@ export async function GET(request: NextRequest, { params }: Params) {
       page: whole(sp.get('page'), 1, 100_000),
       limit: whole(sp.get('limit'), 10, 50),
     }
-    if (sp.get('pick')) return NextResponse.json(await pickableProducts(id, page))
+    if (sp.get('pick')) {
+      const pick = { filters: sp, sort: sp.get('sort'), dir: sp.get('dir') }
+      return NextResponse.json(sp.get('keys') ? await pickableLeaves(id, page.q, pick) : await pickableProducts(id, page, pick))
+    }
     if (sp.get('keys')) return NextResponse.json(await supplierProductLeaves(id, page.q))
     return NextResponse.json({ ...(await supplierProducts(id, page)), days: CATALOGUE_DAYS })
   } catch (err) {

@@ -104,13 +104,44 @@ describe('GET /api/admin/suppliers/[id]/products', () => {
     expect(rows.map((r: { id: string }) => r.id)).toEqual(['ps1'])
   })
 
-  it('offers all products for choosing, with those on the list marked', async () => {
+  it('offers all products for choosing, with those on the list marked and how many can still be added', async () => {
     const pick = { product_id: PROD, variant_id: null, sub_variant_id: SUB, product_name: 'Tee', variant_name: 'Red', sub_variant_name: 'M', sku: 'T-1', image_url: null }
-    vi.mocked(queryMany).mockResolvedValue([{ ...pick, total: 31, listed: true }, { ...pick, sub_variant_id: null, variant_id: VAR, total: 31, listed: false }])
+    vi.mocked(queryMany).mockResolvedValue([{ ...pick, total: 31, free: 30, listed: true }, { ...pick, sub_variant_id: null, variant_id: VAR, total: 31, free: 30, listed: false }])
     const body = await (await get('?pick=1&q=tee&page=2')).json()
-    expect(vi.mocked(queryMany).mock.calls[0][1]).toEqual([SUP, 10, 10, ['%tee%']])
+    expect(vi.mocked(queryMany).mock.calls[0][1]!.slice(0, 4)).toEqual([SUP, 10, 10, ['%tee%']])
     expect(body.total).toBe(31)
+    expect(body.free).toBe(30)
     expect(body.rows).toEqual([{ ...pick, listed: true }, { ...pick, sub_variant_id: null, variant_id: VAR, listed: false }])
+  })
+
+  it('filters and sorts the choice as the product list does, by name when nothing is asked', async () => {
+    vi.mocked(queryMany).mockResolvedValue([])
+    await get(`?pick=1&brand_id=${PROD}&stock=low&is_active=false&sort=price&dir=desc`)
+    const [sql, args] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('p.brand_id = ANY($5::uuid[])')
+    expect(sql).toContain('p.stock_status = ANY($6::text[])')
+    expect(sql).not.toContain('p.is_active = $')
+    expect(sql).toMatch(/row_number\(\) OVER \(ORDER BY .+ DESC NULLS LAST, p\.id DESC\)/s)
+    expect(args!.slice(4)).toEqual([[PROD], ['Low Stock']])
+    await get('?pick=1')
+    expect(vi.mocked(queryMany).mock.calls[1][0]).toContain('OVER (ORDER BY p.name ASC NULLS LAST, p.id DESC)')
+  })
+
+  it('names every product that matches the choice and is not on the list yet, for adding them at once', async () => {
+    vi.mocked(queryMany).mockResolvedValue([
+      { product_id: PROD, variant_id: VAR, sub_variant_id: SUB, total: 5003 },
+      { product_id: PROD, variant_id: VAR, sub_variant_id: null, total: 5003 },
+    ])
+    expect(await (await get(`?pick=1&keys=1&q=tee&brand_id=${PROD}`)).json()).toEqual({
+      leaves: [
+        { product_id: PROD, variant_id: null, sub_variant_id: SUB },
+        { product_id: PROD, variant_id: VAR, sub_variant_id: null },
+      ],
+      more: 5001,
+    })
+    const [sql, args] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('WHERE NOT h.listed')
+    expect(args!.slice(0, 5)).toEqual([SUP, 5000, 0, ['%tee%'], [PROD]])
   })
 
   it('names every product that matches the search, for taking them off at once', async () => {

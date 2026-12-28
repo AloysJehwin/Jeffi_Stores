@@ -4460,10 +4460,15 @@
       "addHint": "तुमची उत्पादने शोधा, हा पुरवठादार विकतो त्यांवर टिक करा आणि सर्व एकत्र जोडा.",
       "pickSearch": "नाव, ब्रँड किंवा SKU ने शोधा",
       "onList": "यादीत आहे",
-      "tickPage": "या पेजवरील सर्व निवडा",
-      "addCount": "{count, plural, =0 {उत्पादने जोडा} one {{count} उत्पादन जोडा} other {{count} उत्पादने जोडा}}",
-      "addedToast": "{count, plural, =0 {ती आधीच यादीत होती} one {{count} उत्पादन यादीत जोडले} other {{count} उत्पादने यादीत जोडली}}",
+      "addCount": "{count, plural, =0 {उत्पादने जोडा} one {{shown} उत्पादन जोडा} other {{shown} उत्पादने जोडा}}",
+      "addedToast": "{count, plural, =0 {ती आधीच यादीत होती} one {{shown} उत्पादन यादीत जोडले} other {{shown} उत्पादने यादीत जोडली}}",
       "addFailed": "उत्पादने जोडता आली नाहीत",
+      "pick": {
+        "adding": "{count, plural, one {{shown} उत्पादन जोडत आहे…} other {{shown} उत्पादने जोडत आहे…}}",
+        "matching": "{filtered, select, yes {जुळणारी सर्व {count} निवडा} other {जोडता येणारी सर्व {count} निवडा}}",
+        "allPicked": "{filtered, select, yes {जुळणारी सर्व {count} निवडली आहेत} other {जोडता येणारी सर्व {count} निवडली आहेत}}",
+        "capped": "फक्त पहिली {shown} निवडली आहेत. ती जोडा, मग उरलेली निवडा."
+      },
       "removeTitle": "हे उत्पादन यादीतून काढायचे?",
       "removeMessage": "{product} पुन्हा खरेदी केले तरी, कोणी परत जोडेपर्यंत या पुरवठादाराच्या यादीत येणार नाही. मागील खरेदी ऑर्डर आणि किंमतीचा इतिहास कायम राहील.",
       "removed": "यादीतून काढले",

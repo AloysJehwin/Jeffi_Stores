@@ -237,8 +237,8 @@ export default function SupplierProductsTab({ supplierId, canWrite, onCount }: {
         <AddProductsDialog
           supplierId={supplierId}
           onClose={() => setAdding(false)}
-          onAdded={added => {
-            setAdding(false)
+          onAdded={(added, done = true) => {
+            if (done) setAdding(false)
             onCount(added)
             list.reload()
           }}
