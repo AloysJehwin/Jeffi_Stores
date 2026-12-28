@@ -379,6 +379,10 @@ describe('templates on the generic input model', () => {
     expect(inputs.filter(i => i.highlight).map(i => i.name)).toEqual(['google_maps_url'])
     expect(inputs.find(i => i.name === 'language')!.options).toEqual([...LANGUAGES])
     expect(inputs.find(i => i.name === 'source')).toMatchObject({ type: 'select', required: true })
+    // A shop found on the open map can be named as the source, in every template that asks for one.
+    for (const key of ['showcase-call', 'showcase-whatsapp', 'showcase-short-calls', 'hot-lead-routing']) {
+      expect(workflowInputs(getWorkflowTemplate(key)!.build(ids)).find(i => i.name === 'source')!.options, key).toContain('open_map')
+    }
     for (const n of ['notes', 'reviews', 'customers_like', 'services']) expect(inputs.find(i => i.name === n)!.type, n).toBe('long_text')
     expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
     // The notes fill the empty inputs before the call.
