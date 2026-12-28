@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { LOCALES, LOCALE_INFO } from '@jeffi/i18n'
 import LanguagePicker from '@/components/chat/LanguagePicker'
 
 // Wraps the app Select (portals its popup). Here we assert the trigger renders the current language
@@ -23,6 +24,17 @@ describe('LanguagePicker', () => {
     const trigger = screen.getByRole('combobox', { name: 'Your chat language' })
     expect(trigger.closest('[data-fold-always]')).toBeTruthy()
     expect(trigger.textContent).toBe('Your chat languageहिन्दी')
+  })
+
+  it('offers every shop language in its own script, Arabic among them, and gives back the one picked', async () => {
+    const onChange = vi.fn()
+    render(<LanguagePicker value="en" onChange={onChange} />)
+    fireEvent.click(screen.getByRole('combobox'))
+    await waitFor(() => expect(screen.getByRole('listbox')).toBeInTheDocument())
+    const options = screen.getAllByRole('option')
+    for (const l of LOCALES) expect(options.some(o => o.textContent?.startsWith(LOCALE_INFO[l].label)), l).toBe(true)
+    fireEvent.click(options.find(o => o.textContent?.startsWith('العربية'))!)
+    expect(onChange).toHaveBeenCalledWith('ar')
   })
 
   it('uses a custom title as the accessible label', () => {
