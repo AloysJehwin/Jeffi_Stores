@@ -1,27 +1,10 @@
 /* eslint-disable no-console */
 // The proof of the custom design (₹199) before it goes on sale: ten made-up businesses, each designed twice from the
-// same details and wishes, the ready-made design (the engine's own pick and its one call for the words) next to the
-// custom one (from the wishes to the page on the site), in one HTML page with the AI cost of each.
-//
-// It spends real AI: a custom design stays within its budget (SHOWCASE_CUSTOM_BUDGET_INR, ₹130), a ready-made one costs a
-// few rupees, and no business starts whose worst case would take the run past --cap. Run it only with the founder's yes,
-// once the ready-made engine (showcase-builder/pick.ts, design.ts, write-words.ts) is merged, from the repository root:
-//
-//   npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/showcase-custom-proof.ts --db <database> --spend
-//
-//   --db <name>      the database it writes to, as the control plane's pool names it: a check, never a choice
-//   --spend          without it nothing is made: it says what it would make and the most it may spend
-//   --only 2,7       some of the ten
-//   --cap 1300       no business starts whose worst case would take the run past this many rupees
-//   --choose 0|1     the opening built on, as the owner would choose (the first by default)
-//   --out <folder>   where index.html and results.json go, outside the repository (~/showcase-custom-proof/<run>)
-//   --relink <run>   new preview links (a draft's last a day) on a run's page, from its results.json; no AI
-//
-// Each business gets two draft sites of one made-up owner (showcase-proof@example.com): proof-<run>-<n>r wears the
-// ready-made design; proof-<run>-<n>c starts as its copy and takes the custom design through the product's own steps
-// (wishes, two openings, the chosen one built and looked at, "Use the new design"). The one step that is not the
-// product's: the openings are not paid from a wallet but run on the design's budget, as every step after them does.
-// Nothing is published. The look check takes pictures only where LOOK_CAMERA_URL reaches the app on this database.
+// same details and wishes, the ready-made design next to the custom one, in one HTML page with the AI cost of each.
+// It spends real AI, never past --cap: run it only with the founder's yes, once the ready-made engine
+// (showcase-builder/pick.ts, design.ts, write-words.ts) is merged. USAGE says how; without --spend it spends nothing.
+// The custom side goes through the product's own steps, except that its openings run on the design's budget instead of
+// a wallet payment. Nothing is published.
 
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -36,6 +19,18 @@ import type { FlowResult } from '@controller/lib/showcase-custom/flow'
 import type { CustomDesign } from '@controller/lib/showcase-custom/types'
 
 const OWNER_EMAIL = 'showcase-proof@example.com'
+const USAGE = `From the repository root:
+  npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/showcase-custom-proof.ts --db <database> --spend
+  --db <name>      the database it writes to, as the control plane's pool names it: a check, never a choice
+  --spend          make the sites; without it, it only says what it would make and the most it may spend
+  --only 2,7       some of the ten
+  --cap 1300       no business starts whose worst case would take the run past this many rupees
+  --choose 0|1     the opening built on, as the owner would choose (the first by default)
+  --out <folder>   where index.html and results.json go, outside the repository (~/showcase-custom-proof/<run>)
+  --relink <run>   new preview links (a draft's last a day) on a run's page, from its results.json; no AI
+Each business gets two draft sites of one made-up owner (${OWNER_EMAIL}): proof-<run>-<n>r wears the ready-made design,
+proof-<run>-<n>c starts as its copy and takes the custom design up to "Use the new design". The look check takes
+pictures only where LOOK_CAMERA_URL reaches the app on this database.`
 /** The most the ready-made side of one business may cost: its one words call, with room. */
 const READY_WORST_INR = 10
 const LIVE_DATABASES = new Set(['jeffi_stores'])
@@ -349,6 +344,7 @@ async function writePage(m: Mods, out: string, data: Run): Promise<void> {
 }
 
 async function main() {
+  if (process.argv.includes('--help')) return console.log(USAGE)
   if (!existsSync('controller-service/src/lib/showcase-custom/flow.ts')) throw new Error('Run it from the repository root.')
   const a = args(process.argv.slice(2))
   loadEnv({ path: '.env.local' })
@@ -364,7 +360,7 @@ async function main() {
   if (!a.spend && !a.relink) {
     console.log(`It would make ${a.only.length} of the ten made-up businesses, each a ready-made and a custom design (5 to 10 minutes each).`)
     console.log(`At most ${rupees(Math.min(a.cap, a.only.length * worst))} of AI: up to ${rupees(worst - READY_WORST_INR)} per custom design, ${rupees(READY_WORST_INR)} per ready-made one, never past --cap ${rupees(a.cap)}.`)
-    console.log('Nothing was made. With the founder’s yes, run it again with --db <database> --spend.')
+    console.log(`Nothing was made. With the founder’s yes, run it with --spend.\n\n${USAGE}`)
     return
   }
 
