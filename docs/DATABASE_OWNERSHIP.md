@@ -468,6 +468,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `address_change_requests` | `tables/orders.sql` | close call (admin 2, storefront 2); orders.sql is mostly storefront-service |
 | `addresses` | `tables/users.sql` | writes: storefront 7, document 5, admin 2 |
 | `ai_feedback` | `tables/ai.sql` | writes: storefront 2 |
+| `ai_lines` | `tables/ai.sql` | writes: storefront 1 |
 | `ai_queries` | `tables/ai.sql` | writes: storefront 1 |
 | `back_in_stock_notify` | `tables/orders.sql` | close call (storefront 1, admin 1); orders.sql is mostly storefront-service |
 | `cart_items` | `tables/orders.sql` | writes: storefront 11, admin 4 |
