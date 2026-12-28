@@ -109,6 +109,14 @@ resolved to a stale address and took every AI feature down while `/healthz` stay
 
 The gateway is published on `<host>:8080` (ServiceLB).
 
+### One razer model
+
+`OLLAMA_MODEL` (default `gemma3:4b`) is the only Ollama model the gateway runs: every `modelHint`, any
+`models.razer` and vision. Ids razer served before (`RETIRED_RAZER_MODELS` in `config.ts`) and other installed models
+resolve to it, so a store's saved choice keeps working. The old per-hint `OLLAMA_*_MODEL` settings are no longer read
+(a warning at start names any still set). When `/api/show` says the model has no `tools`, razer refuses a tool call
+before queueing it (503 when razer ends the route) and the next provider takes it. Embeddings stay on `RAG_EMBED_MODEL`.
+
 ### Auth
 
 With `AI_GATEWAY_TOKEN` set in `ai-gateway-secret`, every route except `/healthz` and `/readyz` (including
@@ -124,7 +132,7 @@ reads the same): `data` is bare base64 up to 12 MB, `mime_type` one of `image/pn
 (default: sniffed from the bytes, else PNG; a PDF is read up to 10 pages). 200 `{ok: true, text, lines: [{text,
 score}], meanScore, pages, model: 'PP-OCRv5', provider: 'paddleocr'}`, with `text: ''` when nothing is legible;
 400 `{ok: false, error}` for a bad request, 503 when the sidecar is down or fails (`PADDLE_OCR_TIMEOUT_MS`, 120 s).
-`/v1/vision` still tries PaddleOCR first and falls back to the Ollama vision model. `/readyz` and `/v1/providers`
+`/v1/vision` still tries PaddleOCR first and falls back to the Ollama model (`OLLAMA_MODEL`). `/readyz` and `/v1/providers`
 report the sidecar (`ocr`); it never fails readiness.
 
 The sidecar is `paddleocr/` (FastAPI on :8866, CPU image with the models baked in). `requirements.txt` pins the
@@ -222,7 +230,7 @@ Providers:
   `AZURE_OPENAI_API_VERSION` defaults to `2025-04-01-preview`. A capability is configured only when the endpoint, the
   key and its deployment (or the Speech key) are set; an unconfigured one is skipped.
 - Chat and vision follow the text order. Vision: cloud providers ahead of razer read the image in turn, and razer
-  (PaddleOCR, then the Ollama vision model) ends the route.
+  (PaddleOCR, then the Ollama model) ends the route.
 - Embeddings never fall through to the other provider: vectors from two models can't be mixed, so an outage answers
   503 (razer down, azure unconfigured) or 502 (azure failed). The response carries `provider`, `model` and
   `dimensions`; store `model` with the vectors.
@@ -248,15 +256,15 @@ model actually used. `GET /v1/providers` lists each provider's models per capabi
 | provider | text | image | video | stt / tts | embed |
 |---|---|---|---|---|---|
 | anthropic | `AI_ANTHROPIC_MODELS` (default `claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5`); without a choice each `modelHint` keeps its model | - | - | - | - |
-| razer | the hint models plus Ollama's installed models (`/api/tags`, cached a minute; while Ollama has never answered any id passes) | `sdxl-turbo` | - | - | the embed model plus installed `*embed*` models |
+| razer | `OLLAMA_MODEL` only; retired ids and other installed models resolve to it (`/api/tags`, cached a minute; while Ollama has never answered any id passes) | `sdxl-turbo` | - | - | the embed model plus installed `*embed*` models |
 | azure | `AZURE_OPENAI_CHAT_DEPLOYMENT` (default) + `AZURE_OPENAI_CHAT_DEPLOYMENTS` | `..._IMAGE_DEPLOYMENT(S)` | `..._VIDEO_DEPLOYMENT(S)` | `..._TRANSCRIBE_DEPLOYMENT(S)` / `..._TTS_DEPLOYMENT(S)`, plus `azure-speech-stt` / `azure-speech-tts` (Azure Speech) | `..._EMBED_DEPLOYMENT(S)` |
 | google | - | the configured Gemini models, then those priced in `pricing.ts` (an `imagen-*` id uses `:predict`) | the Veo model and fallback, then the priced ones | - | - |
 | replicate | - | Flux schnell / dev / 1.1 pro | Wan 2.2 t2v / i2v (an image request always runs i2v) | - | - |
 | sarvam | - | - | - | `saaras:v3`, `saaras:v4` / `bulbul:v3`, `bulbul:v4-flash` | - |
 
 A chosen model runs alone on its provider (no quality model, draft or Imagen fallback, no Speech/OpenAI swap); a
-failure falls through to the next provider as usual. Vision uses the text models for anthropic and azure; razer keeps
-`model` / `OLLAMA_VISION_MODEL`, since an Ollama text model may not read images. An empty list (a capability the
+failure falls through to the next provider as usual. Vision uses the text models for anthropic and azure; razer reads
+with `OLLAMA_MODEL`, which must therefore read images (Gemma does). An empty list (a capability the
 provider has no deployment for) checks nothing: the provider is skipped as unconfigured anyway.
 
 ### Chosen provider and model

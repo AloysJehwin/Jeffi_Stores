@@ -58,12 +58,14 @@ The Razer is the **dev-DB box**: it holds a mirror of the live RDS schema/data p
 
 ### Models pulled into Ollama
 
-As of 2026-07-18, consolidated to a single multimodal generative model + the embedder:
+Since 2026-12-28 the gateway runs one small generative model (`OLLAMA_MODEL`) for every hint and vision, plus the embedder:
 
 | Model                              | Purpose                                              | Size / Dim       |
 |------------------------------------|------------------------------------------------------|------------------|
-| `gemma4:12b`                       | Agent (customer + admin), SQL, copy, **vision/OCR**  | ~7.6 GB, GPU-resident |
-| `nomic-embed-text`                 | Embeddings (RAG) — **do not remove/replace**         | 137 M, 768-dim   |
+| `gemma3:4b` (`OLLAMA_MODEL`)       | Every text hint (agent, SQL, copy, fast, email, enrich) and **vision/OCR** fallback; no tool calls | ~3.3 GB, GPU-resident |
+| `nomic-embed-text`                 | Embeddings (RAG) — **do not remove/replace** without re-embedding | 137 M, 768-dim   |
+
+History below (2026-07-18 to 2026-12-28 the per-hint `OLLAMA_*_MODEL` settings pointed at `gemma4:12b`, `qwen2.5:7b` and `gemma3:4b`).
 
 `gemma4:12b` replaced `qwen2.5:14b` (agent/SQL/copy — poor `<tool_use>` format compliance)
 and `llava:13b` (vision — Gemma 4 is multimodal). It fits the RTX 4080 fully (~3.6s warm

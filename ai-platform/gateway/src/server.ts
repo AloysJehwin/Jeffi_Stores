@@ -1,9 +1,9 @@
 import { createServer } from 'node:http'
 import IORedis from 'ioredis'
 import pg from 'pg'
-import { CONFIG, claudeModelFor, ollamaModelFor } from './config'
+import { CONFIG, RAZER_MODEL, RETIRED_MODEL_VARS, claudeModelFor } from './config'
 import { authorized } from './auth'
-import { ollamaChat, ollamaEmbed, ollamaInstalledModels, ollamaPool } from './providers/ollama'
+import { ollamaCapabilities, ollamaChat, ollamaEmbed, ollamaInstalledModels, ollamaPool } from './providers/ollama'
 import { startUsdInrRefresh } from './fx'
 import { anthropicAvailable, anthropicChat, anthropicConfigured, anthropicModels, anthropicVision } from './providers/anthropic'
 import { runVision, runOcr, parseOcrRequest, OcrError, OCR_MAX_BASE64, OCR_MODEL, ocrStatus, startOcrProbe, ocrProbe, type OcrHealth } from './providers/paddleocr'
@@ -16,7 +16,7 @@ import {
   AUDIO_MAX_BASE64, STT_PROVIDER_ORDER, TTS_PROVIDER_ORDER, handleSpeak, handleTranscribe, sttOrder, ttsOrder, type SttRouterDeps, type TtsRouterDeps,
 } from './audio'
 import { embedDefault, handleEmbed, type EmbedDeps } from './embed'
-import { InstalledModels, modelSource, options, parseModels, razerModels, withRegistry, type ModelList } from './models'
+import { InstalledModels, modelSource, options, parseModels, razerModels, razerRefusal, withRegistry, type ModelList } from './models'
 import { registry } from './registry'
 import { activeProviders, pinned, resolvePin, type ChoiceDeps, type PinCap } from './choice'
 import type { RegistryCapability } from './providers/registry/types'
@@ -67,6 +67,8 @@ const razer = new RazerHealthMonitor({ ollama: poolSource(ollamaPool), sd: sdPro
 
 // Model lists per provider and capability: requests' `models` are checked against them, /v1/providers reports them.
 const ollamaModels = new InstalledModels(ollamaInstalledModels, CONFIG.ollamaProbeIntervalMs * 4)
+// What RAZER_MODEL can do (same stale-refresh cache): a tool call it cannot make is refused before it is queued.
+const razerCaps = new InstalledModels(() => ollamaCapabilities(RAZER_MODEL), CONFIG.ollamaProbeIntervalMs * 4)
 const models = withRegistry(modelSource({
   anthropic: anthropicModels,
   razer: razerModels(() => ollamaModels.list()),
@@ -231,8 +233,8 @@ async function processJob(data: JobData): Promise<unknown> {
     }
   }
   if (data.kind === 'vision') {
-    const { images, prompt, model } = data.payload as VisionRequest
-    return runVision(images, prompt, model)
+    const { images, prompt } = data.payload as VisionRequest
+    return runVision(images, prompt)
   }
   throw new Error(`unknown job kind: ${(data as any).kind}`)
 }
@@ -240,6 +242,9 @@ async function processJob(data: JobData): Promise<unknown> {
 const worker = startWorker(processJob)
 ollamaPool.start()
 void ollamaModels.refresh()
+void razerCaps.refresh()
+const staleVars = RETIRED_MODEL_VARS.filter(v => process.env[v])
+if (staleVars.length) console.warn(`[ai-gateway] ${staleVars.join(', ')} no longer read: razer runs OLLAMA_MODEL (${RAZER_MODEL})`)
 startOcrProbe()
 translateProbe.start()
 sdProbe.start()
@@ -364,7 +369,9 @@ async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?
 
 async function chatRazer(req: AiChatRequest, emit?: Emit): Promise<AiChatResponse> {
   const start = Date.now()
-  const model = ollamaModelFor(req)
+  const refusal = razerRefusal(req, razerCaps.list())
+  if (refusal) throw new NotConfiguredError(refusal)
+  const model = RAZER_MODEL
   const hit = await cached(req, model, 'ollama', start)
   if (hit) { emit?.({ type: 'text', text: hit.content }); return hit }
 

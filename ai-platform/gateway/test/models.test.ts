@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  InstalledModels, RAZER_IMAGE_MODEL, checkModel, modelLabel, modelSource, options, parseModels, razerModels, type ModelSource,
+  InstalledModels, RAZER_IMAGE_MODEL, checkModel, modelLabel, modelSource, options, parseModels, razerModels, razerRefusal, type ModelSource,
 } from '../src/models'
-import { CONFIG, VISION_MODEL, claudeModelFor, modelForHint, ollamaModelFor } from '../src/config'
+import { CONFIG, RAZER_MODEL, claudeModelFor } from '../src/config'
 import { ValidationError } from '../src/errors'
 import { anthropicModels } from '../src/providers/anthropic'
 import { AzureProvider, type AzureConfig } from '../src/providers/azure'
@@ -43,8 +43,6 @@ describe('model choice', () => {
   it('applies a chosen model in place of the hint model, keeping the hint effort', () => {
     expect(claudeModelFor({ modelHint: 'deep', models: { anthropic: 'claude-haiku-5-5' } })).toEqual({ model: 'claude-haiku-5-5', effort: 'high' })
     expect(claudeModelFor({ modelHint: 'fast' }).model).toBe('claude-haiku-5-5')
-    expect(ollamaModelFor({ modelHint: 'sql', models: { razer: 'qwen3:30b' } })).toBe('qwen3:30b')
-    expect(ollamaModelFor({ modelHint: 'fast' })).toBe(modelForHint('fast'))
   })
 })
 
@@ -91,20 +89,34 @@ describe('Ollama installed models', () => {
     expect(fetchNames).toHaveBeenCalledTimes(3)
   })
 
-  it('razer: configured hint models plus installed text models; embed models apart; one image model', () => {
+  it('razer: one text model that retired and installed ids resolve to; embed models apart; one image model', () => {
     let installed: string[] | null = null
     const r = razerModels(() => installed)
     const text = r('text')!
     expect(text.open).toBe(true)
-    expect(text.models.find(m => m.default)?.id).toBe(modelForHint(undefined))
-    expect(text.models.map(m => m.id)).toEqual(expect.arrayContaining([modelForHint('agent'), modelForHint('fast'), VISION_MODEL]))
-    installed = ['llama3.3:70b', 'mxbai-embed-large']
+    expect(text.models).toEqual([{ id: RAZER_MODEL, label: modelLabel(RAZER_MODEL), default: true }])
+    installed = ['llama3.3:70b', 'mxbai-embed-large', RAZER_MODEL]
+    const src = modelSource({ razer: r })
     expect(r('text')!.open).toBe(false)
-    expect(r('text')!.models.map(m => m.id)).toContain('llama3.3:70b')
-    expect(r('text')!.models.map(m => m.id)).not.toContain('mxbai-embed-large')
+    expect(r('text')!.models.map(m => m.id)).toEqual([RAZER_MODEL])
+    for (const old of ['llama3.3:70b', 'qwen2.5:7b', 'gemma4:12b', RAZER_MODEL]) expect(checkModel('razer', old, 'text', src)).toBe(RAZER_MODEL)
+    expect(parseModels({ razer: 'qwen2.5:7b' }, 'text', src)).toEqual({ razer: RAZER_MODEL })
+    expect(() => checkModel('razer', 'mxbai-embed-large', 'text', src)).toThrow(`allowed: ${RAZER_MODEL}`)
+    expect(() => checkModel('razer', 'never-installed:1b', 'text', src)).toThrow(ValidationError)
     expect(r('embed')!.models).toEqual([{ id: CONFIG.embedModel, label: 'Nomic Embed Text', default: true }, { id: 'mxbai-embed-large', label: 'Mxbai Embed Large' }])
     expect(r('image')!.models).toEqual([{ id: RAZER_IMAGE_MODEL, label: 'SDXL Turbo', default: true }])
     expect(r('stt')).toBeNull()
+  })
+
+  it('razer refuses a tool call only when its model is known to lack tools', () => {
+    const tools = [{ name: 'find', description: 'd', parameters: {} }]
+    expect(razerRefusal({ tools }, ['completion', 'vision'], 'gemma3:4b')).toBe('razer model gemma3:4b cannot make tool calls')
+    expect(razerRefusal({ tools }, ['completion', 'vision'])).toBe(`razer model ${RAZER_MODEL} cannot make tool calls`)
+    expect(razerRefusal({ tools }, ['completion', 'tools', 'vision'], 'gemma4:e4b')).toBeNull()
+    expect(razerRefusal({ tools }, null)).toBeNull()
+    expect(razerRefusal({ tools }, [])).toBeNull()
+    expect(razerRefusal({ tools: [] }, ['completion'])).toBeNull()
+    expect(razerRefusal({}, ['completion'])).toBeNull()
   })
 })
 

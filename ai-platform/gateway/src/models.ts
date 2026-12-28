@@ -2,7 +2,7 @@
 // list for the capability (GET /v1/providers shows the lists), else 400. The provider that answers uses its model.
 
 import type { ModelChoice, ModelOption } from '../../sdk/types'
-import { CONFIG, VISION_MODEL, modelForHint } from './config'
+import { CONFIG, RAZER_MODEL, RETIRED_RAZER_MODELS } from './config'
 import { ValidationError } from './errors'
 import type { ProviderRegistry } from './registry'
 
@@ -119,17 +119,20 @@ export class InstalledModels {
 
 export const RAZER_IMAGE_MODEL = 'sdxl-turbo'
 const EMBED_NAME = /embed/i
-const HINTS = ['copy', 'sql', 'agent', 'deep', 'fast', 'email', 'enrich'] as const
 
-/** razer: text from the configured hint models plus whatever Ollama has installed; embeddings likewise; one SD model. */
+/** razer: one text model (retired and other installed ids resolve to it), embeddings from config plus installed, one SD model. */
 export function razerModels(installed: () => string[] | null): ProviderModels {
   return cap => {
     if (cap === 'image') return { models: options([RAZER_IMAGE_MODEL], RAZER_IMAGE_MODEL) }
     if (cap !== 'text' && cap !== 'embed') return null
     const names = installed()
     if (cap === 'embed') return { models: options([CONFIG.embedModel, ...(names ?? []).filter(n => EMBED_NAME.test(n))], CONFIG.embedModel), open: names === null }
-    const def = modelForHint(undefined)
-    const configured = [def, ...HINTS.map(h => modelForHint(h)), VISION_MODEL]
-    return { models: options([...configured, ...(names ?? []).filter(n => !EMBED_NAME.test(n))], def), open: names === null }
+    const others = [...RETIRED_RAZER_MODELS, ...(names ?? []).filter(n => !EMBED_NAME.test(n))].filter(n => n !== RAZER_MODEL)
+    return { models: options([RAZER_MODEL], RAZER_MODEL), aliases: Object.fromEntries(others.map(n => [n, RAZER_MODEL])), open: names === null }
   }
+}
+
+/** Why the razer model cannot take this chat (tools it does not have), or null. Unknown capabilities: try it. */
+export function razerRefusal(req: { tools?: unknown[] }, caps: string[] | null, model = RAZER_MODEL): string | null {
+  return req.tools?.length && caps?.length && !caps.includes('tools') ? `razer model ${model} cannot make tool calls` : null
 }
