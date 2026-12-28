@@ -286,7 +286,8 @@ describe('getStockForProduct', () => {
   it('calls queryMany with productId and null variant ids', async () => {
     mockQueryMany.mockResolvedValue([])
     await getStockForProduct('prod-1')
-    expect(mockQueryMany).toHaveBeenCalledWith(expect.any(String), ['prod-1', null, null])
+    // As a number: the column keeps decimals, which the driver hands over as text.
+    expect(mockQueryMany).toHaveBeenCalledWith(expect.stringContaining('ss.quantity::float8 AS quantity'), ['prod-1', null, null])
   })
 
   it('passes variantId and subVariantId when provided', async () => {

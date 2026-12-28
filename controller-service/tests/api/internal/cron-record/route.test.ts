@@ -7,8 +7,8 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 
-import { POST } from '@controller/app/api/(internal)/internal/cron-record/route'
-import { query, queryOne } from '@/lib/shared/db'
+import { GET, POST } from '@controller/app/api/(internal)/internal/cron-record/route'
+import { query, queryMany, queryOne } from '@/lib/shared/db'
 
 const mockQuery = vi.mocked(query)
 const mockQueryOne = vi.mocked(queryOne)
@@ -126,6 +126,47 @@ describe('POST /api/internal/cron-record', () => {
     const stored = JSON.parse((logCall![1] as any[])[1])
     expect(stored).toHaveLength(50) // trimmed to 50
     expect(stored[0].ok).toBe(true) // newest first
+  })
+
+  it('keeps up to 20 failures from before the newest 50 runs', async () => {
+    const existing = Array.from({ length: 100 }, (_, i) => ({ t: `run ${i}`, ok: i % 2 === 0 }))
+    mockQuery.mockResolvedValue(undefined as any)
+    mockQueryOne.mockResolvedValue({ value: JSON.stringify(existing) })
+    await POST(makeRequest({ jobId: 'compute_health', ok: true }, 'test-cron-secret') as any)
+    const log = JSON.parse((mockQuery.mock.calls.find(c => (c[1] as any[])[0] === 'cron_log_compute_health')![1] as any[])[1])
+    expect(log).toHaveLength(70)
+    expect(log.slice(50).map((e: any) => e.t)).toEqual(Array.from({ length: 20 }, (_, i) => `run ${49 + i * 2}`))
+    expect(log.slice(50).every((e: any) => !e.ok)).toBe(true)
+  })
+
+  it("a fan-out that answered 200 is a failure when a store's run failed", async () => {
+    mockQuery.mockResolvedValue(undefined as any)
+    mockQueryOne.mockResolvedValue(null)
+    const detail = { jobId: 'amazon_status', mode: 'tenant', ran: 3, failed: 1, results: [{ slug: 'a', status: 'ok' }, { slug: 'b', status: 'failed', detail: 'HTTP 500: no unique key' }, { slug: 'c', status: 'skipped' }] }
+    const res = await POST(makeRequest({ jobId: 'amazon_status', ok: true, detail }, 'test-cron-secret') as any)
+    const error = 'failed in 1 of 3 stores; b: HTTP 500: no unique key'
+    expect(await res.json()).toEqual({ ok: true, failed: true, error })
+    const saved = Object.fromEntries(mockQuery.mock.calls.map(c => c[1] as [string, string]))
+    expect(saved.cron_last_status_amazon_status).toBe('error')
+    expect(saved.cron_last_error_amazon_status).toBe(error)
+    expect(JSON.parse(saved.cron_log_amazon_status)[0]).toMatchObject({ ok: false, err: error, detail })
+  })
+
+  it("a count of failures in a job's own answer is not a failed run", async () => {
+    mockQuery.mockResolvedValue(undefined as any)
+    mockQueryOne.mockResolvedValue(null)
+    const res = await POST(makeRequest({ jobId: 'run_campaigns', ok: true, detail: { sent: 90, failed: 2 } }, 'test-cron-secret') as any)
+    expect(await res.json()).toEqual({ ok: true, failed: false })
+  })
+
+  it('GET tells the cron runner when each job last ran', async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ key: 'cron_last_run_cost_sync', value: '2026-12-29T05:00:10.000Z' }])
+    const get = (token?: string) => GET(new Request('http://localhost/api/internal/cron-record', { headers: token ? { authorization: `Bearer ${token}` } : {} }) as any)
+    expect((await get()).status).toBe(401)
+    expect((await get('wrong')).status).toBe(401)
+    expect(queryMany).not.toHaveBeenCalled()
+    expect(await (await get('test-cron-secret')).json()).toEqual({ runs: { cost_sync: '2026-12-29T05:00:10.000Z' } })
+    expect((vi.mocked(queryMany).mock.calls[0][1] as string[][])[0]).toContain('cron_last_run_cost_sync')
   })
 
   it('handles corrupt existing log gracefully (resets to empty)', async () => {

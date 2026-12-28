@@ -77,12 +77,21 @@ platform_prep() {
     kubectl -n jeffi wait --for=condition=complete "job/$job" --timeout=300s
   fi
   apply_part shared
+  monitoring
+}
+
+# Coroot's settings and alert rules, where its operator runs. A failure here warns; it never holds up a release.
+monitoring() {
+  local f=$REPO/deploy/k8s/platform/51-monitoring.yaml
+  kubectl get crd coroots.coroot.com >/dev/null 2>&1 || { echo "   no Coroot on this cluster"; return 0; }
+  if $DRY_RUN; then kubectl diff -f "$f" || [ $? -eq 1 ]
+  else kubectl apply -f "$f" || echo "::warning::The alert rules were not applied (deploy/k8s/platform/51-monitoring.yaml)"; fi
 }
 
 # The controller is control plane only, so it moves once the store paths have left it: after the flagship's
-# storefront, admin and business serve and the routes point at them. Its CronJobs come with it.
+# storefront, admin and business serve and the routes point at them. The cron runner comes with it.
 platform_service() {
-  local s=$1
+  local s=$1 ok=true
   say "$s at $TAG"
   if [ "$s" = controller ]; then
     if ! $DRY_RUN; then
@@ -90,10 +99,18 @@ platform_service() {
     fi
     apply_part routes
   fi
-  apply_part "$s"
-  $DRY_RUN && return 0
-  kubectl -n jeffi rollout status "deploy/$(deploy_of "$s")" --timeout=600s
-  [ "$s" = controller ] || return 0
+  apply_part "$s" || ok=false
+  if $DRY_RUN; then $ok; return; fi
+  if $ok; then kubectl -n jeffi rollout status "deploy/$(deploy_of "$s")" --timeout=600s || ok=false; fi
+  if [ "$s" != controller ]; then $ok || exit 1; return 0; fi
+  # Its CronJobs are suspended by now, even when the rest of it failed, so something must go on starting the jobs. An
+  # earlier runner goes on beside one that cannot start; without any, the CronJobs take over again.
+  if ! kubectl -n jeffi rollout status deploy/jeffi-stores-cron-runner --timeout=300s; then
+    ok=false
+    [ -n "$(kubectl -n jeffi get deploy jeffi-stores-cron-runner --ignore-not-found -o jsonpath='{.status.readyReplicas}')" ] ||
+      bash "$REPO/deploy/k8s/bootstrap/cron-mode.sh" cronjobs --yes
+  fi
+  $ok || exit 1
   # Earlier platform routes (their hosts are now claimed by 49-routes.yaml).
   kubectl -n jeffi delete deploy/flagship svc/flagship sa/flagship pdb/flagship hpa/flagship \
     ingressroute/flagship ingressroute/flagship-admin ingressroute/flagship-cloudfront-origin \

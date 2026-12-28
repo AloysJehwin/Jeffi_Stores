@@ -21,12 +21,13 @@ async function bucketSizeBytes(bucket: string): Promise<number> {
   return total
 }
 
-/** Walk every tenant with its own bucket, write the latest size + timestamp. */
-export async function updateAllTenantS3Usage(): Promise<{ scanned: number; failed: number }> {
+/** Walk every tenant with its own bucket, write the latest size + timestamp. A bucket not created yet is no failure. */
+export async function updateAllTenantS3Usage(): Promise<{ scanned: number; missing: number; failed: number; error?: string }> {
   const r = await controlPlanePool().query<{ tenant_id: string; s3_bucket: string }>(
     `SELECT tenant_id, s3_bucket FROM tenant_infra WHERE s3_bucket IS NOT NULL AND s3_bucket <> ''`
   )
-  let scanned = 0, failed = 0
+  let scanned = 0, missing = 0, failed = 0
+  let error: string | undefined
   for (const row of r.rows) {
     try {
       const bytes = await bucketSizeBytes(row.s3_bucket)
@@ -35,9 +36,13 @@ export async function updateAllTenantS3Usage(): Promise<{ scanned: number; faile
         [bytes, row.tenant_id]
       )
       scanned++
-    } catch {
-      failed++
+    } catch (e: any) {
+      if (e?.name === 'NoSuchBucket') missing++
+      else {
+        failed++
+        error ??= `${row.s3_bucket}: ${e?.message || e?.name || e}`
+      }
     }
   }
-  return { scanned, failed }
+  return { scanned, missing, failed, ...(error && { error }) }
 }

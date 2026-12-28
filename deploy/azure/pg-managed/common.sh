@@ -88,11 +88,12 @@ refreeze() { # <state file>
     esac
   done < "$1"
 }
-# The platform first, from the freeze's record, so the stores' copied secrets are rewritten before any store starts.
+# The platform first, from the freeze's record, so the stores' copied secrets are rewritten before any store starts. The
+# cron runner waits for freeze off, which starts it last.
 thaw_platform() { # <freeze state file>
   local kind ns name val
   while read -r kind ns name val; do
-    [ "$kind" = deploy ] && [ "$ns" = jeffi ] || continue
+    [ "$kind" = deploy ] && [ "$ns" = jeffi ] && [ "$name" != jeffi-stores-cron-runner ] || continue
     kc scale "deploy/$name" --replicas="${val:-1}" >/dev/null < /dev/null
     echo "   jeffi/$name: ${val:-1}"
   done < "$1"

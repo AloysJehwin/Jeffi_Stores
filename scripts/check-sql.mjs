@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Every SQL statement the code sends must be one Postgres accepts. Each is parsed (PREPARE), never run: a mocked query
-// notices neither a column that doesn't exist nor a parameter used as two types.
+// Every SQL statement the code sends must be one Postgres accepts. Each is parsed (PREPARE), an upsert also planned
+// (EXPLAIN), never run: a mocked query notices neither a column that doesn't exist, nor a parameter used as two types, nor
+// an ON CONFLICT that no unique index matches.
 //
 //   DATABASE_URL=postgresql://localhost:5432/jeffi_test node scripts/check-sql.mjs [--list]
 //
 // The database needs the current schema (scripts/setup-test-db.sh). Of a statement put together at run time only the known
-// parts are looked at: parameters used as two types, columns written that don't exist, a filter glued to the word before it.
+// parts are looked at: parameters used as two types, columns written that don't exist, an ON CONFLICT without its index, a
+// filter glued to the word before it.
 // --list names those statements.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -156,17 +158,26 @@ const glued = n => {
   const at = n.templateSpans.findIndex((p, i) => /\w$/.test(before[i]) && ts.isPropertyAccessExpression(p.expression) && p.expression.name.text === 'where')
   return at < 0 ? null : `a space is missing before \${${n.templateSpans[at].expression.getText()}}`
 }
-const refusal = (db, s) =>
-  db.query(`PREPARE checked AS ${s.replace(/;\s*$/, '')}`).then(
-    () => db.query('DEALLOCATE checked').then(() => null),
-    e => e
-  )
+async function refusal(db, s) {
+  const refused = await db.query(`PREPARE checked AS ${s.replace(/;\s*$/, '')}`).then(() => null, e => e)
+  if (refused) return refused
+  let unplanned = null
+  if (/\bON\s+CONFLICT\b/i.test(s)) {
+    const { rows } = await db.query(`SELECT cardinality(parameter_types) AS n FROM pg_prepared_statements WHERE name = 'checked'`)
+    const args = rows[0].n ? `(${Array(rows[0].n).fill('NULL').join(', ')})` : ''
+    unplanned = await db.query(`EXPLAIN EXECUTE checked${args}`).then(() => null, e => e)
+  }
+  await db.query('DEALLOCATE checked')
+  return unplanned
+}
 
 async function main() {
   const url = new URL(process.env.DATABASE_URL ?? 'postgresql://localhost:5432/jeffi_test')
   if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error('check-sql only runs against a database on this computer')
   const db = new pg.Client({ connectionString: url.href })
   await db.connect()
+  // Planned without its values, so nothing in a statement is worked out.
+  await db.query('SET plan_cache_mode = force_generic_plan')
   const bad = []
   const open = []
   let fine = 0
@@ -190,7 +201,7 @@ async function main() {
             if (slip) bad.push(`${at}  ${slip}`)
             const tries = []
             for (const fill of ['NULL', '', 'TRUE']) for (const s of both(f, n.arguments[0], fill)) if (s != null) tries.push(await refusal(db, s))
-            const sure = tries.filter(e => e && (e.code === '42P08' || (e.code === '42703' && /of relation/.test(e.message))))
+            const sure = tries.filter(e => e && (e.code === '42P08' || e.code === '42P10' || (e.code === '42703' && /of relation/.test(e.message))))
             if (sure.length && !tries.includes(null)) bad.push(`${at}  ${sure[0].message}`)
           }
         }
