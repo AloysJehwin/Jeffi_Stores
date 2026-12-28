@@ -128,29 +128,12 @@ export function parseUrls(raw: string): string[] {
 
 import type { ModelChoice, ModelHint } from '../../sdk/types'
 
-const AGENT = process.env.OLLAMA_AGENT_MODEL || 'qwen2.5:7b'
-const FAST = process.env.OLLAMA_FAST_MODEL || process.env.OLLAMA_EMAIL_MODEL || 'gemma3:4b'
-
-/** Resolve a modelHint to a concrete Ollama model name (was inline in ai-client.ts). */
-export function modelForHint(hint: ModelHint | undefined): string {
-  switch (hint) {
-    case 'sql': return process.env.OLLAMA_SQL_MODEL || 'gemma4:12b'
-    case 'agent':
-    case 'deep': return AGENT
-    case 'fast': return FAST
-    case 'email': return process.env.OLLAMA_EMAIL_MODEL || FAST
-    case 'enrich': return process.env.OLLAMA_ENRICH_MODEL || FAST
-    case 'copy':
-    default: return process.env.OLLAMA_COPY_MODEL || 'gemma4:12b'
-  }
-}
-
-export const VISION_MODEL = process.env.OLLAMA_VISION_MODEL || 'gemma4:12b'
-
-/** The request's razer model (`models.razer`), else the hint's. */
-export function ollamaModelFor(req: { modelHint?: ModelHint; models?: ModelChoice }): string {
-  return req.models?.razer || modelForHint(req.modelHint)
-}
+/** The one Ollama model behind every razer text and vision call, whatever the hint or `models.razer` says; env OLLAMA_MODEL overrides it. */
+export const RAZER_MODEL = env.OLLAMA_MODEL || 'gemma4:12b'
+/** Ids razer served before; a store's saved choice of one runs RAZER_MODEL instead of failing validation. */
+export const RETIRED_RAZER_MODELS = ['qwen2.5:7b', 'qwen2.5vl:7b', 'gemma3:4b', 'qwen3:14b', 'qwen2.5:14b', 'qwen2.5-coder:14b', 'llama3.1:8b-instruct-q4_K_M', 'llava:13b']
+/** The per-hint settings RAZER_MODEL replaced; still set means a stale manifest. */
+export const RETIRED_MODEL_VARS = ['OLLAMA_AGENT_MODEL', 'OLLAMA_SQL_MODEL', 'OLLAMA_COPY_MODEL', 'OLLAMA_EMAIL_MODEL', 'OLLAMA_FAST_MODEL', 'OLLAMA_ENRICH_MODEL', 'OLLAMA_VISION_MODEL']
 
 export type ClaudeEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 

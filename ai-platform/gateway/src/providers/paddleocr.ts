@@ -1,11 +1,11 @@
-import { CONFIG, VISION_MODEL } from '../config'
+import { CONFIG, RAZER_MODEL } from '../config'
 import type { OcrLine, OcrResponse, VisionResponse } from '../../../sdk/types'
 import { ollamaPool } from './ollama'
 import { isNetworkError } from './ollama-pool'
 import { BackendProbe } from '../razer-health'
 
 // PaddleOCR sidecar (ai-platform/paddleocr). runOcr() is the deterministic read behind /v1/ocr: the sidecar's
-// answer or an error, never a model. runVision() tries it first and falls back to the Ollama vision model. The
+// answer or an error, never a model. runVision() tries it first and falls back to the Ollama model (RAZER_MODEL). The
 // domain-specific orchestration (PDF rasterization, quotation-extraction prompt) stays in the app.
 
 export const OCR_MODEL = 'PP-OCRv5'
@@ -179,14 +179,15 @@ async function ollamaVisionAt(base: string, base64Images: string[], prompt: stri
   }
 }
 
-export async function runVision(images: string[], prompt: string, model?: string): Promise<VisionResponse> {
+/** PaddleOCR for a single image, else razer's one model (RAZER_MODEL); a request's `model` no longer chooses. */
+export async function runVision(images: string[], prompt: string): Promise<VisionResponse> {
   // Single-image PaddleOCR fast path (multi-page rasterization is orchestrated app-side,
   // one gateway call per page).
   if (images.length === 1) {
     const p = await paddle(images[0])
     if (p) return p
   }
-  const m = model || VISION_MODEL
+  const m = RAZER_MODEL
   try {
     return await ollamaPool.withOllama(base => ollamaVisionAt(base, images, prompt, m))
   } catch (e: any) {

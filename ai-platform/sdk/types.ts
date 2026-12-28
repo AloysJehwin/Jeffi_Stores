@@ -53,7 +53,7 @@ export interface ProviderChoice {
   metered?: boolean
 }
 
-/** 'deep' = hardest reasoning (Opus on Anthropic; the agent model on Ollama). */
+/** 'deep' = hardest reasoning (Opus on Anthropic). On razer every hint runs the gateway's one RAZER_MODEL. */
 export type ModelHint = 'sql' | 'copy' | 'agent' | 'fast' | 'enrich' | 'email' | 'deep'
 
 export interface AiChatRequest extends ProviderChoice {
@@ -422,13 +422,13 @@ export interface VisionRequest extends Pick<ProviderChoice, 'provider' | 'metere
   /** Base64-encoded image (no data: prefix), or an array for multi-page. */
   images: string[]
   prompt: string
-  /** With `provider`, that provider's model; alone, razer's (Ollama) vision model as before. */
+  /** With `provider`, that provider's model; alone, it keeps the call on razer, which reads with its one RAZER_MODEL. */
   model?: string
   cacheNamespace?: string
   anthropicIdentity?: AnthropicIdentity
   /** The store's text order (Site Controls): cloud providers before razer read images in order; OCR/Ollama only when razer is in it. */
   providers?: TextProviderName[]
-  /** The store's text models: anthropic and azure read images with theirs; razer keeps `model` / OLLAMA_VISION_MODEL. */
+  /** The store's text models: anthropic and azure read images with theirs; razer always uses RAZER_MODEL. */
   models?: ModelChoice
 }
 
