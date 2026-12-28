@@ -26,8 +26,9 @@ const loadAgents = (cfg: OpsApiConfig, t: T) => {
   return hit
 }
 
-/** Who the chat is assigned to: a button with an attached list (Unassigned, Me, each agent). */
-export default function AssignMenu({ session, me, canWrite, onAssigned }: { session: SupportSession; me: string | null; canWrite: boolean; onAssigned: (s: SupportSession) => void }) {
+/** Who the chat is assigned to: a button with an attached list (Unassigned, Me, each agent). `inMenu`: a row of a phone's
+ *  "…" menu, named for what it does (who has the chat is in the status line above). */
+export default function AssignMenu({ session, me, canWrite, onAssigned, inMenu = false }: { session: SupportSession; me: string | null; canWrite: boolean; onAssigned: (s: SupportSession) => void; inMenu?: boolean }) {
   const t = useTranslations('admin.customers')
   const { api, cfg } = useOpsApi()
   const toast = useActionToast()
@@ -73,8 +74,8 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
         className="h-control px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 inline-flex items-center gap-1.5 max-w-[11rem]"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserRound className="w-3.5 h-3.5 shrink-0" />}
-        <span className="truncate">{label}</span>
-        <ChevronDown className="w-3 h-3 shrink-0 opacity-60" />
+        <span className="truncate">{inMenu ? t('support.assign.title') : label}</span>
+        {!inMenu && <ChevronDown className="w-3 h-3 shrink-0 opacity-60" />}
       </button>
       {open && (
         <Popover as="ul" open anchor={trigger} placement="bottom-end" onDismiss={() => setOpen(false)} role="listbox" aria-label={t('support.assign.list')} className="w-52 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl py-1">

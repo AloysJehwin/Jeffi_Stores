@@ -18,6 +18,13 @@ describe('LanguagePicker', () => {
     expect(screen.getByText('English')).toBeInTheDocument()
   })
 
+  it('as a row of a phone\'s "…" menu: always folded, named, with the language after the name', () => {
+    render(<LanguagePicker value="hi" onChange={vi.fn()} title="Your chat language" inMenu />)
+    const trigger = screen.getByRole('combobox', { name: 'Your chat language' })
+    expect(trigger.closest('[data-fold-always]')).toBeTruthy()
+    expect(trigger.textContent).toBe('Your chat languageहिन्दी')
+  })
+
   it('uses a custom title as the accessible label', () => {
     render(<LanguagePicker value="en" onChange={vi.fn()} title="Pick language" />)
     expect(screen.getByLabelText('Pick language')).toBeInTheDocument()

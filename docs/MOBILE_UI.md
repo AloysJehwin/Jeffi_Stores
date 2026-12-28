@@ -89,6 +89,16 @@ One pop-up at a time, on every width (`useOnePopup`):
 - Esc, a tap outside or a tap on "…" closes it. The phone's back gesture leaves the page as before: pop-ups add no
   history entry.
 
+A chat's top on phones (`admin/support/ChatTop.tsx`) is one line:
+- back, picture, then the name over one status line with what matters now: closed, waiting for an agent, the reply window
+  gone or ending within 3 hours, else who has the chat;
+- tapping the name opens the details sheet, which holds what the top leaves out (number, channel, ticket, reply window,
+  own number, the customer's language);
+- then the one main action ("Join chat") and "…" with the rest (the chat language and the assignment are rows there).
+
+A note the assistant leaves at a handover takes two lines, opens with "More" and closes with "×", for this staff member
+and this handover on every device; the full text stays in the details.
+
 ## Checks
 
 - `node scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Undo2, UserRoundCheck } from 'lucide-react'
+import { MessageSquareText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
@@ -11,23 +11,19 @@ import Popover from '@/components/ui/Popover'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { driveToAttachment } from '@/components/admin/drive/api'
 import { useDrivePicker } from '@/components/admin/drive/DrivePicker'
-import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import Composer, { type ComposerHandle, type ReadyAttachment } from '@/components/chat/Composer'
-import LanguagePicker from '@/components/chat/LanguagePicker'
 import MessageList from '@/components/chat/MessageList'
-import PresenceBadge from '@/components/chat/PresenceBadge'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import { useSupportChat } from '@/components/chat/useSupportChat'
 import { waChatHref } from '@/lib/whatsapp/scope'
-import { languageLabel, type SupportChannel, type SupportMessage, type SupportSession } from '@/lib/support/types'
+import type { SupportChannel, SupportMessage, SupportSession } from '@/lib/support/types'
 import type { SupportNote } from '@/lib/support/inbox-types'
-import AssignMenu from './AssignMenu'
+import ChatTop from './ChatTop'
 import HandoffNote from './HandoffNote'
 import { useOpsApi } from './ops-api'
 import { ConversationLoading, MessagesLoading } from './SupportInboxLoading'
 import { useSupportBus, type SupportBus } from './support-bus'
 import TemplatePicker from './TemplatePicker'
-import { WaActiveDot, WaActivity, WaWindowChip } from './WaStatus'
 import { windowInfo } from './window'
 
 // The replies go to customers and stay as written; only the category chips are translated.
@@ -55,7 +51,7 @@ const QUICK_REPLIES = [
   { category: 'closing', replies: ['Is there anything else I can help you with?', 'Thank you for contacting {store} support. Have a great day!'] },
 ]
 
-export const CHANNEL_ICON: Record<SupportChannel, typeof Globe> = { web: Globe, app: Smartphone, whatsapp: MessageSquareText, email: Mail }
+export { CHANNEL_ICON } from './ChatTop'
 export const CHANNEL_LABEL: Record<SupportChannel, string> = { web: 'Website', app: 'App', whatsapp: 'WhatsApp', email: 'Email' }
 
 function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
@@ -232,114 +228,28 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   if (!s) return <ConversationLoading />
 
   const closed = s.status === 'closed'
-  const mineToHandle = s.handler === 'human' && s.assignedAdminId === chat.me
-  const someoneElse = s.handler === 'human' && s.assignedAdminId && s.assignedAdminId !== chat.me
-  const ChannelIcon = CHANNEL_ICON[s.channel]
   const waClosed = s.channel === 'whatsapp' && s.waWindowExpiresAt && new Date(s.waWindowExpiresAt).getTime() < Date.now()
   const win = windowInfo(s.waWindowExpiresAt, now)
   const isWa = s.channel === 'whatsapp'
-  const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
   const templateMode = isWa && !closed && canWrite && !win.open && mode === 'reply' && !(s.waProvider !== 'meta' && legacyReply)
   const lastCustomer = [...chat.messages].reverse().find(m => m.sender === 'customer')?.text ?? ''
   const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? t('support.conversation.assistantReplying') : chat.typing.who === 'customer' ? t('support.conversation.typing', { name: s.customer.name }) : null) : null
 
   const header = (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
-      {onBack && (
-        <button type="button" onClick={onBack} aria-label={t('support.conversation.back')} className="flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-      )}
-      <div className="flex min-w-0 flex-1 basis-52 items-center gap-2.5 px-1">
-        <span className="relative shrink-0">
-          <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="sm" className="h-9 w-9" />
-          <span className="absolute -bottom-0.5 -end-0.5">
-            {isWa && <WaActiveDot expiresAt={s.waWindowExpiresAt} />}
-            {present && <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />}
-          </span>
-        </span>
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-1.5">
-            {inCustomerPage || !s.customer.id ? (
-              <p className="truncate text-sm font-semibold text-foreground">{s.customer.name}</p>
-            ) : (
-              <a href={ap(`/admin/customers/${s.customer.id}/view`)} className="truncate text-sm font-semibold text-foreground hover:underline">
-                {s.customer.name}
-              </a>
-            )}
-            <span title={t(`support.channel.${s.channel}`)} className="shrink-0 text-foreground-muted">
-              <ChannelIcon className="h-3.5 w-3.5" />
-            </span>
-            {s.ticket && <span className="shrink-0 font-mono text-[11px] text-foreground-muted">{s.ticket}</span>}
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            {isWa && (
-              <>
-                <span className="truncate text-[11px] text-foreground-muted">{s.customer.phone ?? 'WhatsApp'}</span>
-                <WaActivity expiresAt={s.waWindowExpiresAt} />
-              </>
-            )}
-            {present && <PresenceBadge lastSeenAt={s.customerLastSeenAt} />}
-            <span className={`inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-              {s.handler === 'ai' ? <Bot className="h-3.5 w-3.5 shrink-0" /> : <UserRoundCheck className="h-3.5 w-3.5 shrink-0" />}
-              <span className="truncate">{closed ? t('support.filter.closed') : s.handler === 'ai' ? t('support.conversation.assistantHandling') : mineToHandle ? t('support.conversation.youHandling') : s.adminName ? t('support.conversation.nameHandling', { name: s.adminName }) : t('support.conversation.waitingAgent')}</span>
-            </span>
-            {isWa && <WaWindowChip expiresAt={s.waWindowExpiresAt} />}
-            {isWa && s.waProvider === 'meta' && <span title={t('support.conversation.ownNumberTitle')} className="inline-flex items-center whitespace-nowrap rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">{t('support.conversation.yourNumber')}</span>}
-            {s.customerLang && s.customerLang !== chat.lang && <span className="whitespace-nowrap text-[11px] text-foreground-muted">{t('support.conversation.writesIn', { language: languageLabel(s.customerLang) })}</span>}
-          </div>
-        </div>
-      </div>
-      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
-        <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title={t('support.conversation.chatLanguage')} />
-        {!closed && <AssignMenu session={s} me={chat.me} canWrite={canWrite} onAssigned={ns => chat.setSession(() => ns)} />}
-        {!closed && canWrite && !mineToHandle && (
-          <button
-            type="button"
-            disabled={!!busy}
-            onClick={() => act('join')}
-            className="inline-flex h-control items-center gap-1 whitespace-nowrap rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white hover:bg-primary-600 disabled:opacity-60"
-          >
-            <UserRoundCheck className="h-3.5 w-3.5" />
-            {someoneElse ? t('support.conversation.takeOver') : t('support.conversation.join')}
-          </button>
-        )}
-        {!closed && canWrite && s.handler === 'human' && (
-          <button
-            type="button"
-            disabled={!!busy}
-            onClick={() => act('handback')}
-            title={t('support.conversation.handBack')}
-            aria-label={t('support.conversation.handBack')}
-            className="flex h-control w-control items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44"
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-        )}
-        {!closed && canWrite && (
-          <button
-            type="button"
-            disabled={!!busy}
-            onClick={() => act('close')}
-            className="h-control whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
-          >
-            {t('support.conversation.close')}
-          </button>
-        )}
-        {onToggleInfo && (
-          <button
-            type="button"
-            onClick={onToggleInfo}
-            aria-pressed={infoOpen}
-            title={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
-            aria-label={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
-            className={`flex h-control w-control items-center justify-center rounded-full max-md:relative max-md:hit-44 ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
-          >
-            <PanelRight className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-    </header>
+    <ChatTop
+      session={s}
+      me={chat.me}
+      lang={chat.lang}
+      onLanguage={chat.setLanguage}
+      canWrite={canWrite}
+      busy={!!busy}
+      onAct={act}
+      onAssigned={ns => chat.setSession(() => ns)}
+      onBack={onBack}
+      onToggleInfo={onToggleInfo}
+      infoOpen={infoOpen}
+      inCustomerPage={inCustomerPage}
+    />
   )
 
   const banner = (
