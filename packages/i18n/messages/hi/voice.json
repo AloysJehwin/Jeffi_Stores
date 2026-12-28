@@ -80,5 +80,32 @@
     "whatsapp": "अपने स्टोर से WhatsApp जोड़ें: {url}",
     "domains": "आपके डोमेन: {url}",
     "support": "Jeffi Stores टीम से मदद: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "वो"
+    },
+    "now": {
+      "first": "अभी {thing} change कर रही हूँ।",
+      "second": "बस कुछ seconds, {thing} change कर रही हूँ।"
+    },
+    "next": "अब {thing} change कर रही हूँ, एक second।",
+    "still": {
+      "first": "{thing} change अभी चल रहा है, थोड़ा सा रुकिए।",
+      "second": "बस कुछ seconds और, {thing} change चल रहा है।",
+      "third": "{thing} change ही कर रही हूँ, एक minute जी।"
+    },
+    "applied": {
+      "first": "लीजिए, {thing} change अब आपके page पे है। जब time मिले, देख लीजिएगा।",
+      "second": "{thing} change हो गया, page पे आ गया है। Free हों तब देख लीजिएगा।"
+    },
+    "partly": "{thing} change थोड़ा ही हो पाया, उतना page पे है।",
+    "failed": "Sorry, {thing} change अभी मुझसे नहीं हो पाया।",
+    "longer": "इसमें थोड़ा और time लगेगा। पूरा होते ही WhatsApp पे भेज दूँगी। Thank you, bye!"
   }
 }

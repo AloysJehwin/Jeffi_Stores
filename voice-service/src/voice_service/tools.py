@@ -92,7 +92,8 @@ ONLY_BYE = frozenset({"markOutcome"})  # its line is a goodbye and no more; the 
 
 class ToolBackend(Protocol):
     async def call_tool(
-        self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = ..., background: bool = ..., tool_call_id: str | None = ...
+        self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = ..., background: bool = ..., tool_call_id: str | None = ...,
+        heard: str | None = ...,
     ) -> ToolResult: ...
 
 
@@ -128,6 +129,7 @@ class ToolDispatcher:
     on_failed: Callable[[str, str], None] | None = None  # (tool, why) for the call's trace
     on_note: Callable[[str, str, str, str | None], None] | None = None  # (kind, tool, "wait"|"background", detail) for the trace
     on_news: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None  # (tool, what came of it) of a quiet tool
+    heard: Callable[[], str] | None = None  # the caller's latest words, sent with each call (the controller checks quotes)
     _fillers_played: int = field(default=0, init=False)
     # tool -> (failure, times in a row, the last failed arguments)
     _failures: dict[str, tuple[str, int, str]] = field(default_factory=dict, init=False)
@@ -154,16 +156,17 @@ class ToolDispatcher:
             self._failed(name, "blocked_after_repeated_failures")
             return ToolOutcome(result=dict(BLOCKED_RESULT))
         meta = self.meta.get(name)
+        heard = self._heard()  # as the model called it: a quiet request may go out later
         if spoke is not None and meta and meta.quiet and not meta.background:
             self._note("tool_started", name, "background")
-            self._behind = asyncio.ensure_future(self._quietly(name, args, key, self._behind))
+            self._behind = asyncio.ensure_future(self._quietly(name, args, key, self._behind, heard))
             return ToolOutcome(result=dict(NOTED_RESULT), run_llm=not spoke)
         if self._behind is not None and not self._behind.done():
             await asyncio.wait({self._behind}, timeout=CATCH_UP_S)
         step = "background" if meta and meta.background else "wait"
         self._note("tool_started", name, step)
         if meta and meta.background:
-            res = await self._start(name, args, tool_call_id)
+            res = await self._start(name, args, tool_call_id, heard)
             if res is STARTED:
                 self._failures.pop(name, None)
                 log.info("tool started in background", callId=self.call_id, tool=name)
@@ -172,7 +175,7 @@ class ToolDispatcher:
             if self.on_started:
                 self.on_started()
             try:
-                res = await self._call(name, args)
+                res = await self._call(name, args, heard)
             finally:
                 if self.on_finished:
                     self.on_finished()
@@ -196,7 +199,14 @@ class ToolDispatcher:
         if self.on_note:
             self.on_note(kind, name, step, detail)
 
-    async def _quietly(self, name: str, args: dict[str, Any], key: str, before: asyncio.Task[None] | None) -> None:
+    def _heard(self) -> dict[str, Any]:
+        """`heard` for the controller, when anything was heard."""
+        words = self.heard() if self.heard else ""
+        return {"heard": words} if words else {}
+
+    async def _quietly(
+        self, name: str, args: dict[str, Any], key: str, before: asyncio.Task[None] | None, heard: dict[str, Any]
+    ) -> None:
         """A quiet tool's request, after the ones before it. It outlives the call: what they said is still saved."""
         if before is not None:
             await asyncio.wait({before})
@@ -204,7 +214,7 @@ class ToolDispatcher:
         why = "failed"
         for attempt in (1, 2):
             try:
-                res = await self.backend.call_tool(self.call_id, name, args, timeout_s=QUIET_TIMEOUT_S)
+                res = await self.backend.call_tool(self.call_id, name, args, timeout_s=QUIET_TIMEOUT_S, **heard)
                 break
             except Exception as e:  # noqa: BLE001
                 log.warning("quiet tool failed", callId=self.call_id, tool=name, attempt=attempt, error=type(e).__name__)
@@ -225,11 +235,13 @@ class ToolDispatcher:
         if self.on_news and why != "timeout" and set(news) != {"ok"}:
             await self.on_news(name, news)
 
-    async def _start(self, name: str, args: dict[str, Any], tool_call_id: str | None) -> ToolResult | None | _Started:
+    async def _start(
+        self, name: str, args: dict[str, Any], tool_call_id: str | None, heard: dict[str, Any]
+    ) -> ToolResult | None | _Started:
         """Asks the controller to run the tool in the background: no filler; STARTED when it took it."""
         try:
             res = await self.backend.call_tool(
-                self.call_id, name, args, timeout_s=BACKGROUND_ACK_S, background=True, tool_call_id=tool_call_id
+                self.call_id, name, args, timeout_s=BACKGROUND_ACK_S, background=True, tool_call_id=tool_call_id, **heard
             )
         except Exception as e:  # noqa: BLE001
             log.warning("background tool not started", callId=self.call_id, tool=name, error=type(e).__name__)
@@ -253,11 +265,11 @@ class ToolDispatcher:
         result["note"] = REPEAT_NOTE
         return ToolOutcome(result=result, run_llm=True)
 
-    async def _call(self, name: str, args: dict[str, Any]) -> ToolResult | None | _TimedOut:
+    async def _call(self, name: str, args: dict[str, Any], heard: dict[str, Any]) -> ToolResult | None | _TimedOut:
         # Shielded: an interruption that cancels this handler must not abort a controller action half-way.
         meta = self.meta.get(name)
         timeout_s = meta.timeout_s if meta and meta.timeout_s else self.timeout_s
-        task = asyncio.ensure_future(self.backend.call_tool(self.call_id, name, args, timeout_s=timeout_s))
+        task = asyncio.ensure_future(self.backend.call_tool(self.call_id, name, args, timeout_s=timeout_s, **heard))
         try:
             return await asyncio.wait_for(asyncio.shield(task), self.filler_after_s)
         except TimeoutError:

@@ -57,6 +57,14 @@ async def test_tool_call_shape_and_result() -> None:
     assert res.ok and res.say == "Done." and res.end and res.redialLanguage is None
 
 
+async def test_a_tool_call_carries_the_callers_latest_words_only_when_given() -> None:
+    c, seen = client(lambda r: httpx.Response(200, json={"ok": True}))
+    await c.call_tool("c1", "askTeam", {"q": "x"}, heard="Do you deliver? | On Sundays too?")
+    await c.call_tool("c1", "askTeam", {"q": "x"})
+    assert json.loads(seen[0].content) == {"args": {"q": "x"}, "heard": "Do you deliver? | On Sundays too?"}
+    assert json.loads(seen[1].content) == {"args": {"q": "x"}}
+
+
 async def test_tool_4xx_is_never_success() -> None:
     c, _ = client(lambda r: httpx.Response(409, json={"ok": True, "say": "Already done"}))
     res = await c.call_tool("c1", "publishSite", {})

@@ -80,5 +80,32 @@
     "whatsapp": "మీ స్టోర్‌కు WhatsApp లింక్ చేయండి: {url}",
     "domains": "మీ డొమైన్లు: {url}",
     "support": "Jeffi Stores టీమ్ సహాయం: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "ఆ"
+    },
+    "now": {
+      "first": "ఇప్పుడు {thing} change చేస్తున్నానండి.",
+      "second": "{thing} change అవుతోంది, కొన్ని seconds అండి."
+    },
+    "next": "ఇప్పుడు next, {thing} change చేస్తున్నానండి.",
+    "still": {
+      "first": "{thing} change ఇంకా జరుగుతోందండి, కొంచెం ఆగండి.",
+      "second": "ఇంకొన్ని seconds అండి, {thing} change అవుతోంది.",
+      "third": "{thing} change మీదే ఉన్నానండి, ఒక్క నిమిషం."
+    },
+    "applied": {
+      "first": "{thing} change అయిపోయిందండి, మీ page లో ఉంది. Time ఉన్నప్పుడు చూడండి.",
+      "second": "{thing} change పూర్తయిందండి, page లో వచ్చేసింది. Free అయినప్పుడు చూడండి."
+    },
+    "partly": "{thing} change కొంచెమే అయిందండి, అంతవరకే page లో ఉంది.",
+    "failed": "Sorry అండి, {thing} change ఇప్పుడు కుదరలేదు.",
+    "longer": "దీనికి ఇంకొంచెం టైమ్ పడుతుందండి. పూర్తయ్యాక WhatsApp లో పంపిస్తాను. Thank you, bye!"
   }
 }

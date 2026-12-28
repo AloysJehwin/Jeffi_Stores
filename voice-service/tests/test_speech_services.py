@@ -17,6 +17,8 @@ from pipecat.frames.frames import (
     ErrorFrame,
     InterruptionFrame,
     LLMContextFrame,
+    LLMContextUserTurnFrame,
+    TranscriptionFrame,
     TTSAudioRawFrame,
     TTSSpeakFrame,
     TTSStoppedFrame,
@@ -28,7 +30,7 @@ from websockets.protocol import State
 
 from voice_service import speech_services
 from voice_service.greeting import ReadyAudio
-from voice_service.speech_services import CallVAD, ReplyHold, WordsDoneFrame, stt_class, tts_class, wait_connected
+from voice_service.speech_services import CallVAD, ReplyHold, WordsDoneFrame, respelled_class, stt_class, tts_class, wait_connected
 
 DOWN = FrameDirection.DOWNSTREAM
 PCM = b"\x01\x00" * 80
@@ -280,6 +282,17 @@ async def test_what_is_heard_meanwhile_is_sent_first_with_the_ends_of_speech_in_
     assert stt.sent == [b"hel", b"lo", "flush", b"who"]
     await hear(stt, b"is it", end)
     assert stt.sent[4:] == [b"is it", "flush"]
+
+
+async def test_what_the_speech_to_text_writes_has_our_name_spelt() -> None:
+    class Heard(SarvamStt):
+        async def push_frame(self, frame: Any, _direction: FrameDirection = DOWN) -> None:
+            self.passed.append(frame)
+
+    for stt in (stt_class(Heard)(), respelled_class(Heard)()):  # Sarvam's, and Azure's
+        for said in ("You said F C store?", "Is this the Apple store?"):
+            await stt.push_frame(TranscriptionFrame(said, "", ""))
+        assert [f.text for f in stt.passed] == ["You said Jeffi Stores?", "Is this the Apple store?"]
 
 
 async def test_speech_that_comes_while_the_kept_is_sent_goes_behind_it() -> None:
@@ -622,6 +635,23 @@ async def test_what_the_greeting_has_answered_gets_no_reply_from_the_model() -> 
     assert out == [note, reply] and told[2:] == ["Hello? Yes, speaking."]
 
 
+async def test_a_run_that_quiet_leaves_out_does_not_reach_the_model() -> None:
+    asked: list[tuple[Any, str | None]] = []
+
+    def quiet(context: Any, turn: Any) -> bool:
+        asked.append((context, turn.text if turn else None))
+        return turn is not None and turn.text == "Okay."
+
+    hold, out = reply_hold(quiet=quiet)
+    await hold.release()
+    okay, question = (LLMContextUserTurnFrame(text=t, timestamp="t") for t in ("Okay.", "How long?"))
+    first, second, note = asked_after(("user", "Okay.")), asked_after(("user", "How long?")), asked_after(("developer", "x"))
+    for f in (okay, first, question, second, note):
+        await hold.process_frame(f, DOWN)
+    assert out == [okay, question, second, note]  # the turns go on: only the run for "Okay." stops here
+    assert [(c, t) for c, t in asked] == [(first.context, "Okay."), (second.context, "How long?"), (note.context, None)]
+
+
 # ── a hello right at the start ──
 
 
@@ -647,6 +677,7 @@ async def test_the_voice_detection_tells_of_a_hello_that_its_own_events_miss(mon
 
 
 def test_the_pinned_services_still_have_what_this_leans_on() -> None:
+    from pipecat.services.azure.stt import AzureSTTService
     from pipecat.services.azure.tts import AzureTTSService
     from pipecat.services.sarvam.stt import SarvamSTTService
     from pipecat.services.sarvam.tts import SarvamTTSService
@@ -660,7 +691,8 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     stt = stt_class(SarvamSTTService)(api_key="sarvam-test")
     tts = tts_class(SarvamTTSService, background=True)(api_key="sarvam-test")
     for of, names in (
-        (SarvamSTTService, connects | {"run_stt", "process_frame", "process_generator"}),
+        (SarvamSTTService, connects | {"run_stt", "process_frame", "process_generator", "push_frame"}),
+        (AzureSTTService, {"push_frame"}),
         (SarvamTTSService, connects | speaks | in_sentences),
         (AzureTTSService, speaks | {"_construct_ssml"}),
     ):

@@ -80,5 +80,32 @@
     "whatsapp": "Link WhatsApp to your store: {url}",
     "domains": "Your domains: {url}",
     "support": "Help from the Jeffi Stores team: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "the photo",
+      "text": "the words",
+      "look": "the look",
+      "section": "that part",
+      "detail": "the details",
+      "any": "your change"
+    },
+    "now": {
+      "first": "I'm working on {thing} now.",
+      "second": "Sorting out {thing} right now, just a few seconds."
+    },
+    "next": "And now {thing}, give me a few seconds.",
+    "still": {
+      "first": "Still working on {thing}, it takes a few seconds.",
+      "second": "Just a few more seconds for {thing}.",
+      "third": "Still on {thing}, bear with me a moment."
+    },
+    "applied": {
+      "first": "Done with {thing}, it's on your page. Look whenever you can.",
+      "second": "That's {thing} sorted, it's on your page. Look whenever you're free."
+    },
+    "partly": "I could only do part of {thing}; that part's on your page.",
+    "failed": "Sorry, {thing} didn't go through just now.",
+    "longer": "This needs a bit longer, I'll WhatsApp you the finished page. Thanks, bye!"
   }
 }
