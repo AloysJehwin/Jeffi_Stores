@@ -27,6 +27,8 @@ export const googleAdsCube: Cube = {
   id: 'google_ads',
   scope: 'google_ads:read',
   from: 'ads_daily_metrics gad',
+  // The sync keeps each campaign's day and its ad groups' days: the campaign rows alone add up once.
+  where: 'gad.ad_group_id = 0',
   time: { date: { sql: 'gad.date', type: 'date' } },
   joins: { gc: 'LEFT JOIN ads_campaigns gc ON gc.campaign_id = gad.campaign_id' },
   dims: {
@@ -185,6 +187,8 @@ export const rfqsCube: Cube = {
 
 export const rfqMeasures: Measure[] = [
   m('rfqs', 'count', 'quotes', 'COUNT(*)', 'count', 'created'),
+  // The RFQ list's tiles: every RFQ to date (they follow the list's filters).
+  m('rfqs', 'total', 'quotes', 'COUNT(*)', 'count', null),
   m('rfqs', 'quoted', 'quotes', 'COUNT(*) FILTER (WHERE rq.converted_quotation_id IS NOT NULL)', 'count', 'created'),
   m('rfqs', 'review_hours', 'quotes', 'AVG(EXTRACT(EPOCH FROM (rq.reviewed_at - rq.created_at)) / 3600.0) FILTER (WHERE rq.reviewed_at IS NOT NULL)', 'hours', 'reviewed', { better: 'down' }),
   m('rfqs', 'waiting', 'quotes', `COUNT(*) FILTER (WHERE rq.reviewed_at IS NULL)`, 'count', null, { better: 'down' }),

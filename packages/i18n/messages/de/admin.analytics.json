@@ -214,6 +214,26 @@
       "shipped": "Versandte Bestellungen",
       "dispatch_hours": "Stunden bis zum Versand",
       "rto": "RTO-Bestellungen",
+      "total": "Alle Bestellungen",
+      "paid_total": "Bezahlte Umsätze bisher",
+      "paid_revenue": "Bezahlte Umsätze",
+      "paid_aov": "Durchschnittliche bezahlte Bestellung",
+      "account_buyers": "Kunden mit Bestellung",
+      "to_pack": "Zu packende Bestellungen",
+      "courier_shipped": "Per Versand verschickte Bestellungen",
+      "courier_dispatch_hours": "Stunden bis zur Übergabe an den Versand",
+      "awb_shipments": "Versandsendungen",
+      "awb_delivered": "Zustellungen per Versand",
+      "awb_in_transit": "Versandsendungen unterwegs",
+      "awb_ndr": "Fehlgeschlagene Zustellversuche",
+      "awb_rto_rate": "Rücksendequote an Absender",
+      "awb_transit_days": "Versandtage unterwegs",
+      "awb_on_time_rate": "Pünktliche Zustellungen per Versand",
+      "cod_collected": "Kassierte Nachnahme",
+      "realized_value": "Eingenommene Umsätze",
+      "active_buyers": "Kontoinhaber mit Kauf",
+      "account_orders": "Bestellungen von Kontoinhabern",
+      "guest_orders": "Gastbestellungen",
       "rto_rate": "RTO-Quote",
       "delivered": "Zugestellte Bestellungen",
       "transit_days": "Tage im Transit",
@@ -261,11 +281,19 @@
       "added": "Hinzugefügte Produkte",
       "out_of_stock": "Ausverkauft",
       "low_stock": "Geringer Bestand",
+      "no_barcode": "Produkte ohne Barcode",
+      "barcode_share": "Produkte mit Barcode",
+      "inactive": "Inaktive Produkte",
       "stock_units": "Einheiten auf Lager",
       "stock_value_cost": "Bestandswert zum Einkaufspreis",
       "stock_value_price": "Bestandswert zum Verkaufspreis",
       "avg_price": "Durchschnittlicher Listenpreis",
       "sales_count": "Verkaufte Produkte"
+    },
+    "sold": {
+      "sales": "Bezahlte Produktumsätze",
+      "units": "Bezahlte verkaufte Stück",
+      "margin": "Marge bezahlter Umsätze"
     },
     "views": {
       "views": "Produktaufrufe",
@@ -287,14 +315,30 @@
       "net": "Netto-Bestandsänderung",
       "count": "Bestandsbewegungen"
     },
+    "batches": {
+      "received": "Erhaltene Chargen",
+      "expiring": "In 30 Tagen ablaufende Chargen"
+    },
+    "serials": {
+      "received": "Erhaltene Seriennummern",
+      "in_stock": "Seriennummern auf Lager",
+      "sold": "Verkaufte Seriennummern",
+      "returned": "Zurückgegebene Seriennummern"
+    },
     "purchases": {
       "count": "Einkaufsbestellungen",
       "value": "Einkaufswert",
+      "raised_value": "Wert erteilter Einkaufsbestellungen",
+      "raised_avg": "Durchschnittliche Einkaufsbestellung",
+      "open": "Offene Einkaufsbestellungen",
+      "open_value": "Wert offener Einkaufsbestellungen",
+      "overdue": "Überfällige Einkaufsbestellungen",
       "tax": "Vorsteuer auf Einkäufe",
       "avg_value": "Durchschnittlicher Einkauf",
       "due": "Fällige Einkaufsbestellungen"
     },
     "receipts": {
+      "value": "Wert erhaltener Ware",
       "count": "Wareneingänge"
     },
     "suppliers": {
@@ -304,6 +348,8 @@
     "returns": {
       "requests": "Rücksendeanfragen",
       "resolved": "Abgeschlossene Rücksendungen",
+      "value": "Erstattungswert der Rücksendungen",
+      "refunded": "Für Rücksendungen erstattet",
       "approved": "Genehmigte Rücksendungen",
       "resolution_days": "Tage bis zum Abschluss einer Rücksendung",
       "open": "Offene Rücksendungen"
@@ -314,6 +360,9 @@
       "approved": "Genehmigte Ersatzlieferungen",
       "resolution_days": "Tage bis zum Abschluss einer Ersatzlieferung",
       "open": "Offene Ersatzlieferungen"
+    },
+    "pickups": {
+      "requests": "Abholaufträge"
     },
     "payments": {
       "count": "Zahlungen",
@@ -332,6 +381,10 @@
     "disputes": {
       "count": "Zahlungsanfechtungen",
       "amount": "Angefochtener Betrag",
+      "open_amount": "Betrag offener Zahlungsanfechtungen",
+      "due_soon": "Zahlungsanfechtungen mit Frist in 3 Tagen",
+      "lost_amount": "Durch Zahlungsanfechtungen verloren",
+      "won": "Gewonnene Zahlungsanfechtungen",
       "deducted": "Für Zahlungsanfechtungen abgezogen",
       "open": "Offene Zahlungsanfechtungen"
     },
@@ -340,6 +393,11 @@
       "amount": "Ausgezahlter Betrag",
       "fees": "Gebühren laut Auszahlungsabrechnung",
       "tax": "Steuer auf Gebühren laut Auszahlungsabrechnung"
+    },
+    "cod": {
+      "pending": "Nachnahme vor Zustellung",
+      "collected": "Nachnahme beim Zusteller",
+      "remitted": "Ausgezahlte Nachnahme"
     },
     "channel_payouts": {
       "gross": "Bruttoumsatz auf Marktplätzen",
@@ -357,6 +415,9 @@
     "cash_sales": {
       "count": "Barverkäufe",
       "value": "Wert der Barverkäufe",
+      "per_day": "Barverkäufe pro Tag",
+      "units": "Bar verkaufte Stück",
+      "tax_collected": "Eingenommene Steuer auf Barverkäufe",
       "tax": "Steuer auf Barverkäufe",
       "avg_value": "Durchschnittlicher Barverkauf"
     },
@@ -372,6 +433,14 @@
       "reachable": "Erreichbare Kunden",
       "health": "Kundenzufriedenheitswert",
       "at_risk": "Gefährdete Kunden"
+    },
+    "accounts": {
+      "signups": "Registrierungen",
+      "new": "Neue Konten",
+      "listed": "Kundenkonten",
+      "active": "Aktive Konten",
+      "inactive": "Inaktive Konten",
+      "flagged": "Markierte Konten"
     },
     "traffic": {
       "pageviews": "Seitenaufrufe",
@@ -408,6 +477,10 @@
     },
     "loyalty": {
       "earned": "Gesammelte Punkte",
+      "issued": "Vergebene Punkte",
+      "redeemed_net": "Eingelöste Punkte abzüglich Erstattungen",
+      "reversed": "Stornierte Punkte",
+      "active_members": "Mitglieder mit Punktebewegung",
       "redeemed": "Eingelöste Punkte",
       "members": "Mitglieder des Treueprogramms"
     },
@@ -418,6 +491,9 @@
     "reviews": {
       "count": "Bewertungen",
       "rating": "Durchschnittliche Bewertung",
+      "positive": "Positive Bewertungen",
+      "with_photos": "Bewertungen mit Fotos",
+      "pending": "Nicht freigegebene Bewertungen",
       "five_star_share": "Anteil Fünf-Sterne-Bewertungen",
       "low_rated": "Schlecht bewertete Bewertungen",
       "awaiting": "Bewertungen zur Freigabe"
@@ -440,6 +516,11 @@
       "created": "Erstellte Aufgaben",
       "completed": "Erledigte Aufgaben",
       "open": "Offene Aufgaben",
+      "to_do": "Zu erledigende Aufgaben",
+      "past_due": "Aufgaben über Frist",
+      "unassigned": "Nicht zugewiesene Aufgaben",
+      "done": "Als erledigt markierte Aufgaben",
+      "done_hours": "Stunden bis zur Erledigung einer Aufgabe",
       "overdue": "Überfällige Aufgaben",
       "cycle_days": "Tage bis zur Erledigung einer Aufgabe",
       "hours_logged": "Erfasste Stunden"
@@ -448,13 +529,23 @@
       "count": "Angebote",
       "value": "Angebotswert",
       "avg_value": "Durchschnittliches Angebot",
+      "sent_avg": "Durchschnittliches gesendetes Angebot",
+      "conversion": "In Bestellungen umgewandelte gesendete Angebote",
+      "open_value": "Wert offener Angebote",
+      "expiring": "Diese Woche ablaufende Angebote",
+      "lapsed": "Abgelaufene Angebote",
       "converted": "Angenommene Angebote",
       "win_rate": "Annahmequote der Angebote",
       "converted_value": "Wert angenommener Angebote"
     },
     "rfqs": {
       "count": "Geschäftliche Angebotsanfragen",
+      "total": "Alle Angebotsanfragen",
       "quoted": "Beantwortete Angebotsanfragen",
+      "open": "Offene Angebotsanfragen",
+      "conversion": "In Angebote umgewandelte Anfragen",
+      "quoted_value": "Angebotswert auf Anfragen",
+      "won_value": "Gewonnener Wert aus Anfragen",
       "review_hours": "Stunden bis zur Prüfung einer Angebotsanfrage",
       "waiting": "Offene Angebotsanfragen"
     },

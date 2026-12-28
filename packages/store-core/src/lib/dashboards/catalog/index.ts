@@ -212,12 +212,12 @@ export const CATALOG: Catalog = {
 export const measureScope = (m: Measure) => m.scope ?? CATALOG.cubes[m.cube].scope
 
 // What only a store in India has to count: cash on delivery, GST and its split, the marketplaces, Razorpay's settlements and
-// disputes, the courier's returns to origin and its bill, texts.
+// disputes, the courier's returns to origin, its bill, its waybills (AWB) and pickups, texts.
 const INDIA_GROUPS = new Set(['cod', 'gst', 'marketplaces', 'settlements'])
-const INDIA_CUBES = new Set(['disputes', 'texts'])
+const INDIA_CUBES = new Set(['disputes', 'texts', 'pickups'])
 const INDIA_MEASURES = new Set(['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'payments.fee_tax'])
 const INDIA_DIMS = new Set(['b2b', 'interstate', 'gst_rate'])
-const indiaOnly = (m: Measure) => INDIA_GROUPS.has(m.group) || INDIA_CUBES.has(m.cube) || INDIA_MEASURES.has(m.id)
+const indiaOnly = (m: Measure) => INDIA_GROUPS.has(m.group) || INDIA_CUBES.has(m.cube) || INDIA_MEASURES.has(m.id) || m.id.startsWith('orders.awb_')
 const dimValues = (id: string, values: string[], india: boolean) => (india ? values : choicesAbroad(id, values.map((value) => ({ value, label: value }))).map((o) => o.value))
 
 /** `india`: whether the store is in India; abroad the measures only an Indian store has are not offered. */

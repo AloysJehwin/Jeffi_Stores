@@ -249,6 +249,21 @@ describe('every card on its own', () => {
     expect(currentWidgets({ v: 1, widgets: [own[1]] }, kids, own).map((w) => w.id)).toEqual(['b'])
   })
 
+  it('keeps a layout saved while the page keyed its cards by their labels', () => {
+    const own = ['total', 'pending', 'rejected'].map((id) => ({ id, builtin: id, type: 'tile' as const, w: 1 as const, h: 2 as const }))
+    const kids = [
+      { id: 'total', items: [{ id: 'total', label: 'Total' }] },
+      { id: 'pending', items: [{ id: 'pending', label: 'In review' }] },
+      { id: 'rejected', items: [{ id: 'rejected', label: 'Rejected' }] },
+    ]
+    // Stored before: 'In review' renamed and coloured, 'Total' hidden.
+    const stored = { v: 1 as const, widgets: [{ id: 'In_review', builtin: 'In_review', type: 'tile' as const, w: 2 as const, h: 2 as const, title: 'Waiting' }, { id: 'Rejected', builtin: 'Rejected', type: 'tile' as const, w: 1 as const, h: 2 as const }], seen: ['Total', 'In_review', 'Rejected'] }
+    expect(currentWidgets(stored, kids, own).map((w) => [w.builtin, w.title ?? null, w.w])).toEqual([['pending', 'Waiting', 2], ['rejected', null, 1]])
+    // Two cards whose labels read alike: neither takes the saved one.
+    const alike = [{ id: 'a', items: [{ id: 'a', label: 'कुल' }] }, { id: 'b', items: [{ id: 'b', label: 'नया' }] }]
+    expect(currentWidgets({ v: 1, widgets: [{ id: '___', builtin: '___', type: 'tile', w: 1, h: 2 }] }, alike, own.slice(0, 2)).map((w) => w.builtin)).toEqual(['___'])
+  })
+
   it('counts a row saved as one card as its two', () => {
     const own = [{ id: 'top_wide', builtin: 'top_wide', type: 'number' as const, w: 't2' as const, h: 2 as const }, { id: 'top_narrow', builtin: 'top_narrow', type: 'number' as const, w: 't1' as const, h: 2 as const }]
     const kids = [{ id: 'top', row: true, items: own.map((w) => ({ id: w.id })) }]

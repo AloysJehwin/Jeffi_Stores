@@ -80,11 +80,11 @@ describe('/api/admin/analytics/catalog', () => {
   })
 
   it('leaves out what only a store in India counts for a store abroad', async () => {
-    auth.admin.scopes = ['orders:read', 'financial:read', 'messaging:read']
+    auth.admin.scopes = ['orders:read', 'financial:read', 'messaging:read', 'delhivery:read']
     const read = async () => (await (await catalogGET(req('GET', '/catalog'))).json()).catalog
     const has = (c: { measures: { id: string }[] }, id: string) => c.measures.some((m) => m.id === id)
     const orders = (c: { cubes: { id: string; dims: { id: string; values?: string[] }[] }[] }) => c.cubes.find((x) => x.id === 'orders')!.dims
-    const indian = ['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'orders.cod_outstanding', 'payments.fee_tax']
+    const indian = ['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'orders.cod_outstanding', 'payments.fee_tax', 'orders.awb_shipments', 'orders.awb_on_time_rate', 'pickups.requests']
 
     const india = await read()
     expect(indian.filter((id) => !has(india, id))).toEqual([])

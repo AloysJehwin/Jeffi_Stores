@@ -1,3 +1,127 @@
-import type { AreaDefs } from './types'
+import type { AreaDefs, CardDef } from './types'
 
-export const MARKETING_DEFS: AreaDefs = {}
+// Messaging, campaigns, coupons, ads (Google, Meta, Amazon, marketplaces), sales channels and their products, social.
+
+const LIST: CardDef = { page: 'list' }
+const DERIVED: CardDef = { page: 'derived' }
+const EXTERNAL: CardDef = { page: 'external' }
+
+export const MARKETING_DEFS: AreaDefs = {
+  'amazon.finance.kpis': { i0: DERIVED, i1: DERIVED },
+  'amazon.listings.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  // Amazon seller data synced into its own tables: no cube.
+  'amazon.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'amazon.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED },
+  'amazon.kpis_3': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'amazon.sales.trend': { i0: DERIVED },
+  // Sums of the synced daily rows, as the amazon_ads cube; TACoS needs the store's own sales.
+  'amazon_ads.console.kpis': {
+    i0: { m: 'amazon_ads.spend' },
+    i1: { m: 'amazon_ads.conversion_value' },
+    i2: { m: 'amazon_ads.acos' },
+    i3: DERIVED,
+    i4: { m: 'amazon_ads.roas' },
+    i5: { m: 'amazon_ads.conversions' },
+  },
+  'amazon_ads.console.trend': { i0: DERIVED },
+  'campaigns.mobile.stats': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'campaigns.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'campaigns.overview.attention': { i0: LIST },
+  'campaigns.overview.charts': { i0_wide: DERIVED, i0_narrow: DERIVED },
+  'campaigns.overview.lists': { i0: LIST, i1: LIST },
+  'campaigns.detail.stats': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'campaigns.detail.push': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'coupons.detail.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  // Orders and revenue with a coupon are realized orders; the rest is worked out in code.
+  'coupons.overview.kpis': { i0: { m: 'coupons.redemptions' }, i1: { m: 'coupons.discount' }, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'coupons.overview.attention': { i0: LIST },
+  'coupons.overview.charts': { i0_wide: DERIVED, i0_narrow: DERIVED },
+  'coupons.overview.top': { i0: LIST },
+  'coupons.overview.lists': { i0: LIST, i1: LIST },
+  'coupons.list.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'google_ads.conversions.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  // Campaign rows, as the google_ads cube counts them; cost per conversion and the optimisation score are worked out in code.
+  'google_ads.reports.kpis': {
+    i0: { m: 'google_ads.spend' },
+    i1: { m: 'google_ads.impressions' },
+    i2: { m: 'google_ads.clicks' },
+    i3: { m: 'google_ads.ctr' },
+    i4: { m: 'google_ads.cpc' },
+    i5: { m: 'google_ads.conversions' },
+    i6: { m: 'google_ads.conversion_value' },
+    i7: { m: 'google_ads.roas' },
+    i8: DERIVED,
+    i9: DERIVED,
+  },
+  'google_ads.reports.attention': { i0: DERIVED, i1: DERIVED },
+  'google_ads.reports.orders.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'google_ads.reports.trend': { i0: DERIVED },
+  'google_ads.reports.charts': { i0: DERIVED, i1: DERIVED, i2: DERIVED },
+  'google_ads.reports.products.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED },
+  'google_ads.reports.products.missing': { i0: LIST },
+  // The message's own fields.
+  'marketing.messaging.detail.kpis': { channel: DERIVED, audience: DERIVED, recipients: DERIVED, when: DERIVED },
+  'marketing.messaging.detail.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketing.messaging.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketing.messaging.overview.attention': { i0: LIST },
+  'marketing.messaging.overview.charts': { i0_wide: DERIVED, i0_narrow: DERIVED },
+  'marketing.messaging.overview.channels': { i0: DERIVED },
+  'marketing.messaging.overview.lists': { i0: LIST, i1: LIST },
+  // Sums of the synced daily rows, as the meta_ads cube; true ROAS and cost per purchase are worked out in code.
+  'meta_ads.console.kpis': {
+    i0: { m: 'meta_ads.spend' },
+    i1: { m: 'meta_ads.conversions' },
+    i2: { m: 'meta_ads.roas' },
+    i3: DERIVED,
+    i4: { m: 'meta_ads.reach' },
+    i5: DERIVED,
+  },
+  'meta_ads.console.trend': { i0: DERIVED },
+  'meta_ads.console.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'channels.conversions.readiness.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  // eBay's selling limits, read from eBay.
+  'marketplace.ebay.limit.kpis': { i0: EXTERNAL, i1: EXTERNAL },
+  'social.catalog.kpis': { i0: DERIVED, i1: DERIVED },
+  'social.insights.kpis': { i0: EXTERNAL },
+  // Products chosen for each channel and their listing states: no cube.
+  'amazon.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'meta_ads.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'gmc.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'myntra.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'ajio.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'flipkart.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'ebay.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  'jiomart.products.kpis': { chosen: DERIVED, live: DERIVED, problem: DERIVED, waiting: DERIVED },
+  // Fixed windows (today, 7 days) and channel order states.
+  'marketplace.myntra.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketplace.myntra.inventory.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.myntra.settlements.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  // The console adds the product report for days without daily rows; the channel ad cubes read the daily rows only.
+  'marketplace.myntra.ads.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED, i6: DERIVED },
+  'marketplace.myntra.ads.trend': { i0: DERIVED },
+  'marketplace.myntra.ads.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED },
+  'marketplace.ajio.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketplace.ajio.inventory.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.ajio.settlements.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.ajio.ads.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED, i6: DERIVED },
+  'marketplace.ajio.ads.trend': { i0: DERIVED },
+  'marketplace.ajio.ads.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED },
+  'marketplace.flipkart.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketplace.flipkart.inventory.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.flipkart.settlements.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.flipkart.ads.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED, i6: DERIVED },
+  'marketplace.flipkart.ads.trend': { i0: DERIVED },
+  'marketplace.flipkart.ads.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED },
+  'marketplace.ebay.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketplace.ebay.inventory.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.ebay.settlements.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.ebay.ads.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED, i6: DERIVED },
+  'marketplace.ebay.ads.trend': { i0: DERIVED },
+  'marketplace.ebay.ads.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED },
+  'marketplace.jiomart.overview.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED },
+  'marketplace.jiomart.inventory.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.jiomart.settlements.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED },
+  'marketplace.jiomart.ads.kpis': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED, i5: DERIVED, i6: DERIVED },
+  'marketplace.jiomart.ads.trend': { i0: DERIVED },
+  'marketplace.jiomart.ads.kpis_2': { i0: DERIVED, i1: DERIVED, i2: DERIVED, i3: DERIVED, i4: DERIVED },
+}

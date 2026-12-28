@@ -214,6 +214,26 @@
       "shipped": "Commandes expédiées",
       "dispatch_hours": "Heures avant expédition",
       "rto": "Commandes retournées à l’expéditeur",
+      "total": "Toutes les commandes",
+      "paid_total": "Ventes payées à ce jour",
+      "paid_revenue": "Ventes payées",
+      "paid_aov": "Commande payée moyenne",
+      "account_buyers": "Clients ayant commandé",
+      "to_pack": "Commandes à emballer",
+      "courier_shipped": "Commandes expédiées par transporteur",
+      "courier_dispatch_hours": "Heures avant remise au transporteur",
+      "awb_shipments": "Envois par transporteur",
+      "awb_delivered": "Livraisons par transporteur",
+      "awb_in_transit": "Envois transporteur en transit",
+      "awb_ndr": "Tentatives de livraison échouées",
+      "awb_rto_rate": "Taux de retour à l'expéditeur",
+      "awb_transit_days": "Jours en transit chez le transporteur",
+      "awb_on_time_rate": "Livraisons à l'heure par transporteur",
+      "cod_collected": "Paiements à la livraison encaissés",
+      "realized_value": "Ventes encaissées",
+      "active_buyers": "Titulaires de compte ayant acheté",
+      "account_orders": "Commandes des titulaires de compte",
+      "guest_orders": "Commandes invitées",
       "rto_rate": "Taux de retour à l’expéditeur",
       "delivered": "Commandes livrées",
       "transit_days": "Jours de transit",
@@ -261,11 +281,19 @@
       "added": "Produits ajoutés",
       "out_of_stock": "En rupture de stock",
       "low_stock": "Stock faible",
+      "no_barcode": "Produits sans code-barres",
+      "barcode_share": "Produits avec code-barres",
+      "inactive": "Produits inactifs",
       "stock_units": "Unités en stock",
       "stock_value_cost": "Valeur du stock au coût",
       "stock_value_price": "Valeur du stock au prix de vente",
       "avg_price": "Prix catalogue moyen",
       "sales_count": "Produits vendus"
+    },
+    "sold": {
+      "sales": "Ventes payées de produits",
+      "units": "Unités payées vendues",
+      "margin": "Marge sur ventes payées"
     },
     "views": {
       "views": "Vues des produits",
@@ -287,14 +315,30 @@
       "net": "Variation nette du stock",
       "count": "Mouvements de stock"
     },
+    "batches": {
+      "received": "Lots reçus",
+      "expiring": "Lots expirant sous 30 jours"
+    },
+    "serials": {
+      "received": "Numéros de série reçus",
+      "in_stock": "Numéros de série en stock",
+      "sold": "Numéros de série vendus",
+      "returned": "Numéros de série retournés"
+    },
     "purchases": {
       "count": "Bons de commande",
       "value": "Valeur des achats",
+      "raised_value": "Valeur des bons de commande émis",
+      "raised_avg": "Bon de commande moyen",
+      "open": "Bons de commande ouverts",
+      "open_value": "Valeur des bons de commande ouverts",
+      "overdue": "Bons de commande en retard",
       "tax": "Taxe sur les achats",
       "avg_value": "Achat moyen",
       "due": "Bons de commande à échéance"
     },
     "receipts": {
+      "value": "Valeur des marchandises reçues",
       "count": "Réceptions de marchandises"
     },
     "suppliers": {
@@ -304,6 +348,8 @@
     "returns": {
       "requests": "Demandes de retour",
       "resolved": "Retours traités",
+      "value": "Montant à rembourser des retours",
+      "refunded": "Remboursé sur retours",
       "approved": "Retours approuvés",
       "resolution_days": "Délai de traitement d'un retour (jours)",
       "open": "Retours en cours"
@@ -314,6 +360,9 @@
       "approved": "Remplacements approuvés",
       "resolution_days": "Délai de traitement d'un remplacement (jours)",
       "open": "Remplacements en cours"
+    },
+    "pickups": {
+      "requests": "Demandes d'enlèvement"
     },
     "payments": {
       "count": "Paiements",
@@ -332,6 +381,10 @@
     "disputes": {
       "count": "Litiges",
       "amount": "Montant contesté",
+      "open_amount": "Montant des litiges en cours",
+      "due_soon": "Litiges à traiter sous 3 jours",
+      "lost_amount": "Perdu en litiges",
+      "won": "Litiges gagnés",
       "deducted": "Déduit au titre des litiges",
       "open": "Litiges en cours"
     },
@@ -340,6 +393,11 @@
       "amount": "Montant réglé",
       "fees": "Frais des relevés de règlement",
       "tax": "Taxe sur les frais des relevés de règlement"
+    },
+    "cod": {
+      "pending": "Paiements à la livraison pas encore livrés",
+      "collected": "Paiements à la livraison détenus par le transporteur",
+      "remitted": "Paiements à la livraison qui vous ont été reversés"
     },
     "channel_payouts": {
       "gross": "Ventes brutes sur la marketplace",
@@ -357,6 +415,9 @@
     "cash_sales": {
       "count": "Ventes au comptant",
       "value": "Valeur des ventes au comptant",
+      "per_day": "Ventes au comptant par jour",
+      "units": "Unités vendues au comptant",
+      "tax_collected": "Taxe perçue sur les ventes au comptant",
       "tax": "Taxe sur les ventes au comptant",
       "avg_value": "Vente au comptant moyenne"
     },
@@ -372,6 +433,14 @@
       "reachable": "Clients joignables",
       "health": "Score de santé client",
       "at_risk": "Clients à risque"
+    },
+    "accounts": {
+      "signups": "Inscriptions",
+      "new": "Nouveaux comptes",
+      "listed": "Comptes clients",
+      "active": "Comptes actifs",
+      "inactive": "Comptes inactifs",
+      "flagged": "Comptes signalés"
     },
     "traffic": {
       "pageviews": "Pages vues",
@@ -408,6 +477,10 @@
     },
     "loyalty": {
       "earned": "Points gagnés",
+      "issued": "Points attribués",
+      "redeemed_net": "Points utilisés, hors remboursements",
+      "reversed": "Points annulés",
+      "active_members": "Membres avec mouvement de points",
       "redeemed": "Points utilisés",
       "members": "Membres du programme de fidélité"
     },
@@ -418,6 +491,9 @@
     "reviews": {
       "count": "Avis",
       "rating": "Note moyenne",
+      "positive": "Avis positifs",
+      "with_photos": "Avis avec photos",
+      "pending": "Avis non approuvés",
       "five_star_share": "Part de cinq étoiles",
       "low_rated": "Avis mal notés",
       "awaiting": "Avis en attente d'approbation"
@@ -440,6 +516,11 @@
       "created": "Tâches créées",
       "completed": "Tâches terminées",
       "open": "Tâches ouvertes",
+      "to_do": "Tâches à faire",
+      "past_due": "Tâches en retard",
+      "unassigned": "Tâches non attribuées",
+      "done": "Tâches marquées terminées",
+      "done_hours": "Heures pour terminer une tâche",
       "overdue": "Tâches en retard",
       "cycle_days": "Jours pour terminer une tâche",
       "hours_logged": "Heures enregistrées"
@@ -448,13 +529,23 @@
       "count": "Devis",
       "value": "Montant des devis",
       "avg_value": "Devis moyen",
+      "sent_avg": "Devis envoyé moyen",
+      "conversion": "Devis envoyés transformés en commandes",
+      "open_value": "Valeur des devis ouverts",
+      "expiring": "Devis expirant cette semaine",
+      "lapsed": "Devis expirés",
       "converted": "Devis remportés",
       "win_rate": "Taux de réussite des devis",
       "converted_value": "Valeur des devis remportés"
     },
     "rfqs": {
       "count": "Demandes de devis professionnelles",
+      "total": "Toutes les demandes de devis",
       "quoted": "Demandes de devis chiffrées",
+      "open": "Demandes de devis ouvertes",
+      "conversion": "Demandes transformées en devis",
+      "quoted_value": "Montant des devis sur demandes",
+      "won_value": "Montant gagné sur demandes",
       "review_hours": "Heures pour examiner une demande de devis",
       "waiting": "Demandes de devis en attente"
     },

@@ -214,6 +214,26 @@
       "shipped": "Pesanan dikirim",
       "dispatch_hours": "Jam hingga penyerahan ke kurir",
       "rto": "Pesanan RTO",
+      "total": "Semua pesanan",
+      "paid_total": "Penjualan lunas hingga kini",
+      "paid_revenue": "Penjualan lunas",
+      "paid_aov": "Rata-rata pesanan lunas",
+      "account_buyers": "Pelanggan yang memesan",
+      "to_pack": "Pesanan untuk dikemas",
+      "courier_shipped": "Pesanan dikirim lewat kurir",
+      "courier_dispatch_hours": "Jam hingga diserahkan ke kurir",
+      "awb_shipments": "Pengiriman kurir",
+      "awb_delivered": "Kiriman kurir terkirim",
+      "awb_in_transit": "Kiriman kurir dalam perjalanan",
+      "awb_ndr": "Percobaan pengiriman gagal",
+      "awb_rto_rate": "Tingkat retur ke pengirim",
+      "awb_transit_days": "Hari perjalanan kurir",
+      "awb_on_time_rate": "Pengiriman kurir tepat waktu",
+      "cod_collected": "COD tertagih",
+      "realized_value": "Penjualan diterima",
+      "active_buyers": "Pemilik akun yang membeli",
+      "account_orders": "Pesanan pemilik akun",
+      "guest_orders": "Pesanan tamu",
       "rto_rate": "Tingkat RTO",
       "delivered": "Pesanan terkirim",
       "transit_days": "Hari dalam pengiriman",
@@ -261,11 +281,19 @@
       "added": "Produk ditambahkan",
       "out_of_stock": "Stok habis",
       "low_stock": "Stok menipis",
+      "no_barcode": "Produk tanpa barcode",
+      "barcode_share": "Produk dengan barcode",
+      "inactive": "Produk tidak aktif",
       "stock_units": "Unit tersedia",
       "stock_value_cost": "Nilai stok berdasarkan biaya",
       "stock_value_price": "Nilai stok berdasarkan harga",
       "avg_price": "Rata-rata harga katalog",
       "sales_count": "Produk terjual"
+    },
+    "sold": {
+      "sales": "Penjualan produk lunas",
+      "units": "Unit lunas terjual",
+      "margin": "Margin penjualan lunas"
     },
     "views": {
       "views": "Tayangan produk",
@@ -287,14 +315,30 @@
       "net": "Perubahan stok bersih",
       "count": "Pergerakan stok"
     },
+    "batches": {
+      "received": "Batch diterima",
+      "expiring": "Batch kedaluwarsa dalam 30 hari"
+    },
+    "serials": {
+      "received": "Nomor seri diterima",
+      "in_stock": "Nomor seri di stok",
+      "sold": "Nomor seri terjual",
+      "returned": "Nomor seri dikembalikan"
+    },
     "purchases": {
       "count": "Pesanan pembelian",
       "value": "Nilai pembelian",
+      "raised_value": "Nilai pesanan pembelian dibuat",
+      "raised_avg": "Rata-rata pesanan pembelian",
+      "open": "Pesanan pembelian terbuka",
+      "open_value": "Nilai pesanan pembelian terbuka",
+      "overdue": "Pesanan pembelian terlambat",
       "tax": "Pajak pembelian",
       "avg_value": "Rata-rata pembelian",
       "due": "Pesanan pembelian jatuh tempo"
     },
     "receipts": {
+      "value": "Nilai barang diterima",
       "count": "Penerimaan barang"
     },
     "suppliers": {
@@ -304,6 +348,8 @@
     "returns": {
       "requests": "Permintaan pengembalian barang",
       "resolved": "Pengembalian barang terselesaikan",
+      "value": "Nilai pengembalian dana retur",
+      "refunded": "Dana dikembalikan untuk retur",
       "approved": "Pengembalian barang disetujui",
       "resolution_days": "Hari penyelesaian pengembalian barang",
       "open": "Pengembalian barang terbuka"
@@ -314,6 +360,9 @@
       "approved": "Penggantian disetujui",
       "resolution_days": "Hari penyelesaian penggantian",
       "open": "Penggantian terbuka"
+    },
+    "pickups": {
+      "requests": "Permintaan penjemputan"
     },
     "payments": {
       "count": "Pembayaran",
@@ -332,6 +381,10 @@
     "disputes": {
       "count": "Sengketa",
       "amount": "Jumlah yang disengketakan",
+      "open_amount": "Jumlah sengketa terbuka",
+      "due_soon": "Sengketa jatuh tempo dalam 3 hari",
+      "lost_amount": "Hilang karena sengketa",
+      "won": "Sengketa dimenangkan",
       "deducted": "Dipotong untuk sengketa",
       "open": "Sengketa terbuka"
     },
@@ -340,6 +393,11 @@
       "amount": "Jumlah yang diselesaikan",
       "fees": "Biaya penyelesaian dana",
       "tax": "Pajak atas biaya penyelesaian dana"
+    },
+    "cod": {
+      "pending": "COD menunggu pengiriman",
+      "collected": "COD dipegang kurir",
+      "remitted": "COD yang sudah disetorkan ke Anda"
     },
     "channel_payouts": {
       "gross": "Penjualan kotor marketplace",
@@ -357,6 +415,9 @@
     "cash_sales": {
       "count": "Penjualan tunai",
       "value": "Nilai penjualan tunai",
+      "per_day": "Penjualan tunai per hari",
+      "units": "Unit terjual tunai",
+      "tax_collected": "Pajak terpungut dari penjualan tunai",
       "tax": "Pajak atas penjualan tunai",
       "avg_value": "Rata-rata penjualan tunai"
     },
@@ -372,6 +433,14 @@
       "reachable": "Pelanggan yang dapat dihubungi",
       "health": "Skor kesehatan pelanggan",
       "at_risk": "Pelanggan berisiko"
+    },
+    "accounts": {
+      "signups": "Pendaftaran",
+      "new": "Akun baru",
+      "listed": "Akun pelanggan",
+      "active": "Akun aktif",
+      "inactive": "Akun tidak aktif",
+      "flagged": "Akun ditandai"
     },
     "traffic": {
       "pageviews": "Tampilan halaman",
@@ -408,6 +477,10 @@
     },
     "loyalty": {
       "earned": "Poin yang diperoleh",
+      "issued": "Poin diberikan",
+      "redeemed_net": "Poin ditukar, dikurangi pengembalian",
+      "reversed": "Poin dibatalkan",
+      "active_members": "Anggota dengan aktivitas poin",
       "redeemed": "Poin ditukarkan",
       "members": "Anggota program loyalitas"
     },
@@ -418,6 +491,9 @@
     "reviews": {
       "count": "Ulasan",
       "rating": "Penilaian rata-rata",
+      "positive": "Ulasan positif",
+      "with_photos": "Ulasan dengan foto",
+      "pending": "Ulasan belum disetujui",
       "five_star_share": "Persentase bintang lima",
       "low_rated": "Ulasan dengan penilaian rendah",
       "awaiting": "Ulasan menunggu persetujuan"
@@ -440,6 +516,11 @@
       "created": "Tugas dibuat",
       "completed": "Tugas selesai",
       "open": "Tugas terbuka",
+      "to_do": "Tugas yang harus dikerjakan",
+      "past_due": "Tugas lewat tenggat",
+      "unassigned": "Tugas belum ditugaskan",
+      "done": "Tugas ditandai selesai",
+      "done_hours": "Jam untuk menyelesaikan tugas",
       "overdue": "Tugas lewat jatuh tempo",
       "cycle_days": "Hari untuk menyelesaikan tugas",
       "hours_logged": "Jam tercatat"
@@ -448,13 +529,23 @@
       "count": "Penawaran harga",
       "value": "Nilai penawaran",
       "avg_value": "Rata-rata penawaran harga",
+      "sent_avg": "Rata-rata penawaran harga terkirim",
+      "conversion": "Penawaran harga terkirim yang menjadi pesanan",
+      "open_value": "Nilai penawaran harga terbuka",
+      "expiring": "Penawaran harga berakhir minggu ini",
+      "lapsed": "Penawaran harga kedaluwarsa",
       "converted": "Penawaran harga berhasil",
       "win_rate": "Tingkat keberhasilan penawaran harga",
       "converted_value": "Nilai penawaran harga yang berhasil"
     },
     "rfqs": {
       "count": "Permintaan penawaran harga bisnis",
+      "total": "Semua permintaan penawaran harga",
       "quoted": "Permintaan penawaran harga yang telah ditawar",
+      "open": "Permintaan penawaran harga terbuka",
+      "conversion": "Permintaan yang menjadi penawaran harga",
+      "quoted_value": "Nilai penawaran harga atas permintaan",
+      "won_value": "Nilai pesanan dari permintaan",
       "review_hours": "Jam untuk meninjau permintaan penawaran harga",
       "waiting": "Permintaan penawaran harga menunggu"
     },

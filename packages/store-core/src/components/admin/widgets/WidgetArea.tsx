@@ -123,14 +123,29 @@ function childrenOf(children: ReactNode, w: CardWidth): Child[] {
   return out
 }
 
-/** A saved layout on the page as it is now: a row or group saved as one card is its own cards, and a card the page got since comes last. */
-export function currentWidgets(layout: AreaLayout, kids: { id: string; row?: unknown; items: { id: string }[] }[], defaults: WidgetConfig[]): WidgetConfig[] {
+/** The name a card had while its page keyed it by its label. */
+const labelId = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)
+
+/** A saved layout on the page as it is now: a row or group saved as one card is its own cards, a card saved under its
+ * label before the page gave it a key of its own is still that card, and a card the page got since comes last. */
+export function currentWidgets(layout: AreaLayout, kids: { id: string; row?: unknown; items: { id: string; label?: string }[] }[], defaults: WidgetConfig[]): WidgetConfig[] {
   const own = new Map(defaults.map((d) => [d.id, d]))
   const rows = new Map(kids.filter((k) => k.row).map((k) => [k.id, k.items]))
-  const out = layout.widgets.flatMap((w) => (w.builtin && rows.has(w.builtin) ? rows.get(w.builtin)!.map((it) => own.get(it.id)!) : [w]))
+  const items = kids.flatMap((k) => k.items)
+  const ids = new Set([...items.map((it) => it.id), ...rows.keys()])
+  const used = new Set(layout.widgets.map((w) => w.builtin))
+  const byLabel = new Map<string, string | null>()
+  for (const it of items) if (it.label) byLabel.set(labelId(it.label), byLabel.has(labelId(it.label)) ? null : it.id)
+  const renamed = (id: string) => {
+    const to = ids.has(id) ? null : byLabel.get(id)
+    return to && !used.has(to) ? to : id
+  }
+  const saved = layout.widgets.map((w) => (w.builtin && renamed(w.builtin) !== w.builtin ? { ...w, builtin: renamed(w.builtin) } : w))
+  const out = saved.flatMap((w) => (w.builtin && rows.has(w.builtin) ? rows.get(w.builtin)!.map((it) => own.get(it.id)!) : [w]))
   if (!layout.seen) return out
+  const seen = new Set(layout.seen.map(renamed))
   const shown = new Set(out.map((w) => w.builtin ?? w.id))
-  return [...out, ...defaults.filter((d) => !shown.has(d.id) && !layout.seen!.includes(d.id))]
+  return [...out, ...defaults.filter((d) => !shown.has(d.id) && !seen.has(d.id))]
 }
 
 const sameShape = (a: WidgetConfig[], b: WidgetConfig[]) => a.length === b.length && a.every((w, i) => w.id === b[i].id && w.w === b[i].w)
