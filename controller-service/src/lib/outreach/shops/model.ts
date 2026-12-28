@@ -7,8 +7,8 @@ export const SHOPS_API = '/api/admin/ecom/outreach/shops'
 export const MAP_CREDIT = { text: '© OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }
 /** Most shops one search reads. */
 export const SHOPS_PER_SEARCH = 3000
-/** The map's server is run by volunteers: a fair share of it. */
-export const SHOP_SEARCHES_PER_HOUR = 60
+/** The map's server is run by volunteers and all our searches come from one address: a fair share of it. */
+export const SHOP_SEARCHES_PER_HOUR = 30
 /** A listed shop nobody contacted is deleted after this long without being found again. */
 export const SHOP_KEEP_DAYS = 180
 /** A dropped shop keeps its map reference only after this long. */

@@ -62,5 +62,8 @@ Canada, New Zealand, Singapore, the United Arab Emirates. They stay closed until
 ## Where the shops come from
 OpenStreetMap, through its public query server. The data is under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/):
 it may be kept and used commercially with the credit "© OpenStreetMap contributors", which stands wherever the list is shown.
-The names of the people who edit the map are not read. A shop nobody contacted is deleted after 180 days without being found
-again; one taken off the list keeps only its map reference after 30 days, so that it does not come back.
+The server is run for the public and [asks](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) apps with
+many users to run their own: ours takes a state at a time, 30 searches an hour at most. If that is not enough, read an
+extract of the country on a machine of ours instead of raising the limit. The names of the people who edit the map are
+not read. A shop nobody contacted is deleted after 180 days without being found again; one taken off the list keeps only
+its map reference after 30 days, so that it does not come back.

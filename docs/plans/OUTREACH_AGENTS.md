@@ -306,7 +306,7 @@ charge and also for shops outside India. Google's search above stays as it is.
 - **Countries.** Only those whose rules for a first contact somebody has read, and only with the contact they allow
   (`src/lib/outreach/shops/contact-rules.ts`, the reading in [`docs/SHOP_CONTACT_RULES.md`](../SHOP_CONTACT_RULES.md)).
   India: a mobile number. United States and Australia: a mail address. A country that is not listed is closed.
-- **Flow.** Find shops reads one state for the trades picked (`ecom_outreach:write`, 60 searches an hour for the program)
+- **Flow.** Find shops reads one state for the trades picked (`ecom_outreach:write`, 30 searches an hour for the program)
   and adds the suitable ones. Left out, with the reason and the count: chains (a brand, a name that
   starts with a brand of the same trade, or the same name, number or mail three times), services and food that can't be
   sent, by the name, shops with a site of their own unless asked for, no allowed contact, entered twice, already a contact
