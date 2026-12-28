@@ -292,7 +292,7 @@ export default function AdvancedFilterPanel({
           <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact}>
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
-              const rows = phone && (f.type === 'select' || f.type === 'multi-select') && !!f.options?.length
+              const rows = phone && (f.type === 'value-help' || ((f.type === 'select' || f.type === 'multi-select') && !!f.options?.length))
               return (
                 <div key={i} className={`flex min-w-0 flex-col justify-end ${rows ? 'col-span-full' : isWide && !compact ? 'col-span-2' : ''}`}>
                   <label className="block break-words text-[11px] font-medium text-foreground-muted mb-1">{f.label}</label>
@@ -472,6 +472,7 @@ export default function AdvancedFilterPanel({
           endpoint={valuesEndpoint}
           noun={f.noun ?? noun}
           context={contextFor(f)}
+          inline={phone}
         />
       )
     return null
