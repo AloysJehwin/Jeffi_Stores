@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { getStockLedger, getStockValuation, logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
+import { getStockLedger, logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
+import { cachedValuationTotals, forgetValuationTotals, getStockValuationPage } from '@/lib/orders/stock-valuation'
 import { getClient, queryOne, query } from '@/lib/shared/db'
 import { getOrCreateOpenShelf, upsertShelfStock } from '@/lib/catalog/shelf'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -115,20 +116,23 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ batches: await localizeForStaff(rows || [], STAFF_PRODUCT_LINE) })
     }
 
-    if (view === 'valuation') {
-      const valPage = Math.max(1, parseInt(searchParams.get('page') || '1'))
-      const valLimit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '50') || 50), 200)
+    // The list's rows (one page of products) and its totals come apart, so the rows show at once.
+    if (view === 'valuation' || view === 'valuation_totals') {
       // The list filters (old val_* names included); search keeps the valuation's own ranking.
       const q = normalizeQuery(VALUATION_ENTITY, searchParams)
-      const data = await getStockValuation({
+      const filters = { search: q.search || undefined, scope: filterScope(VALUATION_ENTITY, q, { omit: ['search'] }) }
+      if (view === 'valuation_totals')
+        return NextResponse.json(await cachedValuationTotals(JSON.stringify(q), filters, { fresh: searchParams.get('fresh') === '1' }))
+      const valPage = Math.max(1, parseInt(searchParams.get('page') || '1'))
+      const valLimit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '50') || 50), 200)
+      const data = await getStockValuationPage({
+        ...filters,
         limit: valLimit,
         offset: (valPage - 1) * valLimit,
-        search: q.search || undefined,
         sort: searchParams.get('sort') || undefined,
         dir: searchParams.get('dir') || undefined,
-        scope: filterScope(VALUATION_ENTITY, q, { omit: ['search'] }),
       })
-      return NextResponse.json({ ...data, products: await localizeForStaff(data.products ?? [], STAFF_VALUATION_ROW), page: valPage, limit: valLimit })
+      return NextResponse.json({ products: await localizeForStaff(data.products, STAFF_VALUATION_ROW), hasMore: data.hasMore, page: valPage, limit: valLimit })
     }
 
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
@@ -295,6 +299,7 @@ export async function PATCH(request: NextRequest) {
       await recomputeStockStatusForProduct(client, product_id)
 
       await client.query('COMMIT')
+      forgetValuationTotals()
 
       // Assign to shelf when warehouse provided (non-perishable/serialized — those use syncPerishableStock)
       if (parsed.data.warehouse_id) {

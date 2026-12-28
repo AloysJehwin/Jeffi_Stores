@@ -13,9 +13,13 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/orders/inventory', () => ({
   getStockLedger: vi.fn(),
-  getStockValuation: vi.fn(),
   logStockMovement: vi.fn(),
   recomputeStockStatusForProduct: vi.fn(),
+}))
+vi.mock('@/lib/orders/stock-valuation', () => ({
+  getStockValuationPage: vi.fn(),
+  cachedValuationTotals: vi.fn(),
+  forgetValuationTotals: vi.fn(),
 }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn() }))
 vi.mock('@/lib/shared/validate', () => {
@@ -33,7 +37,8 @@ import { GET, PATCH } from '@admin/app/api/(admin)/admin/inventory/stock/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getClient, queryOne, query, queryMany } from '@/lib/shared/db'
-import { getStockLedger, getStockValuation, logStockMovement } from '@/lib/orders/inventory'
+import { getStockLedger, logStockMovement } from '@/lib/orders/inventory'
+import { cachedValuationTotals, forgetValuationTotals, getStockValuationPage } from '@/lib/orders/stock-valuation'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { getOrCreateOpenShelf, upsertShelfStock } from '@/lib/catalog/shelf'
 
@@ -42,7 +47,8 @@ const mockHasScope = vi.mocked(hasScope)
 const mockGetClient = vi.mocked(getClient)
 const mockQueryOne = vi.mocked(queryOne)
 const mockGetStockLedger = vi.mocked(getStockLedger)
-const mockGetStockValuation = vi.mocked(getStockValuation)
+const mockValuationPage = vi.mocked(getStockValuationPage)
+const mockValuationTotals = vi.mocked(cachedValuationTotals)
 const mockLogStockMovement = vi.mocked(logStockMovement)
 const mockLogAdminAudit = vi.mocked(logAdminAudit)
 const mockGetOrCreateOpenShelf = vi.mocked(getOrCreateOpenShelf)
@@ -120,24 +126,47 @@ describe('GET /api/admin/inventory/stock', () => {
     expect(body.total).toBe(1)
   })
 
-  it('returns valuation when view=valuation', async () => {
+  it('returns one page of valuation rows, without the totals', async () => {
     mockAuth.mockResolvedValue(ADMIN as any)
     mockHasScope.mockReturnValue(true)
-    mockGetStockValuation.mockResolvedValue({ items: [], total: 0, totalValue: 0 } as any)
+    mockValuationPage.mockResolvedValue({ products: [{ id: 'p1', name: 'Bolt' }], hasMore: true })
     const res = await GET(makeGetReq('?view=valuation'))
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body.items).toBeDefined()
+    expect(body).toMatchObject({ products: [{ id: 'p1', name: 'Bolt' }], hasMore: true, page: 1, limit: 50 })
+    expect(mockValuationTotals).not.toHaveBeenCalled()
   })
 
-  it('passes search, paging and the category/brand/stock filters to getStockValuation', async () => {
+  it('answers the totals on their own, cached under the filters', async () => {
     mockAuth.mockResolvedValue(ADMIN as any)
     mockHasScope.mockReturnValue(true)
-    mockGetStockValuation.mockResolvedValue({ items: [], total: 0, totalValue: 0 } as any)
+    const totals = { total: 3, totalValue: 450.75, totalValueInclGst: 500, inStockCount: 2 }
+    mockValuationTotals.mockResolvedValue(totals)
+    const res = await GET(makeGetReq('?view=valuation_totals&search=bolt'))
+    expect(await res.json()).toEqual(totals)
+    const [key, filters, opts] = mockValuationTotals.mock.calls[0] as [string, any, any]
+    expect(JSON.parse(key)).toMatchObject({ search: 'bolt' })
+    expect(filters.search).toBe('bolt')
+    expect(opts).toEqual({ fresh: false })
+    expect(mockValuationPage).not.toHaveBeenCalled()
+  })
+
+  it('works the totals out anew after a change on the page', async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockValuationTotals.mockResolvedValue({ total: 0, totalValue: 0, totalValueInclGst: 0, inStockCount: 0 })
+    await GET(makeGetReq('?view=valuation_totals&fresh=1'))
+    expect(mockValuationTotals.mock.calls[0][2]).toEqual({ fresh: true })
+  })
+
+  it('passes search, paging and the category/brand/stock filters to the page', async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockValuationPage.mockResolvedValue({ products: [], hasMore: false })
     await GET(
       makeGetReq('?view=valuation&search=bolt&category=Fasteners&brand=Unbrako&stock_status=low_stock&page=2&limit=25')
     )
-    const arg = mockGetStockValuation.mock.calls[0][0] as any
+    const arg = mockValuationPage.mock.calls[0][0] as any
     expect(arg).toMatchObject({ search: 'bolt', limit: 25, offset: 25 })
     // The other filters arrive as a scope on the product ids (search keeps its own ranking).
     const scoped = arg.scope.inIds('rows.id', 1)
@@ -320,6 +349,8 @@ describe('PATCH /api/admin/inventory/stock', () => {
     expect(res.status).toBe(200)
     expect((await res.json()).success).toBe(true)
     expect(mockLogStockMovement).toHaveBeenCalled()
+    // The valuation totals are worked out afresh after the change.
+    expect(forgetValuationTotals).toHaveBeenCalled()
   })
 
   it('refuses a manual adjustment on a perishable or serialized product', async () => {

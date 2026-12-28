@@ -129,15 +129,16 @@ function StockTab({ view }: { view: StockView }) {
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')
-  const [valuation, setValuation] = useState<{
-    products: any[]
+  // The valuation's totals (a pass over every SKU) come apart from its rows, which show without waiting for them.
+  const [valTotals, setValTotals] = useState<{
+    key: string
+    failed?: boolean
     total: number
     totalValue: number
     totalValueInclGst?: number
     inStockCount?: number
-    allCategories?: string[]
-    allBrands?: string[]
   } | null>(null)
+  const [totalsRun, setTotalsRun] = useState(0)
   // Each tab's filters live in the URL (old ledger_* / val_* names are rewritten).
   const ledgerFilters = useFilterQuery(LEDGER_FIELDS, { aliases: LEDGER_ALIASES })
   const valFilters = useFilterQuery(VALUATION_FIELDS, { aliases: VALUATION_ALIASES })
@@ -260,7 +261,7 @@ function StockTab({ view }: { view: StockView }) {
   const transactions = txList.rows
   useExportRows(view === 'ledger' ? 'inventory.ledger' : undefined, transactions.map(row => String(row.id)))
 
-  // Totals and filter options come with page 1; later pages only add rows.
+  // One page of products per call; the totals come apart, below.
   const valList = useInfiniteList<any>({
     key: view === 'valuation' ? `${valFilters}|${sort}|${dir}` : null,
     pageSize: VALUATION_PAGE_SIZE,
@@ -271,12 +272,30 @@ function StockTab({ view }: { view: StockView }) {
       params.set('limit', String(VALUATION_PAGE_SIZE))
       sortParams(params)
       const json = await fetchJson(`/api/admin/inventory/stock?${params}`, signal)
-      if (pg === 1) setValuation(json)
-      // Pages are products but rows are their SKUs (variants), so page by product count.
-      const total = json?.total || 0
-      return { rows: json?.products || [], total, hasMore: pg * VALUATION_PAGE_SIZE < total }
+      // Pages are products but rows are their SKUs (variants): the server says whether more products follow.
+      return { rows: json?.products || [], total: null, hasMore: !!json?.hasMore }
     },
   })
+  useEffect(() => {
+    if (view !== 'valuation') return
+    const ctl = new AbortController()
+    const params = new URLSearchParams(valFilters)
+    params.set('view', 'valuation_totals')
+    // After a change on this page the totals are worked out anew, not taken from the short-lived copy.
+    if (totalsRun) params.set('fresh', '1')
+    fetchJson(`/api/admin/inventory/stock?${params}`, ctl.signal)
+      .then(json => json && setValTotals({ ...json, key: valFilters }))
+      // A failed pass hides the cards (a failed reload keeps the shown ones).
+      .catch(() => !ctl.signal.aborted && setValTotals(cur => (cur?.key === valFilters && !cur.failed ? cur : { key: valFilters, failed: true, total: 0, totalValue: 0 })))
+    return () => ctl.abort()
+  }, [view, valFilters, totalsRun])
+  // Totals of other filters wait as a loading row; a quiet reload keeps the shown ones until the new ones come.
+  const shownTotals = valTotals?.key === valFilters ? valTotals : null
+  const valuation = shownTotals?.failed ? null : shownTotals
+  const reloadValuation = () => {
+    valList.reload()
+    setTotalsRun(n => n + 1)
+  }
   const loading = view === 'ledger' ? txList.loading : valList.loading
 
   // Group by reference_id, preserving order of first appearance
@@ -510,7 +529,7 @@ function StockTab({ view }: { view: StockView }) {
     }
     setEditSaving(false)
     setEditingId(null)
-    valList.reload()
+    reloadValuation()
   }
 
   // No refresh lands while a stock row is being edited.
@@ -847,7 +866,7 @@ function StockTab({ view }: { view: StockView }) {
                                   }
                                   showToast(t('inventory.valuation.removed'), 'success')
                                   void refetchValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)
-                                  valList.reload()
+                                  reloadValuation()
                                 }}
                               />
                             )}
@@ -1453,13 +1472,7 @@ function StockTab({ view }: { view: StockView }) {
           />
           </div>
 
-          <ListBusy busy={loading} dim={!loading}>
-          {loading ? (
-            <>
-              <LoadingKpis labels={india ? [t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')] : [abroadValue, t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
-              <LoadingTable columns={valCols.map(c => c.label)} numeric={valCols.filter(c => c.type === 'number').map(c => c.label)} />
-            </>
-          ) : valuation ? (
+          {valuation ? (
             <>
               <WidgetArea area="inventory.valuation.kpis" className={india ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'}>
                 <SummaryCard
@@ -1485,6 +1498,15 @@ function StockTab({ view }: { view: StockView }) {
                   sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.acrossAll')}
                 />
               </WidgetArea>
+            </>
+          ) : shownTotals?.failed ? null : (
+            <LoadingKpis labels={india ? [t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')] : [abroadValue, t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
+          )}
+          <ListBusy busy={loading} dim={!loading}>
+          {loading ? (
+            <LoadingTable columns={valCols.map(c => c.label)} numeric={valCols.filter(c => c.type === 'number').map(c => c.label)} />
+          ) : (
+            <>
               <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
                 <div className="overflow-x-auto">
                   {/* Below md: price, GST % and incl.-GST value (abroad: price) are hidden so quantity, value and Adjust fit on a phone. */}
@@ -1721,11 +1743,11 @@ function StockTab({ view }: { view: StockView }) {
                   </table>
                 </div>
                 <div className="px-4 pb-4">
-                  <InfiniteFooter shown={valTree.length} control={valList} noun={t('inventory.valuation.footerNoun')} />
+                  <InfiniteFooter shown={valTree.length} control={{ ...valList, total: valuation?.total ?? null }} noun={t('inventory.valuation.footerNoun')} />
                 </div>
               </div>
             </>
-          ) : null}
+          )}
           </ListBusy>
         </div>
       )}

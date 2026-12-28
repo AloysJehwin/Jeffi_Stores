@@ -1767,6 +1767,8 @@ CREATE INDEX IF NOT EXISTS idx_product_serials_serial ON public.product_serials 
 CREATE INDEX IF NOT EXISTS idx_product_serials_product ON public.product_serials USING btree (product_id);
 CREATE INDEX IF NOT EXISTS idx_product_serials_status ON public.product_serials USING btree (status);
 CREATE INDEX IF NOT EXISTS idx_product_serials_order ON public.product_serials USING btree (order_id) WHERE order_id IS NOT NULL;
+-- A leaf's open batches: the stock valuation sums them per page of products (lib/orders/stock-valuation.ts).
+CREATE INDEX IF NOT EXISTS idx_product_batches_leaf_open ON public.product_batches USING btree (product_id, variant_id, sub_variant_id) WHERE quantity_remaining > 0;
 -- One in-stock serial per (product, serial_number): prevents duplicate in-stock units
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_product_serials_instock ON public.product_serials USING btree (product_id, serial_number) WHERE status = 'in_stock';
 -- Serial numbers must be globally unique among in-stock units (no two in-stock

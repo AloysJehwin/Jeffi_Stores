@@ -51,7 +51,7 @@ vi.mock('@/lib/catalog/search', () => ({
 
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { buildProductSearchClause } from '@/lib/catalog/search'
-import { logStockMovement, updateWeightedAvgCost, getStockLedger, getStockValuation } from '@/lib/orders/inventory'
+import { logStockMovement, updateWeightedAvgCost, getStockLedger } from '@/lib/orders/inventory'
 import { cancelOrder, CANCELLABLE_STATUSES } from '@/lib/orders/orders'
 
 const mockQuery = vi.mocked(query)
@@ -356,108 +356,6 @@ describe('getStockLedger', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-
-describe('getStockValuation', () => {
-  it('returns products, total, and totalValue with no filters', async () => {
-    mockQueryOne.mockResolvedValue({ total: 3, total_value: '450.75' } as any)
-    mockQueryMany.mockResolvedValue([{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }] as any)
-
-    const result = await getStockValuation()
-
-    expect(result.total).toBe(3)
-    expect(result.totalValue).toBe(450.75)
-    expect(result.products).toHaveLength(3)
-  })
-
-  it('filters by search term', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ search: 'screw' })
-
-    const params = mockQueryOne.mock.calls[0][1] as any[]
-    expect(params[0]).toBe('%screw%')
-  })
-
-  it('filters by categoryName', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ categoryName: 'Fasteners' })
-
-    const params = mockQueryOne.mock.calls[0][1] as any[]
-    expect(params).toContain('Fasteners')
-  })
-
-  it('filters by brandName', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ brandName: 'Unbrako' })
-
-    const params = mockQueryOne.mock.calls[0][1] as any[]
-    expect(params).toContain('Unbrako')
-  })
-
-  it('stockStatus=in_stock appends inventory_quantity > 0 clause', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ stockStatus: 'in_stock' })
-
-    const countSql = mockQueryOne.mock.calls[0][0] as string
-    expect(countSql).toContain('inventory_quantity > 0')
-  })
-
-  it('stockStatus=out_of_stock appends inventory_quantity <= 0 clause', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ stockStatus: 'out_of_stock' })
-
-    const countSql = mockQueryOne.mock.calls[0][0] as string
-    expect(countSql).toContain('inventory_quantity <= 0')
-  })
-
-  it('stockStatus=low_stock appends low stock clause', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ stockStatus: 'low_stock' })
-
-    const countSql = mockQueryOne.mock.calls[0][0] as string
-    expect(countSql).toContain('inventory_quantity > 0 AND rows.inventory_quantity <= 5')
-  })
-
-  it('handles missing total_value gracefully (defaults to 0)', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: null } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    const result = await getStockValuation()
-    expect(result.totalValue).toBe(0)
-  })
-
-  it('returns empty products array when queryMany returns null', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    // filterMeta call (allCategories/allBrands) comes first, then the paginated products call
-    mockQueryMany.mockResolvedValueOnce([] as any) // filterMeta
-    mockQueryMany.mockResolvedValueOnce(null as any) // products
-
-    const result = await getStockValuation()
-    expect(result.products).toEqual([])
-  })
-
-  it('respects custom limit and offset', async () => {
-    mockQueryOne.mockResolvedValue({ total: 0, total_value: '0' } as any)
-    mockQueryMany.mockResolvedValue([] as any)
-
-    await getStockValuation({ limit: 10, offset: 30 })
-
-    // calls[0] = filterMeta, calls[1] = paginated products
-    const pageParams = mockQueryMany.mock.calls[1][1] as any[]
-    expect(pageParams.slice(-2)).toEqual([10, 30])
-  })
-})
 
 // ═════════════════════════════════════════════════════════════════════════════
 // orders.ts

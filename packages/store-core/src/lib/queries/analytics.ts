@@ -1,7 +1,7 @@
 import type { FilterScope } from '@jeffi/list-filters'
 import { queryOne, queryMany, EFFECTIVE_PRICE_SQL, type RevenuePeriod } from './shared'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
-import { getStockValuation } from '@/lib/orders/inventory'
+import { getStockValuationTotals } from '@/lib/orders/stock-valuation'
 import { customerTotals } from '@/lib/crm/customer-orders'
 
 export interface RevenueTrend {
@@ -139,7 +139,7 @@ export async function getProductBreakdowns(): Promise<ProductStats> {
     `),
     // True inventory stock value — reuse the canonical valuation (ex-GST, covers products +
     // variants + sub-variants) so this matches the Stock Ledger → Valuation page exactly.
-    getStockValuation()
+    getStockValuationTotals()
       .then(v => ({ inv_value: v.totalValue }))
       .catch(() => ({ inv_value: 0 })),
     queryMany<{ label: string | null; count: number }>(`
