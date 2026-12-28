@@ -284,6 +284,21 @@ describe('AdvancedFilterPanel', () => {
     }
   })
 
+  it('on a phone opens the only section from the start; a computer keeps it closed', () => {
+    const one = [{ name: 'note', label: 'Note', type: 'text' }] as any
+    const before = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    try {
+      const { unmount } = render(<AdvancedFilterPanel fields={one} mode="sheet" open onClose={() => {}} title="Filters" />)
+      expect(screen.getByText('Note')).toBeInTheDocument()
+      unmount()
+    } finally {
+      window.matchMedia = before
+    }
+    render(<AdvancedFilterPanel fields={one} forceExpanded />)
+    expect(screen.queryByText('Note')).toBeNull()
+  })
+
   it('a single choice of rows is undone by tapping it again', () => {
     const onChange = vi.fn()
     const { rerender } = render(<CheckList label="Brand" multi={false} options={[{ value: 'acme', label: 'Acme' }, { value: 'bolt', label: 'Bolt' }]} values={[]} onChange={onChange} />)

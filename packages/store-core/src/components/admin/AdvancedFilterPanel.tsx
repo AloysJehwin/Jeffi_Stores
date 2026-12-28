@@ -96,13 +96,16 @@ function FilterSection({
   activeCount,
   children,
   compact,
+  first = false,
 }: {
   title: string
   activeCount: number
   children: React.ReactNode
   compact?: boolean
+  /** Open from the start (a phone's only section). */
+  first?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(first)
   const isOpen = open || activeCount > 0
   return (
     <div className="border border-border-default rounded-lg">
@@ -289,7 +292,7 @@ export default function AdvancedFilterPanel({
         const sectionFields = fields.filter(f => (f.section || 'General') === section)
         const sectionActive = sectionFields.filter(f => fieldIsActive(f, searchParams)).length
         return (
-          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact}>
+          <FilterSection key={section} title={section === 'General' ? t('filters.general') : section} activeCount={sectionActive} compact={compact} first={phone && sections.length === 1}>
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
               const rows = phone && (f.type === 'value-help' || ((f.type === 'select' || f.type === 'multi-select') && !!f.options?.length))
