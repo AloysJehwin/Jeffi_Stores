@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ded21643b7b7f9ac534d71571d56368988d546df4d443961637ae8538bbf9e83",
+ "manifestHash": "d5a5f385f176c094360f894cd79c72e32ed93342cb35ea328b04d508208ed126",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -60381,6 +60381,22 @@
      },
      "autoTranslate": {
       "type": "boolean"
+     },
+     "noteClosed": {
+      "type": "object",
+      "properties": {
+       "sessionId": {
+        "type": "string"
+       },
+       "handoffAt": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "sessionId",
+       "handoffAt"
+      ]
      }
     }
    },
