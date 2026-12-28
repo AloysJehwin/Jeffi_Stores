@@ -166,3 +166,7 @@ ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_cl
     FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_claim_id_fkey
     FOREIGN KEY (claim_id) REFERENCES public.platform_coupon_claims(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_set_id_fkey
+    FOREIGN KEY (set_id) REFERENCES public.country_price_sets(id) ON DELETE RESTRICT;

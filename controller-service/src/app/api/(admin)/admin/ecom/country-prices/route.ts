@@ -1,0 +1,50 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { BILLED_CURRENCIES, PLATFORM_PROVIDERS, PRICE_ROUNDINGS, PROPOSAL_RATES_AS_OF, PROPOSED_SETS } from '@jeffi/pricing'
+import { parseBody } from '@/lib/shared/validate'
+import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
+import { PRICED_COUNTRIES, countrySets, saveDraft, storesPerSet } from '@controller/lib/region/country-prices'
+import { countryPricesGate } from '@controller/lib/region/country-prices-access'
+import { planPricesFor } from '@controller/lib/region/plan-prices'
+
+export const dynamic = 'force-dynamic'
+
+// Console → Pricing → Countries: each country's prices abroad. GET: every version, the stores on each, India's plan totals
+// (what a country's prices are made from), the providers and the switch. PUT: save a country's draft.
+
+export async function GET(request: NextRequest) {
+  const caller = await countryPricesGate(request, 'read')
+  if (caller instanceof Response) return caller
+  const [sets, stores, enabled, india] = await Promise.all([countrySets(), storesPerSet(), intlBillingEnabled(), planPricesFor('IN', { fresh: true })])
+  return NextResponse.json({
+    enabled,
+    billed: BILLED_CURRENCIES,
+    providers: PLATFORM_PROVIDERS,
+    countries: PRICED_COUNTRIES,
+    proposal: { asOf: PROPOSAL_RATES_AS_OF, sets: PROPOSED_SETS },
+    sets,
+    stores,
+    plans: india.plans.map(p => ({ slug: p.slug, name: p.name, sizes: p.sizes.map(s => ({ size: s.size, monthInr: s.month.total })) })),
+  })
+}
+
+const Body = z.object({
+  country: z.string().trim().length(2),
+  currency: z.string().trim().length(3),
+  rate: z.number().positive().max(1000),
+  rateAsOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  rateSource: z.string().trim().max(64).nullable().optional(),
+  factor: z.number().min(0.5).max(5),
+  rounding: z.enum(PRICE_ROUNDINGS),
+  planPrices: z.record(z.string().max(40), z.record(z.string().max(20), z.number().positive().max(1_000_000))).optional(),
+  note: z.string().trim().max(500).nullable().optional(),
+})
+
+export async function PUT(request: NextRequest) {
+  const caller = await countryPricesGate(request, 'write')
+  if (caller instanceof Response) return caller
+  const parsed = parseBody(Body, await request.json().catch(() => null))
+  if (!parsed.ok) return parsed.response
+  const result = await saveDraft(parsed.data, caller.actor)
+  return result.ok ? NextResponse.json(result) : NextResponse.json(result, { status: 400 })
+}

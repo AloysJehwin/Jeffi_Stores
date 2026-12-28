@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const auth = vi.hoisted(() => ({ authenticateAdmin: vi.fn() }))
+vi.mock('@/lib/auth/jwt', () => auth)
+const scopes = vi.hoisted(() => ({ hasScope: vi.fn(), isPlatformAdmin: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => scopes)
+const gate = vi.hoisted(() => ({ controllerHostRefusal: vi.fn(), controllerSessionOf: vi.fn() }))
+vi.mock('@/lib/controller-auth/gate', () => gate)
+const lib = vi.hoisted(() => ({ countrySets: vi.fn(), storesPerSet: vi.fn(), saveDraft: vi.fn(), PRICED_COUNTRIES: ['US', 'DE'] }))
+vi.mock('@controller/lib/region/country-prices', () => lib)
+vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: async () => false }))
+const book = vi.hoisted(() => ({ planPricesFor: vi.fn() }))
+vi.mock('@controller/lib/region/plan-prices', () => book)
+
+import { BILLED_CURRENCIES, PROPOSED_SETS } from '@jeffi/pricing'
+import { GET, PUT } from '@controller/app/api/(admin)/admin/ecom/country-prices/route'
+
+const url = 'http://localhost/api/admin/ecom/country-prices'
+const put = (body: unknown) => PUT(new NextRequest(url, { method: 'PUT', body: JSON.stringify(body) }))
+const draft = { country: 'US', currency: 'USD', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1, rounding: 'whole', planPrices: { grow: { small: 39 } }, note: null }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  gate.controllerHostRefusal.mockResolvedValue(null)
+  gate.controllerSessionOf.mockResolvedValue({ userId: 'u-1', email: 'ops@example.test' })
+  auth.authenticateAdmin.mockResolvedValue({ adminId: 'a-1', email: 'admin@example.test', role: 'controller', scopes: [] })
+  scopes.hasScope.mockReturnValue(true)
+  scopes.isPlatformAdmin.mockReturnValue(true)
+  lib.countrySets.mockResolvedValue([{ id: 's1', country: 'US' }])
+  lib.storesPerSet.mockResolvedValue({ s1: 2 })
+  lib.saveDraft.mockResolvedValue({ ok: true, set: { id: 's2' } })
+  book.planPricesFor.mockResolvedValue({ plans: [{ slug: 'grow', name: 'Grow', sizes: [{ size: 'small', month: { net: 2607.58, tax: 469.37, total: 3076.95 } }] }] })
+})
+
+describe('GET /api/admin/ecom/country-prices', () => {
+  it("gives the versions, the stores on each, India's totals, the providers and the switch", async () => {
+    const res = await GET(new NextRequest(url))
+    expect(res.status).toBe(200)
+    const view = await res.json()
+    expect(view).toMatchObject({ enabled: false, billed: BILLED_CURRENCIES, countries: ['US', 'DE'], sets: [{ id: 's1' }], stores: { s1: 2 } })
+    expect(view.proposal.sets).toHaveLength(PROPOSED_SETS.length)
+    expect(view.plans).toEqual([{ slug: 'grow', name: 'Grow', sizes: [{ size: 'small', monthInr: 3076.95 }] }])
+    expect(book.planPricesFor).toHaveBeenCalledWith('IN', { fresh: true })
+    expect(scopes.hasScope).toHaveBeenCalledWith('controller', [], 'ecom_billing:read')
+  })
+
+  it('refuses anyone but platform staff with billing', async () => {
+    scopes.isPlatformAdmin.mockReturnValueOnce(false)
+    expect((await GET(new NextRequest(url))).status).toBe(403)
+    scopes.hasScope.mockReturnValueOnce(false)
+    expect((await GET(new NextRequest(url))).status).toBe(403)
+    auth.authenticateAdmin.mockResolvedValueOnce(null)
+    expect((await GET(new NextRequest(url))).status).toBe(401)
+    expect(lib.countrySets).not.toHaveBeenCalled()
+  })
+})
+
+describe('PUT /api/admin/ecom/country-prices', () => {
+  it('saves the draft as the signed-in member, with billing write', async () => {
+    const res = await put(draft)
+    expect(res.status).toBe(200)
+    expect(lib.saveDraft).toHaveBeenCalledWith(expect.objectContaining({ country: 'US', factor: 1, planPrices: { grow: { small: 39 } } }), { id: 'u-1', email: 'ops@example.test' })
+    expect(scopes.hasScope).toHaveBeenCalledWith('controller', [], 'ecom_billing:write')
+  })
+
+  it('400s a malformed draft or one the rules refuse, and stops at a step-up', async () => {
+    expect((await put({ ...draft, rounding: 'tens' })).status).toBe(400)
+    expect((await put({ ...draft, factor: 7 })).status).toBe(400)
+    expect(lib.saveDraft).not.toHaveBeenCalled()
+    lib.saveDraft.mockResolvedValueOnce({ ok: false, error: 'rateAsOf' })
+    const res = await put(draft)
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ ok: false, error: 'rateAsOf' })
+    gate.controllerHostRefusal.mockResolvedValueOnce(new Response(null, { status: 403 }))
+    expect((await put(draft)).status).toBe(403)
+  })
+})

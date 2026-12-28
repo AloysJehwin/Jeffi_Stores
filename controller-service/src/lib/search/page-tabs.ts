@@ -18,6 +18,7 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'ai', label: 'AI', keywords: ['credits', 'models', 'tokens'] },
     { id: 'messaging', label: 'SMS & WhatsApp add-on', keywords: ['messaging', 'sms', 'whatsapp', 'addon'] },
     { id: 'message-pricing', label: 'Message prices', keywords: ['sms', 'whatsapp', 'email', 'rates'] },
+    { id: 'countries', label: 'Countries', keywords: ['abroad', 'currency', 'exchange rate', 'usd', 'eur', 'gbp', 'international'] },
   ],
   '/providers': [
     { id: 'platform', label: 'Platform default', href: '' },

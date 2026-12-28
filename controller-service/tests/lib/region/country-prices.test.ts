@@ -1,0 +1,173 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+type Row = Record<string, unknown>
+const state = vi.hoisted(() => ({
+  billed: ['INR'] as string[],
+  on: false,
+  rows: {} as Record<string, Row[]>,
+  sql: [] as { sql: string; params: unknown[] }[],
+}))
+
+vi.mock('server-only', () => ({}))
+vi.mock('@jeffi/pricing', async importOriginal => ({ ...(await importOriginal<typeof import('@jeffi/pricing')>()), BILLED_CURRENCIES: state.billed }))
+vi.mock('@/lib/tenant-registry', () => ({
+  controlPlanePool: () => ({
+    query: async (sql: string, params: unknown[] = []) => {
+      state.sql.push({ sql, params })
+      const key = Object.keys(state.rows).find(k => sql.includes(k))
+      return { rows: key ? state.rows[key] : [] }
+    },
+  }),
+}))
+vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: vi.fn(async () => state.on) }))
+
+import { PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit } from '@jeffi/pricing'
+import { controllerAudit } from '@/lib/controller-auth/audit'
+import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
+import {
+  RUPEES, confirmDraft, countryMoney, discardDraft, draftProposal, fixTenantPrices, moveTenantPrices, saveDraft,
+} from '@controller/lib/region/country-prices'
+
+const row = (over: Row = {}): Row => ({
+  id: 'set-us-1', country: 'US', currency: 'USD', rate: 0.0107, rate_as_of: '2026-12-28', fx_source: 'ECB', factor: 1, rounding: 'whole',
+  plan_prices: {}, note: null, created_by: 'staff@example.com', created_at: new Date('2026-12-29T08:00:00Z'), updated_at: new Date('2026-12-29T08:00:00Z'),
+  confirmed_by: 'founder@example.com', confirmed_at: new Date('2026-12-29T09:00:00Z'), ...over,
+})
+const actor = { id: 'm1', email: 'staff@example.com' }
+const asked = (part: string) => state.sql.filter(s => s.sql.includes(part))
+
+beforeEach(() => {
+  state.billed.splice(0, state.billed.length, 'INR')
+  state.on = false
+  state.rows = {}
+  state.sql = []
+  vi.mocked(controllerAudit).mockClear()
+  vi.mocked(intlBillingEnabled).mockClear()
+})
+
+describe('countryMoney', () => {
+  it('keeps India in rupees without asking anything', async () => {
+    state.billed.push('USD')
+    state.on = true
+    expect(await countryMoney('in')).toBe(RUPEES)
+    expect(state.sql).toEqual([])
+    expect(intlBillingEnabled).not.toHaveBeenCalled()
+  })
+
+  it('stays in rupees abroad while billing charges rupees only, or while the switch is off', async () => {
+    state.rows = { 'FROM country_price_sets WHERE country': [row()] }
+    expect(await countryMoney('US')).toBe(RUPEES)
+    expect(intlBillingEnabled).not.toHaveBeenCalled()
+    state.billed.push('USD')
+    expect(await countryMoney('US')).toBe(RUPEES)
+    expect(intlBillingEnabled).toHaveBeenCalledTimes(1)
+    expect(state.sql).toEqual([])
+  })
+
+  it("converts with the country's confirmed prices once all is on, own plan prices first", async () => {
+    state.billed.push('USD')
+    state.on = true
+    state.rows = { 'FROM country_price_sets WHERE country': [row({ factor: 1.1, plan_prices: { grow: { small: 39 } } })] }
+    const money = await countryMoney('us')
+    const set = { country: 'US', currency: 'USD', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1.1, rounding: 'whole' as const, planPrices: {} }
+    expect(money.currency).toBe('USD')
+    expect(money.fx?.asOf).toBe('2026-12-28')
+    expect(money.fx?.perInr).toBeCloseTo(0.01177, 6)
+    expect(money.month(3076.95)).toBe(localMonthly(set, 3076.95))
+    expect(money.month(3076.95, { slug: 'grow', size: 'small' })).toBe(39)
+    expect(money.month(3076.95, { slug: 'grow', size: 'medium' })).toBe(localMonthly(set, 3076.95))
+    expect(money.unit(1.2)).toBe(localUnit(set, 1.2))
+    expect(money.normal(16.2)).toBe(17)
+    expect(asked('confirmed_at IS NOT NULL')[0].params).toEqual(['US'])
+  })
+
+  it('stays in rupees when the prices are in a currency billing cannot charge, or there are none', async () => {
+    state.billed.push('USD')
+    state.on = true
+    state.rows = { 'FROM country_price_sets WHERE country': [row({ country: 'AU', currency: 'AUD' })] }
+    expect(await countryMoney('AU')).toBe(RUPEES)
+    state.rows = {}
+    expect(await countryMoney('GB')).toBe(RUPEES)
+  })
+
+  it("prices a store at the version fixed for it, and ignores a version of another country", async () => {
+    state.billed.push('USD')
+    state.on = true
+    state.rows = {
+      'FROM tenant_price_sets t JOIN': [row({ id: 'set-us-old', rate: 0.012 })],
+      'FROM country_price_sets WHERE country': [row()],
+    }
+    expect((await countryMoney('US', { tenantId: 't1' })).fx?.perInr).toBeCloseTo(0.012, 6)
+    expect(asked('FROM tenant_price_sets t JOIN')[0].params).toEqual(['t1'])
+    state.rows['FROM country_price_sets WHERE country'] = []
+    expect((await countryMoney('GB', { tenantId: 't1' })).currency).toBe('INR')
+  })
+})
+
+describe('drafts and the confirmation', () => {
+  it('saves one draft per country, abroad only, and refuses unsound prices', async () => {
+    const draft = { country: 'us', currency: ' usd ', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1, rounding: 'whole' as const, note: ' first ' }
+    state.rows = { 'INSERT INTO country_price_sets': [row({ confirmed_at: null, confirmed_by: null })] }
+    expect(await saveDraft({ ...draft, country: 'IN' }, actor)).toEqual({ ok: false, error: 'country' })
+    expect(await saveDraft({ ...draft, country: 'JP' }, actor)).toEqual({ ok: false, error: 'country' })
+    expect(await saveDraft({ ...draft, factor: 9 }, actor)).toEqual({ ok: false, error: 'factor' })
+    expect(state.sql).toEqual([])
+    const r = await saveDraft(draft, actor)
+    expect(r).toMatchObject({ ok: true, set: { id: 'set-us-1', confirmedAt: null } })
+    const insert = asked('INSERT INTO country_price_sets')[0]
+    expect(insert.sql).toContain('ON CONFLICT (country) WHERE confirmed_at IS NULL')
+    expect(insert.params).toEqual(['US', 'USD', 0.0107, '2026-12-28', null, 1, 'whole', '{}', 'first', 'staff@example.com'])
+  })
+
+  it('fills drafts from the proposal for the countries that have nothing yet', async () => {
+    state.rows = { 'SELECT DISTINCT country': [{ country: 'US' }, { country: 'DE' }], 'INSERT INTO country_price_sets': [row({ confirmed_at: null })] }
+    expect(await draftProposal(actor)).toBe(PROPOSED_SETS.length - 2)
+    const inserts = asked('INSERT INTO country_price_sets')
+    expect(inserts.map(i => i.params[0])).not.toContain('US')
+    expect(inserts.every(i => i.params[3] === PROPOSAL_RATES_AS_OF)).toBe(true)
+  })
+
+  it('confirms a draft only with its country typed again, once, and records who did', async () => {
+    state.rows = { 'WHERE id = $1': [] }
+    expect(await confirmDraft('x', 'US', actor)).toEqual({ ok: false, error: 'notFound' })
+    state.rows = { 'SELECT id::text AS id': [row()] }
+    expect(await confirmDraft('set-us-1', 'US', actor)).toEqual({ ok: false, error: 'notDraft' })
+    state.rows = { 'SELECT id::text AS id': [row({ confirmed_at: null, confirmed_by: null })] }
+    expect(await confirmDraft('set-us-1', 'GB', actor)).toEqual({ ok: false, error: 'confirmMismatch' })
+    expect(asked('UPDATE country_price_sets')).toEqual([])
+    state.rows = { 'UPDATE country_price_sets': [row()], 'SELECT id::text AS id': [row({ confirmed_at: null, confirmed_by: null })] }
+    const r = await confirmDraft('set-us-1', ' us ', actor)
+    expect(r).toMatchObject({ ok: true, set: { country: 'US', confirmedBy: 'founder@example.com' } })
+    expect(asked('UPDATE country_price_sets')[0].params).toEqual(['set-us-1', 'staff@example.com'])
+    expect(controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'confirm', entityType: 'country_price_set', entityId: 'set-us-1' }))
+  })
+
+  it('throws away a draft, never a confirmed version', async () => {
+    expect(await discardDraft('set-us-1', actor)).toBe(false)
+    expect(controllerAudit).not.toHaveBeenCalled()
+    state.rows = { 'DELETE FROM country_price_sets': [{ country: 'US' }] }
+    expect(await discardDraft('set-us-2', actor)).toBe(true)
+    expect(asked('DELETE FROM country_price_sets')[0].sql).toContain('confirmed_at IS NULL')
+    expect(controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'discard', entityId: 'set-us-2' }))
+  })
+})
+
+describe("a store's version", () => {
+  it('is fixed at subscription to the version in force, and kept after', async () => {
+    state.rows = { 'SELECT set_id::text AS id': [{ id: 'set-us-1' }] }
+    expect(await fixTenantPrices('t1', 'US')).toBe('set-us-1')
+    const insert = asked('INSERT INTO tenant_price_sets')[0]
+    expect(insert.sql).toContain('ON CONFLICT (tenant_id) DO NOTHING')
+    expect(insert.params).toEqual(['t1', 'US', null])
+  })
+
+  it('moves only to a confirmed version of its own country, by our decision', async () => {
+    expect(await moveTenantPrices('t1', 'set-gb-1', 'US', actor)).toBe(false)
+    expect(controllerAudit).not.toHaveBeenCalled()
+    state.rows = { 'INSERT INTO tenant_price_sets': [{ set_id: 'set-us-2' }] }
+    expect(await moveTenantPrices('t1', 'set-us-2', 'US', actor)).toBe(true)
+    expect(asked('INSERT INTO tenant_price_sets')[1].sql).toContain('confirmed_at IS NOT NULL')
+    expect(controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'move_prices', entityType: 'tenant', entityId: 't1' }))
+  })
+})

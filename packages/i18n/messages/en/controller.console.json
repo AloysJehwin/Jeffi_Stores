@@ -4412,7 +4412,8 @@
       "server": "Server",
       "ai": "AI",
       "messaging": "SMS & WhatsApp add-on",
-      "messagePrices": "Message prices"
+      "messagePrices": "Message prices",
+      "countries": "Countries"
     },
     "settings": {
       "gstRate": "GST rate",
@@ -4581,6 +4582,88 @@
         "call": "per call",
         "audio_minute": "per audio minute",
         "tts_1k_chars": "per 1k spoken characters"
+      }
+    },
+    "countries": {
+      "intro": "Each country's plan prices in its own currency: India's price with its GST in it, at the rate of a given day, times the country's factor, rounded up to a normal price. Nothing applies before you confirm it, and a store keeps the prices it subscribed on until you move it.",
+      "fill": "Draft the proposal",
+      "filled": "{count, plural, =0 {No country needed a draft} one {One draft made} other {{count} drafts made}}",
+      "switchOn": "Charging abroad in own currency: on",
+      "switchOff": "Charging abroad in own currency: off",
+      "billed": "Billing charges: {currencies}",
+      "rupeesNote": "Until billing charges a country's currency, its stores see and pay rupees, as today.",
+      "col": {
+        "country": "Country",
+        "inForce": "In force",
+        "draft": "Draft",
+        "provider": "Charged by",
+        "actions": "Actions"
+      },
+      "version": "{currency} {rate} per rupee of {date}, ×{factor}",
+      "ownPrices": "own plan prices",
+      "stale": "Rate older than two weeks: update it before confirming",
+      "rounding": {
+        "whole": "Whole",
+        "nine": "Ending in 9",
+        "cents": "To the cent"
+      },
+      "since": "since {date}",
+      "stores": "{count, plural, =0 {no stores} one {one store} other {{count} stores}}",
+      "rupees": "Rupees, as today",
+      "provider": {
+        "razorpay": "Razorpay (international cards)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "No one: pays in rupees"
+      },
+      "newDraft": "Write a draft",
+      "editDraft": "Edit the draft",
+      "confirm": "Confirm",
+      "discard": "Throw away the draft",
+      "discardTitle": "Throw away the draft for {country}?",
+      "discardMessage": "The prices in force stay as they are.",
+      "discarded": "Draft thrown away",
+      "history": "Earlier prices",
+      "historyOf": "Earlier prices in {country}",
+      "confirmTitle": "Confirm the prices for {country}?",
+      "confirmMessage": "New subscriptions in {country} get these prices once billing charges {currency} and charging abroad is on. Stores already subscribed keep theirs. Type {code} to confirm.",
+      "confirmed": "Prices for {country} confirmed",
+      "saved": "Draft saved",
+      "dialogTitle": "Prices for {country}",
+      "cancel": "Cancel",
+      "save": "Save the draft",
+      "field": {
+        "currency": "Currency",
+        "rate": "Rate",
+        "rateHint": "Units of the currency per rupee",
+        "rateAsOf": "Rate of",
+        "factor": "Factor",
+        "factorHint": "1 is India's price at that rate",
+        "rounding": "Rounding",
+        "source": "Rate from",
+        "note": "Note"
+      },
+      "preview": {
+        "title": "Plan prices a month",
+        "hint": "India's total with GST in it, then the price here. An own price replaces the computed one; leave it empty to keep that.",
+        "plan": "Plan",
+        "india": "India",
+        "computed": "Computed",
+        "own": "Own price",
+        "ownFor": "Own price for {plan}"
+      },
+      "error": {
+        "country": "This country can't have its own prices.",
+        "currency": "Give a three-letter currency other than rupees.",
+        "rate": "The rate must be a number above zero.",
+        "rateAsOf": "The rate's date must be a real day, not in the future.",
+        "factor": "The factor must be between 0.5 and 5.",
+        "rounding": "Choose a rounding.",
+        "planPrice": "Own prices must be numbers above zero.",
+        "confirmMismatch": "The country code typed doesn't match.",
+        "notDraft": "This draft was already confirmed or thrown away.",
+        "notFound": "This draft no longer exists.",
+        "generic": "That didn't work. Try again."
       }
     }
   },

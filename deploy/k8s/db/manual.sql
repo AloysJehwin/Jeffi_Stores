@@ -322,6 +322,18 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- The country price version a store pays (control plane; a new table, so nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenant_price_sets_tenant_id_fkey' AND conrelid = 'public.tenant_price_sets'::regclass) THEN
+    ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenant_price_sets_set_id_fkey' AND conrelid = 'public.tenant_price_sets'::regclass) THEN
+    ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_set_id_fkey FOREIGN KEY (set_id) REFERENCES public.country_price_sets(id) ON DELETE RESTRICT;
+  END IF;
+END $$;
+
 -- The audit trigger of a new table (the diff creates no triggers).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN

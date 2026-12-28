@@ -383,3 +383,7 @@ ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_cl
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_kind_check CHECK (kind IN ('design','plan','addon','wallet_credit'));
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_state_check CHECK (state IN ('held','used','released'));
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_rounding_check CHECK (rounding IN ('whole','nine','cents'));
+ALTER TABLE ONLY public.country_price_sets ADD CONSTRAINT country_price_sets_values_check CHECK (fx_per_inr > 0 AND factor > 0);
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_pkey PRIMARY KEY (tenant_id);

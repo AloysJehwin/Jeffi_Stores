@@ -182,3 +182,6 @@ CREATE INDEX IF NOT EXISTS idx_provider_registry_models_provider ON public.provi
 CREATE INDEX IF NOT EXISTS idx_platform_coupon_claims_owner ON public.platform_coupon_claims USING btree (owner_id, claimed_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_coupon_uses_open ON public.platform_coupon_uses USING btree (claim_id, benefit) WHERE (state <> 'released');
 CREATE INDEX IF NOT EXISTS idx_platform_coupon_uses_ref ON public.platform_coupon_uses USING btree (ref) WHERE (ref IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_country_price_sets_country ON public.country_price_sets USING btree (country, confirmed_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_country_price_sets_draft ON public.country_price_sets USING btree (country) WHERE (confirmed_at IS NULL);
+CREATE INDEX IF NOT EXISTS idx_tenant_price_sets_set ON public.tenant_price_sets USING btree (set_id);
