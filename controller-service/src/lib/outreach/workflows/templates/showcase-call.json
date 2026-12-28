@@ -901,6 +901,129 @@
           }
         },
         {
+          "id": "ask_check",
+          "type": "showcase",
+          "label": "Still missing?",
+          "config": {
+            "resource": "site",
+            "operation": "get",
+            "includePreviewLink": false
+          },
+          "position": {
+            "x": 4840,
+            "y": -560
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_need",
+          "type": "logic.if",
+          "label": "Details missing?",
+          "config": {
+            "conditions": [
+              {
+                "left": "{{= $count($nodes.ask_check.missing) }}",
+                "op": "gt",
+                "right": "0"
+              },
+              {
+                "left": "{{nodes.ask_check.published}}",
+                "op": "not_equals",
+                "right": "true"
+              }
+            ],
+            "combinator": "and"
+          },
+          "position": {
+            "x": 5072,
+            "y": -560
+          }
+        },
+        {
+          "id": "ask_missing",
+          "type": "whatsapp.ask",
+          "label": "Ask for what is missing",
+          "config": {
+            "question": "The details your website still needs: {{= $join($nodes.ask_check.missing, \", \") }}",
+            "answerType": "free",
+            "template": "details_needed",
+            "templateAsks": true,
+            "timeoutMinutes": 720,
+            "saveAs": "missing_details"
+          },
+          "position": {
+            "x": 5300,
+            "y": -560
+          }
+        },
+        {
+          "id": "ask_apply",
+          "type": "showcase",
+          "label": "Add the answer to the site",
+          "config": {
+            "resource": "site",
+            "operation": "update",
+            "instruction": "Add these details the owner sent on WhatsApp: {{nodes.ask_missing.answer}}"
+          },
+          "position": {
+            "x": 5560,
+            "y": -720
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_tell",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "{{lead.business_name}} sent the missing details",
+            "message": "{{nodes.ask_missing.answer}}{{nodes.ask_apply.error}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 5820,
+            "y": -720
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_alert",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "Could not ask {{lead.business_name}} on WhatsApp",
+            "message": "{{nodes.ask_missing.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 5560,
+            "y": -400
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
+          "id": "ask_stopped",
+          "type": "end",
+          "label": "Stopped on WhatsApp",
+          "config": {
+            "outcome": "opted_out"
+          },
+          "position": {
+            "x": 5820,
+            "y": -400
+          }
+        },
+        {
           "id": "send_alert",
           "type": "team",
           "label": "Tell the team",
@@ -2286,10 +2409,10 @@
           "to": "unsent"
         },
         {
-          "id": "preview.ok>watch",
+          "id": "preview.out>ask_check",
           "from": "preview",
           "fromPort": "out",
-          "to": "watch"
+          "to": "ask_check"
         },
         {
           "id": "watch.site.published>won~watch_by",
@@ -2810,6 +2933,90 @@
           "from": "back",
           "fromPort": "out",
           "to": "back_result"
+        },
+        {
+          "id": "ask_check.out>ask_need",
+          "from": "ask_check",
+          "fromPort": "out",
+          "to": "ask_need"
+        },
+        {
+          "id": "ask_check.error>watch",
+          "from": "ask_check",
+          "fromPort": "error",
+          "to": "watch"
+        },
+        {
+          "id": "ask_need.true>ask_missing",
+          "from": "ask_need",
+          "fromPort": "true",
+          "to": "ask_missing"
+        },
+        {
+          "id": "ask_need.false>watch",
+          "from": "ask_need",
+          "fromPort": "false",
+          "to": "watch"
+        },
+        {
+          "id": "ask_missing.answered>ask_apply",
+          "from": "ask_missing",
+          "fromPort": "answered",
+          "to": "ask_apply"
+        },
+        {
+          "id": "ask_missing.no_answer>watch",
+          "from": "ask_missing",
+          "fromPort": "no_answer",
+          "to": "watch"
+        },
+        {
+          "id": "ask_missing.failed>ask_alert",
+          "from": "ask_missing",
+          "fromPort": "failed",
+          "to": "ask_alert"
+        },
+        {
+          "id": "ask_missing.stopped>ask_stopped",
+          "from": "ask_missing",
+          "fromPort": "stopped",
+          "to": "ask_stopped"
+        },
+        {
+          "id": "ask_apply.out>ask_tell",
+          "from": "ask_apply",
+          "fromPort": "out",
+          "to": "ask_tell"
+        },
+        {
+          "id": "ask_apply.error>ask_tell",
+          "from": "ask_apply",
+          "fromPort": "error",
+          "to": "ask_tell"
+        },
+        {
+          "id": "ask_tell.out>watch",
+          "from": "ask_tell",
+          "fromPort": "out",
+          "to": "watch"
+        },
+        {
+          "id": "ask_tell.error>watch",
+          "from": "ask_tell",
+          "fromPort": "error",
+          "to": "watch"
+        },
+        {
+          "id": "ask_alert.out>watch",
+          "from": "ask_alert",
+          "fromPort": "out",
+          "to": "watch"
+        },
+        {
+          "id": "ask_alert.error>watch",
+          "from": "ask_alert",
+          "fromPort": "error",
+          "to": "watch"
         }
       ],
       "groups": [

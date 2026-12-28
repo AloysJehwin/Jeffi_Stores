@@ -230,6 +230,70 @@
         }
       }
     },
+    "whatsappAsk": {
+      "label": "Ask on WhatsApp and wait",
+      "description": "Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked) each have their own exit. The answer is kept on the contact.",
+      "fields": {
+        "question": {
+          "help": "Up to 1024 characters, in the language the person speaks."
+        },
+        "answerType": {
+          "label": "Answer",
+          "options": {
+            "free": "Free answer",
+            "buttons": "Reply buttons (up to 3)",
+            "list": "List (up to 10)"
+          }
+        },
+        "options": {
+          "label": "Options",
+          "help": "Buttons: one to three, up to 20 characters each. List: up to ten, up to 24 characters each."
+        },
+        "listButton": {
+          "label": "List button",
+          "help": "The text on the button that opens the list, up to 20 characters."
+        },
+        "template": {
+          "label": "Template when the chat is closed",
+          "help": "WhatsApp lets a business write first only with an approved template. When the person has not written in the last 24 hours this template goes, and the question follows their reply. Without one the step takes \"failed\" then."
+        },
+        "params": {
+          "label": "Template values",
+          "help": "One value for each '{{n}}' of the template, its header media and its button link."
+        },
+        "templateAsks": {
+          "label": "The template asks the question",
+          "help": "On: the template goes every time, in the language of the person, and their reply to it is the answer."
+        },
+        "timeoutMinutes": {
+          "label": "Wait for the answer (minutes)"
+        },
+        "remindAfterMinutes": {
+          "label": "Remind after (minutes)",
+          "help": "Empty or 0: no reminder. Shorter than the wait."
+        },
+        "reminder": {
+          "label": "Reminder",
+          "help": "Empty: the question again. When the chat is closed by then, the template goes again instead."
+        },
+        "saveAs": {
+          "label": "Keep the answer as",
+          "help": "The name the answer is kept under on the contact, like opening_hours. Empty: the id of this step."
+        }
+      },
+      "outputs": {
+        "answer": "The answer: the picked option, else what they wrote. Empty for a voice note or picture without words.",
+        "option": "The option they picked; empty when the answer is not one of them.",
+        "index": "The number of the picked option, 1 for the first; 0 for none.",
+        "hasMedia": "True when the answer was a voice note, a picture or another file.",
+        "messageId": "The id of the answer.",
+        "question": "The question as it went.",
+        "via": "\"question\", or \"template\" when the chat was closed and the template went.",
+        "reminded": "True when the reminder went.",
+        "reason": "Why it stopped: opted_out, suppressed or taken_over; \"timeout\" on no answer.",
+        "error": "Why it could not ask (failed exit)."
+      }
+    },
     "emailSend": {
       "label": "Send email",
       "description": "Sends a plain email through the platform’s mail sender. Nothing is sent while mail is switched off.",
@@ -2837,6 +2901,7 @@
     "done": "done",
     "answered": "answered",
     "noAnswer": "no_answer",
+    "stopped": "stopped",
     "true": "true",
     "false": "false",
     "default": "default",

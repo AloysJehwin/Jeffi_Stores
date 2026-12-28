@@ -125,6 +125,21 @@ describe('the Showcase site builder in the templates', () => {
     })
     expect(g.nodes.find(n => n.id === 'site_compose')!.config).toMatchObject({ timeoutMinutes: 45 })
   })
+
+  it('after the preview, asks on WhatsApp for what the site still needs, and every way that wait ends goes on', () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    expect(to('preview', 'out')).toEqual(['ask_check'])
+    expect(to('ask_need', 'true')).toEqual(['ask_missing'])
+    expect(to('ask_need', 'false')).toEqual(['watch'])
+    expect(g.nodes.find(n => n.id === 'ask_missing')).toMatchObject({ type: 'whatsapp.ask', config: { template: 'details_needed', templateAsks: true, answerType: 'free' } })
+    expect(to('ask_missing', 'answered')).toEqual(['ask_apply'])
+    expect(to('ask_missing', 'no_answer')).toEqual(['watch'])
+    expect(to('ask_missing', 'failed')).toEqual(['ask_alert'])
+    expect(g.nodes.find(n => n.id === to('ask_missing', 'stopped')[0])).toMatchObject({ type: 'end', config: { outcome: 'opted_out' } })
+    expect(g.nodes.find(n => n.id === 'ask_apply')!.config).toMatchObject({ operation: 'update', instruction: expect.stringContaining('{{nodes.ask_missing.answer}}') })
+    for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
+  })
 })
 
 describe('the templates that show the newer nodes together', () => {

@@ -11,6 +11,7 @@ import { runAgentTurn } from './agent/runtime'
 import { OPT_OUT_CONFIRMATION } from './agent/wa-lines'
 import type { OutreachBrief } from './build'
 import { LANGUAGES, type OutreachContact, type OutreachLanguage } from './types'
+import { replyKeys } from './workflows/ask-keys'
 
 export { OPT_OUT_CONFIRMATION }
 
@@ -180,7 +181,7 @@ async function waitingWorkflowContact(phone: string): Promise<OutreachContact | 
 }
 async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
   try {
-    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null }, ...(messageId ? { dedupeKey: `wa:${messageId}` } : {}) })
+    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null, ...replyKeys(m.text, m.buttonId) }, ...(messageId ? { dedupeKey: `wa:${messageId}` } : {}) })
     return r.resumed
   } catch {
     return 0
@@ -236,6 +237,8 @@ export async function optOut(contact: Pick<OutreachContact, 'id' | 'phone'>, lan
     [contact.phone]
   )
   await recordEvent(contact.id, 'suppression_added', { actor: ACTOR, data: { phone: contact.phone, reason: 'whatsapp_stop', source: 'whatsapp' } })
+  // A question waiting for their answer ends on its "stopped" exit now, not at its deadline.
+  await workflowEngine().then(e => e.emitWorkflowEvent({ kind: 'contact.stopped', subjectType: 'contact', subjectId: contact.id, data: { reason: 'opted_out' } })).catch(() => {})
   if (why.quiet) return true
   const sent = await sendOutreachText(contact.id, OPT_OUT_CONFIRMATION[lang], { actor: ACTOR, optOutConfirmation: true })
   return sent.ok

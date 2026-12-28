@@ -93,6 +93,26 @@ const whatsappButtons: Rule = (_n, c, { err, dupes }) => {
   if (typeof c.body === 'string' && c.body.length > 1024) err('body', 'The question is at most 1024 characters')
 }
 
+const whatsappAsk: Rule = (_n, c, { err, warn, dupes }) => {
+  const kind = c.answerType === 'buttons' || c.answerType === 'list' ? c.answerType : 'free'
+  const o = strings(c.options)
+  if (kind === 'buttons' && o.length > 3) err('options', 'WhatsApp allows up to 3 buttons')
+  if (kind === 'buttons' && o.some(x => x.length > 20)) err('options', 'A button label is at most 20 characters')
+  if (kind === 'list' && o.length > 10) err('options', 'A WhatsApp list has up to 10 rows')
+  if (kind === 'list' && o.some(x => x.length > 24)) err('options', 'A list row is at most 24 characters')
+  if (kind === 'list' && typeof c.listButton === 'string' && c.listButton.trim().length > 20) err('listButton', 'The list button is at most 20 characters')
+  if (kind !== 'free') dupes(o, 'options', true)
+  if (typeof c.question === 'string' && c.question.length > 1024) err('question', 'The question is at most 1024 characters')
+  utility(c, 'template', err)
+  if (empty(c.template)) {
+    if (c.templateAsks === true) err('template', '"The template asks the question" needs a template')
+    else warn({ field: 'template', message: 'No template: when the person has not written in the last 24 hours WhatsApp does not let the question go, and the step takes "failed". Pick an approved template to open the chat.' })
+  }
+  const wait = Number(c.timeoutMinutes ?? 1440)
+  const remind = Number(c.remindAfterMinutes ?? 0)
+  if (remind > 0 && Number.isFinite(wait) && remind >= wait) err('remindAfterMinutes', 'The reminder has to come before the wait ends')
+}
+
 const whatsappMedia: Rule = (_n, c, { err }) => {
   const u = c.url
   if (typeof u === 'string' && u.trim() && !hasTemplate(u) && !/^https:\/\//i.test(u.trim())) err('url', 'Only https links are allowed')
@@ -395,6 +415,7 @@ export const CHECKS: Record<string, CheckFn> = {
   'agent.router': run(agentRouter),
   'agent.team': run(agentTeam),
   'whatsapp.buttons': run(whatsappButtons),
+  'whatsapp.ask': run(whatsappAsk),
   'whatsapp.media': run(whatsappMedia),
   'flow.split': run(flowSplit),
   'flow.wait_until': run(flowWaitUntil),

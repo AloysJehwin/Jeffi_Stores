@@ -221,6 +221,8 @@ export interface WaitSpec {
   timeoutAt: string | null
   /** ISO start of the advance that parked: an event created at or after it satisfies this wait (the inbox reads it). */
   since?: string
+  /** One-run events: among the waits an event matches, one whose entry here equals the event's data (lists: any of) goes before newer ones; an earlier entry first. */
+  prefer?: Record<string, unknown>[]
 }
 
 export interface RunAnnotation {
@@ -321,7 +323,7 @@ export interface WorkflowGlobalSettings {
   updatedAt: string | null
 }
 
-export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.event', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
+export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.event', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'contact.stopped', 'custom'] as const
 export type WorkflowEventKind = (typeof WORKFLOW_EVENT_KINDS)[number]
 
 export interface WorkflowEvent {
