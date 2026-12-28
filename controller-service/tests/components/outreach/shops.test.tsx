@@ -19,6 +19,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { ToastProvider } from '@/contexts/ToastContext'
+import { stateChoices } from '@controller/app/(controller)/controller/workflows/shops/shop-text'
 import ShopsClient from '@controller/app/(controller)/controller/workflows/shops/ShopsClient'
 import { CONTACT_RULES } from '@controller/lib/outreach/shops/contact-rules'
 import { SHOPS_API, type ShopRow } from '@controller/lib/outreach/shops/model'
@@ -58,7 +59,6 @@ afterEach(() => {
 
 const show = (states = ['IN-TN']) => render(<ToastProvider><ConfirmProvider><ShopsClient states={states} /></ConfirmProvider></ToastProvider>)
 const onPhone = () => vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList)
-const states = () => screen.queryAllByRole('option', { name: /^State: / }).map(o => o.textContent!.slice(7))
 const sent = (method: string) => calls.filter(c => c.method === method)
 const asked = () => new URL(sent('GET').at(-1)!.url, 'http://x').searchParams
 const openSearch = async () => {
@@ -115,17 +115,16 @@ describe('ShopsClient', () => {
   })
 
   it('offers only states that have shops, with their country once there are several', async () => {
-    const view = show(['IN-TN'])
+    const names = (codes: string[]) => stateChoices(codes, 'en').map(o => o.label)
+    expect(names(['IN-TN'])).toEqual(['Tamil Nadu'])
+    expect(names(['US-TX', 'IN-TN', 'IN-XX'])).toEqual(['Tamil Nadu (India)', 'Texas (United States)'])
+    show(['IN-TN'])
     await screen.findAllByText('Mala Silks')
-    expect(states()).toEqual(['Tamil Nadu'])
-    view.unmount()
-    show(['US-TX', 'IN-TN', 'IN-XX'])
-    await screen.findAllByText('Mala Silks')
-    expect(states()).toEqual(['Tamil Nadu (India)', 'Texas (United States)'])
+    expect(screen.queryAllByText(/^State: /)).not.toHaveLength(0)
     cleanup()
     show([])
     await screen.findAllByText('Mala Silks')
-    expect(states()).toEqual([])
+    expect(screen.queryAllByText(/^State: /)).toHaveLength(0)
   })
 
   it('takes a shop off the list, undoes it, and puts one back in the other view', async () => {

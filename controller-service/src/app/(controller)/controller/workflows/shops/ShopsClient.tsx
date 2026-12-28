@@ -16,14 +16,13 @@ import { dateIN } from '@controller/components/admin/ecom/cells'
 import { callValues } from '@controller/lib/outreach/shops/call-values'
 import { OPEN_COUNTRIES, SHOP_WAYS } from '@controller/lib/outreach/shops/contact-rules'
 import { MAP_CREDIT, SHOP_KEEP_DAYS, SHOPS_API, SHOPS_PAGE_SIZE, TRADES, mapUrl, type ShopList, type ShopRow, type ShopStatus } from '@controller/lib/outreach/shops/model'
-import { SHOP_REGIONS } from '@controller/lib/outreach/shops/regions'
 import { handToStartForm } from '@controller/lib/outreach/shops/start-form'
 import MakePreview from '../previews/MakePreview'
 import { BASE, LANGUAGE_LABEL, maskPhone } from '../shared'
 import FindShops from './FindShops'
 import ShopHours from './ShopHours'
 import ShopSheet from './ShopSheet'
-import { shopPlace, siteHost, WAY_TONE } from './shop-text'
+import { shopPlace, siteHost, stateChoices, WAY_TONE } from './shop-text'
 
 /** The shops found on the open map. Filters live in the address; the search opens as a dialog. */
 export default function ShopsClient({ states }: {
@@ -46,9 +45,7 @@ export default function ShopsClient({ states }: {
 
   // i18n-keys: controller.console.outreach.shops.trades.*, controller.console.outreach.shops.ways.*
   const fields = useMemo<FilterField[]>(() => {
-    const listed = new Set([...states, ...splitFilterValues(region, { commas: true })])
-    const abroad = new Set([...listed].map(code => code.slice(0, 2))).size > 1
-    const regions = OPEN_COUNTRIES.flatMap(c => SHOP_REGIONS[c].filter(r => listed.has(r.code)).map(r => ({ value: r.code, label: abroad ? `${r.name} (${countryName(c, locale)})` : r.name })))
+    const regions = stateChoices([...states, ...splitFilterValues(region, { commas: true })], locale)
     return [
       { key: 'country', name: 'country', type: 'multi-select', quick: true, label: t('outreach.shops.country'), options: OPEN_COUNTRIES.map(c => ({ value: c, label: countryName(c, locale) })) },
       ...(regions.length ? [{ key: 'region', name: 'region', type: 'multi-select' as const, quick: true, label: t('outreach.shops.state'), options: regions }] : []),
