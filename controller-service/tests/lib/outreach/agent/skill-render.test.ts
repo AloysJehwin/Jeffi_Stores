@@ -4,7 +4,7 @@ vi.mock('@controller/lib/outreach/agent/catalog', async () => await import('./sk
 
 import { BUILTIN_SKILLS, DEFAULT_SKILL_SLUG } from '@controller/lib/outreach/agent/skill/builtin'
 import { parseSkill } from '@controller/lib/outreach/agent/skill/parse'
-import { PLACEHOLDERS, personaNameFor, renderSystemPrompt, skillLanguage } from '@controller/lib/outreach/agent/skill/render'
+import { PLACEHOLDERS, agoWords, personaNameFor, renderSystemPrompt, skillLanguage } from '@controller/lib/outreach/agent/skill/render'
 import type { RenderContext } from '@controller/lib/outreach/agent/types'
 import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, SCRIPT_VERSION, SPOKEN, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { LANGUAGES } from '@controller/lib/outreach/types'
@@ -247,9 +247,37 @@ describe('what is already on file', () => {
     expect(p).toContain('the number of this chat')
   })
 
+  it('starts a call from what already happened: when the link went, their yes to going live, the design, the live link', () => {
+    const site = { previewStarted: true, previewSent: true, tools: ['startPreview', 'sendLink'] }
+    const p = renderSystemPrompt(s, ctx({ ...site, linkSentAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(), liveAsked: true, design: 'designing' }))
+    expect(p).toContain('its link went to their WhatsApp 5 minutes ago. Never ask whether you may send it.')
+    expect(p).toContain('- Going live: they already said yes. It goes live by itself as soon as the design is done')
+    expect(p).toContain('Never ask again whether it should go live')
+    expect(p).toContain('- Design: still being made; it shows on the same link when it is done. Never say it is ready.')
+    expect(renderSystemPrompt(s, ctx({ ...site, design: 'ready' }))).toContain('- Design: ready, on their link.')
+    const live = renderSystemPrompt(s, ctx({ ...site, published: true, liveAsked: true, design: 'ready' }))
+    expect(live).toContain('- Preview site: already live. Asked for the live link, call sendLink with kind live')
+    expect(live).not.toContain('- Going live:')
+    expect(live).not.toContain('- Design:')
+    expect(renderSystemPrompt(s, ctx({ previewStarted: false, previewSent: false, design: 'sketch' }))).not.toContain('- Design:')
+  })
+
+  it('says when the link went the way a person remembers it', () => {
+    const at = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString()
+    expect([0, 1, 5, 59, 70, 180, 30 * 60, 3 * 24 * 60].map(m => agoWords(at(m), NOW))).toEqual(['a minute ago', 'a minute ago', '5 minutes ago', '59 minutes ago', 'about an hour ago', '3 hours ago', 'yesterday', '3 days ago'])
+    expect(agoWords(at(-10), NOW)).toBe('earlier')
+    expect(agoWords('not a date', NOW)).toBe('earlier')
+  })
+
+  it('takes a name that sounds like ours as ours, and never asks them to open WhatsApp again once they cannot look', () => {
+    const p = renderSystemPrompt(DEFAULT, ctx())
+    expect(p).toContain('- A name that sounds like the one you are calling from, even half heard, means us: never ask who that is.')
+    expect(p).toContain("- They can't look at it now (busy, driving, no phone at hand): never ask them to open WhatsApp again on this call")
+  })
+
   it('a link that went earlier may be sent again on a call, and one that never went must be', () => {
     const site = { previewStarted: true, tools: ['startPreview', 'sendLink'] }
-    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Call startPreview again only if they did not get it')
+    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Never ask whether you may send it. Call startPreview again only if they did not get it')
     expect(renderSystemPrompt(s, ctx({ ...site, previewSent: false }))).toContain('its link has not reached them yet: call startPreview to send it')
     expect(renderSystemPrompt(s, ctx({ ...site, channel: 'whatsapp', previewSent: true }))).toContain('already started; do not call startPreview again')
   })

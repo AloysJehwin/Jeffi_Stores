@@ -458,6 +458,12 @@ export interface RenderContext {
   previewStarted: boolean
   /** false: a draft exists but its link never reached them. */
   previewSent?: boolean
+  /** When the link last went to them (ISO), as they remember it: also from an earlier test run. */
+  linkSentAt?: string
+  /** They said yes to going live; it goes live when the design is ready. */
+  liveAsked?: boolean
+  /** The design on their preview: being made, the full one, or the ready-made one. */
+  design?: 'designing' | 'ready' | 'sketch'
   published: boolean
   known: KnownBrief
   /** What came with the lead (its listing or list row) and nobody has said yet: it goes on their site as it is. */

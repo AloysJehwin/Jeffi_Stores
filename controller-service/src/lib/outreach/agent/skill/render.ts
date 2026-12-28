@@ -171,11 +171,37 @@ function siteLine(ctx: RenderContext, has: ReadonlySet<string>): string {
   const first = tool === 'startPreview' ? ': call startPreview to send it' : tool ? ': call sendLink with kind preview to send it' : ''
   const again = tool === 'startPreview' ? ' Call startPreview again only if they did not get it or cannot find it: it sends the link again'
     : tool ? ' Only if they did not get it or cannot find it, call sendLink with kind preview and resend true: it sends the link again' : ''
-  return `- Preview site: ${ctx.published ? 'already live'
+  const when = ctx.linkSentAt ? agoWords(ctx.linkSentAt, ctx.now) : 'earlier'
+  return `- Preview site: ${ctx.published ? `already live${has.has('sendLink') ? '. Asked for the live link, call sendLink with kind live: it sends it again' : ''}`
     : !ctx.previewStarted ? (tool === 'startPreview' && ctx.channel === 'voice' && ctx.business && !ctx.called && !ctx.continuing ? "not started. The greeting named their business: unless they correct it, that name is confirmed, so never check it again, and a yes to the link is all startPreview needs" : 'not started')
     : ctx.previewSent === false ? `a draft exists, but its link has not reached them yet${first}`
-    : ctx.previewSent && ctx.channel === 'voice' ? `already started; its link went to their WhatsApp earlier.${again}`
+    : ctx.previewSent && ctx.channel === 'voice' ? `already started; its link went to their WhatsApp ${when}. Never ask whether you may send it.${again}`
     : 'already started; do not call startPreview again'}`
+}
+
+/** "5 minutes ago": when the link went, as a person remembers it. */
+export function agoWords(at: string, now: Date): string {
+  const min = Math.round((now.getTime() - Date.parse(at)) / 60_000)
+  if (!Number.isFinite(min) || min < 0) return 'earlier'
+  if (min < 2) return 'a minute ago'
+  if (min < 60) return `${min} minutes ago`
+  const h = Math.round(min / 60)
+  if (h < 2) return 'about an hour ago'
+  if (h < 24) return `${h} hours ago`
+  const d = Math.round(h / 24)
+  return d < 2 ? 'yesterday' : `${d} days ago`
+}
+
+/** What already happened on earlier calls and messages, so a call starts from there and asks nothing twice. */
+function pastLines(ctx: RenderContext): string[] {
+  if (!ctx.previewStarted || ctx.published) return []
+  const design = ctx.design === 'designing' ? '- Design: still being made; it shows on the same link when it is done. Never say it is ready.'
+    : ctx.design === 'ready' ? '- Design: ready, on their link.'
+    : ctx.design === 'sketch' ? '- Design: the ready-made design with their details is on their link.' : null
+  return [
+    ...(design ? [design] : []),
+    ...(ctx.liveAsked ? ['- Going live: they already said yes. It goes live by itself as soon as the design is done, and the live link comes on WhatsApp then. Never ask again whether it should go live; asked for the live link, say it comes on WhatsApp the moment it is live.'] : []),
+  ]
 }
 /** Every Showcase site is made in English: the call speaks their language, the site never asks for one. */
 const siteLanguageLine = (ctx: RenderContext, has: ReadonlySet<string>) =>
@@ -249,6 +275,7 @@ const voiceConversation = (ctx: RenderContext, has: ReadonlySet<string>) => [
   ...consentRule(ctx, has),
   '- If something they asked for fails, do not call it again the same way and never say it is done: say in a few words that our team will take care of it, and carry on. A save or a message that fails on our side alone is not theirs to hear about.',
   "- If you didn't understand them, ask once, briefly, for them to repeat.",
+  '- A name that sounds like the one you are calling from, even half heard, means us: never ask who that is.',
   '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question and their own words, say our team will get back to them on that, and carry on from where you were. Never say you will ask our team without calling askTeam in that same reply, and never pass on a question they did not ask.',
   '- End the call only when they want to stop or everything is done. A question you cannot answer is never a reason to end it. Say goodbye once, in one short sentence. When they want to hang up, let them go: one short goodbye back, no question, nothing to remember. With a customer waiting they get one short line at a time, not a chat.',
 ].join('\n')
@@ -298,7 +325,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
   const short = skill.meta.opening === 'offer'
-  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has, short)]
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx, has)] : [consentLine(ctx, has), siteLine(ctx, has), ...pastLines(ctx), ...siteLanguageLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has, short)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.cutOff ? cutOffBlock(ctx.cutOff) : ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
   const knowsUs = aboutUs(skill, ctx, has).map(b => `${b}\n\n`).join('')
@@ -339,7 +366,7 @@ function stateBlock(skill: ParsedSkill, ctx: RenderContext): string {
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]
   const lines = shopper(ctx) || ownerAud(ctx)
     ? [consentLine(ctx, has), ...windowLine]
-    : [`- Status: ${ctx.status}`, consentLine(ctx, has), ...windowLine, siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
+    : [`- Status: ${ctx.status}`, consentLine(ctx, has), ...windowLine, siteLine(ctx, has), ...pastLines(ctx), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   return `WHERE THINGS STAND\n${lines.join('\n')}`
 }
 

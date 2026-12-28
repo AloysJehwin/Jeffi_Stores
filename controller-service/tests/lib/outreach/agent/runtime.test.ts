@@ -300,6 +300,26 @@ describe('buildVoiceSession', () => {
     expect(h.hadAnsweredCall).toHaveBeenCalledWith('k1', CALL)
   })
 
+  it('starts from what already happened: a link sent minutes ago in an earlier test run, their yes to going live, the design being made', async () => {
+    messages = []
+    const base = h.query.getMockImplementation()!
+    const at = new Date(NOW.getTime() - 5 * 60_000).toISOString()
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.includes('max(created_at) AS at FROM outreach_messages') ? { rows: [{ at }] } : base(sql, p)))
+    // This run began after that link: by the run alone it never went.
+    callJob = jobRow({ context: { testRecipient: true, testSince: NOW.toISOString() } })
+    h.getJobRun.mockResolvedValue(runRow({ id: 'r9', job_id: 'j1' }))
+    const extra = { build: { state: 'running', startedAt: NOW.toISOString(), builds: 1, publishWhenReady: true } }
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new', extra }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp 5 minutes ago. Never ask whether you may send it.')
+    expect(s.systemPrompt).toContain('- Going live: they already said yes.')
+    expect(s.systemPrompt).toContain('- Design: still being made')
+    expect(s.greeting).toBe(LINES.en.opening('Priya', { business: 'Ravi Silks', owner: 'Ravi', sent: true }))
+    // A link from yesterday's test is one a new test sends again.
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.includes('max(created_at) AS at FROM outreach_messages') ? { rows: [{ at: new Date(NOW.getTime() - 24 * 3600_000).toISOString() }] } : base(sql, p)))
+    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('a draft exists, but its link has not reached them yet')
+  })
+
   it('tells the agent the site is live by the site, not by the contact\'s status', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new' }) })
     const sent = (await buildVoiceSession(CALL, NOW))!

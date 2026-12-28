@@ -3,6 +3,7 @@ import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { readBrief, siteLanguage } from '../build/brief'
+import { designOf, readBuild } from '../build/state'
 import { nameOf, saidBrief } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
@@ -24,7 +25,7 @@ import { cancelJob, completeJob, failJob, jobOfCall, jobOfRun, liveJobOf, phoneB
 import { effectiveLimits, UNLIMITED_LIMITS } from './limits'
 import { getAgentModel } from './model'
 import * as runs from './runs'
-import { isPublished, siteLinkSent, siteLive, siteOf, testSince } from './site-state'
+import { isPublished, previewSentAt, RECENT_LINK_MS, siteLinkSent, siteLive, siteOf, testSince } from './site-state'
 import { callLanguage, personaNameFor, renderSystemPrompt, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
 import { passOnPromisedQuestions } from './promised'
@@ -147,13 +148,26 @@ const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderConte
 const withoutPlace = (facts: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(facts).filter(([k]) => !['address', 'hours', 'opening_hours'].includes(k)))
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
-/** Where their site stands, for the prompt. A draft whose link never reached them (the send failed) is told as such: the agent may send it again. */
-async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>): Promise<Pick<RenderContext, 'previewStarted' | 'previewSent' | 'published'>> {
+/**
+ * Where their site stands, for the prompt: what has happened, so a call starts from it. A draft whose link never reached
+ * them (the send failed) is told as such: the agent may send it again. A test run counts its own links, but a link they
+ * got a little while ago in another one is still one they remember.
+ */
+async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>, now: Date): Promise<Pick<RenderContext, 'previewStarted' | 'previewSent' | 'published' | 'linkSentAt' | 'liveAsked' | 'design'>> {
   const c = ctx.contact
   if (!c.showcase_site_id) return { previewStarted: false, previewSent: false, published: isPublished(c) }
   const site = await siteOf(c)
-  const [sent, published] = await Promise.all([testSince(ctx) ? siteLinkSent(ctx, site) : LINK_STATES.has(c.status) || previewLinkSent(c.id), siteLive(ctx, site)])
-  return { previewStarted: true, previewSent: sent, published }
+  const [sent, published, sentAt] = await Promise.all([testSince(ctx) ? siteLinkSent(ctx, site) : LINK_STATES.has(c.status) || previewLinkSent(c.id), siteLive(ctx, site), previewSentAt(c.id).catch(() => null)])
+  const recent = !!sentAt && now.getTime() - sentAt.getTime() < RECENT_LINK_MS
+  const b = readBuild(c.extra)
+  return {
+    previewStarted: true,
+    previewSent: sent || recent,
+    published,
+    ...(sentAt && (sent || recent) ? { linkSentAt: sentAt.toISOString() } : {}),
+    ...(b.publishWhenReady && !published ? { liveAsked: true } : {}),
+    design: designOf(b, now.getTime()),
+  }
 }
 
 const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...(m?.timeoutS ? { timeoutS: m.timeoutS } : {}), ...(m?.filler ? { filler: m.filler } : {}), ...(typeof m?.cancelOnInterrupt === 'boolean' ? { cancelOnInterrupt: m.cancelOnInterrupt } : {}), ...(m?.background ? { background: true } : {}) })
@@ -189,7 +203,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
     shopper || fresh ? {} : knownBrief(contact),
     fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
-    siteState(ctx),
+    siteState(ctx, now),
     fresh ? Promise.resolve(null) : cutOffCall(contact.id, call.id, now).catch(() => null),
   ])
   const personaName = personaNameFor(skill.skill, language)
@@ -299,7 +313,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
   const personaName = personaNameFor(skill.skill, lang)
   const known = job ? {} : knownBrief(contact)
   const { onFile, missing } = job ? { onFile: undefined, missing: undefined } : callSlots(null, contact)
-  const [continuing, site] = await Promise.all([hadAnsweredCall(contact.id), siteState({ contact, job, unlimited: isTestJob(job) })])
+  const [continuing, site] = await Promise.all([hadAnsweredCall(contact.id), siteState({ contact, job, unlimited: isTestJob(job) }, now)])
   const system = renderSystemPrompt(skill.skill, {
     channel,
     language: lang,
