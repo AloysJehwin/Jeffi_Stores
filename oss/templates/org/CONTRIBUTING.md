@@ -177,7 +177,7 @@ The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run t
 3. Any new push removes `ok-to-test`. A maintainer adds it again after reading the new commits.
 4. Guard fails if the pull request changes managed files: anything under `.github/` or `graphify-out/`, the `LICENSE` file, `docs/CODE_STYLE.md`, and in workspace the `oss/` folder and `CLAUDE.md`. Those files are generated from the upstream repository; propose changes to them in an issue.
 5. Only the owner and the `maintainers` team can merge, and only once the checks pass.
-6. Merging starts a pipeline: **Pre-build** (lint, type check), then **Build** (tests, production build), then an approval stage. Once a maintainer approves, the change is opened as a pull request in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehwin/Jeffi_Stores) and ships with a later release. When that release lands, the export brings it back to the org repository with nothing lost.
+6. Merging starts a pipeline: **Pre-build** (lint, type check), then **Build** (tests, production build), then an approval stage. Once a maintainer approves, the change is opened as a pull request in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehwin/Jeffi_Stores) and ships with a later release. If an earlier contribution from the same repository is still waiting there, yours is added to that pull request as its own commit, with you as its author, and the review starts again. If it doesn't apply there, the repository gets an issue labelled `promotion-failed` and a maintainer brings it in by hand. When that release lands, the export brings it back to the org repository with nothing lost.
 
 ### What a maintainer checks before adding ok-to-test
 

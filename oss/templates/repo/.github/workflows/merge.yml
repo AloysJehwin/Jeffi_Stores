@@ -2,7 +2,9 @@
 #
 # A merge to main runs Pre-build (lint, type check), then Build (tests, production build), then stops at
 # "Approval · promote to Jeffi_Stores" (the `promote` environment; only maintainers can approve). After approval
-# the change is opened as a pull request on %%upstream%%. The token for %%upstream%% lives in that environment,
+# the change is opened as a pull request on %%upstream%%, or joins the one still open from this repo as one more
+# commit (promote.mjs). No concurrency group: a third queued run would cancel the pending one, and promote.mjs
+# leases its pushes, so runs at the same moment are safe. The token for %%upstream%% lives in that environment,
 # so no job can read it before the approval. Commits exported from %%upstream%% (an "Upstream-Commit:" trailer)
 # skip the pipeline: they came from there.
 name: Merge pipeline

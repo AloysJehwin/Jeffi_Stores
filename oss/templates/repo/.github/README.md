@@ -23,7 +23,7 @@ Then follow [Set up the workspace](https://github.com/%%org%%/.github/blob/main/
 1. Open a pull request against `main`. Nothing runs yet.
 2. A maintainer reads it and adds the `%%label%%` label. That runs **PR checks** and **Guard**. A new push removes the label until a maintainer looks again.
 3. When both pass, a maintainer squash-merges it. The merge runs pre-build and build, then waits for a maintainer to approve the promotion.
-4. After approval the change is opened as a pull request on [%%upstream%%](https://github.com/%%upstream%%) and ships with a later release. The export from that release brings it back here.
+4. After approval the change is opened as a pull request on [%%upstream%%](https://github.com/%%upstream%%) and ships with a later release. While an earlier change from this repo is still open there, it joins that pull request as its own commit, author kept, and the review starts again. The export from that release brings it back here.
 
 `.github/` and `LICENSE` (and `oss/` in workspace) come from %%upstream%%, and Guard rejects pull requests that change them. Open an issue for those instead.
 

@@ -58,6 +58,9 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
   no bypass except the export app.
 - **The Jeffi_Stores token appears only after approval.** It's a secret of the `promote` environment (required
   reviewers: you and maintainers; `main` only), used by the last job of the merge pipeline.
+- **Promotions don't overwrite each other.** While a promotion from an org repo is open, the next one from that
+  repo joins it as one more commit. Every push to an `oss/` branch is leased (`--force-with-lease`), so two
+  promotions at the same moment can't drop a commit: the later of two new PRs closes itself and joins the earlier.
 - **No loops.** Export commits carry `Upstream-Commit:` and the merge pipeline skips them. Promotions carry
   `OSS-Source:`, and when a promoted change comes back the export finds it already there and records a no-op.
 - **No lost contributions.** Exports apply 3-way on top of the org repo. If upstream changes the same lines as a
@@ -98,6 +101,14 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
 - **Promotion**: a PR opens on Jeffi_Stores `main` (branch `oss/<repo>/pr-<n>`, conventional title, `OSS-Source:`).
   Merging it releases to production after the `production` approval, like any PR into `main`. Afterwards merge
   `main` back into `feat/feature-release`.
+- **A later contribution while that PR is open** joins it: one more commit with its own author, the title and
+  description rewritten to list every contribution (the title takes the strongest type, so the release bump stays
+  right), approvals dismissed, the review asked again, and the checks run on the new commit. A contribution from
+  another org repo gets its own PR; one change that spans two repos arrives as two PRs, so merge them together.
+- **Promotion conflicts**: a contribution that doesn't apply on the open PR's branch (say a maintainer changed the
+  same lines there) stays out of it. The org repo gets a `promotion-failed` issue with the files, the open PR a
+  comment. Apply it by hand on that branch, or merge or close the PR and re-run the job's promote step: it then
+  opens a new PR. If the open PR is merged or closed while a promotion runs, the promotion opens a new one.
 - **Export conflicts**: a `sync-conflict` issue in the org repo lists the files. Promote or resolve the pending
   change, then Actions → **OSS export** → Run workflow.
 - **A blocked export**: the run's summary names the detector and file. Remove the secret in Jeffi_Stores (and
