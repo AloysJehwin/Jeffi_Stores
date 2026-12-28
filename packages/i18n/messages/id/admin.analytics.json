@@ -161,6 +161,14 @@
   "filtersHint": "Filter berlaku untuk setiap widget yang datanya memiliki kolom tersebut.",
   "clearFilters": "Hapus",
   "apply": "Terapkan",
+  "view": {
+    "title": "Tanggal dan filter",
+    "label": "Tanggal dan filter: {status}",
+    "show": "Tampilkan hasil",
+    "filters": "{count, plural, other {{count} filter}}",
+    "previous": "vs periode sebelumnya",
+    "year": "vs tahun lalu"
+  },
   "create": "Buat",
   "name": "Nama",
   "startFrom": "Mulai dari",

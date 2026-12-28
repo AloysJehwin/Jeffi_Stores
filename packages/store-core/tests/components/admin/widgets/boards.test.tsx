@@ -71,13 +71,14 @@ describe('boards of a section', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('dashboards'))).toBe(false)
   })
 
-  it('makes a new board from the cards, renames the shown one and shares it with the team', async () => {
+  it('makes a new board from the cards, renames the shown one, shares it with the team and asks before deleting it', async () => {
     const done = vi.fn()
     const saveAs = vi.fn(async () => null)
+    const ask = vi.fn().mockResolvedValue(true)
     render(<WidgetArea area={AREA}>{page}</WidgetArea>)
     fireEvent.click(await screen.findByRole('button', { name: 'Owner view' }))
     cleanup()
-    render(<BoardsTab area={AREA} kind="kpis" draft={BOARD.layout.widgets} onSaveAs={saveAs} onDone={done} />)
+    render(<BoardsTab area={AREA} kind="kpis" draft={BOARD.layout.widgets} onSaveAs={saveAs} onDone={done} ask={ask} />)
     fireEvent.click(screen.getByRole('button', { name: 'Create board' }))
     await waitFor(() => expect(saveAs).toHaveBeenCalledWith('Board 2', BOARD.layout.widgets))
     expect(done).toHaveBeenCalled()
@@ -87,6 +88,14 @@ describe('boards of a section', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Can see it' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => String(init?.body) === '{"teamAccess":"view"}')).toBe(true))
     expect(Object.keys(ROLE_OF).every((k) => TEMPLATES.some((x) => x.key === k))).toBe(true)
+    // The question goes through the settings' sheet (kit/in-sheet), so nothing opens over it on a phone.
+    const deleted = () => fetchMock.mock.calls.some(([url, init]) => url === '/api/admin/analytics/dashboards/d1' && init?.method === 'DELETE')
+    ask.mockResolvedValueOnce(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete board' }))
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Delete board' })))
+    expect(deleted()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete board' }))
+    await waitFor(() => expect(deleted()).toBe(true))
   })
 
   it('lists the boards in the row with the standard cards first', () => {

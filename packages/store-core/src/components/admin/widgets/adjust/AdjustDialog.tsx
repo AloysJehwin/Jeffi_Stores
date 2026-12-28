@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { arrayMove } from '@dnd-kit/sortable'
-import { ArrowLeft, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { ArrowLeft, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CardLook } from '@/components/admin/kit/card-slot'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton } from '@/components/admin/kit/form'
-import { useConfirm } from '@/contexts/ConfirmContext'
+import { useSheetMenu, useSheetQuestion } from '@/components/admin/kit/in-sheet'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { numberDef } from '@/lib/dashboards/defs'
 import { newWidgetId } from '@/lib/dashboards/layout'
@@ -103,7 +103,8 @@ function Editor({
   measure,
 }: AdjustDialogProps & { catalog?: CatalogMeta | null; measure?: (id: string) => string }) {
   const t = useTranslations('admin.adjust')
-  const confirm = useConfirm()
+  // On a phone nothing opens over the sheet but a field's own list: its questions and its "…" stay inside it.
+  const { ask, asking, dismiss, foot } = useSheetQuestion()
   const phone = useIsMobile()
   // A saved card the page doesn't have right now stays saved, out of sight.
   const there = (w: WidgetConfig) => !w.builtin || builtins.some((b) => b.id === w.builtin)
@@ -166,16 +167,11 @@ function Editor({
     if (err) setError(err)
     else onClose()
   }
-  const close = async () => {
-    if (busy || dragging) return
-    const same = JSON.stringify(draft) === JSON.stringify(first)
-    if (same || (await confirm({ message: t('discard'), confirmLabel: t('discardYes'), cancelLabel: t('keepEditing') }))) onClose()
-  }
   const publish = async () => {
-    if (await confirm({ title: t('publish'), message: t('publishConfirm'), confirmLabel: t('publish') })) run(() => onPublish!(draft.map(tidy)))
+    if (await ask({ title: t('publish'), message: t('publishConfirm'), confirmLabel: t('publish') })) run(() => onPublish!(draft.map(tidy)))
   }
   const unpublish = async () => {
-    if (await confirm({ message: t('unpublishConfirm'), confirmLabel: t('unpublish') })) run(onUnpublish!)
+    if (await ask({ message: t('unpublishConfirm'), confirmLabel: t('unpublish') })) run(onUnpublish!)
   }
 
   /** The page's number as a value of the catalog, when it is one (lib/dashboards/defs). */
@@ -187,12 +183,21 @@ function Editor({
   const origin = cfg && (page ? pageCard(page) : first.find((w) => w.id === cfg.id))
   const resets: MenuItem[] = []
   if (origin && JSON.stringify(origin) !== JSON.stringify(cfg)) resets.push({ label: t('resetCard'), onClick: () => change(origin) })
-  if (onReset) resets.push({ label: t('resetAll'), onClick: async () => (await confirm({ title: t('resetAll'), message: t('resetAllConfirm'), confirmLabel: t('reset') })) && run(onReset) })
+  if (onReset) resets.push({ label: t('resetAll'), onClick: async () => (await ask({ title: t('resetAll'), message: t('resetAllConfirm'), confirmLabel: t('reset') })) && run(onReset) })
   if (onUnpublish) resets.push({ label: t('unpublish'), onClick: unpublish })
   const downloadProps = { cfg: cfg && own ? tidy(own) : null, name: cfg ? nameOf(cfg) : '', el: () => (cfg && onPage?.(cfg.id)) ?? null, ctx, adds: (m: string) => !!catalog?.measures.find((x) => x.id === m)?.adds, onError: setError }
   const downloads = useDownloads(downloadProps)
   // A phone keeps Save alone at the foot of the sheet, in reach of the thumb; the rest is behind "…" at its top.
   const more: MenuItem[] = phone ? [...downloads, ...(onPublish ? [{ label: t('publish'), onClick: publish }] : []), ...resets] : []
+  const menu = useSheetMenu({ label: t('more'), items: more, disabled: busy })
+  // Going back puts away an open question or the list of "…" before it closes the sheet.
+  const close = async () => {
+    if (busy || dragging) return
+    if (asking) return dismiss()
+    if (menu.open) return menu.close()
+    const same = JSON.stringify(draft) === JSON.stringify(first)
+    if (same || (await ask({ message: t('discard'), confirmLabel: t('discardYes'), cancelLabel: t('keepEditing') }))) onClose()
+  }
 
   const draw = (w: WidgetConfig) => <WidgetCell cfg={tidy(w)} ctx={ctx} builtin={builtin} look={lookFor(tidy(w))} />
   const strip = (
@@ -260,7 +265,7 @@ function Editor({
       </div>
     )
   } else if (tab === 'cards') body = strip
-  else if (tab === 'boards') body = <BoardsTab area={area} kind={kind} draft={draft.map(tidy)} onSaveAs={onSaveAs!} onDone={onClose} />
+  else if (tab === 'boards') body = <BoardsTab area={area} kind={kind} draft={draft.map(tidy)} onSaveAs={onSaveAs!} onDone={onClose} ask={ask} />
   else if (tab === 'values') body = catalog ? <ValuesTab cfg={cfg} onChange={change} page={page} def={def} catalog={catalog} groups={groups} similar={similar} ctx={ctx} /> : <Loading />
   else if (tab === 'look') {
     const pick = (type: WidgetConfig['type']) => {
@@ -310,25 +315,27 @@ function Editor({
         dismissible={!busy && !dragging}
         title={cfg ? t('adjust', { name: nameOf(cfg) }) : catalog === undefined ? t('section') : t('addCard')}
         footer={
-          <>
-            {error && (
-              <p role="alert" className="basis-full text-sm text-red-600 dark:text-red-400">
-                {error}
-              </p>
-            )}
-            {!phone && resets.length > 0 && <Menu label={t('reset')} icon={<RotateCcw className="h-4 w-4" aria-hidden />} items={resets} named disabled={busy} />}
-            {!phone && cfg && own && <DownloadMenu {...downloadProps} />}
-            {!phone && onPublish && (
-              <FormButton type="button" variant="secondary" disabled={busy} onClick={publish}>
-                {t('publish')}
+          foot || (
+            <>
+              {error && (
+                <p role="alert" className="basis-full text-sm text-red-600 dark:text-red-400">
+                  {error}
+                </p>
+              )}
+              {!phone && resets.length > 0 && <Menu label={t('reset')} icon={<RotateCcw className="h-4 w-4" aria-hidden />} items={resets} named disabled={busy} />}
+              {!phone && cfg && own && <DownloadMenu {...downloadProps} />}
+              {!phone && onPublish && (
+                <FormButton type="button" variant="secondary" disabled={busy} onClick={publish}>
+                  {t('publish')}
+                </FormButton>
+              )}
+              <FormButton type="button" pending={busy} onClick={() => run(() => onSave(draft.map(tidy)))} className="max-md:flex-1">
+                {t('save')}
               </FormButton>
-            )}
-            <FormButton type="button" pending={busy} onClick={() => run(() => onSave(draft.map(tidy)))} className="max-md:flex-1">
-              {t('save')}
-            </FormButton>
-          </>
+            </>
+          )
         }
-        headerActions={more.length > 0 ? <Menu label={t('more')} icon={<MoreHorizontal className="h-4 w-4" aria-hidden />} items={more} disabled={busy} down /> : undefined}
+        headerActions={menu.button || undefined}
       >
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {(preview || !phone) && (
@@ -338,10 +345,16 @@ function Editor({
             </div>
           )}
           <div className="flex min-h-0 flex-1 flex-col lg:w-[30rem] lg:flex-none">
-            {tabs.length > 0 && <Tabs tabs={tabs} value={tab} onChange={setPicked} focused={!phone} />}
-            <div ref={panel} {...(cfg && { role: 'tabpanel', 'aria-label': t(`tabs.${tab}`) })} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 focus:outline-none md:p-5">
-              {body}
-            </div>
+            {menu.list ? (
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">{menu.list}</div>
+            ) : (
+              <>
+                {tabs.length > 0 && <Tabs tabs={tabs} value={tab} onChange={setPicked} focused={!phone} />}
+                <div ref={panel} {...(cfg && { role: 'tabpanel', 'aria-label': t(`tabs.${tab}`) })} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 focus:outline-none md:p-5">
+                  {body}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </Dialog>

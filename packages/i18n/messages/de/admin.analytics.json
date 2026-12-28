@@ -161,6 +161,14 @@
   "filtersHint": "Filter gelten für alle Widgets, deren Daten dieses Feld enthalten.",
   "clearFilters": "Zurücksetzen",
   "apply": "Anwenden",
+  "view": {
+    "title": "Zeitraum und Filter",
+    "label": "Zeitraum und Filter: {status}",
+    "show": "Ergebnisse anzeigen",
+    "filters": "{count, plural, one {{count} Filter} other {{count} Filter}}",
+    "previous": "vs. vorheriger Zeitraum",
+    "year": "vs. Vorjahr"
+  },
   "create": "Erstellen",
   "name": "Name",
   "startFrom": "Beginnen mit",

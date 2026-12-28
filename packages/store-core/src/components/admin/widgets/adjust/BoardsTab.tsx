@@ -4,8 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { FormButton, FormField, TextInput } from '@/components/admin/kit/form'
+import type { SheetQuestion } from '@/components/admin/kit/in-sheet'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
-import { useConfirm } from '@/contexts/ConfirmContext'
 import { TEMPLATES } from '@/lib/dashboards/templates'
 import type { DashboardAccess, WidgetConfig } from '@/lib/dashboards/types'
 import { useBoardActions, useBoards } from '../boards'
@@ -23,13 +23,14 @@ interface Props {
   draft: WidgetConfig[]
   onSaveAs: (name: string, list: WidgetConfig[]) => Promise<string | null>
   onDone: () => void
+  /** Asks inside the settings' sheet on a phone (kit/in-sheet). */
+  ask: (q: SheetQuestion) => Promise<boolean>
 }
 
-export function BoardsTab({ area, kind, draft, onSaveAs, onDone }: Props) {
+export function BoardsTab({ area, kind, draft, onSaveAs, onDone, ask }: Props) {
   // i18n-keys: admin.adjust.cardKit.boards.roles.* admin.analytics.templates.*
   const t = useTranslations('admin.adjust.cardKit.boards')
   const names = useTranslations('admin.analytics.templates')
-  const confirm = useConfirm()
   const boards = useBoards(area)
   const act = useBoardActions()
   const board = boards.active
@@ -61,7 +62,7 @@ export function BoardsTab({ area, kind, draft, onSaveAs, onDone }: Props) {
     if (!busy) fn()
   }
   const remove = async () => {
-    if (board && (await confirm({ message: t('deleteConfirm', { name: board.name }), confirmLabel: t('delete') }))) run(() => act.remove(board.id), true)
+    if (board && (await ask({ message: t('deleteConfirm', { name: board.name }), confirmLabel: t('delete') }))) run(() => act.remove(board.id), true)
   }
   const sources = [
     { value: 'cards', label: board ? t('fromBoard', { name: board.name }) : t('fromCards') },

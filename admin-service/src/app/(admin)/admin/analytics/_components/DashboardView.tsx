@@ -1,7 +1,8 @@
 'use client'
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
-import { Filter, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, Filter, SlidersHorizontal } from 'lucide-react'
+import { useLocale } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { api } from '@/components/admin/kit/core'
@@ -15,18 +16,30 @@ import { WidgetGrid } from '@/components/admin/widgets/WidgetGrid'
 import { useCatalog, useWidgetText } from '@/components/admin/widgets/stores'
 import { RANGE_PRESETS, resolveRange } from '@/lib/dashboards/ranges'
 import type { CatalogDimMeta, Compare, DashboardDoc, DashboardSettings, FilterSpec, RangeSpec, WidgetConfig } from '@/lib/dashboards/types'
-import { istToday } from '@/lib/overview/period'
+import { istToday, type Period } from '@/lib/overview/period'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
-// One dashboard: its dates, comparison and filters (saved with it when you may edit it), and its widgets.
+// One dashboard: its dates, comparison and filters (saved with it when you may edit it), and its widgets. A phone's top
+// stays calm: one line says what the cards show, and its sheet holds the board, the dates, the comparison and the filters.
 
 const AdjustDialog = lazy(() => import('@/components/admin/widgets/adjust/AdjustDialog').then((m) => ({ default: m.AdjustDialog })))
 
-/** `opener` lets the page header open the dashboard's settings (its "…" row on phones). */
-export function DashboardView({ doc, onChange, opener }: { doc: DashboardDoc; onChange: (doc: DashboardDoc) => void; opener?: MutableRefObject<(() => void) | null> }) {
+/** Two days as a short span in the page's language. */
+export const daySpan = (locale: string, from: string, to: string) =>
+  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC', ...(from.slice(0, 4) !== to.slice(0, 4) && { year: 'numeric' }) }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
+
+/**
+ * `opener` lets the page header open the dashboard's settings (its "…" row on phones). `boards` and `onBoard` switch
+ * boards in a phone's sheet; from md up the page lists them itself.
+ */
+export function DashboardView({ doc, onChange, opener, boards, onBoard }: { doc: DashboardDoc; onChange: (doc: DashboardDoc) => void; opener?: MutableRefObject<(() => void) | null>; boards?: { value: string; label: string }[]; onBoard?: (id: string) => void }) {
+  // i18n-keys: admin.analytics.view.*
   const { t, dim, measure } = useWidgetText()
+  const locale = useLocale()
   const { catalog } = useCatalog()
   const [settings, setSettings] = useState<DashboardSettings>(doc.settings)
+  /** The phone sheet's own copy while it is open: the cards change on Show results. */
+  const [view, setView] = useState<DashboardSettings | null>(null)
   /** The card whose settings are open ('': the first). */
   const [editing, setEditing] = useState<string | null>(null)
   const grid = useRef<HTMLDivElement>(null)
@@ -36,7 +49,8 @@ export function DashboardView({ doc, onChange, opener }: { doc: DashboardDoc; on
   const region = useStoreConfig().region
   const today = istToday(new Date(), region?.timeZone)
 
-  const period = useMemo(() => resolveRange(settings.range, null, today, region?.fyStartMonth), [settings.range, today, region?.fyStartMonth])
+  const fy = region?.fyStartMonth
+  const period = useMemo(() => resolveRange(settings.range, null, today, fy), [settings.range, today, fy])
   const ctx = useMemo(() => ({ period, compare: settings.compare, filters: settings.filters }), [period, settings.compare, settings.filters])
 
   // Filters can use any dimension of the cubes the widgets read; each widget keeps the ones its cube has.
@@ -71,43 +85,43 @@ export function DashboardView({ doc, onChange, opener }: { doc: DashboardDoc; on
     }
   }, [opener])
 
-  const range = settings.range
-  const rangeValue = range.kind === 'preset' ? range.preset : 'custom'
-  const setRange = (r: RangeSpec) => update({ ...settings, range: r })
+  const span = (r: RangeSpec, p: Period) => (r.kind === 'preset' ? t(`presets.${r.preset}`) : daySpan(locale, p.from, p.to))
+  const status = [
+    boards && boards.length > 1 ? doc.name : null,
+    span(settings.range, period),
+    settings.compare === 'none' ? null : t(`view.${settings.compare}`),
+    settings.filters.length ? t('view.filters', { count: settings.filters.length }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const show = () => {
+    const next = { ...view!, filters: view!.filters.filter((f) => f.values.some((v) => v !== '')) }
+    if (JSON.stringify(next) !== JSON.stringify(settings)) update(next)
+    setView(null)
+  }
+  const compareField = (value: Compare, onPick: (c: Compare) => void) => (
+    <FormField label={t('form.compare')}>
+      <SegmentedControl<Compare> ariaLabel={t('form.compare')} value={value} onChange={onPick} options={(['none', 'previous', 'year'] as const).map((v) => ({ value: v, label: t(`compare.${v}`) }))} />
+    </FormField>
+  )
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full sm:w-48">
-          <AdminSelect
-            label={t('form.dates')}
-            value={rangeValue}
-            options={[...RANGE_PRESETS.map((p) => ({ value: p, label: t(`presets.${p}`) })), { value: 'custom', label: t('range.custom') }]}
-            onChange={(v) => setRange(v === 'custom' ? { kind: 'custom', from: period.from, to: period.to } : { kind: 'preset', preset: v as (typeof RANGE_PRESETS)[number] })}
-          />
-        </div>
-        {range.kind === 'custom' && (
-          <>
-            <div className="w-[calc(50%-0.375rem)] sm:w-40">
-              <FormField label={t('form.from')}>
-                <DatePicker aria-label={t('form.from')} value={range.from} max={range.to} onChange={(v) => v && setRange({ ...range, from: v })} />
-              </FormField>
-            </div>
-            <div className="w-[calc(50%-0.375rem)] sm:w-40">
-              <FormField label={t('form.to')}>
-                <DatePicker aria-label={t('form.to')} value={range.to} min={range.from} max={today} onChange={(v) => v && setRange({ ...range, to: v })} />
-              </FormField>
-            </div>
-          </>
-        )}
-        <FormField label={t('form.compare')}>
-          <SegmentedControl<Compare>
-            ariaLabel={t('form.compare')}
-            value={settings.compare}
-            onChange={(compare) => update({ ...settings, compare })}
-            options={(['none', 'previous', 'year'] as const).map((v) => ({ value: v, label: t(`compare.${v}`) }))}
-          />
-        </FormField>
+      <button
+        type="button"
+        data-part="view"
+        aria-haspopup="dialog"
+        aria-label={t('view.label', { status })}
+        onClick={() => setView(settings)}
+        className="flex min-h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 text-start text-sm text-foreground md:hidden"
+      >
+        <SlidersHorizontal className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
+        <span className="min-w-0 flex-1 break-words">{status}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />
+      </button>
+      <div className="flex flex-wrap items-end gap-3 max-md:hidden">
+        <DatesFields range={settings.range} period={period} today={today} onChange={(range) => update({ ...settings, range })} row />
+        {compareField(settings.compare, (compare) => update({ ...settings, compare }))}
         <span className="flex-1" />
         <div className="flex items-center gap-1.5">
           {dims.length > 0 && (
@@ -135,7 +149,7 @@ export function DashboardView({ doc, onChange, opener }: { doc: DashboardDoc; on
       </div>
 
       {settings.filters.length > 0 && (
-        <p className="text-xs text-foreground-muted">
+        <p className="text-xs text-foreground-muted max-md:hidden">
           {settings.filters.map((f) => `${dims.find((d) => d.id === f.dim) ? dim(dims.find((d) => d.id === f.dim)!.label) : f.dim} ${t(`ops.${f.op}`)} ${f.values.join(', ')}`).join(' · ')}
         </p>
       )}
@@ -190,6 +204,80 @@ export function DashboardView({ doc, onChange, opener }: { doc: DashboardDoc; on
       >
         <FiltersField dims={dims} value={draftFilters} onChange={setDraftFilters} />
       </Dialog>
+
+      {view && (
+        <Dialog
+          open
+          onClose={() => setView(null)}
+          title={t('view.title')}
+          footer={
+            <>
+              <FormButton type="button" variant="secondary" disabled={!view.filters.length} onClick={() => setView({ ...view, filters: [] })}>
+                {t('clearFilters')}
+              </FormButton>
+              <FormButton type="button" onClick={show}>
+                {t('view.show')}
+              </FormButton>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            {boards && boards.length > 1 && onBoard && (
+              <AdminSelect
+                label={t('dashboard')}
+                value={doc.id}
+                options={boards}
+                onChange={(id) => {
+                  setView(null)
+                  if (id !== doc.id) onBoard(id)
+                }}
+              />
+            )}
+            <DatesFields range={view.range} period={resolveRange(view.range, null, today, fy)} today={today} onChange={(range) => setView({ ...view, range })} />
+            {compareField(view.compare, (compare) => setView({ ...view, compare }))}
+            {dims.length > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium text-foreground">{t('form.filters')}</h3>
+                <p className="text-xs text-foreground-muted">{t('filtersHint')}</p>
+                <FiltersField dims={dims} value={view.filters} onChange={(filters) => setView({ ...view, filters })} />
+              </section>
+            )}
+          </div>
+        </Dialog>
+      )}
     </div>
+  )
+}
+
+/** A preset or two days of its own. `row`: in the row of controls from md up; otherwise stacked, as in a sheet. */
+function DatesFields({ range, period, today, onChange, row }: { range: RangeSpec; period: Period; today: string; onChange: (r: RangeSpec) => void; row?: boolean }) {
+  const { t } = useWidgetText()
+  const half = row ? 'w-[calc(50%-0.375rem)] sm:w-40' : 'min-w-0'
+  const days = range.kind === 'custom' && (
+    <>
+      <div className={half}>
+        <FormField label={t('form.from')}>
+          <DatePicker aria-label={t('form.from')} value={range.from} max={range.to} onChange={(v) => v && onChange({ ...range, from: v })} />
+        </FormField>
+      </div>
+      <div className={half}>
+        <FormField label={t('form.to')}>
+          <DatePicker aria-label={t('form.to')} value={range.to} min={range.from} max={today} onChange={(v) => v && onChange({ ...range, to: v })} />
+        </FormField>
+      </div>
+    </>
+  )
+  return (
+    <>
+      <div className={row ? 'w-full sm:w-48' : undefined}>
+        <AdminSelect
+          label={t('form.dates')}
+          value={range.kind === 'preset' ? range.preset : 'custom'}
+          options={[...RANGE_PRESETS.map((p) => ({ value: p, label: t(`presets.${p}`) })), { value: 'custom', label: t('range.custom') }]}
+          onChange={(v) => onChange(v === 'custom' ? { kind: 'custom', from: period.from, to: period.to } : { kind: 'preset', preset: v as (typeof RANGE_PRESETS)[number] })}
+        />
+      </div>
+      {days && (row ? days : <div className="grid grid-cols-2 gap-3">{days}</div>)}
+    </>
   )
 }

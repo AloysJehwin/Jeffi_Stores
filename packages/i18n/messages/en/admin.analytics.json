@@ -161,6 +161,14 @@
   "filtersHint": "Filters apply to every widget whose data has that field.",
   "clearFilters": "Clear",
   "apply": "Apply",
+  "view": {
+    "title": "Dates and filters",
+    "label": "Dates and filters: {status}",
+    "show": "Show results",
+    "filters": "{count, plural, one {{count} filter} other {{count} filters}}",
+    "previous": "vs previous period",
+    "year": "vs last year"
+  },
   "create": "Create",
   "name": "Name",
   "startFrom": "Start from",

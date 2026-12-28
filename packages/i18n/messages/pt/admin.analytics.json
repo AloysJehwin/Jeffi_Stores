@@ -161,6 +161,14 @@
   "filtersHint": "Os filtros se aplicam a todos os widgets cujos dados têm esse campo.",
   "clearFilters": "Limpar",
   "apply": "Aplicar",
+  "view": {
+    "title": "Datas e filtros",
+    "label": "Datas e filtros: {status}",
+    "show": "Ver resultados",
+    "filters": "{count, plural, one {{count} filtro} other {{count} filtros}}",
+    "previous": "vs. período anterior",
+    "year": "vs. ano passado"
+  },
   "create": "Criar",
   "name": "Nome",
   "startFrom": "Começar com",

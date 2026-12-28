@@ -346,22 +346,62 @@ describe('on a phone', () => {
     const foot = document.querySelector<HTMLElement>('.dialog-footer')!
     expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save'])
     expect(foot.contains(dialog().getByRole('button', { name: 'More' }))).toBe(false)
+    // "…" lists its entries in the sheet, in place of the settings: nothing opens over the sheet.
     press('More')
-    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Picture (PNG)', 'Table (CSV)', 'Publish for the team', 'Reset the whole section'])
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset the whole section' }))
+    const list = dialog().getByRole('list', { name: 'More' })
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Picture (PNG)', 'Table (CSV)', 'Publish for the team', 'Reset the whole section'])
+    expect(dialog().queryByRole('tablist')).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+    fireEvent.click(within(list).getByRole('button', { name: 'Reset the whole section' }))
+    // The question takes the place of the foot; the list goes and the settings come back.
+    const question = within(foot).getByRole('group', { name: 'Reset the whole section' })
+    expect(question.textContent).toContain('Your own layout of this section is removed.')
+    expect(document.activeElement).toBe(question)
+    expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Reset'])
+    expect(dialog().queryByRole('list', { name: 'More' })).toBeNull()
+    expect(dialog().getByRole('tablist')).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    fireEvent.click(within(foot).getByRole('button', { name: 'Reset' }))
     await waitFor(() => expect(reset).toHaveBeenCalled())
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reset the whole section' }))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
-  it('does not reset the whole section when the question is put away', async () => {
+  it('puts a question away with Cancel or by going back, and the list of "…" by going back', async () => {
     phone = true
-    confirm.mockResolvedValue(false)
     const reset = vi.fn().mockResolvedValue(null)
-    await openOwn([line], { onReset: reset })
+    const { close } = await openOwn([line], { onReset: reset })
+    const foot = document.querySelector<HTMLElement>('.dialog-footer')!
     press('More')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset the whole section' }))
-    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(dialog().queryByRole('list', { name: 'More' })).toBeNull()
+    press('More')
+    fireEvent.click(dialog().getByRole('button', { name: 'Reset the whole section' }))
+    fireEvent.click(within(foot).getByRole('button', { name: 'Cancel' }))
+    expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save'])
+    press('More')
+    fireEvent.click(dialog().getByRole('button', { name: 'Reset the whole section' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(within(foot).queryByRole('group')).toBeNull()
+    await waitFor(() => expect(within(foot).getByRole('button', { name: 'Save' })).toBeTruthy())
     expect(reset).not.toHaveBeenCalled()
+    expect(close).not.toHaveBeenCalled()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('asks in the sheet before it drops changes', async () => {
+    phone = true
+    const { close } = await openOwn([tile])
+    tab('Name and size')
+    type('Title', 'Other')
+    press('Close')
+    const foot = document.querySelector<HTMLElement>('.dialog-footer')!
+    expect(within(foot).getByRole('group', { name: 'Discard your changes?' })).toBeTruthy()
+    fireEvent.click(within(foot).getByRole('button', { name: 'Keep editing' }))
+    expect(close).not.toHaveBeenCalled()
+    press('Close')
+    fireEvent.click(within(foot).getByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('fades the edge of the tabs where more of them lie to the side', async () => {
