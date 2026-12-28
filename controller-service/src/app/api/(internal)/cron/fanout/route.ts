@@ -6,7 +6,7 @@ import { cronFlagshipBase, cronSelfBase, flagshipCronHost, storeCronHost, storeC
 
 export const dynamic = 'force-dynamic'
 
-// Per-tenant cron fan-out. A single k8s CronJob calls this once per job; for a tenant-scoped job it
+// Per-tenant cron fan-out. The cron runner calls this once per job; for a tenant-scoped job it
 // runs the job route for the flagship AND every active tenant whose PLAN grants the job's
 // tenantScope. Platform-only jobs (tenantScope === null) just run once against the flagship.
 //
@@ -23,6 +23,16 @@ const PER_CALL_TIMEOUT_MS = Number(process.env.CRON_FANOUT_TIMEOUT_MS || '280000
 type Target = { host: string; slug: string; base: string }
 type TargetResult = { host: string; slug: string; status: 'ok' | 'failed' | 'skipped'; detail?: string }
 
+/** The error a job's route gave, so a record says more than "HTTP 500". */
+function reason(body: string | undefined): string {
+  try {
+    const error = JSON.parse(body ?? '')?.error
+    return typeof error === 'string' && error ? `: ${error}` : ''
+  } catch {
+    return ''
+  }
+}
+
 async function runOne(job: (typeof CRON_JOBS)[number], t: Target, secret: string): Promise<TargetResult> {
   try {
     const res = await internalRequest(`${t.base}${job.path}`, {
@@ -31,10 +41,11 @@ async function runOne(job: (typeof CRON_JOBS)[number], t: Target, secret: string
       headers: { Authorization: `Bearer ${secret}` },
       timeoutMs: PER_CALL_TIMEOUT_MS,
     })
-    if (!res.ok) return { host: t.host, slug: t.slug, status: 'failed', detail: `HTTP ${res.status}` }
+    if (!res.ok) return { host: t.host, slug: t.slug, status: 'failed', detail: `HTTP ${res.status}${reason(res.body)}`.slice(0, 200) }
     return { host: t.host, slug: t.slug, status: 'ok' }
   } catch (e: any) {
-    return { host: t.host, slug: t.slug, status: 'failed', detail: e?.message || 'request failed' }
+    const detail = e?.message === 'timeout' ? `no answer within ${PER_CALL_TIMEOUT_MS / 1000} s` : e?.message || 'request failed'
+    return { host: t.host, slug: t.slug, status: 'failed', detail }
   }
 }
 
@@ -69,7 +80,11 @@ export async function POST(request: NextRequest) {
   const { listTenants } = await import('@/lib/tenant-registry')
   const { getTenantPlan } = await import('@/lib/auth/plan-gate')
 
-  const tenants = await listTenants({ status: 'active' }).catch(() => [])
+  const unread: TargetResult[] = []
+  const tenants = await listTenants({ status: 'active' }).catch(e => {
+    unread.push({ host: '', slug: 'stores', status: 'failed', detail: `the list of stores could not be read: ${e?.message}`.slice(0, 200) })
+    return []
+  })
   const eligible: { id: string; slug: string }[] = []
   let skippedByPlan = 0
   for (const t of tenants) {
@@ -96,7 +111,7 @@ export async function POST(request: NextRequest) {
     else targets.push({ host, slug: t.slug, base: target.base })
   }
 
-  const results = [...(await pooled(targets, CONCURRENCY, t => runOne(job, t, secret))), ...skipped]
+  const results = [...unread, ...(await pooled(targets, CONCURRENCY, t => runOne(job, t, secret))), ...skipped]
   const failed = results.filter(r => r.status === 'failed')
   return NextResponse.json({
     jobId,
