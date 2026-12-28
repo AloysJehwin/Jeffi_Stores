@@ -1,5 +1,6 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { AMAZON_LISTING_FIELDS } from '../fields/amazon-listings'
+import { lc } from './columns'
 
 // The Amazon listing-status snapshot (amazon_listing_status al, one row per SKU).
 
@@ -37,6 +38,13 @@ export const AMAZON_LISTINGS_ENTITY: FilterEntity<AmazonListingKey> = {
     }),
   },
   facets: true,
+  columns: [
+    lc('asin', 'al.asin'),
+    lc('parent_sku', 'al.parent_sku'),
+    lc('price', PRICE, 'number'),
+    lc('issues', ISSUES, 'number'),
+    lc('synced_at', 'al.synced_at', 'datetime'),
+  ],
   export: {
     columns: [
       { key: 'sku', label: 'SKU', sql: 'al.sku' },

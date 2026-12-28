@@ -14,7 +14,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Card, DataTable, FormButton, FormField, Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
+import { Banner, Card, DataTable, FormButton, FormField, Kpi, ListFilters, OwnLines, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
 import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
@@ -277,6 +277,7 @@ export default function WalletClient({
               cols={cols}
               rowKey={e => e.id}
               exportKey="wallet"
+              ownColumns={{ list: 'wallet' }}
               empty={t('wallet.noEntries')}
               mobileCard={e => {
                 const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
@@ -290,6 +291,7 @@ export default function WalletClient({
                       {cell('date')}
                       {cell('cat')}
                     </div>
+                    <OwnLines id={e.id} />
                   </div>
                 )
               }}

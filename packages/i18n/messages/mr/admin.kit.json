@@ -374,7 +374,14 @@
         "scheduled_at": "शेड्यूल केलेले",
         "sent_at": "पाठवले",
         "last_renewed_at": "शेवटचे नूतनीकरण",
-        "cancelled_at": "रद्द झाले"
+        "cancelled_at": "रद्द झाले",
+        "payment_ref": "पेमेंट संदर्भ",
+        "note": "टीप",
+        "asin": "ASIN",
+        "parent_sku": "पॅरेंट SKU",
+        "price": "किंमत",
+        "issues": "समस्या",
+        "synced_at": "सिंक झाले"
       }
     },
     "run": {

@@ -71,4 +71,11 @@ export const COLUMN_TITLES: Record<string, string> = {
   sent_at: 'Sent',
   last_renewed_at: 'Last renewed',
   cancelled_at: 'Cancelled',
+  payment_ref: 'Payment reference',
+  note: 'Note',
+  asin: 'ASIN',
+  parent_sku: 'Parent SKU',
+  price: 'Price',
+  issues: 'Issues',
+  synced_at: 'Synced',
 }

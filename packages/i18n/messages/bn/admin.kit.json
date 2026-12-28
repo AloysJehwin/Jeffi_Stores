@@ -374,7 +374,14 @@
         "scheduled_at": "শিডিউল করা",
         "sent_at": "পাঠানো হয়েছে",
         "last_renewed_at": "শেষ নবায়ন",
-        "cancelled_at": "বাতিল হয়েছে"
+        "cancelled_at": "বাতিল হয়েছে",
+        "payment_ref": "পেমেন্ট রেফারেন্স",
+        "note": "নোট",
+        "asin": "ASIN",
+        "parent_sku": "প্যারেন্ট SKU",
+        "price": "দাম",
+        "issues": "সমস্যা",
+        "synced_at": "সিঙ্ক হয়েছে"
       }
     },
     "run": {

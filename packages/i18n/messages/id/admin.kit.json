@@ -374,7 +374,14 @@
         "scheduled_at": "Terjadwal",
         "sent_at": "Terkirim",
         "last_renewed_at": "Terakhir diperpanjang",
-        "cancelled_at": "Dibatalkan"
+        "cancelled_at": "Dibatalkan",
+        "payment_ref": "Referensi pembayaran",
+        "note": "Catatan",
+        "asin": "ASIN",
+        "parent_sku": "SKU induk",
+        "price": "Harga",
+        "issues": "Masalah",
+        "synced_at": "Disinkronkan"
       }
     },
     "run": {

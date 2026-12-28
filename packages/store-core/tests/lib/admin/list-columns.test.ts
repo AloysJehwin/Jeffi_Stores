@@ -16,7 +16,7 @@ import { query, queryMany } from '@/lib/shared/db'
 const root = path.resolve(__dirname, '../../../../..')
 const MESSAGES = path.join(root, 'packages/i18n/messages')
 const labelsOf = (locale: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(MESSAGES, locale, 'admin.kit.json'), 'utf8')).listTools.columns.label
-const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions']
+const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings']
 const lists = Object.values(FILTER_ENTITIES).filter(e => listColumnsOf(e).length)
 
 beforeEach(() => {
@@ -27,6 +27,25 @@ describe('the extra columns of the admin lists', () => {
   it('are offered by every list page with own columns; a sales channel’s products offer the product list’s', () => {
     expect(OWN_LISTS.filter(k => !listColumnsOf(FILTER_ENTITIES[k]).length)).toEqual([])
     for (const e of Object.values(CHANNEL_PRODUCT_ENTITIES)) expect(listColumnsOf(e)).toEqual(listColumnsOf(FILTER_ENTITIES.products))
+  })
+
+  it('are on every kit table that shows a list of the registry', () => {
+    const walk = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => (d.isDirectory() ? walk(path.join(dir, d.name)) : d.name.endsWith('.tsx') ? [path.join(dir, d.name)] : []))
+    const missing: string[] = []
+    const seen = new Set<string>()
+    for (const f of [...walk(path.join(root, 'admin-service/src/app')), ...walk(path.join(root, 'packages/store-core/src/components'))]) {
+      const src = fs.readFileSync(f, 'utf8')
+      if (!src.includes('<DataTable')) continue
+      // A literal key of the registry, or one worked out in the file (a sales channel's products).
+      for (const [, key, expr] of src.matchAll(/exportKey=(?:"([^"]+)"|\{(\w+)\})/g)) {
+        if (key && !FILTER_ENTITIES[key]) continue
+        seen.add(key ?? expr)
+        if (!src.includes(key ? `ownColumns={{ list: '${key}'` : `ownColumns={{ list: ${expr} `)) missing.push(`${path.relative(root, f)}: ${key ?? expr}`)
+      }
+    }
+    expect(missing).toEqual([])
+    expect([...OWN_LISTS, 'entity'].filter(k => !seen.has(k))).toEqual([])
   })
 
   it('each have a key a choice can hold, once per list, and a title in every language', () => {

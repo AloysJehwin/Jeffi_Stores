@@ -374,7 +374,14 @@
         "scheduled_at": "शेड्यूल",
         "sent_at": "भेजा गया",
         "last_renewed_at": "आख़िरी नवीनीकरण",
-        "cancelled_at": "रद्द"
+        "cancelled_at": "रद्द",
+        "payment_ref": "भुगतान संदर्भ",
+        "note": "नोट",
+        "asin": "ASIN",
+        "parent_sku": "पैरेंट SKU",
+        "price": "कीमत",
+        "issues": "समस्याएँ",
+        "synced_at": "सिंक हुआ"
       }
     },
     "run": {

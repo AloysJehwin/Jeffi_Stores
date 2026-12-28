@@ -374,7 +374,14 @@
         "scheduled_at": "Programado",
         "sent_at": "Enviado",
         "last_renewed_at": "Última renovación",
-        "cancelled_at": "Cancelado"
+        "cancelled_at": "Cancelado",
+        "payment_ref": "Referencia de pago",
+        "note": "Nota",
+        "asin": "ASIN",
+        "parent_sku": "SKU principal",
+        "price": "Precio",
+        "issues": "Problemas",
+        "synced_at": "Sincronizado"
       }
     },
     "run": {

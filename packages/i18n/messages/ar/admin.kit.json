@@ -374,7 +374,14 @@
         "scheduled_at": "موعد الإرسال",
         "sent_at": "تاريخ الإرسال",
         "last_renewed_at": "آخر تجديد",
-        "cancelled_at": "تاريخ الإلغاء"
+        "cancelled_at": "تاريخ الإلغاء",
+        "payment_ref": "مرجع الدفع",
+        "note": "ملاحظة",
+        "asin": "ASIN",
+        "parent_sku": "SKU الرئيسي",
+        "price": "السعر",
+        "issues": "المشكلات",
+        "synced_at": "تاريخ المزامنة"
       }
     },
     "run": {

@@ -11,7 +11,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
 import { groupAmazonSyncErrors } from '@/lib/amazon/sync-errors'
-import { DataTable, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { DataTable, ListFilters, OwnLines, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { AMAZON_LISTING_FIELDS, AMAZON_LISTING_SEARCH } from '@/lib/filters/fields/amazon-listings'
 import Ltr from '@/components/ui/Ltr'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -302,6 +302,7 @@ export default function AmazonMerchantPanel() {
           cols={cols}
           rowKey={r => r.sku}
           exportKey="amazon.listings"
+          ownColumns={{ list: 'amazon.listings' }}
           empty={summary?.last_refreshed_at ? t('amazon.listings.noMatch') : t('amazon.listings.noData')}
           mobileCard={r => (
             <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
@@ -314,6 +315,7 @@ export default function AmazonMerchantPanel() {
               </div>
               <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
               {r.issues?.[0]?.message && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{r.issues[0].message}</p>}
+              <OwnLines id={r.sku} />
             </div>
           )}
         />

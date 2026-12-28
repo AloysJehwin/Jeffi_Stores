@@ -374,7 +374,14 @@
         "scheduled_at": "શેડ્યુલ કરેલ",
         "sent_at": "મોકલ્યું",
         "last_renewed_at": "છેલ્લું નવીકરણ",
-        "cancelled_at": "રદ થયું"
+        "cancelled_at": "રદ થયું",
+        "payment_ref": "ચુકવણી સંદર્ભ",
+        "note": "નોંધ",
+        "asin": "ASIN",
+        "parent_sku": "પેરેન્ટ SKU",
+        "price": "કિંમત",
+        "issues": "સમસ્યાઓ",
+        "synced_at": "સિંક થયું"
       }
     },
     "run": {

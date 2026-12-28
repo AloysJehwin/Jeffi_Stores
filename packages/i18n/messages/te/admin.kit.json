@@ -374,7 +374,14 @@
         "scheduled_at": "షెడ్యూల్ అయింది",
         "sent_at": "పంపబడింది",
         "last_renewed_at": "చివరి పునరుద్ధరణ",
-        "cancelled_at": "రద్దయింది"
+        "cancelled_at": "రద్దయింది",
+        "payment_ref": "చెల్లింపు రిఫరెన్స్",
+        "note": "గమనిక",
+        "asin": "ASIN",
+        "parent_sku": "పేరెంట్ SKU",
+        "price": "ధర",
+        "issues": "సమస్యలు",
+        "synced_at": "సింక్ అయింది"
       }
     },
     "run": {

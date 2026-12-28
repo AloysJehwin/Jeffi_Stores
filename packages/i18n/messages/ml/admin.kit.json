@@ -374,7 +374,14 @@
         "scheduled_at": "ഷെഡ്യൂൾ ചെയ്തു",
         "sent_at": "അയച്ചു",
         "last_renewed_at": "അവസാന പുതുക്കൽ",
-        "cancelled_at": "റദ്ദാക്കി"
+        "cancelled_at": "റദ്ദാക്കി",
+        "payment_ref": "പേയ്‌മെന്റ് റഫറൻസ്",
+        "note": "കുറിപ്പ്",
+        "asin": "ASIN",
+        "parent_sku": "പാരന്റ് SKU",
+        "price": "വില",
+        "issues": "പ്രശ്നങ്ങൾ",
+        "synced_at": "സിങ്ക് ചെയ്തത്"
       }
     },
     "run": {

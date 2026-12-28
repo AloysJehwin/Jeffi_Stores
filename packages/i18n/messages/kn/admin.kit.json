@@ -374,7 +374,14 @@
         "scheduled_at": "ನಿಗದಿಯಾಗಿದೆ",
         "sent_at": "ಕಳುಹಿಸಲಾಗಿದೆ",
         "last_renewed_at": "ಕೊನೆಯ ನವೀಕರಣ",
-        "cancelled_at": "ರದ್ದಾಗಿದೆ"
+        "cancelled_at": "ರದ್ದಾಗಿದೆ",
+        "payment_ref": "ಪಾವತಿ ಉಲ್ಲೇಖ",
+        "note": "ಟಿಪ್ಪಣಿ",
+        "asin": "ASIN",
+        "parent_sku": "ಪೇರೆಂಟ್ SKU",
+        "price": "ಬೆಲೆ",
+        "issues": "ಸಮಸ್ಯೆಗಳು",
+        "synced_at": "ಸಿಂಕ್ ಆಗಿದೆ"
       }
     },
     "run": {
