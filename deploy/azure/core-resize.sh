@@ -1,11 +1,11 @@
 #!/bin/bash
-# Resizes the core VM, on which the whole platform runs: one restart, about 5 to 10 minutes without the platform,
-# the API and the flagship database (the stores' own nodes keep running). Checks first, read only: Azure offers the
-# size as a resize of this VM (no deallocate), the subscription's quota, the NIC's accelerated networking and the
-# disks; then whether the load since SINCE (default 7 days ago) fits: the average CPU at most half the new vCPUs,
-# the 95th percentile of the 5-minute peaks within them, the memory in use at its peak at most 85% of the new memory.
-# A misfit stops it (FORCE=1 goes on). The way back is this script with the old size. Dry run by default; --apply
-# asks for the size, typed. Usage: [SINCE=2027-01-10] bash deploy/azure/core-resize.sh <size> [--apply]
+# Resizes the core VM (the whole platform runs on it): one restart, 5 to 10 minutes without the platform; the stores'
+# own nodes keep running. Checks first, read only: Azure offers the size as a resize (no deallocate), the quota,
+# accelerated networking, the data disks; the load since SINCE (default 7 days ago): the average CPU at most half the
+# new vCPUs, the 95th percentile of the 5-minute peaks within them, the memory in use at its peak at most 85%; the
+# requests of the pods on it (kubectl: AZ_KUBECONFIG, K8S_NODE) at most 80%, as a pod waits where they don't fit.
+# A misfit stops it (FORCE=1 goes on). Way back: this script with the old size. Dry run by default; --apply asks for
+# the size, typed. Usage: [SINCE=2027-01-10] bash deploy/azure/core-resize.sh <size> [--apply]
 set -euo pipefail
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
 RG=${AZ_RG:-jeffi-prod-cin}
@@ -47,12 +47,14 @@ az vm list-skus -l "$LOC" --resource-type virtualMachines --all -o json > "$tmp/
 az vm list-usage -l "$LOC" -o json > "$tmp/usage.json"
 az monitor metrics list --resource "$ID" --metrics "Percentage CPU" "Available Memory Bytes" --interval PT5M \
   --aggregation Average Maximum Minimum --start-time "$SINCE" --end-time "$NOW" -o json > "$tmp/metrics.json"
+kubectl --kubeconfig "${AZ_KUBECONFIG:-$HOME/.kube/jeffi-azure.yaml}" --request-timeout=30s get pods -A \
+  --field-selector "spec.nodeName=${K8S_NODE:-core}" -o json > "$tmp/pods.json" 2> "$tmp/kubectl.err" || rm -f "$tmp/pods.json"
 
 say "Does $SIZE carry the load since $SINCE?"
 verdict=0
-python3 -I - "$tmp" "$OLD" "$SIZE" "$disks" "$an" "$ZONE" <<'PY' || verdict=$?
-import json, sys
-d, old, new, disks, an, zone = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5].lower() == "true", sys.argv[6]
+python3 -I - "$tmp" "$OLD" "$SIZE" "$disks" "$an" "$ZONE" "${K8S_NODE:-core}" <<'PY' || verdict=$?
+import json, re, sys
+d, old, new, disks, an, zone, node = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5].lower() == "true", sys.argv[6], sys.argv[7]
 skus = {s["name"]: s for s in json.load(open(d + "/skus.json"))}
 def cap(s, k):
     return next((c["value"] for c in s.get("capabilities") or [] if c["name"] == k), None)
@@ -95,6 +97,30 @@ else:
     if a > nv / 2: bad.append("average CPU above half of %d vCPU" % nv)
     if p95 > nv: bad.append("CPU peaks above %d vCPU" % nv)
     if used > nm * .85: bad.append("memory: %.1f GB in use > 85%% of %g GB" % (used, nm))
+# Requests, not use: a pod waits where they don't fit. Jobs' pods come and go; the 20% left is for the cron pods at :00
+# and :30 and a release's extra pod.
+def millis(v):
+    return 0 if not v else float(v[:-1]) if v.endswith("m") else float(v) * 1000
+def mib(v):
+    m = re.match(r"([0-9.]+)([A-Za-z]*)$", v or "0")
+    return float(m.group(1)) * {"Ki": 2 ** -10, "Mi": 1, "Gi": 2 ** 10, "Ti": 2 ** 20, "k": 1e3 / 2 ** 20, "M": 1e6 / 2 ** 20, "G": 1e9 / 2 ** 20}.get(m.group(2), 2 ** -20)
+try:
+    pods = json.load(open(d + "/pods.json"))["items"]
+except OSError:
+    err = open(d + "/kubectl.err").read().strip().splitlines()
+    bad.append("the pods' requests unread (kubectl: %s)" % (err[-1][:120] if err else "no answer"))
+else:
+    cpu = mem = 0
+    if not pods: bad.append("no pods on node %s (K8S_NODE)" % node)
+    for p in pods:
+        if p["status"].get("phase") not in ("Running", "Pending") or any(o.get("kind") == "Job" for o in p["metadata"].get("ownerReferences") or []):
+            continue
+        for c in p["spec"]["containers"]:
+            r = (c.get("resources") or {}).get("requests") or {}
+            cpu, mem = cpu + millis(r.get("cpu")), mem + mib(r.get("memory"))
+    print("  requests of the pods on it: %.0fm CPU, %.0f MiB (limit %.0fm, %.0f MiB: 80%% of %d vCPU, %g GB)" % (cpu, mem, nv * 800, nm * 1024 * .8, nv, nm))
+    if cpu > nv * 800: bad.append("requests: %.0fm CPU > 80%% of %d vCPU" % (cpu, nv))
+    if mem > nm * 1024 * .8: bad.append("requests: %.0f MiB > 80%% of %g GB" % (mem, nm))
 for b in bad: print("  MISFIT: " + b)
 sys.exit(1 if bad else 0)
 PY

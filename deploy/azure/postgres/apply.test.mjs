@@ -106,10 +106,10 @@ test('a dry run changes nothing and hands what-if the alerts and connections; --
 
 // A server in another region (apply.sh PG_LOCATION), the core's tailnet routes (route.sh), removing a server
 // (retire.sh) and resizing the core (../core-resize.sh): dry runs against a fake az that logs every call.
-const fakeRun = (script, fake, env = {}, args = []) => {
+const fakeRun = (script, fake, env = {}, args = [], more = {}) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-region-'))
   fs.mkdirSync(path.join(tmp, 'bin'))
-  fs.writeFileSync(path.join(tmp, 'bin', 'az'), fake, { mode: 0o755 })
+  for (const [bin, body] of Object.entries({ az: fake, ...more })) fs.writeFileSync(path.join(tmp, 'bin', bin), body, { mode: 0o755 })
   const log = path.join(tmp, 'log')
   fs.writeFileSync(log, '')
   let out = '', err = null
@@ -295,34 +295,61 @@ case "$*" in
   (*) echo "not expected: $*" >&2; exit 1 ;;
 esac
 `
+// The pods on the core: a kubectl that answers with FAKE_PODS, or can't reach the cluster.
+const FAKE_KUBECTL = `#!/bin/sh
+printf 'kubectl %s\\n' "$*" >> "$FAKE_LOG"
+case "$*" in
+  (*"get pods -A --field-selector spec.nodeName=core -o json") [ -n "$FAKE_PODS" ] || { echo 'Unable to connect to the server: dial tcp: i/o timeout' >&2; exit 1; }; cat "$FAKE_PODS" ;;
+  (*) echo "not expected: $*" >&2; exit 1 ;;
+esac
+`
+const pod = (name, cpu, memory, kind = 'ReplicaSet', phase = 'Running') => ({ metadata: { name, ownerReferences: [{ kind }] },
+  spec: { containers: [{ resources: { requests: { cpu, memory } } }] }, status: { phase } })
+// Today's requests on the core (the database pod's among them); a cron Job's pod and a finished one don't count.
+const PODS_TODAY = JSON.stringify({ items: [pod('apps', '1430m', '6368Mi'), pod('flagship-postgres-0', '500m', '3Gi', 'StatefulSet'),
+  pod('system', '270m', '300Mi', 'DaemonSet'), pod('monitoring', '160m', '1136Mi'), pod('cron-x-1', '10m', '48Mi', 'Job')] })
+const PODS_LIGHTER = JSON.stringify({ items: [pod('apps', '1.2', '6Gi'), pod('system', '200m', '300M', 'DaemonSet'), pod('done', '2', '8Gi', 'ReplicaSet', 'Succeeded')] })
 const resize = path.join(dir, '..', 'core-resize.sh')
 
-test('core-resize.sh: half the core is refused while the load of today is on it, and fits once it is lighter; a zonal restriction bars only a zonal VM', () => {
+test('core-resize.sh: half the core is refused while the load of today is on it, and fits once it is lighter; a zonal restriction bars only a zonal VM; the pods\' requests must fit too', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'core-resize-'))
   try {
     const today = path.join(tmp, 'today.json'), lighter = path.join(tmp, 'lighter.json')
+    const podsToday = path.join(tmp, 'pods-today.json'), podsLighter = path.join(tmp, 'pods-lighter.json')
     fs.writeFileSync(today, week(28.7, 60, 93, 17.2))
     fs.writeFileSync(lighter, week(20, 30, 45, 21))
-    const half = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today }, ['Standard_E2ps_v6'])
+    fs.writeFileSync(podsToday, PODS_TODAY)
+    fs.writeFileSync(podsLighter, PODS_LIGHTER)
+    const core = (env, args) => fakeRun(resize, FAKE_AZ_CORE, env, args, { kubectl: FAKE_KUBECTL })
+    const half = core({ FAKE_METRICS: today, FAKE_PODS: podsToday }, ['Standard_E2ps_v6'])
     assert.match(half.out, /average 1\.15 vCPU \(limit 1\.0\), 95th percentile of the 5-minute peaks 3\.72 vCPU \(limit 2\)/)
     assert.match(half.out, /memory in use at its peak: 14\.8 GB \(limit 13\.6/)
+    assert.match(half.out, /requests of the pods on it: 2360m CPU, 10876 MiB \(limit 1600m, 13107 MiB: 80% of 2 vCPU, 16 GB\)/)
+    assert.match(half.out, /MISFIT: requests: 2360m CPU > 80% of 2 vCPU/)
     assert.match(half.out, /Stopped: Standard_E2ps_v6 does not carry the load/)
-    const d4 = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today }, ['Standard_D4ps_v6'])
+    assert.match(half.calls, /kubectl --kubeconfig \S+\/\.kube\/jeffi-azure\.yaml --request-timeout=30s get pods/)
+    const d4 = core({ FAKE_METRICS: today, FAKE_PODS: podsToday }, ['Standard_D4ps_v6'])
     assert.match(d4.out, /MISFIT: memory: 14\.8 GB in use > 85% of 16 GB/)
-    assert.doesNotMatch(d4.out, /MISFIT: (average|CPU)/)
-    const later = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: lighter }, ['Standard_E2ps_v6'])
+    assert.doesNotMatch(d4.out, /MISFIT: (average|CPU|requests)/)
+    const later = core({ FAKE_METRICS: lighter, FAKE_PODS: podsLighter }, ['Standard_E2ps_v6'])
     assert.equal(later.err, null, later.out)
+    assert.match(later.out, /requests of the pods on it: 1400m CPU, 6430 MiB/)
     assert.match(later.out, /fits\n.*way back: bash deploy\/azure\/core-resize\.sh Standard_E4ps_v6 --apply/)
     assert.match(later.out, /Dry run: nothing changed/)
     assert.doesNotMatch(later.out, /restricted/)
-    const zonal = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: lighter, FAKE_ZONE: '1' }, ['Standard_E2ps_v6'])
+    const empty = path.join(tmp, 'pods-none.json')
+    fs.writeFileSync(empty, '{"items": []}')
+    assert.match(core({ FAKE_METRICS: lighter, FAKE_PODS: empty }, ['Standard_E2ps_v6']).out, /MISFIT: no pods on node core \(K8S_NODE\)/)
+    const unread = core({ FAKE_METRICS: lighter }, ['Standard_E2ps_v6'])
+    assert.match(unread.out, /MISFIT: the pods' requests unread \(kubectl: Unable to connect to the server: dial tcp: i\/o timeout\)\n[\s\S]*Stopped/)
+    const zonal = core({ FAKE_METRICS: lighter, FAKE_PODS: podsLighter, FAKE_ZONE: '1' }, ['Standard_E2ps_v6'])
     assert.match(zonal.out, /MISFIT: restricted for this subscription \(NotAvailableForSubscription, zone 1\)/)
-    assert.match(fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: lighter }, ['Standard_D2ps_v6']).out, /MISFIT: restricted for this subscription \(NotAvailableForSubscription\)/)
-    const forced = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today, FORCE: '1' }, ['Standard_E2ps_v6', '--apply'])
+    assert.match(core({ FAKE_METRICS: lighter, FAKE_PODS: podsLighter }, ['Standard_D2ps_v6']).out, /MISFIT: restricted for this subscription \(NotAvailableForSubscription\)/)
+    const forced = core({ FAKE_METRICS: today, FAKE_PODS: podsToday, FORCE: '1' }, ['Standard_E2ps_v6', '--apply'])
     assert.match(forced.out, /FORCE=1: going on[\s\S]*needs a terminal/)
-    assert.match(fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today }, ['Standard_B2ps_v2']).out, /not offered as a resize/)
-    assert.match(fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today }, ['Standard_E4ps_v6']).out, /already Standard_E4ps_v6/)
-    for (const r of [half, d4, later, forced]) assert.doesNotMatch(r.calls, CHANGES)
+    assert.match(core({ FAKE_METRICS: today }, ['Standard_B2ps_v2']).out, /not offered as a resize/)
+    assert.match(core({ FAKE_METRICS: today }, ['Standard_E4ps_v6']).out, /already Standard_E4ps_v6/)
+    for (const r of [half, d4, later, unread, forced]) assert.doesNotMatch(r.calls, CHANGES)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

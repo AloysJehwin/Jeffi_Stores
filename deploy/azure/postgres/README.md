@@ -324,10 +324,14 @@ URLs don't know. This way every step ends in a state that has run before, and tw
 
 `bash deploy/azure/core-resize.sh Standard_E2ps_v6` (2 vCPU, 16 GB, half of today's `Standard_E4ps_v6`) checks the
 size against the load since `SINCE` (default the last 7 days): average CPU at most half the new vCPUs, the 95th
-percentile of the 5-minute peaks within them, memory in use at its peak at most 85% of the new memory. Today's load
-doesn't fit: the pod's database is on the core, and the CronJobs start about 50 pods at once at :00 and :30. Once the
-database runs on the managed server and the pod is retired, `SINCE` set to that day measures what is left;
-`Standard_D4ps_v6` (4 vCPU, 16 GB) is the middle way while the cron peaks remain. `--apply` (typed: the size) restarts
+percentile of the 5-minute peaks within them, memory in use at its peak at most 85% of the new memory. It also reads
+the requests of the pods on the core with kubectl (`AZ_KUBECONFIG`, default `~/.kube/jeffi-azure.yaml`; node
+`K8S_NODE`, default `core`): at most 80% of the new size, because the scheduler leaves a pod waiting where its requests
+don't fit, and the rest is for the cron pods and a release's extra pod. Today's load doesn't fit: the pod's database is
+on the core, the CronJobs start about 50 pods at once at :00 and :30, and even without the database pod the CPU
+requests are above 1.6 vCPU, 80% of 2. Once the database runs on the managed server and the pod is retired, `SINCE`
+set to that day measures what is left; `Standard_D4ps_v6` (4 vCPU, 16 GB) is the middle way while the cron peaks
+remain. `--apply` (typed: the size) restarts
 the VM, 5 to 10 minutes without the platform; the way back is the same script with the old size.
 
 ## Afterwards
