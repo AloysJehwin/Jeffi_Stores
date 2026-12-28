@@ -64,7 +64,7 @@ const fields: any[] = [
   { name: 'in_stock', label: 'In stock', type: 'boolean', section: 'Stock' },
   { name: 'status', label: 'Status', type: 'toggle', options: [{ value: 'paid', label: 'Paid' }, { value: 'due', label: 'Due' }], section: 'Stock' },
   { name: 'brand', label: 'Brand', type: 'select', options: [{ value: 'acme', label: 'Acme' }], section: 'Catalog' },
-  { name: 'colors', label: 'Colours', type: 'multi-select', options: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }], section: 'Catalog' },
+  { name: 'colors', label: 'Colours', type: 'multi-select', options: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }, { value: 'green', label: 'Green' }], section: 'Catalog' },
   // Ranges and dates reach the panel with both param names, as @jeffi/list-filters/client expands them.
   { name: ['price_min', 'price_max'], label: 'Price', type: 'range', unit: '₹', section: 'Catalog' },
   { name: ['created_from', 'created_to'], label: 'Created', type: 'date-range', section: 'Dates' },
@@ -174,12 +174,12 @@ describe('AdvancedFilterPanel', () => {
     expect(q.get('tags')).toBe('A;B')
   })
 
-  it('multi-select toggles options and joins them', () => {
+  it('multi-select ticks options in its drop-down and joins them', () => {
     render(<AdvancedFilterPanel fields={fields} forceExpanded />)
     fireEvent.click(screen.getByRole('button', { name: /Catalog/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Any' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Blue' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Colours' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Red' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Blue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply Filters' }))
     expect(lastPush().get('colors')).toBe('red|blue')
   })

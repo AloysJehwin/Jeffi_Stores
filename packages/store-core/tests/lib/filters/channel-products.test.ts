@@ -59,7 +59,8 @@ describe('the products of a sales channel as a list', () => {
     expect(q).toEqual({ search: 'drill', stock: 'low', price_min: '10', listed: 'true', state: 'live|blocked' })
     const w = where('amazon', { stock: 'low', listed: 'false' })
     expect(w.conditions).toHaveLength(4)
-    expect(w.conditions).toEqual(expect.arrayContaining(['p.is_draft = false', 'NOT COALESCE(p.is_digital, false)', `p.stock_status = 'Low Stock'`]))
+    expect(w.conditions).toEqual(expect.arrayContaining(['p.is_draft = false', 'NOT COALESCE(p.is_digital, false)', 'p.stock_status = ANY($1::text[])']))
+    expect(w.params).toEqual([['Low Stock']])
     expect(w.conditions[3]).toMatch(/^NOT EXISTS/)
   })
 
