@@ -114,6 +114,9 @@ and this handover on every device; the full text stays in the details.
   - Then `node scripts/mobile-audit.mjs <dir>/shots.json…` prints, per page, what breaks which rule, with the
     control's text and place, plus totals per rule (`--json`, `--rule`).
   - `--compare <before> <after>` shows what moved between two runs. At 1280 the answer must be nothing.
+  - The top of a page: its content (the first list, table, card, chat log or `data-content` area) starts within 35% of
+    the screen (`top`), under two rows of buttons, fields or chips at most, tabs not counted (`top-rows`). A coloured
+    note higher than three lines has a close button (`note`).
   - `scripts/mobile-audit-exceptions.json` holds the accepted exceptions, each with its reason.
   - In the shop and the business portal the store's theme sets the corners and the shop's container the edge (16 or
     more, the same both sides), and titles have no page icon. A store's own design (`cs-` blocks, `data-site-design`)
