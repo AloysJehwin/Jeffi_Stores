@@ -8,8 +8,9 @@ import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
 import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
-import { linesInclGst, monthlyTotal, planMonth, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
-import { LIMITS, PRESET_RANK, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
+import { linesInclGst, monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
+import { chargedMonthInr, planSizes, sizeSpec } from '@controller/lib/region/plan-price-book'
+import { LIMITS, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
 import { activeServices, cloneSpec, type Catalog, type ComputeSpec, type PodSize, type PresetKey, type ServiceName } from '@/lib/compute/spec'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 import { ConfiguratorLoading } from './ConfiguratorLoading'
@@ -200,7 +201,7 @@ export function ComputeConfigurator({
   const defaultFor = (p: ComputePlan, mode: DbMode): ComputeSpec => {
     if (p.minPreset === 'basic') return shapeOf('basic', mode, false, current)
     if (p.minPlacement === 'pool') return presetSpec('shared')
-    return shapeOf((p.defaultPreset ?? p.minPreset ?? 'small') as PresetKey, mode, false, current)
+    return shapeOf(planSizes(p).start, mode, false, current)
   }
   const isSizeCard = (s: ComputeSpec) => {
     const k = sizeOfNode(s.node.type)
@@ -269,16 +270,10 @@ export function ComputeConfigurator({
   const fee = planFeeInr ?? plan.monthlyPriceInr
   const ha = haOf(spec)
   const dbMode = dbModeOf(spec)
-  const fallbackKey = (plan.defaultPreset ?? plan.minPreset ?? 'small') as PresetKey
+  const fallbackKey = planSizes(plan).start
   const sizeKey = sizeOfNode(spec.node.type) ?? fallbackKey
-  // The full monthly price (plan fee, infra, GST on infra) of a spec on this plan; null when a part has no price.
-  const totalOf = (s: ComputeSpec) => {
-    try {
-      return monthlyTotal(quoteSpec(s, catalog, plan), fee, catalog.settings.gstRate).total
-    } catch {
-      return null
-    }
-  }
+  // What a month of a spec on this plan is charged (plan fee, infra, GST on infra), as the pricing page's book has it.
+  const totalOf = (s: ComputeSpec) => chargedMonthInr(s, plan, catalog, fee)
   // Whether the services fit the servers (the same check validateSpec makes).
   const fitsNow = (s: ComputeSpec) => s.node.placement !== 'dedicated' || serverFitErrors(s, catalog, planSlug).length === 0
   // What a choice that doesn't fit the current servers needs; undefined when it fits.
@@ -317,7 +312,8 @@ export function ComputeConfigurator({
     set(next)
   }
   const priceFor = (key: PresetKey, p: ComputePlan) => quoteSpec(presetSpec(key), catalog, p).inrMonth
-  const planFloorPrice = (p: ComputePlan) => planMonth(p, catalog).total
+  // A plan card's "from": its smallest size, as the pricing page shows it.
+  const planFloorPrice = (p: ComputePlan) => chargedMonthInr(sizeSpec(planSizes(p).sizes[0]), p, catalog)
   const ec2 = catalog.prices.filter(p => p.kind === 'ec2' && p.sellable)
   const rds = catalog.prices.filter(p => p.kind === 'rds' && p.sellable)
   let fit: Fit | null = null
@@ -330,9 +326,7 @@ export function ComputeConfigurator({
   const fix = validation && !validation.ok && spec.node.placement === 'dedicated' && !fitsNow(spec) ? fittingServers(spec, catalog, planSlug) : undefined
   const recKey = plan.minPreset !== 'basic' ? recommendedPresetKey(planSlug, visitorsPerMonth, plan) : null
   // Sizes below the plan's minimum are not offered.
-  const rankOf = (k: PresetKey) => (k === 'shared' ? -1 : PRESET_RANK[k])
-  const floorRank = Math.max(1, plan.minPreset ? rankOf(plan.minPreset) : 1)
-  const sizes = DEDICATED_PRESETS.filter(k => rankOf(k) >= floorRank)
+  const sizes = planSizes(plan).sizes
   const basicTotal = isBasic ? totalOf(spec) : null
   const basicOnServer = isBasic ? totalOf(shapeOf('basic', 'node', false, current)) : null
   const basicWithRds = isBasic ? totalOf(shapeOf('basic', 'dedicated', false, current)) : null
@@ -400,7 +394,7 @@ export function ComputeConfigurator({
             content: (
               <>
                 <div className="pe-6 font-semibold text-foreground">{p.name}</div>
-                <div className="mt-1 text-lg font-bold text-foreground">{t.rich('compute.card.from', { price: inr(planFloorPrice(p)), small })}</div>
+                <div className="mt-1 text-lg font-bold text-foreground">{planFloorPrice(p) != null && t.rich('compute.card.from', { price: inr(planFloorPrice(p)!), small })}</div>
                 <div className="mt-1 text-xs text-foreground-secondary">{india ? t('compute.card.included') : t('compute.card.includedAbroad')}</div>
               </>
             ),
