@@ -2319,7 +2319,7 @@
       "pickEach": "Pick Keep or Delete for each item to continue."
     },
     "deleteCustomer": {
-      "button": "Delete",
+      "button": "Delete customer",
       "title": "Delete \"{slug}\"?",
       "titleResume": "Finish deleting \"{slug}\"",
       "description": "This customer has no store. What it uses goes now; invoices and payments stay, as the law requires.",
@@ -4596,8 +4596,7 @@
         "country": "Country",
         "inForce": "In force",
         "draft": "Draft",
-        "provider": "Charged by",
-        "actions": "Actions"
+        "provider": "Charged by"
       },
       "version": "{currency} {rate} per rupee of {date}, ×{factor}",
       "ownPrices": "own prices",

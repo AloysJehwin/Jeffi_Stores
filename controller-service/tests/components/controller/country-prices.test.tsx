@@ -95,6 +95,17 @@ describe('CountryPricesClient', () => {
     expect(history.textContent).toContain('USD 0.0112 per rupee of')
     expect(history.textContent).toContain('one store')
   })
+
+  it('shows a card per country on a phone: the name on top, the prices labelled, the actions last', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+    await shown()
+    expect(document.querySelector('table')).toBeNull()
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-list-card]'))
+    expect(cards.map(c => c.firstElementChild!.textContent).sort()).toEqual(['Germany', 'Malaysia', 'United States'])
+    const germany = cards.find(c => c.firstElementChild!.textContent === 'Germany')!
+    expect(Array.from(germany.querySelectorAll('dt')).map(d => d.textContent)).toEqual(['In force', 'Draft', 'Charged by'])
+    expect(germany.querySelector('dl')!.nextElementSibling!.querySelector('button[aria-label="Confirm"]')).toBeTruthy()
+  })
 })
 
 describe('CountryDraftDialog', () => {

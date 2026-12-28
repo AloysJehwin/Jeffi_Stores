@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Dialog, FormButton, FormField, SegmentedControl, TextInput, signed } from '@/components/admin/kit'
+import { Dialog, FormButton, FormField, TextInput, signed } from '@/components/admin/kit'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { CustomerCard, MergePreview } from '@controller/lib/customers/types'
 import BusinessLinks from './BusinessLinks'
@@ -110,22 +110,18 @@ export function MergeCustomersDialog({ open, customers, onClose, onDone }: { ope
       }
     >
       <div className="space-y-4 min-w-0">
-        <FormField label={t('keep')}>
-          <SegmentedControl ariaLabel={t('keep')} options={customers.map(c => ({ value: c.id, label: c.email }))} value={main} onChange={keep} disabled={pending} />
-        </FormField>
+        <Choice label={t('keep')} options={customers.map(c => ({ value: c.id, label: c.email }))} value={main} onChange={keep} disabled={pending} />
         {customers.length > 2 && (
-          <FormField label={t('mergeIn')}>
-            <SegmentedControl
-              ariaLabel={t('mergeIn')}
-              options={customers.filter(c => c.id !== main).map(c => ({ value: c.id, label: c.email }))}
-              value={other}
-              onChange={id => {
-                setOther(id)
-                setTyped('')
-              }}
-              disabled={pending}
-            />
-          </FormField>
+          <Choice
+            label={t('mergeIn')}
+            options={customers.filter(c => c.id !== main).map(c => ({ value: c.id, label: c.email }))}
+            value={other}
+            onChange={id => {
+              setOther(id)
+              setTyped('')
+            }}
+            disabled={pending}
+          />
         )}
         {load.state === 'loading' && <p className="text-sm text-foreground-secondary">{t('loading')}</p>}
         {load.state === 'failed' && (
@@ -140,18 +136,16 @@ export function MergeCustomersDialog({ open, customers, onClose, onDone }: { ope
         {p && m && !p.blocker && (
           <>
             {twoNames && (
-              <FormField label={t('name')}>
-                <SegmentedControl
-                  ariaLabel={t('name')}
-                  options={[
-                    { value: 'main', label: p.main.name! },
-                    { value: 'other', label: p.other.name! },
-                  ]}
-                  value={nameOf}
-                  onChange={v => setNameOf(v)}
-                  disabled={pending}
-                />
-              </FormField>
+              <Choice
+                label={t('name')}
+                options={[
+                  { value: 'main', label: p.main.name! },
+                  { value: 'other', label: p.other.name! },
+                ]}
+                value={nameOf}
+                onChange={v => setNameOf(v)}
+                disabled={pending}
+              />
             )}
             <section className="rounded-lg border border-border-default p-3 min-w-0">
               <h3 className="text-sm font-semibold text-foreground break-all">{t('moves', { email: p.main.email })}</h3>
@@ -187,5 +181,31 @@ export function MergeCustomersDialog({ open, customers, onClose, onDone }: { ope
         )}
       </div>
     </Dialog>
+  )
+}
+
+/** One option per line, so long mail addresses and names wrap instead of scrolling sideways on a phone. */
+function Choice<T extends string>({ label, options, value, onChange, disabled }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; disabled?: boolean }) {
+  const id = useId()
+  return (
+    <div className="min-w-0">
+      <p id={id} className="mb-1.5 text-xs font-medium text-foreground-secondary">
+        {label}
+      </p>
+      <div role="radiogroup" aria-labelledby={id} className="space-y-1.5">
+        {options.map(o => {
+          const on = o.value === value
+          return (
+            <label
+              key={o.value}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm [overflow-wrap:anywhere] ${on ? 'border-accent-500 text-foreground' : 'border-border-default text-foreground-secondary'} ${disabled ? 'opacity-50' : 'cursor-pointer'}`}
+            >
+              <input type="radio" name={id} checked={on} disabled={disabled} onChange={() => onChange(o.value)} className="shrink-0 accent-accent-600" />
+              <span className="min-w-0">{o.label}</span>
+            </label>
+          )
+        })}
+      </div>
+    </div>
   )
 }

@@ -13,6 +13,7 @@ vi.mock('@/components/admin/kit/actions', () => ({
   ActionButton: ({ action }: { action: { label: string; onClick?: () => void } }) => <button onClick={() => action.onClick?.()}>{action.label}</button>,
 }))
 
+import { ActionCorner } from '@/components/admin/kit/core'
 import DeleteCustomerButton, { DeleteCustomerDialog } from '@controller/components/admin/ecom/DeleteCustomer'
 import type { DeletePreview } from '@controller/lib/customers/types'
 
@@ -133,7 +134,7 @@ describe('DeleteCustomerButton', () => {
   it('opens the dialog and refreshes the page once the record is kept', async () => {
     stubFetch(preview())
     render(<DeleteCustomerButton tenantId="t-1" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete customer' }))
     await screen.findByText(/The site site-acme\.shop\.test/)
     typeSlug()
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
@@ -144,10 +145,34 @@ describe('DeleteCustomerButton', () => {
   it('goes back to the list once the record is gone', async () => {
     stubFetch(preview({ recordGoes: true }), { status: 200, body: { ok: true, recordRemoved: true } })
     render(<DeleteCustomerButton tenantId="t-1" afterHref="/tenants?tab=list" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete customer' }))
     await screen.findByText('The customer record too: nothing has to be kept')
     typeSlug()
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!)
     await waitFor(() => expect(push).toHaveBeenCalledWith('/tenants?tab=list'))
+  })
+
+  it('is a row of "…" on a phone, even alone, and a button of its own from 768 px up', () => {
+    const real = window.matchMedia
+    let phone = true
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width') ? phone : !phone, media: q, addEventListener() {}, removeEventListener() {} })) as any
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
+    try {
+      const header = () => (
+        <ActionCorner className="flex">
+          <DeleteCustomerButton tenantId="t-1" />
+        </ActionCorner>
+      )
+      const { container, rerender } = render(header())
+      expect(container.querySelector('.action-corner')).toHaveAttribute('data-fold', 'menu')
+      expect(screen.getByRole('menuitem')).toHaveTextContent('Delete customer')
+      phone = false
+      rerender(header())
+      expect(container.querySelector('.action-corner')).toHaveAttribute('data-fold', 'inline')
+      expect(screen.queryByRole('menuitem')).toBeNull()
+    } finally {
+      window.matchMedia = real
+      rects.mockRestore()
+    }
   })
 })

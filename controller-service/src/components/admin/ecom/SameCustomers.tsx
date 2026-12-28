@@ -5,6 +5,10 @@ import { useTranslations } from 'next-intl'
 import { Combine, Undo2, Users } from 'lucide-react'
 import { Badge, Card, EmptyState, ErrorState, FormButton, ListSkeleton, Table, when, type Col } from '@/components/admin/kit'
 import { ActionButton } from '@/components/admin/kit/actions'
+import { CardTable } from '@/components/admin/kit/card-table'
+import { Pager, usePagedRows } from '@/components/admin/kit/pager'
+import { StackedCard } from '@/components/admin/kit/stacked-card'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { CustomerCard, MergeRecord, SameGroup } from '@controller/lib/customers/types'
 import BusinessLinks from './BusinessLinks'
@@ -30,8 +34,24 @@ function Person({ c }: { c: CustomerCard }) {
   )
 }
 
+const groupKey = (g: SameGroup) => g.customers.map(c => c.id).join('|')
+
+/** On a phone a group is a card: its customers on top, why they look alike, then Merge. */
+function GroupCards({ groups, cols, noun }: { groups: SameGroup[]; cols: Col<SameGroup>[]; noun: string }) {
+  const { shown, pager } = usePagedRows(groups)
+  return (
+    <div className="min-w-0 space-y-3">
+      {shown.map(g => (
+        <StackedCard key={groupKey(g)} r={g} cols={cols} />
+      ))}
+      <Pager control={pager} noun={noun} />
+    </div>
+  )
+}
+
 export default function SameCustomers() {
   const t = useTranslations('controller.console.tenants.same')
+  const phone = useIsMobile()
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [round, setRound] = useState(0)
   const [group, setGroup] = useState<SameGroup | null>(null)
@@ -79,14 +99,14 @@ export default function SameCustomers() {
         </span>
       ),
     },
-    { key: 'merge', label: '', num: true, render: g => <ActionButton action={{ label: t('merge'), icon: Combine, onClick: () => setGroup(g), compact: true }} /> },
+    { key: 'merge', label: '', num: true, render: g => <ActionButton action={{ label: t('merge'), icon: Combine, onClick: () => setGroup(g) }} /> },
   ]
 
   return (
     <div className="space-y-5 max-md:space-y-4">
       <Card title={t('title')} hint={total > groups.length ? t('more', { shown: groups.length, total }) : t('hint')}>
         {groups.length ? (
-          <Table rows={groups} cols={cols} rowKey={g => g.customers.map(c => c.id).join('|')} noun={t('noun')} />
+          phone ? <GroupCards groups={groups} cols={cols} noun={t('noun')} /> : <Table rows={groups} cols={cols} rowKey={groupKey} noun={t('noun')} />
         ) : (
           <EmptyState bare icon={<Users className="h-5 w-5" />} title={t('empty')} body={t('emptyBody')} />
         )}
@@ -151,7 +171,6 @@ export function PastMerges({ merges, onChange }: { merges: MergeRecord[]; onChan
             action={{
               label: t('undo'),
               icon: Undo2,
-              compact: true,
               confirm: { title: t('undoTitle'), message: t('undoMessage', { email: who(m.merged) }), confirmLabel: t('undo'), variant: 'danger' },
               onClick: () => undo(m),
             }}
@@ -170,7 +189,7 @@ export function PastMerges({ merges, onChange }: { merges: MergeRecord[]; onChan
         )
       }
     >
-      {!merges.length ? <p className="text-sm text-foreground-muted">{t('empty')}</p> : open && <Table rows={merges} cols={cols} rowKey={m => m.id} noun={t('noun')} />}
+      {!merges.length ? <p className="text-sm text-foreground-muted">{t('empty')}</p> : open && <CardTable rows={merges} cols={cols} rowKey={m => m.id} noun={t('noun')} />}
     </Card>
   )
 }

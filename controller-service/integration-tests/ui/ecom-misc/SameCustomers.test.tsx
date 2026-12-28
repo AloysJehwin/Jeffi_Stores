@@ -47,6 +47,9 @@ const listCalls = (f: ReturnType<typeof stubFetch>) => f.mock.calls.filter(c => 
 
 beforeEach(() => vi.clearAllMocks())
 
+// A phone: the kit's useIsMobile reads this query.
+const onPhone = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+
 describe('SameCustomers', () => {
   it('lists each group with its customers, their businesses and why they look alike', async () => {
     stubFetch([{ status: 200, body: data() }])
@@ -90,6 +93,33 @@ describe('SameCustomers', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Merge' }))
     expect(await screen.findByText('Merge customers')).toBeInTheDocument()
     await waitFor(() => expect(f.mock.calls.some(c => c[0] === '/api/admin/ecom/customers/merge?main=o-1&other=o-2')).toBe(true))
+  })
+})
+
+describe('SameCustomers on a phone', () => {
+  it('shows each group as a card: its customers on top, why they look alike, then Merge in words', async () => {
+    onPhone()
+    stubFetch([{ status: 200, body: data() }])
+    render(<SameCustomers />)
+    await screen.findByText('asha@acme.test')
+    expect(document.querySelector('table')).toBeNull()
+    const [card] = Array.from(document.querySelectorAll<HTMLElement>('[data-list-card]'))
+    expect(card.firstElementChild!.textContent).toMatch(/^asha@acme\.test.*a\.sha@acme\.test/)
+    expect(Array.from(card.querySelectorAll('dt')).map(d => d.textContent)).toEqual(['Why'])
+    expect(within(card.querySelector('dl')!.nextElementSibling as HTMLElement).getByRole('button', { name: 'Merge' })).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the past merges as cards, Undo last', () => {
+    onPhone()
+    render(<PastMerges merges={[record()]} onChange={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
+    expect(document.querySelector('table')).toBeNull()
+    const [card] = Array.from(document.querySelectorAll<HTMLElement>('[data-list-card]'))
+    expect(card.firstElementChild!.textContent).toBe('asha@acme.test')
+    expect(Array.from(card.querySelectorAll('dt')).map(d => d.textContent)).toEqual(['Merged in', 'Businesses moved', 'When'])
+    expect(within(card.querySelector('dl')!.nextElementSibling as HTMLElement).getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    vi.unstubAllGlobals()
   })
 })
 
@@ -145,6 +175,13 @@ describe('BusinessLinks', () => {
     expect(links.map(l => l.getAttribute('href'))).toEqual(['/tenants/t-1', '/tenants/t-2'])
     expect(within(links[0]).getByText('· Online store, Showcase site')).toBeInTheDocument()
     expect(within(links[1]).getByText('· Messaging API, fax')).toBeInTheDocument()
+  })
+
+  it('puts each business on a line of its own on a phone, a full tap high', () => {
+    render(<BusinessLinks list={[acme, { ...acme, id: 't-2', name: 'Asha Prints' }]} />)
+    const links = screen.getAllByRole('link')
+    expect(links[0].parentElement!.className).toContain('max-md:flex-col')
+    for (const l of links) expect(l.className).toContain('max-md:min-h-11')
   })
 
   it('shows the empty text, or nothing, without businesses', () => {

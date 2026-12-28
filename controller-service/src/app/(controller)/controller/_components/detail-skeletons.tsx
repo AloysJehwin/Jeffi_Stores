@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
+import { headerActions, headerRow, headerSide, headerStates } from '@/components/admin/kit/header-layout'
 import type { DetailSection } from '@controller/components/admin/ecom/detail/labels'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 
@@ -24,8 +25,8 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
           <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
             <span aria-hidden>&lsaquo;</span> {back}
           </span>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
+          <div className={headerRow}>
+            <div className="min-w-0 max-md:flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Sk className="my-1 h-7 w-56 max-w-full" />
               </div>
@@ -39,13 +40,15 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
                 </span>
               </div>
             </div>
-            {/* Actions, then the status below them (DetailHeader's states). */}
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Sk className="h-control w-24 rounded-lg" />
-                <Sk className="h-control w-28 rounded-lg" />
+            {/* Actions, then the status below them (DetailHeader's states). On a phone the actions are one "…". */}
+            <div className={headerSide}>
+              <div className={headerActions(true)}>
+                <Sk className="h-control w-24 rounded-lg max-md:w-control" />
+                <Sk className="h-control w-28 rounded-lg max-md:hidden" />
               </div>
-              <Sk className="h-5 w-16 rounded-full" />
+              <div className={headerStates}>
+                <Sk className="h-5 w-16 rounded-full" />
+              </div>
             </div>
           </div>
         </header>

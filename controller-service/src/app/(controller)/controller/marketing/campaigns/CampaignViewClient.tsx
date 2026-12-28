@@ -83,11 +83,14 @@ export default function CampaignViewClient({ id, name = '' }: { id: string; name
   const available = canWrite ? (AVAILABLE[c.status] ?? []) : []
   const main = available.find(a => a === 'send_now' || a === 'schedule' || a === 'resume')
   const action = (a: Action): KitAction => ({ key: a, label: t(`campaigns.view.actions.${a}`), icon: ICON[a], danger: a === 'cancel', onClick: () => act(a) })
+  const rest = available.filter(a => a !== main)
+  // Cancel and Delete last, away from the harmless ones (on a phone they are rows of "…").
   const secondary: KitAction[] = canWrite
     ? [
-        ...available.filter(a => a !== main).map(action),
+        ...rest.filter(a => a !== 'cancel').map(action),
         ...(editable ? [{ key: 'edit', label: t('campaigns.view.actions.edit'), icon: Pencil, href: `${HOME}/${id}/edit` }] : []),
         action('duplicate'),
+        ...rest.filter(a => a === 'cancel').map(action),
         ...(c.status !== 'running' ? [{ key: 'delete', label: t('campaigns.view.actions.delete'), icon: Trash2, danger: true, onClick: remove }] : []),
       ]
     : []

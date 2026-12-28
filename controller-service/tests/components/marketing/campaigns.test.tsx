@@ -132,6 +132,9 @@ describe('CampaignViewClient', () => {
     // A draft's main action is Schedule; Send now sits with the others, and the status stands by them.
     expect(screen.getByRole('button', { name: 'Schedule' })).toBeTruthy()
     expect(screen.getByRole('banner').textContent).toContain('Spring trial')
+    // The dangerous ones come last, away from the rest.
+    const names = Array.from(screen.getByRole('banner').querySelectorAll('[data-fold-panel] button, [data-fold-panel] a')).map(b => b.getAttribute('aria-label') || b.textContent)
+    expect(names.slice(-2)).toEqual(['Cancel campaign', 'Delete'])
     fireEvent.click(screen.getByRole('button', { name: 'Send now' }))
     await waitFor(() => expect(h.showToast).toHaveBeenCalledWith('Sending started.', 'success'))
     expect(h.showConfirm).toHaveBeenCalled()

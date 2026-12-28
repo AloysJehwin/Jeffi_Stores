@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { BadgeCheck, FilePlus2, History, Pencil, Trash2 } from 'lucide-react'
 import { providerFor, type PlatformProvider, type ProposedSet } from '@jeffi/pricing'
 import RowActions from '@/components/admin/RowActions'
-import { Badge, TabAction, Table, api, type Col } from '@/components/admin/kit/core'
+import { Badge, TabAction, api, type Col } from '@/components/admin/kit/core'
+import { CardTable } from '@/components/admin/kit/card-table'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -149,7 +150,7 @@ export default function CountryPricesClient() {
     },
     {
       key: 'actions',
-      label: t('pricing.countries.col.actions'),
+      label: '',
       render: r => (
         <RowActions
           actions={[
@@ -177,7 +178,8 @@ export default function CountryPricesClient() {
         <Badge tone="muted">{t('pricing.countries.billed', { currencies: view.billed.join(', ') })}</Badge>
       </div>
       {view.billed.every(c => c === PLATFORM_CURRENCY) && <p className="text-xs text-foreground-muted">{t('pricing.countries.rupeesNote')}</p>}
-      <Table rows={rows} cols={cols} rowKey={r => r.code} pageSize={20} />
+      {/* A card per country on a phone. */}
+      <CardTable rows={rows} cols={cols} rowKey={r => r.code} pageSize={20} />
       {shown && (
         <div className="rounded-lg border border-border-default p-3" data-testid="cp-history">
           <p className="mb-2 text-sm font-medium">{t('pricing.countries.historyOf', { country: name(shown.code) })}</p>

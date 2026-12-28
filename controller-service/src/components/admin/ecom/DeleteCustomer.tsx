@@ -165,7 +165,10 @@ export default function DeleteCustomerButton({ tenantId, afterHref = '/tenants?t
   const [open, setOpen] = useState(false)
   return (
     <>
-      <ActionButton action={{ label: t('button'), icon: Trash2, danger: true, onClick: () => setOpen(true), compact: true }} />
+      {/* Not the page's main action: on a phone a row of "…", named in words. */}
+      <span data-fold-always="" className="inline-flex">
+        <ActionButton action={{ label: t('button'), icon: Trash2, danger: true, onClick: () => setOpen(true), compact: true }} />
+      </span>
       <DeleteCustomerDialog
         open={open}
         tenantId={tenantId}

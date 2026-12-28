@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
-// Real kit Dialog, segmented controls and fields with English texts; toast is stubbed, fetch answers the preview (GET)
+// Real kit Dialog and fields with English texts; toast is stubbed, fetch answers the preview (GET)
 // and the merge (POST).
 const toastError = vi.fn<(...a: any[]) => any>()
 const toastSuccess = vi.fn<(...a: any[]) => any>()
@@ -79,7 +79,7 @@ describe('MergeCustomersDialog', () => {
     const onDone = vi.fn()
     render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={onDone} />)
     await screen.findByText('Moves to asha@acme.test')
-    fireEvent.click(screen.getByRole('button', { name: 'Asha R' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Asha R' }))
     typeMail('Asha.R@acme.test')
     fireEvent.click(confirmButton())
     await waitFor(() => expect(onDone).toHaveBeenCalled())
@@ -103,10 +103,22 @@ describe('MergeCustomersDialog', () => {
     render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
     await screen.findByText('Moves to asha@acme.test')
     typeMail('Asha.R@acme.test')
-    fireEvent.click(screen.getByRole('button', { name: 'Asha.R@acme.test' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Asha.R@acme.test' }))
     expect(await screen.findByText('Moves to Asha.R@acme.test')).toBeInTheDocument()
     expect(gets(f)).toEqual(['/api/admin/ecom/customers/merge?main=o-1&other=o-2', '/api/admin/ecom/customers/merge?main=o-2&other=o-1'])
     expect(screen.getByLabelText('Type asha@acme.test to confirm')).toHaveValue('')
+  })
+
+  it('offers who stays and which name one below the other, long mail addresses wrapping', async () => {
+    stubFetch(pair())
+    render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
+    await screen.findByText('Moves to asha@acme.test')
+    for (const [group, options] of [['Keep', ['asha@acme.test', 'Asha.R@acme.test']], ['Name to keep', ['Asha Rao', 'Asha R']]] as const) {
+      const rows = Array.from(screen.getByRole('radiogroup', { name: group }).children) as HTMLElement[]
+      expect(rows.map(r => r.textContent)).toEqual(options)
+      for (const r of rows) expect(r.className).toContain('[overflow-wrap:anywhere]')
+    }
+    expect(screen.getByRole('radio', { name: 'asha@acme.test' })).toBeChecked()
   })
 
   it('with three customers, asks which one merges in', async () => {
@@ -114,7 +126,7 @@ describe('MergeCustomersDialog', () => {
     render(<MergeCustomersDialog open customers={[asha, ashaToo, third]} onClose={() => {}} onDone={() => {}} />)
     await screen.findByText('Moves to asha@acme.test')
     expect(screen.getByText('Customer to merge in')).toBeInTheDocument()
-    fireEvent.click(within(screen.getByRole('group', { name: 'Customer to merge in' })).getByRole('button', { name: 'rao@acme.test' }))
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Customer to merge in' })).getByRole('radio', { name: 'rao@acme.test' }))
     await screen.findByLabelText('Type rao@acme.test to confirm')
     expect(gets(f).at(-1)).toBe('/api/admin/ecom/customers/merge?main=o-1&other=o-3')
   })
