@@ -1,7 +1,8 @@
 import 'server-only'
-import type { PageDoc } from '@jeffi/site-blocks'
+import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import { cleanAnswers, showcaseBrief, showcasePictures, type DesignDirection, type StudioBrief } from '@/lib/site/studio'
 import { customCtx, customDirections, customOpenings, customPlan, customRest, customWords, pageFor, type CustomAsk, type CustomOpeningMade, type CustomPlan } from '@/lib/site/studio/custom'
+import { customChanges } from '@/lib/site/studio/custom-changes'
 import { repairSection } from '@/lib/site/studio/custom-look'
 import { needsOf } from '@/lib/site/themes/showcase/needs'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
@@ -29,6 +30,14 @@ export interface LookMade {
   look: CustomLook
 }
 
+/** What the round of changes leaves: the page, and the look, words and studio when they changed. */
+export interface ChangesMade {
+  page: PageDoc
+  theme?: ThemeTokens
+  content?: Partial<ShowcaseContent>
+  studio?: RevisionMade['studio']
+}
+
 export interface Engine {
   /** The plan from the wishes and two clearly different openings. */
   openings(d: CustomDesign, site: ShowcaseSiteRow): Promise<OpeningsMade>
@@ -37,7 +46,7 @@ export interface Engine {
   /** Measured, looked at, at most three sections repaired, looked at again. */
   look(d: CustomDesign, site: ShowcaseSiteRow): Promise<LookMade>
   /** The included round: up to three wishes at once. */
-  changes(d: CustomDesign, site: ShowcaseSiteRow, wishes: string[]): Promise<{ page: PageDoc }>
+  changes(d: CustomDesign, site: ShowcaseSiteRow, wishes: string[]): Promise<ChangesMade>
 }
 
 /** Mood pictures drawn when the page would show none of the owner's own. */
@@ -111,8 +120,20 @@ async function look(d: CustomDesign, site: ShowcaseSiteRow): Promise<LookMade> {
   return lookAt(d, site, (block, problems) => repairSection(ctx, plan, block, problems))
 }
 
-const notYet = async (): Promise<never> => {
-  throw new Error('this step of the custom design is not built yet')
+/** The included round (store-core custom-changes.ts): words, colours and at most three sections, in the design's look. */
+async function changes(d: CustomDesign, site: ShowcaseSiteRow, wishes: string[]): Promise<ChangesMade> {
+  const { b, cp, chosen } = chosenOf(d)
+  if (!d.page) throw new Error('the design has no page')
+  const plan = pageFor(cp, chosen, askOf(d.wishes))
+  const direction = (d.studio?.direction as DesignDirection | undefined) ?? chosen.direction
+  const words = d.content?.words ?? site.content.words ?? {}
+  const made = await customChanges(customCtx(b, cp, plan, direction, chosen.look), plan, d.page, words, wishes)
+  return {
+    page: made.page,
+    ...(made.theme ? { theme: made.theme } : {}),
+    ...(made.words ? { content: { ...d.content, words: made.words } } : {}),
+    ...(made.direction && d.studio ? { studio: { ...d.studio, direction: made.direction } } : {}),
+  }
 }
 
-export const customEngine: Engine = { openings, rest, look, changes: notYet }
+export const customEngine: Engine = { openings, rest, look, changes }

@@ -5027,6 +5027,7 @@
       "empty": "Schreiben Sie mindestens eine Änderung.",
       "send": "Diese Änderungen umsetzen",
       "failed": "Ihre Änderungen konnten nicht umgesetzt werden. Ihre Runde Änderungen steht noch zur Verfügung: Senden Sie sie erneut.",
+      "unclear": "Diese Seite lässt sich so nicht ändern. Ihre Runde Änderungen steht noch zur Verfügung: Sagen Sie mit anderen Worten, was sich auf der Seite ändern soll.",
       "asked": "Sie haben gewünscht: {items}"
     },
     "problem": {

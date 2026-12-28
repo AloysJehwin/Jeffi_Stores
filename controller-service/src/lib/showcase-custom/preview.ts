@@ -32,8 +32,11 @@ export async function customPreview(site: ShowcaseSiteRow, which: PreviewWhich):
     return { kind: 'opening', page: o.page, theme: o.theme ?? null, business: own.business, content }
   }
   if (which.old) {
-    const page = d.prior?.page ?? site.page ?? null
-    return page ? { kind: 'old', page, theme: (d.prior?.page ? d.prior.theme : site.theme) ?? null, business: site.business, content: site.content } : null
+    const prior = d.prior?.page ? d.prior : null
+    const page = prior?.page ?? site.page ?? null
+    // After the take-over the site has the new words: the old page reads the ones it had.
+    const content = prior?.content ? revisedSite(site, { content: prior.content }).content : site.content
+    return page ? { kind: 'old', page, theme: (prior ? prior.theme : site.theme) ?? null, business: site.business, content } : null
   }
   return d.page ? { kind: 'new', page: d.page, theme: d.theme, ...own } : null
 }

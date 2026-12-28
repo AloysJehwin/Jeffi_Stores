@@ -8,7 +8,10 @@ const m = vi.hoisted(() => ({ on: true, design: null as Record<string, any> | nu
 vi.mock('@controller/lib/showcase-custom/switch', () => ({ customDesignOn: () => m.on }))
 vi.mock('@controller/lib/showcase-custom/store', () => ({ latestCustom: async () => m.design }))
 vi.mock('@controller/lib/showcase-builder/revisions', () => ({
-  revisedSite: (site: { business: object; content: object }, made: { business?: object; content?: object }) => ({ business: { ...site.business, ...made.business }, content: made.content ?? site.content }),
+  revisedSite: (site: { business: object; content: object }, made: { business?: object; content?: object }) => ({
+    business: { ...site.business, ...made.business },
+    content: made.content && Object.keys(made.content).length ? { ...site.content, ...made.content } : site.content,
+  }),
 }))
 
 import { customPreview, previewWhich } from '@controller/lib/showcase-custom/preview'
@@ -72,5 +75,11 @@ describe('customPreview', () => {
     expect(await customPreview({ ...SITE, page: null }, { old: true })).toMatchObject({ page: doc('before') })
     m.design = design({ prior: null })
     expect(await customPreview({ ...SITE, page: null }, { old: true })).toBeNull()
+  })
+
+  it('the page it replaced with the words it had, over the site’s details and pictures as they are now', async () => {
+    m.design = design({ prior: { page: doc('before'), theme: null, content: { words: { headline: 'Old words' } } } })
+    const site = { ...SITE, content: { about: 'As it is', words: { headline: 'New words' }, pictures: [{ image: 'https://cdn.example.com/later.jpg' }] } }
+    expect((await customPreview(site, { old: true }))?.content).toEqual({ about: 'As it is', words: { headline: 'Old words' }, pictures: [{ image: 'https://cdn.example.com/later.jpg' }] })
   })
 })

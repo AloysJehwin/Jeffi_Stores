@@ -5027,6 +5027,7 @@
       "empty": "Escribe al menos un cambio.",
       "send": "Hacer estos cambios",
       "failed": "No se pudieron hacer tus cambios. Tu ronda de cambios sigue disponible: envíalos otra vez.",
+      "unclear": "Esta página no se puede cambiar de esa forma. Tu ronda de cambios sigue disponible: di con otras palabras qué debe cambiar en la página.",
       "asked": "Pediste: {items}"
     },
     "problem": {

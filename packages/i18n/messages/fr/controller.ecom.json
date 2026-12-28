@@ -5027,6 +5027,7 @@
       "empty": "Écrivez au moins une modification.",
       "send": "Faire ces modifications",
       "failed": "Vos modifications n'ont pas pu être faites. Votre série de modifications est toujours disponible : renvoyez-les.",
+      "unclear": "Cette page ne peut pas être modifiée de cette façon. Votre série de modifications est toujours disponible : dites autrement ce qui doit changer sur la page.",
       "asked": "Vous avez demandé : {items}"
     },
     "problem": {

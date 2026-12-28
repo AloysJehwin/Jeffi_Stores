@@ -459,23 +459,22 @@ export default function BuildStep({
   }
 
   async function rebuild() {
-    if (!currentPage || currentPage.themed) return
+    // A Showcase's paid redesign is gone: a new design after the free one is the custom design (lib/showcase-custom).
+    if (!currentPage || currentPage.themed || paid) return
     const units = correctionUnits.page
     const charge = showcase ? 0 : chargeFor(units)
     const free = Math.min(units, correctionsLeft)
-    const ask = paid
-      ? { title: t('studio.build.redesignTitle'), message: t('studio.build.redesignPaid', { price: rupees(paid.priceInr) }), confirmLabel: t('studio.build.designAgainPrice', { price: rupees(paid.priceInr) }) }
-      : showcase
-        ? { title: t('studio.build.firstDesignTitle'), message: t('studio.build.firstDesignMessage'), confirmLabel: t('studio.build.firstDesignConfirm') }
-        : charge
-          ? {
-              title: t('studio.build.againTitle', { page: currentPage.label }),
-              message: free
-                ? t('studio.build.chargeSomeFree', { units, free, price: rupees(fixInr), total: rupees(charge) })
-                : t('studio.build.chargeAll', { units, price: rupees(fixInr), total: rupees(charge) }),
-              confirmLabel: t('studio.build.designAgainPrice', { price: rupees(charge) }),
-            }
-          : { title: t('studio.build.againTitle', { page: currentPage.label }), message: t('studio.build.countsFree', { units }), confirmLabel: t('studio.build.designAgain') }
+    const ask = showcase
+      ? { title: t('studio.build.firstDesignTitle'), message: t('studio.build.firstDesignMessage'), confirmLabel: t('studio.build.firstDesignConfirm') }
+      : charge
+        ? {
+            title: t('studio.build.againTitle', { page: currentPage.label }),
+            message: free
+              ? t('studio.build.chargeSomeFree', { units, free, price: rupees(fixInr), total: rupees(charge) })
+              : t('studio.build.chargeAll', { units, price: rupees(fixInr), total: rupees(charge) }),
+            confirmLabel: t('studio.build.designAgainPrice', { price: rupees(charge) }),
+          }
+        : { title: t('studio.build.againTitle', { page: currentPage.label }), message: t('studio.build.countsFree', { units }), confirmLabel: t('studio.build.designAgain') }
     // Changed by hand in the visual editor: say so, then offer to keep the owner's words in the new design.
     const edited = visualOk && !!s.pages[current]?.edited
     if (!(await confirm(edited ? { ...ask, message: t('studio.build.handEdits', { message: ask.message }) } : ask))) return
@@ -492,7 +491,7 @@ export default function BuildStep({
     setWorking('rebuild')
     setPicked(null)
     try {
-      await studioStream('regenerate-page', { page: current, ...(paid ? { expect: 'paid', priceInr: paid.priceInr } : charge ? { priceInr: fixInr } : {}) }, (event, data) => {
+      await studioStream('regenerate-page', { page: current, ...(charge ? { priceInr: fixInr } : {}) }, (event, data) => {
         if (event === 'progress' && data.type === 'section') setMessage(t('studio.build.writing', { section: data.label, index: data.index + 1, total: data.total }))
         else if (event === 'page-done') charged(data.chargedInr)
         else if (event === 'page-failed') showToast(data.error ? text(data.error) : t('studio.build.againFailed'), 'error')
@@ -864,17 +863,17 @@ export default function BuildStep({
               <button type="button" onClick={() => { setPicking(p => !p); setPicked(null) }} disabled={!canTweak || !!working} aria-pressed={picking} className={picking ? `${primaryBtn} px-4 py-2 max-md:min-h-control` : `${secondaryBtn} px-4 py-2 max-md:min-h-control`}>
                 <MousePointerClick className="h-4 w-4" /> {picking ? t('studio.build.clickSection') : t('studio.build.changeSection')}
               </button>
-              {/* A Showcase's design is free once, then a redesign from the wallet: neither spends the day's changes. */}
-              <button type="button" onClick={rebuild} disabled={!canTweak || !!working} className={`${ghostBtn} px-3 py-2 max-md:min-h-control`}>
-                <RefreshCw className="h-4 w-4" />{' '}
-                {paid
-                  ? t('studio.build.pageAgainPrice', { price: rupees(paid.priceInr) })
-                  : showcase
+              {/* A Showcase's design is free once and spends none of the day's changes; a new one after it is the custom design. */}
+              {!paid && (
+                <button type="button" onClick={rebuild} disabled={!canTweak || !!working} className={`${ghostBtn} px-3 py-2 max-md:min-h-control`}>
+                  <RefreshCw className="h-4 w-4" />{' '}
+                  {showcase
                     ? t('studio.build.pageAgainFree')
                     : chargeFor(correctionUnits.page)
                       ? t('studio.build.pageAgainPrice', { price: rupees(chargeFor(correctionUnits.page)) })
                       : t('studio.build.pageAgain')}
-              </button>
+                </button>
+              )}
               {visualFirst && showOutline && (
                 <button type="button" onClick={() => setClassic(c => !c)} aria-pressed={classic} className={`${ghostBtn} px-3 py-2 max-md:min-h-control`} title={t('studio.build.classicHint')}>
                   <ListOrdered className="h-4 w-4" /> {t('studio.build.classic')}

@@ -159,7 +159,7 @@ describe('the round of changes', () => {
   })
 
   it('once used, says what was asked for', () => {
-    render(<Changes left={0} asked={['Make the first photo larger', 'Warmer colours']} failed={false} busy={false} onSend={vi.fn()} />)
+    render(<Changes left={0} asked={['Make the first photo larger', 'Warmer colours']} problem={null} busy={false} onSend={vi.fn()} />)
     expect(screen.getByText('You have used the included round of changes.')).toBeTruthy()
     expect(screen.getByText('You asked for: Make the first photo larger · Warmer colours')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
@@ -168,6 +168,13 @@ describe('the round of changes', () => {
   it('changes that could not be made leave the round to send again', () => {
     render(<Ready siteId="s1" tenantSlug="werkbank" design={view({ code: 'changes_failed' })} nowUrl={NOW} busy={null} onAct={vi.fn()} onChanges={vi.fn()} />)
     expect(screen.getByText('Your changes could not be made. Your round of changes is still there: send them again.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Make these changes/ })).toBeTruthy()
+  })
+
+  it('wishes no change of the page meets ask for other words, the round kept', () => {
+    render(<Ready siteId="s1" tenantSlug="werkbank" design={view({ code: 'changes_unclear' })} nowUrl={NOW} busy={null} onAct={vi.fn()} onChanges={vi.fn()} />)
+    expect(screen.getByText("This page can't be changed that way. Your round of changes is still there: say in other words what should change on the page.")).toBeTruthy()
+    expect(screen.queryByText(/could not be made/)).toBeNull()
     expect(screen.getByRole('button', { name: /Make these changes/ })).toBeTruthy()
   })
 })

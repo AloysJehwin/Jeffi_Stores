@@ -5027,6 +5027,7 @@
       "empty": "Write at least one change.",
       "send": "Make these changes",
       "failed": "Your changes could not be made. Your round of changes is still there: send them again.",
+      "unclear": "This page can't be changed that way. Your round of changes is still there: say in other words what should change on the page.",
       "asked": "You asked for: {items}"
     },
     "problem": {

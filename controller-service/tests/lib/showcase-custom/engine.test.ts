@@ -17,6 +17,7 @@ const s = vi.hoisted(() => ({
   customCtx: vi.fn(),
   lookAt: vi.fn(),
   repairSection: vi.fn(),
+  customChanges: vi.fn(),
 }))
 vi.mock('@/lib/site/studio', async original => ({ ...(await original<object>()), showcaseBrief: s.showcaseBrief, showcasePictures: s.showcasePictures }))
 vi.mock('@/lib/site/studio/custom', () => ({
@@ -30,6 +31,7 @@ vi.mock('@/lib/site/studio/custom', () => ({
 }))
 vi.mock('@/lib/site/studio/custom-look', () => ({ repairSection: s.repairSection }))
 vi.mock('@controller/lib/showcase-custom/look', () => ({ lookAt: s.lookAt }))
+vi.mock('@/lib/site/studio/custom-changes', () => ({ customChanges: s.customChanges }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({
   detailsAnswers: (site: { business: { name: string } }) => ({ storeName: site.business.name }),
   whatTheyDo: () => 'Tailoring and alterations',
@@ -127,6 +129,40 @@ describe('the look check', () => {
     expect(s.customCtx).toHaveBeenCalledWith(BRIEF, CP, { key: 'showcase', sections: [] }, { id: 'd1' }, 'minimalist')
     expect(s.repairSection).toHaveBeenCalledWith({ ctx: true }, { key: 'showcase', sections: [] }, 'block', ['problem'])
     await expect(customEngine.look(design(), SITE)).rejects.toThrow('no chosen opening')
+  })
+})
+
+describe('the round of changes', () => {
+  const ready = (o: Partial<CustomDesign> = {}) =>
+    design({ page: doc('page'), content: { words: { headline: 'To measure' } }, studio: { brief: BRIEF, direction: { id: 'green' } } as any, custom: { brief: BRIEF, plan: CP, chosen: 1, openings: [MADE(0), MADE(1)].map(({ opening: _o, ...o }) => o) as any }, ...o })
+
+  beforeEach(() => {
+    s.pageFor.mockReturnValue({ key: 'showcase', sections: [] })
+    s.customCtx.mockReturnValue({ ctx: true })
+  })
+
+  it('changes the page in the design’s look as it stands now, and gives back what changed', async () => {
+    s.customChanges.mockResolvedValueOnce({ page: doc('changed'), words: { headline: 'Measured twice' }, direction: { id: 'teal' }, theme: { primary: '#0f766e' }, rewritten: ['page'] })
+    expect(await customEngine.changes(ready(), SITE, ['A softer green', 'Say measured twice'])).toEqual({
+      page: doc('changed'),
+      theme: { primary: '#0f766e' },
+      content: { words: { headline: 'Measured twice' } },
+      studio: { brief: BRIEF, direction: { id: 'teal' } },
+    })
+    expect(s.customCtx).toHaveBeenCalledWith(BRIEF, CP, { key: 'showcase', sections: [] }, { id: 'green' }, 'minimalist')
+    expect(s.customChanges).toHaveBeenCalledWith({ ctx: true }, { key: 'showcase', sections: [] }, doc('page'), { headline: 'To measure' }, ['A softer green', 'Say measured twice'])
+  })
+
+  it('reads the site’s words and the opening’s look when the design has none of its own, and gives back only the page when only it changed', async () => {
+    s.customChanges.mockResolvedValueOnce({ page: doc('changed'), words: null, direction: null, theme: null, rewritten: ['page'] })
+    expect(await customEngine.changes(ready({ content: null, studio: null }), SITE, ['Bigger photos'])).toEqual({ page: doc('changed') })
+    expect(s.customCtx.mock.calls[0][3]).toEqual({ id: 'd1' })
+    expect(s.customChanges.mock.calls[0][3]).toEqual(SITE.content.words)
+  })
+
+  it('needs the design’s page', async () => {
+    await expect(customEngine.changes(ready({ page: null }), SITE, ['Bigger photos'])).rejects.toThrow('no page')
+    expect(s.customChanges).not.toHaveBeenCalled()
   })
 })
 

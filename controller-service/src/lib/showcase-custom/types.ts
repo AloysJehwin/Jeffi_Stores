@@ -86,6 +86,8 @@ export interface CustomPrior {
   page: PageDoc | null
   theme: ThemeTokens | null
   studio?: RevisionMade['studio'] | null
+  /** The words the site had, kept again each time the owner leaves it (its pictures and details stay with the site). */
+  content?: { words?: ShowcaseWords } | null
 }
 
 export interface CustomDesign {
@@ -132,7 +134,7 @@ export interface CustomView {
   changes: string[]
   live: 'new' | 'old' | null
   look: { checked: 'pictures' | 'code'; repaired: number } | null
-  /** Why the last try failed: wallet_low, ai_down, openings_failed, cannot_make, changes_failed, busy. */
+  /** Why the last try failed: wallet_low, ai_down, openings_failed, cannot_make, changes_failed, changes_unclear, busy. */
   code: string | null
   createdAt: string
   readyAt: string | null

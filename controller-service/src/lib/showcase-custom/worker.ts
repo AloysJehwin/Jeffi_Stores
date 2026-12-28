@@ -8,7 +8,7 @@ import { customEngine } from './engine'
 import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
 import { getCustom, heartbeat, move } from './store'
 import { CHANGES_RESERVE_INR, CUSTOM_PRICE_INR, customDesignOn, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
-import { applyDesign } from './apply'
+import { applyDesign, keepShowing } from './apply'
 import type { CustomDesign, CustomStage } from './types'
 
 // The stages that run in the background: openings (paid), building, checking and changing. Each holds the design's
@@ -19,6 +19,10 @@ import type { CustomDesign, CustomStage } from './types'
 
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
 const aiDown = (err: unknown) => (err as Error)?.name === 'StudioAiDownError'
+/** Wishes no change of the page meets (store-core custom-changes.ts): asking again in the same words would not help. */
+const noChange = (err: unknown) => (err as Error)?.name === 'NoChangeError'
+/** The design's AI budget is used up: trying again would only stop at it again. */
+const budgetOut = (err: unknown) => (err as Error)?.name === 'StudioBudgetError'
 const BEAT_MS = 60_000
 
 class LostLease extends Error {}
@@ -137,14 +141,21 @@ export async function runChecking(id: string, worker: string): Promise<void> {
 export async function runChanges(id: string, worker: string): Promise<void> {
   const h = await held(id, worker, 'changing')
   if (!h) return
-  const { d, site } = h
+  let { d } = h
+  const { site } = h
   const changes = d.custom.changes
   if (!changes) return
   const back = changes.from
   const stop = keepAlive(id, worker)
   try {
+    // Taken and showing: the round starts from the page as the owner left it.
+    if (back === 'taken' && (d.custom.live ?? 'new') === 'new') {
+      await keepShowing(d, site)
+      d = (await getCustom(id)) ?? d
+    }
     const r = await runOnBudget(d, () => customEngine.changes(d, site, changes.wishes))
-    const saved = await move(id, { from: ['changing'], to: back, by: worker, worker: null, set: { page: r.page, custom: { changes: { ...changes, done: true } }, error: null } })
+    const made = { page: r.page, ...(r.theme ? { theme: r.theme } : {}), ...(r.content ? { content: r.content } : {}), ...(r.studio ? { studio: r.studio } : {}) }
+    const saved = await move(id, { from: ['changing'], to: back, by: worker, worker: null, set: { ...made, custom: { changes: { ...changes, done: true } }, error: null } })
     // Taken and showing the new design: the site follows.
     if (saved && back === 'taken' && (saved.custom.live ?? 'new') === 'new' && saved.ownerId) {
       const fresh = (await getShowcaseById(site.id)) ?? site
@@ -155,7 +166,8 @@ export async function runChanges(id: string, worker: string): Promise<void> {
     console.warn(`[showcase-custom] changes of ${id} failed (try ${d.attempts}): ${errText(err)}`)
     // The included round stays unused: the owner may ask again.
     if (aiDown(err)) await move(id, { from: ['changing'], by: worker, worker: null, attempts: 'undo', set: { error: 'ai_down' } })
-    else if (d.attempts >= MAX_TRIES) await move(id, { from: ['changing'], to: back, by: worker, worker: null, set: { error: 'changes_failed', custom: { changes: { ...changes, done: false } } } })
+    else if (noChange(err)) await move(id, { from: ['changing'], to: back, by: worker, worker: null, set: { error: 'changes_unclear', custom: { changes: { ...changes, done: false } } } })
+    else if (budgetOut(err) || d.attempts >= MAX_TRIES) await move(id, { from: ['changing'], to: back, by: worker, worker: null, set: { error: 'changes_failed', custom: { changes: { ...changes, done: false } } } })
     else await move(id, { from: ['changing'], by: worker, worker: null, set: { error: 'retrying' } })
   } finally {
     stop()

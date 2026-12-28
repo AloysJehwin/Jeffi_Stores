@@ -86,7 +86,7 @@ export default function Ready({ siteId, tenantSlug, design, nowUrl, busy, onAct,
         </div>
       </Card>
       <Card title={t('changes.heading')}>
-        <Changes left={design.changesLeft} asked={design.changes} failed={design.code === 'changes_failed'} busy={busy === 'changes'} onSend={onChanges} />
+        <Changes left={design.changesLeft} asked={design.changes} problem={design.code === 'changes_failed' ? 'failed' : design.code === 'changes_unclear' ? 'unclear' : null} busy={busy === 'changes'} onSend={onChanges} />
       </Card>
     </div>
   )

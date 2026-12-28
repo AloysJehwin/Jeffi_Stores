@@ -8,6 +8,7 @@ const w = vi.hoisted(() => ({ balance: 1000, ledger: new Map<string, number>(), 
 const q = vi.hoisted(() => ({ jobs: [] as (() => Promise<unknown>)[], errors: [] as unknown[] }))
 const engine = vi.hoisted(() => ({ openings: vi.fn(), rest: vi.fn(), look: vi.fn(), changes: vi.fn() }))
 const apply = vi.hoisted(() => vi.fn())
+const keep = vi.hoisted(() => vi.fn())
 const site = vi.hoisted(() => ({ id: '5a5a5a5a-0000-4000-8000-000000000001', content: { wishes: [{ from: 'call', text: 'Warm, and quick to book a table', at: '2026-12-28T09:00:00Z' }] } }) as any)
 
 const db = vi.hoisted(() => {
@@ -102,7 +103,7 @@ const sql = vi.hoisted(() => (text: string, p: any[] = []) => {
 
 vi.mock('@controller/lib/showcase-custom/store', () => db.api)
 vi.mock('@controller/lib/showcase-custom/engine', () => ({ customEngine: engine }))
-vi.mock('@controller/lib/showcase-custom/apply', () => ({ applyDesign: apply }))
+vi.mock('@controller/lib/showcase-custom/apply', () => ({ applyDesign: apply, keepShowing: keep }))
 vi.mock('@/lib/shared/after-response', () => ({ afterResponse: vi.fn(async (job: () => Promise<unknown>) => void q.jobs.push(job)) }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn(async () => site), updateShowcase: vi.fn() }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: vi.fn(async () => '11111111-1111-4111-8111-111111111111') }))
@@ -186,7 +187,7 @@ beforeEach(() => {
   q.jobs.length = q.errors.length = 0
   process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
   delete process.env.SHOWCASE_CUSTOM_BUDGET_INR
-  for (const f of [...Object.values(engine), apply]) f.mockReset()
+  for (const f of [...Object.values(engine), apply, keep]) f.mockReset()
   engine.openings.mockImplementation(async () => (meterAiCost(18), { openings: [OPENING('Warm'), OPENING('Bold')], brief: {}, plan: {}, answers: {} }))
   engine.rest.mockImplementation(async () => (meterAiCost(55), MADE))
   engine.look.mockImplementation(async () => (meterAiCost(15), { page: null, look: { checked: 'code', findings: [], repaired: [], at: '2026-12-29T10:00:00Z' } }))
@@ -419,6 +420,41 @@ describe('custom design: money and stages', () => {
     expect(w.holds.size).toBe(1)
   })
 
+  it('keeps what the round changed: the page, the colours, the words and the look the editor goes on from', async () => {
+    await toReady()
+    engine.changes.mockImplementationOnce(async () => ({ page: { blocks: ['changed'] }, theme: { primary: '#0f766e' }, content: { words: { headline: 'Warm bread' } }, studio: { direction: { id: 'teal' } } }))
+    await askChanges(site, ['A softer green', 'Say warm bread'])
+    await drain()
+    expect(latest()).toMatchObject({ stage: 'ready', error: null, page: { blocks: ['changed'] }, theme: { primary: '#0f766e' }, content: { words: { headline: 'Warm bread' } }, studio: { direction: { id: 'teal' } }, custom: { changes: { done: true } } })
+    expect(keep).not.toHaveBeenCalled()
+  })
+
+  it('says so when no change of the page meets the wishes, and keeps the round for other words, without trying again', async () => {
+    await toReady()
+    engine.changes.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('the wishes ask for no change this page can make'), { name: 'NoChangeError' })
+    })
+    await askChanges(site, ['An online shop'])
+    await drain()
+    expect(latest()).toMatchObject({ stage: 'ready', error: 'changes_unclear', custom: { changes: { done: false } } })
+    expect(engine.changes).toHaveBeenCalledTimes(1)
+    expect(await askChanges(site, ['Bigger photos please'])).toMatchObject({ ok: true })
+    await drain()
+    expect(latest()).toMatchObject({ stage: 'ready', error: null, custom: { changes: { done: true, wishes: ['Bigger photos please'] } } })
+    expect(w.balance).toBe(801)
+  })
+
+  it('gives up the round at once when the design’s money is spent, and keeps it to ask again', async () => {
+    await toReady()
+    engine.changes.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('The free generation budget is spent'), { name: 'StudioBudgetError' })
+    })
+    await askChanges(site, ['Bigger photos please'])
+    await drain()
+    expect(latest()).toMatchObject({ stage: 'ready', error: 'changes_failed', custom: { changes: { done: false } } })
+    expect(engine.changes).toHaveBeenCalledTimes(1)
+  })
+
   it('puts the new design on the site, goes back to the old one and uses the new one again', async () => {
     await toReady()
     apply.mockResolvedValueOnce({ ok: false, status: 422, code: 'apply_failed' })
@@ -432,11 +468,12 @@ describe('custom design: money and stages', () => {
     expect(latest().custom.live).toBe('new')
     expect(apply.mock.calls.map(c => c[3])).toEqual(['new', 'new', 'old', 'new'])
 
-    // Changes after it was taken: the site follows the changed page.
+    // Changes after it was taken: from the page as the owner left it, and the site follows the changed page.
     await askChanges(site, ['Bigger photos please'])
     expect(latest()).toMatchObject({ stage: 'changing', status: 'published' })
     await drain()
     expect(latest()).toMatchObject({ stage: 'taken', status: 'published' })
+    expect(keep).toHaveBeenCalledWith(expect.objectContaining({ stage: 'changing' }), site)
     expect(apply.mock.calls.at(-1)?.[3]).toBe('new')
     expect(w.balance).toBe(801)
   })

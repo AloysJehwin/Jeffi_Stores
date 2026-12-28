@@ -8,10 +8,11 @@ import { errorCls, fieldInput, fieldLabel, ghostBtn, primaryBtn } from '../../..
 
 // The one round of changes a custom design includes: up to three wishes, sent together.
 
-export default function Changes({ left, asked, failed, busy, onSend }: {
+export default function Changes({ left, asked, problem, busy, onSend }: {
   left: number
   asked: string[]
-  failed: boolean
+  /** The last round did not happen: it could not be made, or the wishes asked for no change of this page. */
+  problem: 'failed' | 'unclear' | null
   busy: boolean
   onSend: (wishes: string[]) => void
 }) {
@@ -36,7 +37,7 @@ export default function Changes({ left, asked, failed, busy, onSend }: {
   return (
     <div className="space-y-3">
       <p className="text-sm text-foreground-secondary">{t('changes.note')}</p>
-      {failed && <p className={`${errorCls} text-sm`}>{t('changes.failed')}</p>}
+      {problem && <p className={`${errorCls} text-sm`}>{problem === 'unclear' ? t('changes.unclear') : t('changes.failed')}</p>}
       {wishes.map((w, i) => (
         <div key={i}>
           <label htmlFor={`cc-${i}`} className={fieldLabel}>{t('changes.label', { n: i + 1 })}</label>

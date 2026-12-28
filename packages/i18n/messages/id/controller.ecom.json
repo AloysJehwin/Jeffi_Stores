@@ -5027,6 +5027,7 @@
       "empty": "Tulis setidaknya satu perubahan.",
       "send": "Buat perubahan ini",
       "failed": "Perubahan Anda tidak dapat dibuat. Putaran perubahan Anda masih ada: kirim lagi.",
+      "unclear": "Halaman ini tidak bisa diubah seperti itu. Putaran perubahan Anda masih ada: tulis dengan kata lain apa yang harus berubah di halaman.",
       "asked": "Anda meminta: {items}"
     },
     "problem": {
