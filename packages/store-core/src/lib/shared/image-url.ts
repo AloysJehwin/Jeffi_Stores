@@ -13,7 +13,7 @@ const MAX_WIDTH = IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1]
 const HOSTS = cfg.hosts.map(h => new RegExp(`^${h.replace(/\./g, '\\.').replace(/\*/g, '[a-z0-9-]+')}$`, 'i'))
 const PASS_THROUGH = /\.(?:gif|svg)$/i
 // The qualities next.config.js allows; /pic takes the same.
-const QUALITIES: readonly number[] = [cfg.quality, 75]
+export const IMAGE_QUALITIES: readonly number[] = [cfg.quality, 75]
 const remote = (src: string) => /^https:\/\//i.test(src)
 // Read per call: Next inlines it in each app's bundles, tests set it.
 const inShop = () => process.env.JEFFI_APP === 'storefront'
@@ -79,7 +79,7 @@ export function readPicturePath(size: string, file: string): { src: string; widt
   if (!m || !f) return null
   const width = Number(m[1])
   const quality = Number(m[2])
-  if (!IMAGE_WIDTHS.includes(width) || !QUALITIES.includes(quality)) return null
+  if (!IMAGE_WIDTHS.includes(width) || !IMAGE_QUALITIES.includes(quality)) return null
   const src = fromBase64Url(f[1])
   return src && remote(src) && canOptimize(src) ? { src, width, quality } : null
 }

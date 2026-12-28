@@ -15,9 +15,9 @@ const named = (name: string, message: string) => Object.assign(new Error(message
 describe('updateAllTenantS3Usage', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('adds up every page of a bucket', async () => {
+  it("adds up every page of a bucket, without the sizes the shop keeps of the store's pictures", async () => {
     m.query.mockResolvedValueOnce(stores('a')).mockResolvedValue({ rows: [] })
-    m.send.mockResolvedValueOnce({ Contents: [{ Size: 5 }, {}], IsTruncated: true, NextContinuationToken: 'n' }).mockResolvedValueOnce({ Contents: [{ Size: 7 }] })
+    m.send.mockResolvedValueOnce({ Contents: [{ Key: 'products/a.jpg', Size: 5 }, {}, { Key: '_pic/v1/x/w64q70.webp', Size: 900 }], IsTruncated: true, NextContinuationToken: 'n' }).mockResolvedValueOnce({ Contents: [{ Size: 7 }] })
     expect(await updateAllTenantS3Usage()).toEqual({ scanned: 1, missing: 0, failed: 0 })
     expect(m.query.mock.calls[1][1]).toEqual([12, 't-a'])
   })

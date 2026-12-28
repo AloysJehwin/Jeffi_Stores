@@ -15,7 +15,8 @@ async function bucketSizeBytes(bucket: string): Promise<number> {
   let token: string | undefined
   do {
     const r = await s3().send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }))
-    for (const o of r.Contents ?? []) total += o.Size ?? 0
+    // The sizes the shop keeps of its pictures are ours, not the store's files (lib/shared/picture-keys.ts).
+    for (const o of r.Contents ?? []) if (!/(^|\/)_pic\//.test(o.Key ?? '')) total += o.Size ?? 0
     token = r.IsTruncated ? r.NextContinuationToken : undefined
   } while (token)
   return total

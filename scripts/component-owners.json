@@ -2535,6 +2535,8 @@
   "packages/store-core/src/lib/shared/pg-cjs.js": [],
   "packages/store-core/src/lib/shared/pg-pool.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/phone.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/shared/picture-keys.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/shared/pictures.ts": ["storefront"],
   "packages/store-core/src/lib/shared/portal-root.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/pubsub.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/rag.ts": ["controller","storefront","admin","business","showcase"],

@@ -1,11 +1,11 @@
 import 'server-only'
-import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { after } from 'next/server'
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import sharp from 'sharp'
 import { staticAwsCredentials } from '@/lib/shared/aws-credentials'
+import { digest, sizeKey } from '@/lib/shared/picture-keys'
 
 // The sizes behind /pic (paths from lib/shared/image-url.ts): each width is made once from the original and kept on
 // this pod's disk (.next/cache, emptied by a release) and, in the platform's bucket or the asking store's own, beside
@@ -49,8 +49,6 @@ const env = () => ({
   cdn: process.env.CLOUDFRONT_URL?.replace(/\/$/, '') ?? '',
 })
 
-const digest = (s: string) => createHash('sha256').update(s).digest('hex')
-
 /**
  * Where the original is read, and where a size is kept besides the disk: beside the original, read through the CDN
  * when the CDN fronts that bucket. Kept only in the platform's bucket and `ownBucket` (the asking store's), and not for
@@ -71,7 +69,7 @@ export function picturePlace(src: string, width: number, quality: number, ownBuc
   // The platform bucket's own URLs are read through the CDN too: an edge near the pod answers faster than the bucket.
   const original = s3 && viaCdn ? `${cdn}${u.pathname}${u.search}` : src
   if ((bucket !== platform && bucket !== ownBucket) || u.search) return { original, keep: null }
-  const key = `${prefix}_pic/v1/${digest(src).slice(0, 32)}/w${width}q${quality}.webp`
+  const key = `${prefix}${sizeKey(src, width, quality)}`
   const base = viaCdn ? cdn : `https://${bucket}.s3.${region}.amazonaws.com`
   return { original, keep: { bucket, key, url: `${base}/${key}` } }
 }
