@@ -9,20 +9,23 @@ once: `export BOX=<box hostname>` (in the private notes).
 
 ## 1. What the box holds
 
-One NVMe disk of 953.9 GB: GPT, UEFI, one boot entry (`ubuntu`). Ubuntu 22.04, kernel 6.8.0-149 running, 6.8.0-163
-installed and first started at the next boot.
+One NVMe disk of 953.9 GB: GPT, UEFI, one boot entry (`ubuntu`). Ubuntu 22.04, kernel 6.8.0-149 running; 6.8.0-163
+and its NVIDIA modules installed on 25 Dec, first started at the next boot. Graphics card: 12 GB.
 
 | Where on the disk | Size | What |
 |---|---|---|
 | start | 19 GiB | unused, left by a removed system |
 | partition 1 | 100 MiB | EFI system partition (`/boot/efi`): stays |
-| partition 3 | 733 GiB | ext4, `/data`: Docker, containerd, the test store and runner, the founder's own folders. 359 GB used |
-| partition 4 | 200.8 GiB | ext4, `/`: Ubuntu with `/home`, k3s, Postgres and the Ollama models. 164 GB used (88 %) |
+| partition 3 | 733 GiB | ext4, `/data`: Docker, containerd, the test store and runner, the founder's own folders, a video trial. 384 GiB used (29 Dec) |
+| partition 4 | 200.8 GiB | ext4, `/`: Ubuntu with `/home`, k3s, Postgres and the Ollama models. 164 GiB used (88 %) |
 | end | 1 GiB | unused |
 
 No other system is left: no other partition, no other boot entry. A few Windows leftovers sit in the EFI partition
 (the top-level `Boot` and `System Volume Information` folders, 26 MB in all), and a link `/mnt/windows` → `/data`;
 removing them is optional (3.9).
+
+Not part of this clean-up: the founder's own folders, and the video trial (`/data/comfy-trial`, Docker containers
+`comfy-trial-…`), which goes with its own command.
 
 Ollama models (one loaded at a time):
 
@@ -37,6 +40,29 @@ Ollama models (one loaded at a time):
 | `nomic-embed-text` | 274 MB | search vectors only | none, but every stored search vector is its | stays while vectors are made on the box |
 
 Removing the three frees 14 GB.
+
+`gemma4:12b` against `gemma3:4b` on the box, 29 Dec, with the gateway's request (8k context, `think: false`), one
+model on the card at a time:
+
+| Job | `gemma3:4b` (until now) | `gemma4:12b` |
+|---|---|---|
+| Sort a reply into a label (`fast`, 6 tokens out) | 0.4 s | 0.4–0.5 s |
+| Translate two chat messages (`fast`, JSON, about 110 tokens) | 1.1 s | 2.9 s |
+| Write a shop e-mail (`email`, JSON, about 250 tokens) | 1.7 s | 6.0–6.3 s |
+| Writing speed | about 110 tokens/s | about 45 tokens/s |
+| On the card | 4.1 GB | 8.6 GB |
+
+Loading `gemma4:12b` again after it was pushed out (by another model, or after five idle minutes) adds about 7 s.
+None of this is too slow for someone waiting, and the box answers only when a call falls back from Claude (or for a
+store that puts it first). Long answers take about 2.5 times as long as before. The longest a caller allows, 4,000
+tokens for a batch of chat translations, takes about 95 s, within the gateway's 120 s for Ollama.
+
+Document reading (PaddleOCR, on the CPU) doesn't notice: 0.5 s for a line of text, 0.3 s while `gemma4:12b` wrote an
+e-mail. The picture server does. SDXL-Turbo needs about 6 GB on the card while it draws, so next to `gemma4:12b` it
+answered "GPU out of memory" (next to `gemma3:4b` it should fit). After the release, the live health check keeps
+`gemma4:12b` loaded nearly all the time, so the box can't draw at all and the gateway moves on to the next image
+provider. That out-of-memory error also left half the picture model on the card: from then on every drawing answered
+500 while `/health` still said ok, until `sudo systemctl restart razer-sd`.
 
 ## 2. Models, in this order
 
@@ -131,8 +157,13 @@ online, file system clean). To run it again: `sudo BOX=$BOX ./root-move-rehearse
 
 ### 3.4 Before the window
 
-- Restart once on the old system: kernel 6.8.0-163 has never started. Then the first start of the moved root isn't
-  also the first start of a new kernel.
+- Restart once on the old system: kernel 6.8.0-163 (installed 25 Dec with its NVIDIA modules) has never started.
+  After that restart `nvidia-smi` must show the card and `ollama ps` a model at "100% GPU". Then the first start of
+  the moved root isn't also the first start of a new kernel.
+- Finish or pause the video trial with its own command: the window stops Docker, and its containers come back only if
+  Docker starts them by itself.
+- `check` measures the room again: the copy needs about 165 GiB free on `/data`, and new downloads there count
+  against it.
 - Back up what can't be lost, as always. The move copies the system and keeps the old one until `grow`; it never
   copies or deletes anything in `/data`, it renames there.
 - Pick a quiet hour, outside your own scheduled jobs on the box. Close your own programs and log out of the desktop:
