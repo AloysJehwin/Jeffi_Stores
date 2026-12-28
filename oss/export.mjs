@@ -22,6 +22,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const mono = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' }).trim()
 const manifest = JSON.parse(fs.readFileSync(path.join(here, 'repos.json'), 'utf8'))
 const ORG_REPO = '.github'
+// The workspace repo's own folder for the tools in workspace/ and repos.json: fixed there, wherever this folder sits.
+const ORG_TOOLS = 'oss'
 
 const opts = { init: false, upstream: 'HEAD', only: null, dryRun: false, keep: false }
 const argv = process.argv.slice(2)
@@ -153,8 +155,8 @@ function managedFiles(r, dir) {
   }
   if (r.name === 'workspace') {
     const ws = path.join(here, 'workspace')
-    for (const f of walk(ws)) files.set(`oss/${f.split(path.sep).join('/')}`, fs.readFileSync(path.join(ws, f)))
-    files.set('oss/repos.json', fs.readFileSync(path.join(here, 'repos.json')))
+    for (const f of walk(ws)) files.set(`${ORG_TOOLS}/${f.split(path.sep).join('/')}`, fs.readFileSync(path.join(ws, f)))
+    files.set(`${ORG_TOOLS}/repos.json`, fs.readFileSync(path.join(here, 'repos.json')))
     files.set('CLAUDE.md', render(fs.readFileSync(path.join(here, 'templates', 'workspace', 'CLAUDE.md'), 'utf8'), r))
   }
   const list = [...files.keys(), '.github/managed-files.txt'].sort()
