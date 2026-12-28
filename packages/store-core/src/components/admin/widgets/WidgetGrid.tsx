@@ -46,7 +46,7 @@ export interface GridProps {
 
 export function WidgetGrid({ kind, widgets, builtin, lookFor, ctx, fill, className = '', root, rootRef, lead, children }: GridProps) {
   const own = useCardLook()
-  const cell = (w: WidgetConfig) => <WidgetCell key={w.id} cfg={w} ctx={ctx} builtin={builtin} look={(lookFor ?? own)(w)} />
+  const cell = (w: WidgetConfig) => <WidgetCell key={w.id} cfg={w} ctx={ctx} builtin={builtin} look={lookFor ? lookFor(w) : own(w, ctx)} />
   const shown = widgets.filter((w) => !w.builtin || builtin(w))
   const blocks = (list: WidgetConfig[]) =>
     list.map((w) => (

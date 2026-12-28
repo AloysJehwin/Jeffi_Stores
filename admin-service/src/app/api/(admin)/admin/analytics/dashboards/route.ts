@@ -2,19 +2,20 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { canUseMeasure } from '@/lib/dashboards/catalog'
-import { DEFAULT_SETTINGS, checkLayout, checkSettings } from '@/lib/dashboards/layout'
+import { DEFAULT_SETTINGS, checkLayout, checkSettings, isAreaKey } from '@/lib/dashboards/layout'
 import { MAX_DASHBOARDS, countDashboards, createDashboard, getDashboard, listDashboards } from '@/lib/dashboards/store'
 import { templateByKey } from '@/lib/dashboards/templates'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
-// Analytics dashboards the caller owns or that were shared with them.
+// Analytics dashboards the caller owns or that were shared with them; ?pages=1: the boards of page sections instead.
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'dashboard:read')
   if (admin instanceof NextResponse) return admin
   try {
-    return NextResponse.json({ dashboards: await listDashboards(admin.adminId) })
+    const pages = request.nextUrl.searchParams.get('pages') === '1'
+    return NextResponse.json({ dashboards: await listDashboards(admin.adminId, { pages }) })
   } catch (err) {
     console.error('[analytics] list dashboards', err)
     const t = await getTranslations('admin.analytics')
@@ -22,7 +23,8 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// A new dashboard of the caller's own: blank, from a template, or a copy of one they can see.
+// A new dashboard of the caller's own: blank, from a template, or a copy of one they can see. With `area`, a board of
+// that page section; a template then keeps only the kinds of cards the section shows (`kind`: KPI tiles or all).
 export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'dashboard:read') // gate: creates a private dashboard owned by the caller; sharing needs dashboard:write
   if (admin instanceof NextResponse) return admin
@@ -31,6 +33,9 @@ export async function POST(request: NextRequest) {
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
   if (!name || name.length > 80) return NextResponse.json({ error: t('api.nameLength') }, { status: 400 })
   const description = typeof body.description === 'string' ? body.description.trim().slice(0, 280) : ''
+  if (body.area !== undefined && !isAreaKey(body.area)) return NextResponse.json({ error: t('api.badRequest') }, { status: 400 })
+  const area: string | undefined = body.area
+  const tiles = !!area && body.kind === 'kpis'
   try {
     if ((await countDashboards(admin.adminId)) >= MAX_DASHBOARDS) {
       return NextResponse.json({ error: t('api.limit', { count: MAX_DASHBOARDS }) }, { status: 409 })
@@ -49,10 +54,11 @@ export async function POST(request: NextRequest) {
       if (!tpl) return NextResponse.json({ error: t('api.badRequest') }, { status: 400 })
       // Only the widgets whose measures this admin may see, and the store's country has.
       const { isIndia } = await getStoreRegion()
-      layout = { v: 1, widgets: tpl.layout.widgets.filter((w) => (w.series ?? []).every((s) => canUseMeasure(admin.role, admin.scopes, s.measure, isIndia))) }
+      const fits = (w: (typeof tpl.layout.widgets)[number]) => (!tiles || w.type === 'tile') && (w.series ?? []).every((s) => canUseMeasure(admin.role, admin.scopes, s.measure, isIndia))
+      layout = { v: 1, widgets: tpl.layout.widgets.filter(fits) }
       templateKey = tpl.key
     }
-    const id = await createDashboard(admin.adminId, { name, description, layout, settings, templateKey })
+    const id = await createDashboard(admin.adminId, { name, description, layout, settings, templateKey, area })
     return NextResponse.json({ dashboard: await getDashboard(id, admin.adminId) }, { status: 201 })
   } catch (err) {
     console.error('[analytics] create dashboard', err)

@@ -4,11 +4,14 @@ import { Children, Fragment, Suspense, cloneElement, isValidElement, lazy, useCo
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SplitRow } from '@/components/admin/kit/split-row'
+import { isCardLink } from '@/lib/dashboards/layout'
 import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { istToday, parsePeriod, type Period } from '@/lib/overview/period'
 import { pageCard, type BuiltinInfo } from './adjust/edit'
 import { useAdjustable } from './Adjustable'
+import { useBoardActions, useBoards } from './boards'
+import { BoardRow } from './BoardRow'
 import { BuiltinExtras } from './CardParts'
 import { useCardLook } from './card-look'
 import type { WidgetContext } from './query'
@@ -159,7 +162,13 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
 
   const kids = useMemo(() => childrenOf(children, kind === 'kpis' ? 1 : (Math.max(1, Math.round(4 / cols)) as CardWidth)), [children, kind, cols])
   const items = useMemo(() => kids.flatMap((k) => k.items), [kids])
-  const { layout, from } = layoutFor(state, area)
+  const boards = useBoards(area)
+  const boardAct = useBoardActions()
+  // A board chosen for this section stands in for this person's cards and the store's.
+  const board = boards.active
+  const own = layoutFor(state, area)
+  const layout = board ? board.layout : own.layout
+  const from = board ? null : own.from
   const sp = useSearchParams()
   const pFrom = period?.from ?? sp?.get('from')
   const pTo = period?.to ?? sp?.get('to')
@@ -191,7 +200,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
     return Object.keys(p).length ? cloneElement(it.el, p) : it.el
   }
   const lookFor = (w: WidgetConfig) => {
-    const look = lookOf(w)
+    const look = lookOf(w, ctx)
     if (host.catalog && w.builtin && w.extras?.length) look.after = <BuiltinExtras cfg={w} ctx={ctx} />
     return look
   }
@@ -200,7 +209,14 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
 
   const adjust = useAdjustable({ root, nameOf, onOpen: setOpen })
 
-  const save = (list: WidgetConfig[]): AreaLayout => ({ v: 1, widgets: list, seen: [...new Set([...(layout?.seen ?? []), ...items.map((it) => it.id)])] })
+  // The page a layout is on, so a message about one of its cards can lead back to it.
+  const path = typeof window === 'undefined' || !isCardLink(window.location.pathname) ? undefined : window.location.pathname
+  const save = (list: WidgetConfig[]): AreaLayout => ({ v: 1, widgets: list, seen: [...new Set([...(layout?.seen ?? []), ...items.map((it) => it.id)])], ...(path && { page: path }) })
+  const saveTo = (list: WidgetConfig[]) => {
+    if (!board) return saveMyLayout(area, save(list), host)
+    // Someone else's board that this person may only read: the change becomes a board of their own.
+    return board.canEdit ? boardAct.save(board.id, save(list)) : boardAct.create(area, { name: t('cardKit.boards.copyName', { name: board.name }).slice(0, 80), kind, layout: save(list) })
+  }
   const editor = open !== null && (
     <Suspense fallback={null}>
       <AdjustDialog
@@ -214,7 +230,8 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
         lookFor={lookFor}
         ctx={ctx}
         onPage={(id) => (id ? (root.current?.querySelector<HTMLElement>(`[data-widget="${id}"]`) ?? null) : root.current)}
-        onSave={(list) => saveMyLayout(area, save(list), host)}
+        onSave={saveTo}
+        onSaveAs={boards.on ? (name, list) => boardAct.create(area, { name, kind, layout: save(list) }) : undefined}
         onReset={from === 'mine' ? () => resetMyLayout(area, host) : undefined}
         onPublish={state.canPublish ? (list) => publishLayout(area, save(list), host) : undefined}
         onUnpublish={state.canPublish && state.store[area] ? () => publishLayout(area, null, host) : undefined}
@@ -223,9 +240,11 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   )
   const empty = !widgets.some((w) => !w.builtin || items.some((it) => it.id === w.builtin))
   if (empty && (opener || quiet)) return <>{!quiet && editor}</>
+  const row = boards.on && boards.list.length > 0 && !quiet ? <BoardRow boards={boards} onChoose={(id) => boardAct.choose(area, id)} /> : null
   if (empty && layout) {
     return (
       <div className="relative">
+        {row}
         <button type="button" onClick={() => setOpen('')} className="w-full rounded-xl border border-dashed border-border-default px-3 py-2 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground print:hidden">
           {t('allHidden')}
         </button>
@@ -241,7 +260,12 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
       {editor}
     </>
   )
-  const lead = quiet ? null : adjust.hint
+  const lead = quiet ? null : (
+    <>
+      {row}
+      {adjust.hint}
+    </>
+  )
   const attrs = quiet ? {} : { 'data-widget-area': area, ...adjust.handlers }
 
   if (!inPlace) {

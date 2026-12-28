@@ -15,6 +15,7 @@
     "filters": "Filter",
     "goal": "Target",
     "name": "Nama dan ukuran",
+    "boards": "Papan",
     "cards": "Semua kartu"
   },
   "preview": "Pratinjau",
@@ -96,7 +97,58 @@
     },
     "labels": "Angka pada grafik",
     "legend": "Keterangan warna",
-    "defNote": "Ini angka milik halaman. Pilih gambar, tanggal, filter, atau target, dan kartu menggambar angka yang sama dari data toko."
+    "defNote": "Ini angka milik halaman. Pilih gambar, tanggal, filter, atau target, dan kartu menggambar angka yang sama dari data toko.",
+    "notify": "Beri tahu saya di panel saat ini terjadi",
+    "alert": {
+      "below": "{name} turun di bawah {limit}",
+      "above": "{name} naik di atas {limit}",
+      "message": "Sekarang {value}, dari {from} sampai {to}."
+    },
+    "download": {
+      "label": "Unduh",
+      "picture": "Gambar (PNG)",
+      "table": "Tabel (CSV)",
+      "failed": "File tidak dapat dibuat. Simpan kartu, lalu coba lagi.",
+      "name": "Nama",
+      "value": "Nilai",
+      "comparison": "{name} (perbandingan)"
+    },
+    "boards": {
+      "label": "Papan",
+      "standard": "Standar",
+      "copyName": "{name} (salinan)",
+      "hint": "Papan adalah kumpulan kartu bernama untuk bagian ini. Pilih satu di atas kartu; orang lain melihat kartu standar sampai mereka memilih.",
+      "current": "Papan ini",
+      "name": "Nama",
+      "newName": "Nama papan baru",
+      "rename": "Ganti nama",
+      "viewOnly": "Dibagikan kepada Anda oleh {name}. Perubahan yang Anda simpan menjadi papan Anda sendiri.",
+      "team": "Tim Anda",
+      "teamHint": "Siapa lagi di tim yang bisa melihat atau mengubah papan ini.",
+      "access": {
+        "none": "Hanya saya",
+        "view": "Bisa melihat",
+        "edit": "Bisa mengubah"
+      },
+      "delete": "Hapus papan",
+      "deleteConfirm": "Hapus papan “{name}”? Orang yang Anda bagikan juga akan kehilangannya.",
+      "new": "Papan baru",
+      "startFrom": "Mulai dari",
+      "fromCards": "Kartu-kartu ini",
+      "fromBoard": "Salinan {name}",
+      "fromNone": "Tanpa kartu",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Papan {n}",
+      "create": "Buat papan",
+      "roles": {
+        "owner": "untuk pemilik",
+        "warehouse": "untuk pengemasan dan pengiriman",
+        "support": "untuk layanan pelanggan",
+        "marketing": "untuk pemasaran",
+        "accounts": "untuk akuntansi",
+        "catalogue": "untuk stok dan katalog"
+      }
+    }
   },
   "size": "Ukuran nilai",
   "sizes": {

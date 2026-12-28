@@ -163,6 +163,8 @@ export interface DashboardDoc {
   mine: boolean
   canEdit: boolean
   updatedAt: string
+  /** A board of this page area's cards rather than a dashboard of the Analytics page. */
+  area?: string
 }
 
 /** One query the server runs for a widget: every series, over one range, optionally against a comparison. */

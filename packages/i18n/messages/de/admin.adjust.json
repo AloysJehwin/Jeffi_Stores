@@ -15,6 +15,7 @@
     "filters": "Filter",
     "goal": "Ziel",
     "name": "Name und Größe",
+    "boards": "Boards",
     "cards": "Alle Karten"
   },
   "preview": "Vorschau",
@@ -96,7 +97,58 @@
     },
     "labels": "Zahlen im Diagramm",
     "legend": "Farblegende",
-    "defNote": "Das ist die eigene Zahl der Seite. Wählen Sie ein Diagramm, Daten, Filter oder ein Ziel, und die Karte zeichnet dieselbe Zahl aus den Daten des Shops."
+    "defNote": "Das ist die eigene Zahl der Seite. Wählen Sie ein Diagramm, Daten, Filter oder ein Ziel, und die Karte zeichnet dieselbe Zahl aus den Daten des Shops.",
+    "notify": "Im Panel Bescheid geben, wenn das passiert",
+    "alert": {
+      "below": "{name} ist unter {limit} gefallen",
+      "above": "{name} ist über {limit} gestiegen",
+      "message": "Jetzt {value}, vom {from} bis {to}."
+    },
+    "download": {
+      "label": "Herunterladen",
+      "picture": "Bild (PNG)",
+      "table": "Tabelle (CSV)",
+      "failed": "Die Datei konnte nicht erstellt werden. Speichern Sie die Karte und versuchen Sie es erneut.",
+      "name": "Name",
+      "value": "Wert",
+      "comparison": "{name} (Vergleich)"
+    },
+    "boards": {
+      "label": "Boards",
+      "standard": "Standard",
+      "copyName": "{name} (Kopie)",
+      "hint": "Ein Board ist ein benannter Satz Karten für diesen Bereich. Wählen Sie eines über den Karten; andere sehen die Standardkarten, bis sie eines wählen.",
+      "current": "Dieses Board",
+      "name": "Name",
+      "newName": "Name des neuen Boards",
+      "rename": "Umbenennen",
+      "viewOnly": "Von {name} mit Ihnen geteilt. Änderungen, die Sie speichern, werden zu Ihrem eigenen Board.",
+      "team": "Ihr Team",
+      "teamHint": "Wer im Team dieses Board außerdem sehen oder ändern kann.",
+      "access": {
+        "none": "Nur ich",
+        "view": "Kann es sehen",
+        "edit": "Kann es ändern"
+      },
+      "delete": "Board löschen",
+      "deleteConfirm": "Board „{name}“ löschen? Alle, mit denen Sie es geteilt haben, verlieren es auch.",
+      "new": "Neues Board",
+      "startFrom": "Starten mit",
+      "fromCards": "Diesen Karten",
+      "fromBoard": "Einer Kopie von {name}",
+      "fromNone": "Keinen Karten",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Board {n}",
+      "create": "Board erstellen",
+      "roles": {
+        "owner": "für Inhaber",
+        "warehouse": "für Verpackung und Versand",
+        "support": "für den Kundendienst",
+        "marketing": "für das Marketing",
+        "accounts": "für die Buchhaltung",
+        "catalogue": "für Bestand und Katalog"
+      }
+    }
   },
   "size": "Größe des Werts",
   "sizes": {

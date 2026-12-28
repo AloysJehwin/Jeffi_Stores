@@ -72,12 +72,13 @@ interface DashRow {
   template_key: string | null
   team_access: DashboardAccess
   share_access: 'view' | 'edit' | null
+  area_key: string | null
   updated_at: Date | string
 }
 
 const SELECT_DASH = `
   SELECT d.id, d.owner_id, ${NAME_SQL} AS owner_name, d.name, d.description, d.layout, d.settings, d.template_key,
-         d.team_access, s.access AS share_access, d.updated_at
+         d.team_access, s.access AS share_access, d.area_key, d.updated_at
   FROM analytics_dashboards d
   LEFT JOIN admins a ON a.id = d.owner_id
   LEFT JOIN users u ON u.id = a.user_id
@@ -101,11 +102,16 @@ function toDoc(r: DashRow, adminId: string): DashboardDoc {
     mine,
     canEdit,
     updatedAt: new Date(r.updated_at).toISOString(),
+    ...(r.area_key && { area: r.area_key }),
   }
 }
 
-export async function listDashboards(adminId: string): Promise<DashboardDoc[]> {
-  const rows = await queryMany<DashRow>(`${SELECT_DASH} WHERE ${VISIBLE} ORDER BY (d.owner_id = $1) DESC, d.updated_at DESC LIMIT 200`, [adminId])
+/** The Analytics page's dashboards; with `pages`, the boards of page areas instead. */
+export async function listDashboards(adminId: string, { pages = false } = {}): Promise<DashboardDoc[]> {
+  const rows = await queryMany<DashRow>(
+    `${SELECT_DASH} WHERE ${VISIBLE} AND d.area_key IS ${pages ? 'NOT ' : ''}NULL ORDER BY (d.owner_id = $1) DESC, d.updated_at DESC LIMIT 200`,
+    [adminId]
+  )
   return rows.map((r) => toDoc(r, adminId))
 }
 
@@ -120,6 +126,8 @@ export interface DashboardInput {
   layout: AreaLayout
   settings: DashboardSettings
   templateKey?: string | null
+  /** A board of this page area. */
+  area?: string
 }
 
 export async function countDashboards(adminId: string): Promise<number> {
@@ -129,9 +137,9 @@ export async function countDashboards(adminId: string): Promise<number> {
 
 export async function createDashboard(adminId: string, input: DashboardInput): Promise<string> {
   const r = await queryOne<{ id: string }>(
-    `INSERT INTO analytics_dashboards (owner_id, name, description, layout, settings, template_key, updated_by)
-     VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6, $1) RETURNING id`,
-    [adminId, input.name, input.description ?? '', JSON.stringify(input.layout), JSON.stringify(input.settings), input.templateKey ?? null]
+    `INSERT INTO analytics_dashboards (owner_id, name, description, layout, settings, template_key, area_key, updated_by)
+     VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6, $7, $1) RETURNING id`,
+    [adminId, input.name, input.description ?? '', JSON.stringify(input.layout), JSON.stringify(input.settings), input.templateKey ?? null, input.area ?? null]
   )
   return r!.id
 }

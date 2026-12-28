@@ -15,6 +15,7 @@
     "filters": "Filtros",
     "goal": "Meta",
     "name": "Nome e tamanho",
+    "boards": "Quadros",
     "cards": "Todos os cartões"
   },
   "preview": "Pré-visualização",
@@ -96,7 +97,58 @@
     },
     "labels": "Números no gráfico",
     "legend": "Legenda de cores",
-    "defNote": "É o número da própria página. Escolha um gráfico, datas, filtros ou uma meta e o cartão desenha o mesmo número com os dados da loja."
+    "defNote": "É o número da própria página. Escolha um gráfico, datas, filtros ou uma meta e o cartão desenha o mesmo número com os dados da loja.",
+    "notify": "Avise-me no painel quando isso acontecer",
+    "alert": {
+      "below": "{name} ficou abaixo de {limit}",
+      "above": "{name} passou de {limit}",
+      "message": "Agora é {value}, de {from} a {to}."
+    },
+    "download": {
+      "label": "Baixar",
+      "picture": "Imagem (PNG)",
+      "table": "Tabela (CSV)",
+      "failed": "Não foi possível criar o arquivo. Salve o cartão e tente de novo.",
+      "name": "Nome",
+      "value": "Valor",
+      "comparison": "{name} (comparação)"
+    },
+    "boards": {
+      "label": "Quadros",
+      "standard": "Padrão",
+      "copyName": "{name} (cópia)",
+      "hint": "Um quadro é um conjunto de cartões com nome para esta seção. Escolha um acima dos cartões; os outros veem os cartões padrão até escolherem um.",
+      "current": "Este quadro",
+      "name": "Nome",
+      "newName": "Nome do novo quadro",
+      "rename": "Renomear",
+      "viewOnly": "Compartilhado com você por {name}. As alterações que você salvar viram um quadro seu.",
+      "team": "Sua equipe",
+      "teamHint": "Quem mais da equipe pode ver ou alterar este quadro.",
+      "access": {
+        "none": "Só eu",
+        "view": "Pode ver",
+        "edit": "Pode alterar"
+      },
+      "delete": "Excluir quadro",
+      "deleteConfirm": "Excluir o quadro “{name}”? Quem o recebeu também vai perdê-lo.",
+      "new": "Novo quadro",
+      "startFrom": "Começar de",
+      "fromCards": "Estes cartões",
+      "fromBoard": "Uma cópia de {name}",
+      "fromNone": "Nenhum cartão",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Quadro {n}",
+      "create": "Criar quadro",
+      "roles": {
+        "owner": "para donos",
+        "warehouse": "para embalagem e envio",
+        "support": "para atendimento",
+        "marketing": "para marketing",
+        "accounts": "para contabilidade",
+        "catalogue": "para estoque e catálogo"
+      }
+    }
   },
   "size": "Tamanho do valor",
   "sizes": {

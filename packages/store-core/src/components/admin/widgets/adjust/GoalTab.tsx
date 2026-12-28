@@ -6,6 +6,7 @@ import { Plus, X } from 'lucide-react'
 import { currencySymbol } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { FormField, NumberInput } from '@/components/admin/kit/form'
+import Toggle from '@/components/ui/Toggle'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import { ALERT_TONES, MAX_ALERTS, type AlertRule, type AlertTone, type Format, type WidgetConfig } from '@/lib/dashboards/types'
@@ -18,6 +19,7 @@ const TONE = { red: 'colors.red', amber: 'colors.amber', green: 'colors.emerald'
 export function GoalTab({ cfg, onChange, format }: { cfg: WidgetConfig; onChange: (cfg: WidgetConfig) => void; format: Format }) {
   const { t } = useWidgetText()
   const word = useTranslations('admin.adjust')
+  const kit = useTranslations('admin.adjust.cardKit')
   const set = (patch: Partial<WidgetConfig>) => onChange({ ...cfg, ...patch })
   const rules = cfg.alerts ?? []
   const setRules = (alerts: AlertRule[]) => set({ alerts: alerts.length ? alerts : undefined })
@@ -38,6 +40,9 @@ export function GoalTab({ cfg, onChange, format }: { cfg: WidgetConfig; onChange
                 <X className="h-4 w-4" />
               </button>
               <span aria-hidden className="col-span-full -mt-1 h-0.5 rounded-full" style={{ background: TONE_COLOR[r.tone] }} />
+              <div className="col-span-full">
+                <Toggle size="sm" checked={!!r.notify} onChange={(on) => setRule(i, { notify: on ? true : undefined })} label={kit('notify')} />
+              </div>
             </div>
           ))}
           {rules.length < MAX_ALERTS && (

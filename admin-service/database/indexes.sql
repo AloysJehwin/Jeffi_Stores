@@ -2100,6 +2100,7 @@ CREATE UNIQUE INDEX idx_admin_widget_layouts_admin_area ON public.admin_widget_l
 CREATE UNIQUE INDEX idx_admin_widget_layouts_store_area ON public.admin_widget_layouts USING btree (area_key) WHERE (admin_id IS NULL);
 CREATE INDEX idx_analytics_dashboards_owner ON public.analytics_dashboards USING btree (owner_id, updated_at DESC);
 CREATE INDEX idx_analytics_dashboards_team ON public.analytics_dashboards USING btree (updated_at DESC) WHERE ((team_access)::text <> 'none'::text);
+CREATE INDEX idx_analytics_dashboards_area ON public.analytics_dashboards USING btree (area_key, updated_at DESC) WHERE (area_key IS NOT NULL);
 CREATE INDEX idx_analytics_dashboard_shares_admin ON public.analytics_dashboard_shares USING btree (admin_id);
 CREATE INDEX idx_bank_statement_imports_account ON public.bank_statement_imports USING btree (account_id, imported_at DESC);
 CREATE UNIQUE INDEX uq_bank_statement_imports_file ON public.bank_statement_imports USING btree (account_id, file_sha256) WHERE ((status)::text = 'imported'::text);

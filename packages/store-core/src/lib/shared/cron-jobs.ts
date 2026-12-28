@@ -143,6 +143,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'dashboard:read',
   },
   {
+    id: 'card_alerts',
+    name: 'Card limit messages',
+    path: '/api/cron/card-alerts',
+    method: 'GET',
+    intervalMs: 15 * MIN,
+    intervalLabel: 'every 15 min',
+    startDelayMs: 4 * MIN,
+    lockTtlMs: 14 * MIN,
+    tenantScope: 'dashboard:read',
+  },
+  {
     id: 'provisioning_worker',
     name: 'Provisioning worker',
     path: '/api/internal/provisioning/worker',

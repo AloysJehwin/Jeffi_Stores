@@ -233,7 +233,8 @@ describe('every card on its own', () => {
     )
     expect(await screen.findByRole('img', { name: 'Without tax' })).toBeTruthy()
     expect(fetchMock.mock.calls.at(-1)![0]).toBe('/api/look')
-    expect(container.querySelector('[data-widget="a"]')!.getAttribute('href')).toBe('/admin/orders')
+    // The list behind it opens over the page's dates.
+    expect(container.querySelector('[data-widget="a"]')!.getAttribute('href')).toBe('/admin/orders?from=2026-12-01&to=2026-12-07')
     expect(screen.getByText('9').className).toContain('text-2xl')
     expect(screen.getByText('9').style.color).toBeTruthy()
     expect(screen.queryByText('50.0%')).toBeNull()

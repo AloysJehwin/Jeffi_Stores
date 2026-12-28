@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import type { CardLook } from '@/components/admin/kit/card-slot'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton } from '@/components/admin/kit/form'
-import Popover from '@/components/ui/Popover'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { numberDef } from '@/lib/dashboards/defs'
@@ -18,12 +17,15 @@ import type { WidgetContext } from '../query'
 import { QuietAreas } from '../quiet'
 import { useCatalog, useWidgetHost, useWidgetText } from '../stores'
 import { WidgetCell } from '../WidgetGrid'
+import { BoardsTab } from './BoardsTab'
 import { Covers, DatesTab } from './DatesTab'
+import { DownloadMenu } from './DownloadMenu'
 import { fromDef, groupsFor, newCard, pageCard, seriesOf, sharedDims, similarTo, tidy, withType, type BuiltinInfo } from './edit'
 import { FiltersTab } from './FiltersTab'
 import { GoalTab } from './GoalTab'
 import { Library } from './Library'
 import { LookTab } from './LookTab'
+import { Menu, type MenuItem } from './Menu'
 import { NameTab } from './NameTab'
 import { NumbersField } from './NumbersField'
 import { ChartOptions } from './ShowsField'
@@ -60,9 +62,11 @@ export interface AdjustDialogProps {
   onPublish?: (widgets: WidgetConfig[]) => Promise<string | null>
   /** Removes everyone's default (given when there is one). */
   onUnpublish?: () => Promise<string | null>
+  /** Keeps the cards as a new named board of the section (given where sections have boards). */
+  onSaveAs?: (name: string, widgets: WidgetConfig[]) => Promise<string | null>
 }
 
-type Tab = 'values' | 'look' | 'dates' | 'filters' | 'goal' | 'name' | 'cards'
+type Tab = 'values' | 'look' | 'dates' | 'filters' | 'goal' | 'name' | 'boards' | 'cards'
 
 /** Types that can carry a goal and rules that colour the value. */
 const GOALS = new Set(['tile', 'number', 'progress', 'gauge'])
@@ -94,6 +98,7 @@ function Editor({
   onReset,
   onPublish,
   onUnpublish,
+  onSaveAs,
   catalog,
   measure,
 }: AdjustDialogProps & { catalog?: CatalogMeta | null; measure?: (id: string) => string }) {
@@ -214,6 +219,7 @@ function Editor({
     if (catalog && series.length) tabs.push('dates', 'filters')
     if (catalog && !own.builtin && GOALS.has(own.type)) tabs.push('goal')
     tabs.push('name')
+    if (onSaveAs) tabs.push('boards')
     if (phone) tabs.push('cards')
   }
   // A page's chart has no value to choose from the start: its look comes first.
@@ -248,6 +254,7 @@ function Editor({
       </div>
     )
   } else if (tab === 'cards') body = strip
+  else if (tab === 'boards') body = <BoardsTab area={area} kind={kind} draft={draft.map(tidy)} onSaveAs={onSaveAs!} onDone={onClose} />
   else if (tab === 'values') body = catalog ? <ValuesTab cfg={cfg} onChange={change} page={page} def={def} catalog={catalog} groups={groups} similar={similar} ctx={ctx} /> : <Loading />
   else if (tab === 'look') {
     const pick = (type: WidgetConfig['type']) => {
@@ -304,6 +311,9 @@ function Editor({
               </p>
             )}
             {!phone && resets.length > 0 && <Menu label={t('reset')} icon={<RotateCcw className="h-4 w-4" aria-hidden />} items={resets} named disabled={busy} />}
+            {cfg && own && (
+              <DownloadMenu cfg={tidy(own)} name={nameOf(cfg)} el={() => onPage?.(cfg.id) ?? null} ctx={ctx} adds={(m) => !!catalog?.measures.find((x) => x.id === m)?.adds} onError={setError} />
+            )}
             {!phone && onPublish && (
               <FormButton type="button" variant="secondary" disabled={busy} onClick={publish}>
                 {t('publish')}
@@ -378,47 +388,3 @@ function Tabs({ tabs, value, onChange, focused }: { tabs: Tab[]; value: Tab; onC
 }
 
 const Loading = () => <div className="h-40 animate-pulse rounded-xl bg-surface-secondary" />
-
-interface MenuItem {
-  label: string
-  onClick: () => void
-}
-
-function Menu({ label, icon, items, named, disabled }: { label: string; icon: ReactNode; items: MenuItem[]; /** Shows its label beside the icon. */ named?: boolean; disabled?: boolean }) {
-  const [open, setOpen] = useState(false)
-  const btn = useRef<HTMLButtonElement>(null)
-  return (
-    <>
-      <button
-        ref={btn}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={named ? undefined : label}
-        title={named ? undefined : label}
-        disabled={disabled}
-        onClick={() => setOpen((o) => !o)}
-        className={`control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 ${named ? 'me-auto' : 'control-icon'}`}
-      >
-        {icon}
-        {named && label}
-      </button>
-      <Popover open={open} anchor={btn} placement={named ? 'top-start' : 'top-end'} onDismiss={() => setOpen(false)} role="menu" className="min-w-48 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-lg">
-        {items.map((it) => (
-          <button
-            key={it.label}
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false)
-              it.onClick()
-            }}
-            className="flex min-h-8 w-full items-center px-3 py-1.5 text-start text-sm text-foreground hover:bg-surface-secondary max-md:min-h-control"
-          >
-            {it.label}
-          </button>
-        ))}
-      </Popover>
-    </>
-  )
-}

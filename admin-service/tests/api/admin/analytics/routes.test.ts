@@ -238,6 +238,27 @@ describe('/api/admin/analytics/dashboards', () => {
     vi.mocked(queryOne).mockResolvedValueOnce({ n: '50' })
     expect((await createPOST(req('POST', '/dashboards', { name: 'One more' }))).status).toBe(409)
   })
+
+  it("keeps the boards of page sections apart from the Analytics page's dashboards", async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ ...dashRow(), area_key: 'orders.overview.kpis' }])
+    const res = await listGET(req('GET', '/dashboards?pages=1'))
+    expect((await res.json()).dashboards[0].area).toBe('orders.overview.kpis')
+    expect(String(vi.mocked(queryMany).mock.calls[0][0])).toContain('d.area_key IS NOT NULL')
+    vi.mocked(queryMany).mockClear()
+    await listGET(req('GET', '/dashboards'))
+    expect(String(vi.mocked(queryMany).mock.calls[0][0])).toContain('d.area_key IS NULL')
+  })
+
+  it("makes a section's board from a ready-made set with only the tiles a KPI row shows", async () => {
+    vi.mocked(queryOne).mockImplementation(async (text: string) => (text.includes('COUNT(*)') ? { n: '0' } : text.startsWith('INSERT') ? { id: ID } : dashRow()))
+    expect((await createPOST(req('POST', '/dashboards', { name: 'Mine', area: 'Not a key!' }))).status).toBe(400)
+    expect((await createPOST(req('POST', '/dashboards', { name: 'Owner', area: 'orders.overview.kpis', kind: 'kpis', template: 'sales' }))).status).toBe(201)
+    const insert = vi.mocked(queryOne).mock.calls.find((c) => String(c[0]).startsWith('INSERT'))!
+    const widgets = JSON.parse(String(insert[1]?.[3])).widgets as { type: string }[]
+    expect(widgets.length).toBeGreaterThan(0)
+    expect(widgets.every((w) => w.type === 'tile')).toBe(true)
+    expect(insert[1]?.[6]).toBe('orders.overview.kpis')
+  })
 })
 
 describe('/api/admin/analytics/dashboards/[id]', () => {
