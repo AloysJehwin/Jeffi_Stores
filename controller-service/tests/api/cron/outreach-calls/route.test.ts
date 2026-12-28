@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const h = vi.hoisted(() => ({ run: vi.fn(), agent: vi.fn(), jobs: vi.fn(), sweep: vi.fn() }))
+const h = vi.hoisted(() => ({ run: vi.fn(), agent: vi.fn(), jobs: vi.fn(), sweep: vi.fn(), shops: vi.fn(), previews: vi.fn() }))
 const run = h.run
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -15,6 +15,8 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/worker', () => ({ runOutreachWorker: h.run }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ runDueAgentTasks: h.agent, runDueJobs: h.jobs }))
 vi.mock('@controller/lib/outreach/places/leads', () => ({ sweepPlacesCache: h.sweep }))
+vi.mock('@controller/lib/outreach/shops/store', () => ({ sweepShops: h.shops }))
+vi.mock('@controller/lib/store-preview/store', () => ({ sweepPreviews: h.previews }))
 
 vi.mock('@controller/lib/outreach/workflows/retention', () => ({ cleanupWorkflowData: vi.fn(async () => null) }))
 
@@ -29,6 +31,8 @@ beforeEach(() => {
   h.agent.mockResolvedValue({ claimed: 0, ran: 0, rescheduled: 0, failed: 0, cancelled: 0 })
   h.jobs.mockResolvedValue({ claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 })
   h.sweep.mockResolvedValue({ removed: 0, cleared: 0, previews: 0 })
+  h.shops.mockResolvedValue({ deleted: 0, cleared: 0 })
+  h.previews.mockResolvedValue(3)
   vi.stubEnv('CRON_SECRET', 'test-cron-secret')
 })
 afterEach(() => vi.unstubAllEnvs())
@@ -48,7 +52,7 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockResolvedValue(agent)
     const res = await call()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, places: { removed: 0, cleared: 0, previews: 0 } })
+    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, places: { removed: 0, cleared: 0, previews: 0 }, shops: { deleted: 0, cleared: 0 }, storePreviews: 3 })
   })
 
   it('500s when the Places cache sweep throws, after every other step ran', async () => {
@@ -57,7 +61,7 @@ describe('GET /api/cron/outreach-calls', () => {
     const res = await call()
     expect(res.status).toBe(500)
     const body = await res.json()
-    expect(body).toMatchObject({ places: null, error: 'sweep boom', agent: { claimed: 0 } })
+    expect(body).toMatchObject({ places: null, shops: { deleted: 0 }, storePreviews: 3, error: 'sweep boom', agent: { claimed: 0 } })
     expect(h.agent).toHaveBeenCalled()
   })
 
@@ -77,7 +81,7 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockRejectedValue(new Error('agent boom'))
     const res = await call()
     expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, places: expect.anything(), error: 'agent boom' })
+    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, places: expect.anything(), shops: expect.anything(), storePreviews: 3, error: 'agent boom' })
   })
 
   it('no longer runs the workflows (the worker does)', async () => {

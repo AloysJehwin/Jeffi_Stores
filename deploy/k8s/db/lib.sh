@@ -343,14 +343,14 @@ schema_diff() {
 # The platform manifests with every jeffi-stores-* image at <tag> (rollout.sh, and 40-tenant-fanout.sh's Job).
 # On Azure, the overlay (cluster identity for AWS and Key Vault, the AWS tenant edge); it refuses to render while a
 # placeholder is left in it (deploy/k8s/overlays/azure/kustomization.yaml). Before the cutover (FLAGSHIP_CLOUD=aws),
-# azure-standby: the app CronJobs suspended, messaging, documents and voice at 0.
+# azure-standby: the cron runner, messaging, documents and voice at 0.
 platform_manifests() {
   local dir=$REPO/deploy/k8s/platform out
   if [ "$CLOUD" = azure ]; then
     case $FLAGSHIP_CLOUD in
       azure) dir=$REPO/deploy/k8s/overlays/azure ;;
       aws) dir=$REPO/deploy/k8s/overlays/azure-standby ;;
-      *) echo "Set FLAGSHIP_CLOUD to render the Azure platform: aws before the cutover (standby: CronJobs suspended, messaging, documents and voice at 0), azure after it" >&2; return 1 ;;
+      *) echo "Set FLAGSHIP_CLOUD to render the Azure platform: aws before the cutover (standby: the cron runner, messaging, documents and voice at 0), azure after it" >&2; return 1 ;;
     esac
   fi
   out=$(kubectl kustomize "$dir")

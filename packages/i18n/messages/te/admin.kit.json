@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "మీకు write యాక్సెస్ లేదు",
     "copy": "కాపీ చేయండి",
+    "details": "వివరాలు",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "వివరాలు: మరో {count}",
     "done": "పూర్తయింది.",
     "failed": "ఏదో తప్పు జరిగింది.",
     "kind": {

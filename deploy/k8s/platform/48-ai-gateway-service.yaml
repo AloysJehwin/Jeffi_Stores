@@ -39,6 +39,7 @@ spec:
     metadata:
       labels: { app: ai-gateway-service, jeffi.io/service: ai-gateway, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       serviceAccountName: ai-gateway
@@ -72,12 +73,7 @@ spec:
             # Returned /v1/files URLs must be fetchable by the app pods.
             - { name: AI_PUBLIC_URL, value: 'http://ai-gateway.jeffi.svc.cluster.local:8080' }
             - { name: OLLAMA_REQUEST_TIMEOUT_MS, value: '120000' }
-            - { name: OLLAMA_AGENT_MODEL, value: 'qwen2.5:7b' }
-            - { name: OLLAMA_SQL_MODEL, value: 'gemma4:12b' }
-            - { name: OLLAMA_COPY_MODEL, value: 'gemma4:12b' }
-            - { name: OLLAMA_EMAIL_MODEL, value: 'gemma3:4b' }
-            - { name: OLLAMA_FAST_MODEL, value: 'gemma3:4b' }
-            - { name: OLLAMA_VISION_MODEL, value: 'gemma4:12b' }
+            # The razer model is RAZER_MODEL in the gateway's config.ts; an OLLAMA_MODEL entry here would override it.
             - { name: RAG_EMBED_MODEL, value: 'nomic-embed-text' }
             - { name: AI_JOB_ATTEMPTS, value: '3' }
             - { name: AI_WORKER_CONCURRENCY, value: '2' }

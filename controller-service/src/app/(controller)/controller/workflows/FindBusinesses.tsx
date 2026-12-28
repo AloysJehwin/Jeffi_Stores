@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Search } from 'lucide-react'
@@ -13,7 +14,7 @@ import type { OutreachList } from '@controller/lib/outreach/types'
 import {
   PLACES_API, estimatePlacesCost, placesSuggestions, type PlaceVerdict, type PlacesSearchResult, type PlacesSettings,
 } from '@controller/lib/outreach/places/model'
-import { maskPhone } from './shared'
+import { BASE, maskPhone } from './shared'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import Toggle from '@/components/ui/Toggle'
 
@@ -149,6 +150,9 @@ export default function FindBusinesses({
   return (
     <div className="space-y-4">
       <p className="text-sm text-foreground-muted">{t('outreach.places.intro')}</p>
+      <p className="text-sm text-foreground-muted">
+        {t.rich('outreach.shops.link', { link: c => <Link href={`${BASE}/shops`} className="font-medium text-accent-600 hover:underline dark:text-accent-400">{c}</Link> })}
+      </p>
       {blocked && <p role="alert" className="break-words text-sm text-amber-700 dark:text-amber-400">{blocked}</p>}
       <FormGrid cols={3}>
         <FormField label={t('outreach.places.what')} htmlFor="places-query">

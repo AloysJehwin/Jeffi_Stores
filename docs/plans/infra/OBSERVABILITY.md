@@ -8,9 +8,10 @@ Nothing is patched or exported unless an OTLP endpoint is configured.
 | Next apps | `packages/store-core/src/instrumentation.ts` (`register`, `onRequestError`), re-exported by each app |
 | Node services | first line of `src/server.ts`: `import '@jeffi/telemetry/register'` |
 | Config and metrics collector | `deploy/k8s/platform/50-observability.yaml` |
+| Coroot's settings and alert rules | `deploy/k8s/platform/51-monitoring.yaml` |
 
 Not instrumented: `ai-platform/gateway` (its image does not copy `packages/`), `voice-service` (Python), the
-mobile app, cron scripts run as k8s CronJobs.
+mobile app, the cron runner (`deploy/cron-runner.mjs`; the runs it starts are traced in the controller).
 
 ## What is traced
 
@@ -63,7 +64,10 @@ Prometheus remote write. So traces go straight to `coroot-coroot.observability:8
 OpenTelemetry Collector (`otel-collector.observability:4318`) that remote-writes into Coroot's Prometheus
 (`coroot-prometheus:9090`, a name taken from the operator's source: check it on the first apply).
 
-`50-observability.yaml` is not in the kustomization and a release does not apply it; apply it by hand.
+`50-observability.yaml` is not in the kustomization and a release does not apply it; apply it by hand. Not yet done on
+Azure (checked 2026-12-29): neither the `jeffi-telemetry` ConfigMap nor the collector is there, so the series below are
+missing. `51-monitoring.yaml` comes with every release (`rollout.sh platform prep`); rules set there can't be edited in
+Coroot.
 
 ## Metrics
 

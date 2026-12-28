@@ -119,6 +119,20 @@ CREATE TABLE public.support_message_parts (
 
 
 --
+-- Name: support_note_closes; Type: TABLE; Schema: public; Owner: -
+-- The assistant's handover note in a chat, closed by one staff member: hidden on all their devices until the next
+-- handover (a new support_sessions.handoff_at).
+--
+
+CREATE TABLE public.support_note_closes (
+    admin_id uuid NOT NULL,
+    session_id uuid NOT NULL,
+    handoff_at timestamp with time zone NOT NULL,
+    closed_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: support_ticket_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 

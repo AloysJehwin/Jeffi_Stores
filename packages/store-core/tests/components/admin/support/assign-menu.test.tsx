@@ -34,6 +34,13 @@ describe('AssignMenu', () => {
     expect(JSON.parse(call[1].body)).toEqual({ adminId: 'a-2' })
   })
 
+  it('as a row of a phone\'s "…" menu it is named for what it does', () => {
+    vi.stubGlobal('fetch', fetchMock)
+    render(<AssignMenu session={{ ...session, assignedAdminId: 'a-2', adminName: 'Priya' } as SupportSession} me="a-1" canWrite onAssigned={vi.fn()} inMenu />)
+    expect(screen.getByTitle('Assign this chat').textContent).toBe('Assign this chat')
+    expect(screen.queryByText('Priya')).toBeNull()
+  })
+
   it('disables the button without write access', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<AssignMenu session={session} me={null} canWrite={false} onAssigned={vi.fn()} />)

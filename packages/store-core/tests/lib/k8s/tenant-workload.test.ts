@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { renderTenantWorkload } from '@/lib/k8s/tenant-workload'
 import { legacySpecFor } from '@/lib/compute/legacy'
 import { agentNodeUserData } from '@/lib/k8s/node-user-data'
@@ -16,6 +18,9 @@ const envOf = (d: any) => Object.fromEntries(d.spec.template.spec.containers[0].
 const byKind = (objs: any[], kind: string, name?: string) =>
   objs.filter(o => o.kind === kind && (!name || o.metadata.name === name))
 
+// Names with two dots or more are asked as written, not first with the cluster's search endings.
+const NDOTS = { options: [{ name: 'ndots', value: '2' }] }
+
 describe('renderTenantWorkload', () => {
   it('basic: one pod on its own node, no HPA/PDB, isolated namespace', () => {
     const objs = renderTenantWorkload({ slug: 'acme', plan: 'basic', hosts: hosts('acme') })
@@ -26,6 +31,7 @@ describe('renderTenantWorkload', () => {
     expect(app.spec.replicas).toBe(1)
     expect(app.spec.template.spec.nodeSelector).toEqual({ 'jeffi.io/tenant': 'acme' })
     expect(app.spec.template.spec.automountServiceAccountToken).toBe(false)
+    expect(app.spec.template.spec.dnsConfig).toEqual(NDOTS)
     expect(envOf(app)).toMatchObject({
       WEB_CONCURRENCY: '1',
       IN_PROCESS_CRON: 'false',
@@ -36,6 +42,7 @@ describe('renderTenantWorkload', () => {
     // The store's own messaging + document services, pinned to it.
     for (const name of ['acme-messaging-service', 'acme-document-service']) {
       expect(envOf(byKind(objs, 'Deployment', name)[0])).toMatchObject({ SERVICE_TENANT_SLUG: 'acme', DB_IAM_AUTH: 'true' })
+      expect(byKind(objs, 'Deployment', name)[0].spec.template.spec.dnsConfig).toEqual(NDOTS)
       expect(byKind(objs, 'Service', name)).toHaveLength(1)
     }
     expect(byKind(objs, 'HorizontalPodAutoscaler')).toHaveLength(0)
@@ -494,5 +501,20 @@ describe('agent user-data across clouds', () => {
     const { execFileSync } = await import('node:child_process')
     for (const spec of [base, { ...base, overTailscale: true }, { ...base, overTailscale: true, dbAgent: true, join: { k3sToken: 't', tsAuthKey: 'k' } }])
       execFileSync('bash', ['-n'], { input: agentNodeUserData(spec) })
+  })
+})
+
+describe('platform pods', () => {
+  it("ask DNS like a store's pods (ndots 2)", () => {
+    const k8s = join(__dirname, '../../../../../deploy/k8s')
+    const files = [...readdirSync(join(k8s, 'platform')).filter(f => f.endsWith('.yaml')).map(f => `platform/${f}`), 'edge/shared-services.yaml']
+    const missing = files.flatMap(f =>
+      readFileSync(join(k8s, f), 'utf8')
+        .split(/^---$/m)
+        .filter(doc => /^kind: Deployment$/m.test(doc) && /image: \S*\/jeffi-stores-/.test(doc))
+        .filter(doc => !doc.includes("dnsConfig: { options: [{ name: ndots, value: '2' }] }"))
+        .map(doc => `${f} ${doc.match(/name: ([\w-]+)/)?.[1]}`)
+    )
+    expect(missing).toEqual([])
   })
 })

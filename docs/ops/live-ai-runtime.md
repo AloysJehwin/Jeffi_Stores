@@ -6,7 +6,7 @@ fresh provision reproduces them.
 
 ## AI provider reachability (customer agent + RAG)
 
-The chat model (`gemma4:12b`) and embedder (`nomic-embed-text`) run on **Ollama on
+The chat model (`RAZER_MODEL`, `gemma4:12b`) and embedder (`nomic-embed-text`) run on **Ollama on
 the Razer box**, reachable only over Tailscale. The app **containers cannot route
 to the Tailscale network** (only the host can). To bridge this:
 

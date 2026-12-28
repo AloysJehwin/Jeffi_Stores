@@ -2,11 +2,20 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   CONSENT_COOKIE,
   ECOM_CONSENT_REGIONS,
+  ECOM_GTM_ID,
+  ecomTagManagerId,
   gtagBootstrapScript,
   resolveGoogleTag,
   resolveTagManagerId,
   validateGoogleTagSetting,
 } from '@/lib/analytics/google-tag'
+
+describe('ecomTagManagerId', () => {
+  it('counts the pages of the ecom host, and never a preview made for a shop', () => {
+    for (const path of ['/', '/pricing', '/signin', '/store-previews', null]) expect(ecomTagManagerId(path)).toBe(ECOM_GTM_ID)
+    for (const path of ['/store-preview/abc', '/store-preview/abc/products/x']) expect(ecomTagManagerId(path)).toBeNull()
+  })
+})
 
 describe('validateGoogleTagSetting', () => {
   it('accepts and upper-cases GT-, G- and AW- tag ids', () => {

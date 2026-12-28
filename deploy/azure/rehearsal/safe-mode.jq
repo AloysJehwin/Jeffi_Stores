@@ -2,7 +2,7 @@
 # Run with: jq --argjson safe "$(cat safe-env.json)" -f safe-mode.jq
 # - every container of every Deployment, StatefulSet, DaemonSet, CronJob and Job gets the kill-switch env (replacing a same-named entry)
 # - every CronJob is created suspended
-# - messaging, document and voice services (and their edge copies) are created at 0 replicas
+# - the cron runner and the messaging, document and voice services (and their edge copies) are created at 0 replicas
 # - except the flagship Postgres StatefulSet: a database makes no outbound call, and its OnDelete pod would not pick
 #   the env up anyway (verify_pods skips it too)
 def names: $safe | map(.name);
@@ -14,5 +14,5 @@ def guard:
   elif .kind == "Job" then .spec.template.spec.containers |= map(inject)
   else . end;
 def parked:
-  if .kind == "Deployment" and (.metadata.name | test("-(messaging|document|voice)-service")) then .spec.replicas = 0 else . end;
+  if .kind == "Deployment" and (.metadata.name | test("-(messaging|document|voice)-service|-cron-runner$")) then .spec.replicas = 0 else . end;
 if .items then .items |= map(guard | parked) else guard | parked end

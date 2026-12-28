@@ -279,7 +279,7 @@ export async function getStockForProduct(
   }[]
 > {
   return queryMany(
-    `SELECT ss.location_id, sl.warehouse_id, sl.display_code AS location_display_code, ss.quantity, ss.variant_id, ss.sub_variant_id
+    `SELECT ss.location_id, sl.warehouse_id, sl.display_code AS location_display_code, ss.quantity::float8 AS quantity, ss.variant_id, ss.sub_variant_id
      FROM shelf_stock ss
      JOIN shelf_locations sl ON sl.id = ss.location_id
      WHERE ss.product_id = $1

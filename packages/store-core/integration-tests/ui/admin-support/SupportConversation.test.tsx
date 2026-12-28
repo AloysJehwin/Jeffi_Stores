@@ -43,7 +43,7 @@ describe('SupportConversation', () => {
   let fetchMock: ReturnType<typeof vi.fn<(...a: any[]) => any>>
   beforeEach(() => {
     scopes = { write: true, drive: false }
-    Object.assign(chat, { session: baseSession, messages: [{ id: 'm1', sender: 'customer', text: 'Where is my order?' }], me: 'admin1', lang: 'en', typing: null, loading: false, error: null, setSession: vi.fn(), send: vi.fn(), retry: vi.fn(), upload: vi.fn(), notifyTyping: vi.fn(), setLanguage: vi.fn() })
+    Object.assign(chat, { session: baseSession, messages: [{ id: 'm1', sender: 'customer', text: 'Where is my order?' }], me: 'admin1', lang: 'en', noteClosedFor: null, closeNote: vi.fn(), typing: null, loading: false, error: null, setSession: vi.fn(), send: vi.fn(), retry: vi.fn(), upload: vi.fn(), notifyTyping: vi.fn(), setLanguage: vi.fn() })
     fetchMock = vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok: true, json: async () => ({}) })
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -96,6 +96,20 @@ describe('SupportConversation', () => {
     expect(screen.getByRole('button', { name: 'Hand back to the assistant' })).toBeInTheDocument()
     expect(screen.getByText(/Handed over by the assistant: Refund/)).toBeInTheDocument()
     expect(screen.getByText('Wants a refund')).toBeInTheDocument()
+  })
+
+  it("closes the assistant's note for this agent and this handover; the next handover shows a new one", () => {
+    const first = '2026-12-01T10:00:00.000Z'
+    chat.session = { ...baseSession, handler: 'human', assignedAdminId: 'admin1', handoffReason: 'Refund', handoffSummary: 'Wants a refund', handoffAt: first }
+    const { rerender } = render(<SupportConversation sessionId="s1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Close note' }))
+    expect(chat.closeNote).toHaveBeenCalledWith(first)
+    chat.noteClosedFor = first
+    rerender(<SupportConversation sessionId="s1" />)
+    expect(screen.queryByRole('note')).toBeNull()
+    chat.session = { ...chat.session, handoffAt: '2026-12-02T09:00:00.000Z' }
+    rerender(<SupportConversation sessionId="s1" />)
+    expect(screen.getByRole('note')).toHaveTextContent('Handed over by the assistant: Refund')
   })
 
   it('points a chat on the linked WhatsApp number to the WhatsApp page instead of the composer', () => {

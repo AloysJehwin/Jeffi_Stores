@@ -14,12 +14,7 @@ data:
   MT_TIMEOUT_MS: "110000"
   REDIS_URL: "redis://ai-redis:6379"
   OLLAMA_REQUEST_TIMEOUT_MS: "120000"
-  OLLAMA_AGENT_MODEL: "qwen2.5:7b"
-  OLLAMA_SQL_MODEL: "gemma4:12b"
-  OLLAMA_COPY_MODEL: "gemma4:12b"
-  OLLAMA_EMAIL_MODEL: "gemma3:4b"
-  OLLAMA_FAST_MODEL: "gemma3:4b"
-  OLLAMA_VISION_MODEL: "gemma4:12b"
+  # The razer model is RAZER_MODEL in gateway/src/config.ts; an OLLAMA_MODEL entry here would override it.
   RAG_EMBED_MODEL: "nomic-embed-text"
   AI_JOB_ATTEMPTS: "3"
   AI_WORKER_CONCURRENCY: "2"
