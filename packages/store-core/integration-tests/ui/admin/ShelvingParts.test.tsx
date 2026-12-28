@@ -244,7 +244,12 @@ describe('StockRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move' }))
     expect(screen.getByRole('option', { name: 'A-01-D' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'A-01-C' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Move' })[1])
+    // On a phone the two buttons share the width, Move last; the number pad has no decimals for pieces.
+    const go = screen.getAllByRole('button', { name: 'Move' })[1]
+    expect(go.parentElement).toHaveClass('button-row')
+    expect(go).toHaveClass('max-md:order-last')
+    expect(screen.getByRole('spinbutton')).toHaveAttribute('inputmode', 'numeric')
+    fireEvent.click(go)
     expect(await screen.findByText('Select destination')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('destination'), { target: { value: 'l2' } })
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '4' } })
@@ -366,6 +371,8 @@ describe('AssignStockForm', () => {
     render(<AssignStockForm location={location} onSave={() => {}} onCancel={() => {}} />)
     expect(screen.getByText('A-01-C')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Assign' })).toHaveClass('max-md:order-last')
+    expect(screen.getByRole('button', { name: 'Assign' }).parentElement).toHaveClass('button-row')
   })
 
   it('shows inventory, shelf allocation and availability after selecting a product', async () => {
@@ -381,6 +388,7 @@ describe('AssignStockForm', () => {
     expect(screen.getByRole('button', { name: 'All (6)' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'All (6)' }))
     expect(screen.getByRole('spinbutton')).toHaveValue(6)
+    expect(screen.getByRole('spinbutton')).toHaveAttribute('inputmode', 'numeric')
   })
 
   it('assigns the quantity and calls onSave', async () => {

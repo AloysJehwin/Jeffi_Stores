@@ -138,6 +138,7 @@ describe('ControlsClient', () => {
   it('Clear all navigates back to the bare path', async () => {
     draw()
     await screen.findByText('Hammer Drill')
+    expect(screen.getByRole('button', { name: 'Clear all' })).toHaveClass('max-md:hit-44')
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     expect(push).toHaveBeenCalledWith('/admin/controls')
   })
@@ -147,6 +148,7 @@ describe('ControlsClient', () => {
     await chooseOp('set_discount')
     fireEvent.change(screen.getByPlaceholderText('0–100'), { target: { value: '15' } })
     expect(screen.getByRole('button', { name: 'Apply to 2 products' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Deselect All' })).toHaveClass('max-md:hit-44')
     fireEvent.click(screen.getByRole('button', { name: 'Deselect All' }))
     expect(screen.getByRole('button', { name: 'Apply to 0 products' })).toBeDisabled()
     fireEvent.click(screen.getByRole('checkbox', { name: /Hammer Drill/ }))
@@ -224,6 +226,17 @@ describe('ControlsClient', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/controls' && c[1]?.method === 'POST')).toBe(true))
     const body = JSON.parse(fetchMock.mock.calls.find(c => c[0] === '/api/admin/controls' && c[1]?.method === 'POST')![1].body)
     expect(body.value).toEqual({ unit: 'dozen', factor: 12, dimension: 'count', display_label: 'Carton of 24', min_qty: 1, max_qty: 10, qty_step: 1 })
+  })
+
+  it('a unit of its own goes back to the list with a named button, its arrow turned for right-to-left by the page', async () => {
+    draw()
+    await chooseOp('set_selling_unit')
+    fireEvent.change(screen.getByLabelText('— pick —'), { target: { value: '__custom' } })
+    const back = screen.getByRole('button', { name: 'Pick from list' })
+    expect(back).toHaveClass('max-md:min-w-control')
+    expect(back.querySelector('svg')?.getAttribute('class')).toContain('lucide-chevron-left')
+    fireEvent.click(back)
+    expect(screen.getByLabelText('— pick —')).toBeInTheDocument()
   })
 
   it('replacing images: validates the file type, then uploads multipart and polls the job to completion', async () => {

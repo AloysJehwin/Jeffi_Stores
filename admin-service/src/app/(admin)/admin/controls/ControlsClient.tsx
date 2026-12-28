@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ChevronLeft } from 'lucide-react'
 import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import GalleryPicker from '@/components/admin/GalleryPicker'
@@ -753,11 +754,12 @@ export default function ControlsClient({
                                     setSuUnit('')
                                     setSuFactor('')
                                   }}
-                                  className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded-lg shrink-0"
+                                  className="inline-flex items-center justify-center px-2 max-md:min-w-control text-foreground-muted hover:text-foreground border border-border-secondary rounded-lg shrink-0"
                                   title={t('controls.unit.pickFromList')}
                                   aria-label={t('controls.unit.pickFromList')}
                                 >
-                                  &#x25C4;
+                                  {/* globals.css turns it for right-to-left. */}
+                                  <ChevronLeft aria-hidden className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             ) : (

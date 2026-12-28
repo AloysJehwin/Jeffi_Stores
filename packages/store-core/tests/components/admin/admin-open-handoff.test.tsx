@@ -53,6 +53,8 @@ describe('OpenHandoff, the page a link from a mail opens', () => {
     await settle()
     expect(screen.getByRole('heading', { name: 'Opened in your other tab' })).toBeTruthy()
     expect(screen.getByText('Switch to it to go on. You can close this tab.')).toBeTruthy()
+    // Centred in what a phone shows, its address bar moving or not.
+    expect(screen.getByRole('main').className).toContain('min-h-dvh')
     expect(close).toHaveBeenCalled()
     expect(m.replaceWith).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Open here instead' }))

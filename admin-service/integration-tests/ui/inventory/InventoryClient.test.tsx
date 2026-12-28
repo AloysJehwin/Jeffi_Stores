@@ -192,6 +192,8 @@ describe('InventoryClient', () => {
     expect(screen.getAllByText(/1,000/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1,180/).length).toBeGreaterThan(0)
     expect(screen.getByText('18%')).toBeInTheDocument()
+    // The row's icon buttons are 32 px on a phone.
+    expect(screen.getByRole('button', { name: 'Adjust stock' })).toHaveClass('max-md:p-2')
   })
 
   it('abroad says the stock is valued at the selling price, and where the tax is left out of it', async () => {

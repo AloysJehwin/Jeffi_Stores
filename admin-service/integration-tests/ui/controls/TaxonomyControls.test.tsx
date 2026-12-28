@@ -116,6 +116,7 @@ describe('TaxonomyControls', () => {
     pick('Drills')
     choose('Operation', 'set_returns')
     choose('Value', 'true')
+    expect(screen.getByLabelText('Window (days)')).toHaveAttribute('inputmode', 'numeric')
     fireEvent.change(screen.getByLabelText('Window (days)'), { target: { value: '400' } })
     expect(screen.getByRole('button', { name: 'Apply to 1 category' })).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Window (days)'), { target: { value: '10' } })
@@ -188,6 +189,8 @@ describe('TaxonomyControls', () => {
     fetchMock.mockImplementation(async () => json(true, { rows: [] }))
     draw({ target: 'brands' })
     expect(await screen.findByText('No brands match.')).toBeInTheDocument()
+    // No frame of its own inside the step's card.
+    expect(screen.getByText('No brands match.').parentElement).not.toHaveClass('border')
   })
 
   it('reloads quietly after a change ended, keeping what is still listed chosen', async () => {

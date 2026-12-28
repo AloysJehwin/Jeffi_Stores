@@ -102,6 +102,7 @@ describe('ProductViewClient', () => {
     render(asAdmin(<ProductViewClient id="p1" />))
     expect(await screen.findByText('Product not found.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Products' })).toHaveAttribute('href', expect.stringContaining('/admin/products'))
+    expect(screen.getByRole('link', { name: 'Back to Products' })).toHaveClass('control-md')
   })
 
   it('hides the inventory-only cards when the store has no inventory module', async () => {

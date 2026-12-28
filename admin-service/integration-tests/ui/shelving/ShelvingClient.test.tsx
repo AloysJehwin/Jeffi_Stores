@@ -256,6 +256,8 @@ describe('ShelvingClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: '1' }))
     const loads = () => fetchMock.mock.calls.filter(c => String(c[0]) === '/api/admin/shelving/locations?warehouse_id=w1').length
     const before = loads()
+    // It stands at the end of the row, away from "+ Add".
+    expect(await screen.findByTitle('Delete rack')).toHaveClass('ms-auto')
     fireEvent.click(await screen.findByTitle('Delete rack'))
     await waitFor(() => expect(calls('DELETE').length).toBe(1))
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Delete rack A-1?', variant: 'danger' }))
