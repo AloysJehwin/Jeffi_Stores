@@ -2050,6 +2050,8 @@ CREATE INDEX IF NOT EXISTS idx_channel_products_variant ON public.channel_produc
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
 CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
 CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
+-- One Controls job at a time per store: a second queued or running row is refused.
+CREATE UNIQUE INDEX IF NOT EXISTS controls_operation_log_one_active ON public.controls_operation_log USING btree ((true)) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
 
 
 --

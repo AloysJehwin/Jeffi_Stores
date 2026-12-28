@@ -400,7 +400,12 @@
       "imageRequired": "É necessária uma imagem (envio ou galeria)",
       "galleryImageNotFound": "Imagem da galeria não encontrada",
       "noImageInSlot": "Nenhum dos produtos selecionados tem uma imagem na posição {slot}.",
-      "createJobFailed": "Não foi possível criar a tarefa",
+      "jobs": {
+        "ownerOnly": "Só o dono da loja pode fazer alterações em massa.",
+        "busy": "Outra alteração ainda está em andamento. Aguarde ela terminar e tente de novo.",
+        "notFinished": "Esta alteração ainda está em andamento. Reverta quando ela terminar.",
+        "idsRequired": "Selecione pelo menos uma categoria ou marca."
+      },
       "bulk": {
         "invalidValue": "Esse valor não é válido para esta alteração.",
         "noFields": "Preencha pelo menos um campo.",
@@ -4378,7 +4383,7 @@
     }
   },
   "controls": {
-    "title": "Controles de produto",
+    "title": "Controles",
     "description": "Filtre os produtos, selecione um subconjunto e aplique uma operação em massa. Todas as alterações são registradas e podem ser desfeitas no Histórico. As alterações de preço são calculadas a partir do MRP (sem GST); GST, preço de venda e desconto são recalculados automaticamente.",
     "eg": "ex.: {value}",
     "groups": {
@@ -4535,17 +4540,11 @@
       "choose": "Escolher operação…",
       "value": "Valor",
       "select": "Selecione…",
-      "replacing": "Substituindo imagens…",
       "applying": "Aplicando…",
       "applyTo": "Aplicar a {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}",
-      "progress": "Substituindo imagem nº {slot}… {done} de {total}",
-      "progressSkipped": "Substituindo imagem nº {slot}… {done} de {total} · {skipped} ignoradas",
       "inflateHint": "Aumenta o MRP (sem GST) pela % informada e, em seguida, recalcula o MRP com GST, o preço de venda (sem GST) e o preço de venda com GST usando a % de desconto e a alíquota de GST atuais de cada produto.",
       "discountHint": "Define a % de desconto e recalcula os preços de venda a partir do MRP (sem GST) atual.",
       "mrpHint": "Define um MRP (sem GST) fixo para todos os produtos selecionados e recalcula todos os preços derivados. Use para produtos com preço fixo.",
-      "lastChange": "Última alteração: {label}",
-      "undo": "Desfazer",
-      "undoing": "Desfazendo…",
       "blankClears": "Deixe em branco para limpar."
     },
     "unit": {
@@ -4605,18 +4604,11 @@
       "updateMessage": "{count, plural, one {{count} produto será atualizado} many {{count} produtos serão atualizados} other {{count} produtos serão atualizados}}. Tem certeza?",
       "yesApply": "Sim, aplicar",
       "undoTitle": "Desfazer operação?",
-      "undoMessage": "Os valores anteriores de \"{label}\" serão restaurados em todos os produtos afetados.",
       "yesUndo": "Sim, desfazer",
       "clearMessage": "O valor será apagado em {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}. Tem certeza?"
     },
-    "result": {
-      "applied": "{label} aplicado a {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}}.",
-      "appliedSkipped": "{label} aplicado a {count, plural, one {{count} produto} many {{count} produtos} other {{count} produtos}} ({skipped} ignorados — sem imagem nessa posição).",
-      "rolledBack": "\"{label}\" revertido — {count, plural, one {{count} produto restaurado} many {{count} produtos restaurados} other {{count} produtos restaurados}}."
-    },
     "errors": {
       "load": "Falha ao carregar",
-      "imageUpdate": "Falha ao atualizar a imagem",
       "rollback": "Falha ao reverter"
     },
     "empty": {
@@ -4640,6 +4632,114 @@
       "noun": "operações",
       "cleared": "apagado",
       "fromSiteControls": "imposto pela validação de estoque dos Controles do site"
+    },
+    "jobs": {
+      "status": {
+        "queued": "Aguardando",
+        "running": "Em andamento",
+        "done": "Concluído",
+        "partial": "Concluído em parte",
+        "failed": "Falhou"
+      },
+      "progress": "{processed} de {total}",
+      "failedCount": "{count, plural, one {{count} falha} many {{count} falhas} other {{count} falhas}}",
+      "failures": "O que falhou",
+      "moreFailures": "{count, plural, one {Mais {count} falha; só as primeiras 50 são listadas.} many {Mais {count} falhas; só as primeiras 50 são listadas.} other {Mais {count} falhas; só as primeiras 50 são listadas.}}",
+      "more": "{count, plural, one {e mais {count}} many {e mais {count}} other {e mais {count}}}",
+      "rollbackOf": "Reverter: {label}",
+      "categories": "{count, plural, one {{count} categoria} many {{count} categorias} other {{count} categorias}}",
+      "brands": "{count, plural, one {{count} marca} many {{count} marcas} other {{count} marcas}}",
+      "started": "{label} começou. O histórico abaixo mostra o progresso.",
+      "startedSkipped": "{label} começou. O histórico abaixo mostra o progresso. {skipped, plural, one {{skipped} produto foi ignorado: não tem imagem nessa posição.} many {{skipped} produtos foram ignorados: não têm imagem nessa posição.} other {{skipped} produtos foram ignorados: não têm imagem nessa posição.}}",
+      "rollbackStarted": "Revertendo \"{label}\". O histórico abaixo mostra o progresso.",
+      "ended": {
+        "done": "\"{label}\" foi concluído.",
+        "partial": "\"{label}\" foi concluído em parte: {count, plural, one {{count} falha} many {{count} falhas} other {{count} falhas}}. O histórico mostra o motivo.",
+        "failed": "\"{label}\" falhou. O histórico mostra o motivo."
+      },
+      "undoMessage": "Isto desfaz o que \"{label}\" alterou. É executado em segundo plano; o histórico mostra o progresso.",
+      "waitForIt": "Uma alteração ainda está em andamento. A próxima pode começar quando ela terminar.",
+      "ownerOnlyTitle": "Só para o dono da loja",
+      "ownerOnlyBody": "Só o dono da loja pode fazer alterações em massa em produtos, categorias e marcas."
+    },
+    "taxonomy": {
+      "description": "Escolha categorias ou marcas e aplique uma alteração a todas. Cada alteração é executada em segundo plano, fica no histórico e pode ser revertida.",
+      "targetLabel": "O que alterar",
+      "targets": {
+        "products": "Produtos",
+        "categories": "Categorias",
+        "brands": "Marcas"
+      },
+      "filter": {
+        "categories": "Filtrar categorias",
+        "brands": "Filtrar marcas"
+      },
+      "search": {
+        "categories": "Buscar categorias…",
+        "brands": "Buscar marcas…"
+      },
+      "select": {
+        "categories": "Selecionar categorias",
+        "brands": "Selecionar marcas"
+      },
+      "none": {
+        "categories": "Nenhuma categoria corresponde.",
+        "brands": "Nenhuma marca corresponde."
+      },
+      "selectFirst": {
+        "categories": "Selecione categorias primeiro",
+        "brands": "Selecione marcas primeiro"
+      },
+      "parent": "Em {parent}",
+      "applyTo": {
+        "categories": "Aplicar a {count, plural, one {{count} categoria} many {{count} categorias} other {{count} categorias}}",
+        "brands": "Aplicar a {count, plural, one {{count} marca} many {{count} marcas} other {{count} marcas}}"
+      },
+      "confirm": {
+        "categories": "Isto altera {count, plural, one {{count} categoria} many {{count} categorias} other {{count} categorias}} em segundo plano. O histórico mostra o progresso, e a alteração pode ser revertida quando terminar.",
+        "brands": "Isto altera {count, plural, one {{count} marca} many {{count} marcas} other {{count} marcas}} em segundo plano. O histórico mostra o progresso, e a alteração pode ser revertida quando terminar.",
+        "clearCategories": "Isto limpa o valor em {count, plural, one {{count} categoria} many {{count} categorias} other {{count} categorias}}, então o padrão volta a valer. É executado em segundo plano e pode ser revertido.",
+        "clearBrands": "Isto limpa o valor em {count, plural, one {{count} marca} many {{count} marcas} other {{count} marcas}}, então o padrão volta a valer. É executado em segundo plano e pode ser revertido."
+      },
+      "ops": {
+        "set_active": "Ativa ou inativa",
+        "set_featured": "Destaque",
+        "set_seo_noindex": "Ocultar dos buscadores",
+        "set_display_order": "Ordem de exibição",
+        "set_returns": "Devoluções",
+        "set_replacement": "Substituição",
+        "set_show_in_nav": "Mostrar no menu",
+        "set_listing_layout": "Layout da listagem",
+        "set_default_tax_class": "Classe de imposto padrão",
+        "set_default_shipping_class": "Classe de envio padrão",
+        "set_default_handling_days": "Dias de manuseio padrão",
+        "set_default_gst_rate": "Alíquota de GST padrão",
+        "set_default_hsn_code": "Código HSN padrão",
+        "set_cod_allowed": "Pagamento na entrega",
+        "set_country_of_origin": "País de origem",
+        "set_default_warranty_months": "Garantia padrão (meses)",
+        "set_default_warranty_type": "Tipo de garantia padrão",
+        "set_default_lead_time_days": "Prazo de entrega padrão (dias)"
+      },
+      "yes": "Sim",
+      "no": "Não",
+      "allowed": "Permitido",
+      "notAllowed": "Não permitido",
+      "allowedDays": "Permitido, {days, plural, one {{days} dia} many {{days} dias} other {{days} dias}}",
+      "storeDefault": "Padrão da loja",
+      "clear": "Limpar (vale o padrão)",
+      "layout": {
+        "grid": "Grade",
+        "table": "Tabela"
+      },
+      "coldChain": "Cadeia de frio",
+      "windowDays": "Prazo (dias)",
+      "countryHint": "Duas letras, por exemplo IN",
+      "hsnHint": "De 2 a 8 dígitos",
+      "hints": {
+        "activeCategories": "Desativar uma categoria também tira de venda as subcategorias e os produtos dela; ao reativá-la, volta o que foi tirado.",
+        "activeBrands": "Desativar uma marca também tira de venda os produtos dela; ao reativá-la, volta o que foi tirado."
+      }
     },
     "stock": {
       "sync": "Sincronização de estoque",

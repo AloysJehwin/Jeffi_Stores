@@ -813,12 +813,23 @@ CREATE TABLE public.controls_operation_log (
     rolled_back_at timestamp with time zone,
     rolled_back_by text,
     applied_at timestamp with time zone DEFAULT now() NOT NULL,
+    target character varying(12) DEFAULT 'products'::character varying NOT NULL,
+    status character varying(10) DEFAULT 'done'::character varying NOT NULL,
+    options jsonb,
+    total integer DEFAULT 0 NOT NULL,
+    processed integer DEFAULT 0 NOT NULL,
+    failed_count integer DEFAULT 0 NOT NULL,
+    failures jsonb DEFAULT '[]'::jsonb NOT NULL,
+    error text,
+    rollback_of uuid,
+    heartbeat_at timestamp with time zone,
+    finished_at timestamp with time zone,
     CONSTRAINT controls_operation_log_pkey PRIMARY KEY (id)
 );
 
 
--- Async status for the bulk product-image controls operation. The controls POST
--- inserts a row and processes products in the background; the admin UI polls it.
+-- Status of the bulk product-image change before Controls runs became jobs on controls_operation_log
+-- (29 Dec 2026). Nothing writes it any more; kept for its old rows.
 CREATE TABLE public.bulk_image_jobs (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,

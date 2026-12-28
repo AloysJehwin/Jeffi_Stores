@@ -449,6 +449,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'products:read',
   },
   {
+    // A Controls job left behind by a restart (or past its first stretch) goes on from its last slice.
+    id: 'controls_jobs',
+    name: 'Controls bulk-change jobs',
+    path: '/api/cron/controls-jobs',
+    method: 'GET',
+    intervalMs: MIN,
+    intervalLabel: 'every 1 min',
+    startDelayMs: 810 * SEC,
+    lockTtlMs: 55 * SEC,
+    tenantScope: 'controls:read',
+  },
+  {
     id: 'amazon_status',
     name: 'Amazon listing status refresh',
     path: '/api/cron/amazon-status',

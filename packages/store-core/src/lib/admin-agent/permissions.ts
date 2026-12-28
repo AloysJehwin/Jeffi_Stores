@@ -1,4 +1,4 @@
-import { hasScope, isPlatformOwner, storeRoleLabel } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner, isStoreOwner, storeRoleLabel } from '@/lib/auth/scopes'
 
 export interface AgentActor {
   adminId: string
@@ -30,7 +30,7 @@ export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   list_inventory_low: 'inventory:read',
   propose_adjust_inventory: 'inventory:write',
 
-  // Product Controls: bulk changes through /api/admin/controls
+  // Controls: bulk changes through /api/admin/controls, the store owner's alone (see STORE_OWNER_AREAS)
   find_products_for_bulk_update: 'controls:read',
   propose_bulk_update_products: 'controls:write',
   propose_rollback_bulk_update: 'controls:write',
@@ -219,9 +219,19 @@ const STATUS_KINDS = new Set(['update_order_status', 'set_payment_status', 'canc
 
 const OWNER_ONLY = 'store owner'
 
+// Areas only the store owner reaches, controller sessions included, as their routes refuse everyone else.
+const STORE_OWNER_AREAS = new Set(['controls'])
+
+const ownerArea = (required: string) => required.split('+').some(s => STORE_OWNER_AREAS.has(areaOf(s)))
+
+function holds(actor: AgentActor, scope: string): boolean {
+  if (STORE_OWNER_AREAS.has(areaOf(scope)) && !isStoreOwner(actor.role)) return false
+  return hasScope(actor.role, actor.scopes || [], scope)
+}
+
 function satisfies(required: string, actor: AgentActor): boolean {
   if (required === 'owner') return isPlatformOwner(actor.role)
-  return required.split('+').every(s => hasScope(actor.role, actor.scopes || [], s))
+  return required.split('+').every(s => holds(actor, s))
 }
 
 const AREA_LABELS: Record<string, string> = {
@@ -232,7 +242,7 @@ const AREA_LABELS: Record<string, string> = {
   inventory: 'Inventory',
   brands: 'Brands',
   categories: 'Categories',
-  controls: 'Product controls',
+  controls: 'Controls',
   coupons: 'Coupons',
   mailer: 'Email & campaigns',
   quotations: 'Quotations',
@@ -269,7 +279,7 @@ export function actionDenial(kind: string, payload: any, actor: AgentActor): str
   const required = ACTION_SCOPES[kind]
   if (required === undefined) return `The agent can't run "${kind}" actions.`
   if (!satisfies(required, actor)) {
-    return required === 'owner'
+    return required === 'owner' || ownerArea(required)
       ? `Only a ${OWNER_ONLY} can approve this action.`
       : `Your role doesn't have the ${requirementLabel(required)} permission needed to approve this.`
   }
@@ -296,7 +306,7 @@ export function describeActorCapabilities(actor: AgentActor, loc?: { isIndia: bo
     for (const s of required.split('+')) {
       if (areaOf(s) === 'agent' || (loc?.isIndia === false && INDIA_AREAS.includes(areaOf(s)))) continue
       const a = areas.get(areaLabel(s)) ?? { read: false, write: false }
-      if (hasScope(actor.role, actor.scopes || [], s)) a[s.endsWith(':write') ? 'write' : 'read'] = true
+      if (holds(actor, s)) a[s.endsWith(':write') ? 'write' : 'read'] = true
       areas.set(areaLabel(s), a)
     }
   }

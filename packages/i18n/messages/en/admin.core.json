@@ -400,7 +400,12 @@
       "imageRequired": "An image (upload or gallery) is required",
       "galleryImageNotFound": "Gallery image not found",
       "noImageInSlot": "None of the selected products have an image in slot {slot}.",
-      "createJobFailed": "Could not create job",
+      "jobs": {
+        "ownerOnly": "Only the store owner can make bulk changes.",
+        "busy": "Another change is still running. Wait until it has finished, then try again.",
+        "notFinished": "This change is still running. Roll it back once it has finished.",
+        "idsRequired": "Select at least one category or brand."
+      },
       "bulk": {
         "invalidValue": "That value isn't valid for this change.",
         "noFields": "Fill in at least one field.",
@@ -4378,7 +4383,7 @@
     }
   },
   "controls": {
-    "title": "Product Controls",
+    "title": "Controls",
     "description": "Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes derive from MRP (Ex-GST); GST, selling price and discount recalculate automatically.",
     "eg": "e.g. {value}",
     "groups": {
@@ -4535,17 +4540,11 @@
       "choose": "Choose operation…",
       "value": "Value",
       "select": "Select…",
-      "replacing": "Replacing images…",
       "applying": "Applying…",
       "applyTo": "Apply to {count, plural, one {{count} product} other {{count} products}}",
-      "progress": "Replacing image #{slot}… {done} of {total}",
-      "progressSkipped": "Replacing image #{slot}… {done} of {total} · {skipped} skipped",
       "inflateHint": "Increases MRP (Ex-GST) by the given %, then recalculates MRP incl. GST, selling price (Ex-GST), and selling price incl. GST using each product's existing discount % and GST rate.",
       "discountHint": "Sets the discount % and recalculates selling prices from the existing MRP (Ex-GST).",
       "mrpHint": "Sets a flat MRP (Ex-GST) for all selected products and recalculates all derived prices. Use for products with a fixed price.",
-      "lastChange": "Last change: {label}",
-      "undo": "Undo",
-      "undoing": "Undoing…",
       "blankClears": "Leave blank to clear it."
     },
     "unit": {
@@ -4605,18 +4604,11 @@
       "updateMessage": "This will update {count, plural, one {{count} product} other {{count} products}}. Are you sure?",
       "yesApply": "Yes, apply",
       "undoTitle": "Undo operation?",
-      "undoMessage": "This will restore the before-values for \"{label}\" across all affected products.",
       "yesUndo": "Yes, undo",
       "clearMessage": "This will clear the value on {count, plural, one {{count} product} other {{count} products}}. Are you sure?"
     },
-    "result": {
-      "applied": "{label} applied to {count, plural, one {{count} product} other {{count} products}}.",
-      "appliedSkipped": "{label} applied to {count, plural, one {{count} product} other {{count} products}} ({skipped} skipped — no image in that slot).",
-      "rolledBack": "Rolled back \"{label}\" — {count, plural, one {{count} product} other {{count} products}} restored."
-    },
     "errors": {
       "load": "Failed to load",
-      "imageUpdate": "Image update failed",
       "rollback": "Rollback failed"
     },
     "empty": {
@@ -4640,6 +4632,114 @@
       "noun": "operations",
       "cleared": "cleared",
       "fromSiteControls": "forced by Site Controls stock validation"
+    },
+    "jobs": {
+      "status": {
+        "queued": "Waiting",
+        "running": "Running",
+        "done": "Done",
+        "partial": "Partly done",
+        "failed": "Failed"
+      },
+      "progress": "{processed} of {total}",
+      "failedCount": "{count, plural, one {{count} failed} other {{count} failed}}",
+      "failures": "What failed",
+      "moreFailures": "{count, plural, one {{count} more failed; only the first 50 are listed.} other {{count} more failed; only the first 50 are listed.}}",
+      "more": "{count, plural, one {and {count} more} other {and {count} more}}",
+      "rollbackOf": "Rollback: {label}",
+      "categories": "{count, plural, one {{count} category} other {{count} categories}}",
+      "brands": "{count, plural, one {{count} brand} other {{count} brands}}",
+      "started": "{label} started. History below shows its progress.",
+      "startedSkipped": "{label} started. History below shows its progress. {skipped, plural, one {{skipped} product was skipped: it has no image in that slot.} other {{skipped} products were skipped: they have no image in that slot.}}",
+      "rollbackStarted": "Rolling back \"{label}\". History below shows its progress.",
+      "ended": {
+        "done": "\"{label}\" is done.",
+        "partial": "\"{label}\" is partly done: {count, plural, one {{count} failed} other {{count} failed}}. History lists why.",
+        "failed": "\"{label}\" failed. History shows why."
+      },
+      "undoMessage": "This puts back what \"{label}\" changed. It runs in the background; History shows its progress.",
+      "waitForIt": "A change is still running. The next one can start when it has finished.",
+      "ownerOnlyTitle": "Only for the store owner",
+      "ownerOnlyBody": "Bulk changes to products, categories and brands can only be made by the store owner."
+    },
+    "taxonomy": {
+      "description": "Choose categories or brands, then apply one change to all of them. Each change runs in the background, is listed in History and can be rolled back.",
+      "targetLabel": "What to change",
+      "targets": {
+        "products": "Products",
+        "categories": "Categories",
+        "brands": "Brands"
+      },
+      "filter": {
+        "categories": "Filter categories",
+        "brands": "Filter brands"
+      },
+      "search": {
+        "categories": "Search categories…",
+        "brands": "Search brands…"
+      },
+      "select": {
+        "categories": "Select categories",
+        "brands": "Select brands"
+      },
+      "none": {
+        "categories": "No categories match.",
+        "brands": "No brands match."
+      },
+      "selectFirst": {
+        "categories": "Select categories first",
+        "brands": "Select brands first"
+      },
+      "parent": "In {parent}",
+      "applyTo": {
+        "categories": "Apply to {count, plural, one {{count} category} other {{count} categories}}",
+        "brands": "Apply to {count, plural, one {{count} brand} other {{count} brands}}"
+      },
+      "confirm": {
+        "categories": "This changes {count, plural, one {{count} category} other {{count} categories}} in the background. History shows the progress, and the change can be rolled back once it has finished.",
+        "brands": "This changes {count, plural, one {{count} brand} other {{count} brands}} in the background. History shows the progress, and the change can be rolled back once it has finished.",
+        "clearCategories": "This clears the value on {count, plural, one {{count} category} other {{count} categories}}, so the default applies again. It runs in the background and can be rolled back.",
+        "clearBrands": "This clears the value on {count, plural, one {{count} brand} other {{count} brands}}, so the default applies again. It runs in the background and can be rolled back."
+      },
+      "ops": {
+        "set_active": "Active or inactive",
+        "set_featured": "Featured",
+        "set_seo_noindex": "Hide from search engines",
+        "set_display_order": "Display order",
+        "set_returns": "Returns",
+        "set_replacement": "Replacement",
+        "set_show_in_nav": "Show in the menu",
+        "set_listing_layout": "Listing layout",
+        "set_default_tax_class": "Default tax class",
+        "set_default_shipping_class": "Default shipping class",
+        "set_default_handling_days": "Default handling days",
+        "set_default_gst_rate": "Default GST rate",
+        "set_default_hsn_code": "Default HSN code",
+        "set_cod_allowed": "Cash on delivery",
+        "set_country_of_origin": "Country of origin",
+        "set_default_warranty_months": "Default warranty (months)",
+        "set_default_warranty_type": "Default warranty type",
+        "set_default_lead_time_days": "Default lead time (days)"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "allowedDays": "Allowed, {days, plural, one {{days} day} other {{days} days}}",
+      "storeDefault": "Store default",
+      "clear": "Clear (the default applies)",
+      "layout": {
+        "grid": "Grid",
+        "table": "Table"
+      },
+      "coldChain": "Cold chain",
+      "windowDays": "Window (days)",
+      "countryHint": "Two letters, for example IN",
+      "hsnHint": "2 to 8 digits",
+      "hints": {
+        "activeCategories": "Turning a category off also takes its sub-categories and their products off sale; turning it on again brings back what it took off.",
+        "activeBrands": "Turning a brand off also takes its products off sale; turning it on again brings back what it took off."
+      }
     },
     "stock": {
       "sync": "Stock sync",

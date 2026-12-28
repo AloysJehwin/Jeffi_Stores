@@ -943,22 +943,22 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     minRole: 'super_admin',
     everyPlan: true,
   },
-  // Site Controls — previously piggybacked on inflation:read. Dedicated key for tiering.
+  // Controls (bulk changes to products, categories and brands): the store owner's alone; the routes check the role too.
   {
     key: 'controls:read',
-    label: 'Site Controls (Read)',
-    description: 'View site controls, feature flags and background job status',
+    label: 'Controls (Read)',
+    description: 'See the bulk change log and its running jobs (store owner only)',
     routes: ['/admin/controls'],
     group: 'Settings',
-    minRole: 'admin',
+    minRole: 'super_admin',
   },
   {
     key: 'controls:write',
-    label: 'Site Controls (Write)',
-    description: 'Toggle feature flags, site controls and run background jobs',
+    label: 'Controls (Write)',
+    description: 'Run and roll back bulk changes to products, categories and brands (store owner only)',
     routes: ['/admin/controls'],
     group: 'Settings',
-    minRole: 'admin',
+    minRole: 'super_admin',
   },
   {
     key: 'audit:read',
@@ -1113,6 +1113,11 @@ export const SUPER_ROLES = ['super_admin'] as const
 /** A role read from admins or auth_sessions: a row left from before the retirement reads as the store owner. */
 export function storeAdminRole(role: string): string {
   return role === CONTROLLER_SESSION_ROLE ? 'super_admin' : role
+}
+
+/** The store owner alone: neither the controller acting through the admin API nor any team member. */
+export function isStoreOwner(role: string): boolean {
+  return role === 'super_admin'
 }
 
 /** The store owner, or the controller acting through the admin API. */

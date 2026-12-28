@@ -36,6 +36,11 @@ const OWNER_AREAS: Record<string, string[]> = {
   'integrations/oauth-app/[family]/route.ts': ['credentials:write'], // reads derive credentials:read from it
   'integrations/meta-app/route.ts': ['credentials:read', 'credentials:write'],
   'service-accounts/route.ts': ['service_accounts:read', 'service_accounts:write'],
+  // Controls: the store owner alone, through controlsOwner (controls/access.ts), which also refuses a controller session.
+  'controls/route.ts': ['controls:read', 'controls:write'],
+  'controls/rollback/route.ts': ['controls:read', 'controls:write'],
+  'controls/jobs/[id]/route.ts': ['controls:read'],
+  'controls/attribute-values/route.ts': ['controls:read'],
 }
 
 const read = (rel: string) => fs.readFileSync(ROOT + rel, 'utf8')
@@ -62,8 +67,17 @@ describe('admin role ceiling', () => {
     expect(scopes.filter(s => minRoleFor(s) !== 'super_admin')).toEqual([])
   })
 
+  it('lets every Controls handler through the owner gate alone', () => {
+    const files = glob.sync('controls/**/route.ts', { cwd: ROOT })
+    const handlers = (src: string) => (src.match(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g) ?? []).length
+    const gates = (src: string) => (src.match(/controlsOwner\(request, 'controls:(?:read|write)'\)/g) ?? []).length
+    expect(files.length).toBeGreaterThanOrEqual(4)
+    expect(files.filter(f => handlers(read(f)) !== gates(read(f)))).toEqual([])
+    expect(read('controls/access.ts')).toMatch(/isStoreOwner\(admin\.role\) && hasScope\(admin\.role, admin\.scopes, scope\)/)
+  })
+
   it('ranks the Manager settings above Staff', () => {
-    const manager = ['settings:write', 'controls:read', 'controls:write', 'inflation:read', 'inflation:write', 'audit:read']
+    const manager = ['settings:write', 'inflation:read', 'inflation:write', 'audit:read']
     expect(manager.filter(s => minRoleFor(s) !== 'admin')).toEqual([])
     expect(ADMIN_SCOPES.filter(s => s.minRole && s.platformOnly).map(s => s.key)).toEqual([])
   })

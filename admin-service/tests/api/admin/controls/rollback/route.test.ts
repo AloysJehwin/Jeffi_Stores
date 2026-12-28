@@ -2,283 +2,117 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryMany: vi.fn(), withTransaction: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn(), query: vi.fn(), withTransaction: vi.fn() }))
+vi.mock('@/lib/shared/after-response', () => ({ afterResponse: vi.fn() }))
+vi.mock('@admin/app/api/(admin)/admin/controls/jobs', () => ({
+  ControlsBusyError: class ControlsBusyError extends Error {},
+  JobStartError: class JobStartError extends Error {
+    status: number
+    constructor(message: string, status: number) {
+      super(message)
+      this.status = status
+    }
+  },
+  startRollback: vi.fn(),
+  runTick: vi.fn(),
+}))
 
+import core from '../../../../../../packages/i18n/messages/en/admin.core.json'
 import { GET, POST } from '@admin/app/api/(admin)/admin/controls/rollback/route'
+import { ControlsBusyError, JobStartError, runTick, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { hasScope } from '@/lib/auth/scopes'
-import { query, queryMany, withTransaction } from '@/lib/shared/db'
+import { queryMany } from '@/lib/shared/db'
+import { afterResponse } from '@/lib/shared/after-response'
 
-const ADMIN = { adminId: 'a1', username: 'admin', role: 'super_admin', scopes: ['controls:read', 'controls:write'] }
-
-const GOOD_LOG = {
-  id: 'log-1',
-  operation: 'inflate_price',
-  snapshot: [
-    { id: 'p1', name: 'Bolt', before: { mrp: 100, mrp_ex_gst: 90, price_ex_gst: 80, base_price: 75, discount_pct: 5 } },
-  ],
-  rolled_back_at: null,
-  is_rollback: false,
-}
+const msg = core.api.controls
+const OWNER = { adminId: 'a1', email: 'owner@shop.test', role: 'super_admin', scopes: ['controls:read', 'controls:write'] }
+const LOG = '44444444-4444-4444-8444-444444444444'
+const row = (n: number) => ({ id: `log-${n}`, operation: 'set_featured', target: 'products', status: 'done', counts: { products: 3 }, sample: [] })
+const list = (query = '') => GET(new NextRequest(`http://localhost/api/admin/controls/rollback${query}`))
+const rollback = (body: unknown) =>
+  POST(new NextRequest('http://localhost/api/admin/controls/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }))
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
-  vi.mocked(hasScope).mockReturnValue(true)
-  vi.mocked(queryMany).mockResolvedValue([] as any)
-  vi.mocked(query).mockResolvedValue({ rows: [GOOD_LOG] } as any)
-  vi.mocked(withTransaction).mockImplementation(async (fn: any) =>
-    fn({ query: vi.fn().mockResolvedValue({ rows: [] }) })
-  )
+  vi.mocked(authenticateAdmin).mockResolvedValue(OWNER as any)
+  vi.mocked(queryMany).mockResolvedValue([row(1), row(2)] as any)
+  vi.mocked(startRollback).mockResolvedValue({ id: 'job-9', total: 4 })
 })
 
-function makePost(body: unknown) {
-  return new NextRequest('http://localhost/api/admin/controls/rollback', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-describe('GET /api/admin/controls/rollback', () => {
-  it('returns 401 when unauthenticated', async () => {
+describe('GET /api/admin/controls/rollback (History)', () => {
+  it('shows History to the store owner only', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
-    const res = await GET(new NextRequest('http://localhost'))
-    expect(res.status).toBe(401)
+    expect((await list()).status).toBe(401)
+    vi.mocked(authenticateAdmin).mockResolvedValue({ ...OWNER, role: 'admin' } as any)
+    const res = await list()
+    expect([res.status, (await res.json()).code]).toEqual([403, 'owner_only'])
+    expect(queryMany).not.toHaveBeenCalled()
   })
 
-  it('returns 403 when scope missing', async () => {
-    vi.mocked(hasScope).mockReturnValue(false)
-    const res = await GET(new NextRequest('http://localhost'))
-    expect(res.status).toBe(403)
+  it('lists the latest 50 runs with their progress and counts, not their snapshots', async () => {
+    expect(await (await list()).json()).toEqual({ logs: [row(1), row(2)] })
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('l.status, l.value, l.total, l.processed, l.failed_count, l.failures, l.error')
+    expect(sql).toContain('AS counts')
+    expect(sql).toContain('AS sample')
+    expect(sql).toContain('ORDER BY l.applied_at DESC, l.id LIMIT $1 OFFSET $2')
+    expect(params).toEqual([50, 0])
   })
 
-  it('returns logs on happy path', async () => {
-    vi.mocked(queryMany).mockResolvedValue([GOOD_LOG] as any)
-    const res = await GET(new NextRequest('http://localhost'))
-    expect(res.status).toBe(200)
-    const body = await res.json()
-    expect(body.logs).toHaveLength(1)
+  it('pages the log and says whether more follow', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([row(1), row(2), row(3)] as any)
+    expect(await (await list('?limit=2&offset=4')).json()).toEqual({ logs: [row(1), row(2)], hasMore: true })
+    expect(vi.mocked(queryMany).mock.calls[0][1]).toEqual([3, 4])
+    expect(await (await list('?limit=10')).json()).toEqual({ logs: [row(1), row(2)], hasMore: false })
+  })
+
+  it('keeps the page within bounds', async () => {
+    await list('?limit=500&offset=-3')
+    await list('?limit=abc')
+    expect(vi.mocked(queryMany).mock.calls.map(c => c[1])).toEqual([[51, 0], [11, 0]])
   })
 })
 
 describe('POST /api/admin/controls/rollback', () => {
-  it('returns 401 when unauthenticated', async () => {
-    vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(401)
+  it('lets nobody but the store owner roll back', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue({ ...OWNER, role: 'moderator' } as any)
+    expect((await rollback({ log_id: LOG })).status).toBe(403)
+    vi.mocked(authenticateAdmin).mockResolvedValue({ ...OWNER, scopes: ['controls:read'] } as any)
+    expect((await rollback({ log_id: LOG })).status).toBe(403)
+    expect(startRollback).not.toHaveBeenCalled()
   })
 
-  it('returns 403 when scope missing', async () => {
-    vi.mocked(hasScope).mockReturnValue(false)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(403)
+  it('asks for the entry to roll back', async () => {
+    for (const body of [{}, { log_id: 7 }, { log_id: 'log-1' }]) {
+      const res = await rollback(body)
+      expect([res.status, (await res.json()).error]).toEqual([400, msg.logIdRequired])
+    }
+    expect(startRollback).not.toHaveBeenCalled()
   })
 
-  it('returns 400 when log_id missing', async () => {
-    const res = await POST(makePost({}))
-    expect(res.status).toBe(400)
+  it('queues the rollback as a job and starts on it right after answering', async () => {
+    const res = await rollback({ log_id: LOG })
+    expect(await res.json()).toEqual({ success: true, log_id: 'job-9', rollback_of: LOG, status: 'queued', total: 4 })
+    expect(startRollback).toHaveBeenCalledWith(LOG, { email: 'owner@shop.test', adminId: 'a1' })
+    await vi.mocked(afterResponse).mock.calls[0][0]()
+    expect(runTick).toHaveBeenCalledWith(4 * 60_000)
   })
 
-  it('returns 404 when log entry not found', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [] } as any)
-    const res = await POST(makePost({ log_id: 'missing' }))
-    expect(res.status).toBe(404)
+  it('passes on why an entry cannot be rolled back', async () => {
+    vi.mocked(startRollback).mockRejectedValueOnce(new JobStartError(msg.jobs.notFinished, 409))
+    const running = await rollback({ log_id: LOG })
+    expect([running.status, (await running.json()).error]).toEqual([409, msg.jobs.notFinished])
+    vi.mocked(startRollback).mockRejectedValueOnce(new JobStartError(msg.logNotFound, 404))
+    expect((await rollback({ log_id: LOG })).status).toBe(404)
+    expect(afterResponse).not.toHaveBeenCalled()
   })
 
-  it('returns 409 when already rolled back', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, rolled_back_at: '2024-01-01' }] } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(409)
-  })
-
-  it('returns 409 when entry is itself a rollback', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, is_rollback: true }] } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(409)
-  })
-
-  it('returns 409 when snapshot is empty', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, snapshot: [] }] } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(409)
-  })
-
-  it('rolls back inflate_price operation', async () => {
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).success).toBe(true)
-  })
-
-  it('rolls back set_discount operation', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, operation: 'set_discount' }] } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('rolls back set_mrp_ex_gst operation', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, operation: 'set_mrp_ex_gst' }] } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('rolls back set_tax_class (simple field) operation', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [{ ...GOOD_LOG, operation: 'set_tax_class', snapshot: [{ id: 'p1', before: { tax_class: 'gst_18' } }] }],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('rolls back set_active operation', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [{ ...GOOD_LOG, operation: 'set_active', snapshot: [{ id: 'p1', before: { is_active: true } }] }],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('rolls back set_selling_unit with non-null unit', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [
-        {
-          ...GOOD_LOG,
-          operation: 'set_selling_unit',
-          snapshot: [
-            {
-              id: 'p1',
-              before: {
-                unit: 'pcs',
-                factor: 1,
-                dimension: 'count',
-                display_label: 'Piece',
-                min_qty: 1,
-                max_qty: 100,
-                qty_step: 1,
-              },
-            },
-          ],
-        },
-      ],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('brings back a pack that was called "unit" as "pack"', async () => {
-    const client = { query: vi.fn().mockResolvedValue({ rows: [] }) }
-    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
-    const before = { unit: 'unit', factor: '10.000000', dimension: 'count', min_qty: 1, qty_step: 1 }
-    const snapshot = { products: [{ id: 'p1', before }], variants: [], subs: [], variantUnits: [{ variant_id: 'v1', product_id: 'p1', before }] }
-    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, operation: 'set_selling_unit', snapshot }] } as any)
-    expect((await POST(makePost({ log_id: 'log-1' }))).status).toBe(200)
-    const saved = client.query.mock.calls.filter(([sql]) => /INTO product_units/.test(sql)).map(([, values]) => values)
-    expect(saved.map(v => v.includes('pack') && !v.includes('unit'))).toEqual([true, true])
-  })
-
-  it('rolls back set_selling_unit with null unit (delete)', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [{ ...GOOD_LOG, operation: 'set_selling_unit', snapshot: [{ id: 'p1', before: { unit: null } }] }],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('rolls back an object-shape snapshot with variantUnits (both null-before delete and non-null re-insert)', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [
-        {
-          ...GOOD_LOG,
-          operation: 'set_selling_unit',
-          snapshot: {
-            products: [],
-            variants: [],
-            subs: [],
-            variantUnits: [
-              {
-                variant_id: 'v1',
-                product_id: 'p1',
-                before: {
-                  unit: 'box',
-                  factor: 12,
-                  dimension: 'count',
-                  display_label: 'Box',
-                  min_qty: 1,
-                  max_qty: null,
-                  qty_step: 1,
-                  variant_unit: 'box',
-                },
-              },
-              { variant_id: 'v2', product_id: 'p1', before: null }, // no base unit before → delete branch
-            ],
-          },
-        },
-      ],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).restored).toBe(2)
-  })
-
-  it('skips a product snapshot row whose before has no fields', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [{ ...GOOD_LOG, operation: 'inflate_price', snapshot: [{ id: 'p1', before: {} }] }],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).restored).toBe(0)
-  })
-
-  it('rolls back set_images (restores the snapshotted slot row)', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [
-        {
-          ...GOOD_LOG,
-          operation: 'set_images',
-          snapshot: {
-            products: [],
-            variants: [],
-            subs: [],
-            variantUnits: [],
-            productImages: [
-              {
-                product_id: 'p1',
-                rows: [
-                  {
-                    id: 'img1',
-                    product_id: 'p1',
-                    image_url: 'u',
-                    thumbnail_url: 't',
-                    s3_bucket: 'b',
-                    s3_key: 'k',
-                    s3_thumbnail_key: 'tk',
-                    file_name: 'old.jpg',
-                    file_size: 10,
-                    mime_type: 'image/jpeg',
-                    width: 100,
-                    height: 100,
-                    alt_text: null,
-                    display_order: 0,
-                    is_primary: true,
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      ],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).restored).toBe(1)
-  })
-
-  it('returns 500 for unsupported operation', async () => {
-    vi.mocked(query).mockResolvedValue({
-      rows: [{ ...GOOD_LOG, operation: 'unknown_op' }],
-    } as any)
-    const res = await POST(makePost({ log_id: 'log-1' }))
-    expect(res.status).toBe(500)
+  it('waits for the running change, and answers 500 when the rollback cannot be queued', async () => {
+    vi.mocked(startRollback).mockRejectedValueOnce(new ControlsBusyError())
+    const busy = await rollback({ log_id: LOG })
+    expect([busy.status, await busy.json()]).toEqual([409, { error: msg.jobs.busy, code: 'busy' }])
+    vi.mocked(startRollback).mockRejectedValueOnce(new Error(''))
+    const broken = await rollback({ log_id: LOG })
+    expect([broken.status, (await broken.json()).error]).toEqual([500, msg.rollbackFailed])
   })
 })

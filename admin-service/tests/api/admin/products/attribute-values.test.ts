@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isStoreOwner: (role: string) => role === 'super_admin' }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 
 import { GET as productsGET } from '@admin/app/api/(admin)/admin/products/attribute-values/route'
@@ -49,6 +49,8 @@ describe('GET /api/admin/products/attribute-values', () => {
 
 describe('GET /api/admin/controls/attribute-values', () => {
   const path = '/api/admin/controls/attribute-values'
+  const OWNER = { ...ADMIN, role: 'super_admin' }
+  beforeEach(() => vi.mocked(authenticateAdmin).mockResolvedValue(OWNER as any))
 
   it('returns 401 when unauthenticated', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(null)
@@ -58,10 +60,18 @@ describe('GET /api/admin/controls/attribute-values', () => {
   it('returns 403 without controls access', async () => {
     vi.mocked(hasScope).mockReturnValue(false)
     expect((await controlsGET(get(path, 'field=grade'))).status).toBe(403)
-    expect(hasScope).toHaveBeenCalledWith('admin', ADMIN.scopes, 'controls:read')
+    expect(hasScope).toHaveBeenCalledWith('super_admin', ADMIN.scopes, 'controls:read')
   })
 
-  it('lists values for Controls users', async () => {
+  it('returns 403 to anyone but the store owner, scopes or not', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    const res = await controlsGET(get(path, 'field=grade'))
+    expect(res.status).toBe(403)
+    expect((await res.json()).code).toBe('owner_only')
+    expect(queryMany).not.toHaveBeenCalled()
+  })
+
+  it('lists values for the store owner', async () => {
     const res = await controlsGET(get(path, 'field=material'))
     expect(res.status).toBe(200)
     expect((await res.json()).values).toHaveLength(1)
