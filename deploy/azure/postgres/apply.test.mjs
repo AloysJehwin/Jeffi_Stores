@@ -141,7 +141,7 @@ case "$*" in
   (*"keyvault secret show"*) echo 'ERROR: (SecretNotFound) not there' >&2; exit 1 ;;
   ("provider show"*) echo Registered ;;
   (*list-skus*) echo '[{"supportedServerEditions":[{"name":"GeneralPurpose","supportedServerSkus":[{"name":"Standard_D2ds_v5","supportedZones":[]}]}]}]' ;;
-  (*"flexible-server show"*) [ -n "$FAKE_SERVER" ] && printf '%s\\n' "$FAKE_SERVER" || exit 3 ;;
+  (*"flexible-server show"*) [ -n "$FAKE_SERVER" ] && printf '%s\\n' "$FAKE_SERVER" | tr '\\t' '\\n' || exit 3 ;;
   (*what-if*) for a in "$@"; do case $a in (@*) cat "\${a#@}" >> "$FAKE_LOG" ;; esac; done ;;
   (*) echo "not expected: $*" >&2; exit 1 ;;
 esac
@@ -226,7 +226,8 @@ printf 'az %s\\n' "$*" >> "$FAKE_LOG"
 case "$*" in
   ("account set"*) ;;
   ("group show"*) echo centralindia ;;
-  (*"flexible-server show"*) [ -n "$FAKE_SERVER" ] && printf '%s\\n' "$FAKE_SERVER" || exit 3 ;;
+  (*"flexible-server show"*"[[id"*) [ -n "$FAKE_SERVER" ] && printf '%s\\n' "$FAKE_SERVER" || exit 3 ;;
+  (*"flexible-server show"*) [ -n "$FAKE_SERVER" ] && printf '%s\\n' "$FAKE_SERVER" | tr '\\t' '\\n' || exit 3 ;;
   (*"keyvault secret show"*) [ -n "$FAKE_TARGET" ] && echo "$FAKE_TARGET" || { echo 'ERROR: (SecretNotFound)' >&2; exit 1; } ;;
   (*"vnet show"*"--query name"*) [ "$FAKE_RVNET_GONE" = 1 ] && exit 3 || echo jeffi-prod-uaenorth-vnet ;;
   (*"vnet show"*) echo 10.61.2.0/24 ;;
@@ -269,7 +270,9 @@ test('retire.sh: a probe at home has no network to remove; a server gone already
   assert.match(fakeRun(retire, FAKE_AZ_RETIRE, { PG_LOCATION: 'uaenorth', FAKE_RVNET_GONE: '1', FAKE_GROUP_GONE: '1' }).out, /nothing: jeffi-prod-pg and its network are gone/)
 })
 
-const sku = (name, family, vcpus, gb) => ({ name, family, capabilities: [{ name: 'vCPUs', value: String(vcpus) }, { name: 'MemoryGB', value: String(gb) },
+// As Central India answers: no zonal VM of these sizes for this subscription; a regional one is fine.
+const ZONAL = [{ type: 'Zone', reasonCode: 'NotAvailableForSubscription', restrictionInfo: { zones: ['1', '2', '3'], locations: ['CentralIndia'] } }]
+const sku = (name, family, vcpus, gb, restrictions = ZONAL) => ({ name, family, restrictions, capabilities: [{ name: 'vCPUs', value: String(vcpus) }, { name: 'MemoryGB', value: String(gb) },
   { name: 'PremiumIO', value: 'True' }, { name: 'MaxDataDiskCount', value: '8' }, { name: 'AcceleratedNetworkingEnabled', value: 'True' }] })
 // A week of 5-minute points: the average CPU, the 5-minute peaks (5% of them at peak95) and the least free memory.
 const week = (avg, peak, peak95, freeGb) => JSON.stringify({ value: [
@@ -280,11 +283,13 @@ const FAKE_AZ_CORE = `#!/bin/sh
 printf 'az %s\\n' "$*" >> "$FAKE_LOG"
 case "$*" in
   ("account set"*) ;;
-  ("vm show -d"*"powerState"*"networkInterfaces"*) printf 'VMID\\tStandard_E4ps_v6\\tcentralindia\\tVM running\\tNICID\\n' ;;
+  ("vm show -d"*"[[id"*) printf 'VMID\\tStandard_E4ps_v6\\tcentralindia\\tVM running\\tNICID\\t%s\\n' "\${FAKE_ZONE:-None}" ;;
+  ("vm show -d"*"[id"*) printf 'VMID\\nStandard_E4ps_v6\\ncentralindia\\nVM running\\nNICID\\n' ;;
   ("vm show"*dataDisks*) echo 1 ;;
-  ("vm list-vm-resize-options"*) printf 'Standard_E2ps_v6\\nStandard_D4ps_v6\\nStandard_E4ps_v6\\n' ;;
+  ("vm list-vm-resize-options"*) printf 'Standard_E2ps_v6\\nStandard_D4ps_v6\\nStandard_E4ps_v6\\nStandard_D2ps_v6\\n' ;;
   ("network nic show"*) echo true ;;
-  ("vm list-skus"*) echo '${JSON.stringify([sku('Standard_E4ps_v6', 'standardEPSv6Family', 4, 32), sku('Standard_E2ps_v6', 'standardEPSv6Family', 2, 16), sku('Standard_D4ps_v6', 'standardDPSv6Family', 4, 16)])}' ;;
+  ("vm list-skus"*) echo '${JSON.stringify([sku('Standard_E4ps_v6', 'standardEPSv6Family', 4, 32), sku('Standard_E2ps_v6', 'standardEPSv6Family', 2, 16), sku('Standard_D4ps_v6', 'standardDPSv6Family', 4, 16),
+    sku('Standard_D2ps_v6', 'standardDPSv6Family', 2, 8, [{ type: 'Location', reasonCode: 'NotAvailableForSubscription', restrictionInfo: { locations: ['CentralIndia'] } }])])}' ;;
   ("vm list-usage"*) echo '[{"name":{"value":"standardEPSv6Family"},"currentValue":4,"limit":360},{"name":{"value":"standardDPSv6Family"},"currentValue":0,"limit":360},{"name":{"value":"cores"},"currentValue":4,"limit":85}]' ;;
   ("monitor metrics list"*) cat "$FAKE_METRICS" ;;
   (*) echo "not expected: $*" >&2; exit 1 ;;
@@ -292,7 +297,7 @@ esac
 `
 const resize = path.join(dir, '..', 'core-resize.sh')
 
-test('core-resize.sh: half the core is refused while the load of today is on it, and fits once it is lighter', () => {
+test('core-resize.sh: half the core is refused while the load of today is on it, and fits once it is lighter; a zonal restriction bars only a zonal VM', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'core-resize-'))
   try {
     const today = path.join(tmp, 'today.json'), lighter = path.join(tmp, 'lighter.json')
@@ -309,6 +314,10 @@ test('core-resize.sh: half the core is refused while the load of today is on it,
     assert.equal(later.err, null, later.out)
     assert.match(later.out, /fits\n.*way back: bash deploy\/azure\/core-resize\.sh Standard_E4ps_v6 --apply/)
     assert.match(later.out, /Dry run: nothing changed/)
+    assert.doesNotMatch(later.out, /restricted/)
+    const zonal = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: lighter, FAKE_ZONE: '1' }, ['Standard_E2ps_v6'])
+    assert.match(zonal.out, /MISFIT: restricted for this subscription \(NotAvailableForSubscription, zone 1\)/)
+    assert.match(fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: lighter }, ['Standard_D2ps_v6']).out, /MISFIT: restricted for this subscription \(NotAvailableForSubscription\)/)
     const forced = fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today, FORCE: '1' }, ['Standard_E2ps_v6', '--apply'])
     assert.match(forced.out, /FORCE=1: going on[\s\S]*needs a terminal/)
     assert.match(fakeRun(resize, FAKE_AZ_CORE, { FAKE_METRICS: today }, ['Standard_B2ps_v2']).out, /not offered as a resize/)

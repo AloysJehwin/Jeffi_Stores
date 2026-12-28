@@ -30,10 +30,12 @@ tmp=$(mktemp -d); chmod 700 "$tmp"; trap 'rm -rf "$tmp"' EXIT
 
 az account set --subscription "$SUBSCRIPTION"
 say "$VM (read only)"
-IFS=$'\t' read -r ID OLD LOC POWER NIC <<< "$(az vm show -d -g "$RG" -n "$VM" --query '[id, hardwareProfile.vmSize, location, powerState, networkProfile.networkInterfaces[0].id]' -o tsv)"
+# [[...]]: one tab-separated row; a flat list comes one value per line.
+IFS=$'\t' read -r ID OLD LOC POWER NIC ZONE <<< "$(az vm show -d -g "$RG" -n "$VM" --query '[[id, hardwareProfile.vmSize, location, powerState, networkProfile.networkInterfaces[0].id, zones[0]]]' -o tsv)"
+[ "${ZONE:-None}" != None ] || ZONE=
 [ -n "${ID:-}" ] || die "VM $VM not found in $RG"
 disks=$(az vm show -g "$RG" -n "$VM" --query 'length(storageProfile.dataDisks)' -o tsv)
-echo "  $OLD, $POWER, $LOC, $disks data disk(s)"
+echo "  $OLD, $POWER, $LOC${ZONE:+ zone $ZONE}, $disks data disk(s)"
 [ "$SIZE" != "$OLD" ] || { echo "  already $SIZE: nothing to do"; exit 0; }
 if ! az vm list-vm-resize-options -g "$RG" -n "$VM" --query '[].name' -o tsv | grep -qx "$SIZE"; then
   die "$SIZE is not offered as a resize of $VM while it runs (another hardware cluster, or restricted here): no deallocate is done here"
@@ -48,9 +50,9 @@ az monitor metrics list --resource "$ID" --metrics "Percentage CPU" "Available M
 
 say "Does $SIZE carry the load since $SINCE?"
 verdict=0
-python3 -I - "$tmp" "$OLD" "$SIZE" "$disks" "$an" <<'PY' || verdict=$?
+python3 -I - "$tmp" "$OLD" "$SIZE" "$disks" "$an" "$ZONE" <<'PY' || verdict=$?
 import json, sys
-d, old, new, disks, an = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5].lower() == "true"
+d, old, new, disks, an, zone = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5].lower() == "true", sys.argv[6]
 skus = {s["name"]: s for s in json.load(open(d + "/skus.json"))}
 def cap(s, k):
     return next((c["value"] for c in s.get("capabilities") or [] if c["name"] == k), None)
@@ -59,8 +61,11 @@ if new not in skus: print("  %s: not listed in this region" % new); sys.exit(2)
 o, n = skus[old], skus[new]
 ov, nv, om, nm = int(cap(o, "vCPUs")), int(cap(n, "vCPUs")), float(cap(o, "MemoryGB")), float(cap(n, "MemoryGB"))
 print("  %s: %d vCPU, %g GB -> %s: %d vCPU, %g GB" % (old, ov, om, new, nv, nm))
+# A Zone restriction bars only zonal VMs in those zones; the core has no zone (today's size carries the same one).
 for r in n.get("restrictions") or []:
-    bad.append("restricted for this subscription (%s)" % r.get("reasonCode"))
+    zones = (r.get("restrictionInfo") or {}).get("zones") or []
+    if r.get("type") != "Zone" or zone in zones:
+        bad.append("restricted for this subscription (%s%s)" % (r.get("reasonCode"), ", zone " + zone if zone else ""))
 if cap(n, "PremiumIO") != "True": bad.append("no Premium SSD (the OS disk is P10)")
 if int(cap(n, "MaxDataDiskCount") or 0) < disks: bad.append("takes fewer data disks than %d" % disks)
 if an and cap(n, "AcceleratedNetworkingEnabled") != "True": bad.append("no accelerated networking (the NIC has it on)")
@@ -104,5 +109,5 @@ if ! $APPLY; then echo "Dry run: nothing changed. --apply resizes: one restart, 
 read -r -p "Restart $VM as $SIZE now (5 to 10 minutes without the platform)? Type $SIZE to continue: " ok
 [ "$ok" = "$SIZE" ] || die "Stopped."
 az vm resize -g "$RG" -n "$VM" --size "$SIZE" -o none
-echo "  $VM: $(az vm show -d -g "$RG" -n "$VM" --query '[hardwareProfile.vmSize, powerState]' -o tsv | tr '\t' ' ')"
+echo "  $VM: $(az vm show -d -g "$RG" -n "$VM" --query '[[hardwareProfile.vmSize, powerState]]' -o tsv | tr '\t' ' ')"
 echo "Next: the platform's pods come back by themselves; check them (kubectl --kubeconfig ~/.kube/jeffi-azure.yaml -n jeffi get pods) and watch a week before the next step"

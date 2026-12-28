@@ -26,8 +26,9 @@ az account set --subscription "$SUBSCRIPTION"
 CORE_LOCATION=$(az group show -n "$RG" --query location -o tsv 2>/dev/null) || die "resource group $RG not found"
 say "Server $SERVER (read only)"
 ID= SUBNET= LOC=
-if info=$(az postgres flexible-server show -g "$RG" -n "$SERVER" --query '[id, state, sku.name, location, network.delegatedSubnetResourceId]' -o tsv 2>/dev/null) && [ -n "$info" ]; then
+if info=$(az postgres flexible-server show -g "$RG" -n "$SERVER" --query '[[id, state, sku.name, location, network.delegatedSubnetResourceId]]' -o tsv 2>/dev/null) && [ -n "$info" ]; then
   IFS=$'\t' read -r ID state sku LOC SUBNET <<< "$info"
+  [ "$SUBNET" != None ] || SUBNET=  # a null comes as None inside a row
   LOC=$(printf '%s' "$LOC" | tr -d ' ' | tr '[:upper:]' '[:lower:]')
   echo "  $state, $sku, in $LOC"
 else
