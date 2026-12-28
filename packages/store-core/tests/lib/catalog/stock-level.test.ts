@@ -139,6 +139,16 @@ describe('changeStock: one change for the stock and its shelves', () => {
     expect(updates(c)).toHaveLength(0)
   })
 
+  it('lets a return land on a stock already below zero; what takes stock or counts below zero is still refused', async () => {
+    const c = line(-3)
+    expect(await changeStock(c, plain, { kind: 'return', by: 1 })).toEqual({ before: -3, after: -2 })
+    expect(updates(c)).toHaveLength(1)
+    await expect(changeStock(c, plain, { kind: 'sale', by: -1, before: -3 })).rejects.toThrow(RangeError)
+    await expect(changeStock(c, plain, { kind: 'count', to: -1, before: -3 })).rejects.toThrow(RangeError)
+    await expect(changeStock(c, plain, { kind: 'return', by: NaN, before: -3 })).rejects.toThrow(RangeError)
+    expect(updates(c)).toHaveLength(1)
+  })
+
   it('keeps measured amounts to their decimals', async () => {
     const c = line(2.5, 2.5)
     expect(await changeStock(c, plain, { kind: 'count', to: 1.25 })).toEqual({ before: 2.5, after: 1.25 })

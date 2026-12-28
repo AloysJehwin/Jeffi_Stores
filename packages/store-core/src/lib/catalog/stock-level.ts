@@ -58,7 +58,9 @@ export async function changeStock(client: any, g: Grain, c: StockChange): Promis
   }
   const delta = c.to !== undefined ? c.to - before : (c.by ?? 0)
   const after = before + delta
-  if (!Number.isFinite(after) || after < -EPS) throw new RangeError(`Stock can't go below 0 (${after})`)
+  // Only what takes stock is refused below zero: a return onto a stock already below zero brings it closer.
+  if (!Number.isFinite(after) || (c.to !== undefined && c.to < -EPS) || (delta < 0 && after < -EPS))
+    throw new RangeError(`Stock can't go below 0 (${after})`)
   if (Math.abs(delta) <= EPS) return { before, after: before }
   await client.query(
     `UPDATE ${leaf.table} SET inventory_quantity = inventory_quantity ${delta < 0 ? '-' : '+'} $1 WHERE id = $2`,
