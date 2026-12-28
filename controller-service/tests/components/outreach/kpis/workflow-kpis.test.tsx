@@ -69,12 +69,12 @@ describe('ResultKpis', () => {
     expect(screen.getByText('Not recorded yet')).toBeTruthy()
   })
 
-  it('leaves out previews for a workflow without Showcase steps, and says only calls record a cost', () => {
+  it('leaves out previews for a workflow without Showcase steps, and says only calls and site AI record a cost', () => {
     const noCalls = { ...profile, calls: false, showcase: false }
     render(<ResultKpis kpis={{ profile: noCalls, results: NOTHING, previousResults: NOTHING }} area={area} />)
     expect(screen.queryByText('Previews built')).toBeNull()
     expect(screen.getByText('Claimed')).toBeTruthy()
-    expect(screen.getByText('Only calls record a cost')).toBeTruthy()
+    expect(screen.getByText('Only calls and site AI record a cost')).toBeTruthy()
   })
 })
 
@@ -83,6 +83,7 @@ describe('StepKpis', () => {
     funnel: [row({ nodeId: 't', label: 'Every morning', type: 'trigger.list', runs: 10, ofFirst: 1 }), row({ nodeId: 'c', label: 'Call the shop', runs: 6, ofFirst: 0.6 })],
     failures: [row({ nodeId: 'c', label: 'Call the shop', runs: 6, failed: 2, held: 1, retries: 3, topError: 'No answer', failRate: 1 / 3 })],
     waits: [row({ nodeId: 'r', label: 'Wait for a yes', type: 'wait.reply', waited: 4, stillWaiting: 1, waitP50Ms: 90 * 60_000, waitP90Ms: 3 * 86_400_000 })],
+    asks: [],
   }
 
   it('shows the funnel, the failures with their error, and the waits', () => {
@@ -98,10 +99,21 @@ describe('StepKpis', () => {
   })
 
   it('says when no run came and no step failed, and has no waits card without wait steps', () => {
-    render(<StepKpis steps={{ funnel: [row({ nodeId: 't', label: 'Every morning' })], failures: [], waits: [] }} area={area} />)
+    render(<StepKpis steps={{ funnel: [row({ nodeId: 't', label: 'Every morning' })], failures: [], waits: [], asks: [] }} area={area} />)
     expect(screen.getByText('No runs in this period.')).toBeTruthy()
     expect(screen.getByText('No step failed in this period.')).toBeTruthy()
     expect(screen.queryByText('Waiting times')).toBeNull()
+    expect(screen.queryByText('Asked on WhatsApp')).toBeNull()
+  })
+
+  it('shows each WhatsApp question by how runs left it, and says when the steps are test runs', () => {
+    const ask = { nodeId: 'q', label: 'Ask for the logo', asked: 8, answered: 5, noAnswer: 2, stopped: 1, stillWaiting: 3, answerRate: 0.625, waitP50Ms: 30 * 60_000 }
+    render(<StepKpis steps={{ ...steps, asks: [ask] }} tests area={area} />)
+    expect(screen.getByText('Asked on WhatsApp')).toBeTruthy()
+    for (const label of ['Question', 'Asked', 'Answered', 'Stopped', 'Median wait', 'Ask for the logo']) expect(screen.getByText(label)).toBeTruthy()
+    expect(screen.getByText('5 · 62.5%')).toBeTruthy()
+    expect(screen.getByText('30m')).toBeTruthy()
+    expect(screen.getByText(/test runs started in the period/)).toBeTruthy()
   })
 
   it('explains why there are no step numbers when the filters split them', () => {

@@ -29,6 +29,7 @@ import KpiTables from '@controller/components/outreach/kpis/KpiTables'
 import ChannelKpis, { ChannelStat } from '@controller/components/outreach/kpis/ChannelKpis'
 import RunKpis from '@controller/components/outreach/kpis/RunKpis'
 import { oneDecimal, rupees } from '@controller/components/outreach/kpis/format'
+import { siteKpis } from '@controller/lib/outreach/kpis/sites'
 
 const fact = (o: Partial<CallFact> = {}): CallFact => ({
   day: '2026-12-10',
@@ -78,6 +79,14 @@ const report = {
   ],
   runs: runKpis([{ started: 10, completed: 8, failed: 2, cancelled: 0, p50Ms: 4000, steps: 50, stepErrors: 3 }]),
   previousRuns: null,
+  sites: siteKpis(
+    { live: [{ toLiveMs: 7_200_000, aiPaise: 1200, rounds: 2 }, { toLiveMs: 21_600_000, aiPaise: 1800, rounds: 3 }], spendPaise: 3000, answered: 3, answeredLive: 2, wishes: 4, wishesDone: 3, wishesFailed: 1 },
+    callKpis(facts).costPaise
+  ),
+  previousSites: siteKpis({ live: [{ toLiveMs: null, aiPaise: 900, rounds: 1 }], spendPaise: 900, answered: 2, answeredLive: 1, wishes: 1, wishesDone: 1, wishesFailed: 0 }, callKpis(facts.slice(0, 2)).costPaise),
+  speed: { turns: 12, calls: 3, waitP50Ms: 820, waitP90Ms: 1400, soundP50Ms: 310 },
+  previousSpeed: { turns: 6, calls: 2, waitP50Ms: 1000, waitP90Ms: 1800, soundP50Ms: 400 },
+  tests: false,
   options: {
     workflows: [
       { id: 'w1', name: 'Showcase offer', archived: false },
@@ -127,6 +136,37 @@ describe('KpisClient', () => {
     expect(screen.getByText('80.0%')).toBeTruthy()
   })
 
+  it('shows the sites the calls led to, what each cost, and how fast the agent answers', async () => {
+    render(<KpisClient />)
+    expect(await screen.findByText('Sites live')).toBeTruthy()
+    expect(screen.getByText('₹23.00')).toBeTruthy()
+    expect(screen.getByText('Sites ₹30.00 · calls ₹16.00')).toBeTruthy()
+    expect(screen.getByText('2.5 builds per site')).toBeTruthy()
+    expect(screen.getByText('2 of 3 answered')).toBeTruthy()
+    expect(screen.getByText('9 in 10 within 5.6h')).toBeTruthy()
+    expect(screen.getByText('3 of 4 · 1 failed')).toBeTruthy()
+    expect(screen.getByText('820ms')).toBeTruthy()
+    expect(screen.getByText('12 answers · 9 in 10 within 1.4s')).toBeTruthy()
+    expect(screen.getByText('310ms')).toBeTruthy()
+  })
+
+  it('asks for test runs only with the switch, and says the daily run stats leave them out', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(url)
+        const kpis = url.includes('tests=1') ? { ...report, tests: true, runs: null, previousRuns: null } : report
+        return { ok: true, json: async () => ({ kpis }) } as Response
+      })
+    )
+    render(<KpisClient />)
+    await screen.findByText('Template rejected')
+    expect(urls[0]).not.toContain('tests=')
+    fireEvent.click(screen.getByRole('switch', { name: 'Test runs only' }))
+    await waitFor(() => expect(urls.some(u => u.includes('tests=1'))).toBe(true))
+    expect(await screen.findByText(/leave test runs out/)).toBeTruthy()
+  })
+
   it('reloads for a workflow, then one of its versions, and drops the per-workflow table', async () => {
     render(<KpisClient />)
     await screen.findByText('Template rejected')
@@ -153,7 +193,7 @@ describe('KpisClient', () => {
     const step = { nodeId: 't', type: 'trigger.list', label: 'Every morning', kind: 'other', runs: 4, ofFirst: 1, failRate: 0, failed: 0, held: 0, retries: 0, topError: null, waited: 0, stillWaiting: 0, waitP50Ms: null, waitP90Ms: null }
     const workflow = {
       profile: { calls: false, whatsapp: true, sms: false, email: false, showcase: true, waits: false },
-      steps: { funnel: [step], failures: [], waits: [] },
+      steps: { funnel: [step], failures: [], waits: [], asks: [{ nodeId: 'q', label: 'Ask for the logo', asked: 8, answered: 5, noAnswer: 2, stopped: 1, stillWaiting: 0, answerRate: 0.625, waitP50Ms: 1_800_000 }] },
       results: { ...none, previews: 3, claimed: 1 },
       previousResults: none,
     }
@@ -169,10 +209,13 @@ describe('KpisClient', () => {
     expect(await screen.findByText('Previews built')).toBeTruthy()
     expect(screen.getByText('Step funnel')).toBeTruthy()
     expect(screen.getByText('Every morning')).toBeTruthy()
+    expect(screen.getByText('Asked on WhatsApp')).toBeTruthy()
+    expect(screen.getByText('5 · 62.5%')).toBeTruthy()
     expect(screen.queryByText('Call funnel')).toBeNull()
     expect(screen.queryByText('By workflow')).toBeNull()
     expect(container.querySelector('[data-widget-area="console.workflows.w_w1.results"]')).toBeTruthy()
     expect(container.querySelector('[data-widget-area="console.workflows.w_w1.steps"]')).toBeTruthy()
+    expect(container.querySelector('[data-widget-area="console.workflows.w_w1.sites"]')).toBeTruthy()
     expect(container.querySelector('[data-widget-area^="console.workflows.kpis."]')).toBeNull()
   })
 
@@ -219,6 +262,14 @@ describe('KPI parts', () => {
   it('says why runs are missing when the filters split them', () => {
     render(<RunKpis runs={null} previous={null} />)
     expect(screen.getByText(/can't be split by version, program or agent/)).toBeTruthy()
+  })
+
+  it("says when the agent's answer times are not measured yet", () => {
+    const none = { turns: 0, calls: 0, waitP50Ms: null, waitP90Ms: null, soundP50Ms: null }
+    render(<CallKpis calls={report.calls} previous={report.previousCalls} speed={none} previousSpeed={none} />)
+    expect(screen.getByText('Answer time')).toBeTruthy()
+    expect(screen.getByText('First sound')).toBeTruthy()
+    expect(screen.getAllByText('Not measured yet')).toHaveLength(7)
   })
 
   it('renders the call tiles, charts, tables and channels on their own', () => {

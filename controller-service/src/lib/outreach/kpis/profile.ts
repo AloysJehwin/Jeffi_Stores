@@ -6,6 +6,9 @@ import { isMainEdge, type WorkflowGraph, type WorkflowNode } from '../workflows/
 
 export type StepKind = 'call' | 'whatsapp' | 'sms' | 'email' | 'showcase' | 'other'
 
+/** The step that asks on WhatsApp and waits (nodes/ask.ts): it leaves by answered, no_answer, stopped or failed. */
+export const ASK_STEP = 'whatsapp.ask'
+
 const CALL_TYPES = new Set(['agent.voice', 'trigger.call', 'wait.call_event', 'phone_call'])
 const EMAIL_TYPES = new Set(['email.send', 'gmail.send', 'gmail.reply'])
 // Nodes that only route or reshape the run: kept out of the step funnel.

@@ -51,6 +51,15 @@ describe('loadStepStats', () => {
     expect(sql()).toContain("r.status IN ('running', 'waiting') AS is_open")
   })
 
+  it("reads an ask step's exits, and only test runs when asked", async () => {
+    h.query.mockResolvedValue({ rows: [{ node_id: 'a', node_type: 'whatsapp.ask', runs: 6, failed: 0, held: 0, retries: 0, top_error: null, waited: 6, still: 1, wait_p50: 60000, wait_p90: 120000, answered: '4', no_answer: 1, stopped: 0 }] })
+    const [a] = await loadStepStats('wf-1', null, period, true)
+    expect(a.exits).toEqual({ answered: 4, noAnswer: 1, stopped: 0 })
+    expect(sql()).toContain("bool_or(st.port = 'answered') AS answered")
+    expect(sql()).toContain('COALESCE(r.is_test AND NOT r.is_dry, false)')
+    expect(sql()).not.toContain('NOT COALESCE(r.is_test OR r.is_dry, false)')
+  })
+
   it('narrows to one version when asked', async () => {
     h.query.mockResolvedValue({ rows: [] })
     expect(await loadStepStats('wf-1', 'v-2', period)).toEqual([])

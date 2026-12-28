@@ -1,5 +1,6 @@
 // The outreach KPI report behind the KPIs tab and each workflow's KPI page: calls (after the Call Doctor reference),
-// the other channels and workflow runs for one period against the one before.
+// the sites they led to, the other channels and workflow runs for one period against the one before. Real runs only,
+// or with `tests` test runs only.
 
 import { istToday, parsePeriod, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import {
@@ -20,6 +21,7 @@ import {
 } from './formulas'
 import { loadCallFacts, loadChannelCounts, loadOptions, loadRunDays, loadToolUse, loadVersionNumbers, type ChannelCounts, type KpiOptions, type KpiScope, type ToolUse } from './load'
 import type { WorkflowProfile } from './profile'
+import { loadAnswerSpeed, loadSiteCounts, siteKpis, type AnswerSpeed, type SiteKpis } from './sites'
 import { loadStepStats, loadWorkflowGraph } from './steps'
 import { workflowKpis, type WorkflowKpis } from './workflow'
 
@@ -84,6 +86,13 @@ export interface KpiReport {
   previousRuns: RunKpis | null
   /** With a workflow filter: its own steps and results, and the channels above narrowed to the ones it uses. */
   workflow: WorkflowKpis | null
+  /** The Showcase sites the calls led to, and the agent's answer times on the line. */
+  sites: SiteKpis
+  previousSites: SiteKpis
+  speed: AnswerSpeed
+  previousSpeed: AnswerSpeed
+  /** The numbers are test runs' and test numbers'. */
+  tests: boolean
   options: KpiOptions
 }
 
@@ -164,6 +173,7 @@ const scopeOf = (f: KpiFilter): KpiScope => ({
   program: f.program || null,
   agentRef: f.agentRef || null,
   owner: f.owner || null,
+  tests: !!f.tests,
 })
 
 export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise<KpiReport> {
@@ -173,7 +183,7 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
   const wf = scope.workflowId
   // The step log keeps runs, not contacts or agents: it splits by version only.
   const split = !!(scope.program || scope.agentRef)
-  const [facts, prevFacts, tools, counts, prevCounts, days, prevDays, options, graph, stats] = await Promise.all([
+  const [facts, prevFacts, tools, counts, prevCounts, days, prevDays, options, graph, stats, sites, prevSites, speed, previousSpeed] = await Promise.all([
     loadCallFacts(scope, period),
     loadCallFacts(scope, previous),
     loadToolUse(scope, period),
@@ -182,8 +192,12 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
     loadRunDays(scope, period),
     loadRunDays(scope, previous),
     loadOptions(scope.workflowId),
-    wf ? loadWorkflowGraph(wf, scope.versionId, period) : null,
-    wf && !split ? loadStepStats(wf, scope.versionId, period) : null,
+    wf ? loadWorkflowGraph(wf, scope.versionId, period, scope.tests) : null,
+    wf && !split ? loadStepStats(wf, scope.versionId, period, scope.tests) : null,
+    loadSiteCounts(scope, period),
+    loadSiteCounts(scope, previous),
+    loadAnswerSpeed(scope, period),
+    loadAnswerSpeed(scope, previous),
   ])
   const versions = groupKpis(facts, 'version')
   const numbers = await loadVersionNumbers(versions.flatMap(v => (v.versionId ? [v.versionId] : [])))
@@ -193,7 +207,11 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
   const trend = callTrend(facts, period)
   const calls = callKpis(facts)
   const previousCalls = callKpis(prevFacts)
-  const workflow = wf ? workflowKpis({ graph, stats, counts, previousCounts: prevCounts, calls, previousCalls }) : null
+  const site = siteKpis(sites, calls.costPaise)
+  const previousSite = siteKpis(prevSites, previousCalls.costPaise)
+  const workflow = wf
+    ? workflowKpis({ graph, stats, counts, previousCounts: prevCounts, calls, previousCalls, siteSpendPaise: site.spendPaise, previousSiteSpendPaise: previousSite.spendPaise })
+    : null
   const channels = channelCards(counts, prevCounts)
   return {
     period,
@@ -213,6 +231,11 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
     runs: days ? runKpis(days) : null,
     previousRuns: prevDays ? runKpis(prevDays) : null,
     workflow,
+    sites: site,
+    previousSites: previousSite,
+    speed,
+    previousSpeed,
+    tests: !!scope.tests,
     options,
   }
 }

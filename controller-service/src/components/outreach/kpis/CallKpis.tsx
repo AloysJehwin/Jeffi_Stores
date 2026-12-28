@@ -6,12 +6,25 @@ import { GroupLabel } from '@/components/admin/kit/stats'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { delta } from '@/lib/overview/period'
 import type { CallKpis as Kpis } from '@controller/lib/outreach/kpis/formulas'
+import type { AnswerSpeed } from '@controller/lib/outreach/kpis/sites'
 import { TAB_AREAS, type AreaOf } from './areas'
 import { MetricKpi, useMetricName } from './MetricInfo'
 import { oneDecimal, rupees, secondsToMs, useDuration } from './format'
 
-/** The call KPIs after the reference's tiles, each against the previous period, then how the agent talks. */
-export default function CallKpis({ calls: k, previous: p, area = TAB_AREAS }: { calls: Kpis; previous: Kpis; area?: AreaOf }) {
+/** The call KPIs after the reference's tiles, each against the previous period, then how the agent talks and how fast it answers. */
+export default function CallKpis({
+  calls: k,
+  previous: p,
+  speed,
+  previousSpeed,
+  area = TAB_AREAS,
+}: {
+  calls: Kpis
+  previous: Kpis
+  speed?: AnswerSpeed
+  previousSpeed?: AnswerSpeed
+  area?: AreaOf
+}) {
   const t = useTranslations('controller.workflows.kpis')
   const dur = useDuration()
   const name = useMetricName()
@@ -58,6 +71,28 @@ export default function CallKpis({ calls: k, previous: p, area = TAB_AREAS }: { 
           <MetricKpi key="greeting_delay" id="greetingDelay" label={name('greetingDelay')} value={dur(k.medianGreetingMs)} delta={delta(k.medianGreetingMs, p.medianGreetingMs)} invert sub={k.medianGreetingMs == null ? t('sections.notMeasured') : undefined} />
           <MetricKpi key="reply_delay" id="replyDelay" label={name('replyDelay')} value={dur(k.medianP90ReplyMs)} delta={delta(k.medianP90ReplyMs, p.medianP90ReplyMs)} invert sub={notYet} />
           <MetricKpi key="over_talk" id="overTalk" label={name('overTalk')} value={pct(k.overTalkShare)} delta={delta(k.overTalkShare, p.overTalkShare)} invert sub={notYet} />
+          {speed && (
+            <MetricKpi
+              key="answer_time"
+              id="answerTime"
+              label={name('answerTime')}
+              value={dur(speed.waitP50Ms)}
+              delta={delta(speed.waitP50Ms, previousSpeed?.waitP50Ms)}
+              invert
+              sub={speed.turns ? t('sub.answers', { count: speed.turns, p90: dur(speed.waitP90Ms) }) : t('sections.notMeasured')}
+            />
+          )}
+          {speed && (
+            <MetricKpi
+              key="first_sound"
+              id="firstSound"
+              label={name('firstSound')}
+              value={dur(speed.soundP50Ms)}
+              delta={delta(speed.soundP50Ms, previousSpeed?.soundP50Ms)}
+              invert
+              sub={speed.soundP50Ms == null ? t('sections.notMeasured') : undefined}
+            />
+          )}
         </WidgetArea>
       </div>
     </section>

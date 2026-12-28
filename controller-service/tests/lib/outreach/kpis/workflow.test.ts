@@ -97,6 +97,19 @@ describe('workflowSteps', () => {
     ])
   })
 
+  it("counts how each WhatsApp question went from the ask step's exits", () => {
+    const ask = { nodes: [node('t', 'trigger.list', 0), node('a', 'whatsapp.ask', 100, { label: 'Ask for photos' }), node('q', 'whatsapp.ask', 200)], edges: [{ id: '1', from: 't', fromPort: 'out', to: 'a' }, { id: '2', from: 'a', fromPort: 'answered', to: 'q' }] }
+    const { asks } = workflowSteps(ask, [
+      stat('t', 'trigger.list', { runs: 8 }),
+      stat('a', 'whatsapp.ask', { runs: 8, waited: 8, stillWaiting: 1, waitP50Ms: 90_000, exits: { answered: 5, noAnswer: 1, stopped: 1 } }),
+    ])
+    expect(asks).toEqual([
+      { nodeId: 'a', label: 'Ask for photos', asked: 8, answered: 5, noAnswer: 1, stopped: 1, stillWaiting: 1, answerRate: 5 / 8, waitP50Ms: 90_000 },
+      { nodeId: 'q', label: expect.any(String), asked: 0, answered: 0, noAnswer: 0, stopped: 0, stillWaiting: 0, answerRate: null, waitP50Ms: null },
+    ])
+    expect(workflowSteps(graph, stats).asks).toEqual([])
+  })
+
   it('reads stats alone when the graph is gone', () => {
     const { funnel, failures } = workflowSteps(null, stats)
     expect(funnel).toEqual([])
@@ -119,6 +132,10 @@ describe('resultKpis', () => {
     })
   })
 
+  it('adds the AI spent on sites to the cost of each result', () => {
+    expect(resultKpis(counts({ signups: { claimed: 2, paid: 1 } }), { costPaise: 600 }, 400)).toMatchObject({ costPaise: 1000, costPerClaimPaise: 500, costPerPaidPaise: 1000 })
+  })
+
   it('gives no cost per result without a recorded cost or a result', () => {
     expect(resultKpis(counts({ signups: { claimed: 3, paid: 1 } }), { costPaise: 0 })).toMatchObject({ costPerClaimPaise: null, costPerPaidPaise: null })
     expect(resultKpis(counts(), { costPaise: 500 })).toMatchObject({ previewOpens: null, costPerClaimPaise: null, costPerPaidPaise: null })
@@ -134,10 +151,12 @@ describe('workflowKpis', () => {
       previousCounts: counts({ signups: { claimed: 1 } }),
       calls: { costPaise: 800 },
       previousCalls: { costPaise: 0 },
+      siteSpendPaise: 200,
+      previousSiteSpendPaise: 0,
     })
     expect(k.profile).toEqual({ calls: true, whatsapp: true, sms: false, email: false, showcase: false, waits: true })
     expect(k.steps?.funnel).toHaveLength(4)
-    expect([k.results.claimed, k.results.costPerPaidPaise, k.previousResults.claimed, k.previousResults.costPerClaimPaise]).toEqual([2, 800, 1, null])
+    expect([k.results.claimed, k.results.costPerPaidPaise, k.previousResults.claimed, k.previousResults.costPerClaimPaise]).toEqual([2, 1000, 1, null])
   })
 
   it('has no steps when the filters split what the step log keeps', () => {

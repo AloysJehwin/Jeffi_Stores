@@ -3,12 +3,15 @@
 import { useTranslations } from 'next-intl'
 import { count, pct } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import type { CardCol } from '@/components/admin/kit/stacked-card'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { FlagCount } from '@controller/lib/outreach/kpis/formulas'
 import type { ToolUse } from '@controller/lib/outreach/kpis/load'
 import type { NamedRow } from '@controller/lib/outreach/kpis/report'
 import { TAB_AREAS, type AreaOf } from './areas'
 import { oneDecimal, secondsToMs, useDuration } from './format'
+import PhoneCards from './PhoneCards'
 
 const COLS = ['calls', 'answered', 'accepted', 'nextStep', 'putOff', 'questions', 'duration'] as const
 const th = 'px-3 py-2 text-end font-medium whitespace-nowrap'
@@ -19,9 +22,20 @@ const td = 'px-3 py-2 text-end tabular-nums text-foreground'
 export function GroupTable({ title, rows, name }: { title: string; rows: NamedRow[]; name: (r: NamedRow) => string }) {
   const t = useTranslations('controller.workflows.kpis.groups')
   const dur = useDuration()
+  const phone = useIsMobile()
+  // A phone card keeps the four that decide; the table has them all.
+  const cards: CardCol<NamedRow>[] = [
+    { key: 'name', label: '', render: name },
+    { key: 'calls', label: t('cols.calls'), render: r => count(r.calls) },
+    { key: 'nextStep', label: t('cols.nextStep'), render: r => pct(r.nextStepRate) },
+    { key: 'accepted', label: t('cols.accepted'), render: r => pct(r.acceptRate) },
+    { key: 'putOff', label: t('cols.putOff'), render: r => pct(r.aiPutOffRate) },
+  ]
   return (
     <Card title={title} hint={t('hint')} flush>
-      {rows.length ? (
+      {rows.length && phone ? (
+        <PhoneCards rows={rows} cols={cards} rowKey={r => r.key} />
+      ) : rows.length ? (
         <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[640px] text-xs">
             <thead className="text-start text-foreground-muted">
@@ -98,9 +112,19 @@ export function FlagsCard({ flags }: { flags: FlagCount[] }) {
 /** The agent's tool calls on these calls, per tool. */
 export function ToolsCard({ tools }: { tools: ToolUse[] }) {
   const t = useTranslations('controller.workflows.kpis.tools')
+  const phone = useIsMobile()
+  const cards: CardCol<ToolUse>[] = [
+    { key: 'tool', label: '', render: x => <span className="font-mono">{x.tool}</span> },
+    { key: 'calls', label: t('cols.calls'), render: x => count(x.calls) },
+    { key: 'ok', label: t('cols.ok'), render: x => count(x.ok) },
+    { key: 'failed', label: t('cols.failed'), render: x => <span className={x.failed ? 'text-red-600 dark:text-red-400' : ''}>{count(x.failed)}</span> },
+    { key: 'topError', label: t('cols.topError'), render: x => x.topError ?? '-' },
+  ]
   return (
     <Card title={t('title')} hint={t('hint')} flush>
-      {tools.length ? (
+      {tools.length && phone ? (
+        <PhoneCards rows={tools} cols={cards} rowKey={x => x.tool} />
+      ) : tools.length ? (
         <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[520px] text-xs">
             <thead className="text-start text-foreground-muted">

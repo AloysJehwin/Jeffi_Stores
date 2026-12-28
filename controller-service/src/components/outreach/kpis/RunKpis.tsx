@@ -10,14 +10,14 @@ import { TAB_AREAS, type AreaOf } from './areas'
 import { MetricKpi, useMetricName } from './MetricInfo'
 import { useDuration } from './format'
 
-/** Runs, success rate, step failure rate and median run time from the daily stats; a note when the filters split them. */
-export default function RunKpis({ runs, previous, area = TAB_AREAS }: { runs: Runs | null; previous: Runs | null; area?: AreaOf }) {
+/** Runs, success rate, step failure rate and median run time from the daily stats; a note when the filters split them or ask for test runs, which they leave out. */
+export default function RunKpis({ runs, previous, tests = false, area = TAB_AREAS }: { runs: Runs | null; previous: Runs | null; tests?: boolean; area?: AreaOf }) {
   const t = useTranslations('controller.workflows.kpis')
   const dur = useDuration()
   const name = useMetricName()
   return (
     <section className="space-y-2">
-      <GroupLabel title={t('sections.runs')} hint={runs ? t('sections.runsHint') : t('sections.runsNotSplit')} />
+      <GroupLabel title={t('sections.runs')} hint={runs ? t('sections.runsHint') : t(tests ? 'sections.runsNoTests' : 'sections.runsNotSplit')} />
       {runs && (
         <WidgetArea area={area('runs')}>
           <MetricKpi key="runs" id="runs" label={name('runs')} value={count(runs.runs)} delta={delta(runs.runs, previous?.runs)} sub={t('sub.runs', { completed: runs.completed, failed: runs.failed })} />
