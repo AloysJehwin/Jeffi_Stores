@@ -36,6 +36,9 @@ describe('ecom sitemap.xml', () => {
     expect(body).toContain('<loc>https://ecom.jeffistores.in/hi/pricing</loc>')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/tools/gst-calculator</loc>')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/ta/partners</loc>')
+    // Help took what left the first page and the top bar: it stays findable in every language.
+    expect(body).toContain('<loc>https://ecom.jeffistores.in/help</loc>')
+    expect(body).toContain('<loc>https://ecom.jeffistores.in/hi/help</loc>')
     // The accessibility statement stays public, out of the sitemap.
     expect(body).not.toContain('/accessibility')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/hi</loc>')
@@ -53,6 +56,7 @@ describe('ecom share cards', () => {
     for (const p of publicPaths()) expect((await card(cardFile(p))).status).toBe(200)
     // English words, whatever language the visitor reads.
     expect(shareCard).toHaveBeenCalledWith({ title: 'GST calculator', text: expect.stringMatching(/^Add or remove GST/) })
+    expect(shareCard).toHaveBeenCalledWith({ title: 'Help', text: 'Questions, contact and films of the app' })
     expect((await card('tools.unknown.png')).status).toBe(404)
   })
 

@@ -33,9 +33,9 @@ export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [
 ]
 export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith('https://'))
 
-/** The public pages (no language prefix): home, pricing, the apps index and every app, the tools hub and every tool. */
+/** The public pages (no language prefix): home, pricing, help, the apps index and every app, the tools hub and every tool. */
 export function publicPaths(): string[] {
-  return ['/', '/pricing', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
+  return ['/', '/pricing', '/help', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
 }
 
 /** The pages offered in the sitemap: the public ones that answer a search (not the accessibility statement). */

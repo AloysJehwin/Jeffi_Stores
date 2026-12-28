@@ -674,6 +674,46 @@
         "bandApps": "Store apps",
         "bandGroups": "Areas covered",
         "bandFrom": "Monthly price from"
+      },
+      "v3": {
+        "start": {
+          "label": "Your shop’s name",
+          "placeholder": "For example, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "A preview of {name}, the store you would get",
+          "defaultName": "Your Shop",
+          "shop": "Shop",
+          "about": "About",
+          "eyebrow": "New this week",
+          "headline": "Fresh arrivals, made to last",
+          "shopNow": "Shop now",
+          "items": {
+            "mug": "Clay mug",
+            "tote": "Cotton tote",
+            "lamp": "Brass lamp"
+          },
+          "newOrder": "New order #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Paid",
+          "note": "A sample drawn on this page. Your store shows your own products, photos and colours."
+        },
+        "proof": {
+          "label": "What you can check",
+          "storeTitle": "Our own shop runs on it",
+          "storeText": "Jeffi Stores, our own shop, sells on the same platform you get.",
+          "storeLink": "Visit the shop",
+          "languagesTitle": "{count, plural, one {{count} language} other {{count} languages}}",
+          "languagesText": "Your store, its admin and this site, in the language each person picks.",
+          "demoTitle": "Try it before you pay",
+          "demoText": "Click through a demo store and its admin on this page. No sign-up.",
+          "demoLink": "Open the demo"
+        },
+        "demo": {
+          "eyebrow": "Try it",
+          "title": "A store and its admin, ready to click through",
+          "body": "A working demo on this page: the storefront your customers see and the admin you run it from. Nothing to install, no sign-up."
+        }
       }
     },
     "showcaseOffer": {
@@ -1660,6 +1700,37 @@
     "loadError": "Could not load your reported problems.",
     "emptyTitle": "No reported problems",
     "emptyBody": "When you tell us about something that is not working and we track it, it shows up here with its state."
+  },
+  "help": {
+    "navLabel": "Help",
+    "metaTitle": "Help: questions, contact and films of the app",
+    "metaDescription": "Answers to common questions about Jeffi Commerce, how to reach our team, and short films of the real app.",
+    "title": "How can we help?",
+    "body": "Answers, a way to reach us and films of the app at work, on one page.",
+    "waysLabel": "Ways to get help",
+    "owners": {
+      "title": "Already have a store?",
+      "body": "The Help chat is on every page of your dashboard, and you can follow each problem you reported until it is fixed.",
+      "dashboard": "Open your dashboard"
+    },
+    "contact": {
+      "title": "Write to us",
+      "body": "For anything else, email our team. We answer by email."
+    },
+    "start": {
+      "title": "New here?",
+      "body": "Start with your shop’s name and we guide you through the rest, step by step."
+    },
+    "films": {
+      "title": "Watch it work",
+      "body": "Short films recorded in the real app."
+    },
+    "more": {
+      "title": "More on this site",
+      "tools": "Free calculators and generators for sellers.",
+      "apis": "WhatsApp, SMS, email and document APIs for your own software.",
+      "partners": "For accountants, Tally dealers, agencies and creators who bring merchants."
+    }
   },
   "console": {
     "nav": {

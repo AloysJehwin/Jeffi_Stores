@@ -65,6 +65,7 @@ import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
 import { contactText, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
 import { defaultContact } from '@controller/lib/domains/contact'
 import Ltr from '@/components/ui/Ltr'
+import { storeSlug } from '../_ui/store-name'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Plan {
@@ -119,18 +120,6 @@ interface RestoreArchive {
   config: boolean
 }
 const RESTORE_ITEMS = ['database', 'media', 'config'] as const
-
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    // 'Café' → 'cafe': NFKD splits off the accent, which is then dropped.
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 63)
-}
 
 // ── Main Wizard ────────────────────────────────────────────────────────────────
 export default function OnboardWizard({
@@ -392,7 +381,7 @@ export default function OnboardWizard({
     return c.database || c.media || c.config ? c : undefined
   }, [restoreArchive, restorePick])
 
-  const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : slugify(displayName)
+  const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : storeSlug(displayName)
   const selectedPlan = plans.find(p => p.slug === planSlug)
   const monthly = Number(selectedPlan?.monthly_price_inr ?? 0)
   // The configurator only runs on the Plan step; a draft resumed past it keeps what was chosen there.
@@ -1107,7 +1096,7 @@ export default function OnboardWizard({
               slug={effectiveSlug}
               onSlug={v => {
                 setSlugEdited(true)
-                setSlug(slugify(v))
+                setSlug(storeSlug(v))
               }}
               categories={productCats}
               onCategories={setProductCats}

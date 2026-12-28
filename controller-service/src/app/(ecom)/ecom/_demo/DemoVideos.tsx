@@ -281,10 +281,10 @@ function FilmTile({ film }: { film: DemoFilm }) {
   )
 }
 
-/** The three short films, in one row on desktop. */
-export function FilmRow({ films }: { films: DemoFilm[] }) {
+/** Films in a grid: three to a row on desktop, or two. */
+export function FilmRow({ films, cols = 3 }: { films: DemoFilm[]; cols?: 2 | 3 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+    <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${cols === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
       {films.map(film => (
         <FilmTile key={film.id} film={film} />
       ))}

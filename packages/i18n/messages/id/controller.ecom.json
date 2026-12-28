@@ -674,6 +674,46 @@
         "bandApps": "Aplikasi toko",
         "bandGroups": "Wilayah yang dijangkau",
         "bandFrom": "Harga bulanan mulai dari"
+      },
+      "v3": {
+        "start": {
+          "label": "Nama toko Anda",
+          "placeholder": "Misalnya, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "Pratinjau {name}, toko yang akan Anda dapatkan",
+          "defaultName": "Toko Anda",
+          "shop": "Belanja",
+          "about": "Tentang",
+          "eyebrow": "Baru minggu ini",
+          "headline": "Produk baru, dibuat untuk tahan lama",
+          "shopNow": "Belanja sekarang",
+          "items": {
+            "mug": "Cangkir tanah liat",
+            "tote": "Tas katun",
+            "lamp": "Lampu kuningan"
+          },
+          "newOrder": "Pesanan baru #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Dibayar",
+          "note": "Contoh yang digambar di halaman ini. Toko Anda menampilkan produk, foto, dan warna Anda sendiri."
+        },
+        "proof": {
+          "label": "Yang bisa Anda periksa sendiri",
+          "storeTitle": "Toko kami sendiri berjalan di atasnya",
+          "storeText": "Jeffi Stores, toko kami sendiri, berjualan di platform yang sama dengan yang Anda dapatkan.",
+          "storeLink": "Kunjungi toko",
+          "languagesTitle": "{count, plural, other {{count} bahasa}}",
+          "languagesText": "Toko Anda, admin-nya, dan situs ini, dalam bahasa pilihan setiap orang.",
+          "demoTitle": "Coba sebelum membayar",
+          "demoText": "Jelajahi toko demo dan admin-nya di halaman ini. Tanpa daftar.",
+          "demoLink": "Buka demo"
+        },
+        "demo": {
+          "eyebrow": "Coba",
+          "title": "Toko dan admin-nya, siap dijelajahi",
+          "body": "Demo yang berjalan di halaman ini: etalase yang dilihat pelanggan Anda dan admin tempat Anda mengelolanya. Tanpa instalasi, tanpa daftar."
+        }
       }
     },
     "showcaseOffer": {
@@ -1660,6 +1700,37 @@
     "loadError": "Masalah yang Anda laporkan tidak dapat dimuat.",
     "emptyTitle": "Tidak ada masalah yang dilaporkan",
     "emptyBody": "Saat Anda memberi tahu kami sesuatu yang tidak berfungsi dan kami memantaunya, masalah itu muncul di sini beserta statusnya."
+  },
+  "help": {
+    "navLabel": "Bantuan",
+    "metaTitle": "Bantuan: pertanyaan, kontak, dan film aplikasi",
+    "metaDescription": "Jawaban atas pertanyaan umum tentang Jeffi Commerce, cara menghubungi tim kami, dan film pendek dari aplikasi aslinya.",
+    "title": "Apa yang bisa kami bantu?",
+    "body": "Jawaban, cara menghubungi kami, dan film aplikasi saat bekerja, dalam satu halaman.",
+    "waysLabel": "Cara mendapatkan bantuan",
+    "owners": {
+      "title": "Sudah punya toko?",
+      "body": "Chat Bantuan ada di setiap halaman dasbor Anda, dan Anda bisa mengikuti setiap masalah yang Anda laporkan sampai selesai diperbaiki.",
+      "dashboard": "Buka dasbor Anda"
+    },
+    "contact": {
+      "title": "Tulis kepada kami",
+      "body": "Untuk hal lainnya, kirim email ke tim kami. Kami membalas lewat email."
+    },
+    "start": {
+      "title": "Baru di sini?",
+      "body": "Mulai dengan nama toko Anda, sisanya kami pandu langkah demi langkah."
+    },
+    "films": {
+      "title": "Lihat cara kerjanya",
+      "body": "Film pendek yang direkam di aplikasi aslinya."
+    },
+    "more": {
+      "title": "Lainnya di situs ini",
+      "tools": "Kalkulator dan generator gratis untuk penjual.",
+      "apis": "API WhatsApp, SMS, email, dan dokumen untuk perangkat lunak Anda sendiri.",
+      "partners": "Untuk akuntan, dealer Tally, agensi, dan kreator yang membawa pedagang."
+    }
   },
   "console": {
     "nav": {

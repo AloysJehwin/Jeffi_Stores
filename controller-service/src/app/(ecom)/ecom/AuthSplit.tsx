@@ -7,13 +7,15 @@ import { listPlans } from '@/lib/tenant-registry'
 import OwnerAuthForm from './OwnerAuthForm'
 import { CheckMark } from './Shapes'
 import AuthArt, { authPoints } from './AuthArt'
+import { typedStoreName } from './_ui/store-name'
 
 // Full-page split auth layout: branded value panel (left) + form (right).
 // Collapses to a single column on mobile with a compact brand header.
 // Server-guarded: an already-signed-in owner is bounced to the dashboard so the
 // auth form is never shown to an authenticated session. A plan picked on the pricing page
 // (?plan=&interval=) is carried through to /onboard, and so is ?service=showcase, which /onboard sends on to the Showcase
-// builder. ?next= returns to a claim link (/claim/<token>) and nowhere else.
+// builder, and the shop name typed on the first page (?name=), which the store step starts with. ?next= returns to a
+// claim link (/claim/<token>) and nowhere else.
 const RETURN_TO = /^\/claim\/[0-9a-z]{1,11}\.[A-Za-z0-9_-]{43}$/
 
 export default async function AuthSplit({
@@ -22,12 +24,14 @@ export default async function AuthSplit({
   interval,
   next,
   service,
+  name,
 }: {
   mode: 'signup' | 'signin'
   plan?: string
   interval?: string
   next?: string
   service?: string
+  name?: string
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -39,7 +43,9 @@ export default async function AuthSplit({
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
   const plans = plan ? await listPlans('store', { cached: true }).catch(() => []) : []
   const picked = plan && plans.some(p => p.slug === plan) ? `plan=${plan}&interval=${interval === 'yearly' ? 'yearly' : 'monthly'}` : null
-  const onboardQuery = picked ?? (service === 'showcase' ? 'service=showcase' : null)
+  const shop = service === 'showcase' ? null : typedStoreName(name)
+  const onboardQuery =
+    [picked ?? (service === 'showcase' ? 'service=showcase' : null), shop ? `name=${encodeURIComponent(shop)}` : null].filter(Boolean).join('&') || null
   const returnTo = next && RETURN_TO.test(next) ? next : null
   if (owner) redirect(returnTo ?? (onboardQuery ? `/onboard?${onboardQuery}` : '/dashboard'))
   const t = await getTranslations('controller.ecom')

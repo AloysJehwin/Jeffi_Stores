@@ -28,6 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ car
   if (tool) return titled(t(`tools.${tool.key}.metaTitle`))
   if (path === '/pricing') return shareCard({ title: t('pricing.metaTitle') })
   if (path === '/partners') return titled(t('partners.metaTitle'))
+  if (path === '/help') return titled(t('help.metaTitle'))
   if (path === '/apps') return shareCard({ title: t('apps.metaTitle') })
   if (path === '/tools') return titled(t('tools.metaTitle'))
   return shareCard({ title: `${t('site.home.heroLine1')}\n${t('site.home.heroLine2')}`, text: t('meta.homeTitle') })

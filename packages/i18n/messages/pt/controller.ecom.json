@@ -674,6 +674,46 @@
         "bandApps": "Apps da loja",
         "bandGroups": "Áreas atendidas",
         "bandFrom": "Preço mensal a partir de"
+      },
+      "v3": {
+        "start": {
+          "label": "O nome da sua loja",
+          "placeholder": "Por exemplo, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "Prévia de {name}, a loja que você teria",
+          "defaultName": "Sua Loja",
+          "shop": "Loja",
+          "about": "Sobre",
+          "eyebrow": "Novidades da semana",
+          "headline": "Novidades feitas para durar",
+          "shopNow": "Comprar agora",
+          "items": {
+            "mug": "Caneca de barro",
+            "tote": "Sacola de algodão",
+            "lamp": "Luminária de latão"
+          },
+          "newOrder": "Novo pedido #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Pago",
+          "note": "Um exemplo desenhado nesta página. Sua loja mostra seus próprios produtos, fotos e cores."
+        },
+        "proof": {
+          "label": "O que você pode conferir",
+          "storeTitle": "Nossa própria loja roda nela",
+          "storeText": "A Jeffi Stores, nossa própria loja, vende na mesma plataforma que você recebe.",
+          "storeLink": "Visitar a loja",
+          "languagesTitle": "{count, plural, one {{count} idioma} many {{count} idiomas} other {{count} idiomas}}",
+          "languagesText": "Sua loja, o painel dela e este site, no idioma que cada pessoa escolher.",
+          "demoTitle": "Experimente antes de pagar",
+          "demoText": "Navegue por uma loja de demonstração e o painel dela nesta página. Sem cadastro.",
+          "demoLink": "Abrir a demonstração"
+        },
+        "demo": {
+          "eyebrow": "Experimente",
+          "title": "Uma loja e o painel dela, prontos para explorar",
+          "body": "Uma demonstração funcionando nesta página: a vitrine que seus clientes veem e o painel de onde você a administra. Nada para instalar, sem cadastro."
+        }
       }
     },
     "showcaseOffer": {
@@ -1660,6 +1700,37 @@
     "loadError": "Não foi possível carregar seus problemas relatados.",
     "emptyTitle": "Nenhum problema relatado",
     "emptyBody": "Quando você nos contar algo que não funciona e nós o acompanharmos, ele aparece aqui com o estado."
+  },
+  "help": {
+    "navLabel": "Ajuda",
+    "metaTitle": "Ajuda: perguntas, contato e vídeos do app",
+    "metaDescription": "Respostas às perguntas frequentes sobre a Jeffi Commerce, como falar com nossa equipe e vídeos curtos do app real.",
+    "title": "Como podemos ajudar?",
+    "body": "Respostas, um jeito de falar conosco e vídeos do app funcionando, em uma só página.",
+    "waysLabel": "Formas de conseguir ajuda",
+    "owners": {
+      "title": "Já tem uma loja?",
+      "body": "O chat de ajuda está em todas as páginas do seu painel, e você pode acompanhar cada problema relatado até ser resolvido.",
+      "dashboard": "Abrir seu painel"
+    },
+    "contact": {
+      "title": "Escreva para nós",
+      "body": "Para qualquer outro assunto, mande um e-mail para nossa equipe. Respondemos por e-mail."
+    },
+    "start": {
+      "title": "É novo por aqui?",
+      "body": "Comece pelo nome da sua loja e guiamos você no resto, passo a passo."
+    },
+    "films": {
+      "title": "Veja funcionando",
+      "body": "Vídeos curtos gravados no app real."
+    },
+    "more": {
+      "title": "Mais neste site",
+      "tools": "Calculadoras e geradores gratuitos para vendedores.",
+      "apis": "APIs de WhatsApp, SMS, e-mail e documentos para o seu próprio software.",
+      "partners": "Para contadores, revendedores Tally, agências e criadores que trazem lojistas."
+    }
   },
   "console": {
     "nav": {

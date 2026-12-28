@@ -674,6 +674,46 @@
         "bandApps": "Shop-Apps",
         "bandGroups": "Abgedeckte Bereiche",
         "bandFrom": "Monatlicher Preis ab"
+      },
+      "v3": {
+        "start": {
+          "label": "Name Ihres Shops",
+          "placeholder": "Zum Beispiel Asha Handlooms"
+        },
+        "preview": {
+          "alt": "Vorschau von {name}, dem Shop, den Sie bekämen",
+          "defaultName": "Ihr Shop",
+          "shop": "Shop",
+          "about": "Über uns",
+          "eyebrow": "Neu diese Woche",
+          "headline": "Neuheiten, gemacht für lange Zeit",
+          "shopNow": "Jetzt kaufen",
+          "items": {
+            "mug": "Tonbecher",
+            "tote": "Baumwolltasche",
+            "lamp": "Messinglampe"
+          },
+          "newOrder": "Neue Bestellung #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Bezahlt",
+          "note": "Ein Beispiel, auf dieser Seite gezeichnet. Ihr Shop zeigt Ihre eigenen Produkte, Fotos und Farben."
+        },
+        "proof": {
+          "label": "Was Sie selbst prüfen können",
+          "storeTitle": "Unser eigener Shop läuft darauf",
+          "storeText": "Jeffi Stores, unser eigener Shop, verkauft auf derselben Plattform, die Sie bekommen.",
+          "storeLink": "Shop besuchen",
+          "languagesTitle": "{count, plural, one {{count} Sprache} other {{count} Sprachen}}",
+          "languagesText": "Ihr Shop, seine Verwaltung und diese Website, in der Sprache, die jede Person wählt.",
+          "demoTitle": "Testen vor dem Bezahlen",
+          "demoText": "Klicken Sie sich auf dieser Seite durch einen Demo-Shop und seine Verwaltung. Ohne Anmeldung.",
+          "demoLink": "Demo öffnen"
+        },
+        "demo": {
+          "eyebrow": "Ausprobieren",
+          "title": "Ein Shop und seine Verwaltung zum Durchklicken",
+          "body": "Eine funktionierende Demo auf dieser Seite: der Shop, den Ihre Kunden sehen, und die Verwaltung, mit der Sie ihn führen. Nichts zu installieren, keine Anmeldung."
+        }
       }
     },
     "showcaseOffer": {
@@ -1660,6 +1700,37 @@
     "loadError": "Ihre gemeldeten Probleme konnten nicht geladen werden.",
     "emptyTitle": "Keine gemeldeten Probleme",
     "emptyBody": "Wenn Sie uns melden, dass etwas nicht funktioniert, und wir es verfolgen, erscheint es hier mit seinem Status."
+  },
+  "help": {
+    "navLabel": "Hilfe",
+    "metaTitle": "Hilfe: Fragen, Kontakt und Filme der App",
+    "metaDescription": "Antworten auf häufige Fragen zu Jeffi Commerce, der Weg zu unserem Team und kurze Filme der echten App.",
+    "title": "Wie können wir helfen?",
+    "body": "Antworten, ein Weg zu uns und Filme der App bei der Arbeit, auf einer Seite.",
+    "waysLabel": "Wege zu Hilfe",
+    "owners": {
+      "title": "Sie haben schon einen Shop?",
+      "body": "Der Hilfe-Chat ist auf jeder Seite Ihres Dashboards, und Sie können jedes gemeldete Problem verfolgen, bis es behoben ist.",
+      "dashboard": "Dashboard öffnen"
+    },
+    "contact": {
+      "title": "Schreiben Sie uns",
+      "body": "Für alles andere schreiben Sie unserem Team eine E-Mail. Wir antworten per E-Mail."
+    },
+    "start": {
+      "title": "Neu hier?",
+      "body": "Beginnen Sie mit dem Namen Ihres Shops, durch den Rest führen wir Sie Schritt für Schritt."
+    },
+    "films": {
+      "title": "Sehen Sie sie in Aktion",
+      "body": "Kurze Filme, aufgenommen in der echten App."
+    },
+    "more": {
+      "title": "Mehr auf dieser Website",
+      "tools": "Kostenlose Rechner und Generatoren für Händler.",
+      "apis": "WhatsApp-, SMS-, E-Mail- und Dokument-APIs für Ihre eigene Software.",
+      "partners": "Für Steuerberater, Tally-Händler, Agenturen und Creator, die Händler mitbringen."
+    }
   },
   "console": {
     "nav": {
