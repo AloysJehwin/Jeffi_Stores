@@ -31,4 +31,8 @@ export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
   d('playful-portfolio', 'portfolio', 'Scrapbook', ['header.pill', 'opening.sticker', 'work.polaroids', 'services.cards', 'reviews.sticker', 'call.band', 'contact.form', 'footer.wave'], ['events', 'beauty', 'teaching', 'other'], ['photo', 'work3']),
   d('playful-personal', 'personal', 'Hello', ['header.pill', 'opening.wave', 'story.scrapbook', 'services.stack', 'steps.path', 'reviews.carousel', 'contact.full', 'footer.wave'], ['teaching', 'health', 'beauty', 'other'], ['story']),
   d('playful-trusted', 'trusted', 'Bright and Clear', ['header.pill', 'opening.bubble', 'services.cards', 'why.bubbles', 'numbers.stickers', 'reviews.bubbles', 'questions.bubbles', 'contact.full', 'footer.wave'], ['health', 'office', 'teaching'], ['reviews2']),
+  d('crafted-personal', 'personal', 'Workshop', ['header.warm', 'opening.workshop', 'story.split', 'services.alternating', 'steps.recipe', 'reviews.single', 'contact.full', 'footer.warm'], ['teaching', 'beauty', 'health', 'other'], ['photo', 'story']),
+  d('crafted-portfolio', 'portfolio', 'Album', ['header.warm', 'opening.hearth', 'work.album', 'services.labels', 'reviews.notes', 'call.band', 'contact.form', 'footer.warm'], ['events', 'beauty', 'repair', 'other'], ['work3']),
+  d('crafted-local', 'local', 'Market Stall', ['header.warm', 'opening.basket', 'services.list', 'reviews.carousel', 'questions.warm', 'visit.card', 'contact.form', 'footer.warm'], ['food', 'shop', 'stay'], ['hours', 'photos3']),
+  d('crafted-trusted', 'trusted', 'Open House', ['header.warm', 'opening.bunting', 'numbers.tags', 'services.list', 'why.stitched', 'reviews.notes', 'questions.warm', 'contact.full', 'footer.warm'], ['stay', 'food', 'teaching', 'health'], ['reviews2']),
 ]
