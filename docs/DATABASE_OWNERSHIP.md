@@ -46,6 +46,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_agent_proposed_tools` | `tables/ai.sql` | writes: admin 2 |
 | `admin_audit_log` | `tables/logs.sql` | close call (document 1, admin 1); logs.sql is mostly admin-service |
 | `admin_auth_policy` | `platform-only/tables/auth-policy.sql` | writes: controller 1 (the platform sign-in policy) |
+| `admin_card_alert_states` | `tables/dashboards.sql` | writes: admin (card limit messages) |
 | `admin_certificates` | `tables/users.sql` | writes: admin 3, controller 2 |
 | `admin_export_presets` | `tables/users.sql` | writes: admin 1 |
 | `admin_mfa_preferences` | `tables/admin-mfa.sql` | writes: admin 1 |
@@ -98,6 +99,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_settlements` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
 | `analytics_dashboard_shares` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
+| `analytics_dashboard_watchers` | `tables/dashboards.sql` | writes: admin (who asked for a board card's limit messages) |
 | `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |

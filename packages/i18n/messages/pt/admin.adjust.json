@@ -15,6 +15,7 @@
     "filters": "Filtros",
     "goal": "Meta",
     "name": "Nome e tamanho",
+    "boards": "Quadros",
     "cards": "Todos os cartões"
   },
   "preview": "Pré-visualização",
@@ -53,6 +54,108 @@
     "indigo": "Índigo"
   },
   "tint": "Colorir também o fundo",
+  "cardKit": {
+    "types": {
+      "combo": "Barras e linha",
+      "multi": "Gráficos pequenos",
+      "gauge": "Medidor",
+      "heat": "Mapa de calor semanal",
+      "map": "Mapa de estados"
+    },
+    "less": "Menos",
+    "more": "Mais",
+    "offMap": "Fora do mapa: {names}",
+    "others": "Outros",
+    "most": "Máximo: {name} · {value}",
+    "vsYear": "vs. ano passado",
+    "derived": {
+      "div": "{a} por {b}",
+      "pct": "{a} como % de {b}",
+      "sub": "{a} menos {b}",
+      "add": "{a} mais {b}"
+    },
+    "deriveLabel": "Calculado a partir dos dois primeiros",
+    "deriveHint": "Um valor feito com os dois primeiros, como vendas por pedido.",
+    "derive": {
+      "none": "Mostrar como estão",
+      "div": "Primeiro ÷ segundo",
+      "pct": "Primeiro como % do segundo",
+      "sub": "Primeiro − segundo",
+      "add": "Primeiro + segundo"
+    },
+    "calcLabel": "Cada passo mostra",
+    "calc": {
+      "none": "O próprio valor",
+      "cum": "Total acumulado",
+      "avg": "Média recente",
+      "share": "Parte do total"
+    },
+    "othersToggle": "Juntar o resto como Outros",
+    "stackLabel": "Barras",
+    "stack": {
+      "auto": "Automático",
+      "stack": "Empilhadas",
+      "group": "Lado a lado"
+    },
+    "labels": "Números no gráfico",
+    "legend": "Legenda de cores",
+    "defNote": "É o número da própria página. Escolha um gráfico, datas, filtros ou uma meta e o cartão desenha o mesmo número com os dados da loja.",
+    "notify": "Avise-me no painel quando isso acontecer",
+    "alert": {
+      "below": "{name} ficou abaixo de {limit}",
+      "above": "{name} passou de {limit}",
+      "message": "Agora é {value}, de {from} a {to}."
+    },
+    "limit": {
+      "below": "Abaixo de {limit}",
+      "above": "Acima de {limit}"
+    },
+    "download": {
+      "label": "Baixar",
+      "picture": "Imagem (PNG)",
+      "table": "Tabela (CSV)",
+      "failed": "Não foi possível criar o arquivo. Salve o cartão e tente de novo.",
+      "name": "Nome",
+      "value": "Valor",
+      "comparison": "{name} (comparação)"
+    },
+    "boards": {
+      "label": "Quadros",
+      "standard": "Padrão",
+      "copyName": "{name} (cópia)",
+      "hint": "Um quadro é um conjunto de cartões com nome para esta seção. Escolha um acima dos cartões; os outros veem os cartões padrão até escolherem um.",
+      "current": "Este quadro",
+      "name": "Nome",
+      "newName": "Nome do novo quadro",
+      "rename": "Renomear",
+      "viewOnly": "Compartilhado com você por {name}. As alterações que você salvar viram um quadro seu.",
+      "team": "Sua equipe",
+      "teamHint": "Quem mais da equipe pode ver ou alterar este quadro.",
+      "access": {
+        "none": "Só eu",
+        "view": "Pode ver",
+        "edit": "Pode alterar"
+      },
+      "delete": "Excluir quadro",
+      "deleteConfirm": "Excluir o quadro “{name}”? Quem o recebeu também vai perdê-lo.",
+      "new": "Novo quadro",
+      "startFrom": "Começar de",
+      "fromCards": "Estes cartões",
+      "fromBoard": "Uma cópia de {name}",
+      "fromNone": "Nenhum cartão",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Quadro {n}",
+      "create": "Criar quadro",
+      "roles": {
+        "owner": "para donos",
+        "warehouse": "para embalagem e envio",
+        "support": "para atendimento",
+        "marketing": "para marketing",
+        "accounts": "para contabilidade",
+        "catalogue": "para estoque e catálogo"
+      }
+    }
+  },
   "size": "Tamanho do valor",
   "sizes": {
     "s": "Pequeno",
@@ -141,8 +244,11 @@
   "reset": "Redefinir",
   "resetCard": "Redefinir este cartão",
   "resetAll": "Redefinir a seção inteira",
+  "resetAllConfirm": "O seu layout próprio desta seção será removido. Você verá de novo o layout da equipe ou os cartões próprios da página.",
   "more": "Mais",
   "discard": "Descartar suas alterações?",
+  "newer": "Outra pessoa salvou estes cartões nesse meio-tempo. Carregue a versão dela: suas alterações são mantidas.",
+  "loadNewer": "Carregar a versão mais recente",
   "discardYes": "Descartar",
   "keepEditing": "Continuar editando"
 }

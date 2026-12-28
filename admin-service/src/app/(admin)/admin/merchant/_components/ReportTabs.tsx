@@ -24,7 +24,7 @@ const series = (t: T): SeriesDef[] => [
 
 const ctr = (c: number, i: number) => (i ? c / i : null)
 
-export function OverviewView({ d }: { d: any }) {
+export function OverviewView({ d, range }: { d: any; range?: { from: string; to: string } }) {
   const { money, count, when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   // i18n-keys: admin.marketing.merchant.pushStatus.*
@@ -36,7 +36,7 @@ export function OverviewView({ d }: { d: any }) {
   const bs = d.bestsellers ?? {}
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area="merchant.reports.kpis">
+      <WidgetArea area="merchant.reports.kpis" period={range}>
         <Kpi label={t('merchant.overview.clicks')} value={count(totals.clicks)} delta={change(totals.clicks, p.clicks)} />
         <Kpi label={t('merchant.overview.impressions')} value={count(totals.impressions)} delta={change(totals.impressions, p.impressions)} />
         <Kpi label={t('merchant.overview.ctr')} value={pct(ctr(totals.clicks, totals.impressions), 2)} />
@@ -48,7 +48,7 @@ export function OverviewView({ d }: { d: any }) {
           sub={s ? t('merchant.overview.disapprovedPending', { disapproved: count(s.disapproved), pending: count(s.pending) }) : t('merchant.overview.refreshStatus')}
         />
       </WidgetArea>
-      <WidgetArea area="merchant.reports.trend" kind="blocks" cols={1}>
+      <WidgetArea area="merchant.reports.trend" period={range} kind="blocks" cols={1}>
       <Section title={t('merchant.overview.clicksByDay')}>
         {d.daily.length ? <TrendChart points={d.daily.map((x: any) => ({ label: x.date, organic: x.organic, ads: x.ads, impressions: x.impressions }))} series={series(t)} ariaLabel={t('merchant.overview.chartLabel')} /> : <Empty msg={t('merchant.overview.noPerformance')} />}
       </Section>

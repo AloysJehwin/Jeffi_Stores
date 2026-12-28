@@ -41,14 +41,14 @@ export function comparePeriod(p: Period, compare: Compare | undefined): Period |
   return { from: back(p.from), to: back(p.to) }
 }
 
-type Step = Exclude<Grain, 'auto' | 'weekday' | 'hour_of_day'>
+type Step = Exclude<Grain, 'auto' | 'weekday' | 'hour_of_day' | 'weekday_hour'>
 
 /** 'auto' picks the grain the overviews use: daily up to 45 days, weekly up to 200, then monthly. A grain
  * that would make too many buckets moves up a step. */
 export function effectiveGrain(g: Grain | undefined, p: Period, maxBuckets = 400): Exclude<Grain, 'auto'> {
   const n = spanDays(p)
   if (!g || g === 'auto') return n <= 2 ? 'hour' : n <= 45 ? 'day' : n <= 200 ? 'week' : 'month'
-  if (g === 'weekday' || g === 'hour_of_day') return g
+  if (g === 'weekday' || g === 'hour_of_day' || g === 'weekday_hour') return g
   const order: Step[] = ['hour', 'day', 'week', 'month', 'quarter', 'year']
   const per: Record<Step, number> = { hour: 1 / 24, day: 1, week: 7, month: 30, quarter: 91, year: 365 }
   let i = order.indexOf(g)
@@ -66,6 +66,7 @@ const mondayOf = (d: string) => {
 export function bucketKeys(p: Period, grain: Exclude<Grain, 'auto'>): string[] {
   if (grain === 'weekday') return ['1', '2', '3', '4', '5', '6', '7']
   if (grain === 'hour_of_day') return Array.from({ length: 24 }, (_, h) => String(h))
+  if (grain === 'weekday_hour') return Array.from({ length: 168 }, (_, i) => `${Math.floor(i / 24) + 1}-${i % 24}`)
   const out: string[] = []
   if (grain === 'hour') {
     for (let d = p.from; d <= p.to; d = addDays(d, 1)) for (let h = 0; h < 24; h++) out.push(`${d}T${pad(h)}:00`)

@@ -7,10 +7,10 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { RANGE_PRESETS, comparePeriod, resolveRange } from '@/lib/dashboards/ranges'
-import { GRAINS, isDimChart, isTimeChart, type Compare, type DeltaAs, type Grain, type RangeSpec, type WidgetConfig } from '@/lib/dashboards/types'
+import { PICK_GRAINS, isDimChart, isTimeChart, type Compare, type DeltaAs, type Grain, type RangeSpec, type WidgetConfig } from '@/lib/dashboards/types'
 import { addDays, istToday, type Period } from '@/lib/overview/period'
 import type { WidgetContext } from '../query'
-import { useWidgetText } from '../stores'
+import { useCatalog, useWidgetText } from '../stores'
 
 const NO_COMPARE = new Set(['hbar', 'pie', 'donut', 'table', 'funnel'])
 export const compares = (cfg: WidgetConfig) => !cfg.split && (!!cfg.builtin || !NO_COMPARE.has(cfg.type))
@@ -47,6 +47,10 @@ export function DatesTab({ cfg, onChange, ctx, follow }: { cfg: WidgetConfig; on
   const range = cfg.range ?? { kind: 'page' }
   const table = cfg.type === 'table' && !cfg.dim
   const steps = isTimeChart(cfg.type) || table || !!cfg.show?.spark
+  const { catalog } = useCatalog()
+  // A value kept by the day has no hours to step by.
+  const daily = cfg.series?.some((s) => catalog?.measures.find((m) => m.id === s.measure)?.daily)
+  const grains = daily ? PICK_GRAINS.filter((g) => g !== 'hour' && g !== 'hour_of_day') : PICK_GRAINS
   const choice = (on: boolean, spec: RangeSpec | undefined, name: string, days?: string) => (
     <button
       key={name}
@@ -63,7 +67,7 @@ export function DatesTab({ cfg, onChange, ctx, follow }: { cfg: WidgetConfig; on
     <div className="space-y-5">
       <FormField label={t('form.dates')}>
         <div role="group" aria-label={t('form.dates')} className="grid grid-cols-2 gap-2">
-          {choice(range.kind === 'page', undefined, t(`range.${follow}`), words(undefined))}
+          {choice(range.kind === 'page', undefined, t(`range.${follow}`), ctx.period || follow === 'dashboard' ? words(undefined) : t('range.pageNone', { days: words(undefined) }))}
           {RANGE_PRESETS.map((preset) => {
             const spec: RangeSpec = { kind: 'preset', preset }
             return choice(range.kind === 'preset' && range.preset === preset, spec, t(`presets.${preset}`), words(spec))
@@ -106,7 +110,7 @@ export function DatesTab({ cfg, onChange, ctx, follow }: { cfg: WidgetConfig; on
           <AdminSelect
             ariaLabel={t('form.grain')}
             value={cfg.grain ?? (table ? '' : 'auto')}
-            options={[...(table ? [{ value: '', label: t('form.totalsOnly') }] : []), ...GRAINS.map((g) => ({ value: g, label: t(`grains.${g}`) }))]}
+            options={[...(table ? [{ value: '', label: t('form.totalsOnly') }] : []), ...grains.map((g) => ({ value: g, label: t(`grains.${g}`) }))]}
             onChange={(v) => set({ grain: (v || undefined) as Grain | undefined })}
           />
         </FormField>

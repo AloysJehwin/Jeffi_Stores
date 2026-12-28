@@ -25,6 +25,7 @@ import { ListPeriodBar, useStoreDay } from './period'
 import { useListNav } from './list-busy'
 import { addDays, isDate, type Period } from '@/lib/overview/period'
 import { regionFields, regionPlaceholder } from '@/lib/filters/region'
+import { listCardProps } from '@/lib/filters/card-filters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddListCards, ListCards, type ListCardsOpener } from '../widgets/ListCards'
 
@@ -81,6 +82,7 @@ export function ListFilters({
   const pathname = usePathname()
   const nav = useListNav()
   const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   // A store abroad sees its own currency sign and words, and no Indian tax filters.
   const region = useStoreConfig().region
   const allFields = useMemo(() => regionFields(listFields, region), [listFields, region])
@@ -143,6 +145,8 @@ export function ListFilters({
   const nAdvanced = activeCount(sp, advanced)
   const params = new URLSearchParams(sp.toString())
   const active = fields.filter(f => fieldIsActive(f, params))
+  // The cards take the bar's period; the rest of the filters in use as the catalogue's, or by name.
+  const cardProps = listCardProps(entity, basis ? [basis, ...active] : active, params, { date: basis, search: search && { param: searchParam, label: tc('actions.search') } })
   const endpoint = `/api/admin/filters/${entity}/values`
   const chipWords = {
     from: (value: string) => t('filters.chipFrom', { value }),
@@ -184,7 +188,7 @@ export function ListFilters({
           onBasis={pickBasis}
         />
       )}
-      {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
+      {cards && <ListCards area={cards} opener={opener} {...cardProps} period={shownPeriod} />}
       <DataToolbar
         search={searchBox}
         filters={quick}

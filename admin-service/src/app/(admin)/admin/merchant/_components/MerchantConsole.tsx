@@ -133,7 +133,7 @@ function Body({ tab, data, range, onChanged }: { tab: MerchantTab; data: any; ra
   const t = useTranslations('admin.marketing')
   switch (tab) {
     case 'overview':
-      return <OverviewView d={data} />
+      return <OverviewView d={data} range={range} />
     case 'choice':
       return <ChannelProducts channel="gmc" tab="choice" />
     case 'products':

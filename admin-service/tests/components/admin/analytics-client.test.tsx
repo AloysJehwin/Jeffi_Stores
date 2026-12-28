@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
@@ -130,5 +130,30 @@ describe('AnalyticsClient', () => {
     expect(own.className).toContain('max-md:hidden')
     fireEvent.click(header)
     expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('gives a phone one line above the cards, whose sheet holds the board, dates, comparison and filters', async () => {
+    dashboards = [doc(), doc({ id: '33333333-3333-4333-8333-333333333333', name: 'Stock' })]
+    render(<AnalyticsClient />)
+    expect(await screen.findByText('Orders now')).toBeTruthy()
+    const line = screen.getByRole('button', { name: 'Dates and filters: Sales · Last 30 days · vs previous period' })
+    expect(line.className).toContain('md:hidden')
+    // From md up the page shows its own row of controls and list of boards; a phone shows neither.
+    expect(screen.getByRole('button', { name: 'Last year' }).closest('.max-md\\:hidden')).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Dashboard' }).closest('.max-md\\:hidden')).toBeTruthy()
+    fireEvent.click(line)
+    const sheet = within(screen.getByRole('dialog', { name: 'Dates and filters' }))
+    fireEvent.click(sheet.getByRole('button', { name: 'Last year' }))
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'PATCH')).toBe(false)
+    fireEvent.click(sheet.getByRole('button', { name: 'Show results' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'PATCH')).toBe(true))
+    const patch = fetchMock.mock.calls.find(([, i]) => i?.method === 'PATCH')!
+    expect(JSON.parse(String(patch[1]?.body)).settings.compare).toBe('year')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Dates and filters: Sales · Last 30 days · vs last year' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Dashboard' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Stock' }))
+    expect(await screen.findByRole('button', { name: 'Dates and filters: Stock · Last 30 days · vs previous period' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

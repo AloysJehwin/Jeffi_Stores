@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal } from 'lucide-react'
-import { EmptyState, ErrorState, FormButton, api, useActionToast } from '@/components/admin/kit'
+import { EmptyState, ErrorState, FormButton, api, useActionToast, useDaysPeriod } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { DashboardGadget, DashboardPayload, TaskPreferences, TaskProject, TaskStatus } from '@/lib/tasks/types'
 import { useProjectName } from '../ui'
@@ -102,6 +102,8 @@ export default function DashboardClient() {
   const statuses = useMemo(() => new Map<string, TaskStatus>(projects.flatMap(p => p.statuses ?? []).map(s => [s.id, s])), [projects])
   const statusOf = useCallback((id: string | null) => (id ? statuses.get(id) : undefined), [statuses])
   const settings = useMemo<DashboardSettings>(() => ({ gadgets, projectId, days }), [gadgets, projectId, days])
+  // Changed cards follow the dashboard's days (the project they don't).
+  const cardPeriod = useDaysPeriod(days)
 
   /** Optimistic: the dashboard changes at once and goes back if the preferences refuse. */
   const save = async (next: DashboardSettings) => {
@@ -171,7 +173,7 @@ export default function DashboardClient() {
       {failed && <p className="text-xs text-red-600 dark:text-red-400">{t('dashboard.errors.load')}</p>}
 
       {gadgets.length ? (
-        <WidgetArea area="tasks.dashboard.gadgets" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <WidgetArea area="tasks.dashboard.gadgets" period={cardPeriod} kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {gadgets.map(gadget)}
         </WidgetArea>
       ) : (

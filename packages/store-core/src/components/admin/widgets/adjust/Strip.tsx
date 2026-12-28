@@ -148,9 +148,10 @@ export function HiddenCards({ cards, onShow, className = '' }: { cards: BuiltinI
         {cards.map((b) => {
           const name = b.label || t('pageCard')
           return (
-            <button key={b.id} type="button" onClick={() => onShow(b)} aria-label={t('show', { name })} title={t('show', { name })} className="control-sm border border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary">
-              <Plus className="h-3.5 w-3.5" aria-hidden />
-              <span className="max-w-[12rem] truncate">{name}</span>
+            <button key={b.id} type="button" onClick={() => onShow(b)} aria-label={t('show', { name })} title={t('show', { name })} className="control-sm border border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary max-md:h-auto max-md:min-h-control max-md:py-1">
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {/* A phone wraps a long name rather than cutting it. */}
+              <span className="max-w-[12rem] truncate max-md:max-w-none max-md:whitespace-normal max-md:break-words max-md:text-start">{name}</span>
             </button>
           )
         })}
@@ -166,7 +167,7 @@ function Thumb({ card, on, onChoose }: { card: StripCard; on: boolean; onChoose:
       <div ref={inert} aria-hidden className={`overflow-hidden rounded-xl ${card.tile ? 'h-full [&>*]:h-full' : 'h-24 border border-border-default bg-surface-elevated'}`}>
         {card.tile && card.draw ? card.draw() : card.draw ? <div style={small(FULL)}>{card.draw()}</div> : <Snapshot of={card.onPage} />}
       </div>
-      {!card.tile && <p className="mt-1 truncate text-xs text-foreground-secondary">{card.name}</p>}
+      {!card.tile && <p className="mt-1 truncate text-xs text-foreground-secondary max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words">{card.name}</p>}
       <button
         type="button"
         {...attributes}

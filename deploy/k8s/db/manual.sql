@@ -332,6 +332,28 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- admin_card_alert_states, analytics_dashboard_watchers (new tables: nothing to validate); analytics_dashboards.area_key (new column, all NULL).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'admin_card_alert_states_admin_id_fkey' AND conrelid = 'public.admin_card_alert_states'::regclass) THEN
+    ALTER TABLE ONLY public.admin_card_alert_states ADD CONSTRAINT admin_card_alert_states_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboard_watchers_dashboard_id_fkey' AND conrelid = 'public.analytics_dashboard_watchers'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboard_watchers_admin_id_fkey' AND conrelid = 'public.analytics_dashboard_watchers'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboards_area_key_check' AND conrelid = 'public.analytics_dashboards'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_area_key_check CHECK (((area_key IS NULL) OR ((area_key)::text ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$'::text)));
+  END IF;
+END $$;
+
 -- The audit trigger of a new table (the diff creates no triggers).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN

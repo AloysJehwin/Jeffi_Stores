@@ -2,7 +2,9 @@ import { isDate } from '@/lib/overview/period'
 import { RANGE_PRESETS } from './ranges'
 import {
   ALERT_TONES,
+  CALCS,
   CARD_ICONS,
+  DERIVES,
   GRAINS,
   MAX_ALERTS,
   MAX_EXTRAS,
@@ -60,7 +62,7 @@ export function checkFilters(raw: unknown): FilterSpec[] {
     if (!op || !Array.isArray(f.values)) continue
     const values = f.values.filter((x): x is string => typeof x === 'string' && x.length <= 120).slice(0, 20)
     if (!values.length) continue
-    out.push({ dim: f.dim, op, values: op === 'is' || op === 'is_not' ? values : values.slice(0, 1) })
+    out.push({ dim: f.dim, op, values: op === 'is' || op === 'is_not' ? values : values.slice(0, 1), ...(typeof f.cube === 'string' && DIM_RE.test(f.cube) && { cube: f.cube }) })
   }
   return out
 }
@@ -95,6 +97,9 @@ export function checkSeries(raw: unknown): SeriesSpec[] {
   return out
 }
 
+/** What a rule says, the key of who asked about it and of its state: a changed limit is another rule. */
+export const ruleKey = (r: Pick<AlertRule, 'op' | 'value'>) => `${r.op}:${r.value}`
+
 function checkAlerts(raw: unknown): AlertRule[] {
   if (!Array.isArray(raw)) return []
   const out: AlertRule[] = []
@@ -103,7 +108,7 @@ function checkAlerts(raw: unknown): AlertRule[] {
     const op = pick(a.op, ['lt', 'gt'] as const)
     const tone = pick(a.tone, ALERT_TONES)
     const value = amount(a.value)
-    if (op && tone && value !== undefined) out.push({ op, value, tone })
+    if (op && tone && value !== undefined) out.push({ op, value, tone, ...(a.notify === true && { notify: true as const }) })
   }
   return out
 }
@@ -179,6 +184,15 @@ export function checkWidget(raw: unknown): WidgetConfig | null {
   const note = str(raw.note, 240)
   if (note) w.note = note
   if (isCardLink(raw.link)) w.link = raw.link
+  const stack = pick(raw.stack, ['stack', 'group'] as const)
+  if (stack) w.stack = stack
+  const calc = pick(raw.calc, CALCS)
+  if (calc) w.calc = calc
+  if (raw.others === true) w.others = true
+  const derive = pick(raw.derive, DERIVES)
+  if (derive) w.derive = derive
+  if (raw.labels === true) w.labels = true
+  if (raw.legend === false) w.legend = false
   return w
 }
 
@@ -194,7 +208,9 @@ export function checkLayout(raw: unknown): AreaLayout | null {
     widgets.push(w)
   }
   const known = Array.isArray(raw.seen) ? [...new Set(raw.seen.filter((x): x is string => typeof x === 'string' && BUILTIN_RE.test(x)))].slice(0, 80) : []
-  return known.length ? { v: 1, widgets, seen: known } : { v: 1, widgets }
+  const out: AreaLayout = known.length ? { v: 1, widgets, seen: known } : { v: 1, widgets }
+  if (isCardLink(raw.page)) out.page = raw.page
+  return out
 }
 
 export const DEFAULT_SETTINGS: DashboardSettings = { range: { kind: 'preset', preset: '30d' }, compare: 'previous', filters: [] }

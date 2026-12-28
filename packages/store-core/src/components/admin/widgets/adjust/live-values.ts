@@ -33,7 +33,7 @@ export function useLiveValues(range: RangeSpec | undefined, ctx: WidgetContext):
         some.forEach((id) => asked.current.add(`${at} ${id}`))
         const own = JSON.parse(filters)
         runQuery({ series: some.map((measure) => ({ measure })), from, to, compare: 'none', ...(own.length && { filters: own }) }).then(({ result }) => {
-          if (result) setKnown((k) => ({ ...k, ...Object.fromEntries(result.series.map((s) => [`${at} ${s.measure}`, valueText(s.total, s.format, { short: true })])) }))
+          if (result) setKnown((k) => ({ ...k, ...Object.fromEntries(result.series.map((s) => [`${at} ${s.measure}`, valueText(s.total, s.format, { short: true }, result.currency)])) }))
         })
       }
     },

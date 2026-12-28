@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
+import type { Period } from '@/lib/overview/period'
 import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, pctStr, delta } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -13,7 +14,7 @@ import { addressHasRegion } from '@/lib/shared/address-formats'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import { useDashMoney } from './dash-money'
 
-export default function GrowthInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
+export default function GrowthInsights({ data, host, period }: { data: DashboardAnalytics; host: string; period?: Period | null }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('admin.customers')
   const { rs, rsCompact, numStr } = useDashMoney()
@@ -61,7 +62,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
 
   return (
     <div className="space-y-3">
-      <WidgetArea area="dashboard.growth" kind="blocks" cols={4} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      <WidgetArea area="dashboard.growth" period={period} kind="blocks" cols={4} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         <Section title={t('dashboard.growth.acquisition')} action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? t('dashboard.links.traffic') : undefined} />}>
           <div className="grid grid-cols-2 gap-2">
             <CompactStat
@@ -178,7 +179,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
         </Section>
       </WidgetArea>
 
-      <WidgetArea area="dashboard.growth.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <WidgetArea area="dashboard.growth.charts" period={period} kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <Section title={t('dashboard.growth.peakHours')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.orders')} />}>
           <div className="space-y-4">
             <div>

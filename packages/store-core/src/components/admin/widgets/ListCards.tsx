@@ -3,21 +3,36 @@
 import type { MutableRefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { LayoutDashboard } from 'lucide-react'
+import type { Compare, FilterSpec } from '@/lib/dashboards/types'
 import type { Period } from '@/lib/overview/period'
+import { useBoards } from './boards'
 import { WidgetArea } from './WidgetArea'
 import { layoutFor, useLayouts } from './stores'
 
-// KPI cards of the shop's choice above a list: an area with no cards of the page's own. Until one is added it is hidden,
-// so it takes no room nor a gap of the list's spacing; a button among the list's tools opens its settings.
+// KPI cards of the shop's choice above a list: an area with no cards of the page's own. Until one is added, or a board
+// made for it, it is hidden, so it takes no room nor a gap of the list's spacing; a button among the list's tools opens
+// its settings. The list's dates and filters go to the cards (WidgetArea).
 
 export type ListCardsOpener = MutableRefObject<(() => void) | null>
 
-/** `className` spaces the cards from the list once there are some. */
-export function ListCards({ area, opener, period, className = 'pb-2' }: { area: string; opener: ListCardsOpener; period?: Period | null; className?: string }) {
+interface ListCardsProps {
+  area: string
+  opener: ListCardsOpener
+  period?: Period | null
+  compare?: Compare
+  filters?: FilterSpec[]
+  unfiltered?: string[]
+  /** Spaces the cards from the list once there are some. */
+  className?: string
+}
+
+export function ListCards({ area, opener, className = 'pb-2', ...page }: ListCardsProps) {
   const { layout } = layoutFor(useLayouts(), area)
+  const boards = useBoards(area)
+  const shown = boards.active ? boards.active.layout : layout
   return (
-    <div hidden={!layout?.widgets.length} className={className}>
-      <WidgetArea area={area} kind="kpis" opener={opener} period={period} />
+    <div hidden={!shown?.widgets.length && !(boards.on && boards.list.length)} className={className}>
+      <WidgetArea area={area} kind="kpis" opener={opener} {...page} />
     </div>
   )
 }
