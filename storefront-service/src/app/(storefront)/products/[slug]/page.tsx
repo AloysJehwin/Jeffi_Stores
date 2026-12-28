@@ -45,7 +45,7 @@ import { offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product
 import { smallestBuyPrice } from '@/lib/catalog/sub-option-on-offer'
 import { minReturnDays } from '@/lib/legals/europe'
 import { publicProduct } from '@/lib/catalog/public-product'
-import { cachedProductPage } from '@/lib/catalog/catalog-cache'
+import { cachedProductPage, cachedRelatedProducts } from '@/lib/catalog/catalog-cache'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { linkSlugs, localizeProductCards, localizeProductPage } from '@/lib/i18n/content/entities/catalog-read'
@@ -235,8 +235,7 @@ function deduplicateByNameStem(products: any[], excludeStem: string): any[] {
   return result
 }
 
-async function getRelatedProducts(productId: string, categoryId: string, productName: string) {
-  const { gstEnabled } = await getFeatureFlags()
+async function getRelatedProducts(productId: string, categoryId: string, productName: string, gstEnabled: boolean) {
   const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
   const cols = `
     p.*,
@@ -381,25 +380,28 @@ export default async function ProductDetailPage({
     permanentRedirect(await requestLocalePath(withSearch(slugPath('/products', product.slug), resolvedSearchParams)))
   }
 
-  const { gstEnabled } = await getFeatureFlags()
-  const locale = await contentLocaleForRequest()
+  const [{ gstEnabled }, locale] = await Promise.all([getFeatureFlags(), contentLocaleForRequest()])
+  const cat = product.categories?.id ? product.categories : null
 
-  const [relatedProducts, deliverySettings, reviewSummary, region] = await Promise.all([
-    getRelatedProducts(product.id, product.category_id, product.name).then(rows => localizeProductCards(rows, locale)),
+  // Independent reads, side by side: each would otherwise wait for the one before.
+  const [relatedProducts, deliverySettings, reviewSummary, region, origin, catSlugs, t] = await Promise.all([
+    cachedRelatedProducts({ productId: String(product.id), gstEnabled }, () =>
+      getRelatedProducts(product.id, product.category_id, product.name, gstEnabled)
+    ).then(rows => localizeProductCards(rows, locale)),
     // Use the authoritative delivery setting (same one checkout uses), not the
     // stale separate 'free_shipping_threshold' key.
-    (await import('@/lib/shipping/delivery-settings')).getDeliverySettings(),
+    import('@/lib/shipping/delivery-settings').then(m => m.getDeliverySettings()),
     getApprovedReviewSummary(product.id),
     getStoreRegion(),
+    siteOrigin(),
+    // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).
+    linkSlugs('category', [{ id: cat?.id, slug: cat?.slug }, { id: cat?.parent_id, slug: cat?.parent_slug }], locale),
+    getTranslations('storefront.product'),
   ])
   const freeShippingThreshold = deliverySettings.freeThreshold
-  const jsonLd = buildProductJsonLd(product, await siteOrigin(), region.currency, region.country)
+  const jsonLd = buildProductJsonLd(product, origin, region.currency, region.country)
   const faqLd = faqJsonLd(product.faqs ?? [])
-  const cat = product.categories?.id ? product.categories : null
-  // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).
-  const catSlugs = await linkSlugs('category', [{ id: cat?.id, slug: cat?.slug }, { id: cat?.parent_id, slug: cat?.parent_slug }], locale)
   const catPath = (id: unknown, slug: string) => slugPath('/categories', catSlugs.get(String(id)) ?? slug)
-  const t = await getTranslations('storefront.product')
   const crumbLd = await breadcrumbJsonLd([
     { name: t('breadcrumb.home'), path: '/' },
     { name: t('breadcrumb.products'), path: '/products' },

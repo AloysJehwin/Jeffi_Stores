@@ -51,6 +51,7 @@ jc:1:invalidate                                                 pub/sub channel
 | `listing.categories`, `listing.brands`, `listing.banners` | listing shell | 120 / 300 | `catalog` | |
 | `listing.offers` | offer chips | 60 / none | `catalog` | offers open and close by the clock |
 | `product.page` | product row, media, FAQs | 60 / 60 | `catalog` | stock of product, variants and sub-variants re-read |
+| `product.related` | a product page's related products | 300 / 600 | `catalog` | picked at random, so a recent pick serves; stock re-read |
 | `home.categories`, `home.showcase`, `home.brands` | home sections | 120 / 300 | `catalog` | |
 | `home.row` | home product rows | 60 / 60 | `catalog` | stock re-read; best sellers read through |
 | `global:plans` | plan list on `ecom` pages | 60 / 60 | `global:plans` | only callers that pass `{ cached: true }` |
