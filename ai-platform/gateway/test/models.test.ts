@@ -99,7 +99,7 @@ describe('Ollama installed models', () => {
     const src = modelSource({ razer: r })
     expect(r('text')!.open).toBe(false)
     expect(r('text')!.models.map(m => m.id)).toEqual([RAZER_MODEL])
-    for (const old of ['llama3.3:70b', 'qwen2.5:7b', 'gemma4:12b', RAZER_MODEL]) expect(checkModel('razer', old, 'text', src)).toBe(RAZER_MODEL)
+    for (const old of ['llama3.3:70b', 'qwen2.5:7b', 'qwen2.5vl:7b', 'gemma3:4b', RAZER_MODEL]) expect(checkModel('razer', old, 'text', src)).toBe(RAZER_MODEL)
     expect(parseModels({ razer: 'qwen2.5:7b' }, 'text', src)).toEqual({ razer: RAZER_MODEL })
     expect(() => checkModel('razer', 'mxbai-embed-large', 'text', src)).toThrow(`allowed: ${RAZER_MODEL}`)
     expect(() => checkModel('razer', 'never-installed:1b', 'text', src)).toThrow(ValidationError)

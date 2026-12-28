@@ -72,8 +72,7 @@ spec:
             # Returned /v1/files URLs must be fetchable by the app pods.
             - { name: AI_PUBLIC_URL, value: 'http://ai-gateway.jeffi.svc.cluster.local:8080' }
             - { name: OLLAMA_REQUEST_TIMEOUT_MS, value: '120000' }
-            # The one Ollama model for every razer text and vision call.
-            - { name: OLLAMA_MODEL, value: 'gemma3:4b' }
+            # The razer model is RAZER_MODEL in the gateway's config.ts; an OLLAMA_MODEL entry here would override it.
             - { name: RAG_EMBED_MODEL, value: 'nomic-embed-text' }
             - { name: AI_JOB_ATTEMPTS, value: '3' }
             - { name: AI_WORKER_CONCURRENCY, value: '2' }

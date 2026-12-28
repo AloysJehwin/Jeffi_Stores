@@ -128,11 +128,11 @@ export function parseUrls(raw: string): string[] {
 
 import type { ModelChoice, ModelHint } from '../../sdk/types'
 
-/** The one Ollama model behind every razer text and vision call, whatever the hint or `models.razer` says. */
-export const RAZER_MODEL = env.OLLAMA_MODEL || 'gemma3:4b'
+/** The one Ollama model behind every razer text and vision call, whatever the hint or `models.razer` says; env OLLAMA_MODEL overrides it. */
+export const RAZER_MODEL = env.OLLAMA_MODEL || 'gemma4:12b'
 /** Ids razer served before; a store's saved choice of one runs RAZER_MODEL instead of failing validation. */
-export const RETIRED_RAZER_MODELS = ['qwen2.5:7b', 'gemma4:12b', 'gemma3:4b', 'qwen3:14b', 'qwen2.5:14b', 'qwen2.5-coder:14b', 'llama3.1:8b-instruct-q4_K_M', 'llava:13b']
-/** The per-hint settings OLLAMA_MODEL replaced; still set means a stale manifest. */
+export const RETIRED_RAZER_MODELS = ['qwen2.5:7b', 'qwen2.5vl:7b', 'gemma3:4b', 'qwen3:14b', 'qwen2.5:14b', 'qwen2.5-coder:14b', 'llama3.1:8b-instruct-q4_K_M', 'llava:13b']
+/** The per-hint settings RAZER_MODEL replaced; still set means a stale manifest. */
 export const RETIRED_MODEL_VARS = ['OLLAMA_AGENT_MODEL', 'OLLAMA_SQL_MODEL', 'OLLAMA_COPY_MODEL', 'OLLAMA_EMAIL_MODEL', 'OLLAMA_FAST_MODEL', 'OLLAMA_ENRICH_MODEL', 'OLLAMA_VISION_MODEL']
 
 export type ClaudeEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'

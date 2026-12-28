@@ -113,11 +113,12 @@ The gateway is published on `<host>:8080` (ServiceLB).
 
 ### One razer model
 
-`OLLAMA_MODEL` (default `gemma3:4b`) is the only Ollama model the gateway runs: every `modelHint`, any
-`models.razer` and vision. Ids razer served before (`RETIRED_RAZER_MODELS` in `config.ts`) and other installed models
-resolve to it, so a store's saved choice keeps working. The old per-hint `OLLAMA_*_MODEL` settings are no longer read
-(a warning at start names any still set). When `/api/show` says the model has no `tools`, razer refuses a tool call
-before queueing it (503 when razer ends the route) and the next provider takes it. Embeddings stay on `RAG_EMBED_MODEL`.
+`RAZER_MODEL` in `gateway/src/config.ts` (`gemma4:12b`; an `OLLAMA_MODEL` env var overrides it) is the only Ollama model
+the gateway runs: every `modelHint`, any `models.razer` and vision. Ids razer served before (`RETIRED_RAZER_MODELS`) and
+other installed models resolve to it, so a store's saved choice keeps working. The old per-hint `OLLAMA_*_MODEL` settings
+are no longer read (a warning at start names any still set). When `/api/show` says the model has no `tools`, razer refuses
+a tool call before queueing it (503 when razer ends the route) and the next provider takes it. Calls send `think: false`,
+so a thinking model answers directly. Embeddings stay on `RAG_EMBED_MODEL`.
 
 ### Auth
 
