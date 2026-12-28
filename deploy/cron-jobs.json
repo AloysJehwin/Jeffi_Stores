@@ -9,6 +9,7 @@
   {"id":"run_campaigns","schedule":"*/30 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"run_campaigns\"}","limitS":290,"everyS":1800},
   {"id":"compute_health","schedule":"*/30 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"compute_health\"}","limitS":290,"everyS":1800},
   {"id":"daily_briefing","schedule":"3 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"daily_briefing\"}","limitS":290,"everyS":3600},
+  {"id":"card_alerts","schedule":"*/15 * * * *","method":"POST","path":"/api/cron/fanout","body":"{\"jobId\":\"card_alerts\"}","limitS":290,"everyS":900},
   {"id":"provisioning_worker","schedule":"* * * * *","method":"GET","path":"/api/internal/provisioning/worker","limitS":50,"everyS":60},
   {"id":"import_worker","schedule":"* * * * *","method":"GET","path":"/api/internal/import/worker","limitS":50,"everyS":60},
   {"id":"controller_team_hub_reminders","schedule":"*/5 * * * *","method":"POST","path":"/api/internal/team-hub/reminders","limitS":270,"everyS":300},
