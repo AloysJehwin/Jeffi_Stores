@@ -14,6 +14,7 @@ spec:
     metadata:
       labels: { app: public-api-service, jeffi.io/service: public-api, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]

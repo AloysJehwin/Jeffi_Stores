@@ -39,6 +39,7 @@ spec:
     metadata:
       labels: { app: ai-gateway-service, jeffi.io/service: ai-gateway, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       serviceAccountName: ai-gateway

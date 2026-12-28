@@ -191,9 +191,14 @@ const spread = (slug: string, app: string, nodes: number) =>
 
 type Priority = { priorityClassName?: string }
 
+// Names with two dots or more (outside hosts, full cluster names) are asked as written, not first with the cluster's
+// four search endings (ndots 5); short names such as redis still get them. As on the platform's pods.
+const POD_DNS = { options: [{ name: 'ndots', value: '2' }] }
+
 const podBase = (place: ReturnType<typeof placement>, grace: number, priority: Priority) => ({
   ...place,
   ...priority,
+  dnsConfig: POD_DNS,
   automountServiceAccountToken: false,
   imagePullSecrets: [{ name: 'regcred' }],
   terminationGracePeriodSeconds: grace,
