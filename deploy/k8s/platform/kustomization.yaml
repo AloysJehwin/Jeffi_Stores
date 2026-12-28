@@ -11,6 +11,7 @@ resources:
   - 42-netpol.yaml
   - 43-provisioner-rbac.yaml
   - 44-ecr-pull-secret.yaml
+  - 45-cron-runner.yaml
   - 45-messaging-service.yaml
   - 46-document-service.yaml
   - 47-public-api-service.yaml
@@ -23,6 +24,7 @@ resources:
   - release.yaml
   - cronjobs.yaml
 # CRD-backed resources (issuers, Coroot) are applied after their charts settle: see bootstrap/apply-platform.sh.
+# 51-monitoring.yaml also comes with every release (rollout.sh platform prep); 50-observability.yaml does not.
 # The tag is a placeholder on purpose: rollout.sh pins every image to the release being rolled.
 images:
   - name: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service

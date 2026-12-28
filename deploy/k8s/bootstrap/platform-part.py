@@ -1,6 +1,6 @@
 """One part of the platform manifests, for rollout.sh platform <part>.
 Reads kubectl JSON (one object, a List, or several in a row) on stdin and writes the part as a List.
-Parts: a service's own objects (the controller's with the CronJobs), routes (jeffi.io/routes=platform), and
+Parts: a service's own objects (the controller's with the cron runner and the CronJobs), routes (jeffi.io/routes=platform), and
 shared (everything else: namespaces, edge, Redis, RBAC, config)."""
 import json
 import sys
@@ -28,7 +28,7 @@ def part_of(o):
     name = md["name"].removesuffix("-edge")
     if name in NAMES:
         return NAMES[name]
-    if o["kind"] == "CronJob" and md["name"].startswith("cron-"):
+    if md["name"] == "jeffi-stores-cron-runner" or (o["kind"] == "CronJob" and md["name"].startswith("cron-")):
         return "controller"
     return "shared"
 
@@ -39,4 +39,6 @@ if want not in (*SERVICES, "routes", "shared"):
 picked = [o for o in items(sys.stdin.read()) if part_of(o) == want]
 if not picked:
     sys.exit(f"no manifests for platform part {want}")
+if want == "controller":  # its CronJobs first: suspended before the cron runner that takes their place is created
+    picked.sort(key=lambda o: o["kind"] != "CronJob")
 json.dump({"apiVersion": "v1", "kind": "List", "items": picked}, sys.stdout)

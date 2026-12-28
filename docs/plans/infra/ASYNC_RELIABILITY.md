@@ -12,7 +12,7 @@ Side effects that survive a process dying mid-request, a retried request and sev
 | Workflow triggers (`checkout.abandoned`, `payment.failed`, `order.placed`, ...) | SQL polls over the business tables with a lookback window and `sourceRef` dedupe (`outreach/agent/store/triggers.ts`, `workflows/trigger-inputs.ts`) | None for emission: the business row is the event, written in the same statement |
 | Workflow resume events | `workflow_events`: stored first, deduped by key, retried by `drainInbox` | Already durable |
 | pg `NOTIFY`/`LISTEN` | Not used | - |
-| Cron | k8s CronJobs (`concurrencyPolicy: Forbid`) hit `/api/cron/*`; in-process schedule holds a Redis lock | Sweeps are the safety net for payments and ads conversions |
+| Cron | The cron runner (a Redis claim per job and minute) calls `/api/cron/*`; the in-process schedule holds a Redis lock | Sweeps are the safety net for payments and ads conversions |
 | Ads conversions | `ads_conversion_uploads` queue, re-swept from order state | Self-healing |
 | Post-payment effects (`payments/capture.ts`) | Run in memory **after** the order transaction commits | **Lost** if the pod dies after commit: the retried webhook sees `already_paid` and returns. Affects emails, admin notice, attribution, move to processing, chat receipt, Route booking |
 | Checkout routes (`razorpay/verify`, `orders/create`, `orders/create-direct`) | Same inline pattern | Same gap; not changed here (see Left over) |

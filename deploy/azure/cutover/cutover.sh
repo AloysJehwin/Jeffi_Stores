@@ -212,7 +212,7 @@ step_smoke() {
 }
 
 # Azure goes live and the release lanes follow it. Until now the Azure platform was on standby (overlays/azure-standby):
-# the app CronJobs suspended, messaging, documents and voice at 0. This applies those objects from overlays/azure at
+# the cron runner, messaging, documents and voice at 0. This applies those objects from overlays/azure at
 # the cutover tag, checks messaging and documents, then sets FLAGSHIP_CLOUD=azure and AZURE_TARGET=true and deletes
 # AZURE_INGRESS_IP: from the next release the Azure lane carries the stores, and every AWS job is skipped. Late on
 # purpose: AWS stays frozen, so nothing runs twice, and a rollback before this step has no Azure-sent messages to undo.
@@ -221,7 +221,7 @@ step_azure_live() {
   local sha=${CUTOVER_SHA:-$(image_sha)} objs=$SCRATCH/azure-live.json v
   say "GitHub release lanes now"
   for v in "${GH_VARS[@]}"; do echo "   $v=$(gh_var "$v")"; done
-  say "From overlays/azure at local-$sha: the app CronJobs (resumed) and messaging, documents and voice (their release replicas)"
+  say "From overlays/azure at local-$sha: the cron runner, messaging, documents and voice (their release replicas)"
   export AZURE_LIVE_TAG=local-$sha
   KUBECONFIG=$AZ_KUBECONFIG FLAGSHIP_CLOUD=azure lib_run azure 'k8s_tunnel; platform_manifests "$AZURE_LIVE_TAG" | kubectl create --dry-run=client -f - -o json' |
     python3 -I -c '
@@ -230,19 +230,15 @@ t, i, dec, items = sys.stdin.read(), 0, json.JSONDecoder(), []
 while i < len(t):
     if t[i].isspace(): i += 1; continue
     d, i = dec.raw_decode(t, i); items += d["items"] if isinstance(d.get("items"), list) else [d]
-keep = [o for o in items if (o["kind"] == "CronJob" and (o["metadata"].get("labels") or {}).get("app.kubernetes.io/part-of") == "jeffi-cron")
-        or (o["kind"] == "Deployment" and re.fullmatch(r"jeffi-stores-(messaging|document|voice)-service", o["metadata"]["name"]))]
-cron = [o for o in keep if o["kind"] == "CronJob"]
-if not cron or any(o["spec"].get("suspend") for o in cron): sys.exit("the live overlay rendered no app CronJobs, or suspended ones")
-print("   %d app CronJobs, not suspended" % len(cron), file=sys.stderr)
-for o in keep:
-    if o["kind"] == "Deployment": print("   deployment/%s replicas %s" % (o["metadata"]["name"], o["spec"].get("replicas", 1)), file=sys.stderr)
+keep = [o for o in items if o["kind"] == "Deployment" and re.fullmatch(r"jeffi-stores-((messaging|document|voice)-service|cron-runner)", o["metadata"]["name"])]
+if not any(o["metadata"]["name"].endswith("cron-runner") and o["spec"].get("replicas", 1) for o in keep): sys.exit("the live overlay rendered no cron runner, or one at 0")
+for o in keep: print("   deployment/%s replicas %s" % (o["metadata"]["name"], o["spec"].get("replicas", 1)), file=sys.stderr)
 json.dump({"apiVersion": "v1", "kind": "List", "items": keep}, open(sys.argv[1], "w"))' "$objs"
   if ! $APPLY; then echo "(dry run) would apply them, then set FLAGSHIP_CLOUD=azure, AZURE_TARGET=true and delete AZURE_INGRESS_IP"; return 0; fi
   [ -s "$AWS_FREEZE_STATE" ] || die "the AWS cluster is not frozen ($AWS_FREEZE_STATE missing): its CronJobs and workers would run beside these"
   [ ! -s "$AZ_FREEZE_STATE" ] || die "the Azure platform is still quiesced ($AZ_FREEZE_STATE): run the identity step first"
   gh variable list --json name >/dev/null || die "gh cannot read the repository variables (gh auth login), so they could not be saved for the rollback"
-  confirm_typed azure-live "resume the app CronJobs and the messaging, documents and voice workers on Azure, and make the Azure lane the release (GitHub variables)"
+  confirm_typed azure-live "start the cron runner and the messaging, documents and voice workers on Azure, and make the Azure lane the release (GitHub variables)"
   if [ -s "$GH_VARS_BEFORE" ]; then echo "   kept the earlier $GH_VARS_BEFORE"
   else for v in "${GH_VARS[@]}"; do printf '%s=%s\n' "$v" "$(gh_var "$v")"; done > "$GH_VARS_BEFORE"; echo "   saved $GH_VARS_BEFORE (rollback.sh restores it)"; fi
   KUBECONFIG=$AZ_KUBECONFIG kubectl apply -f "$objs"
