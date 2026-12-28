@@ -759,6 +759,22 @@
       "no_site": "The site for this link could not be found."
     }
   },
+  "storePreview": {
+    "about": "A preview for {name}, made by Jeffi Commerce. Products, prices and texts are examples.",
+    "aboutOwn": "A preview for {name}, made by Jeffi Commerce. Your own products come first, the rest are examples.",
+    "take": "Make this my store",
+    "later": "This works once the store is yours. What you see here is a preview.",
+    "remove": "Remove",
+    "removeTitle": "Remove this preview?",
+    "removeBody": "It is deleted right away, and we won't contact you again.",
+    "removeOnly": "It is deleted right away.",
+    "keep": "Keep it",
+    "failed": "That didn't work. Please try again.",
+    "share": "See what the online store of {name} could look like.",
+    "goneTitle": "This preview is no longer here",
+    "goneBody": "It has ended or was removed. You can open a store of your own at any time.",
+    "goneLink": "Go to Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "{name} numbers have {len} digits after +{code}.",
     "or": "{a} or {b}"

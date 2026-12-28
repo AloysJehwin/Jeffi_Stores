@@ -9,6 +9,10 @@ export const PREVIEWS_API = '/api/admin/ecom/store-previews'
 export const previewApi = (token: string) => `/api/ecom/store-preview/${token}`
 /** On the ecom host. */
 export const previewPath = (token: string) => `/store-preview/${token}`
+/** The picture of the shop front, for link cards and mails. */
+export const PICTURE_SIZE = { width: 1200, height: 630 }
+/** Added to a link staff open, so their own visits don't count. */
+export const STAFF_VISIT = '#staff'
 
 export const PREVIEW_TOKEN = /^[A-Za-z0-9_-]{22}$/
 /** Open for this long after it was made. */
@@ -75,6 +79,10 @@ export interface StorePreview {
   catalog: SampleCatalog
   ownProducts: number
   revision: number
+  /** Still looking for pictures. */
+  filling: boolean
+  /** We know which shop it is, so removing it also ends all contact. */
+  knowsShop: boolean
 }
 
 /** Where a preview stands, for the console. */

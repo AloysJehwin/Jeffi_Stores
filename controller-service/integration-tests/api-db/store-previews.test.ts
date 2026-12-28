@@ -54,10 +54,11 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/)
     expect((await row(id)).filled_at).toBeNull()
     expect(h.photo).not.toHaveBeenCalled()
+    expect(await s.previewByToken(token)).toMatchObject({ filling: true, knowsShop: false })
     await runLater()
 
     const p = (await s.previewByToken(token))!
-    expect(p).toMatchObject({ id, name: `Apitest Books ${tag}`, trade: 'books', country: 'IN', language: 'en', ownProducts: 1, revision: 1, look: { primary: '#7b1e3a' } })
+    expect(p).toMatchObject({ id, name: `Apitest Books ${tag}`, trade: 'books', country: 'IN', language: 'en', ownProducts: 1, revision: 1, filling: false, look: { primary: '#7b1e3a' } })
     expect(p.catalog.products).toHaveLength(11)
     expect(p.catalog.products.every(x => x.images?.length === 1 && !!x.imageCredit)).toBe(true)
     expect((await row(id)).filled_at).not.toBeNull()
@@ -90,7 +91,7 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     expect(b).toEqual(a)
     await old()
     const p = (await s.previewByToken(a.token))!
-    expect([p.name, p.revision]).toEqual([`Apitest Atlas ${tag}`, 2])
+    expect([p.name, p.revision, p.knowsShop]).toEqual([`Apitest Atlas ${tag}`, 2, true])
   })
 
   it('refuses a shop without a name, and a country where nobody can sign up', async () => {
@@ -99,6 +100,13 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     await expect(make({ country: 'DE' })).resolves.toBeTruthy()
     h.intl = false
     await expect(make({ country: 'DE' })).rejects.toMatchObject({ code: 'country' })
+  })
+
+  it("knows the region of a link, whose words the design speaks", async () => {
+    const { token } = await make({ country: 'DE' })
+    expect(await s.previewStoreRegion(token)).toMatchObject({ country: 'DE', currency: 'EUR', isIndia: false })
+    expect(await s.previewStoreRegion('x'.repeat(22))).toBeNull()
+    expect(await s.previewStoreRegion('../secrets')).toBeNull()
   })
 
   it('counts visits, and looks for pictures again when the search was cut short', async () => {
@@ -155,6 +163,23 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     expect(await s.removeForShop(token)).toBe(true)
     await cp.query(`DELETE FROM owners WHERE id = $1`, [owner])
     expect((await row(id)).taken_by).toBeNull()
+  })
+
+  it("starts the owner's sign-up with what it knows, and once the form is sent changes nothing in it", async () => {
+    const { takePreview } = await import('@controller/lib/store-preview/take')
+    const { getDraft, saveDraft } = await import('@/lib/tenant-registry')
+    const owner = (await cp.query(`INSERT INTO owners (email) VALUES ($1) RETURNING id`, [`preview-${tag}@example.com`])).rows[0].id as string
+    const a = await make({ city: 'Madhuranagar' })
+    await saveDraft(owner, 2, { plan: 'growth' })
+    await takePreview((await s.previewByToken(a.token))!, owner)
+    const filled = { plan: 'growth', displayName: `Apitest Books ${tag}`, productCats: ['Books & Stationery'], region: { country: 'IN' }, contact: { city: 'Madhuranagar' } }
+    expect(await getDraft(owner)).toMatchObject({ current_step: 2, status: 'draft', data: filled })
+
+    await cp.query(`UPDATE onboarding_drafts SET status = 'submitted' WHERE owner_id = $1`, [owner])
+    const b = await make({ name: `Apitest Shoes ${tag}`, trade: 'shoes' })
+    await takePreview((await s.previewByToken(b.token))!, owner)
+    expect((await getDraft(owner))!.data).toEqual(filled)
+    expect((await row(b.id)).taken_by).toBe(owner)
   })
 
   it('lists the newest first, by state, trade, country and name', async () => {

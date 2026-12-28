@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { asLocale } from '@jeffi/i18n'
 import { afterResponse } from '@/lib/shared/after-response'
 import { trustedMediaUrl } from '@/lib/shared/trusted-media'
+import type { StoreRegion } from '@/lib/region'
 import type { SampleCatalog } from '@/lib/site/data/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import type { ShopTrade } from '@controller/lib/outreach/shops/model'
@@ -76,15 +77,22 @@ const LIVE = 'removed_at IS NULL AND expires_at > now()'
 export async function previewByToken(token: string): Promise<StorePreview | null> {
   if (!PREVIEW_TOKEN.test(token)) return null
   const r = await controlPlanePool().query(
-    `SELECT id, token, name, trade, city, country, language, look, catalog, own_products, revision FROM store_previews WHERE token = $1 AND ${LIVE}`,
+    `SELECT id, token, name, trade, city, country, language, look, catalog, own_products, revision, filled_at, source_ref FROM store_previews WHERE token = $1 AND ${LIVE}`,
     [token]
   )
   const p = r.rows[0]
   if (!p) return null
   return {
     id: p.id, token: p.token, name: p.name, trade: p.trade as ShopTrade, city: p.city, country: p.country, language: p.language, look: p.look,
-    catalog: p.catalog as SampleCatalog, ownProducts: p.own_products, revision: p.revision,
+    catalog: p.catalog as SampleCatalog, ownProducts: p.own_products, revision: p.revision, filling: !p.filled_at, knowsShop: !!p.source_ref,
   }
+}
+
+/** The region of the store behind a link, for the texts around its products; null when it is unknown. */
+export async function previewStoreRegion(token: string): Promise<StoreRegion | null> {
+  if (!PREVIEW_TOKEN.test(token)) return null
+  const r = await controlPlanePool().query('SELECT country FROM store_previews WHERE token = $1', [token])
+  return r.rows[0] ? signupRegion({ country: r.rows[0].country }) : null
 }
 
 /** Somebody looked at it: their browser says so once a visit, so the robots that fetch a link's card don't count. */

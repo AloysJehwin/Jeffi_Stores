@@ -759,6 +759,22 @@
       "no_site": "Situs untuk tautan ini tidak dapat ditemukan."
     }
   },
+  "storePreview": {
+    "about": "Pratinjau untuk {name}, dibuat oleh Jeffi Commerce. Produk, harga, dan teks hanyalah contoh.",
+    "aboutOwn": "Pratinjau untuk {name}, dibuat oleh Jeffi Commerce. Produk Anda sendiri tampil lebih dulu, sisanya contoh.",
+    "take": "Jadikan toko saya",
+    "later": "Ini berfungsi setelah toko menjadi milik Anda. Yang Anda lihat di sini adalah pratinjau.",
+    "remove": "Hapus",
+    "removeTitle": "Hapus pratinjau ini?",
+    "removeBody": "Pratinjau langsung dihapus, dan kami tidak akan menghubungi Anda lagi.",
+    "removeOnly": "Pratinjau langsung dihapus.",
+    "keep": "Simpan",
+    "failed": "Tidak berhasil. Silakan coba lagi.",
+    "share": "Lihat seperti apa toko online {name} nantinya.",
+    "goneTitle": "Pratinjau ini sudah tidak ada",
+    "goneBody": "Pratinjau ini sudah berakhir atau dihapus. Anda bisa membuka toko sendiri kapan saja.",
+    "goneLink": "Buka Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "Nomor {name} memiliki {len} digit setelah +{code}.",
     "or": "{a} atau {b}"
