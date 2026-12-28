@@ -6,11 +6,12 @@ import { GroupLabel } from '@/components/admin/kit/stats'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { delta } from '@/lib/overview/period'
 import type { RunKpis as Runs } from '@controller/lib/outreach/kpis/formulas'
+import { TAB_AREAS, type AreaOf } from './areas'
 import { MetricKpi, useMetricName } from './MetricInfo'
 import { useDuration } from './format'
 
 /** Runs, success rate, step failure rate and median run time from the daily stats; a note when the filters split them. */
-export default function RunKpis({ runs, previous }: { runs: Runs | null; previous: Runs | null }) {
+export default function RunKpis({ runs, previous, area = TAB_AREAS }: { runs: Runs | null; previous: Runs | null; area?: AreaOf }) {
   const t = useTranslations('controller.workflows.kpis')
   const dur = useDuration()
   const name = useMetricName()
@@ -18,7 +19,7 @@ export default function RunKpis({ runs, previous }: { runs: Runs | null; previou
     <section className="space-y-2">
       <GroupLabel title={t('sections.runs')} hint={runs ? t('sections.runsHint') : t('sections.runsNotSplit')} />
       {runs && (
-        <WidgetArea area="console.workflows.kpis.runs">
+        <WidgetArea area={area('runs')}>
           <MetricKpi key="runs" id="runs" label={name('runs')} value={count(runs.runs)} delta={delta(runs.runs, previous?.runs)} sub={t('sub.runs', { completed: runs.completed, failed: runs.failed })} />
           <MetricKpi key="success_rate" id="successRate" label={name('successRate')} value={pct(runs.successRate)} delta={delta(runs.successRate, previous?.successRate)} />
           <MetricKpi key="step_failure_rate" id="stepFailureRate" label={name('stepFailureRate')} value={pct(runs.stepFailureRate)} delta={delta(runs.stepFailureRate, previous?.stepFailureRate)} invert sub={t('sub.steps', { count: runs.steps })} />

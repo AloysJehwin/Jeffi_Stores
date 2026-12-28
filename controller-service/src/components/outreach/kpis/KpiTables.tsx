@@ -7,6 +7,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { FlagCount } from '@controller/lib/outreach/kpis/formulas'
 import type { ToolUse } from '@controller/lib/outreach/kpis/load'
 import type { NamedRow } from '@controller/lib/outreach/kpis/report'
+import { TAB_AREAS, type AreaOf } from './areas'
 import { oneDecimal, secondsToMs, useDuration } from './format'
 
 const COLS = ['calls', 'answered', 'accepted', 'nextStep', 'putOff', 'questions', 'duration'] as const
@@ -144,21 +145,29 @@ export function ToolsCard({ tools }: { tools: ToolUse[] }) {
 }
 
 /** The comparison tables, flags and tools. The per-workflow table only where more than one workflow is in view. */
-export default function KpiTables({ report, oneWorkflow }: { report: { workflows: NamedRow[]; versions: NamedRow[]; agents: NamedRow[]; flags: FlagCount[]; tools: ToolUse[] }; oneWorkflow: boolean }) {
+export default function KpiTables({
+  report,
+  oneWorkflow,
+  area = TAB_AREAS,
+}: {
+  report: { workflows: NamedRow[]; versions: NamedRow[]; agents: NamedRow[]; flags: FlagCount[]; tools: ToolUse[] }
+  oneWorkflow: boolean
+  area?: AreaOf
+}) {
   const t = useTranslations('controller.workflows.kpis.groups')
   const wfName = (r: NamedRow) => r.workflowName ?? t('deleted')
   return (
     <div className="space-y-4">
       {!oneWorkflow && (
-        <WidgetArea area="console.workflows.kpis.by_workflow" kind="blocks" cols={1}>
+        <WidgetArea area={area('by_workflow')} kind="blocks" cols={1}>
           <GroupTable key="workflows" title={t('workflows')} rows={report.workflows} name={wfName} />
         </WidgetArea>
       )}
-      <WidgetArea area="console.workflows.kpis.by_version" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <WidgetArea area={area('by_version')} kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <GroupTable key="versions" title={t('versions')} rows={report.versions} name={r => t('versionOf', { name: wfName(r), version: r.version ?? '?' })} />
         <GroupTable key="agents" title={t('agents')} rows={report.agents} name={r => r.agentRef ?? '-'} />
       </WidgetArea>
-      <WidgetArea area="console.workflows.kpis.flags_tools" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <WidgetArea area={area('flags_tools')} kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <FlagsCard key="flags" flags={report.flags} />
         <ToolsCard key="tools" tools={report.tools} />
       </WidgetArea>

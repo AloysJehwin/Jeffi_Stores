@@ -16,7 +16,7 @@ export interface KpiScope {
   owner?: string | null
 }
 
-class Params {
+export class Params {
   readonly values: unknown[] = []
   add(v: unknown): string {
     this.values.push(v)
@@ -31,7 +31,7 @@ class Params {
 
 const AGENT = `('agent', 'assistant', 'bot', 'ai')`
 const CALLER = `('caller', 'user', 'customer', 'human')`
-const notTest = (run: string) => `NOT COALESCE(${run}.is_test OR ${run}.is_dry, false)`
+export const notTest = (run: string) => `NOT COALESCE(${run}.is_test OR ${run}.is_dry, false)`
 const UUID = `'^[0-9a-fA-F-]{36}$'`
 
 // Scope on a call or message row (alias row) with its run (run), workflow (wf) and contact (k).
@@ -75,7 +75,7 @@ function callSource(q: Params, s: KpiScope, p: Period, lateral = ''): string {
          WHERE ${where.join(' AND ')}`
 }
 
-const int = (v: unknown) => Number(v) || 0
+export const int = (v: unknown) => Number(v) || 0
 const flagsOf = (v: unknown): Record<string, string> =>
   v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string')) : {}
 
@@ -155,8 +155,10 @@ export interface ChannelCounts {
   sms: MessageCounts
   email: { sent: number; failed: number; reached: number; converted: number }
   optedOut: { whatsapp: number; calls: number }
-  showcase: { previews: number; previewContacts: number; published: number; visits: number; enquiries: number }
-  signups: { claimed: number; transferred: number }
+  /** previewOpens: contacts who opened their preview; null while the preview page has never recorded an open. */
+  showcase: { previews: number; previewContacts: number; previewOpens: number | null; published: number; visits: number; enquiries: number }
+  /** paid: of the contacts who claimed in the period, those on a paid plan now. */
+  signups: { claimed: number; paid: number; transferred: number }
 }
 
 // The contact (alias k) had their site put live or claimed. Their events say it too: a workflow's lead keeps the status `new`.
@@ -232,22 +234,32 @@ async function optOuts(s: KpiScope, p: Period): Promise<ChannelCounts['optedOut'
   return { whatsapp: int(x.whatsapp), calls: int(x.calls) }
 }
 
+// The contact (alias k) pays now: for the site they claimed, or a store plan of their own (their store, or one they own).
+const PAID = `EXISTS (SELECT 1 FROM billing_lines bl
+   WHERE bl.status IN ('active', 'ending', 'legacy_wallet')
+     AND ((bl.kind = 'showcase_site' AND bl.ref = k.showcase_site_id::text)
+       OR (bl.kind = 'store_plan' AND (bl.tenant_id = k.tenant_id OR bl.tenant_id IN (SELECT ot.tenant_id FROM owner_tenants ot WHERE ot.owner_id = k.claimed_owner_id)))))`
+
 async function showcaseCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts, 'showcase' | 'signups'>> {
   const q = new Params()
-  const events = [`e.kind IN ('preview_link', 'published', 'claimed', 'site_transferred')`, q.range('e.created_at', p), ...contactScope(q, s)]
+  const events = [`e.kind IN ('preview_link', 'preview_opened', 'published', 'claimed', 'site_transferred')`, q.range('e.created_at', p), ...contactScope(q, s)]
   const v = new Params()
   const sites = [`k.showcase_site_id IS NOT NULL`, ...contactScope(v, s)]
   const visitRange = v.range('ss.started_at', p)
   const pool = outreachPool()
   const [ev, vis] = await Promise.all([
     pool.query(
-      `SELECT count(*) FILTER (WHERE e.kind = 'preview_link')::int AS previews,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'preview_link')::int AS preview_contacts,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'published')::int AS published,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'claimed')::int AS claimed,
-              count(DISTINCT e.contact_id) FILTER (WHERE e.kind = 'site_transferred')::int AS transferred
-         FROM outreach_events e JOIN outreach_contacts k ON k.id = e.contact_id
-        WHERE ${events.join(' AND ')}`,
+      `SELECT count(*) FILTER (WHERE x.kind = 'preview_link')::int AS previews,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'preview_link')::int AS preview_contacts,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'preview_opened')::int AS preview_opens,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'published')::int AS published,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'claimed')::int AS claimed,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.paid)::int AS paid,
+              count(DISTINCT x.contact_id) FILTER (WHERE x.kind = 'site_transferred')::int AS transferred,
+              EXISTS (SELECT 1 FROM outreach_events o WHERE o.kind = 'preview_opened') AS opens_recorded
+         FROM (SELECT e.kind, e.contact_id, (e.kind = 'claimed' AND ${PAID}) AS paid
+                 FROM outreach_events e JOIN outreach_contacts k ON k.id = e.contact_id
+                WHERE ${events.join(' AND ')}) x`,
       q.values
     ),
     pool.query(
@@ -260,8 +272,15 @@ async function showcaseCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCount
   const e = ev.rows[0] ?? {}
   const w = vis.rows[0] ?? {}
   return {
-    showcase: { previews: int(e.previews), previewContacts: int(e.preview_contacts), published: int(e.published), visits: int(w.visits), enquiries: int(w.enquiries) },
-    signups: { claimed: int(e.claimed), transferred: int(e.transferred) },
+    showcase: {
+      previews: int(e.previews),
+      previewContacts: int(e.preview_contacts),
+      previewOpens: e.opens_recorded ? int(e.preview_opens) : null,
+      published: int(e.published),
+      visits: int(w.visits),
+      enquiries: int(w.enquiries),
+    },
+    signups: { claimed: int(e.claimed), paid: int(e.paid), transferred: int(e.transferred) },
   }
 }
 

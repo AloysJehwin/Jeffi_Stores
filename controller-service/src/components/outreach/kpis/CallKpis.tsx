@@ -6,11 +6,12 @@ import { GroupLabel } from '@/components/admin/kit/stats'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { delta } from '@/lib/overview/period'
 import type { CallKpis as Kpis } from '@controller/lib/outreach/kpis/formulas'
+import { TAB_AREAS, type AreaOf } from './areas'
 import { MetricKpi, useMetricName } from './MetricInfo'
 import { oneDecimal, rupees, secondsToMs, useDuration } from './format'
 
 /** The call KPIs after the reference's tiles, each against the previous period, then how the agent talks. */
-export default function CallKpis({ calls: k, previous: p }: { calls: Kpis; previous: Kpis }) {
+export default function CallKpis({ calls: k, previous: p, area = TAB_AREAS }: { calls: Kpis; previous: Kpis; area?: AreaOf }) {
   const t = useTranslations('controller.workflows.kpis')
   const dur = useDuration()
   const name = useMetricName()
@@ -20,7 +21,7 @@ export default function CallKpis({ calls: k, previous: p }: { calls: Kpis; previ
     <section className="space-y-4">
       <div className="space-y-2">
         <GroupLabel title={t('sections.calls')} hint={t('sections.callsHint')} />
-        <WidgetArea area="console.workflows.kpis.calls">
+        <WidgetArea area={area('calls')}>
           <MetricKpi key="calls" id="calls" label={name('calls')} value={count(k.calls)} delta={delta(k.calls, p.calls)} sub={t('sub.dialled', { count: k.dialled })} />
           <MetricKpi key="answer_rate" id="answerRate" label={name('answerRate')} value={pct(k.answerRate)} delta={delta(k.answerRate, p.answerRate)} sub={t('sub.answered', { count: k.answered })} />
           <MetricKpi key="next_step_rate" id="nextStepRate" label={name('nextStepRate')} value={pct(k.nextStepRate)} delta={delta(k.nextStepRate, p.nextStepRate)} sub={t('sub.calls', { count: k.nextStep })} highlight />
@@ -51,7 +52,7 @@ export default function CallKpis({ calls: k, previous: p }: { calls: Kpis; previ
       </div>
       <div className="space-y-2">
         <GroupLabel title={t('sections.talk')} hint={untimed ? t('sections.notMeasuredHint') : t('sections.talkHint', { measured: k.measured, answered: k.answered })} />
-        <WidgetArea area="console.workflows.kpis.talk">
+        <WidgetArea area={area('talk')}>
           <MetricKpi key="talk_share" id="talkShare" label={name('talkShare')} value={pct(k.talkShare)} delta={delta(k.talkShare, p.talkShare)} invert sub={notYet} />
           <MetricKpi key="monologue" id="monologue" label={name('monologue')} value={dur(secondsToMs(k.medianMonologueS))} delta={delta(k.medianMonologueS, p.medianMonologueS)} invert sub={notYet} />
           <MetricKpi key="greeting_delay" id="greetingDelay" label={name('greetingDelay')} value={dur(k.medianGreetingMs)} delta={delta(k.medianGreetingMs, p.medianGreetingMs)} invert sub={k.medianGreetingMs == null ? t('sections.notMeasured') : undefined} />

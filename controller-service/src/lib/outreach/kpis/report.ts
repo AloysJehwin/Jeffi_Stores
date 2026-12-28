@@ -19,6 +19,9 @@ import {
   type TrendRow,
 } from './formulas'
 import { loadCallFacts, loadChannelCounts, loadOptions, loadRunDays, loadToolUse, loadVersionNumbers, type ChannelCounts, type KpiOptions, type KpiScope, type ToolUse } from './load'
+import type { WorkflowProfile } from './profile'
+import { loadStepStats, loadWorkflowGraph } from './steps'
+import { workflowKpis, type WorkflowKpis } from './workflow'
 
 export interface KpiFilter extends KpiScope {
   from?: string | null
@@ -79,6 +82,8 @@ export interface KpiReport {
   /** Null when a filter asks for a split the daily run stats do not keep (version, program, agent). */
   runs: RunKpis | null
   previousRuns: RunKpis | null
+  /** With a workflow filter: its own steps and results, and the channels above narrowed to the ones it uses. */
+  workflow: WorkflowKpis | null
   options: KpiOptions
 }
 
@@ -132,7 +137,7 @@ export function channelCards(c: ChannelCounts, p: ChannelCounts): ChannelCard[] 
       channel: 'showcase',
       metrics: [
         metric('previews', c.showcase.previews, p.showcase.previews),
-        NOT_RECORDED('previewOpens'),
+        metric('previewOpens', c.showcase.previewOpens, p.showcase.previewOpens, c.showcase.previewContacts),
         metric('published', c.showcase.published, p.showcase.published),
         metric('visits', c.showcase.visits, p.showcase.visits),
         metric('enquiries', c.showcase.enquiries, p.showcase.enquiries, c.showcase.visits),
@@ -143,6 +148,14 @@ export function channelCards(c: ChannelCounts, p: ChannelCounts): ChannelCard[] 
       metrics: [metric('claimed', c.signups.claimed, p.signups.claimed), metric('transferred', c.signups.transferred, p.signups.transferred)],
     },
   ]
+}
+
+const CHANNEL_STEP: Record<Exclude<ChannelId, 'signups'>, keyof WorkflowProfile> = { whatsapp: 'whatsapp', sms: 'sms', email: 'email', showcase: 'showcase' }
+
+/** A workflow shows a channel its steps use, or one that still has numbers (an older version used it). Its sign-ups are in its results. */
+export function usesChannel(profile: WorkflowProfile, card: ChannelCard): boolean {
+  if (card.channel === 'signups') return false
+  return profile[CHANNEL_STEP[card.channel]] || card.metrics.some(m => !!m.value || !!m.prev)
 }
 
 const scopeOf = (f: KpiFilter): KpiScope => ({
@@ -157,7 +170,10 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
   const period = parsePeriod(f.from, f.to, today)
   const previous = previousPeriod(period)
   const scope = scopeOf(f)
-  const [facts, prevFacts, tools, counts, prevCounts, days, prevDays, options] = await Promise.all([
+  const wf = scope.workflowId
+  // The step log keeps runs, not contacts or agents: it splits by version only.
+  const split = !!(scope.program || scope.agentRef)
+  const [facts, prevFacts, tools, counts, prevCounts, days, prevDays, options, graph, stats] = await Promise.all([
     loadCallFacts(scope, period),
     loadCallFacts(scope, previous),
     loadToolUse(scope, period),
@@ -166,6 +182,8 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
     loadRunDays(scope, period),
     loadRunDays(scope, previous),
     loadOptions(scope.workflowId),
+    wf ? loadWorkflowGraph(wf, scope.versionId, period) : null,
+    wf && !split ? loadStepStats(wf, scope.versionId, period) : null,
   ])
   const versions = groupKpis(facts, 'version')
   const numbers = await loadVersionNumbers(versions.flatMap(v => (v.versionId ? [v.versionId] : [])))
@@ -173,12 +191,16 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
   const named = (rows: GroupRow[]): NamedRow[] =>
     rows.map(r => ({ ...r, workflowName: r.workflowId ? names.get(r.workflowId) ?? null : null, version: r.versionId ? numbers[r.versionId] ?? null : null }))
   const trend = callTrend(facts, period)
+  const calls = callKpis(facts)
+  const previousCalls = callKpis(prevFacts)
+  const workflow = wf ? workflowKpis({ graph, stats, counts, previousCounts: prevCounts, calls, previousCalls }) : null
+  const channels = channelCards(counts, prevCounts)
   return {
     period,
     previous,
     bucket: trend.bucket,
-    calls: callKpis(facts),
-    previousCalls: callKpis(prevFacts),
+    calls,
+    previousCalls,
     funnel: callFunnel(facts),
     mix: outcomeMix(facts),
     trend: trend.rows,
@@ -187,9 +209,10 @@ export async function getOutreachKpis(f: KpiFilter, today = istToday()): Promise
     agents: named(groupKpis(facts, 'agent')),
     flags: flagCounts(facts),
     tools,
-    channels: channelCards(counts, prevCounts),
+    channels: workflow ? channels.filter(c => usesChannel(workflow.profile, c)) : channels,
     runs: days ? runKpis(days) : null,
     previousRuns: prevDays ? runKpis(prevDays) : null,
+    workflow,
     options,
   }
 }

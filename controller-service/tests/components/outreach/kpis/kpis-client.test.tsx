@@ -148,6 +148,34 @@ describe('KpisClient', () => {
     expect(screen.getByLabelText('Workflow version')).toBeTruthy()
   })
 
+  it("on a workflow's page without calls shows its results and steps in its own cards, and no call numbers", async () => {
+    const none = { previews: 0, previewOpens: null, claimed: 0, transferred: 0, paid: 0, costPaise: 0, costPerClaimPaise: null, costPerPaidPaise: null }
+    const step = { nodeId: 't', type: 'trigger.list', label: 'Every morning', kind: 'other', runs: 4, ofFirst: 1, failRate: 0, failed: 0, held: 0, retries: 0, topError: null, waited: 0, stillWaiting: 0, waitP50Ms: null, waitP90Ms: null }
+    const workflow = {
+      profile: { calls: false, whatsapp: true, sms: false, email: false, showcase: true, waits: false },
+      steps: { funnel: [step], failures: [], waits: [] },
+      results: { ...none, previews: 3, claimed: 1 },
+      previousResults: none,
+    }
+    const quiet = callKpis([])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(url)
+        return { ok: true, json: async () => ({ kpis: { ...report, calls: quiet, previousCalls: quiet, workflow } }) } as Response
+      })
+    )
+    const { container } = render(<KpisClient workflowId="w1" />)
+    expect(await screen.findByText('Previews built')).toBeTruthy()
+    expect(screen.getByText('Step funnel')).toBeTruthy()
+    expect(screen.getByText('Every morning')).toBeTruthy()
+    expect(screen.queryByText('Call funnel')).toBeNull()
+    expect(screen.queryByText('By workflow')).toBeNull()
+    expect(container.querySelector('[data-widget-area="console.workflows.w_w1.results"]')).toBeTruthy()
+    expect(container.querySelector('[data-widget-area="console.workflows.w_w1.steps"]')).toBeTruthy()
+    expect(container.querySelector('[data-widget-area^="console.workflows.kpis."]')).toBeNull()
+  })
+
   it('shows the error and keeps the filters', async () => {
     fail = true
     render(<KpisClient />)
