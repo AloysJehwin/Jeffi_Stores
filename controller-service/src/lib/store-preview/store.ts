@@ -17,7 +17,7 @@ import {
   type PreviewInput, type PreviewList, type PreviewRow, type PreviewState, type StorePreview,
 } from './model'
 import { fillPictures, withKnownPictures } from './pictures'
-import { saidNo } from './refusal'
+import { saidNo, wantsNone } from './refusal'
 
 // The previews (store_previews). Making one contacts nobody: whoever sends the link asks the contact rules first.
 
@@ -38,13 +38,15 @@ const oneLine = (v: string | null | undefined, max: number) => (v ?? '').replace
 
 /**
  * Makes a preview, or makes the shop's earlier one again on the same link (`source` + `sourceRef`). Costs nothing: a
- * ready-made design, example products and free photos. A shop that removed its preview gets no second one.
+ * ready-made design, example products and free photos. A shop that removed its preview gets no second one, and one that
+ * said no gets none.
  */
-export async function makePreview(input: PreviewInput, actor: string): Promise<{ id: string; token: string }> {
+export async function makePreview(input: PreviewInput, actor: string): Promise<{ id: string; token: string; filling: boolean; expiresAt: string }> {
   const name = oneLine(input.name, NAME_MAX)
   if (!name) throw new PreviewError('name')
   const country = normalCountry(input.country)
   if (signupAccess(country, await intlSignupsEnabled()) !== 'open') throw new PreviewError('country')
+  if (await wantsNone(input.source, input.sourceRef)) throw new PreviewError('removed')
   const city = oneLine(input.city, 80) || null
   const { trade, products } = input
   const logo = trustedMediaUrl(input.logo)
@@ -60,16 +62,16 @@ export async function makePreview(input: PreviewInput, actor: string): Promise<{
        catalog = EXCLUDED.catalog, own_products = EXCLUDED.own_products, revision = store_previews.revision + 1, filled_at = EXCLUDED.filled_at,
        expires_at = EXCLUDED.expires_at, updated_at = now()
      WHERE store_previews.removed_at IS NULL
-     RETURNING id, token`,
+     RETURNING id, token, expires_at`,
     [
       randomBytes(16).toString('base64url'), name, trade, city, country, asLocale(input.language), JSON.stringify(look), JSON.stringify(catalog), made.own,
       input.sourceRef ? input.source || 'other' : input.source || null, input.sourceRef || null, complete, actor, PREVIEW_DAYS,
     ]
   )
-  const row = r.rows[0] as { id: string; token: string } | undefined
+  const row = r.rows[0] as { id: string; token: string; expires_at: Date } | undefined
   if (!row) throw new PreviewError('removed')
   if (!complete) await afterResponse(() => fillPictures(row.id))
-  return row
+  return { id: row.id, token: row.token, filling: !complete, expiresAt: iso(row.expires_at)! }
 }
 
 const LIVE = 'removed_at IS NULL AND expires_at > now()'
@@ -144,10 +146,11 @@ export async function sweepPreviews(): Promise<number> {
   return r.rowCount ?? 0
 }
 
+/** Several values of one field are an or. */
 export interface PreviewFilter {
-  state?: PreviewState
-  trade?: ShopTrade
-  country?: string
+  state?: PreviewState[]
+  trade?: ShopTrade[]
+  country?: string[]
   q?: string
   page?: number
   pageSize?: number
@@ -160,9 +163,10 @@ export async function listPreviews(f: PreviewFilter = {}): Promise<PreviewList> 
   const pageSize = Math.min(Math.max(f.pageSize ?? PREVIEWS_PAGE_SIZE, 1), 200)
   const page = Math.max(f.page ?? 1, 1)
   const params: unknown[] = []
-  const where = [f.state ? `${STATE} = $${params.push(f.state)}` : 'removed_at IS NULL']
-  if (f.trade) where.push(`trade = $${params.push(f.trade)}`)
-  if (f.country) where.push(`country = $${params.push(f.country)}`)
+  const oneOf = (column: string, values: string[]) => `${column} = ANY($${params.push(values)}::text[])`
+  const where = [f.state?.length ? oneOf(STATE, f.state) : 'removed_at IS NULL']
+  if (f.trade?.length) where.push(oneOf('trade', f.trade))
+  if (f.country?.length) where.push(oneOf('country', f.country))
   const q = f.q?.trim()
   if (q) {
     const like = `$${params.push(`%${q.replace(/[\\%_]/g, c => `\\${c}`)}%`)}`

@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
-const nav = vi.hoisted(() => ({ query: '', write: true }))
+const nav = vi.hoisted(() => ({ query: '', write: true, refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(nav.query),
   usePathname: () => '/workflows/shops',
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: nav.refresh }),
 }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => nav.write }))
 vi.mock('@/components/admin/AdminSelect', () => ({
-  default: ({ value, onChange, options, ariaLabel }: { value?: string; onChange?: (v: string) => void; options: { value: string; label: string }[]; ariaLabel?: string }) => (
-    <select aria-label={ariaLabel} value={value ?? ''} onChange={e => onChange?.(e.target.value)}>
+  default: ({ id, value, onChange, options, ariaLabel }: { id?: string; value?: string; onChange?: (v: string) => void; options: { value: string; label: string }[]; ariaLabel?: string }) => (
+    <select id={id} aria-label={ariaLabel} value={value ?? ''} onChange={e => onChange?.(e.target.value)}>
       <option value="" />
       {options.filter(o => o.value).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
@@ -18,6 +18,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
+import { ToastProvider } from '@/contexts/ToastContext'
 import ShopsClient from '@controller/app/(controller)/controller/workflows/shops/ShopsClient'
 import { CONTACT_RULES } from '@controller/lib/outreach/shops/contact-rules'
 import { SHOPS_API, type ShopRow } from '@controller/lib/outreach/shops/model'
@@ -36,6 +37,7 @@ beforeEach(() => {
   calls.length = 0
   nav.query = ''
   nav.write = true
+  nav.refresh.mockReset()
   rows = [shop()]
   answer = { status: 200, body: { changed: 1 } }
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -48,9 +50,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
-const show = () => render(<ConfirmProvider><ShopsClient /></ConfirmProvider>)
+const show = (states = ['IN-TN']) => render(<ToastProvider><ConfirmProvider><ShopsClient states={states} /></ConfirmProvider></ToastProvider>)
+const onPhone = () => vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList)
+const states = () => screen.queryAllByRole('option', { name: /^State: / }).map(o => o.textContent!.slice(7))
 const sent = (method: string) => calls.filter(c => c.method === method)
 const asked = () => new URL(sent('GET').at(-1)!.url, 'http://x').searchParams
 const openSearch = async () => {
@@ -78,31 +83,56 @@ describe('ShopsClient', () => {
     expect(link.getAttribute('rel')).toMatch(/noopener/)
   })
 
-  it('asks the API for what the address filters by', async () => {
-    nav.query = 'country=IN&region=IN-TN&trade=clothes&way=call&website=no&search=silk'
+  it('asks the API for what the address filters by, several states and trades at once', async () => {
+    nav.query = 'country=IN&region=IN-TN%7CIN-KL&trade=clothes%7Cbooks&way=call&website=no&q=silk'
     show()
     await screen.findAllByText('Mala Silks')
-    expect(Object.fromEntries(asked())).toEqual({ country: 'IN', region: 'IN-TN', trade: 'clothes', way: 'call', website: 'no', q: 'silk', page: '1' })
+    expect(Object.fromEntries(asked())).toEqual({ country: 'IN', region: 'IN-TN|IN-KL', trade: 'clothes|books', way: 'call', website: 'no', q: 'silk', page: '1' })
+    expect(screen.getByText('State: Tamil Nadu, Kerala')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Sells filter' })).toBeTruthy()
   })
 
-  it('leaves out a state of the country chosen before', async () => {
-    nav.query = 'country=US&region=IN-TN'
-    show()
-    await waitFor(() => expect(sent('GET').length).toBeGreaterThan(0))
-    expect(Object.fromEntries(asked())).toEqual({ country: 'US', page: '1' })
+  it('offers only states that have shops, with their country once there are several', async () => {
+    const view = show(['IN-TN'])
+    await screen.findAllByText('Mala Silks')
+    expect(states()).toEqual(['Tamil Nadu'])
+    view.unmount()
+    show(['US-TX', 'IN-TN', 'IN-XX'])
+    await screen.findAllByText('Mala Silks')
+    expect(states()).toEqual(['Tamil Nadu (India)', 'Texas (United States)'])
+    cleanup()
+    show([])
+    await screen.findAllByText('Mala Silks')
+    expect(states()).toEqual([])
   })
 
-  it('takes a shop off the list, and puts it back in the other view', async () => {
+  it('takes a shop off the list, undoes it, and puts one back in the other view', async () => {
     const view = show()
     fireEvent.click((await screen.findAllByRole('button', { name: 'Take off the list' }))[0])
     await waitFor(() => expect(sent('PATCH')[0]?.body).toEqual({ ids: ['b1'], status: 'dropped' }))
     await waitFor(() => expect(sent('GET').length).toBe(2))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(sent('PATCH')[1]?.body).toEqual({ ids: ['b1'], status: 'found' }))
     view.unmount()
-    nav.query = 'status=dropped'
+    nav.query = 'dropped=true'
     rows = [shop({ status: 'dropped' })]
     show()
     fireEvent.click((await screen.findAllByRole('button', { name: 'Put back on the list' }))[0])
-    await waitFor(() => expect(sent('PATCH')[1]?.body).toEqual({ ids: ['b1'], status: 'found' }))
+    await waitFor(() => expect(sent('PATCH')[2]?.body).toEqual({ ids: ['b1'], status: 'found' }))
+    expect(asked().get('dropped')).toBe('true')
+    // A shop off the list gets no preview.
+    expect(screen.queryByRole('button', { name: 'Make a preview' })).toBeNull()
+  })
+
+  it('makes a preview for a listed shop, with what the list knows already typed', async () => {
+    answer = { status: 201, body: { id: 'p1', url: 'https://ecom.example/store-preview/x', filling: false, expiresAt: '2027-01-28T00:00:00.000Z' } }
+    show()
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a preview' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect((dialog.getByLabelText(/Shop's name/) as HTMLInputElement).value).toBe('Mala Silks')
+    fireEvent.click(dialog.getByRole('button', { name: 'New preview' }))
+    await waitFor(() => expect(sent('POST')[0]?.body).toMatchObject({ shop: 'b1', name: 'Mala Silks', trade: 'clothes', city: 'Madurai', country: 'IN', language: 'ta' }))
+    expect(await screen.findByText('https://ecom.example/store-preview/x')).toBeTruthy()
   })
 
   it('only shows the list to somebody who may not write', async () => {
@@ -111,11 +141,68 @@ describe('ShopsClient', () => {
     await screen.findAllByText('Mala Silks')
     expect(screen.queryByRole('button', { name: 'Find shops' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Take off the list' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Make a preview' })).toBeNull()
+  })
+})
+
+describe('ShopsClient on a phone', () => {
+  const card = (name: string) => screen.getByText(name).closest('[data-list-card]') as HTMLElement
+  beforeEach(() => {
+    onPhone()
+    rows = [shop(), shop({ id: 'b2', ref: 'node/2', name: 'Ravi Books', trade: 'books', city: 'Salem', phone: null, email: 'ravi@books.example', way: 'mail', website: 'https://ravi.example' })]
+  })
+
+  it('is a card per shop with its trade, town, language and way of contact, and opens the rest', async () => {
+    show()
+    const own = within(await waitFor(() => card('Mala Silks')))
+    for (const text of ['Clothes · Madurai, Tamil Nadu', 'Tamil', 'Call']) expect(own.getByText(text), text).toBeTruthy()
+    fireEvent.click(own.getByRole('button'))
+    const sheet = within(await screen.findByRole('dialog'))
+    for (const text of ['••••3210', '4 East Street, 625001', 'None']) expect(sheet.getByText(text), text).toBeTruthy()
+    expect(sheet.getByRole('link', { name: 'Open Mala Silks on the map' }).getAttribute('href')).toBe('https://www.openstreetmap.org/node/1')
+    expect(document.body.textContent).not.toContain('9876543210')
+  })
+
+  it('takes one off from its details, or several ticked cards at once', async () => {
+    show()
+    fireEvent.click(within(await waitFor(() => card('Mala Silks'))).getByRole('button'))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take off the list' }))
+    await waitFor(() => expect(sent('PATCH')[0]?.body).toEqual({ ids: ['b1'], status: 'dropped' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    for (const name of ['Mala Silks', 'Ravi Books']) fireEvent.click(within(card(name)).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Take off the list' }))
+    await waitFor(() => expect(sent('PATCH')[1]?.body).toEqual({ ids: ['b1', 'b2'], status: 'dropped' }))
+    await waitFor(() => expect((within(card('Mala Silks')).getByRole('checkbox') as HTMLInputElement).checked).toBe(false))
+  })
+
+  it('closes the details before the preview opens, and keeps what was typed', async () => {
+    show()
+    const open = async () => {
+      fireEvent.click(within(await waitFor(() => card('Ravi Books'))).getByRole('button'))
+      fireEvent.click(await screen.findByRole('button', { name: 'Make a preview' }))
+      await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
+      return within(screen.getByRole('dialog'))
+    }
+    let dialog = await open()
+    fireEvent.change(dialog.getByLabelText('Its products'), { target: { value: 'Atlas, 350' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    dialog = await open()
+    expect((dialog.getByLabelText('Its products') as HTMLTextAreaElement).value).toBe('Atlas, 350')
+  })
+
+  it('offers no ticks and no actions to somebody who may only read', async () => {
+    nav.write = false
+    show()
+    const own = within(await waitFor(() => card('Mala Silks')))
+    expect(own.queryByRole('checkbox')).toBeNull()
+    fireEvent.click(own.getByRole('button'))
+    expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: 'Take off the list' })).toBeNull()
   })
 })
 
 describe('FindShops', () => {
-  it('searches one state for every trade, shows what was left out and why, and reads the list again', async () => {
+  it('searches one state for every trade, says in one line what was left out and on a tap why, and reads the list again', async () => {
     answer = { status: 200, body: { found: 40, added: 12, updated: 1, left: { ...empty, chain: 20, noWay: 1 }, cut: true } }
     const dialog = await openSearch()
     const go = dialog.getByRole('button', { name: 'Find shops' }) as HTMLButtonElement
@@ -125,13 +212,17 @@ describe('FindShops', () => {
     fireEvent.change(dialog.getByLabelText('State'), { target: { value: 'IN-TN' } })
     fireEvent.click(go)
     expect(await dialog.findByText('Tamil Nadu: 12 added, 1 brought up to date')).toBeTruthy()
-    for (const text of ['20 belong to a chain', '1 has no contact this country allows', /The map has more than 3000 here/]) expect(dialog.getByText(text)).toBeTruthy()
+    expect(dialog.getByText(/The map has more than 3000 here/)).toBeTruthy()
+    const why = dialog.getByText('21 shops left out').closest('details')!
+    expect(why.open).toBe(false)
+    for (const text of ['20 belong to a chain', '1 has no contact this country allows']) expect(within(why).getByText(text)).toBeTruthy()
     expect(dialog.queryByText(/on the map twice/)).toBeNull()
     const { method, url, body } = sent('POST')[0]
     expect([method, url]).toEqual(['POST', SHOPS_API])
     expect(body).toMatchObject({ region: 'IN-TN', withoutWebsite: true })
     expect((body as { trades: string[] }).trades).toHaveLength(17)
     await waitFor(() => expect(sent('GET').length).toBe(2))
+    expect(nav.refresh).toHaveBeenCalled()
   })
 
   it('offers the states and the rule of the country chosen, and keeps the trades picked', async () => {
@@ -146,6 +237,7 @@ describe('FindShops', () => {
     fireEvent.click(dialog.getByRole('switch', { name: 'Only shops without their own website' }))
     fireEvent.click(dialog.getByRole('button', { name: 'Find shops' }))
     expect(await dialog.findByText('Victoria: 0 added, 0 brought up to date')).toBeTruthy()
+    expect(dialog.queryByText(/left out/)).toBeNull()
     expect(sent('POST')[0].body).toEqual({ region: 'AU-VIC', trades: ['books'], withoutWebsite: false })
     expect(sent('GET')).toHaveLength(1)
   })

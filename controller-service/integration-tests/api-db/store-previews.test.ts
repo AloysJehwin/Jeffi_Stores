@@ -35,6 +35,7 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
   const clear = async () => {
     await cp.query(`DELETE FROM store_previews WHERE created_by = $1`, [ACTOR])
     await cp.query(`DELETE FROM outreach_shops WHERE found_by = $1`, [ACTOR])
+    await cp.query(`DELETE FROM outreach_contacts WHERE source = $1`, [ACTOR])
     await cp.query(`DELETE FROM outreach_suppressions WHERE phone = $1`, [PHONE])
     await cp.query(`DELETE FROM owners WHERE email LIKE $1`, [`%-${tag}@example.com`])
   }
@@ -50,8 +51,10 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
   })
 
   it('makes a preview nobody can guess the address of, and finds its pictures afterwards', async () => {
-    const { id, token } = await make({ colours: 'maroon', products: [{ name: 'School Atlas', price: 350 }] })
+    const { id, token, filling, expiresAt } = await make({ colours: 'maroon', products: [{ name: 'School Atlas', price: 350 }] })
     expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/)
+    expect(filling).toBe(true)
+    expect(Math.round((Date.parse(expiresAt) - Date.now()) / 86_400_000)).toBe(30)
     expect((await row(id)).filled_at).toBeNull()
     expect(h.photo).not.toHaveBeenCalled()
     expect(await s.previewByToken(token)).toMatchObject({ filling: true, knowsShop: false })
@@ -72,6 +75,7 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     const second = await make({ name: `Apitest Paper ${tag}` })
     expect(h.later).toHaveLength(0)
     expect(h.photo.mock.calls.length).toBe(asked)
+    expect(second.filling).toBe(false)
     expect((await row(second.id)).filled_at).not.toBeNull()
   })
 
@@ -88,7 +92,7 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     const a = await make(from)
     const [old] = h.later.splice(0)
     const b = await make({ ...from, name: `Apitest Atlas ${tag}` })
-    expect(b).toEqual(a)
+    expect([b.id, b.token]).toEqual([a.id, a.token])
     await old()
     const p = (await s.previewByToken(a.token))!
     expect([p.name, p.revision, p.knowsShop]).toEqual([`Apitest Atlas ${tag}`, 2, true])
@@ -127,7 +131,7 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     await cp.query(`UPDATE store_previews SET expires_at = now() - interval '1 day' WHERE id = $1`, [id])
     expect(await s.previewByToken(token)).toBeNull()
     expect(await s.noteOpened(token)).toBe(false)
-    expect((await s.listPreviews({ q: tag, state: 'ended' })).rows.map(x => x.id)).toEqual([id])
+    expect((await s.listPreviews({ q: tag, state: ['ended'] })).rows.map(x => x.id)).toEqual([id])
     await cp.query(`UPDATE store_previews SET expires_at = now() - interval '31 days' WHERE id = $1`, [id])
     await s.sweepPreviews()
     expect(await row(id)).toBeUndefined()
@@ -152,6 +156,31 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     await expect(make(from)).rejects.toMatchObject({ code: 'removed', status: 409 })
     // Not even by hand: the empty row is what keeps it from being made again.
     expect(await s.deletePreviews([id])).toBe(0)
+  })
+
+  it('makes none for a shop that said no before: off the list, a blocked number, a contact that opted out', async () => {
+    const shop = async (status: string, phone: string | null, n: number) =>
+      (
+        await cp.query(
+          `INSERT INTO outreach_shops (source_ref, name, trade, country, region, language, phone, email, way, status, found_by)
+           VALUES ($1, $2, 'books', 'IN', 'IN-TN', 'ta', $3, $4, 'call', $5, $6) RETURNING id`,
+          [`node/${parseInt(tag, 16) + n}`, `Apitest Books ${tag}`, phone, phone ? null : `shop-${tag}@example.com`, status, ACTOR]
+        )
+      ).rows[0].id as string
+    const from = (source: string, sourceRef: string) => make({ source, sourceRef })
+    await expect(from('shop_list', await shop('dropped', null, 1))).rejects.toMatchObject({ code: 'removed', status: 409 })
+    const listed = await shop('found', PHONE, 2)
+    await expect(from('shop_list', listed)).resolves.toBeTruthy()
+    await cp.query(`INSERT INTO outreach_suppressions (phone, source) VALUES ($1, $2)`, [PHONE, ACTOR])
+    await expect(from('shop_list', listed)).rejects.toMatchObject({ code: 'removed' })
+    await cp.query(`DELETE FROM outreach_suppressions WHERE phone = $1`, [PHONE])
+
+    const contact = (
+      await cp.query(`INSERT INTO outreach_contacts (program, phone, business_name, status, source) VALUES ('showcase-offer', $1, 'Apitest', 'opted_out', $2) RETURNING id`, [PHONE, ACTOR])
+    ).rows[0].id as string
+    await expect(from('contact', contact)).rejects.toMatchObject({ code: 'removed' })
+    await cp.query(`UPDATE outreach_contacts SET status = 'new' WHERE id = $1`, [contact])
+    await expect(from('contact', contact)).resolves.toBeTruthy()
   })
 
   it('remembers the owner who took it, and a later removal is then no opt-out', async () => {
@@ -188,10 +217,12 @@ describe.skipIf(!API_DB_ENABLED)('store previews (real DB)', () => {
     await s.noteOpened(b.token)
     const ids = async (f: object) => (await s.listPreviews({ q: tag, ...f })).rows.map(x => x.id)
     expect(await ids({})).toEqual([b.id, a.id])
-    expect(await ids({ state: 'made' })).toEqual([a.id])
-    expect(await ids({ state: 'opened' })).toEqual([b.id])
-    expect(await ids({ trade: 'shoes' })).toEqual([b.id])
-    expect(await ids({ country: 'IN' })).toEqual([a.id])
+    expect(await ids({ state: ['made'] })).toEqual([a.id])
+    expect(await ids({ state: ['opened'] })).toEqual([b.id])
+    expect(await ids({ state: ['made', 'opened'], trade: ['shoes', 'books'], country: ['IN', 'DE'] })).toEqual([b.id, a.id])
+    expect(await ids({ trade: ['shoes'] })).toEqual([b.id])
+    expect(await ids({ country: ['IN'] })).toEqual([a.id])
+    expect(await ids({ state: [] })).toEqual([b.id, a.id])
     expect(await ids({ q: '%' })).toEqual([])
     expect(await s.listPreviews({ q: tag, pageSize: 1, page: 2 })).toMatchObject({ total: 2, page: 2, pageSize: 1, rows: [{ id: a.id, city: 'Madhuranagar', filling: true }] })
     expect(await s.deletePreviews([a.id, b.id])).toBe(2)

@@ -48,12 +48,14 @@ describe('/api/admin/ecom/outreach/shops', () => {
     for (const f of Object.values(m)) expect(f).not.toHaveBeenCalled()
   })
 
-  it('passes the filters on and drops empty ones', async () => {
-    expect((await get('?country=IN&region=IN-TN&trade=books&way=call&website=no&q=silk&page=2&status=')).status).toBe(200)
-    expect(m.list).toHaveBeenCalledWith({ country: 'IN', region: 'IN-TN', trade: 'books', way: 'call', website: 'no', q: 'silk', page: 2 })
+  it('passes the filters on, several values of one too, and drops empty ones', async () => {
+    expect((await get('?country=IN&region=IN-TN%7CIN-KL&trade=books%7Cclothes&way=call&website=no&q=silk&page=2&dropped=')).status).toBe(200)
+    expect(m.list).toHaveBeenCalledWith({ country: ['IN'], region: ['IN-TN', 'IN-KL'], trade: ['books', 'clothes'], way: ['call'], website: 'no', q: 'silk', page: 2, status: 'found' })
+    await get('?dropped=true')
+    expect(m.list).toHaveBeenLastCalledWith({ status: 'dropped' })
   })
 
-  it.each(['?country=DE', '?region=IN-XX', '?trade=weapons', '?way=whatsapp', '?page=0', '?pageSize=501'])('refuses %s', async query => {
+  it.each(['?country=DE', '?country=IN%7CDE', '?region=IN-XX', '?trade=weapons', '?way=whatsapp', '?dropped=1', '?page=0', '?pageSize=501'])('refuses %s', async query => {
     expect((await get(query)).status).toBe(400)
     expect(m.list).not.toHaveBeenCalled()
   })

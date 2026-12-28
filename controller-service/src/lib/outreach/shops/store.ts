@@ -74,11 +74,12 @@ async function save(country: string, region: string, shops: MapShop[], actor: st
   return { added, updated: r.rows.length - added }
 }
 
+/** Several values of one field are an or. */
 export interface ShopFilter {
-  country?: string
-  region?: string
-  trade?: ShopTrade
-  way?: ShopWay
+  country?: string[]
+  region?: string[]
+  trade?: ShopTrade[]
+  way?: ShopWay[]
   /** yes: has a site of its own. */
   website?: 'yes' | 'no'
   q?: string
@@ -100,13 +101,13 @@ export async function listShops(f: ShopFilter = {}): Promise<ShopList> {
   const params: unknown[] = [f.status ?? 'found']
   // A dropped shop past its keeping time has no name left.
   const where = ['status = $1', `name <> ''`]
-  const eq = (column: string, value: string | undefined) => {
-    if (value) where.push(`${column} = $${params.push(value)}`)
+  const oneOf = (column: string, values: string[] | undefined) => {
+    if (values?.length) where.push(`${column} = ANY($${params.push(values)}::text[])`)
   }
-  eq('country', f.country)
-  eq('region', f.region)
-  eq('trade', f.trade)
-  eq('way', f.way)
+  oneOf('country', f.country)
+  oneOf('region', f.region)
+  oneOf('trade', f.trade)
+  oneOf('way', f.way)
   if (f.website) where.push(`website IS ${f.website === 'yes' ? 'NOT ' : ''}NULL`)
   const q = f.q?.trim()
   if (q) {
@@ -120,6 +121,12 @@ export async function listShops(f: ShopFilter = {}): Promise<ShopList> {
     db.query(`SELECT count(*)::int AS n FROM outreach_shops WHERE ${w}`, params),
   ])
   return { rows: rows.rows.map(toRow), total: count.rows[0]?.n ?? 0, page, pageSize }
+}
+
+/** The states that have shops, taken-off ones included. */
+export async function shopRegions(): Promise<string[]> {
+  const r = await outreachPool().query(`SELECT DISTINCT region FROM outreach_shops WHERE name <> ''`)
+  return (r.rows as { region: string }[]).map(x => x.region)
 }
 
 /** Takes shops off the list or puts them back. A dropped one is not found again. */

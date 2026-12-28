@@ -110,9 +110,23 @@ export interface PreviewRow {
   createdAt: string
 }
 
-export interface PreviewList {
-  rows: PreviewRow[]
+export interface PreviewList<R extends PreviewRow = PreviewRow> {
+  rows: R[]
   total: number
   page: number
   pageSize: number
+}
+
+/** A row as the console gets it: with the address to pass on. */
+export interface PreviewLink extends PreviewRow {
+  url: string
+}
+
+/** The answer to a new one. */
+export interface MadePreview {
+  id: string
+  url: string
+  /** Still looking for pictures. */
+  filling: boolean
+  expiresAt: string
 }

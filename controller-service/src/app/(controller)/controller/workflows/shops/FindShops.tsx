@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { ChevronDown } from 'lucide-react'
 import { countryName } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
@@ -28,6 +29,13 @@ export default function FindShops({ open, country: from, onClose, onFound }: { o
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<(ShopSearchResult & { state: string }) | null>(null)
   const rule = CONTACT_RULES[country]
+  const leftOut = LEFT_OUT.filter(k => result?.left[k])
+  const answer = useRef<HTMLDivElement>(null)
+
+  // On a phone the answer stands below the fold of the form.
+  useEffect(() => {
+    if (error || result) answer.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [error, result])
 
   async function search() {
     setBusy(true)
@@ -89,15 +97,27 @@ export default function FindShops({ open, country: from, onClose, onFound }: { o
           {t(`outreach.shops.wayHints.${rule.ways[0]}`)}{' '}
           <a href={rule.source} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">{t('outreach.shops.rule', { date: dateIN(rule.read, locale) })}</a>
         </p>
-        {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
-        {result && (
-          <div role="status" className="space-y-1 rounded-lg border border-border-default bg-surface-secondary p-3 text-sm">
-            <p className="font-medium text-foreground">{t('outreach.shops.result', { state: result.state, added: result.added, updated: result.updated })}</p>
-            <ul className="text-xs text-foreground-muted">
-              {/* i18n-keys: controller.console.outreach.shops.left.* */}
-              {LEFT_OUT.filter(k => result.left[k]).map(k => <li key={k}>{t(`outreach.shops.left.${k}`, { count: result.left[k] })}</li>)}
-              {result.cut && <li>{t('outreach.shops.cut', { max: SHOPS_PER_SEARCH })}</li>}
-            </ul>
+        {(error || result) && (
+          <div ref={answer}>
+            {error && <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {result && (
+              <div role="status" className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm">
+                <p className="font-medium text-foreground">{t('outreach.shops.result', { state: result.state, added: result.added, updated: result.updated })}</p>
+                {result.cut && <p className="mt-1 text-xs text-foreground-muted">{t('outreach.shops.cut', { max: SHOPS_PER_SEARCH })}</p>}
+                {leftOut.length > 0 && (
+                  <details className="group text-xs text-foreground-muted">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+                      {t('outreach.shops.leftOut', { count: leftOut.reduce((n, k) => n + result.left[k], 0) })}
+                      <ChevronDown aria-hidden className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <ul className="space-y-1 pb-1">
+                      {/* i18n-keys: controller.console.outreach.shops.left.* */}
+                      {leftOut.map(k => <li key={k}>{t(`outreach.shops.left.${k}`, { count: result.left[k] })}</li>)}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
