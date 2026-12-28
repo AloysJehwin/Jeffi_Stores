@@ -32,6 +32,17 @@ describe('saveShowcaseDetails, a new draft', () => {
   })
 })
 
+describe('saveShowcaseDetails, the content', () => {
+  it('keeps the page\'s words and the wishes kept for a custom design when the details form saves the content', async () => {
+    const SITE = '7a1f2c52-1b7e-4a39-9a4f-0d6c0b7c2d12'
+    const wishes = [{ text: 'an online booking calendar', at: '2026-12-29T10:00:00.000Z', from: 'call' }]
+    m.getOwnedShowcase.mockResolvedValue({ id: SITE, slug: 'lens', business: { name: 'Lens & Light' }, content: { services: [], work: [], reviews: [], stats: [], faqs: [], words: { headline: 'Light, done well' }, wishes } })
+    m.updateShowcase.mockImplementation(async (_id: string, patch: object) => ({ id: SITE, slug: 'lens', ...patch }))
+    await saveShowcaseDetails('owner-1', SITE, { content: { services: [{ title: 'Portraits' }] } })
+    expect(m.updateShowcase.mock.calls[0][1].content).toMatchObject({ services: [{ title: 'Portraits' }], words: { headline: 'Light, done well' }, wishes })
+  })
+})
+
 describe('saveShowcaseDetails, the map link', () => {
   const SITE = '6f0f1c52-1b7e-4a39-9a4f-0d6c0b7c2d11'
   const PLACE = 'https://www.google.com/maps/place/Lens/@13.05,80.25,17z/data=!3m1!4b1!8m2!3d13.0512!4d80.2489'

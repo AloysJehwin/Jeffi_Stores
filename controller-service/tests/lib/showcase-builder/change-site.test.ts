@@ -1,0 +1,301 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The AI of a Showcase site on its one ₹50 budget. A wish is done as far as a ready-made design can: colours, another
+// design, a section's version, hiding one, a dictated text and a photo by rules and without AI; a text in other words by
+// one small rewrite; what no design can do kept for a custom design and said. The page's words, service texts and
+// questions come in one call that keeps the owner's words and drops claims. Three wishes share the budget; at the limit
+// the page stays, all that needs no AI still works and the answer says texts can be changed in the dashboard.
+
+const h = vi.hoisted(() => {
+  class StudioBudgetError extends Error {
+    constructor() {
+      super('The free generation budget is spent')
+      this.name = 'StudioBudgetError'
+    }
+  }
+  class StudioAiDownError extends Error {
+    constructor() {
+      super('AI is down.')
+      this.name = 'StudioAiDownError'
+    }
+  }
+  return {
+    StudioBudgetError,
+    StudioAiDownError,
+    COST: 8,
+    site: null as any,
+    session: null as any,
+    answers: [] as unknown[],
+    calls: [] as { system: string; opts: any }[],
+    budgets: [] as number[],
+    budget: 0,
+    spent: 0,
+    hits: [] as { id: string; pageUrl: string }[],
+    during: null as null | (() => void),
+  }
+})
+
+vi.mock('@/lib/site/studio/ai', () => ({
+  StudioBudgetError: h.StudioBudgetError,
+  StudioAiDownError: h.StudioAiDownError,
+  orNull: (err: unknown) => {
+    if (err instanceof h.StudioAiDownError) throw err
+    return null
+  },
+  // A call costs ₹8 and needs that much left of the budget it runs on, as the studio's chat reserves its estimate.
+  askJson: async (system: string, _user: string, opts: unknown) => {
+    if (h.budget - h.spent < h.COST) throw new h.StudioBudgetError()
+    h.spent += h.COST
+    h.calls.push({ system, opts })
+    h.during?.()
+    return h.answers.shift() ?? null
+  },
+}))
+vi.mock('@controller/lib/site-studio/funded', () => ({
+  funded: async (_id: string, budget: number, fn: () => Promise<unknown>) => {
+    h.budgets.push(budget)
+    h.budget = budget
+    h.spent = 0
+    try {
+      return await fn()
+    } finally {
+      h.session = { ...h.session, spent_inr: Number(h.session.spent_inr || 0) + h.spent }
+    }
+  },
+}))
+vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({
+  buildRunning: () => false,
+  getStudioSession: async () => h.session,
+  updateStudioSession: async (_id: string, patch: Record<string, unknown>) => (h.session = { ...h.session, ...patch }),
+}))
+vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio: async () => h.session }))
+vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: async () => true }))
+vi.mock('@controller/lib/showcase-builder/revisions', () => ({ getRevision: async () => null }))
+vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ query: async () => ({ rows: [] }) }) }))
+vi.mock('@/lib/showcase/store', () => ({
+  getShowcaseById: async () => h.site,
+  updateShowcase: async (_id: string, patch: Record<string, unknown>) => (h.site = { ...h.site, ...patch }),
+}))
+vi.mock('@controller/lib/showcase-builder/pictures', () => ({
+  photoQuery: (v: unknown) => (typeof v === 'string' ? v.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean).join(' ') : ''),
+  searchPhotos: async () => h.hits,
+  pickPhoto: async (_q: string, _shape: string, id: string) => {
+    const n = id.split(':')[1]
+    return { url: `https://cdn.example.com/stock/pexels-${n}.jpg`, alt: 'Fresh bread', credit: { name: 'A. Photographer', url: null, source: 'pexels', pageUrl: `https://www.pexels.com/photo/${n}` } }
+  },
+}))
+
+import { cleanContent } from '@/lib/showcase/clean'
+import type { SectionKind } from '@/lib/site/themes/showcase'
+import { changeSite, routeByRules } from '@controller/lib/showcase-builder/change-site'
+import { recipeOf, useDesign } from '@controller/lib/showcase-builder/design'
+import { claimFree, writeWords } from '@controller/lib/showcase-builder/write-words'
+
+const BAKERY = {
+  id: 'site-1',
+  ownerId: 'owner-1',
+  status: 'draft',
+  country: 'IN',
+  business: { name: 'Sample Bakes', profession: 'Bakery', city: 'Madurai', phone: '+91 90000 00000', hours: 'Mon to Sat, 8 am to 9 pm', address: '12 Example Street' },
+  content: { services: [{ title: 'Birthday cakes' }, { title: 'Cookies' }, { title: 'Breads' }], work: [], reviews: [], stats: [], faqs: [] },
+}
+
+beforeEach(async () => {
+  h.site = structuredClone(BAKERY)
+  h.session = { id: 'sess-1', product: 'showcase', site_id: 'site-1', owner_id: 'owner-1', spent_inr: 0, pages: {}, direction: null }
+  h.answers.length = 0
+  h.calls.length = 0
+  h.budgets.length = 0
+  h.hits = []
+  h.during = null
+  await useDesign(h.site, 'glass-local', { colours: 'mint' })
+})
+
+const ctx = { look: 'glass', shown: ['header', 'opening', 'services', 'questions', 'contact', 'footer'] as SectionKind[], hidden: [] as SectionKind[] }
+
+describe('routeByRules', () => {
+  it('tells colours, a look, a section, hiding, a text and a photo apart without AI', () => {
+    expect(routeByRules('can the colours be blue', ctx)).toEqual({ action: 'colours', colours: 'lagoon' })
+    expect(routeByRules('change the colours', ctx)).toEqual({ action: 'colours' })
+    expect(routeByRules('make it look more modern', ctx)).toEqual({ action: 'look' })
+    expect(routeByRules('show the services in a different way', ctx)).toEqual({ action: 'section', kind: 'services' })
+    expect(routeByRules('please remove the FAQ', ctx)).toEqual({ action: 'hide', kind: 'questions' })
+    expect(routeByRules('bring back the questions', { ...ctx, hidden: ['questions'] })).toEqual({ action: 'show', kind: 'questions' })
+    expect(routeByRules('change the headline to "Fresh every morning"', ctx)).toEqual({ action: 'text', key: 'headline', text: 'Fresh every morning' })
+    expect(routeByRules("the headline is too long, it's hard to read", ctx)).toEqual({ action: 'text', key: 'headline' })
+    expect(routeByRules('the services heading should be friendlier', ctx)).toEqual({ action: 'text', key: 'services_title' })
+    expect(routeByRules('the story text should sound warmer', ctx)).toEqual({ action: 'text', key: 'story_text' })
+    expect(routeByRules('the reviews text is too long', ctx)).toEqual({ action: 'text', key: 'reviews_lead' })
+    expect(routeByRules('the button should say "Order now"', ctx)).toEqual({ action: 'text', key: 'cta', text: 'Order now' })
+    expect(routeByRules('use a photo of fresh bread instead', ctx)).toEqual({ action: 'photo', subject: 'fresh bread' })
+    expect(routeByRules('add an online booking calendar', ctx)).toBeNull()
+  })
+})
+
+describe('changeSite', () => {
+  it('changes the colours, hides a section and puts a dictated text in at once, without AI', async () => {
+    let r = await changeSite(h.site, 'can the colours be blue', 'call')
+    expect(r.done).toMatchObject({ what: 'look', label: 'the colours', ok: true })
+    expect(recipeOf(h.session)!.colours).toBe('lagoon')
+    r = await changeSite(h.site, 'please remove the FAQ')
+    expect(r.done).toMatchObject({ what: 'section', label: 'the questions', ok: true })
+    expect(recipeOf(h.session)!.hide).toEqual(['questions'])
+    r = await changeSite(h.site, 'change the headline to "Fresh every morning"')
+    expect(r.done).toMatchObject({ what: 'text', label: 'the headline', ok: true })
+    expect(h.site.content.words.headline).toBe('Fresh every morning')
+    expect(h.calls).toHaveLength(0)
+    expect(h.session.spent_inr).toBe(0)
+  })
+
+  it('makes a new photo of what they asked for, never one the page shows already, and says when none is found', async () => {
+    h.site.content.pictures = [{ image: 'https://cdn.example.com/stock/pexels-1.jpg', at: 0, credit: { name: 'A', url: null, source: 'pexels', pageUrl: 'https://www.pexels.com/photo/1' } }]
+    h.hits = [
+      { id: 'pexels:1', pageUrl: 'https://www.pexels.com/photo/1' },
+      { id: 'pexels:2', pageUrl: 'https://www.pexels.com/photo/2' },
+    ]
+    const r = await changeSite(h.site, 'use a photo of fresh bread instead', 'call')
+    expect(r.done).toMatchObject({ what: 'photo', ok: true })
+    expect(h.site.content.pictures).toHaveLength(1)
+    expect(h.site.content.pictures[0]).toMatchObject({ image: 'https://cdn.example.com/stock/pexels-2.jpg', at: 0 })
+    h.hits = []
+    const none = await changeSite(h.site, 'use a photo of a bicycle', 'call')
+    expect(none.done).toMatchObject({ what: 'photo', ok: false })
+    expect(h.site.content.pictures[0].image).toBe('https://cdn.example.com/stock/pexels-2.jpg')
+    expect(h.calls).toHaveLength(0)
+  })
+
+  it('rewrites a text in one small call, and keeps it when the new one makes a claim', async () => {
+    h.answers.push({ text: 'Warm bakes, made each morning' }, { text: 'The best bakery in town' })
+    const r = await changeSite(h.site, 'the headline should feel warmer', 'portal')
+    expect(r.done).toMatchObject({ what: 'text', label: 'the headline', ok: true })
+    expect(h.site.content.words.headline).toBe('Warm bakes, made each morning')
+    expect(h.calls[0].opts).toMatchObject({ maxTokens: 300 })
+    const kept = await changeSite(h.site, 'the headline should be bolder', 'portal')
+    expect(kept.done.ok).toBe(false)
+    expect(h.site.content.words.headline).toBe('Warm bakes, made each morning')
+  })
+
+  it('three wishes in a row share one budget', async () => {
+    h.answers.push({ text: 'Fresh bakes for every day' }, { text: 'What we bake' }, { text: 'Order your cake' })
+    await changeSite(h.site, 'make the headline simpler', 'call')
+    await changeSite(h.site, 'the services heading should be friendlier', 'call')
+    await changeSite(h.site, 'the button should be more inviting', 'call')
+    expect(h.budgets).toEqual([50, 42, 34])
+    expect(h.session.spent_inr).toBe(24)
+    expect(h.site.content.words).toMatchObject({ headline: 'Fresh bakes for every day', services_title: 'What we bake', cta: 'Order your cake' })
+  })
+
+  it('the limit reached in the middle: the wish that needs AI is refused honestly, the page stays, the next without AI is done', async () => {
+    h.session.spent_inr = 36
+    h.answers.push({ text: 'Fresh bakes for every day' }, { text: 'What we bake' })
+    const a = await changeSite(h.site, 'make the headline simpler', 'call')
+    const b = await changeSite(h.site, 'the services heading should be friendlier', 'call')
+    const c = await changeSite(h.site, 'change the colours', 'call')
+    expect(a.done.ok).toBe(true)
+    expect(b.done.ok).toBe(false)
+    expect(b.done.said).toMatch(/dashboard/)
+    expect(h.site.content.words.services_title).toBeUndefined()
+    expect(c.done).toMatchObject({ what: 'look', ok: true })
+    expect(recipeOf(h.session)!.colours).toBe('aurora')
+    expect(h.session.spent_inr).toBe(44)
+  })
+
+  it('everything without AI still works at the limit', async () => {
+    h.session.spent_inr = 50
+    h.hits = [{ id: 'pexels:3', pageUrl: 'https://www.pexels.com/photo/3' }]
+    const wishes = ['can the colours be blue', 'show the services in a different way', 'please remove the FAQ', 'change the headline to "Fresh every morning"', 'use a photo of fresh bread', 'make it look more modern']
+    const failed: string[] = []
+    for (const wish of wishes) if (!(await changeSite(h.site, wish, 'call')).done.ok) failed.push(wish)
+    expect(failed).toEqual([])
+    expect(h.calls).toHaveLength(0)
+    const r = await changeSite(h.site, 'the services heading should be friendlier', 'call')
+    expect(r.done.ok).toBe(false)
+    expect(r.done.said).toMatch(/dashboard/)
+  })
+
+  it('keeps a wish no design can do for a custom design and says so; an unclear one is not kept', async () => {
+    h.answers.push({ action: 'none' }, { action: 'paint' })
+    const r = await changeSite(h.site, 'add an online booking calendar with payments', 'call')
+    expect(r.done).toMatchObject({ ok: false, noted: true })
+    expect(r.done.said).toMatch(/noted/)
+    expect(h.site.content.wishes).toHaveLength(1)
+    expect(h.site.content.wishes[0]).toMatchObject({ text: 'add an online booking calendar with payments', from: 'call' })
+    const u = await changeSite(h.site, 'hmm, something else', 'portal')
+    expect(u.done.noted).toBeUndefined()
+    expect(h.site.content.wishes).toHaveLength(1)
+    expect(h.calls[0].opts).toMatchObject({ modelHint: 'copy' })
+  })
+
+  it('puts a detail they said in its place without a new page', async () => {
+    h.answers.push({ action: 'detail', field: 'hours', value: 'Mon to Sat, 9 am to 7 pm' })
+    const r = await changeSite(h.site, 'we now close at seven', 'call')
+    expect(r.done).toMatchObject({ what: 'detail', ok: true })
+    expect(h.site.business.hours).toBe('Mon to Sat, 9 am to 7 pm')
+  })
+
+  it('keeps the twenty newest wishes', () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({ text: `wish ${i}`, at: '2026-12-29T10:00:00.000Z', from: 'portal' }))
+    const kept = cleanContent({ wishes: many }).wishes!
+    expect(kept).toHaveLength(20)
+    expect(kept[0].text).toBe('wish 5')
+    expect(kept[19].text).toBe('wish 24')
+  })
+})
+
+describe('claimFree', () => {
+  it('keeps out numbers, prices and boasts, unless they are the person\'s own', () => {
+    expect(claimFree('Fresh bread every morning')).toBe(true)
+    expect(claimFree('Cakes from ₹500')).toBe(false)
+    expect(claimFree('Cakes from ₹500', 'our cakes start at ₹500')).toBe(true)
+    expect(claimFree('Repairs from $40', 'we charge $40 a visit')).toBe(true)
+    expect(claimFree('The best bakery in town')).toBe(false)
+    expect(claimFree('See www.example.com')).toBe(false)
+  })
+})
+
+describe('writeWords', () => {
+  it('writes in one call the words not yet written, service texts and questions; the owner\'s words stay and claims are dropped', async () => {
+    h.site.content.words = { headline: 'Our own headline' }
+    h.site.content.services = [{ title: 'Birthday cakes' }, { title: 'Cookies', description: 'Our own words' }]
+    h.answers.push({
+      words: { headline: 'Another headline', lead: 'Cakes and breads, baked fresh in Madurai.', cta: 'Order a cake', eyebrow: 'The best bakery since 1998', services_title: 'What we bake' },
+      services: [
+        { title: 'Birthday cakes', of: 'Birthday cakes', description: 'Cakes made to order for birthdays.' },
+        { title: 'Cookies', of: 'Cookies', description: 'Not in place of theirs.' },
+      ],
+      questions: [{ q: 'Do you take custom orders?', a: 'Yes, tell us what you need and we will help.' }],
+    })
+    const r = await writeWords(h.site)
+    expect(r.ok).toBe(true)
+    expect(h.calls).toHaveLength(1)
+    expect(h.calls[0].opts).toMatchObject({ maxTokens: 3500 })
+    const words = h.site.content.words
+    expect(words).toMatchObject({ headline: 'Our own headline', lead: 'Cakes and breads, baked fresh in Madurai.', cta: 'Order a cake', services_title: 'What we bake', trade: 'food' })
+    expect(words.eyebrow).toBeUndefined()
+    expect(h.site.content.services.map((s: { title: string; description?: string }) => [s.title, s.description])).toEqual([
+      ['Birthday cakes', 'Cakes made to order for birthdays.'],
+      ['Cookies', 'Our own words'],
+    ])
+    expect(h.site.content.faqs.map((f: { q: string }) => f.q)).toContain('Do you take custom orders?')
+    expect(h.session.spent_inr).toBe(8)
+  })
+
+  it('a word set while the words were written wins', async () => {
+    h.during = () => (h.site = { ...h.site, content: { ...h.site.content, words: { cta: 'Call us today' } } })
+    h.answers.push({ words: { cta: 'Order a cake', headline: 'Fresh from the oven' } })
+    await writeWords(h.site)
+    expect(h.site.content.words).toMatchObject({ cta: 'Call us today', headline: 'Fresh from the oven' })
+  })
+
+  it('at the limit asks nothing and answers 402; the page keeps its words', async () => {
+    h.site.content.words = { headline: 'Our own headline' }
+    h.session.spent_inr = 50
+    const r = await writeWords(h.site)
+    expect(r).toMatchObject({ ok: false, status: 402, code: 'budget' })
+    expect(h.calls).toHaveLength(0)
+    expect(h.budgets).toHaveLength(0)
+    expect(h.site.content.words).toEqual({ headline: 'Our own headline' })
+  })
+})

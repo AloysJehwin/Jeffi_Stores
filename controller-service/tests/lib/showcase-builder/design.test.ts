@@ -1,0 +1,216 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The design engine of a Showcase, the same for the call and the portal: a first design picked by rules (never the
+// design and colours its neighbours wear), worn at once without AI, then sections, hidden ones, order, colours and
+// words changed in place; a paid custom design can be worn again; the portal's actions answer the new state.
+
+const h = vi.hoisted(() => ({
+  site: null as any,
+  session: null as any,
+  copies: 0,
+  updates: 0,
+  recent: [] as { design: string; colours: string }[],
+  revisions: new Map<string, unknown>(),
+}))
+
+vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({
+  buildRunning: () => false,
+  getStudioSession: async () => h.session,
+  updateStudioSession: async (_id: string, patch: Record<string, unknown>) => ((h.updates += 1), (h.session = { ...h.session, ...patch })),
+}))
+vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio: async () => h.session }))
+vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: async () => ((h.copies += 1), true) }))
+vi.mock('@controller/lib/showcase-builder/revisions', () => ({ getRevision: async (id: string) => h.revisions.get(id) ?? null }))
+vi.mock('@controller/lib/showcase-builder/site', () => ({ sessionShowcase: async () => h.site }))
+vi.mock('@/lib/showcase/store', () => ({
+  getShowcaseById: async () => h.site,
+  updateShowcase: async (_id: string, patch: Record<string, unknown>) => (h.site = { ...h.site, ...patch }),
+}))
+vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ query: async () => ({ rows: h.recent }) }) }))
+vi.mock('@controller/lib/site-studio/funded', () => ({ funded: async (_id: string, _b: number, fn: () => unknown) => fn() }))
+vi.mock('@/lib/site/studio/ai', () => ({ askJson: vi.fn(), StudioBudgetError: class StudioBudgetError extends Error {}, StudioAiDownError: class StudioAiDownError extends Error {} }))
+vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: vi.fn(), rewriteWord: vi.fn() }))
+vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.fn() }))
+
+import { versionOf } from '@/lib/site/themes/showcase'
+import { designPreviewSession, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
+import { moveSection, recipeOf, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
+import { firstDesign, pickDesign } from '@controller/lib/showcase-builder/pick'
+import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
+
+const BAKERY = {
+  id: 'site-1',
+  ownerId: 'owner-1',
+  status: 'draft',
+  country: 'IN',
+  business: { name: 'Sample Bakes', profession: 'Bakery', city: 'Madurai', phone: '+91 90000 00000', hours: 'Mon to Sat, 8 am to 9 pm', address: '12 Example Street' },
+  content: { services: [{ title: 'Birthday cakes' }, { title: 'Cookies' }, { title: 'Breads' }], work: [], reviews: [], stats: [], faqs: [] },
+}
+
+const page = () => h.session.pages['showcase:home']
+const kinds = () => page().order.map((id: string) => versionOf(page().blocks[id])?.kind)
+
+beforeEach(() => {
+  h.site = structuredClone(BAKERY)
+  h.session = { id: 'sess-1', product: 'showcase', site_id: 'site-1', owner_id: 'owner-1', spent_inr: 0, pages: {}, direction: null }
+  h.copies = 0
+  h.updates = 0
+  h.recent = []
+  h.revisions.clear()
+})
+
+describe('pickDesign', () => {
+  it('takes a design made for the trade whose needs are met, and never the design and colours a neighbour wears', () => {
+    const first = pickDesign({ trade: 'food', has: ['hours', 'map', 'services3'], seed: 'site-1' })
+    expect(first.design).toMatch(/-local$/)
+    const next = pickDesign({ trade: 'food', has: ['hours', 'map', 'services3'], seed: 'site-1', avoid: [first] })
+    expect(`${next.design}.${next.colours}`).not.toBe(`${first.design}.${first.colours}`)
+    expect(pickDesign({ trade: 'food', has: ['hours', 'map', 'services3'], seed: 'site-1' })).toEqual(first)
+  })
+
+  it('follows a look and a colour they named', () => {
+    const p = pickDesign({ trade: 'food', has: ['hours'], seed: 'site-1', wish: 'something simple and blue' })
+    expect(p.design.startsWith('minimalist-')).toBe(true)
+    expect(p.colours).toBe('ocean')
+  })
+})
+
+describe('firstDesign', () => {
+  it('wears a ready-made design at once: the page from its versions, the recipe kept, a draft site given the page', async () => {
+    const r = await firstDesign(h.site)
+    expect(r.ok).toBe(true)
+    const recipe = recipeOf(h.session)!
+    expect(recipe.trade).toBe('food')
+    expect(recipe.id).toMatch(/-local$/)
+    expect(kinds()[0]).toBe('header')
+    expect(kinds().at(-1)).toBe('footer')
+    expect(kinds()).toContain('contact')
+    expect(h.session.theme.primary).toMatch(/^#/)
+    expect(h.copies).toBe(1)
+  })
+
+  it('keeps a page the site already has unless told to replace it', async () => {
+    h.session.pages = { 'showcase:home': { blocks: {}, order: ['x'] } }
+    await firstDesign(h.site)
+    expect(h.updates).toBe(0)
+    await firstDesign(h.site, { replace: true })
+    expect(recipeOf(h.session)).not.toBeNull()
+  })
+
+  it('does not take the pick of the last sites of its trade or town', async () => {
+    await firstDesign(h.site)
+    const taken = recipeOf(h.session)!
+    h.session = { ...h.session, pages: {}, direction: null }
+    h.recent = [{ design: taken.id, colours: taken.colours }]
+    await firstDesign(h.site)
+    const again = recipeOf(h.session)!
+    expect(`${again.id}.${again.colours}`).not.toBe(`${taken.id}.${taken.colours}`)
+  })
+})
+
+describe('changing the worn design, without AI', () => {
+  beforeEach(async () => {
+    await useDesign(h.site, 'glass-trusted', { colours: 'mint' })
+  })
+
+  it('shows a section in its next version, hides one and brings it back; the header, opening and contact always show', async () => {
+    const before = page().order.map((id: string) => versionOf(page().blocks[id])).find((v: any) => v?.kind === 'services')!.id
+    expect((await useSection(h.site, 'services', 'next')).ok).toBe(true)
+    const after = page().order.map((id: string) => versionOf(page().blocks[id])).find((v: any) => v?.kind === 'services')!.id
+    expect(after).not.toBe(before)
+    expect(recipeOf(h.session)!.use?.services).toBe(after)
+    await showSection(h.site, 'questions', false)
+    expect(kinds()).not.toContain('questions')
+    await showSection(h.site, 'questions', true)
+    expect(kinds()).toContain('questions')
+    const kept = await showSection(h.site, 'contact', false)
+    expect(kept).toMatchObject({ ok: false, status: 400 })
+  })
+
+  it('moves a section; the header stays first and the footer last', async () => {
+    const i = kinds().indexOf('services')
+    await moveSection(h.site, 'services', -1)
+    expect(kinds().indexOf('services')).toBe(i - 1)
+    expect(recipeOf(h.session)!.order?.indexOf('services')).toBe(i - 1)
+    expect((await moveSection(h.site, kinds()[1], -1)).ok).toBe(false)
+    expect((await moveSection(h.site, kinds().at(-2), 1)).ok).toBe(false)
+    expect(kinds()[0]).toBe('header')
+    expect(kinds().at(-1)).toBe('footer')
+  })
+
+  it('keeps the owner\'s sections when the same design comes again in other colours, and starts afresh in another design', async () => {
+    await showSection(h.site, 'questions', false)
+    await useDesign(h.site, 'glass-trusted', { colours: 'sunset' })
+    expect(recipeOf(h.session)).toMatchObject({ colours: 'sunset', hide: ['questions'] })
+    await useDesign(h.site, 'minimalist-local')
+    expect(recipeOf(h.session)!.hide).toBeUndefined()
+  })
+
+  it('writes a word without a new page, and an empty one goes back to the neutral text', async () => {
+    const updates = h.updates
+    await setWord(h.site, 'headline', 'Fresh from our oven')
+    expect(h.site.content.words.headline).toBe('Fresh from our oven')
+    await setWord(h.site, 'headline', '')
+    expect(h.site.content.words?.headline).toBeUndefined()
+    expect(h.updates).toBe(updates)
+  })
+
+  it('wears a custom design made for this site again, and no one else\'s', async () => {
+    h.revisions.set('rev-1', { id: 'rev-1', siteId: 'site-1', status: 'published', page: { blocks: {}, order: [] }, theme: { primary: '#123456' } })
+    h.revisions.set('rev-2', { id: 'rev-2', siteId: 'other', status: 'ready', page: { blocks: {}, order: [] }, theme: { primary: '#654321' } })
+    expect((await useDesign(h.site, 'custom:rev-1')).ok).toBe(true)
+    expect(recipeOf(h.session)!.id).toBe('custom:rev-1')
+    expect((await useDesign(h.site, 'custom:rev-2')).ok).toBe(false)
+  })
+})
+
+describe('the portal\'s design actions', () => {
+  it('starts with a design and answers the state: sections with their words, the designs and colours to offer, AI while budget is left', async () => {
+    const r = await runDesignAction(h.site, { action: 'start' })
+    if (!r.ok) throw new Error(r.error)
+    expect(r.state.design?.id).toBe(recipeOf(h.session)!.id)
+    expect(r.state.sections[0].kind).toBe('header')
+    expect(r.state.sections.every(s => s.block && !s.hidden)).toBe(true)
+    expect(r.state.designs[0].id).toBe(r.state.design?.id)
+    expect(r.state.colours.length).toBeGreaterThan(1)
+    expect(r.state.words.headline.length).toBeGreaterThan(0)
+    expect(r.state.ai).toBe(true)
+    h.session.spent_inr = SHOWCASE_SITE_BUDGET_INR
+    const off = await runDesignAction(h.site, { action: 'hide', kind: 'questions' })
+    if (!off.ok) throw new Error(off.error)
+    expect(off.state.ai).toBe(false)
+    expect(off.state.sections.find(s => s.kind === 'questions')?.hidden ?? true).toBe(true)
+  })
+
+  it('asks no words of the AI once the site budget is used up', async () => {
+    await runDesignAction(h.site, { action: 'start' })
+    h.session.spent_inr = SHOWCASE_SITE_BUDGET_INR
+    expect(await runDesignAction(h.site, { action: 'write' })).toMatchObject({ ok: false, status: 402, code: 'budget' })
+  })
+
+  it('a word answers the state with it written', async () => {
+    await runDesignAction(h.site, { action: 'start' })
+    const r = await runDesignAction(h.site, { action: 'word', key: 'cta', text: 'Order a cake' })
+    expect(r.ok && r.state.written).toEqual(['cta'])
+  })
+
+  it('previews another design over the owner\'s details without wearing it', async () => {
+    await runDesignAction(h.site, { action: 'start' })
+    const worn = recipeOf(h.session)!.id
+    const shown = await designPreviewSession(h.session, 'brutalist-local', 'cobalt')
+    expect(recipeOf(shown)!.id).toBe('brutalist-local')
+    expect(recipeOf(h.session)!.id).toBe(worn)
+  })
+})
+
+describe('the site budget', () => {
+  it('is fifty rupees for all the AI of a site, counted on its studio', async () => {
+    expect(SHOWCASE_SITE_BUDGET_INR).toBe(50)
+    expect(leftOf({ spent_inr: 12.5 })).toBe(37.5)
+    expect(leftOf({ spent_inr: 80 })).toBe(0)
+    h.session.spent_inr = 20
+    expect(await left(h.site)).toBe(30)
+  })
+})

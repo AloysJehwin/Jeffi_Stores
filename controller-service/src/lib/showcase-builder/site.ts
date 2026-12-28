@@ -35,7 +35,9 @@ const ownerWorkspace = (ownerId: string, name: string): Promise<string | null> =
 export async function saveShowcaseDetails(ownerId: string, siteId: unknown, input: { slug?: unknown; business?: unknown; content?: unknown }): Promise<SaveResult> {
   const site = siteId == null || siteId === '' ? null : await ownedShowcase(ownerId, siteId)
   if (siteId != null && siteId !== '' && !site) return done(null)
-  const content = input.content === undefined ? undefined : cleanContent(input.content)
+  // The page's words and the wishes kept for a custom design stay unless the input sends its own.
+  const kept = site ? { words: site.content?.words, wishes: site.content?.wishes } : {}
+  const content = input.content === undefined ? undefined : cleanContent({ ...kept, ...(input.content && typeof input.content === 'object' ? input.content : {}) })
   if (input.business === undefined && site) return content ? done(await updateShowcase(site.id, { content })) : { ok: true, site }
   // The map link read as its place now (a few seconds at most), unless the site already had it for this link.
   const business = await withMapPin(cleanBusiness(input.business), site?.business)

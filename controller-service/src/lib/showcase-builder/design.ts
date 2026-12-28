@@ -1,0 +1,285 @@
+import 'server-only'
+import { googleFontsHref, normalizeTheme, type PageDoc, type ThemeTokens } from '@jeffi/site-blocks'
+import { cleanContent } from '@/lib/showcase/clean'
+import { updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { cleanWords, fitWord, isTrade, tradeOf, wordSpec, wordsView, WORD_KEYS, type Trade, type WordKey } from '@/lib/showcase/words'
+import type { DesignDirection } from '@/lib/site/studio'
+import { uiStyle } from '@/lib/site/studio/ui-styles'
+import {
+  designFits,
+  designPage,
+  designSections,
+  isSectionKind,
+  KEPT_KINDS,
+  needsOf,
+  showcaseDesign,
+  showcaseDesigns,
+  versionOf,
+  versionsFor,
+  wordsOfVersion,
+  type DesignSectionState,
+  type Need,
+  type SectionKind,
+  type SectionVersion,
+  type ShowcaseDesign,
+  type ShowcaseDesignState,
+} from '@/lib/site/themes/showcase'
+import { LOOK_PALETTES, lookPalette, lookTokens } from '@/lib/site/themes/showcase/palettes'
+import { buildRunning, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { copyStudioPage } from './publish'
+import { getRevision } from './revisions'
+import { startShowcaseStudio } from './studio'
+
+// A Showcase site wears a ready-made design (lib/site/themes/showcase): its recipe (design, colours, the owner's
+// section versions, hidden kinds and order) is kept on the site's studio (direction.design) and every change draws the
+// page again from it, over the site's own details and words, at once and without AI. The same functions serve the
+// call and the portal. A paid custom design (`custom:<revision id>`) is worn the same way and can always be worn again.
+
+export const CUSTOM_DESIGN = 'custom:'
+
+export interface DesignRecipe {
+  /** A ready-made design's id, or `custom:<revision id>`. */
+  id: string
+  /** The look's colour set; '' for a custom design. */
+  colours: string
+  /** The trade it was picked for: the next sites of that trade get another (pick.ts). */
+  trade?: Trade
+  use?: Partial<Record<SectionKind, string>>
+  hide?: SectionKind[]
+  /** The owner's order; the header stays first and the footer last. */
+  order?: SectionKind[]
+}
+
+export type DesignResult = { ok: true; site: ShowcaseSiteRow; session: StudioSession } | { ok: false; status: number; error: string; code?: string }
+
+const kinds = (v: unknown): SectionKind[] => (Array.isArray(v) ? [...new Set(v.filter(isSectionKind))] : [])
+
+/** The design a site's studio wears, or null (a page from a theme, an AI design or none). */
+export function recipeOf(s: Pick<StudioSession, 'direction'> | null | undefined): DesignRecipe | null {
+  const d = (s?.direction as { design?: Record<string, unknown> } | null)?.design
+  if (!d || typeof d.id !== 'string' || !d.id) return null
+  const use = d.use && typeof d.use === 'object' ? Object.fromEntries(Object.entries(d.use).filter(([k, v]) => isSectionKind(k) && typeof v === 'string')) : {}
+  return {
+    id: d.id,
+    colours: typeof d.colours === 'string' ? d.colours : '',
+    ...(isTrade(d.trade) ? { trade: d.trade } : {}),
+    ...(Object.keys(use).length ? { use } : {}),
+    ...(kinds(d.hide).length ? { hide: kinds(d.hide) } : {}),
+    ...(kinds(d.order).length ? { order: kinds(d.order) } : {}),
+  }
+}
+
+/** What the business has of what a section can need, from what its page would show. */
+export const whatItHas = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): Need[] => needsOf(site.business, site.content)
+
+export const siteTrade = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): Trade => tradeOf(site.business.profession, site.content.services)
+
+const abroad = (site: Pick<ShowcaseSiteRow, 'country'>) => !!site.country && site.country !== 'IN'
+
+// Kinds in the owner's order: the header first, the footer last, a kind they never placed before the footer.
+const rank = (order: SectionKind[] | undefined, kind: SectionKind | undefined) => {
+  if (kind === 'header') return -1
+  if (kind === 'footer') return 10_000
+  const i = order && kind ? order.indexOf(kind) : -1
+  return i < 0 ? 5_000 : i
+}
+const byOrder = <T>(list: T[], kindOf: (x: T) => SectionKind | undefined, order?: SectionKind[]) =>
+  order?.length
+    ? list
+        .map((x, i) => ({ x, i, r: rank(order, kindOf(x)) }))
+        .sort((a, b) => a.r - b.r || a.i - b.i)
+        .map(y => y.x)
+    : list
+
+function designDirection(design: ShowcaseDesign, colours: string, recipe: DesignRecipe): DesignDirection & { design: DesignRecipe } {
+  const st = uiStyle(design.look)!
+  const palette = lookPalette(design.look, colours) ?? LOOK_PALETTES[design.look][0]
+  const theme = lookTokens(design.look, palette)
+  return {
+    id: `design:${design.id}.${palette.id}`,
+    name: `${design.name} · ${palette.name}`,
+    theme,
+    feel: st.feel,
+    layoutFeel: `${st.name}: ${st.rules}`,
+    rationale: `The ready-made ${design.name} design in its ${palette.name} colours.`,
+    fontsHref: googleFontsHref(theme),
+    design: { ...recipe, colours: palette.id },
+  }
+}
+
+interface Drawn {
+  page: PageDoc
+  theme: ThemeTokens
+  direction: DesignDirection & { design: DesignRecipe }
+}
+
+// A custom design made for this site: its own page and look, whatever the recipe says of sections.
+async function drawCustom(site: ShowcaseSiteRow, recipe: DesignRecipe): Promise<Drawn | null> {
+  const rev = await getRevision(recipe.id.slice(CUSTOM_DESIGN.length)).catch(() => null)
+  if (!rev || rev.siteId !== site.id || !rev.page || !rev.theme || (rev.status !== 'ready' && rev.status !== 'published')) return null
+  const own = rev.studio?.direction && typeof rev.studio.direction === 'object' ? (rev.studio.direction as Partial<DesignDirection>) : {}
+  // Normalised, so a revision kept before a token was added still wears whole.
+  const theme = normalizeTheme(rev.theme)
+  const direction = {
+    name: 'Your custom design',
+    feel: '',
+    layoutFeel: '',
+    rationale: 'The design made from your own wishes.',
+    ...own,
+    theme: own.theme ?? (theme as DesignDirection['theme']),
+    fontsHref: own.fontsHref ?? googleFontsHref(theme),
+    id: recipe.id,
+    design: { id: recipe.id, colours: '' },
+  }
+  return { page: rev.page, theme, direction }
+}
+
+/** The page a recipe draws over the site's details, its theme and the studio direction that keeps the recipe. */
+export async function drawDesign(site: ShowcaseSiteRow, recipe: DesignRecipe): Promise<Drawn | null> {
+  if (recipe.id.startsWith(CUSTOM_DESIGN)) return drawCustom(site, recipe)
+  const design = showcaseDesign(recipe.id)
+  if (!design) return null
+  const page = await designPage(design.id, { has: whatItHas(site), use: recipe.use, hide: recipe.hide, india: !abroad(site) })
+  if (!page) return null
+  const direction = designDirection(design, recipe.colours, { ...recipe, trade: siteTrade(site) })
+  const order = byOrder(page.order, id => versionOf(page.blocks[id])?.kind, recipe.order)
+  return { page: { ...page, order }, theme: direction.theme, direction }
+}
+
+const NO_DESIGN: DesignResult = { ok: false, status: 409, error: 'Pick a design first.', code: 'no_design' }
+const BUSY: DesignResult = { ok: false, status: 409, error: 'Your page is being made. Wait for it to finish first.', code: 'running' }
+
+/** The recipe drawn and saved on the studio; a draft site takes the page at once (its preview link shows it). */
+export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, recipe: DesignRecipe): Promise<DesignResult> {
+  if (buildRunning(session)) return BUSY
+  const drawn = await drawDesign(site, recipe)
+  if (!drawn) return { ok: false, status: 422, error: 'That design could not be made for this site. Pick another.', code: 'not_drawn' }
+  const saved = await updateStudioSession(session.id, {
+    status: 'ready',
+    pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: drawn.page },
+    theme: drawn.theme,
+    direction: drawn.direction,
+    directions: [drawn.direction],
+    progress: { done: [SHOWCASE_PAGE_KEY], failed: [], total: 1, message: `Made from the ${drawn.direction.name} design`, at: new Date().toISOString() },
+    error: null,
+  })
+  if (!saved) return { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
+  if (site.status === 'draft') await copyStudioPage(site, saved).catch(err => console.warn('[showcase design] page not copied:', (err as Error).message))
+  return { ok: true, site, session: saved }
+}
+
+/** A design (and colour set) as the site's: the same design again keeps the owner's sections, hidden ones and order. */
+export async function useDesign(site: ShowcaseSiteRow, designId: string, o: { colours?: string | null } = {}): Promise<DesignResult> {
+  const session = await startShowcaseStudio(site.ownerId, site)
+  if (designId.startsWith(CUSTOM_DESIGN)) return wearDesign(site, session, { id: designId, colours: '' })
+  const design = showcaseDesign(designId)
+  if (!design) return { ok: false, status: 404, error: 'That design does not exist.' }
+  const now = recipeOf(session)
+  const worn = now ? showcaseDesign(now.id) : null
+  const palette = lookPalette(design.look, o.colours) ?? (worn?.look === design.look ? lookPalette(design.look, now!.colours) : null) ?? LOOK_PALETTES[design.look][0]
+  const keep = now?.id === design.id ? { use: now.use, hide: now.hide, order: now.order } : {}
+  return wearDesign(site, session, { id: design.id, colours: palette.id, ...keep })
+}
+
+async function worn(site: ShowcaseSiteRow): Promise<{ session: StudioSession; recipe: DesignRecipe; design: ShowcaseDesign } | null> {
+  const session = await startShowcaseStudio(site.ownerId, site)
+  const recipe = recipeOf(session)
+  const design = recipe ? showcaseDesign(recipe.id) : null
+  return recipe && design ? { session, recipe, design } : null
+}
+
+const shownVersion = (page: PageDoc | undefined, kind: SectionKind) => (page ? page.order.map(id => versionOf(page.blocks[id])).find(v => v?.kind === kind) : undefined)
+
+/** A section of the page in another version of its kind ('next': the one after the version shown), shown if it was hidden. */
+export async function useSection(site: ShowcaseSiteRow, kind: SectionKind, version: string): Promise<DesignResult> {
+  const w = await worn(site)
+  if (!w) return NO_DESIGN
+  const all = versionsFor(w.design.look, kind, whatItHas(site))
+  const now = shownVersion(w.session.pages?.[SHOWCASE_PAGE_KEY], kind)?.id
+  const pick = version === 'next' ? all[(all.findIndex(v => v.id === now) + 1) % Math.max(1, all.length)] : all.find(v => v.id === version)
+  if (!pick) return { ok: false, status: 404, error: 'That section does not fit this site yet.' }
+  return wearDesign(site, w.session, { ...w.recipe, use: { ...w.recipe.use, [kind]: pick.id }, hide: (w.recipe.hide ?? []).filter(k => k !== kind) })
+}
+
+/** A kind out of the page or back in; the header, the opening and the contact section always show. */
+export async function showSection(site: ShowcaseSiteRow, kind: SectionKind, shown: boolean): Promise<DesignResult> {
+  if (!shown && KEPT_KINDS.includes(kind)) return { ok: false, status: 400, error: 'This section always shows.' }
+  const w = await worn(site)
+  if (!w) return NO_DESIGN
+  const hide = (w.recipe.hide ?? []).filter(k => k !== kind)
+  return wearDesign(site, w.session, { ...w.recipe, hide: shown ? hide : [...hide, kind] })
+}
+
+/** A kind one place up (-1) or down (+1) among the sections; the header stays first and the footer last. */
+export async function moveSection(site: ShowcaseSiteRow, kind: SectionKind, by: -1 | 1): Promise<DesignResult> {
+  const w = await worn(site)
+  if (!w) return NO_DESIGN
+  const order = sectionRows(w.design, w.recipe, w.session.pages?.[SHOWCASE_PAGE_KEY], whatItHas(site)).map(r => r.kind)
+  const i = order.indexOf(kind)
+  const j = i + by
+  if (i < 0 || kind === 'header' || kind === 'footer' || j < 0 || j >= order.length || order[j] === 'header' || order[j] === 'footer') return { ok: false, status: 400, error: 'That section cannot move there.' }
+  ;[order[i], order[j]] = [order[j], order[i]]
+  return wearDesign(site, w.session, { ...w.recipe, order })
+}
+
+/** One word of the page, as the owner or a change wrote it ('' goes back to the neutral text); no AI, no new page. */
+export async function setWord(site: ShowcaseSiteRow, key: WordKey, text: string): Promise<ShowcaseSiteRow | null> {
+  const spec = wordSpec(key)
+  if (!spec) return null
+  const words = cleanWords(site.content.words)
+  const v = fitWord(text, spec.max)
+  if (v) words[key] = v
+  else delete words[key]
+  return updateShowcase(site.id, { content: cleanContent({ ...site.content, words }) })
+}
+
+// The design's sections in the page's order, hidden ones where they would be: the page's own version of a kind shown,
+// the design's for one hidden.
+function sectionRows(design: ShowcaseDesign, recipe: DesignRecipe, page: PageDoc | undefined, has: Need[]): DesignSectionState[] {
+  const shown = new Map<SectionKind, { block: string; v: SectionVersion }>()
+  for (const id of page?.order ?? []) {
+    const v = versionOf(page!.blocks[id])
+    if (v && !shown.has(v.kind)) shown.set(v.kind, { block: id, v })
+  }
+  const hidden = new Set(recipe.hide ?? [])
+  const rows = designSections(design, { has, use: recipe.use })
+    .filter(v => shown.has(v.kind) || hidden.has(v.kind))
+    .map(v => {
+      const s = shown.get(v.kind)
+      const x = s?.v ?? v
+      return { kind: x.kind, block: s?.block ?? '', version: x.id, label: x.label, hidden: !s, others: Math.max(0, versionsFor(x.look, x.kind, has).length - 1), words: wordsOfVersion(x.source) }
+    })
+  return byOrder(rows, r => r.kind, recipe.order)
+}
+
+/** The designs to offer: the worn one first, then those made for the trade whose needs the business meets. */
+export function designChoices(trade: Trade, has: Need[], wornId?: string | null) {
+  const score = (d: ShowcaseDesign) => (d.id === wornId ? 100 : 0) + (d.trades.includes(trade) ? 4 : 0) + (designFits(d, has) ? 2 : 0)
+  return showcaseDesigns()
+    .map((d, i) => ({ d, i, s: score(d) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map(({ d }) => ({ id: d.id, name: d.name, look: d.look, fits: designFits(d, has) }))
+}
+
+/** AI shows ("Write it for me", "Say what to change") while this much is left of the site's budget. */
+export const AI_MIN_INR = 1
+
+/** What the portal's design step shows of a site's page. */
+export function designState(site: ShowcaseSiteRow, session: StudioSession, aiLeftInr: number): ShowcaseDesignState {
+  const recipe = recipeOf(session)
+  const design = recipe ? showcaseDesign(recipe.id) : null
+  const has = whatItHas(site)
+  const trade = siteTrade(site)
+  const own = cleanWords(site.content.words)
+  return {
+    design: recipe ? { id: recipe.id, colours: recipe.colours } : null,
+    sections: design && recipe ? sectionRows(design, recipe, session.pages?.[SHOWCASE_PAGE_KEY], has) : [],
+    words: wordsView(site.content.words, site.business, trade),
+    written: WORD_KEYS.filter(k => !!own[k]),
+    designs: designChoices(trade, has, recipe?.id),
+    colours: design ? LOOK_PALETTES[design.look].map(p => ({ id: p.id, name: p.name, primary: p.primary, accent: p.accent })) : [],
+    preview: { session: session.id, page: SHOWCASE_PAGE_KEY },
+    ai: aiLeftInr >= AI_MIN_INR,
+  }
+}

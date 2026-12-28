@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from 'crypto'
 import { checkShowcaseSlug, createShowcaseDraft, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import { parseThemeId, themeDirection, themeIdOf, themeOfDirection, THEME_PALETTES, type ThemeStyleId } from '@/lib/site/themes/catalog'
+import { isThemeStyle, parseThemeId, themeDirection, themeIdOf, themeOfDirection, THEME_PALETTES, type ThemeStyleId } from '@/lib/site/themes/catalog'
 import { templateReady } from '@/lib/site/themes/pages'
 import type { DesignDirection } from '@/lib/site/studio'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import { kindPalette } from './sketch-copy'
+import { GLASS_OF, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
 import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 
@@ -13,33 +14,7 @@ import { applyTheme } from '@controller/lib/site-studio/themes'
 // No AI, and the free generation stays unused. The theme is picked from the style the owner describes, else from
 // the kind of business, and is their site's look from then on: the full design writes its words inside it.
 
-const STYLE_WORDS: [ThemeStyleId, RegExp][] = [
-  ['brutalist', /\b(bold|loud|bright|vibrant|colou?rful|fun|playful|young|street|funky|energetic)\b/i],
-  ['glass', /\b(modern|sleek|tech|futuristic|glass|premium|glossy|trendy|stylish)\b/i],
-  ['minimalist', /\b(simple|clean|minimal|minimalist|plain|subtle|understated)\b/i],
-]
-
-const PALETTE_WORDS: Record<string, RegExp> = {
-  'mono-ink': /\b(black|white|mono|monochrome|grey|gray)\b/i,
-  sage: /\b(green|sage|natural|nature|olive|herbal)\b/i,
-  sand: /\b(brown|sand|beige|earthy|earth|warm|wood|traditional|heritage|welcoming|homely|cosy|cozy|rustic)\b/i,
-  ocean: /\b(blue|navy|ocean|sea)\b/i,
-  blush: /\b(pink|rose|blush)\b/i,
-  'safety-orange': /\b(orange|saffron)\b/i,
-  acid: /\b(lime|neon|green)\b/i,
-  cobalt: /\b(blue|cobalt|navy)\b/i,
-  tomato: /\b(red|tomato)\b/i,
-  lilac: /\b(purple|lilac|violet|lavender)\b/i,
-  aurora: /\b(purple|violet|lilac|lavender)\b/i,
-  sunset: /\b(red|orange|sunset|coral|warm|earthy|brown|wood|traditional|heritage|welcoming|homely|cosy|cozy|rustic|festive)\b/i,
-  lagoon: /\b(blue|sky|lagoon|aqua|navy|ocean|sea)\b/i,
-  orchid: /\b(pink|magenta|orchid|rose|blush)\b/i,
-  mint: /\b(green|mint|teal|natural|nature|sage|olive|herbal)\b/i,
-}
-
 const DEFAULT_ORDER: ThemeStyleId[] = ['glass', 'minimalist', 'brutalist']
-// The kind-of-business palettes (named for minimalist) in glass.
-const GLASS_OF: Record<string, string> = { sand: 'sunset', ocean: 'lagoon', sage: 'mint', blush: 'orchid', 'mono-ink': 'aurora' }
 
 const pickIndex = (seed: string, n: number) => parseInt(createHash('sha256').update(seed).digest('hex').slice(0, 8), 16) % n
 
@@ -52,7 +27,7 @@ export function pickTheme(style: string | null | undefined, seed: string, keep?:
   const ready = (s: ThemeStyleId) => templateReady(s, 'showcase')
   const words = style ?? ''
   const cur = keep ? parseThemeId(keep) : null
-  const named = STYLE_WORDS.find(([s, re]) => re.test(words) && ready(s))?.[0]
+  const named = STYLE_WORDS.find(([s, re]) => re.test(words) && isThemeStyle(s) && ready(s))?.[0] as ThemeStyleId | undefined
   // Glass (photo-led) is the default look; minimalist and brutalist only when asked for.
   const st: ThemeStyleId = named ?? (cur && ready(cur.style) ? cur.style : (DEFAULT_ORDER.find(ready) ?? 'minimalist'))
   const palettes = THEME_PALETTES[st]

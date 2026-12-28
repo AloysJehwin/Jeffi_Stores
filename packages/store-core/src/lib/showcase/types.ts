@@ -105,6 +105,14 @@ export interface ShowcaseContent {
   pictures?: ShowcasePagePicture[]
   /** The page's words (words.ts): what a ready-made design's sections say, by key. */
   words?: ShowcaseWords
+  /** Wishes no ready-made design could meet, kept for a custom design (newest last). */
+  wishes?: ShowcaseWish[]
+}
+
+export interface ShowcaseWish {
+  text: string
+  at: string
+  from: 'call' | 'portal'
 }
 
 export type ShowcaseStatus = 'draft' | 'live' | 'paused'
