@@ -9,6 +9,8 @@ PostgreSQL flexible server, `jeffi-prod-pg`, with a private address in the core'
 | The switch every script reads | `deploy/k8s/db/target.sh`: `FLAGSHIP_DB=pod\|managed`, else the Key Vault secret `flagship-db-target`, else `pod` |
 | The move | `deploy/azure/pg-managed/` (`rehearse.sh`, `switch.sh`, `back.sh`) |
 | Alerts | `deploy/azure/postgres/alerts.bicep`, made by `apply.sh` once `PG_ALERT_EMAILS` names who gets them |
+| A server abroad for a while | `apply.sh` with `PG_LOCATION` (`region-net.bicep`), `route.sh`, `retire.sh`: [Another region now](#another-region-now-central-india-later) |
+| The core's size afterwards | `deploy/azure/core-resize.sh`: [Half the core](#half-the-core) |
 | Who does what, and when | [Runbook](#runbook), then [Afterwards](#afterwards) |
 
 ## The one switch
@@ -270,6 +272,61 @@ first real create is the proof, and a refused one leaves no server behind.
 
 Any size of the three families goes by `PG_SIZE` (`--tier` and `--connections` print its tier and `max_connections`
 without calling Azure). `Standard_D2ds_v5` is the plan; B2s stays an option for a region that offers Burstable.
+
+## Another region now, Central India later
+
+For when Central India still refuses the size and the founder chooses a region abroad for a while. UAE North is the
+nearest that offers it (Microsoft's median round trip from Central India 32 ms; Southeast Asia 53 ms), with
+geo-redundant backup in UAE Central. Every query the services make one after another waits that much longer: about
+0.13 s on an admin list or a product page, about 0.8 s on placing an order. The server keeps its name, `jeffi-prod-pg`,
+so nothing outside this folder changes: not `target.sh`, the services' URLs, CI's host, nor the certificate's name.
+
+**There**, each step as in the [Runbook](#runbook):
+
+1. The privacy policy names the data's new place first; it says Central India today (founder).
+2. `PG_LOCATION=uaenorth PG_VNET_CIDR=10.61.0.0/16 bash deploy/azure/postgres/apply.sh`, then with `--apply`: the
+   server, a VNet `jeffi-prod-uaenorth-vnet` holding only the delegated `postgres` subnet (the range's third /24,
+   `10.61.2.0/24`), peered both ways with `jeffi-prod-vnet`, and the private DNS zone linked to it. The core finds the
+   server through its own link to the zone and reaches it over the peering. The range must be one no other network on
+   the tailnet uses.
+3. `bash deploy/azure/postgres/route.sh --add 10.61.2.0/24`, then with `--apply`: the core advertises the subnet to the
+   tailnet, for the store nodes on AWS, CI and the Macs. A rebuilt core advertises only its own subnet: run it again.
+4. The founder adds `10.61.2.0/24:5432` wherever the tailnet policy names `10.60.2.0/24:5432` ([Reaching the
+   server](#reaching-the-server), and the `tag:ci` rule and `autoApprovers` of `deploy/tailscale/azure-acl-snippet.hujson`).
+5. `rehearse.sh` (its `reach` step proves the path from every store node), then `switch.sh`.
+
+The pod stays as `switch.sh` leaves it: it is the way back, so it isn't retired, and the core keeps its size while the
+server is abroad. `deploy/azure/apply.sh` writes `jeffi-prod-vnet` as `foundation.bicep` has it: while a VNet abroad is
+peered, read its what-if for the peering, and re-run this folder's `apply.sh` if it was removed.
+
+**Back to Central India**, once Microsoft opens it:
+
+1. A probe: `PG_SERVER_NAME=jeffi-prod-pg-probe bash deploy/azure/postgres/apply.sh --apply` in Central India. Created
+   means the size is there; refused costs nothing. `PG_SERVER_NAME=jeffi-prod-pg-probe bash deploy/azure/postgres/retire.sh --apply`
+   removes it.
+2. `back.sh --apply`: the data home to the pod, copied back under a second freeze (about 15 minutes without shops).
+3. `bash deploy/azure/postgres/retire.sh`, then with `--apply` (typed: the server's name): the server abroad, its lock,
+   alerts, VNet, peerings and DNS link. After `back.sh` it holds only `jeffi_stores_abandoned_*`. It refuses while
+   `flagship-db-target` is `managed`.
+4. `bash deploy/azure/postgres/route.sh --remove 10.61.2.0/24 --apply`; the tailnet rules for that subnet can go.
+5. `bash deploy/azure/postgres/apply.sh --apply`: `jeffi-prod-pg` in Central India. Microsoft warns that a name taken
+   again soon after a delete can fail on DNS: then wait a day and retry. The pod serves meanwhile.
+6. `rehearse.sh`, `switch.sh` (about 15 minutes without shops), then the Runbook's last rows.
+
+Through the pod, not by replication: a server created as a replica never gets geo-redundant backup, not even once
+promoted; "promote to primary" needs virtual endpoints, whose host names the server's certificate isn't documented to
+cover; and a direct copy between two managed servers needs a second name, which `target.sh`, CI and the services'
+URLs don't know. This way every step ends in a state that has run before, and two short downtimes are the price.
+
+## Half the core
+
+`bash deploy/azure/core-resize.sh Standard_E2ps_v6` (2 vCPU, 16 GB, half of today's `Standard_E4ps_v6`) checks the
+size against the load since `SINCE` (default the last 7 days): average CPU at most half the new vCPUs, the 95th
+percentile of the 5-minute peaks within them, memory in use at its peak at most 85% of the new memory. Today's load
+doesn't fit: the pod's database is on the core, and the CronJobs start about 50 pods at once at :00 and :30. Once the
+database runs on the managed server and the pod is retired, `SINCE` set to that day measures what is left;
+`Standard_D4ps_v6` (4 vCPU, 16 GB) is the middle way while the cron peaks remain. `--apply` (typed: the size) restarts
+the VM, 5 to 10 minutes without the platform; the way back is the same script with the old size.
 
 ## Afterwards
 
