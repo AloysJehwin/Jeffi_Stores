@@ -161,6 +161,13 @@ function promote(w, { repo = 'admin-service', sha, pr, settle = 0, hook }) {
   })
 }
 
+// A promotion a test builds on: a failure shows here, not as a later mismatch.
+async function promoted(w, opts) {
+  const r = await promote(w, opts)
+  assert.equal(r.code, 0, r.out)
+  return r
+}
+
 // Pushes a commit to a Jeffi_Stores branch from elsewhere: another promotion, or a maintainer's fix.
 function pushOutside(w, branch, files, message, author) {
   const work = fs.mkdtempSync(path.join(w.dir, 'outside-'))
@@ -192,7 +199,7 @@ test('the first merged contribution opens a pull request', async t => {
 
 test('a later contribution joins the open pull request as its own commit and asks for the review again', async t => {
   const w = await world(t)
-  await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+  await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
   w.api.approve(100, 'AloysJehwin')
   w.api.approve(100, 'maintainer-1')
   // Builds on the first change (same line): it has to land on the open branch, where line two is already fixed.
@@ -217,7 +224,7 @@ test('a later contribution joins the open pull request as its own commit and ask
 
 test('a contribution that conflicts with the open pull request stays out of it, with an issue and a note', async t => {
   const w = await world(t)
-  await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+  await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
   pushOutside(w, 'oss/admin-service/pr-1', { 'admin-service/src/a.ts': lines('a', { 2: 'a two fixed', 5: 'five by a maintainer' }) }, 'fix: line five here')
   const before = sh(w.bare, 'rev-parse', 'oss/admin-service/pr-1')
   const r = await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed', 5: 'five from the org' }) }, 'fix(orders): line five'), pr: 4 })
@@ -233,7 +240,7 @@ test('a contribution that conflicts with the open pull request stays out of it, 
 
 test('a promotion that lands between reading the branch and pushing to it is kept: the push is leased and retried', async t => {
   const w = await world(t)
-  await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+  await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
   const hook = { name: 'race', run: () => pushOutside(w, 'oss/admin-service/pr-1', { 'admin-service/src/a.ts': lines('a', { 2: 'a two fixed', 3: 'three' }) }, 'fix(orders): line three\n\nOSS-Source: Jeffi-ERP/admin-service@3333') }
   const r = await promote(w, { sha: merged(w, { 'src/b.ts': lines('b', { 9: 'b nine' }) }, 'feat(orders): show line nine'), pr: 2, hook })
   assert.equal(r.code, 0, r.out)
@@ -267,7 +274,7 @@ test('two promotions at the same moment end in one pull request', async t => {
 
 test('if the open pull request is merged meanwhile, the change opens a new one', async t => {
   const w = await world(t)
-  await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+  await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
   const hook = { name: 'merge', run: () => w.api.merge(100) }
   const r = await promote(w, { sha: merged(w, { 'src/b.ts': lines('b', { 9: 'b nine' }) }, 'feat(orders): show line nine'), pr: 2, hook })
   assert.equal(r.code, 0, r.out)
@@ -281,7 +288,7 @@ test('if the open pull request is merged meanwhile, the change opens a new one',
 test('if it is merged with its branch kept, or closed, the stray commit is taken back and a new pull request opens', async t => {
   for (const end of ['merged', 'closed']) {
     const w = await world(t)
-    await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+    await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
     const old = sh(w.bare, 'rev-parse', 'oss/admin-service/pr-1')
     const hook = { name: end, run: () => (end === 'merged' ? w.api.merge(100, { keep: true }) : Object.assign(w.api.pulls[0], { state: 'closed', frozen: old })) }
     const r = await promote(w, { sha: merged(w, { 'src/b.ts': lines('b', { 9: 'b nine' }) }, 'feat(orders): show line nine'), pr: 2, hook })
@@ -295,7 +302,7 @@ test('if it is merged with its branch kept, or closed, the stray commit is taken
 
 test('a contribution from another repository gets its own pull request', async t => {
   const w = await world(t)
-  await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+  await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
   const sha = commit(w.core, { 'src/c.ts': lines('c', { 4: 'c four' }) }, 'fix(cart): line four')
   const r = await promote(w, { repo: 'store-core', sha, pr: 7 })
   assert.equal(r.code, 0, r.out)
@@ -306,9 +313,9 @@ test('a contribution from another repository gets its own pull request', async t
 
 test('running the same promotion again adds nothing', async t => {
   const w = await world(t)
-  await promote(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
+  await promoted(w, { sha: merged(w, { 'src/a.ts': lines('a', { 2: 'a two fixed' }) }, 'fix(orders): keep line two'), pr: 1 })
   const second = merged(w, { 'src/b.ts': lines('b', { 9: 'b nine' }) }, 'feat(orders): show line nine')
-  await promote(w, { sha: second, pr: 2 })
+  await promoted(w, { sha: second, pr: 2 })
   const r = await promote(w, { sha: second, pr: 2 })
   assert.equal(r.code, 0, r.out)
   assert.match(r.out, /Nothing to promote: the open pull request .*pull\/100 already has this change/)
