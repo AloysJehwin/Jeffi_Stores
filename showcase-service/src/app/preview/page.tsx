@@ -75,7 +75,7 @@ export default async function PreviewPage({ searchParams }: Props) {
   }
 
   const theme = normalizeTheme(site.theme)
-  const data = showcaseSiteData({ business: site.business, content: site.content, leadEndpoint: null })
+  const data = showcaseSiteData({ business: site.business, content: site.content, leadEndpoint: null, country: site.country ?? null })
   const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}${PHONE_FIELDS_CSS}`
   const doc = normalizeDoc(site.page)
   const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} />)

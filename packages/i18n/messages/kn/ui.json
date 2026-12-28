@@ -835,6 +835,12 @@
     "services": "ಸೇವೆಗಳು",
     "testimonials": "ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು",
     "numbers": "ಅಂಕಿಅಂಶಗಳು",
+    "map": {
+      "title": "ನಕ್ಷೆ: {name}",
+      "show": "ನಕ್ಷೆ ತೋರಿಸಿ",
+      "consent": "Google Maps ಲೋಡ್ ಆಗುತ್ತದೆ, ಅದು ಕುಕೀಗಳನ್ನು ಇರಿಸಬಹುದು.",
+      "directions": "ದಿಕ್ಕುಗಳು"
+    },
     "leadForm": {
       "name": "ನಿಮ್ಮ ಹೆಸರು",
       "phone": "ಫೋನ್",

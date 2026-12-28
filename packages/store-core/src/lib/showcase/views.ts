@@ -1,5 +1,6 @@
 import { stars } from '../site/data/format'
 import { phoneLinks } from './phone'
+import { isEuropeanStore } from '../legals/europe'
 import { pictureCredits, type StockCredit } from '@/lib/ai/stock-credits'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcasePagePicture, SocialNetwork } from './types'
 
@@ -39,6 +40,8 @@ export interface BusinessView {
   fullAddress: string
   hours: string
   mapUrl: string
+  /** The page can show the place on a map (the BusinessMap part). */
+  hasMap: boolean
   socials: { network: SocialNetwork; href: string; label: string }[]
   year: number
   /** Only the details the business gave, as rows: none is ever a stand-in for a missing one. */
@@ -118,6 +121,30 @@ export const whatsappHref = (digits: string) => (/^\d{8,15}$/.test(digits) ? `ht
 
 export const emailHref = (email: string) => (/^[^\s@/<>"'`]+@[^\s@/<>"'`]+\.[^\s@/<>"'`]+$/.test(email) ? `mailto:${email}` : '')
 
+export interface MapView {
+  /** Google's map with the pin, for a frame. */
+  embedUrl: string
+  /** Directions to the place in Google Maps. */
+  directionsUrl: string
+  /** A site in Europe: the frame loads only once the visitor asks for it. */
+  consent: boolean
+}
+
+/** The page's map: only the place read from the business's own map link (never a guess from the address). */
+export function mapView(b: ShowcaseBusiness, country?: string | null): MapView | null {
+  const p = b.mapPin
+  const link = https(b.mapUrl)
+  if (!p || !link || p.from !== link) return null
+  const where = typeof p.lat === 'number' && typeof p.lng === 'number' ? `${p.lat},${p.lng}` : text(p.q, 200)
+  if (!where) return null
+  const hl = /^[a-z]{2}$/.test(b.language ?? '') ? `&hl=${b.language}` : ''
+  return {
+    embedUrl: `https://www.google.com/maps?q=${enc(where)}&z=16${hl}&output=embed`,
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${enc(where)}`,
+    consent: isEuropeanStore(country),
+  }
+}
+
 export function businessView(b: ShowcaseBusiness): BusinessView {
   const name = text(b.name, 120) || 'Our business'
   const city = text(b.city, 80)
@@ -167,6 +194,7 @@ export function businessView(b: ShowcaseBusiness): BusinessView {
     fullAddress,
     hours,
     mapUrl,
+    hasMap: !!mapView(b),
     socials,
     year: new Date().getFullYear(),
     facts,

@@ -835,6 +835,12 @@
     "services": "Leistungen",
     "testimonials": "Kundenstimmen",
     "numbers": "Zahlen",
+    "map": {
+      "title": "Karte: {name}",
+      "show": "Karte anzeigen",
+      "consent": "Lädt Google Maps; dabei kann Google Cookies setzen.",
+      "directions": "Route planen"
+    },
     "leadForm": {
       "name": "Ihr Name",
       "phone": "Telefon",

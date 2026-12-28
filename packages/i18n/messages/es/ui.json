@@ -835,6 +835,12 @@
     "services": "Servicios",
     "testimonials": "Testimonios",
     "numbers": "Cifras",
+    "map": {
+      "title": "Mapa de {name}",
+      "show": "Mostrar el mapa",
+      "consent": "Carga Google Maps, que puede usar cookies.",
+      "directions": "Cómo llegar"
+    },
     "leadForm": {
       "name": "Tu nombre",
       "phone": "Teléfono",

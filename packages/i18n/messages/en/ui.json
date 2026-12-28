@@ -835,6 +835,12 @@
     "services": "Services",
     "testimonials": "Testimonials",
     "numbers": "Numbers",
+    "map": {
+      "title": "Map of {name}",
+      "show": "Show the map",
+      "consent": "Loads Google Maps, which may set cookies.",
+      "directions": "Directions"
+    },
     "leadForm": {
       "name": "Your name",
       "phone": "Phone",

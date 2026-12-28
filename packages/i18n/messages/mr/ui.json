@@ -835,6 +835,12 @@
     "services": "सेवा",
     "testimonials": "ग्राहकांचे अभिप्राय",
     "numbers": "आकडेवारी",
+    "map": {
+      "title": "नकाशा: {name}",
+      "show": "नकाशा दाखवा",
+      "consent": "Google Maps लोड होईल, जे कुकीज ठेवू शकते.",
+      "directions": "दिशानिर्देश"
+    },
     "leadForm": {
       "name": "तुमचे नाव",
       "phone": "फोन",

@@ -125,6 +125,21 @@ describe('a Showcase template with only a name and a phone', () => {
       expect(reviews?.querySelector('svg.lucide-star')).toBeNull()
     }, 60_000)
 
+    it(`${style}: a map link that names the place shows it with directions; on a site in Europe it waits for a tap`, async () => {
+      const link = 'https://www.google.com/maps/place/Latte/@13.0827,80.2707,17z/data=!3m1!4b1!8m2!3d13.0831!4d80.2712'
+      const business = { ...BARE, address: '12 Main Rd', city: 'Chennai', mapUrl: link, mapPin: { from: link, lat: 13.0831, lng: 80.2712 } }
+      const view = (country: string) => ({ business, content: emptyShowcaseContent(), leadEndpoint: '/api/leads', country })
+      const india = (await drawPage(sources, view('IN'))).root
+      expect(india.querySelector('#contact iframe')?.getAttribute('src')).toBe('https://www.google.com/maps?q=13.0831%2C80.2712&z=16&output=embed')
+      expect(india.querySelector('#contact a[href^="https://www.google.com/maps/dir/"]')?.textContent).toContain('Directions')
+      const europe = (await drawPage(sources, view('DE'))).root
+      expect(europe.querySelector('iframe')).toBeNull()
+      expect([...europe.querySelectorAll('#contact button')].some(b => b.textContent?.includes('Show the map'))).toBe(true)
+      const none = (await drawPage(sources, bare())).root
+      expect(none.querySelector('iframe')).toBeNull()
+      expect(none.textContent).not.toContain('Show the map')
+    }, 60_000)
+
     it(`${style}: with starter services and questions their sections draw and the links to them stay`, async () => {
       const content = { ...emptyShowcaseContent(), ...starterFill(emptyShowcaseContent(), { services: [{ title: 'Filter coffee', ai: true }, { title: 'Fresh bakes', ai: true }], faqs: [] }, BARE) }
       const { root } = await drawPage(sources, bare(content as ShowcaseContent))

@@ -26,8 +26,19 @@ export interface ShowcaseBusiness {
   socials?: Partial<Record<SocialNetwork, string>>
   /** A map link for the address. */
   mapUrl?: string
+  /** Where mapUrl points, read from it (lib/showcase/map-link.ts); the page's map shows it. */
+  mapPin?: ShowcaseMapPin | null
   /** The language the site's words are written in, as a locale code ('hi', 'ta'); unset for English. It picks the script font. */
   language?: string
+}
+
+/** A map link's place: its coordinates, else the place as the link names it. */
+export interface ShowcaseMapPin {
+  /** The link it was read from: it counts only while the business's mapUrl is still this link. */
+  from: string
+  lat?: number
+  lng?: number
+  q?: string
 }
 
 export interface ShowcaseService {
@@ -127,6 +138,8 @@ export interface ShowcaseView {
   content: ShowcaseContent
   /** Where the lead form posts; null in the preview, where forms are inert. */
   leadEndpoint: string | null
+  /** The site's country (its workspace's, ISO code): a site in Europe loads its map only on a click. */
+  country?: string | null
 }
 
 /** What the LeadForm part posts (JSON) to `leadEndpoint`. Name and one of phone or email are filled. */

@@ -10,7 +10,8 @@ import { SHOWCASE_SLUG_RE, showcaseSlugFromHost } from './host'
 
 const COLS = `id, tenant_id, owner_id, slug, status, business, content, page, theme, paid_until, trial_ends_at, renew, free_generation_used_at,
   generations, custom_domain, published_at, created_at, updated_at, pause_reason, charge_failed_at, last_charge_error,
-  (SELECT t.status FROM tenants t WHERE t.id = showcase_sites.tenant_id) AS tenant_status`
+  (SELECT t.status FROM tenants t WHERE t.id = showcase_sites.tenant_id) AS tenant_status,
+  (SELECT t.country FROM tenants t WHERE t.id = showcase_sites.tenant_id) AS tenant_country`
 
 type Row = Record<string, any>
 
@@ -25,6 +26,8 @@ export interface ShowcaseSiteRow extends ShowcaseSite {
   lastChargeError: string | null
   /** Its workspace is suspended or terminated: the site is not served (and not charged) whatever its status. */
   workspaceSuspended: boolean
+  /** Its workspace's country (ISO code); null without a workspace. */
+  country?: string | null
 }
 
 function toSite(r: Row): ShowcaseSiteRow {
@@ -51,6 +54,7 @@ function toSite(r: Row): ShowcaseSiteRow {
     chargeFailedAt: iso(r.charge_failed_at),
     lastChargeError: r.last_charge_error ?? null,
     workspaceSuspended: r.tenant_status === 'suspended' || r.tenant_status === 'terminated',
+    country: typeof r.tenant_country === 'string' ? r.tenant_country.trim() || null : null,
   }
 }
 

@@ -835,6 +835,12 @@
     "services": "Layanan",
     "testimonials": "Testimoni",
     "numbers": "Angka",
+    "map": {
+      "title": "Peta {name}",
+      "show": "Tampilkan peta",
+      "consent": "Memuat Google Maps, yang dapat menyimpan cookie.",
+      "directions": "Petunjuk arah"
+    },
     "leadForm": {
       "name": "Nama Anda",
       "phone": "Telepon",

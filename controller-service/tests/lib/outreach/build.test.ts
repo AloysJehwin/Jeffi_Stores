@@ -78,6 +78,7 @@ const h = vi.hoisted(() => {
     askJson: vi.fn(),
     tweakSection: vi.fn(),
     stock: vi.fn(),
+    resolveMapPin: vi.fn(async (): Promise<unknown> => null),
     models: [] as string[],
     ai: { down: false },
     cp: vi.fn(async () => ({ rows: [] as unknown[], rowCount: 1 })),
@@ -86,6 +87,7 @@ const h = vi.hoisted(() => {
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@/lib/tenant-registry', async orig => ({ ...(await orig<typeof import('@/lib/tenant-registry')>()), controlPlanePool: () => ({ query: h.cp }) }))
+vi.mock('@/lib/showcase/map-link', async orig => ({ ...(await orig<typeof import('@/lib/showcase/map-link')>()), resolveMapPin: h.resolveMapPin }))
 vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: async () => null }))
 vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: { owner_id?: string | null }) => c.owner_id || SYSTEM.id, transferOutreachSite: vi.fn(), createClaimToken: h.createClaimToken }))
 vi.mock('@/lib/showcase/store', () => ({
@@ -275,6 +277,25 @@ describe('startDraft', () => {
     h.db.contacts.set(CONTACT, contact({ address: '12 Anna Salai' }))
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' }, { address: '9 Other Road', hours: 'Mon-Sat 10-7', mapsUrl: 'https://maps.google.com/?cid=1' })
     expect(h.createShowcaseDraft.mock.calls[0][0].business).toMatchObject({ address: '12 Anna Salai', hours: 'Mon-Sat 10-7', mapUrl: 'https://maps.google.com/?cid=1' })
+  })
+
+  it('shows the place a map link names on the first link, and follows a short link after the answer', async () => {
+    const full = 'https://www.google.com/maps/place/Lens+%26+Light/@13.05,80.25,17z/data=!3m1!4b1!4m6!3m5!8m2!3d13.0512!4d80.2489'
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' }, { mapsUrl: full })
+    expect(h.createShowcaseDraft.mock.calls[0][0].business.mapPin).toEqual({ from: full, lat: 13.0512, lng: 80.2489 })
+    expect(h.resolveMapPin).not.toHaveBeenCalled()
+
+    h.db.contacts.set(CONTACT, contact())
+    h.createShowcaseDraft.mockClear()
+    h.cp.mockClear()
+    const short = 'https://maps.app.goo.gl/AbCd1234'
+    h.resolveMapPin.mockResolvedValueOnce({ from: short, lat: 13.0512, lng: 80.2489 })
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' }, { mapsUrl: short })
+    expect(h.createShowcaseDraft.mock.calls[0][0].business.mapPin).toBeUndefined()
+    await vi.waitFor(() => expect(h.cp.mock.calls.some(c => /jsonb_build_object\('mapPin'/.test(String(c[0])))).toBe(true))
+    const write = h.cp.mock.calls.find(c => /jsonb_build_object\('mapPin'/.test(String(c[0])))!
+    expect(String(write[0])).toContain(`business->>'mapUrl' = $2`)
+    expect(write[1]?.slice(1)).toEqual([short, JSON.stringify({ from: short, lat: 13.0512, lng: 80.2489 })])
   })
 
   it('gives an earlier draft what it lacks of them, never over what it shows', async () => {

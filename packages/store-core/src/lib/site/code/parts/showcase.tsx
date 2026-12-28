@@ -5,13 +5,14 @@ import { defineCodeComponent, type RenderCtx } from '../registry'
 import { MAX_EACH } from '../allow'
 import type { SiteData } from '../../data/types'
 import { emptyShowcaseContent, type ShowcaseView } from '@/lib/showcase/types'
-import { businessView, faqViews, pictureView, serviceViews, statViews, testimonialViews, workViews } from '@/lib/showcase/views'
+import { businessView, faqViews, mapView, pictureView, serviceViews, statViews, testimonialViews, workViews } from '@/lib/showcase/views'
 import { ASPECTS, CodeImage, ItemsLayout, TESTIMONIAL_SLIDE, markSpot } from '@/components/visitor/site/code/common/tiles'
 import { motifFor } from '@/lib/showcase/motif'
 import { layoutProps } from './common'
 import { spotId } from '@/lib/showcase/spots'
 import { FaqList, ServiceCard, StatTile, TestimonialCard, WorkTile } from '@/components/visitor/site/code/parts/showcase/tiles'
 import LeadFormPart, { type LeadField } from '@/components/visitor/site/code/parts/showcase/LeadFormPart'
+import MapFrame from '@/components/visitor/site/code/parts/showcase/MapFrame'
 
 // The Showcase parts: a business's one-page site reads its details and content (services, work, reviews, stats, FAQs)
 // through these, from SiteData.showcase() (lib/showcase/site-data.ts), and takes leads with LeadForm. Only the
@@ -50,6 +51,7 @@ defineCodeComponent({
     fullAddress: 'address, city, state and PIN on one line (may be empty)',
     hours: 'opening hours (may be empty)',
     mapUrl: 'map link for the address, or empty',
+    hasMap: 'true when <BusinessMap /> shows their place: guard its wrapper with it ({b.hasMap && …})',
     socials: 'array of { network, href, label } (may be empty)',
     year: 'the current year',
     facts: 'only the details the business gave, as rows: array of { key ("hours", "address", "phone", "whatsapp" or "email"), label, value, href (a link, empty for hours), icon (an Icon name) }; {b.facts.map(f => …)} draws hours, address and contact rows with no row for a missing one',
@@ -60,6 +62,25 @@ defineCodeComponent({
     if (!ctx.renderItem) return null
     const v = await view(ctx.data)
     return v ? ctx.renderItem(businessView(v.business), 0) : null
+  },
+})
+
+defineCodeComponent({
+  name: 'BusinessMap',
+  pages: PAGES,
+  props: z.object({}),
+  describe:
+    "The business's place on Google's map with a link for directions, from the map link they gave; nothing without one (their address rows stay the way to find them). It belongs in the contact section; className styles its frame (border, rounding, background).",
+  count: async (_props, data) => {
+    const v = await view(data)
+    return v && mapView(v.business, v.country) ? 1 : 0
+  },
+  async render(props, ctx) {
+    const v = await view(ctx.data)
+    const map = v ? mapView(v.business, v.country) : null
+    if (!v || !map) return null
+    const t = await getTranslations('ui.showcaseParts.map')
+    return <MapFrame {...map} title={t('title', { name: v.business.name })} showLabel={t('show')} consentNote={t('consent')} directionsLabel={t('directions')} className={str(props.className)} />
   },
 })
 

@@ -25,6 +25,7 @@ import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, trade
 import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
 import { askedBack, besides, takenOff } from './build/leave-out'
 import { requestRevision, type RevisionAsk } from './build/revision'
+import { pinLater, pinnedNow } from './build/map-pin'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
 //   startDraft    a draft held by the outreach owner, wearing a ready-made theme at once (the sketch), and its preview link
@@ -172,7 +173,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
     const held = heldBrief(c)
-    const business = cleanBusiness({ name: nameFor(c), profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' })
+    const business = pinnedNow(cleanBusiness({ name: nameFor(c), profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' }))
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
     const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
@@ -201,6 +202,8 @@ export async function startDraft(contactId: string, input: { businessName: strin
   const undesigned = ours && !readBuild(made.contact.extra).builtAt
   if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city, siteLanguageCode(readBrief(made.contact.extra)))).catch(() => {})
   if (undesigned) await writeReviews(site.id, facts.reviews).catch(() => {})
+  // A short map link is followed after the answer; the page shows the map once its place is known.
+  if (ours) void pinLater(site.id, site.business)
   // Nothing waits for its pictures. mergeBrief starts them itself, once what they said is saved (`photos: false`).
   if (undesigned && opts?.photos !== false) startPictures(site, readBrief(made.contact.extra), { id: contactId, category: tradeOf(made.contact, seedText(seed?.whatTheyDo)), city: made.contact.city })
   const preview = await mintPreview(site.id)

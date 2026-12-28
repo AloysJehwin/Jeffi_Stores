@@ -1,6 +1,6 @@
 import { socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { cleanStockCredit, isStockImageUrl } from '@/lib/ai/stock-credits'
-import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWork, SocialNetwork } from './types'
+import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseMapPin, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWork, SocialNetwork } from './types'
 
 // What an owner types into a Showcase (the signup's Details step, the dashboard editor), trimmed, capped and checked:
 // links and pictures must be https (pictures are the owner's uploads), socials become profile URLs, WhatsApp digits
@@ -25,6 +25,16 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** A profile link from a handle or URL, or '' when it is neither. */
 export const showcaseSocialUrl = (network: SocialNetwork, input: unknown) => socialUrl(network, input) || ''
+
+/** A map pin only beside the link it was read from, with coordinates on the globe or a short place name. */
+export function cleanMapPin(input: unknown, link: string): ShowcaseMapPin | null {
+  const p = rec(input)
+  if (!link || p.from !== link) return null
+  const { lat, lng } = p
+  if (typeof lat === 'number' && typeof lng === 'number' && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { from: link, lat, lng }
+  const q = text(p.q, 200)
+  return q ? { from: link, q } : null
+}
 
 export function cleanBusiness(input: unknown): ShowcaseBusiness {
   const b = rec(input)
@@ -54,6 +64,7 @@ export function cleanBusiness(input: unknown): ShowcaseBusiness {
       hours: text(b.hours, 160),
       socials: Object.keys(socials).length ? socials : undefined,
       mapUrl: https(b.mapUrl),
+      mapPin: cleanMapPin(b.mapPin, https(b.mapUrl)),
       language: /^[a-z]{2}$/.test(text(b.language, 2)) && text(b.language, 2) !== 'en' ? text(b.language, 2) : '',
     }),
   }

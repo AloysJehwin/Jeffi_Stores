@@ -835,6 +835,12 @@
     "services": "સેવાઓ",
     "testimonials": "ગ્રાહકોના અભિપ્રાય",
     "numbers": "આંકડા",
+    "map": {
+      "title": "નકશો: {name}",
+      "show": "નકશો બતાવો",
+      "consent": "Google Maps લોડ થશે, જે કૂકીઝ રાખી શકે છે.",
+      "directions": "દિશાઓ"
+    },
     "leadForm": {
       "name": "તમારું નામ",
       "phone": "ફોન",

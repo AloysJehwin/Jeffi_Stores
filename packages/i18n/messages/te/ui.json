@@ -835,6 +835,12 @@
     "services": "సేవలు",
     "testimonials": "కస్టమర్ అభిప్రాయాలు",
     "numbers": "గణాంకాలు",
+    "map": {
+      "title": "మ్యాప్: {name}",
+      "show": "మ్యాప్ చూపించు",
+      "consent": "Google Maps లోడ్ అవుతుంది, ఇది కుకీలను ఉంచవచ్చు.",
+      "directions": "దిశలు"
+    },
     "leadForm": {
       "name": "మీ పేరు",
       "phone": "ఫోన్",

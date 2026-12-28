@@ -3,6 +3,7 @@ import { businessWorkspace } from '@/lib/showcase/workspace'
 import { createShowcaseDraft, getOwnedShowcase, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { setShowcaseSlug } from '@/lib/showcase/builder-data'
 import { cleanBusiness, cleanContent } from '@/lib/showcase/clean'
+import { withMapPin } from '@/lib/showcase/map-link'
 import type { ShowcaseView } from '@/lib/showcase/types'
 
 // A Showcase as the builder (signup and dashboard editor) works on it: an owner may have several; each builder page
@@ -36,7 +37,8 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
   if (siteId != null && siteId !== '' && !site) return done(null)
   const content = input.content === undefined ? undefined : cleanContent(input.content)
   if (input.business === undefined && site) return content ? done(await updateShowcase(site.id, { content })) : { ok: true, site }
-  const business = cleanBusiness(input.business)
+  // The map link read as its place now (a few seconds at most), unless the site already had it for this link.
+  const business = await withMapPin(cleanBusiness(input.business), site?.business)
   if (!site) {
     if (business.name.length < 2) return { ok: false, error: 'Give your business a name.', field: 'name' }
     const created = await createShowcaseDraft({ ownerId, tenantId: await ownerWorkspace(ownerId, business.name), slug: String(input.slug ?? ''), business, content })
@@ -55,7 +57,7 @@ export async function saveShowcaseDetails(ownerId: string, siteId: unknown, inpu
 const done = (site: ShowcaseSiteRow | null): SaveResult => (site ? { ok: true, site } : { ok: false, error: 'Your site could not be found. Reload the page.' })
 
 /** What the page's parts read while the owner designs it: the draft's details and content, forms inert. */
-export const previewView = (site: Pick<ShowcaseSiteRow, 'business' | 'content'>): ShowcaseView => ({ business: site.business, content: site.content, leadEndpoint: null })
+export const previewView = (site: Pick<ShowcaseSiteRow, 'business' | 'content' | 'country'>): ShowcaseView => ({ business: site.business, content: site.content, leadEndpoint: null, country: site.country ?? null })
 
 /** What the builder's client gets of a site (no billing internals). */
 export function siteForClient(site: ShowcaseSiteRow | null) {

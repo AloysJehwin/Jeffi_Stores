@@ -835,6 +835,12 @@
     "services": "Services",
     "testimonials": "Témoignages",
     "numbers": "Chiffres",
+    "map": {
+      "title": "Carte : {name}",
+      "show": "Afficher la carte",
+      "consent": "Charge Google Maps, qui peut déposer des cookies.",
+      "directions": "Itinéraire"
+    },
     "leadForm": {
       "name": "Votre nom",
       "phone": "Téléphone",
