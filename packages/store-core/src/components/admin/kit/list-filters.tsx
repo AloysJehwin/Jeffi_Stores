@@ -27,6 +27,7 @@ import { addDays, isDate, type Period } from '@/lib/overview/period'
 import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddListCards, ListCards, type ListCardsOpener } from '../widgets/ListCards'
+import { ColumnsMenu } from './columns-menu'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -220,6 +221,7 @@ export function ListFilters({
         {children}
         {cards && <AddListCards opener={opener} />}
         {exportable && <ExportButton exportKey={entity} />}
+        <ColumnsMenu list={entity} />
       </DataToolbar>
 
       {active.length > 0 && (

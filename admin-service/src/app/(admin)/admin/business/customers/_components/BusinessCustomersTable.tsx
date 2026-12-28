@@ -51,10 +51,10 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
         </div>
       ),
     },
-    { key: 'gst', label: india ? t('business.col.gst') : t('business.abroad.taxId'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary"><Ltr>{c.gst_number}</Ltr></span> },
+    { key: 'gst', exportKey: 'gstin', label: india ? t('business.col.gst') : t('business.abroad.taxId'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary"><Ltr>{c.gst_number}</Ltr></span> },
     { key: 'industry', label: t('business.col.industry'), sortParam: 'industry', hideBelow: 'lg', render: c => <span className="text-foreground-secondary">{c.industry}</span> },
-    { key: 'status', label: t('business.col.status'), sortParam: 'status', render: c => <StatusBadge status={c.approval_status} map={approvalStatus(t)} /> },
-    { key: 'joined', label: t('business.col.joined'), sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at, sf)}</span> },
+    { key: 'status', exportKey: 'approval', label: t('business.col.status'), sortParam: 'status', render: c => <StatusBadge status={c.approval_status} map={approvalStatus(t)} /> },
+    { key: 'joined', exportKey: 'applied_at', label: t('business.col.joined'), sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at, sf)}</span> },
   ]
 
   return (
@@ -65,6 +65,7 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
       cols={cols}
       rowKey={c => c.user_id}
       exportKey="business_customers"
+      ownColumns={{ list: 'business_customers' }}
       total={total}
       page={page}
       pageSize={pageSize}

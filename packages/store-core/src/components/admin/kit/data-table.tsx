@@ -16,6 +16,7 @@ import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy } from './list-busy'
 import { DataToolbar, type FilterDef } from './data-toolbar'
 import { ActionCorner } from './core'
+import { OwnColumnLines, useOwnColumns, type OwnColumnsOptions } from './own-columns'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
 // arrows and a fixed page of rows. Client mode sorts in memory and reveals
@@ -40,6 +41,8 @@ export interface DataCol<T> {
   sortParam?: string
   /** Labels and first-click direction; defaults to number for `num` columns, else text. */
   sortType?: SortType
+  /** The export column this one is, when the keys differ (Export › My columns). */
+  exportKey?: string
   num?: boolean
   /** Hide the column below a breakpoint (the mobile card covers small screens anyway). */
   hideBelow?: 'sm' | 'md' | 'lg' | 'xl'
@@ -112,6 +115,8 @@ export interface DataTableProps<T> {
   sortNs?: string
   /** Offers this table's visible and selected rows (rowKey = record id) to that key's Export dialog. */
   exportKey?: string
+  /** The person's own columns on this list (order, hidden, extra ones; the Columns icon of its filter row). */
+  ownColumns?: OwnColumnsOptions<T>
 }
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' }
@@ -199,9 +204,12 @@ const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; rend
 }) as <T>(p: { r: T; render: (r: T) => ReactNode }) => ReactNode
 
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { rows, cols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
+  const { rows, cols: baseCols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
+  // An infinite list sorts through its API, like a server one.
+  const ownCols = useOwnColumns(props.ownColumns, baseCols, rowKey, mode === 'server' || !!infinite)
+  const cols = ownCols.cols
   const autoCard = useCallback(
     (r: T) => <StackedCard r={r} cols={cols} onClick={onRowClick ? () => onRowClick(r) : undefined} footer={rowActions && <RowActions actions={rowActions(r)} size="sm" />} />,
     [cols, onRowClick, rowActions]
@@ -277,6 +285,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
     [setSelected]
   )
   const keys = visible.map(rowKey)
+  // The extra columns' values of the rows on screen (fetched once per row).
+  const ownIds = ownCols.lines ? visible.map(r => ownCols.idOf.current(r)) : null
+  const ownIdsKey = ownIds?.join('|') ?? ''
+  const needOwn = ownCols.need
+  useEffect(() => {
+    if (ownIdsKey) needOwn(ownIdsKey.split('|'))
+  }, [ownIdsKey, needOwn])
   const selected = props.selection?.all ? new Set(keys) : (props.selection?.selected ?? own)
   held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
@@ -339,7 +354,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         {(mobile || mobileCard) && wide !== true && (
           <div className={`space-y-3 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
             <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} />
-            {typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}
+            <OwnColumnLines lines={ownCols.lines}>
+              {typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}
+            </OwnColumnLines>
           </div>
         )}
         {(!(mobile || mobileCard) || wide !== false) && (

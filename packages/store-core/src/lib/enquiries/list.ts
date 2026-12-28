@@ -1,4 +1,4 @@
-import { buildWhere, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { ENQUIRIES_ENTITY, ENQUIRY_PRODUCT, ENQUIRY_STAFF, ENQUIRY_WAITING } from '@/lib/filters/entities/enquiries'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { queryCount, queryMany, queryOne } from '@/lib/shared/db'
@@ -25,7 +25,7 @@ export interface EnquiryRow {
   quotation_id: string | null
 }
 
-const SORT: SortDef = {
+const SORT: SortDef = withColumnSorts({
   sorts: {
     received: 'e.received_at',
     buyer: 'COALESCE(e.buyer_company, e.buyer_name)',
@@ -37,7 +37,7 @@ const SORT: SortDef = {
   },
   defaultSql: 'e.received_at DESC',
   tiebreak: 'e.id DESC',
-}
+}, ENQUIRIES_ENTITY)
 
 const where = async (q: FilterQuery) => buildWhere(ENQUIRIES_ENTITY, q, 1, { ctx: await ENQUIRIES_ENTITY.context?.(q) })
 

@@ -1,11 +1,12 @@
 import 'server-only'
 import { zonedToday } from '@jeffi/i18n'
-import { EXPORT_BATCH, exportQuery, joinFilterValues, normalizeQuery, paramNamesOf, searchParamOf, splitFilterValues, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
+import { EXPORT_BATCH, exportQuery, joinFilterValues, listColumnsOf, type ListColumnFormat, normalizeQuery, paramNamesOf, searchParamOf, splitFilterValues, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
 import { cappedCount, filterContext, withTimeout } from '@/lib/filters/run'
 import { withDefaultWindow } from '@/lib/filters/window'
 import type { ExportDefinition, ExportRow, ExportRunContext } from './define'
 import type { ColumnType, DateRange, ExportColumn, ExportFilter, ExportScope, FilterValues } from './types'
 import { narrowed } from './types'
+import { COLUMN_TITLES } from '@/lib/filters/entities/columns'
 
 // Export definitions for lists in the filter registry: the entity's export columns, its keyset
 // batches and its filters, so the export holds exactly the rows the list shows. Page-specific
@@ -41,6 +42,8 @@ export function guessType(key: string, label: string): ColumnType {
 const SUMMED = /(total|amount|subtotal|discount|shipping|taxable|cgst|sgst|igst|tax|value|revenue|paid|due|refund|units|qty|quantity|balance|cost|spend|fee|payout|credit|debit)/i
 const NOT_SUMMED = /(unit|price|rate|mrp|avg|average|per_|stock_value_per)/i
 
+const EXTRA_TYPE: Record<ListColumnFormat, ColumnType> = { text: 'text', word: 'text', person: 'text', date: 'date', datetime: 'datetime', money: 'money', number: 'number', percent: 'percent' }
+
 export function entityColumns(entity: FilterEntity, o: EntityExportOverrides = {}): ExportColumn[] {
   const src = entity.export?.columns ?? []
   const cols = src.map((c, i): ExportColumn => {
@@ -57,6 +60,13 @@ export function entityColumns(entity: FilterEntity, o: EntityExportOverrides = {
       width: tweak.width ?? (i === 0 ? 1.3 : type === 'text' ? 1.2 : 1),
     }
   })
+  // The list's extra columns (own columns), off by default; "My columns" picks the shown ones.
+  const have = new Set(cols.map(c => c.key))
+  for (const c of listColumnsOf(entity)) {
+    if (have.has(c.key)) continue
+    const word = c.label ?? c.key
+    cols.push({ key: c.key, label: COLUMN_TITLES[word] ?? word, type: EXTRA_TYPE[c.format], optional: true, width: 1 })
+  }
   if (!o.order?.length) return cols
   const rank = new Map(o.order.map((k, i) => [k, i]))
   return [...cols].sort((a, b) => (rank.get(a.key) ?? 1e6 + cols.indexOf(a)) - (rank.get(b.key) ?? 1e6 + cols.indexOf(b)))
@@ -121,7 +131,7 @@ export function entityQuery(
   return withDefaultWindow(entity, normalizeQuery(entity, sp), ctx.region && zonedToday(ctx.region.timeZone))
 }
 
-async function* entityBatches(entity: FilterEntity, q: FilterQuery, ids: string[] | null, cap: number): AsyncIterable<ExportRow[]> {
+async function* entityBatches(entity: FilterEntity, q: FilterQuery, ids: string[] | null, cap: number, extra?: string[]): AsyncIterable<ExportRow[]> {
   const ex = entity.export!
   const ctx = await filterContext(entity, q)
   let after: unknown[] | undefined
@@ -129,7 +139,7 @@ async function* entityBatches(entity: FilterEntity, q: FilterQuery, ids: string[
   for (;;) {
     const limit = Math.min(EXPORT_BATCH, cap - rows)
     if (limit <= 0) return
-    const eq = exportQuery(entity, q, { after, limit, ctx, ids: ids ?? undefined })
+    const eq = exportQuery(entity, q, { after, limit, ctx, ids: ids ?? undefined, extra })
     if (!eq) return
     const batch = await withTimeout(entity.db, EXPORT_TIMEOUT, c => c.query<ExportRow>(eq.sql, eq.params).then(r => r.rows))
     if (!batch.length) return
@@ -166,7 +176,7 @@ export function entityExport(entity: FilterEntity, o: EntityExportOverrides = {}
     },
     sections: async ctx => {
       const q = entityQuery(entity, ctx, filters)
-      const rows: AsyncIterable<ExportRow[]> = q ? entityBatches(entity, q, ctx.ids, ctx.cap) : (async function* () {})()
+      const rows: AsyncIterable<ExportRow[]> = q ? entityBatches(entity, q, ctx.ids, ctx.cap, ctx.options.columns) : (async function* () {})()
       return [{ key: entity.key, rows, totals: 'auto' }]
     },
   }

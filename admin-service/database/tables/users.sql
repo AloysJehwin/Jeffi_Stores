@@ -119,6 +119,22 @@ CREATE TABLE public.admin_export_presets (
 );
 
 
+--
+-- Name: admin_list_columns; Type: TABLE; Schema: public; Owner: -
+--
+-- An admin's own columns on a list (list_key = the filter registry key or the page's own key): the
+-- columns in order, `key` a standard one shown, `-key` one hidden, `+key` an extra one added. No row:
+-- the standard columns.
+--
+
+CREATE TABLE public.admin_list_columns (
+    admin_id uuid NOT NULL,
+    list_key character varying(64) NOT NULL,
+    columns text[] DEFAULT '{}'::text[] NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
 
 --
 -- Name: failed_login_attempts; Type: TABLE; Schema: public; Owner: -

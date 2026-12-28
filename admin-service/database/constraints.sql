@@ -228,6 +228,30 @@ ALTER TABLE ONLY public.admin_export_presets
     ADD CONSTRAINT admin_export_presets_options_check CHECK ((pg_column_size(options) <= 16384));
 
 
+--
+-- Name: admin_list_columns admin_list_columns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_list_columns
+    ADD CONSTRAINT admin_list_columns_pkey PRIMARY KEY (admin_id, list_key);
+
+
+--
+-- Name: admin_list_columns admin_list_columns_key_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_list_columns
+    ADD CONSTRAINT admin_list_columns_key_check CHECK (((list_key)::text ~ '^[a-z][a-z0-9_.-]*$'::text));
+
+
+--
+-- Name: admin_list_columns admin_list_columns_columns_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_list_columns
+    ADD CONSTRAINT admin_list_columns_columns_check CHECK ((cardinality(columns) <= 60));
+
+
 
 --
 -- Name: admins admins_pkey; Type: CONSTRAINT; Schema: public; Owner: -

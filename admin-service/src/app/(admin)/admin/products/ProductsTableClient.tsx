@@ -313,7 +313,7 @@ export default function ProductsTableClient({
     { key: 'price', label: t('products.columns.price'), sortParam: 'price', num: true, render: product => <PriceCell product={product} /> },
     { key: 'stock', label: t('products.columns.stock'), sortParam: 'stock', render: product => <StockCell product={product} /> },
     {
-      key: 'status',
+      key: 'status', exportKey: 'active',
       label: t('products.columns.status'),
       sortParam: 'status',
       render: product => {
@@ -355,6 +355,7 @@ export default function ProductsTableClient({
         rowKey={p => p.id}
         hide={p => gone.has(String(p.id))}
         exportKey="products"
+        ownColumns={{ list: 'products' }}
         total={total}
         page={page}
         pageSize={pageSize}

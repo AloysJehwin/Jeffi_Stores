@@ -34,6 +34,10 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Self-service: the member's own saved filter views. Sharing one is offered only when the
   // server reports the list's :write scope (canShare), which the routes enforce again.
   'packages/store-core/src/components/admin/kit/saved-views.tsx',
+  // Self-service: the member's own columns per list (saved with the list's read scope), and the
+  // read-only POST that fetches the extra columns' values of the rows on screen.
+  'packages/store-core/src/components/admin/kit/columns-menu.tsx',
+  'packages/store-core/src/components/admin/kit/own-columns.tsx',
   // Self-service: the member's own Analytics dashboards (create, rename, dates, filters, widgets) need only
   // dashboard:read, and a shared one is changed only with the server's canEdit. Sharing is gated on
   // useCanWrite('dashboard') in AnalyticsClient and ShareDialog, and the routes check dashboard:write.

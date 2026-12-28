@@ -48,6 +48,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_auth_policy` | `platform-only/tables/auth-policy.sql` | writes: controller 1 (the platform sign-in policy) |
 | `admin_certificates` | `tables/users.sql` | writes: admin 3, controller 2 |
 | `admin_export_presets` | `tables/users.sql` | writes: admin 1 |
+| `admin_list_columns` | `tables/users.sql` | writes: admin 1 (own columns on a list) |
 | `admin_mfa_preferences` | `tables/admin-mfa.sql` | writes: admin 1 |
 | `admin_mfa_recovery_codes` | `tables/users.sql` | writes: admin 6 |
 | `admin_notifications` | `tables/crm.sql` | writes: admin 3, document 1 |

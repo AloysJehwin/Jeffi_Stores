@@ -3,6 +3,7 @@ import { buildSearchClause } from '@/lib/catalog/search'
 import { PAYABLES } from '@/lib/overviews/suppliers'
 import { SUPPLIER_FIELDS } from '../fields/suppliers'
 import { col, localTime, nullableTs, yesNo } from './shared'
+import { changedBy, createdBy, lc } from './columns'
 
 type SupplierKey = FieldKeys<typeof SUPPLIER_FIELDS>
 
@@ -38,6 +39,14 @@ export const SUPPLIERS_ENTITY: FilterEntity<SupplierKey> = {
   noun: 'Suppliers',
   root: 'suppliers',
   alias: 's',
+  columns: [
+    lc('created', 's.created_at', 'datetime', { label: 'created_at' }),
+    lc('updated_at', 's.updated_at', 'datetime'),
+    createdBy(['suppliers', 'supplier'], 's.id'),
+    changedBy(['suppliers', 'supplier'], 's.id'),
+    lc('email', 's.email'),
+    lc('payable', SUPPLIER_PAYABLE_SQL, 'money', { sort: false }),
+  ],
   fields: SUPPLIER_FIELDS,
   sql: SQL,
   period: 'created',

@@ -2,6 +2,7 @@ import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@j
 import { placed, realized } from '@/lib/crm/customer-orders'
 import { B2B_ALIASES, B2B_FIELDS } from '../fields/business-customers'
 import { localTime } from './shared'
+import { byAdmin, lc } from './columns'
 
 // B2B accounts (business_profiles bp, one per user); orders and lifetime value count as in the CRM.
 
@@ -29,6 +30,15 @@ export const B2B_ENTITY: FilterEntity<B2bKey> = {
   noun: 'Accounts',
   root: 'business_profiles',
   alias: 'bp',
+  columns: [
+    lc('approved_at', 'bp.approved_at', 'datetime', { label: 'reviewed_at' }),
+    { ...byAdmin('approved_by', 'bp.approved_by'), label: 'reviewed_by' },
+    lc('updated_at', 'bp.updated_at', 'datetime'),
+    lc('email', USER('email')),
+    lc('phone', USER('phone')),
+    lc('orders', B2B_ORDERS_SQL, 'number', { label: 'orders_count' }),
+    lc('ltv', B2B_LTV_SQL, 'money', { label: 'spent' }),
+  ],
   // Overviews scope B2B orders by the account's user.
   pk: 'user_id',
   fields: B2B_FIELDS,

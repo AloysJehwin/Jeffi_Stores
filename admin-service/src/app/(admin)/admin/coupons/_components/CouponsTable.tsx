@@ -163,13 +163,13 @@ export default function CouponsTable({
       ),
     },
     {
-      key: 'type',
+      key: 'type', exportKey: 'discount_type',
       label: t('coupons.columns.type'),
       sortParam: 'type',
       render: c => <span className="capitalize text-foreground-secondary">{typeLabel(c.discount_type)}</span>,
     },
     {
-      key: 'value',
+      key: 'value', exportKey: 'discount_value',
       label: t('coupons.columns.value'),
       sortParam: 'value',
       num: true,
@@ -180,7 +180,7 @@ export default function CouponsTable({
       ),
     },
     {
-      key: 'min',
+      key: 'min', exportKey: 'min_purchase',
       label: t('coupons.columns.minPurchase'),
       sortParam: 'min_purchase',
       num: true,
@@ -190,14 +190,14 @@ export default function CouponsTable({
       ),
     },
     {
-      key: 'usage',
+      key: 'usage', exportKey: 'times_used',
       label: t('coupons.columns.usage'),
       sortParam: 'usage',
       num: true,
       render: c => <span className="text-foreground-secondary">{uses(c)}</span>,
     },
     {
-      key: 'valid',
+      key: 'valid', exportKey: 'valid_until',
       label: t('coupons.columns.validUntil'),
       sortParam: 'valid_until',
       sortType: 'date',
@@ -212,7 +212,7 @@ export default function CouponsTable({
         ),
     },
     {
-      key: 'status',
+      key: 'status', exportKey: 'active',
       label: t('coupons.columns.status'),
       sortParam: 'status',
       render: c => <StatusBadge status={String(c.is_active)} map={ACTIVE_STATUS} />,
@@ -229,6 +229,7 @@ export default function CouponsTable({
         cols={cols}
         rowKey={c => c.id}
         exportKey="coupons"
+        ownColumns={{ list: 'coupons' }}
         total={total}
         page={page}
         pageSize={pageSize}

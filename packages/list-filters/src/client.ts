@@ -174,3 +174,5 @@ export function listParamNames(
   for (const a of opts.aliases ?? []) names.push(a.param)
   return [...new Set(names)]
 }
+
+export * from './columns'

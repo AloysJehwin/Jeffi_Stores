@@ -1,6 +1,7 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { RFQ_FIELDS } from '../fields/business-rfqs'
 import { localTime } from './shared'
+import { changedBy, lc } from './columns'
 
 // Business RFQs (business_rfqs r); the buyer's profile and contact are correlated by user_id.
 
@@ -26,6 +27,13 @@ export const RFQ_ENTITY: FilterEntity<RfqKey> = {
   noun: 'RFQs',
   root: 'business_rfqs',
   alias: 'r',
+  columns: [
+    lc('updated_at', 'r.updated_at', 'datetime'),
+    changedBy(['business_rfqs', 'rfq'], 'r.id'),
+    lc('reviewed_at', 'r.reviewed_at', 'datetime'),
+    lc('industry', '(SELECT lcb.industry FROM business_profiles lcb WHERE lcb.user_id = r.user_id)'),
+    lc('email', USER('email')),
+  ],
   fields: RFQ_FIELDS,
   sql: SQL,
   period: 'created',

@@ -10,6 +10,12 @@ import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL } from '@/lib/queries/shared'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
 import { PRODUCT_QTY_SQL } from './inventory'
 import { localTime } from './shared'
+import { changedBy, createdBy, lc } from './columns'
+import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
+
+/** Margin on the price without tax, in percent; none without a cost. */
+const PRODUCT_MARGIN_SQL = `(SELECT CASE WHEN lcm.x > 0 AND COALESCE(p.cost_price, 0) > 0 THEN round(((lcm.x - p.cost_price) / lcm.x * 100)::numeric, 1) END
+  FROM (SELECT (${EFFECTIVE_PRICE_SQL}) / (1 + ${PRICE_TAX_SQL} / 100.0) AS x) lcm)`
 
 // Products keep their own filter SQL (product-attribute-filters.ts); this adapter registers it so
 // the product list gets the shared toolbar, saved views, export and overview scoping.
@@ -113,6 +119,16 @@ export const PRODUCTS_ENTITY: FilterEntity = {
   noun: 'Products',
   root: 'products',
   alias: 'p',
+  columns: [
+    lc('created', 'p.created_at', 'datetime', { label: 'created_at' }),
+    lc('updated_at', 'p.updated_at', 'datetime'),
+    createdBy(['products', 'product'], 'p.id'),
+    changedBy(['products', 'product', 'inventory'], 'p.id'),
+    lc('supplier', '(SELECT lcs.name FROM suppliers lcs WHERE lcs.id = p.supplier_id)'),
+    lc('cost', 'p.cost_price', 'money'),
+    lc('margin', PRODUCT_MARGIN_SQL, 'percent'),
+    lc('tax_rate', PRICE_TAX_SQL, 'percent', { sort: false }),
+  ],
   // Never-published create-drafts live only in the Drafts section.
   base: ['p.is_draft = false'],
   fields: [],

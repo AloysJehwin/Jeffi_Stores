@@ -34,7 +34,7 @@ export default function EnquiriesMobileList({ rows }: { rows: EnquiryListRow[] }
       {rows.map(r => {
         const name = nameOf(r)
         return (
-          <MobileListCard key={r.id} href={r.href} name={name} ariaLabel={t('enquiries.openFor', { name })} onTap={() => setSelected(r)}>
+          <MobileListCard key={r.id} ownId={r.id} href={r.href} name={name} ariaLabel={t('enquiries.openFor', { name })} onTap={() => setSelected(r)}>
             <p className="truncate text-sm font-semibold text-foreground">{r.product || t('enquiries.noProduct')}</p>
             <p className="mt-1 truncate text-sm text-foreground">{r.buyer_name || r.buyer_company ? name : <Ltr>{name}</Ltr>}</p>
             <p className="mt-0.5 truncate text-xs text-foreground-muted">{[r.quantity && t('enquiries.quantity', { quantity: r.quantity }), r.buyer_city, r.buyer_state].filter(Boolean).join(' · ')}</p>

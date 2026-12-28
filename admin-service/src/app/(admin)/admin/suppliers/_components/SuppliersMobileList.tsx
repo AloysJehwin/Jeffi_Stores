@@ -68,6 +68,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
       {suppliers.map(supplier => (
         <MobileListCard
           key={supplier.id}
+          ownId={supplier.id}
           ariaLabel={t('suppliers.mobile.open', { name: supplier.name })}
           href={ap(`/admin/suppliers/${supplier.id}/view`)}
           name={supplier.name}

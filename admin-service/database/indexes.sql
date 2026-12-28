@@ -910,6 +910,15 @@ CREATE INDEX idx_admin_notifications_recipient ON public.admin_notifications USI
 CREATE INDEX idx_orders_created_at ON public.orders USING btree (created_at DESC);
 
 
+--
+-- Name: idx_orders_updated_at; Type: INDEX; Schema: public; Owner: -
+--
+-- The orders list sorted by its Last changed column.
+--
+
+CREATE INDEX IF NOT EXISTS idx_orders_updated_at ON public.orders USING btree (updated_at DESC);
+
+
 
 --
 -- Name: idx_orders_source_external_order_id; Type: INDEX; Schema: public; Owner: -
@@ -1258,6 +1267,15 @@ CREATE INDEX idx_products_ai_use_cases ON public.products USING gin (ai_use_case
 --
 
 CREATE INDEX idx_products_brand_id ON public.products USING btree (brand_id);
+
+
+--
+-- Name: idx_products_updated_at; Type: INDEX; Schema: public; Owner: -
+--
+-- The products list sorted by its Last changed column.
+--
+
+CREATE INDEX IF NOT EXISTS idx_products_updated_at ON public.products USING btree (updated_at DESC);
 
 
 
