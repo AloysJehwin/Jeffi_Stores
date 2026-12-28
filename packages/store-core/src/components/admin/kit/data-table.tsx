@@ -128,6 +128,8 @@ export interface DataTableProps<T> {
   tour?: string
   /** Loading shows the real column headings over the rows (LoadingTable), as on a page that had them. */
   loadingHeads?: boolean
+  /** A visible heading over the row actions, as on a page that showed one; otherwise it is only read out. */
+  actionsLabel?: string
 }
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' }
@@ -359,7 +361,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const heads = (c: DataCol<T>) => (typeof c.label === 'string' ? c.label : '')
   if (loading)
     body = props.loadingHeads ? (
-      <LoadingTable bare={bare} columns={[...(selectable ? [''] : []), ...cols.map(heads), ...(actionsCol ? [''] : [])]} numeric={cols.filter(c => c.num).map(heads)} />
+      <LoadingTable bare={bare} columns={[...(selectable ? [''] : []), ...cols.map(heads), ...(actionsCol ? [props.actionsLabel ?? ''] : [])]} numeric={cols.filter(c => c.num).map(heads)} />
     ) : (
       <TableSkeleton cols={Math.min(cols.length, 6)} />
     )
@@ -438,7 +440,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   })}
                   {actionsCol && (
                     <th className="px-3 py-2.5 text-end font-medium">
-                      <span className="sr-only">{t('table.actions')}</span>
+                      {props.actionsLabel ?? <span className="sr-only">{t('table.actions')}</span>}
                     </th>
                   )}
                 </tr>

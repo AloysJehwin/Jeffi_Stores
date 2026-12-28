@@ -322,6 +322,15 @@ describe('DataTable on a page of its own', () => {
     expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
   })
 
+  it('shows a visible heading over the row actions when the page had one, also while loading', () => {
+    const { rerender } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} rowActions={() => []} actionsLabel="Actions" />)
+    expect(screen.getByRole('columnheader', { name: 'Actions' }).querySelector('.sr-only')).toBeNull()
+    rerender(<DataTable rows={rows} cols={cols} rowKey={r => r.id} rowActions={() => []} />)
+    expect(screen.getAllByRole('columnheader').at(-1)!.querySelector('.sr-only')).not.toBeNull()
+    rerender(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading loadingHeads rowActions={() => []} actionsLabel="Actions" />)
+    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Name', 'Qty', 'Actions'])
+  })
+
   it('puts what a row has besides its actions after them, in the same cell', () => {
     const open = vi.fn()
     render(<DataTable rows={rows.slice(0, 1)} cols={cols} rowKey={r => r.id} onRowClick={open} rowActions={r => [{ key: 'v', label: `View ${r.name}` }]} rowAside={r => <button>{`Convert ${r.name}`}</button>} />)
