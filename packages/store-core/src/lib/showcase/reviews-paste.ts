@@ -40,7 +40,7 @@ const DATE = /^(?:edited\s+)?(?:\d{1,2}\s+[a-z]{3,9},?\s+\d{4}|[a-z]{3,9}\s+\d{1
 const META = /^(?:local guide\b.*|\d[\d,]*\s+reviews?(?:\s*[·•]\s*\d[\d,]*\s+photos?)?)$/i
 const CHROME = /^(?:like|share|more|less|helpful|report|reply|new|read more|show more|see original.*|translated by google.*|\d+ likes?|…|\.\.\.)$/i
 const OWNER = /^response from the (?:owner|business)\b/i
-const STARS = /^(?:([★⭐]{1,5})[☆✩]*|(\d(?:[.,]\d)?)\s*(?:\/\s*5|stars?|★|⭐|out of 5)?)$/i
+const STARS = /^(?:([★\u2B50]{1,5})[☆✩]*|(\d(?:[.,]\d)?)\s*(?:\/\s*5|stars?|★|\u2B50|out of 5)?)$/i
 
 const value = (s: string) => Number(s.replace(',', '.'))
 const starsOf = (s: string): number | undefined => {
@@ -53,7 +53,7 @@ const isDate = (s: string) => AGO.test(s) || DATE.test(s)
 
 /** Stars and a date at the start of a line ("★★★★★ 2 months ago"), with what follows them. */
 function leadIn(line: string): { rating?: number; date?: string; rest: string } | null {
-  const m = line.match(/^([★⭐]{1,5}[☆✩]*|\d(?:[.,]\d)?\s*(?:\/\s*5|stars?|★))?\s*((?:edited\s+)?(?:a|an|one|\d{1,2})\s+(?:second|minute|hour|day|week|month|year)s?\s+ago)?\s*(.*)$/i)
+  const m = line.match(/^([★\u2B50]{1,5}[☆✩]*|\d(?:[.,]\d)?\s*(?:\/\s*5|stars?|★))?\s*((?:edited\s+)?(?:a|an|one|\d{1,2})\s+(?:second|minute|hour|day|week|month|year)s?\s+ago)?\s*(.*)$/i)
   if (!m || (!m[1] && !m[2])) return null
   return { ...(m[1] ? { rating: starsOf(m[1].trim()) } : {}), ...(m[2] ? { date: m[2] } : {}), rest: m[3] }
 }
@@ -83,7 +83,7 @@ function summaryAt(lines: string[], i: number): (Omit<PastedRating, 'source'> & 
   for (const j of [i + 1, i + 2]) {
     const m = (lines[j] ?? '').match(COUNT)
     if (m) return { rating: value(lines[i]), count: countOf(m[1] ?? m[2]), span: j - i }
-    if (!/^[★⭐☆✩]+$/.test(lines[j] ?? '')) return null
+    if (!/^[★\u2B50☆✩]+$/.test(lines[j] ?? '')) return null
   }
   return null
 }
@@ -94,13 +94,13 @@ function inline(line: string): ShowcaseReview | null {
   const named = !quoted && line.match(/^([^:()]{2,40}?)\s*(?:\(([^)]{1,60})\))?\s*:\s+(.{3,})$/)
   if (quoted) {
     const who = quoted[2]
-    const name = who.split(/[,(|]/)[0].replace(/[★⭐☆]+/g, '').trim()
-    const rating = starsOf(who.match(/[★⭐]{1,5}|\d(?:[.,]\d)?\s*(?:\/\s*5|stars?)/i)?.[0] ?? '')
+    const name = who.split(/[,(|]/)[0].replace(/[★\u2B50☆]+/g, '').trim()
+    const rating = starsOf(who.match(/[★\u2B50]{1,5}|\d(?:[.,]\d)?\s*(?:\/\s*5|stars?)/i)?.[0] ?? '')
     return nameLike(name) ? { name, quote: quoted[1].trim(), ...(rating ? { rating } : {}), ...(sourceIn(who) ? { source: sourceIn(who) } : {}) } : null
   }
   if (named && nameLike(named[1].trim())) {
     const meta = named[2] ?? ''
-    const rating = starsOf(meta.match(/[★⭐]{1,5}|\d(?:[.,]\d)?\s*(?:\/\s*5|stars?)/i)?.[0] ?? '')
+    const rating = starsOf(meta.match(/[★\u2B50]{1,5}|\d(?:[.,]\d)?\s*(?:\/\s*5|stars?)/i)?.[0] ?? '')
     return { name: named[1].trim(), quote: named[3].trim(), ...(rating ? { rating } : {}), ...(sourceIn(meta) ? { source: sourceIn(meta) } : {}) }
   }
   return null

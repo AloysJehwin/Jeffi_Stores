@@ -22,15 +22,10 @@ import type { UiStyleId } from '@/lib/site/studio/ui-styles'
 import { pickTheme, wornTheme } from './sketch'
 import { contactFacts, factStatsOf, studioFactsOf, writeFactStats } from './facts'
 
-// The full generation, run in the background while the call goes on (never awaited by a tool). The page the preview
-// link showed is the owner's site: its look, colours, fonts, opening picture and order of sections stay, and the design
-// writes its words for the business inside it (showcase-builder/words.ts), the first time as the site's free
-// generation (claimed, counted, starter services and questions) and again after a later change. Another look only when
-// they asked for one (the style they named): that theme goes on first and its words are written the same way. Both run
-// platform-funded (runStudioFunded: ai_usage priced but no store's wallet touched), all of a lead's within one
-// SHOWCASE_STUDIO_BUDGET_INR (with the checks and changes on its studio). A failure leaves the page as it was (the sketch, or the last design) and is recorded in
-// outreach_events; nothing is thrown to the caller. When the run ends and they had said yes to going live, the site
-// is published and the links sent (auto-publish.ts).
+// The full generation, in the background while the call goes on. The page the preview showed stays (look, order,
+// pictures); the design writes its words inside it (showcase-builder/words.ts), and another look goes on first only when
+// they named one. Platform-funded, all of a lead's runs within one SHOWCASE_STUDIO_BUDGET_INR. A failure keeps the page
+// and is recorded in outreach_events; a yes to going live publishes when the run ends (auto-publish.ts).
 
 const MODELS: StudioModel[] = ['deep', 'agent', 'fast']
 const override = () => MODELS.find(m => m === process.env.OUTREACH_STUDIO_MODEL)
