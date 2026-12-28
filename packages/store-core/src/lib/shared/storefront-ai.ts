@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LOCALE_INFO, isLocale } from '@jeffi/i18n'
 import { aiChat } from '@/lib/shared/ai-client'
+import { queryOne } from '@/lib/shared/db'
 import { AI_STOREFRONT_SCOPE, parseAiJson } from '@/lib/auth/ai-scope'
 
 // Shared by the customer-facing AI routes (recap, cart insight, pitch, affirmation). There is no
@@ -57,10 +59,20 @@ export async function storefrontAiGate(): Promise<NextResponse | null> {
   )
 }
 
-/** Run a single JSON-mode prompt through the gateway and return the named string field. */
-export async function storefrontAiField(prompt: string, field: string, feature: string): Promise<NextResponse> {
+/**
+ * Run a single JSON-mode prompt through the gateway and return the named string field. With `keep` (a line that
+ * names no shopper, like a product's pitch) the line is stored by its prompt and language in the store's database,
+ * so it is written once rather than once per visit.
+ */
+export async function storefrontAiField(prompt: string, field: string, feature: string, opts: { keep?: boolean } = {}): Promise<NextResponse> {
   // Failures the shopper may see, in the request's language.
   const t = await getTranslations('common')
+  const content = prompt + (await languageRule())
+  const key = opts.keep ? createHash('sha256').update(content).digest('hex') : null
+  if (key) {
+    const kept = await queryOne<{ line: string }>('SELECT line FROM ai_lines WHERE feature = $1 AND prompt_hash = $2', [feature, key]).catch(() => null)
+    if (kept?.line) return NextResponse.json({ [field]: kept.line })
+  }
   try {
     const r = await aiChat({
       feature,
@@ -68,12 +80,18 @@ export async function storefrontAiField(prompt: string, field: string, feature: 
       jsonMode: true,
       maxTokens: 300,
       temperature: 0.3,
-      messages: [{ role: 'user', content: prompt + (await languageRule()) }],
+      messages: [{ role: 'user', content }],
     })
     const obj = parseAiJson<Record<string, unknown>>(r.content)
     if (!obj) return NextResponse.json({ error: t('apiErrors.aiNoAnswer') }, { status: 502 })
     const value = String(obj[field] || '').trim()
     if (!value) return NextResponse.json({ error: t('apiErrors.aiNoAnswer') }, { status: 502 })
+    if (key) {
+      await queryOne(
+        'INSERT INTO ai_lines (feature, prompt_hash, line) VALUES ($1, $2, $3) ON CONFLICT (feature, prompt_hash) DO NOTHING',
+        [feature, key, value]
+      ).catch(() => null)
+    }
     return NextResponse.json({ [field]: value })
   } catch {
     return NextResponse.json({ error: t('apiErrors.aiUnavailable') }, { status: 503 })
