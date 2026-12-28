@@ -11,6 +11,7 @@ vi.mock('next/navigation', async importOriginal => ({
 }))
 vi.mock('@/contexts/ToastContext', async importOriginal => ({ ...(await importOriginal<any>()), useToast: () => ({ showToast: h.showToast, showConfirm: h.showConfirm }) }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({ ...(await importOriginal<any>()), useCanWrite: () => h.canWrite }))
+vi.mock('@/contexts/ConfirmContext', async importOriginal => ({ ...(await importOriginal<any>()), useConfirm: () => vi.fn(async () => true) }))
 vi.mock('@/components/admin/AdminSelect', async () => ({ default: (await import('./helpers')).SelectMock }))
 vi.mock('@/components/ui/DateTimePicker', async () => ({ default: (await import('./helpers')).DateMock }))
 
@@ -128,6 +129,9 @@ describe('CampaignViewClient', () => {
     const calls = stubApi(answer('draft', ['Pick a segment for the campaign']))
     render(<CampaignViewClient id="c1" />)
     expect(await screen.findByText('Pick a segment for the campaign')).toBeTruthy()
+    // A draft's main action is Schedule; Send now sits with the others, and the status stands by them.
+    expect(screen.getByRole('button', { name: 'Schedule' })).toBeTruthy()
+    expect(screen.getByRole('banner').textContent).toContain('Spring trial')
     fireEvent.click(screen.getByRole('button', { name: 'Send now' }))
     await waitFor(() => expect(h.showToast).toHaveBeenCalledWith('Sending started.', 'success'))
     expect(h.showConfirm).toHaveBeenCalled()

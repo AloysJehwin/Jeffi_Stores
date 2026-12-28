@@ -10,6 +10,7 @@ import { fieldInputCls } from '@/components/admin/kit/form'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
+import { headerRow, headerSide, headerStates } from '@/components/admin/kit/header-layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AgentRunRow, AgentTaskRow } from '@controller/lib/outreach/agent/types'
 import { flagList } from '@controller/lib/outreach/flags'
@@ -115,15 +116,16 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
 
   return (
     <div className="mt-3 space-y-5 max-md:space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={headerRow}>
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-foreground break-words">{c.business_name}</h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             {maskPhone(c.phone)} · {c.city || tx('outreach.contact.noCity')} · {(c.language && LANGUAGE_LABEL[c.language]) || tx('outreach.contact.noLanguage')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusChip status={c.status} />
+        {/* Where the contact stands goes below the actions. */}
+        <div className={headerSide}>
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {canWrite && restorable && (
             <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.restore')} disabled={!!busy} onClick={() => setConfirmRestore(true)}>
               <Undo2 className="h-4 w-4 md:hidden" aria-hidden />
@@ -181,6 +183,10 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
               if (yes) act('restore')
             }}
           />
+        </div>
+        <div className={headerStates}>
+          <StatusChip status={c.status} />
+        </div>
         </div>
       </div>
 

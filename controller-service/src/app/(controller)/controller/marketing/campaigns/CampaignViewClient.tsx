@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Copy, Pause, Pencil, Play, Send, Trash2, XCircle } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, ErrorState, FormButton, FormSkeleton, StatusBadge, Tabs, api, when } from '@/components/admin/kit'
+import { Banner, DetailHeader, ErrorState, FormSkeleton, StatusBadge, Tabs, api, when, type KitAction } from '@/components/admin/kit'
 import { stepChannels, type Campaign } from '@controller/lib/ecom-campaigns/types'
 import DryRunPanel from './_components/DryRunPanel'
 import InsightsPanel from './_components/InsightsPanel'
@@ -31,18 +31,24 @@ const ICON = { schedule: Play, send_now: Send, pause: Pause, resume: Play, cance
 // i18n-keys: controller.marketing.campaigns.view.actions.*
 // i18n-keys: controller.marketing.campaigns.view.confirm.*
 // i18n-keys: controller.marketing.campaigns.view.done.*
-export default function CampaignViewClient({ id }: { id: string }) {
+export default function CampaignViewClient({ id, name = '' }: { id: string; name?: string }) {
   const t = useTranslations('controller.marketing')
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   const canWrite = useCanWrite('marketing')
   const [tab, setTab] = useState<'insights' | 'recipients' | 'test'>('insights')
   const [refresh, setRefresh] = useState(0)
-  const [busy, setBusy] = useState<string | null>(null)
   const { data, error } = useLoad<Loaded>(`${API}/${id}?r=${refresh}`)
+  const back = { href: HOME, label: t('campaigns.title') }
 
-  if (error) return <ErrorState body={error} actionNode={<Link href={HOME} className="text-sm text-accent-600 hover:underline">{t('campaigns.view.back')}</Link>} />
-  if (!data) return <FormSkeleton sections={2} />
+  if (error || !data) {
+    return (
+      <div className="space-y-4">
+        <DetailHeader title={name} back={back} />
+        {error ? <ErrorState body={error} actionNode={<Link href={HOME} className="text-sm text-accent-600 hover:underline">{t('campaigns.view.back')}</Link>} /> : <FormSkeleton sections={2} />}
+      </div>
+    )
+  }
   const c = data.campaign
   const { problems, blocked } = data.readiness
 
@@ -56,9 +62,7 @@ export default function CampaignViewClient({ id }: { id: string }) {
       })
       if (!ok) return
     }
-    setBusy(action)
     const r = await api<{ campaign: Campaign }>(`${API}/${id}/action`, { method: 'POST', json: { action } })
-    setBusy(null)
     if (!r.ok) return showToast(r.data.error || t('campaigns.common.failed'), 'error')
     if (action === 'duplicate') return router.push(`${HOME}/${r.data.campaign.id}/edit`)
     showToast(t(`campaigns.view.done.${action}`), 'success')
@@ -75,10 +79,28 @@ export default function CampaignViewClient({ id }: { id: string }) {
 
   const editable = ['draft', 'scheduled', 'paused'].includes(c.status)
   const channels = [...new Set(c.steps.flatMap(stepChannels))]
+  // Readers get no actions, as before; the main one is whichever starts or restarts sending.
+  const available = canWrite ? (AVAILABLE[c.status] ?? []) : []
+  const main = available.find(a => a === 'send_now' || a === 'schedule' || a === 'resume')
+  const action = (a: Action): KitAction => ({ key: a, label: t(`campaigns.view.actions.${a}`), icon: ICON[a], danger: a === 'cancel', onClick: () => act(a) })
+  const secondary: KitAction[] = canWrite
+    ? [
+        ...available.filter(a => a !== main).map(action),
+        ...(editable ? [{ key: 'edit', label: t('campaigns.view.actions.edit'), icon: Pencil, href: `${HOME}/${id}/edit` }] : []),
+        action('duplicate'),
+        ...(c.status !== 'running' ? [{ key: 'delete', label: t('campaigns.view.actions.delete'), icon: Trash2, danger: true, onClick: remove }] : []),
+      ]
+    : []
   return (
     <div className="space-y-4">
+      <DetailHeader
+        title={c.name}
+        back={back}
+        primary={main && action(main)}
+        secondary={secondary}
+        states={<StatusBadge status={c.status} map={campaignStatusMap(t)} />}
+      />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-foreground-muted">
-        <StatusBadge status={c.status} map={campaignStatusMap(t)} />
         <span>{t(`campaigns.kinds.${c.kind}`)}</span>
         <span>{t('campaigns.view.steps', { n: c.steps.length })}</span>
         <span>{channels.map(ch => t(`campaigns.channels.${ch}`)).join(' · ')}</span>
@@ -95,29 +117,6 @@ export default function CampaignViewClient({ id }: { id: string }) {
       )}
       {Object.values(blocked).map(b => <Banner key={b} ok={false}>{b}</Banner>)}
       {c.last_error && !Object.values(blocked).includes(c.last_error) && <Banner ok={false}>{c.last_error}</Banner>}
-
-      {canWrite && (
-        <div className="flex flex-wrap gap-2">
-          {AVAILABLE[c.status]?.map(a => (
-            <FormButton key={a} type="button" variant={a === 'send_now' || a === 'schedule' || a === 'resume' ? 'primary' : 'secondary'} icon={ICON[a]} pending={busy === a} onClick={() => act(a)}>
-              {t(`campaigns.view.actions.${a}`)}
-            </FormButton>
-          ))}
-          {editable && (
-            <FormButton type="button" variant="secondary" icon={Pencil} onClick={() => router.push(`${HOME}/${id}/edit`)}>
-              {t('campaigns.view.actions.edit')}
-            </FormButton>
-          )}
-          <FormButton type="button" variant="secondary" icon={Copy} pending={busy === 'duplicate'} onClick={() => act('duplicate')}>
-            {t('campaigns.view.actions.duplicate')}
-          </FormButton>
-          {c.status !== 'running' && (
-            <FormButton type="button" variant="secondary" icon={Trash2} onClick={remove}>
-              {t('campaigns.view.actions.delete')}
-            </FormButton>
-          )}
-        </div>
-      )}
 
       <Tabs
         value={tab}

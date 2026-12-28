@@ -14,7 +14,7 @@ const kpiLabels = (t: Translate): Record<DetailSection, string[]> => ({
   billing: [t('skeletons.detail.fields.priceMo'), t('skeletons.detail.fields.awsMo'), t('skeletons.detail.fields.marginMo'), t('skeletons.detail.fields.wallet')],
 })
 
-/** TenantObjectHeader: back link, the store's name and status, host, ids, actions, then the page's KPI tiles. */
+/** TenantObjectHeader: back link, the store's name, host, ids, actions with the status below them, then the page's KPI tiles. */
 export function TenantDetailLoading({ back, section, children }: { back: string; section: DetailSection; children: ReactNode }) {
   const t = useTranslations('controller.console')
   return (
@@ -28,7 +28,6 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Sk className="my-1 h-7 w-56 max-w-full" />
-                <Sk className="h-5 w-16 rounded-full" />
               </div>
               <Sk className="mt-1.5 h-3.5 w-48 max-w-full" />
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
@@ -40,9 +39,13 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
                 </span>
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <Sk className="h-control w-24 rounded-lg" />
-              <Sk className="h-control w-28 rounded-lg" />
+            {/* Actions, then the status below them (DetailHeader's states). */}
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Sk className="h-control w-24 rounded-lg" />
+                <Sk className="h-control w-28 rounded-lg" />
+              </div>
+              <Sk className="h-5 w-16 rounded-full" />
             </div>
           </div>
         </header>

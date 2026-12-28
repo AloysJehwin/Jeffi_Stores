@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { api, Badge } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
+import { headerRow, headerSide, headerStates } from '@/components/admin/kit/header-layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
 import Popover from '@/components/ui/Popover'
@@ -158,19 +159,16 @@ export default function RunPage({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={headerRow}>
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
-              {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
-              {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
-            </h1>
-            <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
-            {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
-            {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
-          </div>
+          <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
+            {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
+            {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
+          </h1>
         </div>
-        <div className="relative ms-auto flex items-center gap-1">
+        {/* The actions stay a plain row (the re-run menu hangs off one); where the run stands goes below them. */}
+        <div className={headerSide}>
+        <div className="relative flex items-center gap-1">
           <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
           <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
           <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
@@ -197,6 +195,12 @@ export default function RunPage({ runId }: { runId: string }) {
                 ))}
               </ul>
           </Popover>
+        </div>
+        <div className={headerStates}>
+          <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
+          {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
+          {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
+        </div>
         </div>
       </div>
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}

@@ -33,10 +33,15 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
         title={t.display_name}
         status={
           <>
-            <TenantStatus status={t.status} />
             {t.kind === 'flagship' && <FlagshipBadge />}
             {d.isStore && <span className={badgeCls('muted')}>{CLOUD_LABEL[t.cloud] ?? t.cloud}</span>}
             {abroad && <span className={badgeCls('muted')}>{abroad}</span>}
+          </>
+        }
+        // Where the customer stands goes below the actions; its kind, cloud and country stay by the name.
+        states={
+          <>
+            <TenantStatus status={t.status} />
             {d.kycPending && <span className={badgeCls('amber')}>{tr('tenantDetail.header.reviewPending')}</span>}
           </>
         }

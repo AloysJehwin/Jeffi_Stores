@@ -7,10 +7,11 @@ import type { TenantDetailData } from '@controller/lib/ecom/detail'
 // DetailHeader to a plain layout (the real one needs scope/confirm providers) and mock the three
 // child widgets so this test is only about WHAT the header wires up for store vs workspace vs purgeable.
 vi.mock('@/components/admin/kit/actions', () => ({
-  DetailHeader: ({ title, subtitle, status, actions }: { title: React.ReactNode; subtitle?: React.ReactNode; status?: React.ReactNode; actions?: React.ReactNode }) => (
+  DetailHeader: ({ title, subtitle, status, actions, states }: { title: React.ReactNode; subtitle?: React.ReactNode; status?: React.ReactNode; actions?: React.ReactNode; states?: React.ReactNode }) => (
     <div>
       <h1>{title}</h1>
       <div data-testid="status">{status}</div>
+      <div data-testid="states">{states}</div>
       <div data-testid="subtitle">{subtitle}</div>
       <div data-testid="actions">{actions}</div>
     </div>
@@ -50,6 +51,9 @@ describe('TenantObjectHeader', () => {
     expect(screen.getByRole('heading', { name: 'Acme Co' })).toBeInTheDocument()
     expect(screen.getByTestId('subtitle')).toHaveTextContent('acme.jeffistores.in')
     expect(screen.getByTestId('kpis')).toBeInTheDocument()
+    // Its status stands below the actions, not by the name.
+    expect(screen.getByTestId('states')).toHaveTextContent(/active/i)
+    expect(screen.getByTestId('status')).not.toHaveTextContent(/active/i)
   })
 
   it('wires TenantActions for a store and no purge when not purgeable', () => {
@@ -65,7 +69,7 @@ describe('TenantObjectHeader', () => {
 
   it('shows a Review pending badge when KYC is pending', () => {
     render(<TenantObjectHeader d={data({ kycPending: true })} back={back} section="store" />)
-    expect(screen.getByText('Review pending')).toBeInTheDocument()
+    expect(screen.getByTestId('states')).toHaveTextContent('Review pending')
   })
 
   it('renders the API-workspace subtitle (no store) and no TenantActions', () => {
