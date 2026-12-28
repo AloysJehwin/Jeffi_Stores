@@ -43,4 +43,8 @@ export const SHOWCASE_DESIGNS: ShowcaseDesign[] = [
   d('luxury-portfolio', 'portfolio', 'Maison', ['header.centered', 'opening.panorama', 'work.salon', 'services.gallery', 'reviews.carousel', 'call.evening', 'contact.form', 'footer.quiet'], ['events', 'beauty', 'stay', 'other'], ['photo', 'work3']),
   d('luxury-trusted', 'trusted', 'Reserve', ['header.centered', 'opening.invitation', 'why.trio', 'numbers.quiet', 'reviews.duo', 'services.split', 'contact.full', 'footer.quiet'], ['stay', 'food', 'health', 'office'], ['reviews2']),
   d('luxury-local', 'local', 'Salon', ['header.centered', 'opening.monogram', 'reviews.duo', 'services.menu', 'visit.salon', 'questions.quiet', 'contact.form', 'footer.quiet'], ['beauty', 'food', 'stay'], ['map']),
+  d('soft-personal', 'personal', 'Gentle Hello', ['header.soft', 'opening.welcome', 'story.soft', 'services.list', 'steps.soft', 'reviews.single', 'contact.full', 'footer.soft'], ['teaching', 'health', 'beauty', 'other'], ['story']),
+  d('soft-local', 'local', 'Neighbourhood', ['header.soft', 'opening.card', 'services.cards', 'reviews.carousel', 'visit.soft', 'questions.soft', 'contact.form', 'footer.soft'], ['health', 'food', 'shop', 'teaching'], ['photo', 'map']),
+  d('soft-trusted', 'trusted', 'Kind Words', ['header.soft', 'opening.cloud', 'numbers.soft', 'reviews.cards', 'services.feature', 'why.soft', 'questions.soft', 'contact.full', 'footer.soft'], ['health', 'teaching', 'office', 'beauty'], ['reviews2']),
+  d('soft-portfolio', 'portfolio', 'Soft Gallery', ['header.soft', 'opening.frame', 'work.soft', 'services.cards', 'reviews.single', 'call.soft', 'contact.form', 'footer.soft'], ['beauty', 'events', 'teaching', 'other'], ['photo', 'work3']),
 ]
