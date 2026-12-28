@@ -4,7 +4,8 @@ import type { ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/theme
 import type { WordKey } from '@/lib/showcase/words'
 
 // A Showcase's design step: the page at once, designs tried on it before one is used, sections changed one at a time,
-// words as fields or clicked in the preview. Only "Write it for me" and "Say what to change" use AI.
+// words as fields or clicked in the preview. Only "Write it for me" and "Say what to change" use AI. Behind another
+// tab it reads its page again once it is back after a save.
 
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
@@ -13,8 +14,13 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/StudioPreview', async () =>
   const { createElement } = await import('react')
   const { previewSrc } = await import('@controller/app/(ecom)/ecom/onboard/_studio/api')
   return {
-    default: (p: { sessionId: string; page: string; version: number; query?: Record<string, string>; picked?: { blockId: string } | null }) =>
-      createElement('iframe', { title: 'preview', 'data-src': previewSrc(p.sessionId, p.page, 'desktop', p.version, p.query), 'data-picked': p.picked?.blockId ?? '' }),
+    default: (p: { sessionId: string; page: string; version: number; query?: Record<string, string>; picked?: { blockId: string } | null; words?: Record<string, string> | null }) =>
+      createElement('iframe', {
+        title: 'preview',
+        'data-src': previewSrc(p.sessionId, p.page, 'desktop', p.version, p.query),
+        'data-picked': p.picked?.blockId ?? '',
+        'data-words': p.words ? Object.keys(p.words).join(' ') : '',
+      }),
     DeviceToggle: () => null,
     usePreviewDevice: () => ['desktop', () => {}],
   }
@@ -52,13 +58,18 @@ const page = (over: Partial<ShowcaseDesignState> = {}): ShowcaseDesignState => (
 let current: ShowcaseDesignState
 let posts: ShowcaseDesignAction[]
 let refuse: { status: number; code: string } | null
+// A site with a page of its own from before (an AI design or a theme): starting keeps that page and wears no design.
+let ownPage: boolean
 
 function answer(s: ShowcaseDesignState, a: ShowcaseDesignAction): ShowcaseDesignState & { done?: string } {
-  if (a.action === 'start') return { ...s, design: { id: 'glass-local', colours: 'mint' } }
+  if (a.action === 'start') return ownPage ? s : { ...s, design: { id: 'glass-local', colours: 'mint' } }
   if (a.action === 'design') return { ...s, design: { id: a.design, colours: a.colours ?? 'mint' } }
   if (a.action === 'hide' || a.action === 'show') return { ...s, sections: s.sections.map(x => (x.kind === a.kind ? { ...x, hidden: a.action === 'hide' } : x)) }
   if (a.action === 'word') return { ...s, words: { ...s.words, [a.key]: a.text }, written: [...s.written, a.key] }
-  if (a.action === 'change') return { ...s, done: 'The reviews now come first.' }
+  if (a.action === 'change')
+    return /custom/.test(a.wish)
+      ? { ...s, done: { ok: false, noted: true, said: 'Your wish is noted for a design made just for you.' } }
+      : { ...s, done: { ok: true, said: 'The reviews now come first.' } }
   return s
 }
 
@@ -70,6 +81,7 @@ beforeEach(() => {
   current = page()
   posts = []
   refuse = null
+  ownPage = false
   showToast.mockClear()
   vi.stubGlobal(
     'fetch',
@@ -91,18 +103,49 @@ afterEach(() => {
 describe('DesignStep', () => {
   it('starts a page that has no design yet, with no AI, and asks this site', async () => {
     current = page({ design: null })
-    render(<DesignStep />)
+    const onReady = vi.fn()
+    render(<DesignStep onReady={onReady} />)
     await waitFor(() => expect(posts).toEqual([{ action: 'start' }]))
     expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe('/api/ecom/onboard/studio/showcase?product=showcase&site=11111111-1111-4111-8111-111111111111')
     await screen.findByText('Design: Corner')
     expect(drawn()).toContain('/onboard/studio/preview/sess-1/home')
+    expect(onReady).toHaveBeenLastCalledWith(true)
+  })
+
+  it('leaves the publishing to the site while it wears an older page of its own', async () => {
+    current = page({ design: null, sections: [] })
+    ownPage = true
+    const onReady = vi.fn()
+    render(<DesignStep onReady={onReady} />)
+    await waitFor(() => expect(posts).toEqual([{ action: 'start' }]))
+    await waitFor(() => expect(onReady).toHaveBeenCalledTimes(1))
+    expect(onReady).toHaveBeenLastCalledWith(null)
+  })
+
+  it('reads its page again when it is shown after the details were saved behind another tab', async () => {
+    const gets = () => vi.mocked(fetch).mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method !== 'POST').length
+    const { rerender } = render(<DesignStep active saved={0} />)
+    await screen.findByText('Design: Corner')
+    expect(gets()).toBe(1)
+    rerender(<DesignStep active={false} saved={1} />)
+    rerender(<DesignStep active={false} saved={2} />)
+    expect(gets()).toBe(1)
+    rerender(<DesignStep active saved={2} />)
+    await waitFor(() => expect(gets()).toBe(2))
+    rerender(<DesignStep active saved={2} />)
+    expect(gets()).toBe(2)
+    expect(posts).toEqual([])
   })
 
   it('tries a design on the page before using it, keeping the colours within a look', async () => {
     render(<DesignStep />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Trusted' }))
+    await screen.findByText('Design: Corner')
+    expect(frame().getAttribute('data-words')).toContain('headline')
+    fireEvent.click(screen.getByRole('radio', { name: 'Trusted' }))
     expect(drawn()).toContain('design=glass-trusted')
     expect(drawn()).toContain('colours=mint')
+    // A design being tried is only looked at: its texts are not clicked to change them.
+    expect(frame().getAttribute('data-words')).toBe('')
     expect(posts).toEqual([])
     fireEvent.click(screen.getByRole('radio', { name: /Folio/ }))
     expect(screen.getByText('Best with more details')).toBeTruthy()
@@ -181,11 +224,18 @@ describe('DesignStep', () => {
     unmount()
 
     current = page()
-    render(<DesignStep />)
+    const onSiteChanged = vi.fn()
+    render(<DesignStep onSiteChanged={onSiteChanged} />)
     fireEvent.change(await screen.findByLabelText('Say what to change'), { target: { value: 'Reviews first' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('The reviews now come first.', 'success'))
     expect(posts).toEqual([{ action: 'change', wish: 'Reviews first' }])
+    expect(onSiteChanged).toHaveBeenCalledTimes(1)
+    // A wish no ready-made design can meet is kept for a custom one: said as it is, nothing on the site changed.
+    fireEvent.change(screen.getByLabelText('Say what to change'), { target: { value: 'A custom animated header' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Your wish is noted for a design made just for you.', 'info'))
+    expect(onSiteChanged).toHaveBeenCalledTimes(1)
 
     refuse = { status: 402, code: 'budget' }
     fireEvent.click(screen.getByRole('tab', { name: 'Texts' }))

@@ -3747,11 +3747,8 @@
       "closePreview": "Tutup pratinjau",
       "backHome": "Kembali ke beranda",
       "listLabel": "Tema",
-      "pageWears": "Halaman Anda menggunakan tema <b>{theme}</b>.",
-      "offer": "<b>Atau mulailah dari tema siap pakai:</b> lima gaya dalam lima palet warna, langsung siap dengan detail Anda. Gratis, dan desain AI gratis Anda tetap tersimpan untuk nanti.",
       "change": "Ganti tema",
       "browse": "Jelajahi tema",
-      "pageReady": "Halaman Anda sudah siap dengan tema {theme}. Ubah apa saja yang Anda inginkan di bawah ini.",
       "introStoreBase": "Lima gaya, masing-masing dengan lima palet warna. Nama, logo, dan detail kontak Anda langsung terisi, dengan produk contoh hingga produk Anda tersedia. Lalu ubah apa saja: pindahkan bagian, edit teks, atau minta bantuan AI.",
       "confirmMessagePaid": "Tema ini akan menggantikan halaman Anda saat ini, beserta semua perubahan yang telah dibuat."
     },
@@ -4403,9 +4400,6 @@
       "youtubeHint": "@usahaanda atau tautan kanal",
       "notProfile": "Sepertinya itu bukan profil {network}."
     },
-    "themes": {
-      "coming": "<name>Tema siap pakai</name> — segera hadir di alur ini"
-    },
     "publish": {
       "failed": "Situs Anda tidak dapat dipublikasikan. Silakan coba lagi.",
       "offline": "Situs Anda tidak dapat dipublikasikan: periksa koneksi Anda.",
@@ -4485,58 +4479,10 @@
       }
     },
     "studio": {
-      "phase": {
-        "brief": "Brief",
-        "plan": "Bagian",
-        "direction": "Tampilan",
-        "build": "Bangun"
-      },
-      "brief": {
-        "sellTitle": "Apa yang Anda kerjakan?",
-        "sellHint": "Pekerjaan dan layanan Anda, dengan kata-kata Anda sendiri.",
-        "sellPlaceholder": "mis. Fotografi pernikahan dan pra-pernikahan candid di seluruh Tamil Nadu",
-        "audienceTitle": "Siapa klien Anda?",
-        "audienceHint": "Siapa yang datang kepada Anda, dan mengapa mereka memilih Anda.",
-        "audiencePlaceholder": "mis. Pasangan yang merencanakan pernikahan, dan keluarga untuk foto potret",
-        "notesHint": "Hal yang membuat usaha Anda istimewa. Logo Anda dari Detail juga digunakan.",
-        "notesPlaceholder": "mis. Dua belas tahun di balik kamera; album terkirim dalam tiga minggu",
-        "finish": "Rencanakan halaman saya",
-        "finishing": "Merencanakan halaman Anda…"
-      },
-      "startOverTitle": "Mulai dari awal?",
-      "startOverPaid": "Jawaban, bagian, dan tampilan Anda akan dihapus, begitu pula halaman di studio (situs aktif Anda tetap seperti sekarang hingga Anda memublikasikannya lagi). Mendesain halaman baru dikenai biaya {price} dari dompet Anda.",
-      "startOverUsed": "Jawaban, bagian, dan tampilan Anda akan dihapus, begitu pula halaman di studio (situs aktif Anda tetap seperti sekarang hingga Anda memublikasikannya lagi). Mendesain halaman baru dikenai biaya satu desain ulang dari dompet Anda.",
-      "startOverFree": "Jawaban, bagian, dan tampilan Anda telah dihapus.",
-      "startOver": "Mulai dari awal",
-      "seePage": "Lihat halaman Anda",
-      "pickLook": "Pilih tampilan terlebih dahulu",
-      "confirmTitle": "Desain halaman Anda dengan tampilan ini?",
-      "confirmMessage": "Biayanya {price} dari dompet Anda. Jika halaman tidak dapat dibuat, Anda tidak dikenai biaya.",
-      "designPaid": "Desain halaman saya · {price}",
-      "redesignCost": "Desain ulang dikenai biaya {price} dari dompet Anda; Anda tidak dikenai biaya jika halaman tidak dapat dibuat.",
-      "continueFree": "Lanjutkan mendesain · Gratis",
-      "designFree": "Desain halaman saya · Gratis",
-      "aiDown": "<strong>Desain AI tidak tersedia saat ini.</strong> Detail Anda telah disimpan; kembali lagi nanti untuk mendesain halaman Anda.",
-      "checkAgain": "Periksa lagi",
-      "stillDown": "Desain AI masih belum tersedia. Coba lagi nanti.",
-      "backAgain": "Desain AI sudah tersedia kembali.",
-      "addMoney": "Isi saldo dompet Anda",
-      "dismiss": "Tutup",
-      "changesDown": "Perubahan AI tidak tersedia saat ini. Halaman Anda tetap disimpan.",
-      "freeBlockedPrice": "<strong>Desain AI untuk situs ini tidak gratis.</strong> Desain AI gratis hanya berlaku untuk satu situs yang belum dibayar dalam satu waktu, dan salah satu situs Anda yang lain belum dibayar. Untuk mendesain situs ini secara gratis, publikasikan dan bayar situs tersebut, atau selesaikan situs itu; atau desain situs ini sekarang seharga {price} dari dompet Anda.",
-      "freeBlocked": "<strong>Desain AI untuk situs ini tidak gratis.</strong> Desain AI gratis hanya berlaku untuk satu situs yang belum dibayar dalam satu waktu, dan salah satu situs Anda yang lain belum dibayar. Untuk mendesain situs ini secara gratis, publikasikan dan bayar situs tersebut, atau selesaikan situs tersebut; atau desain situs ini sekarang dengan harga desain ulang dari dompet Anda.",
-      "opening": "Membuka studio…",
-      "introTitle": "Desain halaman Anda dengan AI",
-      "introBody": "Jawab beberapa pertanyaan, pilih tampilan, lalu AI akan mendesain halaman Anda berdasarkan detail, karya, dan ulasan Anda, langsung di desktop dan ponsel.",
-      "firstFree": "Desain pertama Anda gratis.",
-      "start": "Mulai",
-      "stepsAria": "Langkah studio",
-      "seeLooks": "Lihat tampilan",
-      "chooseLook": "Pilih tampilan",
-      "hiddenSections": "Bagian untuk layanan, karya, ulasan, angka, dan pertanyaan Anda akan tetap tersembunyi sampai Anda menambahkannya di Detail."
+      "addMoney": "Isi saldo dompet Anda"
     },
     "onboard": {
-      "designedLive": "Didesain langsung oleh AI",
+      "designedLive": "Pilih desain, lalu publikasikan",
       "saveFailed": "Detail Anda tidak dapat disimpan. Coba lagi.",
       "changesLive": "Perubahan Anda sudah live",
       "shareIt": "<site>{url}</site>. Bagikan di mana saja: pertanyaan yang masuk melalui formulirnya akan Anda terima sebagai prospek.",
@@ -4548,7 +4494,7 @@
       "optionalNote": "Semuanya opsional, dan Anda dapat menambahkannya nanti. AI akan mendesain bagian untuk setiap informasi yang Anda isi.",
       "saved": "Tersimpan",
       "continue": "Lanjutkan",
-      "siteBlurb": "Desain halaman Anda dengan AI: halaman dibuat berdasarkan detail Anda, karya Anda, dan pendapat klien. Desain pertama Anda gratis.",
+      "siteBlurb": "Halaman Anda sudah ada di sini, lengkap dengan detail Anda. Coba desain dan warna lain, ubah bagian atau teks mana pun, lalu publikasikan.",
       "backToDetails": "Kembali ke Detail untuk melengkapinya."
     },
     "analytics": {

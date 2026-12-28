@@ -10,23 +10,20 @@ import { errorCls, ghostBtn, noteCls, primaryBtn } from '../ui'
 import { StepSlide } from '../fx'
 import { DrawCheck, DrawZari } from '../success/Celebration'
 import type { RailStep } from '../steps'
-import type { StudioView } from '../_studio/api'
-import { SHOWCASE_HOST_PREFIX, SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { SHOWCASE_HOST_PREFIX } from '@/lib/showcase/types'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 import BusinessFields from './_builder/BusinessFields'
 import ContentFields from './_builder/ContentFields'
-import ShowcaseStudio from './_builder/ShowcaseStudio'
-import ThemesEntry from './_builder/ThemesEntry'
-import ShowcaseThemes from '../_studio/ShowcaseThemes'
+import DesignStep from './_design/DesignStep'
+import CustomDesignOffer from '../../dashboard/showcase/[siteId]/custom/CustomDesignOffer'
 import PublishPanel, { type Published } from './_builder/PublishPanel'
 import { detailsProblem } from './_builder/model'
-import { useRefreshAfterBuild, useShowcaseDetails } from './_builder/useShowcaseDetails'
-import { usePictureDesk } from './_builder/usePictureDesk'
+import { useShowcaseDetails } from './_builder/useShowcaseDetails'
 
-// The Showcase signup: Details (the business, how people reach it, what the page shows), then the site (the AI studio
-// in Showcase mode, ready-made themes later) and Publish. Everything autosaves to the draft site and the studio
-// session, so the owner can leave and come back to the same place. A new site's id goes into the URL (?site=) the
-// moment its draft is saved: the studio's calls read it from there.
+// The Showcase signup: Details (the business, how people reach it, what the page shows), then the site (a ready-made
+// design worn at once over those details, changed in the design step) and Publish. Everything autosaves to the draft
+// site and its studio session, so the owner can leave and come back to the same place. A new site's id goes into the
+// URL (?site=) the moment its draft is saved: the design step's calls read it from there.
 
 function putSiteInUrl(site: ClientSite) {
   const url = new URL(window.location.href)
@@ -34,8 +31,6 @@ function putSiteInUrl(site: ClientSite) {
   url.searchParams.delete('new')
   window.history.replaceState(null, '', url)
 }
-
-const hasAnyContent = (c: ClientSite['content'] | undefined) => !!c && (c.services.length + c.work.length + c.reviews.length + c.stats.length + c.faqs.length > 0)
 
 const publishedLink = (href: string, children: ReactNode) => (
   <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-mono font-semibold text-white underline">
@@ -66,15 +61,12 @@ export default function ShowcaseOnboard({
   const problemKey = detailsProblem(d.form, slugOk)
   const problem = problemKey ? t(problemKey) : null
   const [step, setStep] = useState(() => (initialSite && !detailsProblem(d.form, true) ? 1 : 0))
-  const pictures = usePictureDesk(d, step === 1)
   const [slugTouched, setSlugTouched] = useState(!!initialSite)
   const [continuing, setContinuing] = useState(false)
-  const [studio, setStudio] = useState<StudioView | null>(null)
-  // Bumped when a ready-made theme becomes the page, so the studio reloads it.
-  const [studioKey, setStudioKey] = useState(0)
+  // Whether the worn design shows a section; null until the design step says (or while it wears an older page).
+  const [designReady, setDesignReady] = useState<boolean | null>(null)
   const [published, setPublished] = useState<Published | null>(null)
   const top = useRef<HTMLDivElement>(null)
-  useRefreshAfterBuild(studio?.session?.status, d.refresh)
 
   // Braces: scrollIntoView returns a Promise in newer browsers, and an effect may only return a clean-up.
   useEffect(() => {
@@ -90,8 +82,7 @@ export default function ShowcaseOnboard({
     setStep(1)
   }
 
-  const page = studio?.session?.pages?.[SHOWCASE_PAGE_KEY]
-  const ready = (!!page && page.sections.length > 0 && studio?.session?.status !== 'building') || (!studio && !!d.site?.hasPage)
+  const ready = designReady ?? !!d.site?.hasPage
   const host = d.form.slug ? `${SHOWCASE_HOST_PREFIX}${d.form.slug}.jeffistores.in` : t('showcase.yourShowcase')
   const site = d.site
 
@@ -159,17 +150,9 @@ export default function ShowcaseOnboard({
             <>
               <PageHeader eyebrow={t('shared.serviceName.showcase')} title={t('showcase.yourSite')} description={t('showcase.onboard.siteBlurb')} />
               <div className="space-y-4">
-                <ThemesEntry>
-                  <ShowcaseThemes
-                    name={d.form.business.name.trim() || t('showcase.yourBusiness')}
-                    view={studio}
-                    onApplied={v => {
-                      setStudio(v)
-                      setStudioKey(k => k + 1)
-                    }}
-                  />
-                </ThemesEntry>
-                <ShowcaseStudio key={studioKey} businessName={d.form.business.name} logoUrl={d.form.business.logo || null} hasContent={hasAnyContent(d.form.content)} pictures={pictures} onView={setStudio} />
+                <DesignStep onReady={setDesignReady} onSiteChanged={() => void d.refresh(true)}>
+                  <CustomDesignOffer siteId={site?.id} />
+                </DesignStep>
                 <PublishPanel site={site} ready={ready} blocker={problem} siteUrl={siteUrl} onPublished={p => setPublished(p)} />
                 {problem && <p className={`${noteCls} org-peach break-words text-foreground motion-safe:animate-fade-in`}>{problem} {t('showcase.onboard.backToDetails')}</p>}
               </div>

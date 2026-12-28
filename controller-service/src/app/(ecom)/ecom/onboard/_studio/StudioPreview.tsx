@@ -9,7 +9,8 @@ import { previewSrc } from './api'
 
 // The site preview in the wizard: the studio's preview route in an iframe, laid out at a real desktop or phone width
 // and scaled to fit. Same origin, so the frame and the wizard talk by postMessage (studio-preview): the frame reports
-// when it is ready and which section the owner clicked; the wizard turns section picking on and off.
+// when it is ready and which section the owner clicked (or which of `words`, a Showcase's texts); the wizard turns
+// section picking on and off.
 
 export type Device = 'desktop' | 'phone'
 export interface PickedSection {
@@ -68,6 +69,7 @@ export default function StudioPreview({
   onOpenPage,
   overlay,
   query,
+  words,
 }: {
   sessionId: string
   page: string
@@ -83,6 +85,8 @@ export default function StudioPreview({
   overlay?: React.ReactNode
   /** More for the preview route's query (a theme tried before it is applied). */
   query?: Record<string, string>
+  /** Texts the owner may click to change them (a Showcase's words by key): the frame reports the key ('word'). */
+  words?: Record<string, string> | null
 }) {
   const t = useTranslations('controller.ecom')
   const box = useRef<HTMLDivElement>(null)
@@ -106,6 +110,11 @@ export default function StudioPreview({
     if (ready) post({ picking, picked: picked?.page === page ? picked.blockId : null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, picking, picked, page])
+
+  useEffect(() => {
+    if (ready && words !== undefined) post({ words })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, words])
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {

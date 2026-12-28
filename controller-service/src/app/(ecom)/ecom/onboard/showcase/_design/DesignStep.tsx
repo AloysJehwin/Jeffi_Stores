@@ -19,11 +19,28 @@ import WordFields from './WordFields'
 // A Showcase's one design step (plan of 29 Dec, order 4): the page at once, with the owner's details and words; other
 // designs and colour sets to try on it; each section's other versions, show or hide, moves; the words as fields or by
 // clicking them in the preview; "Write it for me" and "Say what to change", the only two that use AI. The same step
-// designs a new site and a live one.
+// designs a new site (the signup) and a live one (the editor, which keeps it mounted behind its other tabs).
 
 type Tab = 'designs' | 'sections' | 'texts'
 
-export default function DesignStep({ onReady, children }: { onReady?: (ready: boolean) => void; children?: ReactNode }) {
+export default function DesignStep({
+  onReady,
+  onSiteChanged,
+  active = true,
+  saved,
+  children,
+}: {
+  /** Whether the page can be published: the worn design shows a section; null while none is worn (an older page). */
+  onReady?: (ready: boolean | null) => void
+  /** "Say what to change" changed something, perhaps a detail or a picture: the forms read the site again. */
+  onSiteChanged?: () => void
+  /** False while another tab hides the step. */
+  active?: boolean
+  /** Changes when the details are saved: the step reads its page again the next time it is shown. */
+  saved?: number
+  /** Below the designs: the custom design offer. */
+  children?: ReactNode
+}) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [state, setState] = useState<DesignState | null>(null)
@@ -39,11 +56,14 @@ export default function DesignStep({ onReady, children }: { onReady?: (ready: bo
   const previewBox = useRef<HTMLDivElement>(null)
   const report = useRef(onReady)
   report.current = onReady
+  const changed = useRef(onSiteChanged)
+  changed.current = onSiteChanged
+  const seen = useRef(saved)
 
   const show = useCallback((s: DesignState) => {
     setState(s)
     setVersion(v => v + 1)
-    report.current?.(!!s.design && s.sections.some(x => !x.hidden))
+    report.current?.(s.design ? s.sections.some(x => !x.hidden) : null)
   }, [])
 
   // On a phone the controls sit under the page: bring the page back into view to show what a tap changed.
@@ -66,6 +86,13 @@ export default function DesignStep({ onReady, children }: { onReady?: (ready: bo
   useEffect(() => {
     void load()
   }, [load])
+
+  // Details saved behind another tab change what the page shows: it is read again, silently, once the step is back.
+  useEffect(() => {
+    if (!active || seen.current === saved) return
+    seen.current = saved
+    designGet().then(show, () => {})
+  }, [active, saved, show])
 
   // A word clicked in this step's preview opens its field.
   useEffect(() => {
@@ -107,7 +134,9 @@ export default function DesignStep({ onReady, children }: { onReady?: (ready: bo
     const s = await act({ action: 'change', wish: text })
     if (!s) return
     setWish('')
-    if (s.done) showToast(s.done, 'success')
+    if (!s.done) return
+    showToast(s.done.said, s.done.ok ? 'success' : s.done.noted ? 'info' : 'error')
+    if (s.done.ok) changed.current?.()
   }
 
   if (loadErr)
@@ -152,6 +181,7 @@ export default function DesignStep({ onReady, children }: { onReady?: (ready: bo
           version={version}
           query={tried ? { design: tried.id, ...(tried.look === worn?.look && state.design ? { colours: state.design.colours } : {}) } : undefined}
           picked={picked && !tried ? { page: state.preview.page, blockId: picked, label: '' } : null}
+          words={tried || working ? null : state.words}
           overlay={
             working ? (
               <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm shadow">
