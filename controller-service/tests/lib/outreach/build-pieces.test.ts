@@ -5,7 +5,7 @@ import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STA
 import { pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
 import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/leave-out'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
-import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
+import { contactFacts, factStatsOf, heldBrief, isFactStat, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
 import { templateReady } from '@/lib/site/themes/pages'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
@@ -114,12 +114,43 @@ describe('real data from the lead', () => {
   })
 
   it('drops the listing\'s numbers once a person names another trade or business', () => {
-    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, mapsUrl: 'https://maps.google.com/?cid=1' } }
+    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, followers: 2300, followersOn: 'Instagram', mapsUrl: 'https://maps.google.com/?cid=1' } }
     const at = '2026-12-07T18:20:00Z'
     const trade = { business_name: 'Apple Store', category: 'Refurbished phone seller', extra: { ...facts, provenance: { whatTheyDo: { source: 'call', at, was: 'Sweet shop' } } } }
     expect(contactFacts(trade)).toEqual({ mapsUrl: 'https://maps.google.com/?cid=1' })
     const name = { business_name: 'Apple Store', extra: { ...facts, provenance: { businessName: { source: 'call', at, was: 'Sri Ganesh Sweets' } } } }
     expect(contactFacts(name)).toEqual({})
+  })
+
+  it('names the directory a rating comes from, never Google for another one', () => {
+    const jd = readFacts({ google_rating: '4.7', review_count: 120, rating_source: 'Just Dial' })
+    expect(jd).toEqual({ rating: 4.7, reviewCount: 120, ratingSource: 'Justdial' })
+    expect(factStatsOf(jd)).toEqual([
+      { value: '4.7★', label: 'on Justdial' },
+      { value: '120', label: 'Justdial reviews' },
+    ])
+    // A place we cannot name is shown without one.
+    const other = factStatsOf(readFacts({ google_rating: 4.5, review_count: 40, rating_source: 'Town guide' }))
+    expect(other).toEqual([{ value: '4.5★', label: 'rating' }, { value: '40', label: 'reviews' }])
+    expect(other.every(isFactStat)).toBe(true)
+    expect(factStatsOf(readFacts({ google_rating: 4.5, rating_source: 'Google Maps' }))).toEqual([{ value: '4.5★', label: 'on Google' }])
+  })
+
+  it('reads a follower count from the start form or the notes, and shows one worth showing', () => {
+    expect(readFacts({ followers: '2.3k on Instagram' })).toEqual({ followers: 2300, followersOn: 'Instagram' })
+    expect(readFacts({ notes: 'Open since 2009. Their Instagram page has 12K followers; rated 4.5.' })).toMatchObject({ followers: 12000, followersOn: 'Instagram' })
+    expect(readFacts({ notes: 'Family run, 1,20,000 subscribers on YouTube' })).toMatchObject({ followers: 120000, followersOn: 'YouTube' })
+    expect(readFacts({ notes: 'Rated 4.6 by 300 customers' }).followers).toBeUndefined()
+    expect(readFacts({ followers: 2300, followersOn: 'X' })).toEqual({ followers: 2300, followersOn: 'X' })
+    expect(factStatsOf({ yearsRunning: 14, followers: 2300, followersOn: 'Instagram' }, 'Madurai')).toEqual([
+      { value: '14+', label: 'years in Madurai' },
+      { value: '2.3k', label: 'followers on Instagram' },
+    ])
+    expect(factStatsOf({ followers: 120000, followersOn: 'YouTube' })).toEqual([{ value: '120k', label: 'subscribers on YouTube' }])
+    // Too few say little; a site in another language has no words for them.
+    expect(factStatsOf({ followers: 300 })).toEqual([])
+    expect(factStatsOf({ followers: 3000 }, null, 'ta')).toEqual([])
+    expect([isFactStat({ value: '2.3k', label: 'followers on Instagram' }), isFactStat({ value: '500', label: 'happy followers' })]).toEqual([true, false])
   })
 
   it('writes the numbers as stats, only the ones worth showing', () => {

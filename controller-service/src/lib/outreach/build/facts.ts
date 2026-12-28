@@ -21,8 +21,11 @@ export interface BuildFacts {
   notes?: string
   /** Reviews pasted on the start form (the input `reviews`), as read (lib/showcase/reviews-paste.ts). */
   reviews?: ShowcaseReview[]
-  /** Where rating and count were given when not Google: a summary in the pasted reviews names it. */
+  /** Where rating and count were given when not Google: the start form's `rating_source`, or a summary in the pasted reviews. */
   ratingSource?: string
+  /** Followers on a social page, as the notes or the start form give them ("2.3k followers on Instagram"). */
+  followers?: number
+  followersOn?: string
 }
 
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
@@ -30,6 +33,32 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s
 const https = (v: unknown) => {
   const s = text(v, 500)
   return /^https:\/\/[a-z0-9.-]+(?::\d+)?(?:[/?#]\S*)?$/i.test(s) ? s : ''
+}
+
+const PAGES: [RegExp, string][] = [
+  [/\binsta(?:gram)?\b/i, 'Instagram'],
+  [/\bfacebook\b|\bfb\b/i, 'Facebook'],
+  [/\byou\s?tube\b/i, 'YouTube'],
+  [/\blinked\s?in\b/i, 'LinkedIn'],
+  [/\btwitter\b|^x$/i, 'X'],
+]
+const COUNT = /(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)\s*(k|m|lakhs?|lacs?|l)?\b\+?/i
+const SCALE: Record<string, number> = { k: 1e3, m: 1e6, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5 }
+const countOf = (m: RegExpExecArray) => Math.round(parseFloat(m[1].replace(/,/g, '')) * (SCALE[(m[2] ?? '').toLowerCase()] ?? 1))
+const pageIn = (s: string) => PAGES.find(([re]) => re.test(s))?.[1]
+
+/** A follower count with its page: a start-form value ("2.3k on Instagram"), else the first the notes state with the word. */
+export function followersIn(given: unknown, on: unknown, notes: string): Pick<BuildFacts, 'followers' | 'followersOn'> {
+  const one = (n: number, page?: string) => (n >= 1 && n <= 1e9 ? { followers: n, ...(page ? { followersOn: page } : {}) } : {})
+  const v = text(given, 80)
+  const m = v ? COUNT.exec(v) : null
+  if (m) return one(countOf(m), pageIn(text(on, 40)) ?? pageIn(v))
+  // Sentence by sentence (a decimal point is not an end), so the page named is the count's own.
+  for (const part of notes.split(/[;|\n]+|\.(?!\d)/)) {
+    const said = new RegExp(`${COUNT.source}\\s*(?:followers|subscribers|fans)\\b`, 'i').exec(part)
+    if (said) return one(countOf(said), pageIn(part))
+  }
+  return {}
 }
 
 /** Facts from any one source's keys (either spelling: seed names or the sheet's snake_case). */
@@ -43,6 +72,7 @@ export function readFacts(src: unknown): BuildFacts {
   if (address) out.address = address
   if (mapsUrl) out.mapsUrl = mapsUrl
   if (notes) out.notes = notes
+  Object.assign(out, followersIn(r.followers, r.followersOn ?? r.followers_on, text(r.notes, 2000)))
   // Pasted text is read once; what is stored is the list it gave.
   const pasted = typeof r.reviews === 'string' ? parsePastedReviews(r.reviews) : null
   const reviews = cleanContent({ reviews: pasted ? pasted.reviews : r.reviews }).reviews
@@ -53,7 +83,7 @@ export function readFacts(src: unknown): BuildFacts {
     if (named?.reviewCount !== undefined) out.reviewCount = named.reviewCount
     if (named?.source) out.ratingSource = named.source
   } else if (out.rating !== undefined || out.reviewCount !== undefined) {
-    const source = cleanFacts({ rating: 5, source: r.ratingSource })?.source
+    const source = cleanFacts({ rating: 5, source: r.ratingSource ?? r.rating_source })?.source
     if (source) out.ratingSource = source
   }
   return out
@@ -66,6 +96,7 @@ export const pastedReviews = (c: { extra?: unknown }, seed?: unknown): ShowcaseR
 export const mergeFacts = (base: BuildFacts, over: BuildFacts): BuildFacts => {
   const out: BuildFacts = { ...base, ...Object.fromEntries(Object.entries(over).filter(([, v]) => v !== undefined && v !== '')) }
   if ((over.rating !== undefined || over.reviewCount !== undefined) && !over.ratingSource) delete out.ratingSource
+  if (over.followers !== undefined && !over.followersOn) delete out.followersOn
   return out
 }
 
@@ -86,6 +117,8 @@ export function currentFacts(c: FactsContact, f: BuildFacts): BuildFacts {
     delete out.ratingSource
     delete out.yearsRunning
     delete out.reviews
+    delete out.followers
+    delete out.followersOn
   }
   if (stale.place || stale.name) {
     delete out.mapsUrl
@@ -137,8 +170,26 @@ export function studioFactsOf(f: BuildFacts, city?: string | null): StudioFacts 
   return shownFacts(cleanFacts({ rating: f.rating, reviewCount: f.reviewCount, source: f.ratingSource, yearsRunning: f.yearsRunning, city: city ?? undefined }))
 }
 
-/** The numbers as Stats ("4.6★ on Google", "312 Google reviews", "12+ years in Madurai"), in the site's language (a locale code). */
-export const factStatsOf = (f: BuildFacts, city?: string | null, language?: string | null): ShowcaseStat[] => factStats(studioFactsOf(f, city), language ?? undefined)
+/** Fewer followers than this say little: not shown. */
+const FOLLOWERS_SHOWN = 500
+const compact = (n: number) => {
+  const [x, unit] = n >= 1e6 ? [n / 1e6, 'M'] : n >= 1e3 ? [n / 1e3, 'k'] : [n, '']
+  return `${x >= 10 || !unit ? Math.round(x) : Math.round(x * 10) / 10}${unit}`
+}
+const FOLLOWER_LABEL = /^(?:followers|subscribers)(?: on (?:Instagram|Facebook|YouTube|LinkedIn|X))?$/
+
+/** The follower count as a stat ("2.3k followers on Instagram"), on an English site only. */
+export function followerStats(f: BuildFacts, language?: string | null): ShowcaseStat[] {
+  if (language || !f.followers || f.followers < FOLLOWERS_SHOWN) return []
+  const word = f.followersOn === 'YouTube' ? 'subscribers' : 'followers'
+  return [{ value: compact(f.followers), label: f.followersOn ? `${word} on ${f.followersOn}` : word }]
+}
+
+/** The numbers as Stats ("4.6★ on Google", "312 Google reviews", "12+ years in Madurai", "2.3k followers on Instagram"), in the site's language (a locale code). */
+export const factStatsOf = (f: BuildFacts, city?: string | null, language?: string | null): ShowcaseStat[] => [
+  ...factStats(studioFactsOf(f, city), language ?? undefined),
+  ...followerStats(f, language),
+]
 
 /** The highlights' own numbers, noted in English, on a site in another language: the years in its words, any other only when it was noted in them. */
 export const ownStatsIn = (own: ShowcaseStat[], language: string | null): ShowcaseStat[] =>
@@ -153,7 +204,7 @@ export function mergeStats(facts: ShowcaseStat[], own: ShowcaseStat[]): Showcase
 }
 
 /** A stat the listing's numbers made (factStats), not the owner's own. */
-export const isFactStat = (s: ShowcaseStat) => isFactLabel(s.label)
+export const isFactStat = (s: ShowcaseStat) => isFactLabel(s.label) || FOLLOWER_LABEL.test(s.label)
 
 /** A designed site's numbers again: the listing's as known now (`stats`), then the owner's own; false when nothing changed. */
 export async function refreshFactStats(site: { id: string; content?: { stats?: ShowcaseStat[] } | null }, stats: ShowcaseStat[]): Promise<boolean> {

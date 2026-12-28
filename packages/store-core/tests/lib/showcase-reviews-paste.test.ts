@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { parsePastedReviews } from '@/lib/showcase/reviews-paste'
 import { initialsOf, testimonialViews } from '@/lib/showcase/views'
-import { cleanFacts, factStats, isFactLabel } from '@/lib/site/studio/facts'
+import { cleanFacts, factStats, isFactLabel, OTHER_SOURCE } from '@/lib/site/studio/facts'
 import { emptyShowcaseContent } from '@/lib/showcase/types'
 
 // Reviews pasted as text: name, stars, date and source as given, words unchanged, nothing made up.
@@ -101,8 +101,8 @@ describe('a rating given elsewhere than Google', () => {
     expect(isFactLabel('on time, every time')).toBe(false)
   })
 
-  it('takes no source it does not know, and none without a rating', () => {
-    expect(cleanFacts({ rating: 4.5, source: 'my cousin' })?.source).toBeUndefined()
+  it('names no place it does not know, and none without a rating', () => {
+    expect(cleanFacts({ rating: 4.5, source: 'my cousin' })?.source).toBe(OTHER_SOURCE)
     expect(cleanFacts({ yearsRunning: 5, source: 'Justdial' })?.source).toBeUndefined()
   })
 })

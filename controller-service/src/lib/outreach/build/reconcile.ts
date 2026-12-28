@@ -1,4 +1,5 @@
 import { askJson } from '@/lib/site/studio/ai'
+import { cleanFacts } from '@/lib/site/studio/facts'
 import { cleanStarter, makesClaim } from '@/lib/showcase/starter'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { siteFunded } from '@controller/lib/showcase-builder/budget'
@@ -17,7 +18,8 @@ import { isRunning, readBuild, withContact, writeExtra } from './state'
 // as said on the call, so the contact, the brief, the site and the messages agree; one it cannot prove is only logged.
 // What the call did not collect (who it is for, the feel, a tagline, an about, what each offering is) it infers, kept
 // apart as inferred (extra.inferred, for this brief only) and never a fact: nothing with a number, price, rating, review,
-// year, phone, address or boast survives. docs/plans/SHOWCASE_INPUT_PARITY.md.
+// year, phone, address or boast survives. docs/plans/SHOWCASE_INPUT_PARITY.md. The years the owner says the business
+// has run, proven by their own words, stand over the start form's (extra.saidFacts, as said on the call).
 
 const BUDGET_INR = 5
 const WORDS_MAX = 8000
@@ -108,6 +110,30 @@ export interface BriefCheck {
   city: string
   issues: Issue[]
   inferred: InferredBrief
+  /** How long the business has run, as the owner's words prove it. */
+  years?: number
+  /** Years heard that their words do not prove: only logged. */
+  heard?: number
+}
+
+const ZEROS = [0x30, 0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66]
+/** Digits of any Indian script as 0-9. */
+const latinDigits = (s: string) =>
+  s.replace(/\p{Nd}/gu, d => {
+    const c = d.codePointAt(0)!
+    const zero = ZEROS.filter(z => c >= z && c - z < 10).pop()
+    return zero === undefined ? d : String(c - zero)
+  })
+const UNITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
+const inWords = (n: number) => (n < 20 ? UNITS[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${UNITS[n % 10]}` : ''}`)
+
+/** The quote states `years`: the number (digits of any script, or English words), or the year they began. */
+export function namesYears(quote: string, years: number, now = new Date()): boolean {
+  const q = latinDigits(quote).toLowerCase().replace(/-/g, ' ')
+  const year = now.getFullYear()
+  const nums = (q.match(/\d+/g) ?? []).map(Number)
+  return nums.some(n => n === years || (n >= 1900 && n <= year && Math.abs(year - n - years) <= 1)) || (years < 100 && new RegExp(`\\b${inWords(years)}\\b`).test(q))
 }
 
 /** The model's answer, checked: what the owner's words prove, and what is inferred with every fact filtered out. */
@@ -136,7 +162,10 @@ export function readCheck(raw: unknown, owner: string): BriefCheck {
   if (about) inferred.about = about
   if (offerings.length) inferred.offerings = offerings.slice(0, 6)
   if (standout.length) inferred.standout = standout
-  return { kind: inferred.profession ?? '', city: city && cityQuote && cityQuote.includes(norm(city)) ? city : '', issues, inferred }
+  const heard = cleanFacts({ yearsRunning: o.years_running })?.yearsRunning
+  const yearsQuote = ownQuote(o.years_quote, owner)
+  const years = heard && yearsQuote && namesYears(yearsQuote, heard) ? heard : undefined
+  return { kind: inferred.profession ?? '', city: city && cityQuote && cityQuote.includes(norm(city)) ? city : '', issues, inferred, ...(years ? { years } : heard ? { heard } : {}) }
 }
 
 const SYSTEM = `You check what a sales call collected about an Indian local business before its one-page website is built, and fill in what the call did not ask. You get our records (which can be wrong: an old list, or example values left in a form) and the conversation; trust what the owner says over the records. Return JSON:
@@ -144,6 +173,8 @@ const SYSTEM = `You check what a sales call collected about an Indian local busi
  "business_type_quote": the owner's exact words that show it, copied from an Owner line,
  "city": the town or city the owner says the business is in, "" if they do not say,
  "city_quote": the owner's exact words naming it, copied from an Owner line,
+ "years_running": how many years the owner says the business has been running, a whole number, null if they do not say,
+ "years_quote": the owner's exact words that say it, copied from an Owner line,
  "contradictions": [{"field": "category"|"city"|"name"|"other", "recorded": what the records say, "said": what the owner said, "quote": the owner's exact words}],
  "audience": who their customers likely are, one short phrase,
  "mood": the look and feel that suits this business, a few words,
@@ -177,6 +208,12 @@ export function correctionPlan(c: FactsRow, brief: StoredBrief, check: BriefChec
   return plan.changed.length || Object.keys(plan.columns).length ? plan : null
 }
 
+/** The years to keep as said (extra.saidFacts): proven by their words and not what is known, never over years the call stored. */
+export function yearsToKeep(c: FactsRow, check: BriefCheck): number | undefined {
+  const said = rec(rec(c.extra).saidFacts)
+  return check.years && said.yearsRunning === undefined && check.years !== contactFacts(c).yearsRunning ? check.years : undefined
+}
+
 /**
  * Checks the brief before a design: the AI call (skipped when this brief was already checked), proven corrections
  * written, the inferred brief stored, a brief_checked event. Never throws; null when nothing could be checked.
@@ -197,13 +234,17 @@ export async function reconcileBrief(contactId: string, site: ShowcaseSiteRow): 
       const extra = plan ? { ...rec(c.extra), ...(plan.brief ? { brief: plan.brief } : {}) } : c.extra
       const brief = readBrief(extra)
       const inferred: InferredBrief = { ...check.inferred, brief: briefHash(brief) }
+      // Their years over the start form's.
+      const said = rec(rec(c.extra).saidFacts)
+      const years = yearsToKeep(c, check)
       // The run going on is for this brief: a correction does not queue another.
       const build = readBuild(c.extra)
-      await writeExtra(tx, c.id, { inferred, ...(plan && isRunning(build) ? { build: { ...build, hash: wordsHash(brief) } } : {}) })
+      await writeExtra(tx, c.id, { inferred, ...(years ? { saidFacts: { ...said, yearsRunning: years } } : {}), ...(plan && isRunning(build) ? { build: { ...build, hash: wordsHash(brief) } } : {}) })
+      const yearsNote = years ? { years } : check.heard ? { yearsHeard: check.heard } : {}
       await recordEvent(
         c.id,
         'brief_checked',
-        { actor: 'build', data: { issues: check.issues, ...(plan ? { corrected: plan.columns } : {}), inferred: Object.keys(check.inferred), words: words.owner.length } },
+        { actor: 'build', data: { issues: check.issues, ...(plan ? { corrected: plan.columns } : {}), ...yearsNote, inferred: Object.keys(check.inferred), words: words.owner.length } },
         tx
       )
       return inferred

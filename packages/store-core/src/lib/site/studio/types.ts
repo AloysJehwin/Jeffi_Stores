@@ -44,7 +44,7 @@ export interface StudioFacts {
   /** Rating, 1-5 with one decimal, on Google unless `source` names another place. */
   rating?: number
   reviewCount?: number
-  /** Where the rating and count were given (REVIEW_SOURCES): Justdial, Practo…; Google when unset. */
+  /** Where the rating and count were given (REVIEW_SOURCES): Justdial, Practo…, OTHER_SOURCE for a place we cannot name; Google when unset. */
   source?: string
   yearsRunning?: number
   city?: string

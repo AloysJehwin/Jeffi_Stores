@@ -34,6 +34,8 @@ const SOURCES: [RegExp, string][] = [
 export const REVIEW_SOURCES = SOURCES.map(([, name]) => name)
 
 const sourceIn = (s: string) => SOURCES.find(([re]) => re.test(s))?.[1]
+/** The place a text names ("Just Dial", "google maps"), as REVIEW_SOURCES writes it. */
+export const reviewSourceIn = sourceIn
 
 const AGO = /^(?:edited\s+)?(?:a|an|one|\d{1,2})\s+(?:second|minute|hour|day|week|month|year)s?\s+ago$/i
 const DATE = /^(?:edited\s+)?(?:\d{1,2}\s+[a-z]{3,9},?\s+\d{4}|[a-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})$/i
