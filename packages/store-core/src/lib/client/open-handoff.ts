@@ -2,7 +2,7 @@
 // BroadcastChannel per site: the page asks, each free one answers, the one most likely in use shows the link.
 
 import { openTarget, takesLinks } from '@/lib/admin/open-link'
-import { unsavedWork } from '@/lib/client/live-refresh'
+import { pageUsed, unsavedWork } from '@/lib/client/live-refresh'
 
 export const OPEN_CHANNEL = 'admin-open'
 
@@ -16,6 +16,8 @@ export interface ChannelLike {
 
 const channel = (): ChannelLike | null => (typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(OPEN_CHANNEL))
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+// Somebody works here: changes not saved, or more done on the page than reading (most forms have no leave guard).
+const busy = () => pageUsed() || unsavedWork()
 
 /** The installed app's own window, not a browser tab. */
 export const inApp = () =>
@@ -80,10 +82,10 @@ export function takeHandoffs(navigate: (to: string) => void, { open = channel }:
     if (!m || typeof m.id !== 'string' || !takesLinks(window.location.pathname)) return
     if (m.kind === 'ask') {
       const visible = document.visibilityState === 'visible'
-      ch.postMessage({ kind: 'here', id: m.id, tab, seen: visible ? Date.now() : seen, app: inApp(), busy: unsavedWork(), visible })
+      ch.postMessage({ kind: 'here', id: m.id, tab, seen: visible ? Date.now() : seen, app: inApp(), busy: busy(), visible })
       return
     }
-    if (m.kind !== 'go' || m.tab !== tab || unsavedWork()) return
+    if (m.kind !== 'go' || m.tab !== tab || busy()) return
     const to = openTarget(m.to, window.location.origin)
     if (!to) return
     navigate(to)

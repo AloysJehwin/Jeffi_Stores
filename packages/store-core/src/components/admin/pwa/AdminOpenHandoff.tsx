@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { isOpenPage, launchTarget } from '@/lib/admin/open-link'
-import { unsavedWork } from '@/lib/client/live-refresh'
+import { pageUsed, unsavedWork } from '@/lib/client/live-refresh'
 import { takeHandoffs } from '@/lib/client/open-handoff'
 
 type LaunchQueue = { setConsumer(consumer: (params: { targetURL?: string }) => void): void }
@@ -31,8 +31,8 @@ export default function AdminOpenHandoff() {
       const to = launchTarget(targetURL, here.origin)
       // The app's own icon (its start_url, ?source=pwa) only brings the window forward.
       if (!to || to === here.pathname + here.search + here.hash || /[?&]source=pwa(?:[&#]|$)/.test(to)) return
-      // The window is in front now: ask before leaving changes that are not saved.
-      if (unsavedWork()) setAsking(to)
+      // The window is in front now: ask before leaving work on the page, saved or guarded or not.
+      if (pageUsed() || unsavedWork()) setAsking(to)
       else go(to)
     })
     return stop

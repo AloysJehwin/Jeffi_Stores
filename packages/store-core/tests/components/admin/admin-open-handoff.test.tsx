@@ -8,9 +8,10 @@ const m = vi.hoisted(() => ({
   takeHandoffs: vi.fn(),
   push: vi.fn(),
   unsaved: false,
+  used: false,
 }))
 vi.mock('@/lib/client/open-handoff', () => ({ handOff: m.handOff, inApp: m.inApp, replaceWith: m.replaceWith, takeHandoffs: m.takeHandoffs }))
-vi.mock('@/lib/client/live-refresh', () => ({ unsavedWork: () => m.unsaved }))
+vi.mock('@/lib/client/live-refresh', () => ({ unsavedWork: () => m.unsaved, pageUsed: () => m.used }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: m.push }) }))
 
 import OpenHandoff from '@/components/admin/pwa/OpenHandoff'
@@ -26,6 +27,7 @@ beforeEach(() => {
   for (const f of [m.handOff, m.inApp, m.replaceWith, m.takeHandoffs, m.push]) f.mockReset()
   m.inApp.mockReturnValue(false)
   m.unsaved = false
+  m.used = false
   phone(false)
 })
 
@@ -143,6 +145,16 @@ describe('AdminOpenHandoff, in every admin page', () => {
     launch(`${window.location.origin}/open?to=/orders/o1`)
     fireEvent.click(screen.getByRole('button', { name: 'Open link' }))
     expect(m.push).toHaveBeenCalledWith('/orders/o1')
+  })
+
+  it('asks first when somebody worked on the page, though nothing guards it', () => {
+    m.takeHandoffs.mockReturnValue(() => {})
+    m.used = true
+    const launch = launches()
+    render(<AdminOpenHandoff />)
+    launch(`${window.location.origin}/open?to=/orders/o1`)
+    expect(m.push).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Open the link?' })).toBeTruthy()
   })
 
   it('stays out of the store previews', () => {

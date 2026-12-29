@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
-const work = vi.hoisted(() => ({ unsaved: false }))
-vi.mock('@/lib/client/live-refresh', () => ({ unsavedWork: () => work.unsaved }))
+const work = vi.hoisted(() => ({ unsaved: false, used: false }))
+vi.mock('@/lib/client/live-refresh', () => ({ unsavedWork: () => work.unsaved, pageUsed: () => work.used }))
 
 import { handOff, takeHandoffs, inApp, type ChannelLike } from '@/lib/client/open-handoff'
 
@@ -44,6 +44,7 @@ const quick = { ask: 5, take: 30 }
 
 afterEach(() => {
   work.unsaved = false
+  work.used = false
   window.history.replaceState({}, '', '/')
   vi.restoreAllMocks()
 })
@@ -151,6 +152,20 @@ describe('takeHandoffs', () => {
     a.send({ kind: 'ask', id: 'r1' })
     expect(a.got[0].busy).toBe(true)
     a.send({ kind: 'go', id: 'r1', tab: a.got[0].tab, to: '/orders/o1' })
+    expect(navigate).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('counts a page somebody worked on as busy, though it has no guard against leaving', () => {
+    window.history.replaceState({}, '', '/orders/12')
+    work.used = true
+    const { open } = bus()
+    const navigate = vi.fn()
+    const stop = takeHandoffs(navigate, { open })
+    const a = asker(open)
+    a.send({ kind: 'ask', id: 'r1' })
+    expect(a.got[0].busy).toBe(true)
+    a.send({ kind: 'go', id: 'r1', tab: a.got[0].tab, to: '/orders/99' })
     expect(navigate).not.toHaveBeenCalled()
     stop()
   })
