@@ -44,7 +44,7 @@ html{scroll-behavior:smooth}`
       <link rel="stylesheet" href={googleFontsHref(theme)} />
       <style dangerouslySetInnerHTML={{ __html: css }} />
       {banner && (
-        <div role="status" className="sticky top-0 z-50 px-4 py-2 text-center text-sm" style={{ background: '#1c1917', color: '#fafaf9' }}>
+        <div role="status" className="px-4 py-2 text-center text-sm" style={{ background: '#1c1917', color: '#fafaf9' }}>
           {banner}
         </div>
       )}

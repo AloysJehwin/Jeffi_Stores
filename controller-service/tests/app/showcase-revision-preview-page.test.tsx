@@ -51,6 +51,8 @@ describe('ecom/dashboard/showcase/[siteId]/revision', () => {
     const html = await open()
     expect(html).toContain('section:rev')
     expect(banner(html)).toBe('This is a preview of the new version. Your live site has not changed.')
+    // It scrolls away with the page: nothing stays over the content on a phone.
+    expect(/<div role="status"[^>]*>/.exec(html)?.[0]).not.toMatch(/\b(sticky|fixed)\b/)
   })
 
   it('draws the custom design, an opening or the page it replaces, saying which', async () => {
