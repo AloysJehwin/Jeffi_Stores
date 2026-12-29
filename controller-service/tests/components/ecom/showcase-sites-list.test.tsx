@@ -10,7 +10,7 @@ import SitesList from '@controller/app/(ecom)/ecom/dashboard/showcase/SitesList'
 const site = (o: Partial<ShowcaseConsoleState>): ShowcaseConsoleState => ({
   id: 'a1', slug: 'acme', name: 'Acme', status: 'live', pauseReason: null, host: 'site-acme.jeffistores.in', url: 'https://site-acme.jeffistores.in', previewUrl: 'https://site-acme.jeffistores.in?jeffi_preview=1',
   hasPage: true, publishedAt: '2026-11-01T00:00:00Z', paidUntil: '2026-12-01T00:00:00Z', renew: true, lastChargeError: null,
-  unreadLeads: 0, priceInr: 200, free: true, lapsed: false, due: false, pausesOn: null,
+  unreadLeads: 0, priceInr: 200, monthlyInr: 200, free: true, lapsed: false, due: false, pausesOn: null,
   trialEndsAt: '2026-12-01T00:00:00Z', lineStatus: 'trial', onSubscription: false, subscriptionStatus: null,
   autopay: false, checkoutUrl: null, endsAt: null, graceUntil: null, ...o,
 })

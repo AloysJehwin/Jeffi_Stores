@@ -5,7 +5,7 @@ import { nextStep, stepPays } from '@controller/app/(ecom)/ecom/dashboard/showca
 const site = (o: Partial<ShowcaseConsoleState>): ShowcaseConsoleState => ({
   id: 'a1', slug: 'acme', name: 'Acme', status: 'live', pauseReason: null, host: 'site-acme.example.test', url: 'https://site-acme.example.test', previewUrl: 'https://site-acme.example.test?p=1',
   hasPage: true, publishedAt: '2026-11-01T00:00:00Z', paidUntil: '2026-12-15T00:00:00Z', renew: true, lastChargeError: null,
-  unreadLeads: 0, priceInr: 200, free: false, lapsed: false, due: false, pausesOn: null,
+  unreadLeads: 0, priceInr: 200, monthlyInr: 200, free: false, lapsed: false, due: false, pausesOn: null,
   trialEndsAt: null, lineStatus: 'active', onSubscription: true, subscriptionStatus: 'active',
   autopay: true, checkoutUrl: null, endsAt: null, graceUntil: null, ...o,
 })
