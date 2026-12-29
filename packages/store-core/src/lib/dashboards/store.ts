@@ -159,9 +159,10 @@ async function askedBy(adminId: string, ids: string[]): Promise<Set<string>> {
 /** This person's "Tell me" as saved; the others' stay, but not for rules the board no longer has. */
 async function keepAsked(client: PoolClient, id: string, adminId: string, layout: AreaLayout, on: [string, string][]) {
   const rules = layout.widgets.flatMap((w) => (w.alerts ?? []).map((a) => [w.id, ruleKey(a)] as const))
-  const has = (n: number) => `EXISTS (SELECT 1 FROM unnest($${n}::text[], $${n + 1}::text[]) AS r(card_id, rule) WHERE r.card_id = w.card_id AND r.rule = w.rule)`
   await client.query(
-    `DELETE FROM analytics_dashboard_watchers w WHERE w.dashboard_id = $1 AND (NOT ${has(3)} OR (w.admin_id = $2 AND NOT ${has(5)}))`,
+    `DELETE FROM analytics_dashboard_watchers w WHERE w.dashboard_id = $1 AND (
+       NOT EXISTS (SELECT 1 FROM unnest($3::text[], $4::text[]) AS r(card_id, rule) WHERE r.card_id = w.card_id AND r.rule = w.rule)
+       OR (w.admin_id = $2 AND NOT EXISTS (SELECT 1 FROM unnest($5::text[], $6::text[]) AS o(card_id, rule) WHERE o.card_id = w.card_id AND o.rule = w.rule)))`,
     [id, adminId, rules.map((r) => r[0]), rules.map((r) => r[1]), on.map((r) => r[0]), on.map((r) => r[1])]
   )
   if (!on.length) return
