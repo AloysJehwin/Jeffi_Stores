@@ -307,12 +307,13 @@ export async function controllerSignIn(page, base, email) {
 }
 
 // Shopper and business: the sign-in page's own calls, with an email code from the box's mailbox.
+const postFrom = page => (url, body) => page.evaluate(async ([url, body]) => {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
+  return { status: r.status, body: await r.json().catch(() => ({})) }
+}, [url, body])
 async function emailCodeSignIn(page, base, email, { path, userType, login, what }) {
   await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 240000 })
-  const post = (url, body) => page.evaluate(async ([url, body]) => {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
-    return { status: r.status, body: await r.json().catch(() => ({})) }
-  }, [url, body])
+  const post = postFrom(page)
   const since = Date.now()
   const sent = await post('/api/auth/send-otp', { email, channel: 'email', isSignup: false, ...(userType && { userType }) })
   if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.userNotFound ? `no ${what} account` : sent.body.error || ''}`)
@@ -330,8 +331,18 @@ export async function businessSignIn(page, base, email) {
   if (r.approvalStatus && r.approvalStatus !== 'approved') throw new Error(`${email}'s business account is ${r.approvalStatus}`)
 }
 
-export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn, storefront: storefrontSignIn }
-export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/, storefront: /^\/([a-z]{2}\/)?login/ }
+// A shop owner in the portal: a new address gets its account with the first code, as anyone's does.
+export async function portalSignIn(page, base, email) {
+  await page.goto(`${base}/signin`, { waitUntil: 'load', timeout: 240000 })
+  const post = postFrom(page), who = { email, name: 'Test Runner' }, since = Date.now()
+  const sent = await post('/api/ecom/auth/send-otp', who)
+  if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.error || ''}`)
+  const res = await post('/api/ecom/auth/verify-otp', { ...who, otp: await mailCode(email, since) })
+  if (res.status !== 200) throw new Error(`owner sign-in refused (${res.status}): ${res.body.error || ''}`)
+}
+
+export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn, storefront: storefrontSignIn, portal: portalSignIn }
+export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/, storefront: /^\/([a-z]{2}\/)?login/, portal: /^\/(signin|signup)/ }
 
 // Detail pages a list leads to, recorded in shots.json for `run.mjs shots --paths-from`: from the list's own links (the
 // admin's orders, products and customers render theirs, as tables at 1280) or the JSON rows it loads (quotations, the
@@ -427,10 +438,13 @@ export async function cmdShots(a) {
   if (app === 'storefront' && !o.as) o.guest = true
   let base = `https://${hosts[app]}.${ROOT_DOMAIN}`
   const routes = {}
+  // The app whose preview serves these pages. The box's own store answers no ecom address, so the portal needs one.
+  const served = app === 'portal' ? 'controller' : app
+  if (app === 'portal' && !o.base) die('the portal is shot on a controller preview: --base preview:<branch>')
   if (o.base?.startsWith('preview:')) {
-    const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${app}.json`)
-    const tomb = tombOf(previewFile(checkBranch(o.base.slice(8)), app))
-    if (!pv || !previewAlive(pv)) die(`no preview of ${o.base.slice(8)} for ${app}${fs.existsSync(tomb) ? `: it was ${fs.readFileSync(tomb, 'utf8')}` : ''}; start one with preview <branch> --app ${app}`, 1)
+    const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${served}.json`)
+    const tomb = tombOf(previewFile(checkBranch(o.base.slice(8)), served))
+    if (!pv || !previewAlive(pv)) die(`no preview of ${o.base.slice(8)} for ${app}${fs.existsSync(tomb) ? `: it was ${fs.readFileSync(tomb, 'utf8')}` : ''}; start one with preview <branch> --app ${served}`, 1)
     routes[`${HOSTS[app]}.${ROOT_DOMAIN}`] = pv.port
     touchPreview(pv)
   } else if (o.base) base = o.base.replace(/\/$/, '')
@@ -442,7 +456,7 @@ export async function cmdShots(a) {
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
   if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
-  const edge = await startEdge({ routes, abroad: o.abroad, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
+  const edge = await startEdge({ routes, abroad: o.abroad, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${served}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   // One browser per device, launched with its user agent: the context's override doesn't reach requests that outlive a
   // page (the support chat's leaving beats), and the store revokes a session seen from two devices (23 Dec, /support).
@@ -482,9 +496,9 @@ export async function cmdShots(a) {
       const page = await ctx.newPage()
       // A preview's own login can fail (Turbopack's admin auth routes, webpack's memory), so sign in on the deployed
       // store, same host and database, and shoot the preview with that session. The controller's deployed login wants a
-      // certificate a preview (development) does not, so it signs in on its preview.
+      // certificate a preview (development) does not, so it signs in on its preview, as the portal does.
       const host = `${hosts[app]}.${ROOT_DOMAIN}`
-      const pvPort = app === 'controller' ? undefined : routes[host]
+      const pvPort = served === 'controller' ? undefined : routes[host]
       if (pvPort) delete routes[host]
       try { await SIGN_IN[app](page, base, email) } catch (e) {
         // Kept on the box: the page may show a second-factor secret.
