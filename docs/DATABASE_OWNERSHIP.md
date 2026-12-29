@@ -322,6 +322,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `ecom_sessions` | `control-plane/tables/ecom-traffic.sql` | control-plane set |
 | `import_jobs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `linked_account_settlements` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `new_store_days` | `control-plane/tables/new-stores.sql` | control-plane set |
+| `new_store_settings` | `control-plane/tables/new-stores.sql` | control-plane set |
 | `onboarding_drafts` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `onboarding_reminders` | `control-plane/tables/onboarding-reminders.sql` | control-plane set |
 | `owner_attribution` | `control-plane/tables/owner-attribution.sql` | control-plane set |

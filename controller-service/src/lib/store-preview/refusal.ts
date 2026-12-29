@@ -2,12 +2,11 @@ import 'server-only'
 import { outreachPool } from '@controller/lib/outreach/db'
 import { refusedAmong, saysNo } from '@controller/lib/outreach/mail/no-contact'
 import { setShopStatus } from '@controller/lib/outreach/shops/store'
+import { FROM_CONTACT, FROM_SHOP_LIST } from './model'
 
 // A shop's no, both ways: one that said it gets no preview, and its own "Remove" is one, for good and on every channel.
 
-/** The lists a preview's shop can come from (`source`), its id there being `sourceRef`. */
-export const FROM_SHOP_LIST = 'shop_list'
-export const FROM_CONTACT = 'contact'
+export { FROM_CONTACT, FROM_SHOP_LIST }
 
 const SHOP: Record<string, string> = {
   [FROM_SHOP_LIST]: `SELECT phone, email, status = 'dropped' AS no FROM outreach_shops WHERE id::text = $1`,

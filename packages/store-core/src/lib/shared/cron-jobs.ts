@@ -960,6 +960,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     lockTtlMs: HOUR - MIN,
     tenantScope: null,
   },
+  {
+    // Platform job: the counts of Marketing > New stores (controller-service lib/marketing/new-stores). On the hour, so
+    // that the evening's row is the one of 20:00.
+    id: 'new_stores',
+    name: 'New stores',
+    path: '/api/cron/new-stores',
+    method: 'POST',
+    intervalMs: HOUR,
+    intervalLabel: 'hourly (keeps the day at 20:00 IST)',
+    startDelayMs: 25 * SEC,
+    lockTtlMs: 30 * MIN,
+    tenantScope: null,
+  },
   // One sync per sales channel of the description without a job of its own, 15 s apart after Flipkart's.
   ...sharedRouteSpecs().map(
     (c, i): CronJob => ({

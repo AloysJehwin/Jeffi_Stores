@@ -948,6 +948,132 @@
       "validatedOnly": "Checked by Meta and logged. Nothing was created."
     }
   },
+  "newStores": {
+    "title": "New stores",
+    "description": "What each way of reaching businesses brought, against the goal.",
+    "spans": {
+      "today": "Today",
+      "week": "This week",
+      "all": "Since the start",
+      "month": "Last 30 days"
+    },
+    "tryAgain": "Try again",
+    "goal": {
+      "count": "{count} of {planned} stores",
+      "rule": "A store counts when it is live with its own products and its first plan payment has arrived.",
+      "behind": "{count} behind the plan: {due, plural, one {{due} store} other {{due} stores}} by {day}.",
+      "next": "Next: {count, plural, one {{count} store} other {{count} stores}} by {day}.",
+      "reached": "The planned number is reached.",
+      "none": "No goal set yet.",
+      "noneHint": "Type in how many stores you want by which day. This page then shows where you stand.",
+      "set": "Set a goal",
+      "daysLeft": "{count, plural, =0 {Last day} one {{count} day left} other {{count} days left}}",
+      "ended": "Ended on {day}",
+      "scale": "At least {least}, planned {planned}, at best {best}",
+      "left": "{count, plural, one {{count} store that counted is closed or paused now.} other {{count} stores that counted are closed or paused now.}}",
+      "unseen": "{count, plural, one {{count} live store could not be looked into yet and may be missing here.} other {{count} live stores could not be looked into yet and may be missing here.}}"
+    },
+    "ways": {
+      "calls": "Calls in India",
+      "whatsapp": "WhatsApp after a yes",
+      "emails": "Emails abroad",
+      "known": "People who know us",
+      "partners": "Partners",
+      "ads": "Ads",
+      "own": "On their own"
+    },
+    "about": {
+      "calls": "Contacts are businesses we called for the first time, answers those where somebody picked up. A sign-up belongs here when we had called that number before, or when it took over a preview made for a call.",
+      "whatsapp": "Contacts are businesses in a WhatsApp chat with us, answers those that wrote to us. A sign-up belongs here when we had written with that number before, but never called or emailed it.",
+      "emails": "Contacts are shops that got a first email, answers those that replied. A sign-up belongs here when it took over the preview from an email, or when we had emailed that address before.",
+      "known": "Contacts are people on our own lists who got a campaign message, answers those who opened a link in it. Previews are the ones made by hand. A sign-up belongs here when one of our campaigns had reached it before.",
+      "partners": "Answers are applications to become a partner. A sign-up belongs here when an approved partner sent it. The cost is the partner's commission.",
+      "ads": "Contacts are visits from a paid click on Google, Facebook or Instagram. A sign-up belongs here when its first visit was such a click. The ad accounts say what it cost.",
+      "own": "Sign-ups we cannot tie to any other way."
+    },
+    "counts": {
+      "way": "Way",
+      "contacts": "Contacts",
+      "answers": "Answers",
+      "previews": "Previews sent",
+      "opened": "Previews opened",
+      "signups": "Sign-ups",
+      "live": "Live stores",
+      "paid": "First payments",
+      "cost": "Cost"
+    },
+    "brought": {
+      "contacts": "{count, plural, one {{count} contact} other {{count} contacts}}",
+      "answers": "{count, plural, one {{count} answer} other {{count} answers}}",
+      "previews": "{count, plural, one {{count} preview} other {{count} previews}}",
+      "opened": "{count} opened",
+      "signups": "{count, plural, one {{count} sign-up} other {{count} sign-ups}}",
+      "live": "{count, plural, one {{count} live store} other {{count} live stores}}",
+      "paid": "{count, plural, one {{count} first payment} other {{count} first payments}}"
+    },
+    "nothing": "Nothing yet",
+    "notCounted": "Not counted for this way",
+    "cost": {
+      "unknown": "unknown",
+      "partly": "at least {amount}",
+      "incomplete": "Some costs are missing",
+      "gaps": {
+        "call_price": "The phone company has not sent the price of some calls yet.",
+        "mailbox": "What the mailbox costs is not known here.",
+        "google_ads": "Google did not say what its ads cost.",
+        "meta_ads": "Facebook and Instagram did not say what their ads cost.",
+        "ads_currency": "An ad account pays in another currency, so its cost is not added."
+      }
+    },
+    "evenings": {
+      "title": "Evenings",
+      "hint": "The numbers of each day, kept at 20:00 India time. A day is final two days later.",
+      "open": "Not final yet",
+      "empty": "No evening kept yet. The first one follows at 20:00 India time.",
+      "failed": "The evenings could not be loaded.",
+      "noun": "evenings"
+    },
+    "settings": {
+      "title": "Goal and evening mail",
+      "goal": "Goal",
+      "from": "First day",
+      "until": "Last day",
+      "least": "At least",
+      "planned": "Planned",
+      "best": "At best",
+      "marks": "Marks on the way",
+      "marksHint": "How many stores you want by which day.",
+      "markDay": "Day",
+      "markStores": "Stores",
+      "addMark": "Add a mark",
+      "removeMark": "Remove the mark of {day}",
+      "removeThis": "Remove this mark",
+      "remove": "Remove the goal",
+      "mail": "Evening mail",
+      "mailOff": "Off",
+      "mailOn": "On",
+      "mailHint": "Every evening after 20:00 India time: the numbers of the day and where the goal stands. No names of shops.",
+      "to": "Who gets it",
+      "nobody": "Nobody in the team can get it yet.",
+      "saved": "Saved",
+      "range": "A number from 1 to {max}",
+      "errors": {
+        "days": "The last day has to come after the first day.",
+        "order": "At least, planned and at best have to rise in this order.",
+        "marks": "Each mark needs a day of its own inside the goal's time, and the stores have to rise up to the planned number.",
+        "nobody": "Choose who gets the mail.",
+        "failed": "This could not be saved. Try again."
+      }
+    },
+    "mail": {
+      "title": "{day}: what the day brought",
+      "subject": "{day}: {count} of {planned} stores",
+      "cost": "cost {cost}",
+      "quiet": "Nothing happened today.",
+      "open": "Open the page",
+      "footer": "You get this mail because somebody switched it on for you in the controller, under Marketing, New stores."
+    }
+  },
   "social": {
     "title": "Social posts",
     "subtitle": "Post about ecom's plans, apps and services from ecom's own social accounts.",

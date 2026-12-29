@@ -14,6 +14,10 @@ export const PICTURE_SIZE = { width: 1200, height: 630 }
 /** Added to a link staff open, so their own visits don't count. */
 export const STAFF_VISIT = '#staff'
 
+/** The lists a preview's shop can come from (`source`), its id there being `sourceRef`; null when it was made by hand. */
+export const FROM_SHOP_LIST = 'shop_list'
+export const FROM_CONTACT = 'contact'
+
 export const PREVIEW_TOKEN = /^[A-Za-z0-9_-]{22}$/
 /** Open for this long after it was made. */
 export const PREVIEW_DAYS = 30

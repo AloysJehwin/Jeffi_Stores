@@ -338,6 +338,9 @@ ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders
 ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_token_key UNIQUE (token);
 ALTER TABLE ONLY public.onboarding_reminders ADD CONSTRAINT onboarding_reminders_number_check CHECK (reminder_number IN (1,2));
 ALTER TABLE ONLY public.platform_automations ADD CONSTRAINT platform_automations_pkey PRIMARY KEY (key);
+ALTER TABLE ONLY public.new_store_days ADD CONSTRAINT new_store_days_pkey PRIMARY KEY (day);
+ALTER TABLE ONLY public.new_store_settings ADD CONSTRAINT new_store_settings_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.new_store_settings ADD CONSTRAINT new_store_settings_one_check CHECK ((id = 1));
 ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_type_check CHECK (partner_type IN ('ca','dealer','agency','creator','other'));
 ALTER TABLE ONLY public.partner_applications ADD CONSTRAINT partner_applications_status_check CHECK (status IN ('pending','approved','rejected'));

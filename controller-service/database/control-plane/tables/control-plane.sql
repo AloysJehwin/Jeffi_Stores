@@ -1081,6 +1081,10 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS payment_required boolean NOT
 -- billed store closes when its plan line ends.
 --
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS closes_at timestamp with time zone;
+-- Marketing > New stores: since when the store has a product that isn't one of the samples it began with, and when its
+-- products were last looked at.
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS own_products_at timestamp with time zone;
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS products_seen_at timestamp with time zone;
 
 --
 -- kind 'flagship' is Jeffi Stores (the NIL id, slug 'platform'): billed like any store from an unlimited wallet,
