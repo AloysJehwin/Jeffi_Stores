@@ -131,7 +131,8 @@ export const PATCHES = [
 
 // Paths that are the Jeffi-ERP repos' own and look like moved ones here: the workspace repo's oss/ folder (its tools,
 // and the promotion branches oss/<repo>/pr-<n>) and a service's database/ folder. Our oss/templates and oss/workspace
-// are ours. (The style guide moves with ours: every repo gets it at infra/docs/CODE_STYLE.md.)
+// are ours. (The style guide moves with ours: every repo gets it at infra/docs/CODE_STYLE.md, the path each service's
+// CLAUDE.md and the org's CONTRIBUTING name.)
 const ORG = /^(?:oss\/(?!templates\b|workspace\b)|database\/)/
 const ORG_FILES = ['oss/templates/', 'oss/workspace/', 'oss/tests/']
 // Prose that names someone else's tree with a moved name.
@@ -140,6 +141,8 @@ const ORG_FILES = ['oss/templates/', 'oss/workspace/', 'oss/tests/']
 const PROTECT = {
   'docs/plans/WORKFLOWS_N8N_PARITY.md': /^packages\/(?!store-core\/)/, 'docs/plans/UPI_YOUPI_PG.md': /^packages\/(?!store-core\/)/,
   'oss/secret-scan-allow.txt': /^/, 'deploy/k8s/platform/46-document-service.yaml': /^tsconfig\.services\.json$/,
+  // Its bare oss/ is the workspace repo's folder or a promotion branch (oss/<repo>/pr-<n>); ours reads infra/oss/.
+  'oss/README.md': /^oss\/$/,
 }
 // Our org tests run here: a path they join onto this repo's root (`rooted`) is ours.
 export const protectedToken = (oldFile, token, { rooted = false } = {}) =>

@@ -133,6 +133,7 @@ test('the Jeffi-ERP repos keep their own paths', () => {
   assert.ok(protectedToken('oss/templates/org/CONTRIBUTING.md', 'database/'))
   assert.ok(!protectedToken('oss/templates/repo/.github/CODEOWNERS', 'oss/templates'))
   assert.ok(!protectedToken('scripts/a.mjs', 'oss/'))
+  assert.ok(protectedToken('oss/README.md', 'oss/') && !protectedToken('oss/README.md', 'oss/repos.json'))
 })
 
 test('a patch applies once: a second run changes nothing and reports nothing', () => {

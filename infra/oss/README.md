@@ -52,7 +52,7 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
   require approval before any outside contributor's workflow runs.
 - **Workflows can't be changed by a PR.** "Guard" runs from `main`'s copy of `pr-gate.yml`
   (`pull_request_target`, no checkout of PR code) and fails if a PR touches `.github/`, `LICENSE`,
-  `graphify-out/`, `infra/docs/CODE_STYLE.md` or (in workspace) `infra/oss/` and `CLAUDE.md`. Both "PR checks" and "Guard" are required, and both exist only on `ok-to-test` runs, so a
+  `graphify-out/`, `infra/docs/CODE_STYLE.md` or (in workspace) `oss/` and `CLAUDE.md`. Both "PR checks" and "Guard" are required, and both exist only on `ok-to-test` runs, so a
   skipped job can't satisfy them.
 - **Only you and the maintainers team merge.** Ruleset "Merge gate" restricts updates to `main` to those two
   (through a PR) and the export app. Ruleset "Required checks" needs a PR, the two checks and squash merges, with
@@ -60,7 +60,7 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
 - **The Jeffi_Stores token appears only after approval.** It's a secret of the `promote` environment (required
   reviewers: you and maintainers; `main` only), used by the last job of the merge pipeline.
 - **Promotions don't overwrite each other.** While a promotion from an org repo is open, the next one from that
-  repo joins it as one more commit. Every push to an `infra/oss/` branch is leased (`--force-with-lease`), so two
+  repo joins it as one more commit. Every push to an `oss/` branch is leased (`--force-with-lease`), so two
   promotions at the same moment can't drop a commit: the later of two new PRs closes itself and joins the earlier.
 - **No loops.** Export commits carry `Upstream-Commit:` and the merge pipeline skips them. Promotions carry
   `OSS-Source:`, and when a promoted change comes back the export finds it already there and records a no-op.
@@ -117,7 +117,7 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
 - **Changing the mirror**: edit `infra/oss/repos.json` (paths, exclusions, checks) or `infra/oss/templates/`; the next export
   applies it. Run `node infra/oss/export.mjs --dry-run --upstream origin/main` (with `GH_TOKEN` set) to preview.
 - **What follows this repo by itself**: on every export, each repo's managed files (the workflows, CODEOWNERS and
-  README in `.github/`, `LICENSE`, `infra/docs/CODE_STYLE.md`, the code map, and the workspace's `infra/oss/` and `CLAUDE.md`)
+  README in `.github/`, `LICENSE`, `infra/docs/CODE_STYLE.md`, the code map, and the workspace's `oss/` and `CLAUDE.md`)
   and the org's `.github` repo (CONTRIBUTING, the pull request and issue templates). Change them here, never there.
   What doesn't: repo settings, labels, rulesets, environments and the team (`node infra/oss/configure.mjs repos|protect|team`
   after you change `repos.json` or `configure.mjs`), and the list of repos.
