@@ -197,6 +197,50 @@ describe('NewExecution', () => {
     expect(await screen.findByText('Row 1: Not a customer number')).toBeTruthy()
   })
 
+  it('production rows of an advertising call: an unchecked number needs the person to tick how it was cleared, and the tick is sent', async () => {
+    const lookups: { workflowId: string; phones: string[] }[] = []
+    routes = {
+      ...baseRoutes(),
+      [`POST ${API}/executions/dnd`]: init => {
+        const b = JSON.parse(String(init!.body))
+        lookups.push(b)
+        return { advertises: true, numbers: Object.fromEntries(b.phones.map((p: string) => [p, 'unknown'])) }
+      },
+      [`POST ${API}/executions`]: () => ({ execution: exec }),
+    }
+    const onCreated = vi.fn()
+    render(<NewExecution onCreated={onCreated} onClose={vi.fn()} />)
+    await pick()
+    goProduction()
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '9876543210' } })
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
+    const tick = await screen.findByTestId('dnd-tick')
+    expect(within(tick).getByText('Not checked against the do-not-disturb list yet')).toBeTruthy()
+    expect(lookups.at(-1)).toEqual({ workflowId: 'w1', phones: ['+919876543210'] })
+    const start = screen.getByRole('button', { name: 'Start production execution' }) as HTMLButtonElement
+    expect(start.disabled).toBe(true)
+    expect(screen.getByText('1 number is not checked against the do-not-disturb list yet: tick that the shop agreed to a call or that you checked it')).toBeTruthy()
+    fireEvent.click(within(tick).getByLabelText('I checked this number'))
+    expect(start.disabled).toBe(false)
+    fireEvent.click(start)
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm: start production execution' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [{ phone: '9876543210', business_name: 'Acme' }] }, dnd: [{ phone: '+919876543210', evidence: 'checked' }] })
+  })
+
+  it('production rows: a number on the DND list gets its line and no tick, and Start says why', async () => {
+    routes = { ...baseRoutes(), [`POST ${API}/executions/dnd`]: () => ({ advertises: true, numbers: { '+919876543210': 'dnd' } }), [`POST ${API}/executions`]: () => ({ execution: exec }) }
+    render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
+    await pick()
+    goProduction()
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
+    expect((await screen.findByTestId('dnd-listed')).textContent).toBe('On the do-not-disturb list: this number is not called')
+    expect(screen.queryByTestId('dnd-tick')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Start production execution' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('1 number is on the do-not-disturb list and cannot be called')).toBeTruthy()
+  })
+
   it('dry run is a switch that posts dry:true for a test', async () => {
     routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: { ...exec, mode: 'test' } }) }
     render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)

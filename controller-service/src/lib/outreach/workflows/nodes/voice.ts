@@ -290,6 +290,8 @@ export const callPlace: NodeExecutor = {
       }
       await release('dial_' + ('reschedule' in r ? r.reason : r.fail))
       if ('reschedule' in r) return { kind: 'delay', until: r.reschedule.toISOString(), blocked: true, reason: r.detail ? `${r.reason}: ${r.detail}` : r.reason }
+      // Not cleared for an advertising call (nobody at a screen ticked it): a quiet end with the reason, not a failure.
+      if (r.fail === 'dnd' || r.fail === 'dnd_unchecked') return (await import('../dnd-gate')).dndEnd(ctx.run, r.fail, ctx.now)
       return { kind: 'next', port: 'failed', output: { error: r.fail } }
     } catch (e) {
       await release('error')

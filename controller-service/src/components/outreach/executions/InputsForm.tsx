@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScanText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, btnGhost } from '@/components/admin/kit/core'
@@ -18,9 +18,9 @@ const empty = (v: unknown) => v === undefined || v === null || (typeof v === 'st
 /**
  * One lead's inputs as a form: under the headings the trigger gives them, the boxed input first worth filling. With
  * an input named notes, "Read the notes" fills the empty fields from them (only what is written there) and says what it
- * read and what it left out, before anything starts.
+ * read and what it left out, before anything starts. `below` goes under the subject field.
  */
-export default function InputsForm({ inputs, row, onChange, issue, disabled, subject }: { inputs: WorkflowInput[]; row: InputRow; onChange: (row: InputRow) => void; issue?: RowIssue; disabled?: boolean; subject?: string | null }) {
+export default function InputsForm({ inputs, row, onChange, issue, disabled, subject, below }: { inputs: WorkflowInput[]; row: InputRow; onChange: (row: InputRow) => void; issue?: RowIssue; disabled?: boolean; subject?: string | null; below?: ReactNode }) {
   const t = useTranslations('controller.workflows.executions.inputsForm')
   const ti = useTranslations('controller.workflows.executions.inputs')
   const tw = useTranslations('controller.workflows')
@@ -97,6 +97,7 @@ export default function InputsForm({ inputs, row, onChange, issue, disabled, sub
               return (
                 <div key={f.name} className={`min-w-0 ${wide ? 'md:col-span-2' : ''} ${f.highlight ? 'rounded-lg border border-accent-500/50 bg-accent-500/10 p-3' : ''}`} data-highlight={f.highlight ? '' : undefined}>
                   <TypedInput input={input} value={row[f.name]} onChange={v => onChange({ ...row, [f.name]: v })} error={fieldError(f.name)} disabled={disabled} />
+                  {f.name === subject && below}
                   {f.name === 'notes' && notesTools}
                 </div>
               )

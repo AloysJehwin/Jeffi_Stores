@@ -4408,8 +4408,26 @@
         "addRow": "Add at least one row",
         "tooMany": "A test takes at most {max} rows",
         "incomplete": "Fill in every required field ({count, plural, one {{count} row} other {{count} rows}} incomplete)",
-        "pickDate": "Pick the date and time"
+        "pickDate": "Pick the date and time",
+        "dndListed": "{count, plural, one {{count} number is} other {{count} numbers are}} on the do-not-disturb list and cannot be called",
+        "dndChecking": "Checking the numbers against the do-not-disturb list",
+        "dndTick": "{count, plural, one {{count} number is} other {{count} numbers are}} not checked against the do-not-disturb list yet: tick that the shop agreed to a call or that you checked it"
       }
+    },
+    "dnd": {
+      "unchecked": "Not checked against the do-not-disturb list yet",
+      "listed": "On the do-not-disturb list: this number is not called",
+      "consent": "The shop agreed to a call",
+      "checked": "I checked this number",
+      "clearedBy": "Cleared by {name} on {date}: {how}",
+      "how": {
+        "consent": "the shop agreed to a call",
+        "checked": "the number was checked against the list"
+      },
+      "confirmTitle": "Clear {phone} for advertising calls?",
+      "confirmMessage": "Your answer (“{choice}”), your name and the time are kept with this contact.",
+      "confirm": "Clear for calls",
+      "saved": "Cleared for advertising calls"
     },
     "inputsForm": {
       "readNotes": "Read the notes",

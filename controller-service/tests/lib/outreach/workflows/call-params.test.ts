@@ -132,6 +132,16 @@ describe('call.place with the recipient', () => {
     expect(await callPlace.execute(ctx({ skillId: AGENT_ID }, { phone: '' }))).toEqual({ kind: 'next', port: 'failed', output: { error: 'no_recipient' } })
     expect(h.createJob).not.toHaveBeenCalled()
   })
+
+  it('a number not cleared for an advertising call ends the run quietly with the reason in words, the job released', async () => {
+    const unchecked = 'Not called: this number is not checked against the do-not-disturb list yet'
+    h.cancelJob.mockResolvedValue(undefined)
+    h.dialJobCall.mockResolvedValue({ fail: 'dnd_unchecked' })
+    expect(await callPlace.execute(ctx({ skillId: AGENT_ID }))).toEqual({ kind: 'end', outcome: 'dnd_unchecked', output: { reason: unchecked }, result: { reason: unchecked } })
+    expect(h.cancelJob).toHaveBeenCalledWith('job1', 'workflow:w1', 'dial_dnd_unchecked', NOW)
+    h.dialJobCall.mockResolvedValue({ fail: 'dnd' })
+    expect(await callPlace.execute(ctx({ skillId: AGENT_ID }))).toMatchObject({ kind: 'end', outcome: 'dnd', result: { reason: 'Not called: this number is on the do-not-disturb list' } })
+  })
 })
 
 describe('call.place when the call ends', () => {
