@@ -2277,6 +2277,13 @@
       "noEmail": "{count} sem e-mail",
       "missing": "{count} sem valor para um token usado no e-mail",
       "failed": "{count, plural, one {{count} com falha} many {{count} com falha} other {{count} com falha}}"
+    },
+    "details": {
+      "message": "Mensagem",
+      "sent": "Enviado",
+      "addresses": "Para e de",
+      "record": "Registro",
+      "template": "Modelo"
     }
   },
   "dataSource": {

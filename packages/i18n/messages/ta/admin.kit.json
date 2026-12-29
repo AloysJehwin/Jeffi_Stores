@@ -384,7 +384,11 @@
         "synced_at": "ஒத்திசைக்கப்பட்டது",
         "warehouse": "கிடங்கு",
         "pickup_slot": "பிக்கப் நேரம்",
-        "packages": "பொதிகள்"
+        "packages": "பொதிகள்",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "சேர்ப்பு நிலை",
+        "provider": "வழங்குநர்"
       }
     },
     "run": {

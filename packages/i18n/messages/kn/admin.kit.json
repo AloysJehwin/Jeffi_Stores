@@ -384,7 +384,11 @@
         "synced_at": "ಸಿಂಕ್ ಆಗಿದೆ",
         "warehouse": "ಗೋದಾಮು",
         "pickup_slot": "ಪಿಕಪ್ ಸಮಯ",
-        "packages": "ಪ್ಯಾಕೇಜ್‌ಗಳು"
+        "packages": "ಪ್ಯಾಕೇಜ್‌ಗಳು",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "ತಲುಪುವಿಕೆಯ ಸ್ಥಿತಿ",
+        "provider": "ಸೇವಾ ಪೂರೈಕೆದಾರ"
       }
     },
     "run": {

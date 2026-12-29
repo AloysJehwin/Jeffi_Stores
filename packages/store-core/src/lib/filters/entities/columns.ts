@@ -56,4 +56,8 @@ export const COLUMN_TITLES: Record<string, string> = {
   warehouse: 'Warehouse',
   pickup_slot: 'Pickup slot',
   packages: 'Packages',
+  cc: 'Cc',
+  bcc: 'Bcc',
+  delivery: 'Delivery status',
+  provider: 'Provider',
 }

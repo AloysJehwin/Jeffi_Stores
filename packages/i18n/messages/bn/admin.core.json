@@ -2267,6 +2267,13 @@
       "noEmail": "{count}টির ইমেইল নেই",
       "missing": "{count}টিতে ইমেইলে ব্যবহৃত টোকেনের মান নেই",
       "failed": "{count}টি ব্যর্থ"
+    },
+    "details": {
+      "message": "বার্তা",
+      "sent": "পাঠানোর সময়",
+      "addresses": "প্রাপক ও প্রেরক",
+      "record": "রেকর্ড",
+      "template": "টেমপ্লেট"
     }
   },
   "dataSource": {

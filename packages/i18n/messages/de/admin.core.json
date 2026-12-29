@@ -2277,6 +2277,13 @@
       "noEmail": "{count} ohne E-Mail-Adresse",
       "missing": "{count} ohne Wert für einen Platzhalter, den die E-Mail verwendet",
       "failed": "{count} fehlgeschlagen"
+    },
+    "details": {
+      "message": "Nachricht",
+      "sent": "Gesendet",
+      "addresses": "An und von",
+      "record": "Datensatz",
+      "template": "Vorlage"
     }
   },
   "dataSource": {

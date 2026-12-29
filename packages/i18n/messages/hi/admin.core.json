@@ -2267,6 +2267,13 @@
       "noEmail": "{count} के पास ईमेल नहीं",
       "missing": "{count} में ईमेल में इस्तेमाल हुए टोकन का मान नहीं",
       "failed": "{count} विफल"
+    },
+    "details": {
+      "message": "संदेश",
+      "sent": "भेजने का समय",
+      "addresses": "प्राप्तकर्ता और प्रेषक",
+      "record": "रिकॉर्ड",
+      "template": "टेम्पलेट"
     }
   },
   "dataSource": {

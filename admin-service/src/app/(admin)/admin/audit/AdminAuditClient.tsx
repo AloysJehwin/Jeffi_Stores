@@ -38,7 +38,6 @@ import {
   User,
   MessageSquare,
   MessageCircle,
-  ArrowDownLeft,
   Lock,
 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -51,6 +50,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { LogRowsSkeleton } from './AuditLoadingParts'
+import { MailLogLines, MessageLogList, useMailDetails, useMessageDetails, type MailLogRow, type MessageLogRow } from './LogCards'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import {
@@ -254,23 +254,6 @@ export default function AdminAuditClient() {
   const [expandedCronId, setExpandedCronId] = useState<string | null>(null)
 
   // ── Mail Log state (email_logs — every outbound mail with body) ────────────
-  interface MailLogRow {
-    id: string
-    email: string
-    from_email: string | null
-    cc: string | null
-    bcc: string | null
-    subject: string
-    template_name: string | null
-    kind: string | null
-    entity_type: string | null
-    entity_id: string | null
-    status: 'sent' | 'failed'
-    error: string | null
-    sent_at: string
-    message_id: string | null
-    body_size: number
-  }
   const mailPageSize = 25
   const [expandedMailId, setExpandedMailId] = useState<string | null>(null)
   const [mailBodies, setMailBodies] = useState<
@@ -289,6 +272,7 @@ export default function AdminAuditClient() {
     },
   })
   const mailRows = mailList.rows
+  const mailCards = useMailDetails(mailRows)
   useExportRows(pageTab === 'mail_log' ? 'logs.email' : undefined, mailRows.map(r => String(r.id)))
   const mailLoading = mailList.loading || mailList.loadingMore
   const loadMailLog = mailList.reload
@@ -327,18 +311,6 @@ export default function AdminAuditClient() {
   }
 
   // ── SMS / WhatsApp Log state (message_logs — every outbound notification) ───
-  interface MessageLogRow {
-    id: string
-    channel: string
-    to_number: string
-    from_number: string | null
-    body: string | null
-    kind: string | null
-    status: string
-    error: string | null
-    provider_sid: string | null
-    sent_at: string
-  }
 
   const smsPageSize = 25
   const [expandedSmsId, setExpandedSmsId] = useState<string | null>(null)
@@ -356,6 +328,7 @@ export default function AdminAuditClient() {
     },
   })
   const smsRows = smsList.rows
+  const smsCards = useMessageDetails({ list: 'logs.sms', rows: smsRows })
   useExportRows(pageTab === 'sms_log' ? 'logs.sms' : undefined, smsRows.map(r => String(r.id)))
   const smsLoading = smsList.loading || smsList.loadingMore
   const loadSmsLog = smsList.reload
@@ -377,6 +350,7 @@ export default function AdminAuditClient() {
     },
   })
   const waRows = waList.rows
+  const waCards = useMessageDetails({ list: 'logs.whatsapp', rows: waRows })
   useExportRows(pageTab === 'whatsapp_log' ? 'logs.whatsapp' : undefined, waRows.map(r => String(r.id)))
   const waLoading = waList.loading || waList.loadingMore
   const loadWaLog = waList.reload
@@ -736,44 +710,7 @@ export default function AdminAuditClient() {
                       >
                         {row.status === 'sent' ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span title={row.subject || undefined} className="text-sm font-semibold text-foreground truncate">
-                            {row.subject || t('audit.mail.noSubject')}
-                          </span>
-                          {row.kind && (
-                            <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {codeLabel(t, 'audit.logKind', row.kind)}
-                            </span>
-                          )}
-                        </div>
-                        <p
-                          title={row.from_email ? t('audit.fields.toFromLine', { to: row.email, from: row.from_email }) : t('audit.fields.toLine', { value: row.email })}
-                          className="text-xs text-foreground-muted mt-0.5 truncate"
-                        >
-                          {t('audit.fields.toLine', { value: row.email })}
-                          {row.from_email ? <span className="ms-2">{t('audit.fields.fromLine', { value: row.from_email })}</span> : null}
-                        </p>
-                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                          <span className="text-[11px] text-foreground-muted">
-                            {sf.date(row.sent_at, {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                          {row.entity_type && row.entity_id && (
-                            <span className="text-[11px] text-foreground-muted">
-                              {codeLabel(t, 'audit.entity', row.entity_type)} · <span className="font-mono">{row.entity_id.slice(0, 8)}</span>
-                            </span>
-                          )}
-                          {row.template_name && (
-                            <span className="break-all text-[10px] font-mono text-foreground-muted">{row.template_name}</span>
-                          )}
-                        </div>
-                      </div>
+                      <MailLogLines row={row} details={mailCards} />
                       <div className="shrink-0">
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4 text-foreground-muted" />
@@ -886,114 +823,7 @@ export default function AdminAuditClient() {
           ) : smsRows.length === 0 ? (
             <EmptyState title={emptyText(t, messageFilters, smsMeta, 'sms', t('audit.empty.sms'))} />
           ) : (
-            <div className="space-y-2">
-              {smsRows.map(row => {
-                const isExpanded = expandedSmsId === row.id
-                return (
-                  <div
-                    key={row.id}
-                    className="bg-surface-elevated border border-border-default rounded-lg overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExpandedSmsId(isExpanded ? null : row.id)}
-                      className="w-full text-start p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
-                    >
-                      <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 ${row.status === 'received' ? 'bg-blue-500' : row.status === 'sent' ? 'bg-emerald-500' : 'bg-red-500'}`}
-                      >
-                        {row.status === 'received' ? (
-                          <ArrowDownLeft className="w-4 h-4" />
-                        ) : row.status === 'sent' ? (
-                          <CheckCircle2 className="w-4 h-4" />
-                        ) : (
-                          <XCircle className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-foreground truncate">
-                            {row.to_number || t('audit.message.noNumber')}
-                          </span>
-                          {row.kind && (
-                            <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {codeLabel(t, 'audit.logKind', row.kind)}
-                            </span>
-                          )}
-                        </div>
-                        {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
-                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                          <span className="text-[11px] text-foreground-muted">
-                            {sf.date(row.sent_at, {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                          {row.from_number && (
-                            <span className="text-[11px] text-foreground-muted">{t('audit.fields.fromLine', { value: row.from_number })}</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="shrink-0">
-                        {isExpanded ? (
-                          <ChevronUp className="w-4 h-4 text-foreground-muted" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-foreground-muted" />
-                        )}
-                      </div>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="border-t border-border-default">
-                        {row.error && (
-                          <div className="px-4 py-2 bg-red-500/5 text-[11px] text-red-600 dark:text-red-400 font-mono break-all">
-                            {row.error}
-                          </div>
-                        )}
-                        <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-0 md:gap-4 text-xs">
-                          <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
-                            <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
-                              <dd className="text-foreground break-all"><Ltr>{row.to_number}</Ltr></dd>
-                            </div>
-                            <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
-                              <dd className="text-foreground break-all">{row.from_number || '—'}</dd>
-                            </div>
-                            {row.kind && (
-                              <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.kind')}</dt>
-                                <dd className="text-foreground">{codeLabel(t, 'audit.logKind', row.kind)}</dd>
-                              </div>
-                            )}
-                            {row.provider_sid && (
-                              <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">
-                                  {t('audit.fields.providerSid')}
-                                </dt>
-                                <dd className="text-foreground font-mono text-[10px] break-all">{row.provider_sid}</dd>
-                              </div>
-                            )}
-                          </dl>
-                          <div className="p-3 sm:p-4">
-                            {row.body ? (
-                              <pre dir="ltr" className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
-                                {row.body}
-                              </pre>
-                            ) : (
-                              <p className="text-xs text-foreground-muted italic">{t('audit.message.noBody')}</p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+            <MessageLogList rows={smsRows} details={smsCards} expandedId={expandedSmsId} onToggle={setExpandedSmsId} />
           )}
           </ListBusy>
 
@@ -1026,114 +856,7 @@ export default function AdminAuditClient() {
           ) : waRows.length === 0 ? (
             <EmptyState title={emptyText(t, messageFilters, waMeta, 'whatsapp', t('audit.empty.whatsapp'))} />
           ) : (
-            <div className="space-y-2">
-              {waRows.map(row => {
-                const isExpanded = expandedWaId === row.id
-                return (
-                  <div
-                    key={row.id}
-                    className="bg-surface-elevated border border-border-default rounded-lg overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExpandedWaId(isExpanded ? null : row.id)}
-                      className="w-full text-start p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
-                    >
-                      <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 ${row.status === 'received' ? 'bg-blue-500' : row.status === 'sent' ? 'bg-emerald-500' : 'bg-red-500'}`}
-                      >
-                        {row.status === 'received' ? (
-                          <ArrowDownLeft className="w-4 h-4" />
-                        ) : row.status === 'sent' ? (
-                          <CheckCircle2 className="w-4 h-4" />
-                        ) : (
-                          <XCircle className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-foreground truncate">
-                            {row.to_number || t('audit.message.noNumber')}
-                          </span>
-                          {row.kind && (
-                            <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
-                              {codeLabel(t, 'audit.logKind', row.kind)}
-                            </span>
-                          )}
-                        </div>
-                        {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
-                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                          <span className="text-[11px] text-foreground-muted">
-                            {sf.date(row.sent_at, {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                          {row.from_number && (
-                            <span className="text-[11px] text-foreground-muted">{t('audit.fields.fromLine', { value: row.from_number })}</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="shrink-0">
-                        {isExpanded ? (
-                          <ChevronUp className="w-4 h-4 text-foreground-muted" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-foreground-muted" />
-                        )}
-                      </div>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="border-t border-border-default">
-                        {row.error && (
-                          <div className="px-4 py-2 bg-red-500/5 text-[11px] text-red-600 dark:text-red-400 font-mono break-all">
-                            {row.error}
-                          </div>
-                        )}
-                        <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-0 md:gap-4 text-xs">
-                          <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
-                            <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
-                              <dd className="text-foreground break-all"><Ltr>{row.to_number}</Ltr></dd>
-                            </div>
-                            <div>
-                              <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
-                              <dd className="text-foreground break-all">{row.from_number || '—'}</dd>
-                            </div>
-                            {row.kind && (
-                              <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.kind')}</dt>
-                                <dd className="text-foreground">{codeLabel(t, 'audit.logKind', row.kind)}</dd>
-                              </div>
-                            )}
-                            {row.provider_sid && (
-                              <div>
-                                <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">
-                                  {t('audit.fields.providerSid')}
-                                </dt>
-                                <dd className="text-foreground font-mono text-[10px] break-all">{row.provider_sid}</dd>
-                              </div>
-                            )}
-                          </dl>
-                          <div className="p-3 sm:p-4">
-                            {row.body ? (
-                              <pre dir="ltr" className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
-                                {row.body}
-                              </pre>
-                            ) : (
-                              <p className="text-xs text-foreground-muted italic">{t('audit.message.noBody')}</p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+            <MessageLogList rows={waRows} details={waCards} expandedId={expandedWaId} onToggle={setExpandedWaId} />
           )}
           </ListBusy>
 

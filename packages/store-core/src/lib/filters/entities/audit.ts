@@ -1,4 +1,4 @@
-import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
+import { escapeLike, lc, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { RISKY_ACTIONS, RISKY_ENTITIES } from '@/lib/overviews/audit'
 import {
   AUDIT_FIELDS,
@@ -106,6 +106,7 @@ export const EMAIL_LOG_ENTITY: FilterEntity<EmailKey> = {
   aliases: EMAIL_LOG_ALIASES,
   search: { build: likeSearch(['e.email', 'e.subject']) },
   defaultWindowDays: LOG_DEFAULT_DAYS,
+  columns: [lc('cc', 'e.cc'), lc('bcc', 'e.bcc')],
   export: {
     columns: [
       { key: 'sent', label: 'Sent', sql: localTime('e.sent_at', 'second') },
@@ -155,6 +156,12 @@ export function messageLogEntity(channel?: 'sms' | 'whatsapp'): FilterEntity<Mes
     aliases: MESSAGE_LOG_ALIASES,
     search: { build: likeSearch(['m.to_number', 'm.body']) },
     defaultWindowDays: LOG_DEFAULT_DAYS,
+    // The price is in the provider's currency, so it shows with it rather than as the store's money.
+    columns: [
+      lc('delivery', 'm.delivery_status'),
+      lc('provider', 'm.provider'),
+      lc('price', "CASE WHEN m.price IS NOT NULL THEN concat_ws(' ', m.price::text, m.currency) END"),
+    ],
     export: {
       columns: [
         { key: 'sent', label: 'Sent', sql: localTime('m.sent_at', 'second') },

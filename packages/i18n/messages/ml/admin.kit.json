@@ -384,7 +384,11 @@
         "synced_at": "സിങ്ക് ചെയ്തത്",
         "warehouse": "വെയർഹൗസ്",
         "pickup_slot": "പിക്കപ്പ് സമയം",
-        "packages": "പാക്കേജുകൾ"
+        "packages": "പാക്കേജുകൾ",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "ഡെലിവറി നില",
+        "provider": "ദാതാവ്"
       }
     },
     "run": {

@@ -384,7 +384,11 @@
         "synced_at": "Sincronizado",
         "warehouse": "Almacén",
         "pickup_slot": "Franja de recogida",
-        "packages": "Paquetes"
+        "packages": "Paquetes",
+        "cc": "CC",
+        "bcc": "CCO",
+        "delivery": "Estado de entrega",
+        "provider": "Proveedor"
       }
     },
     "run": {

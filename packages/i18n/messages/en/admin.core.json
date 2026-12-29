@@ -2277,6 +2277,13 @@
       "noEmail": "{count} without an email",
       "missing": "{count} with nothing for a token the email uses",
       "failed": "{count} failed"
+    },
+    "details": {
+      "message": "Message",
+      "sent": "Sent",
+      "addresses": "To and from",
+      "record": "Record",
+      "template": "Template"
     }
   },
   "dataSource": {

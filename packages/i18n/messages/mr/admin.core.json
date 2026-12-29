@@ -2267,6 +2267,13 @@
       "noEmail": "{count} ना ईमेल नाही",
       "missing": "{count} मध्ये ईमेलमधील टोकनसाठी मूल्य नाही",
       "failed": "{count} अयशस्वी"
+    },
+    "details": {
+      "message": "संदेश",
+      "sent": "पाठवल्याची वेळ",
+      "addresses": "प्राप्तकर्ता आणि प्रेषक",
+      "record": "नोंद",
+      "template": "साचा"
     }
   },
   "dataSource": {

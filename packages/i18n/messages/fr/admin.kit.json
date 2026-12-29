@@ -384,7 +384,11 @@
         "synced_at": "Synchronisé",
         "warehouse": "Entrepôt",
         "pickup_slot": "Créneau d’enlèvement",
-        "packages": "Colis"
+        "packages": "Colis",
+        "cc": "Cc",
+        "bcc": "Cci",
+        "delivery": "État de distribution",
+        "provider": "Fournisseur"
       }
     },
     "run": {

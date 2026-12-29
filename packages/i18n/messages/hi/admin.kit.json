@@ -384,7 +384,11 @@
         "synced_at": "सिंक हुआ",
         "warehouse": "गोदाम",
         "pickup_slot": "पिकअप का समय",
-        "packages": "पैकेज"
+        "packages": "पैकेज",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "डिलीवरी की स्थिति",
+        "provider": "प्रदाता"
       }
     },
     "run": {

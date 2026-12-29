@@ -384,7 +384,11 @@
         "synced_at": "Synchronisiert",
         "warehouse": "Lager",
         "pickup_slot": "Abholzeit",
-        "packages": "Pakete"
+        "packages": "Pakete",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "Zustellstatus",
+        "provider": "Anbieter"
       }
     },
     "run": {

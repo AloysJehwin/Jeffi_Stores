@@ -2267,6 +2267,13 @@
       "noEmail": "{count}కు ఇమెయిల్ లేదు",
       "missing": "{count}లో ఇమెయిల్ ఉపయోగించే టోకెన్‌కు విలువ లేదు",
       "failed": "{count} విఫలం"
+    },
+    "details": {
+      "message": "సందేశం",
+      "sent": "పంపిన సమయం",
+      "addresses": "గ్రహీత మరియు పంపినవారు",
+      "record": "రికార్డు",
+      "template": "టెంప్లేట్"
     }
   },
   "dataSource": {

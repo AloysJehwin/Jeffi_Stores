@@ -384,7 +384,11 @@
         "synced_at": "सिंक झाले",
         "warehouse": "गोदाम",
         "pickup_slot": "पिकअपची वेळ",
-        "packages": "पॅकेज"
+        "packages": "पॅकेज",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "वितरणाची स्थिती",
+        "provider": "सेवा पुरवठादार"
       }
     },
     "run": {

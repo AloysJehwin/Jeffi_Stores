@@ -384,7 +384,11 @@
         "synced_at": "Sincronizado",
         "warehouse": "Armazém",
         "pickup_slot": "Horário de coleta",
-        "packages": "Pacotes"
+        "packages": "Pacotes",
+        "cc": "Cc",
+        "bcc": "Cco",
+        "delivery": "Estado da entrega",
+        "provider": "Fornecedor"
       }
     },
     "run": {

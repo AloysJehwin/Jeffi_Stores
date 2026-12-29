@@ -384,7 +384,11 @@
         "synced_at": "સિંક થયું",
         "warehouse": "વેરહાઉસ",
         "pickup_slot": "પિકઅપ સમય",
-        "packages": "પેકેજ"
+        "packages": "પેકેજ",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "ડિલિવરીની સ્થિતિ",
+        "provider": "પ્રદાતા"
       }
     },
     "run": {

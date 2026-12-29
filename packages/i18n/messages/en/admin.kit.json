@@ -384,7 +384,11 @@
         "synced_at": "Synced",
         "warehouse": "Warehouse",
         "pickup_slot": "Pickup slot",
-        "packages": "Packages"
+        "packages": "Packages",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "Delivery status",
+        "provider": "Provider"
       }
     },
     "run": {

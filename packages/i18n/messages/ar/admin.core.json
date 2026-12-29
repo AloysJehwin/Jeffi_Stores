@@ -2277,6 +2277,13 @@
       "noEmail": "{count} بلا بريد إلكتروني",
       "missing": "{count} بلا قيمة لرمز متغير تستخدمه الرسالة",
       "failed": "{count, plural, zero {لا يوجد فشل} one {فشل واحد} two {فشلان} few {{count} فشلت} many {{count} فشلت} other {{count} فشلت}}"
+    },
+    "details": {
+      "message": "الرسالة",
+      "sent": "وقت الإرسال",
+      "addresses": "المستلم والمرسل",
+      "record": "السجل",
+      "template": "القالب"
     }
   },
   "dataSource": {

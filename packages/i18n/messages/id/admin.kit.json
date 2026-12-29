@@ -384,7 +384,11 @@
         "synced_at": "Disinkronkan",
         "warehouse": "Gudang",
         "pickup_slot": "Jadwal penjemputan",
-        "packages": "Paket"
+        "packages": "Paket",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "delivery": "Status pengiriman",
+        "provider": "Penyedia"
       }
     },
     "run": {

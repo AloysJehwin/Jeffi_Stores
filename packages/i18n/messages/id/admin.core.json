@@ -2277,6 +2277,13 @@
       "noEmail": "{count} tanpa email",
       "missing": "{count} tanpa nilai untuk token yang digunakan email",
       "failed": "{count} gagal"
+    },
+    "details": {
+      "message": "Pesan",
+      "sent": "Terkirim",
+      "addresses": "Kepada dan dari",
+      "record": "Catatan",
+      "template": "Templat"
     }
   },
   "dataSource": {
