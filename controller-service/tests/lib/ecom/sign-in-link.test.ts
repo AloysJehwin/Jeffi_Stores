@@ -26,13 +26,14 @@ vi.mock('@/lib/messaging/short-links', () => ({ smsShortUrl: m.short }))
 
 import {
   LINK_MAX_SENDS,
+  countLinkSend,
   linkNext,
+  linkSendTo,
   linkUsedUp,
   linkView,
   ownerSignInLink,
   readSignInLink,
   signInNext,
-  takeLinkSend,
 } from '@controller/lib/ecom/sign-in-link'
 
 const CLAIM = `/claim/abc123.${'x'.repeat(43)}`
@@ -122,21 +123,31 @@ describe('reading a link', () => {
 describe('the send limit', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('counts each code sent and stops at ten', async () => {
+  it('gives the number while fewer than ten codes went out, and asking counts nothing', async () => {
     m.query.mockResolvedValue({ rows: [{ phone: '+919876543210' }] })
-    expect(await takeLinkSend('g'.repeat(22))).toBe('+919876543210')
+    expect(await linkSendTo('g'.repeat(22))).toBe('+919876543210')
     const [sql, params] = m.query.mock.calls[0]
-    expect(sql).toMatch(/SET sends = sends \+ 1 .* expires_at > now\(\) AND sends < \$2/)
+    expect(sql).toMatch(/^SELECT phone FROM owner_sign_in_links .* expires_at > now\(\) AND sends < \$2/)
     expect(params).toEqual([sha('g'.repeat(22)), LINK_MAX_SENDS])
+    expect(m.query.mock.calls.some(c => /UPDATE/.test(String(c[0])))).toBe(false)
     m.query.mockResolvedValue({ rows: [] })
-    expect(await takeLinkSend('g'.repeat(22))).toBeNull()
+    expect(await linkSendTo('g'.repeat(22))).toBeNull()
     expect(LINK_MAX_SENDS).toBe(10)
     expect(linkUsedUp({ phone: '+919876543210', next: null, sends: 9 })).toBe(false)
     expect(linkUsedUp({ phone: '+919876543210', next: null, sends: 10 })).toBe(true)
   })
 
-  it('takes no send for a malformed code', async () => {
-    expect(await takeLinkSend({ code: 'x' })).toBeNull()
+  it('counts a code once it went out', async () => {
+    m.query.mockResolvedValue({ rows: [] })
+    await countLinkSend('g'.repeat(22))
+    const [sql, params] = m.query.mock.calls[0]
+    expect(sql).toMatch(/^UPDATE owner_sign_in_links SET sends = sends \+ 1 WHERE code_hash = \$1/)
+    expect(params).toEqual([sha('g'.repeat(22))])
+  })
+
+  it('reads and counts nothing for a malformed code', async () => {
+    expect(await linkSendTo({ code: 'x' })).toBeNull()
+    await countLinkSend('short')
     expect(m.query).not.toHaveBeenCalled()
   })
 })

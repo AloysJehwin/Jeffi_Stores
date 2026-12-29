@@ -17,11 +17,17 @@ export function identify(v: string): 'email' | 'phone' | null {
   return /^\+?[\d\s().-]+$/.test(v) && /\d/.test(v) ? 'phone' : null
 }
 
-/** An Indian mobile as typed (with or without +91 or a leading 0), the only numbers codes reach for now. */
+/** An Indian mobile as typed (with or without +91, 0091 or a leading 0), the only numbers codes reach for now. */
 export function indianMobile(v: string): boolean {
   const d = v.replace(/\D/g, '')
-  const local = d.length === 12 && d.startsWith('91') ? d.slice(2) : d.length === 11 && d.startsWith('0') ? d.slice(1) : d
+  const local = d.length === 12 && d.startsWith('91') ? d.slice(2) : d.length === 14 && d.startsWith('0091') ? d.slice(4) : d.length === 11 && d.startsWith('0') ? d.slice(1) : d
   return /^[6-9]\d{9}$/.test(local)
+}
+
+/** Written with India's code: +91 or 0091 in front, or 91 and ten digits. Abroad, ten digits alone are a number there. */
+export function indiaCoded(v: string): boolean {
+  const c = v.replace(/[\s().-]/g, '')
+  return /^(\+|00)91/.test(c) || /^91\d{10}$/.test(c)
 }
 
 export function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {

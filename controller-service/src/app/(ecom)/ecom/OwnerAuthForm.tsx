@@ -13,23 +13,26 @@ import { foreignNumber } from '@controller/lib/region/signup-countries'
 import { useVisitorAbroad } from './_visitor/Visitor'
 import GoogleButton from './_auth/GoogleButton'
 import PhoneSteps, { type PhoneTarget } from './_auth/PhoneSteps'
-import { afterAuth, authHref, CODE_INPUT, EMAIL_RE, FieldError, identify, indianMobile, INPUT, Label, PRIMARY, QUIET, Spinner } from './_auth/parts'
+import { afterAuth, authHref, CODE_INPUT, EMAIL_RE, FieldError, identify, indiaCoded, indianMobile, INPUT, Label, PRIMARY, QUIET, Spinner } from './_auth/parts'
 
 // OTP + Google auth form for ecom owners: one field takes the email or the mobile number and works out which it is.
 // mode 'signup' also asks for a name. The answer never says whether an account exists (the routes upsert on verify).
 // onboardQuery ("plan=growth&interval=yearly" or "service=showcase", validated server-side) is carried to /onboard;
 // returnTo (validated server-side) sends them back there. `link` comes from a sign-in link: the number is shown masked
 // and the server sends the code to it; where no code can reach it, the form asks for the email in plain words.
+// `linkEnded`: the page was opened from a link that has ended or is used up, which the form says.
 export default function OwnerAuthForm({
   mode,
   onboardQuery = null,
   returnTo = null,
   link = null,
+  linkEnded = false,
 }: {
   mode: 'signup' | 'signin'
   onboardQuery?: string | null
   returnTo?: string | null
   link?: SignInLinkView | null
+  linkEnded?: boolean
 }) {
   const t = useTranslations('controller.ecom')
   const localize = useEcomHref()
@@ -41,14 +44,15 @@ export default function OwnerAuthForm({
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
   const [via, setVia] = useState<SignInLinkView | null>(link?.codes ? link : null)
-  const [note, setNote] = useState<string | null>(link && !link.codes ? t('auth.linkUseEmail') : null)
+  const [note, setNote] = useState<string | null>(link && !link.codes ? t('auth.linkUseEmail') : linkEnded ? t('auth.linkEnded') : null)
   const [sent, setSent] = useState<{ to: PhoneTarget; shown: string } | null>(null)
   const [busy, setBusy] = useState(false)
   // The forms are noValidate: these replace the browser's own "fill out this field" bubbles.
   const [errors, setErrors] = useState<{ name?: string; value?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
-  // Codes reach Indian numbers only: a visitor whose clock is elsewhere is shown the email example.
+  // Codes reach Indian numbers only: a visitor whose clock is elsewhere is shown the email example, and a number of
+  // theirs is taken only with India's code in front (ten digits alone would go to whoever has them in India).
   const abroad = useVisitorAbroad()
 
   const done = (how: 'email' | 'phone') => {
@@ -83,7 +87,8 @@ export default function OwnerAuthForm({
     setErrors({ name: nameError, value: valueError })
     if (nameError || valueError) return
     setNote(null)
-    if (kind === 'phone') return sendToPhone({ phone: v }, v)
+    // 0091 is India's code as dialled from abroad; the server reads it as +91.
+    if (kind === 'phone') return sendToPhone({ phone: v.replace(/^00/, '+') }, v)
     // The code's email greets a new owner by the name they typed.
     const r = await post('/api/ecom/auth/send-otp', { email: v, name: mode === 'signup' ? name.trim() || undefined : undefined })
     if (!r.ok) return showToast(r.data.error || t('auth.sendOtpFailed'), 'error')
@@ -96,6 +101,7 @@ export default function OwnerAuthForm({
     if (kind === 'email') return EMAIL_RE.test(v) ? undefined : t('auth.invalidEmail')
     if (kind !== 'phone') return t('auth.invalidIdentifier')
     if (foreignNumber(v)) return t('auth.indiaOnly')
+    if (abroad && !indiaCoded(v)) return t('auth.abroadNumber')
     return indianMobile(v) ? undefined : t('auth.invalidMobile')
   }
 
@@ -109,7 +115,7 @@ export default function OwnerAuthForm({
     // A link that ended, or a number no code reaches: the plain field, with the email asked for in plain words.
     if ('link' in to && r.status !== 429) {
       setVia(null)
-      setNote(r.status === 410 ? r.data.error || t('auth.somethingWrong') : t('auth.linkSendFailed'))
+      setNote(r.status === 410 ? t('auth.linkEnded') : t('auth.linkSendFailed'))
       return
     }
     showToast(r.data.error || t('auth.somethingWrong'), 'error')

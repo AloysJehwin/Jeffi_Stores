@@ -44,7 +44,7 @@ export default function PhoneSteps({
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
       if (res.status === 410) {
-        onBack(data.error || t('auth.somethingWrong'))
+        onBack(data.linkEnded ? t('auth.linkEnded') : data.error || t('auth.somethingWrong'))
         return null
       }
       if (!res.ok) {

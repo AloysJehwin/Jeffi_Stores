@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
-const m = vi.hoisted(() => ({ go: vi.fn(), track: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/signin' }))
+const m = vi.hoisted(() => ({ go: vi.fn(), track: vi.fn(), refresh: vi.fn(), abroad: false }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn() }), usePathname: () => '/signin' }))
 vi.mock('@/components/auth/useLeaveTo', () => ({ useLeaveTo: () => ({ leaving: false, go: m.go }) }))
 vi.mock('@controller/lib/client/ecom-analytics', () => ({ trackOwnerAuth: m.track }))
 vi.mock('@/lib/client/google-oauth-popup', () => ({ consumeGoogleRedirect: () => null, openGoogleOAuthPopup: vi.fn() }))
+vi.mock('@controller/app/(ecom)/ecom/_visitor/Visitor', () => ({ useVisitorAbroad: () => m.abroad }))
 
 import OwnerAuthForm from '@controller/app/(ecom)/ecom/OwnerAuthForm'
+import LinkChoice from '@controller/app/(ecom)/ecom/_auth/LinkChoice'
 
 const code = 'k'.repeat(22)
 const link = (over = {}) => ({ code, masked: '••••••3210', codes: true, ...over })
@@ -29,7 +31,10 @@ const field = () => screen.getByLabelText('Email or mobile number')
 const submit = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('OwnerAuthForm', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.abroad = false
+  })
   afterEach(() => vi.unstubAllGlobals())
 
   it('one field, with its label above, takes an email and sends it a code', async () => {
@@ -69,6 +74,22 @@ describe('OwnerAuthForm', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(said)
     }
     expect(f).not.toHaveBeenCalled()
+  })
+
+  it('abroad, ten digits alone ask for the email; a number with India’s code in front gets its code', async () => {
+    m.abroad = true
+    const f = reply([200, { message: 'OTP sent' }])
+    view()
+    for (const typed of ['(818) 555-1234', '918 555 1234', '07911 123456']) {
+      fireEvent.change(field(), { target: { value: typed } })
+      submit(/^Continue$/)
+      expect(screen.getByRole('alert')).toHaveTextContent('Codes reach Indian numbers only for now. Use your email, or put +91 in front of an Indian number.')
+    }
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.change(field(), { target: { value: '0091 98765 43210' } })
+    submit(/^Continue$/)
+    await screen.findByText(/Enter the 6-digit code sent to/)
+    expect(sentTo(f)).toEqual(['/api/ecom/auth/phone/send-otp', { phone: '+91 98765 43210' }])
   })
 
   it('a sign-in link shows only the masked number and sends the code to it', async () => {
@@ -114,7 +135,25 @@ describe('OwnerAuthForm', () => {
     reply([410, { error: 'This sign-in link has ended. Enter your number or email to get a new code.', linkEnded: true }])
     view({ link: link() })
     submit(/^Send code$/)
-    expect(await screen.findByRole('status')).toHaveTextContent('This sign-in link has ended.')
+    expect(await screen.findByRole('status')).toHaveTextContent('This link has ended. Sign in with your number or email.')
+    expect(field()).not.toHaveAttribute('readonly')
+  })
+
+  it('a link that has ended or is used up says so when the page opens', () => {
+    view({ linkEnded: true })
+    expect(screen.getByRole('status')).toHaveTextContent('This link has ended. Sign in with your number or email.')
+    expect(field()).toHaveValue('')
+    expect(field()).not.toHaveAttribute('readonly')
+  })
+
+  it('a link that ends before its code is checked says the same', async () => {
+    reply([200, { message: 'OTP sent' }], [410, { error: 'This sign-in link has ended. Enter your number or email to get a new code.', linkEnded: true }])
+    view({ link: link() })
+    submit(/^Send code$/)
+    await screen.findByText(/Enter the 6-digit code sent to/)
+    fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } })
+    submit(/^Sign in$/)
+    expect(await screen.findByRole('status')).toHaveTextContent('This link has ended. Sign in with your number or email.')
     expect(field()).not.toHaveAttribute('readonly')
   })
 
@@ -125,5 +164,27 @@ describe('OwnerAuthForm', () => {
     submit(/^Continue$/)
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your name')
     expect(screen.getByLabelText('Your name')).toBeInTheDocument()
+  })
+})
+
+describe('a sign-in link opened in another account', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('names only the last four digits and lets the owner stay', () => {
+    const f = reply()
+    const { container } = render(<LinkChoice last4="3210" stay="/dashboard" />)
+    expect(screen.getByRole('status')).toHaveTextContent('This link is for the number ending in 3210.')
+    expect(container.textContent?.match(/\d+/g)).toEqual(['3210'])
+    expect(screen.getByRole('link', { name: 'Stay in this account' })).toHaveAttribute('href', '/dashboard')
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('"Sign in with that number" signs this account out and opens the form again', async () => {
+    const f = reply([200, { message: 'Signed out' }])
+    render(<LinkChoice last4="3210" stay="/dashboard" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with that number' }))
+    await waitFor(() => expect(m.refresh).toHaveBeenCalled())
+    expect(f).toHaveBeenCalledWith('/api/ecom/auth/signout', { method: 'POST' })
   })
 })

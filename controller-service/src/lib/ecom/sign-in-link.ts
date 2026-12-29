@@ -89,12 +89,18 @@ export async function readSignInLink(code: unknown): Promise<SignInLink | null> 
   return row ? { phone: row.phone, next: linkNext(row.next_path), sends: Number(row.sends) || 0 } : null
 }
 
-/** Counts one code sent through the link: the number it goes to, or null when the link is unknown, ended or used up. */
-export async function takeLinkSend(code: unknown): Promise<string | null> {
+/** The number a code may go to through the link, or null when the link is unknown, ended or used up. Counts nothing. */
+export async function linkSendTo(code: unknown): Promise<string | null> {
   if (typeof code !== 'string' || !CODE_RE.test(code)) return null
   const r = await controlPlanePool().query<{ phone: string }>(
-    `UPDATE owner_sign_in_links SET sends = sends + 1 WHERE code_hash = $1 AND expires_at > now() AND sends < $2 RETURNING phone`,
+    `SELECT phone FROM owner_sign_in_links WHERE code_hash = $1 AND expires_at > now() AND sends < $2`,
     [hash(code), LINK_MAX_SENDS]
   )
   return r.rows[0]?.phone ?? null
+}
+
+/** Counts a code that went out through the link: a refused request (a wait, a limit, a failed delivery) counts nothing. */
+export async function countLinkSend(code: string): Promise<void> {
+  if (!CODE_RE.test(code)) return
+  await controlPlanePool().query(`UPDATE owner_sign_in_links SET sends = sends + 1 WHERE code_hash = $1`, [hash(code)])
 }

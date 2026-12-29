@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 const s = vi.hoisted(() => ({
   owner: null as { id: string; phone?: string } | null,
   form: null as Record<string, unknown> | null,
+  choice: null as Record<string, unknown> | null,
   rows: [] as unknown[],
   query: vi.fn(),
 }))
@@ -34,6 +35,12 @@ vi.mock('@controller/app/(ecom)/ecom/OwnerAuthForm', () => ({
     return null
   },
 }))
+vi.mock('@controller/app/(ecom)/ecom/_auth/LinkChoice', () => ({
+  default: (p: Record<string, unknown>) => {
+    s.choice = p
+    return null
+  },
+}))
 
 import AuthSplit from '@controller/app/(ecom)/ecom/AuthSplit'
 
@@ -43,6 +50,7 @@ describe('AuthSplit', () => {
   beforeEach(() => {
     s.owner = null
     s.form = null
+    s.choice = null
     s.query.mockReset()
     s.query.mockImplementation(async () => ({ rows: s.rows }))
     s.rows = []
@@ -84,27 +92,43 @@ describe('AuthSplit', () => {
   it('a sign-in link fills the form with the number masked and lands on its page', async () => {
     s.rows = [live]
     await open({ mode: 'signin', k: code })
-    expect(s.form).toMatchObject({ returnTo: '/dashboard/showcase/s-1', link: { code, masked: '••••••3210', codes: true } })
+    expect(s.form).toMatchObject({ returnTo: '/dashboard/showcase/s-1', link: { code, masked: '••••••3210', codes: true }, linkEnded: false })
     expect(JSON.stringify(s.form)).not.toMatch(/98765/)
   })
 
-  it('an unknown, ended or used-up link opens the plain form', async () => {
+  it('an unknown, ended or used-up link opens the plain form, which says the link has ended', async () => {
     await open({ mode: 'signin', k: code })
-    expect(s.form).toMatchObject({ link: null, returnTo: null })
+    expect(s.form).toMatchObject({ link: null, returnTo: null, linkEnded: true })
     s.rows = [{ ...live, sends: 10 }]
     await open({ mode: 'signin', k: code })
-    expect(s.form).toMatchObject({ link: null, returnTo: null })
+    expect(s.form).toMatchObject({ link: null, returnTo: null, linkEnded: true })
     s.query.mockClear()
     await open({ mode: 'signin', k: 'not a code' })
     expect(s.query).not.toHaveBeenCalled()
+    await open({ mode: 'signin' })
+    expect(s.form).toMatchObject({ linkEnded: false })
   })
 
   it("signed in already: the link's page only for the owner it was made for", async () => {
     s.rows = [live]
     s.owner = { id: 'o-1', phone: '+919876543210' }
     await expect(open({ mode: 'signin', k: code })).rejects.toThrow('redirect /dashboard/showcase/s-1')
+    // An ended link sends any signed-in owner on as before.
+    s.rows = []
     s.owner = { id: 'o-2', phone: '+919999999999' }
     await expect(open({ mode: 'signin', k: code })).rejects.toThrow(/^redirect \/dashboard$/)
+  })
+
+  it('another account, or one without a number, chooses: the number ending in its last four digits, or staying', async () => {
+    s.rows = [live]
+    for (const owner of [{ id: 'o-2', phone: '+919999999999' }, { id: 'o-3' }]) {
+      s.owner = owner
+      s.choice = null
+      await open({ mode: 'signin', k: code })
+      expect(s.choice).toEqual({ last4: '3210', stay: '/dashboard' })
+    }
+    expect(s.form).toBeNull()
+    expect(JSON.stringify(s.choice)).not.toMatch(/98765/)
   })
 
   it("?next= returns to our own pages only, a store preview's 'make this my store' among them", async () => {
