@@ -12,7 +12,7 @@ import { Segmented } from '../../../_ui'
 import { errorCls, fieldInput, ghostBtn, primaryBtn, secondaryBtn } from '../../ui'
 import { studioErrorText } from '../../_studio/api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from '../../_studio/StudioPreview'
-import { designGet, designPost, isBudgetSpent, type DesignState } from './api'
+import { designGet, designPost, doneText, isBudgetSpent, type DesignState } from './api'
 import DesignPicker, { useDesignName } from './DesignPicker'
 import SectionRows, { type SectionAction } from './SectionRows'
 import WordFields from './WordFields'
@@ -38,7 +38,7 @@ export default function DesignStep({
 }: {
   /** Whether the page can be published: the worn design shows a section; null while none is worn (an older page). */
   onReady?: (ready: boolean | null) => void
-  /** "Say what to change" changed something, perhaps a detail or a picture: the forms read the site again. */
+  /** "Say what to change" or "Write it for me" changed the site, perhaps a detail or a picture: the forms read it again. */
   onSiteChanged?: () => void
   /** False while another tab hides the step. */
   active?: boolean
@@ -146,8 +146,13 @@ export default function DesignStep({
     if (!s) return
     setWish('')
     if (!s.done) return
-    showToast(s.done.said, s.done.ok ? 'success' : s.done.noted ? 'info' : 'error')
+    showToast(doneText(t, s.done), s.done.ok ? 'success' : s.done.noted ? 'info' : 'error')
     if (s.done.ok) changed.current?.()
+  }
+
+  async function write(notes: string) {
+    const text = notes.trim()
+    if (await act(text ? { action: 'write', notes: text } : { action: 'write' })) changed.current?.()
   }
 
   if (loadErr)
@@ -273,7 +278,7 @@ export default function DesignStep({
             focus={focusWord}
             onFocused={() => setFocusWord(null)}
             onSave={(key: WordKey, text: string) => void act({ action: 'word', key, text })}
-            onWrite={notes => void act(notes.trim() ? { action: 'write', notes: notes.trim() } : { action: 'write' })}
+            onWrite={notes => void write(notes)}
           />
         )}
         {state.ai && (

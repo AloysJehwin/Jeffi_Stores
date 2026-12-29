@@ -30,6 +30,19 @@ export function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug
   return { body, sendContent }
 }
 
+/**
+ * The form when the server changed the site while the owner has changes not saved yet: those stay, and every field
+ * left as it was at the last save takes the server's copy (what "Write it for me" wrote, say).
+ */
+export function withServerCopy(f: DetailsForm, base: Pick<DetailsForm, 'business' | 'content'>, fresh: DetailsForm): DetailsForm {
+  const keep = <T extends object>(mine: T, was: T, theirs: T): T => {
+    const out = { ...theirs }
+    for (const k of Object.keys(mine) as (keyof T)[]) if (mine[k] !== was[k]) out[k] = mine[k]
+    return out
+  }
+  return { ...f, business: keep(f.business, base.business, fresh.business), content: keep(f.content, base.content, fresh.content) }
+}
+
 export async function uploadShowcaseImage(file: File, kind: 'logo' | 'service' | 'work' | 'avatar', siteId?: string | null): Promise<string> {
   const fd = new FormData()
   fd.append('file', file)
@@ -66,12 +79,14 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   // The content as the server has it: a save sends the content only when the owner changed it since, so editing the
   // details never writes a stale copy over what a design run added meanwhile.
   const savedContent = useRef(form.content)
+  // The details as the last save or load left them: what the owner changed since stays when the site is read again.
+  const savedBusiness = useRef(form.business)
 
   /**
    * The site again from the server: a design run fills lists that were empty (starter services and questions, mood
    * pictures), and those come into the form, which would otherwise save its empty ones over them. Lists the owner has
-   * filled stay as they are. `whole`, after "Say what to change" (which may change a detail or a picture): the form
-   * takes the details and content as the server has them, unless the owner has changes not saved yet.
+   * filled stay as they are. `whole`, after "Say what to change" or "Write it for me": the form takes the details and
+   * content as the server has them, but for the owner's changes not saved yet.
    */
   const refresh = useCallback(async (whole = false) => {
     const id = current.current.site?.id
@@ -82,10 +97,13 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
     const next = data?.site as ClientSite | null | undefined
     if (!next) return
     setSite(next)
-    if (whole && !unsaved.current) {
+    if (whole) {
       const fresh = formFromSite(next)
+      const base = { business: savedBusiness.current, content: savedContent.current }
+      const mine = unsaved.current
       savedContent.current = fresh.content
-      return setFormState(f => ({ ...fresh, slug: f.slug }))
+      savedBusiness.current = fresh.business
+      return setFormState(f => (mine ? withServerCopy(f, base, fresh) : { ...fresh, slug: f.slug }))
     }
     setFormState(f => {
       const c = f.content
@@ -125,6 +143,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
       setSite(data.site)
       setSaveError(null)
       if (req.sendContent) savedContent.current = f.content
+      savedBusiness.current = f.business
       if (latest.current === f) setDirty(false)
       setSaved(n => n + 1)
       return true

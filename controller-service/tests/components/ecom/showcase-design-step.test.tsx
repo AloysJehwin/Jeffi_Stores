@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { DesignChoice, ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
+import type { DesignChoice, DesignSectionState, ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
 import type { WordKey } from '@/lib/showcase/words'
+import { readerLocale } from '../../../../packages/store-core/tests/helpers/next-intl'
 
 // A Showcase's design step: the page at once, designs tried on it before one is used, sections changed one at a time,
 // words as fields or clicked in the preview. Only "Write it for me" and "Say what to change" use AI. Behind another
@@ -32,6 +33,8 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/StudioPreview', async () =>
 
 import DesignStep from '@controller/app/(ecom)/ecom/onboard/showcase/_design/DesignStep'
 import { fieldOf } from '@controller/app/(ecom)/ecom/onboard/showcase/_design/WordFields'
+import SectionRows from '@controller/app/(ecom)/ecom/onboard/showcase/_design/SectionRows'
+import { doneText } from '@controller/app/(ecom)/ecom/onboard/showcase/_design/api'
 
 const page = (over: Partial<ShowcaseDesignState> = {}): ShowcaseDesignState => ({
   design: { id: 'glass-local', colours: 'mint' },
@@ -280,11 +283,16 @@ describe('DesignStep', () => {
     await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Your wish is noted for a design made just for you.', 'info'))
     expect(onSiteChanged).toHaveBeenCalledTimes(1)
 
-    refuse = { status: 402, code: 'budget' }
+    // What "Write it for me" wrote comes into the forms at once, so their next save does not erase it.
     fireEvent.click(screen.getByRole('tab', { name: 'Texts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }))
+    await waitFor(() => expect(onSiteChanged).toHaveBeenCalledTimes(2))
+
+    refuse = { status: 402, code: 'budget' }
     fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }))
     await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('The AI allowance for this site is used up. You can still change every text yourself.', 'error'))
     expect(posts.at(-1)).toEqual({ action: 'write' })
+    expect(onSiteChanged).toHaveBeenCalledTimes(2)
   })
 
   it('says when the page cannot be loaded, and tries again', async () => {
@@ -304,5 +312,40 @@ describe('fieldOf', () => {
     expect(fieldOf('services_lead')).toEqual({ id: 'intro' })
     expect(fieldOf('steps_title')).toEqual({ id: 'title' })
     expect(fieldOf('cta2')).toEqual({ id: 'cta2' })
+  })
+})
+
+describe('SectionRows', () => {
+  const row = (kind: DesignSectionState['kind'], block: string, hidden = false): DesignSectionState => ({ kind, block, version: `glass/${kind}.one`, label: `The ${kind} as cards`, hidden, others: 0, words: [] })
+  const rows = (sections: DesignSectionState[]) => <SectionRows sections={sections} busy={false} picked={null} onPick={() => {}} onAct={() => {}} />
+  const names = () => screen.getAllByRole('listitem').map(li => li.querySelector('span')?.textContent)
+  afterEach(() => readerLocale())
+
+  it('keeps one row per section while hidden ones are moved and shown again', () => {
+    const { rerender } = render(rows([row('header', 'h'), row('services', 's'), row('reviews', '', true), row('questions', '', true), row('footer', 'f')]))
+    rerender(rows([row('reviews', '', true), row('header', 'h'), row('services', 's'), row('questions', '', true), row('footer', 'f')]))
+    rerender(rows([row('header', 'h'), row('services', 's'), row('questions', 'q'), row('reviews', 'r'), row('footer', 'f')]))
+    expect(names()).toEqual(['Header', 'Services', 'Questions', 'Reviews', 'Footer'])
+  })
+
+  it('shows a version\'s English label only in an English portal', () => {
+    const { unmount } = render(rows([row('header', 'h'), row('services', 's')]))
+    expect(screen.getByText('The services as cards')).toBeTruthy()
+    unmount()
+    readerLocale('ta')
+    render(rows([row('header', 'h'), row('services', 's'), row('reviews', '', true)]))
+    expect(screen.queryByText('The services as cards')).toBeNull()
+    expect(screen.getByText('Hidden')).toBeTruthy()
+  })
+})
+
+describe('doneText', () => {
+  const known = new Set(['showcase.design.done.needs', 'showcase.design.kinds.services'])
+  const t = Object.assign((key: string, v?: Record<string, string | number>) => (key === 'showcase.design.kinds.services' ? 'Leistungen' : `${key}:${JSON.stringify(v ?? {})}`), { has: (key: string) => known.has(key) })
+
+  it('says the sentence in the portal\'s language, the section in it too, and the English one when it has none', () => {
+    expect(doneText(t, { ok: false, said: 'The services can show once the site has three services.', message: { key: 'needs', values: { section: 'services', count: 3 } } })).toBe('showcase.design.done.needs:{"section":"Leistungen","count":3}')
+    expect(doneText(t, { ok: true, said: 'The reviews now come first.', message: { key: 'unknown' } })).toBe('The reviews now come first.')
+    expect(doneText(t, { ok: true, said: 'The reviews now come first.' })).toBe('The reviews now come first.')
   })
 })
