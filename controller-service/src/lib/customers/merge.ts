@@ -20,6 +20,7 @@ interface Move { table: string; col: string; key: string; free?: string }
 export const MOVES: readonly Move[] = [
   { table: 'tenant_kyc', col: 'owner_id', key: 'id' },
   { table: 'showcase_sites', col: 'owner_id', key: 'id' },
+  { table: 'showcase_site_revisions', col: 'owner_id', key: 'id' }, // who a design made for them is announced to
   { table: 'api_keys', col: 'owner_id', key: 'id' },
   { table: 'tenant_compliance_documents', col: 'owner_id', key: 'id' },
   { table: 'tenant_archives', col: 'owner_id', key: 'id' },
