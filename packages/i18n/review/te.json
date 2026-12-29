@@ -34336,6 +34336,7 @@
   "controller.workflows.runPage.flow": "claude (session translation)",
   "controller.workflows.runPage.flowDone": "claude (session translation)",
   "controller.workflows.runPage.flowOpen": "claude (session translation)",
+  "controller.workflows.runPage.goOnFrom": "claude (session translation)",
   "controller.workflows.runPage.holder.agentRun": "claude (session translation)",
   "controller.workflows.runPage.holder.call": "claude (session translation)",
   "controller.workflows.runPage.holder.job": "claude (session translation)",

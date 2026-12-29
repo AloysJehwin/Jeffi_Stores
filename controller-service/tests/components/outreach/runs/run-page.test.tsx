@@ -54,6 +54,37 @@ describe('RunPage', () => {
     expect(post.init?.method).toBe('POST')
   })
 
+  it('offers to go on from where it stopped when a re-run from the start would call them again', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      const fromStart = url.endsWith('/rerun') && !JSON.parse(String(init?.body ?? '{}')).fromNodeId
+      if (fromStart) return { ok: false, status: 409, json: async () => ({ error: 'This run already called them.' }) } as Response
+      const body = url.endsWith('/rerun') ? { run: { id: 'r3' } } : url.endsWith('/logs') ? { logs: [] } : detail
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    render(<RunPage runId="r1" />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-run' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('This run already called them.'))
+    expect(push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Go on from Send hello' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/runs/r3'))
+    expect(JSON.parse(String(calls.filter(c => c.url.endsWith('/rerun')).at(-1)!.init!.body))).toEqual({ fromNodeId: 'a', version: 'original' })
+  })
+
+  it('offers nothing more when a re-run fails for another reason', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      if (url.endsWith('/rerun')) return { ok: false, status: 500, json: async () => ({}) } as Response
+      return { ok: true, status: 200, json: async () => (url.endsWith('/logs') ? { logs: [] } : detail) } as Response
+    }))
+    render(<RunPage runId="r1" />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-run' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not re-run'))
+    expect(screen.queryByRole('button', { name: /^Go on from/ })).toBeNull()
+  })
+
   it('folds its actions behind "…" on a phone, Cancel last, and cancels only after asking', async () => {
     const real = window.matchMedia
     window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as typeof window.matchMedia

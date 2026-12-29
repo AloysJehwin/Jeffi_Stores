@@ -4060,6 +4060,7 @@
     "stale": "Could not refresh. Showing what was last loaded.",
     "rerun": "Re-run",
     "rerunFromNode": "Re-run from a node",
+    "goOnFrom": "Go on from {step}",
     "openWorkflow": "Open workflow",
     "openExecution": "Open execution",
     "versionAria": "Version to re-run",

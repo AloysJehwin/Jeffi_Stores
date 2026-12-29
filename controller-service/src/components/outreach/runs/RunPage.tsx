@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, ListRestart, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { api, Badge } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost } from '@/components/admin/kit/core'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
@@ -50,6 +50,8 @@ export default function RunPage({ runId }: { runId: string }) {
   const [stale, setStale] = useState(false)
   const hasData = useRef(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  // A re-run from the start refused (it would call them again): go on from where this run stopped instead.
+  const [goOn, setGoOn] = useState<{ id: string; label: string } | null>(null)
   const [askCancel, setAskCancel] = useState(false)
   const [menu, setMenu] = useState(false)
   const menuBtn = useRef<HTMLElement>(null)
@@ -134,9 +136,18 @@ export default function RunPage({ runId }: { runId: string }) {
 
   async function rerun(body: { fromNodeId?: string; version?: 'original' | 'latest' }) {
     setActionError(null)
+    setGoOn(null)
     setMenu(false)
-    const { ok, data } = await api<{ run: { id: string } }>(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', json: body })
-    if (!ok) return setActionError(data.error || tp('rerunFailed'))
+    // Its own fetch: a 409 means the run already reached them, and only then is going on from a step offered.
+    const r = await fetch(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'fetch' }, body: JSON.stringify(body) })
+    const data: { run?: { id: string }; error?: string } = await r.json().catch(() => ({}))
+    if (!r.ok || !data.run) {
+      setActionError(data.error || tp('rerunFailed'))
+      const stopId = d?.run.current_node_id ?? d?.steps.at(-1)?.node_id
+      const stop = r.status === 409 && !body.fromNodeId ? nodeChoices.find(n => n.id === stopId) : undefined
+      if (stop) setGoOn(stop)
+      return
+    }
     router.push(runPath(data.run.id))
   }
   async function cancel() {
@@ -213,6 +224,11 @@ export default function RunPage({ runId }: { runId: string }) {
         }}
       />
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
+      {goOn && (
+        <button type="button" className={btnGhost} onClick={() => rerun({ fromNodeId: goOn.id, version: 'original' })}>
+          {tp('goOnFrom', { step: goOn.label })}
+        </button>
+      )}
       {stale && <p className="text-xs text-foreground-muted">{tp('stale')}</p>}
 
       <RunNotice runId={run.id} run={run} steps={d.steps} labelOf={labelOf} onChanged={load} />
