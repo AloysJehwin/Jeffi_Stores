@@ -160,6 +160,8 @@ ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registr
     FOREIGN KEY (provider_id) REFERENCES public.provider_registry(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_taken_by_fkey
+    FOREIGN KEY (taken_by) REFERENCES public.owners(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_claims_coupon_id_fkey
     FOREIGN KEY (coupon_id) REFERENCES public.platform_coupons(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_claims_owner_id_fkey

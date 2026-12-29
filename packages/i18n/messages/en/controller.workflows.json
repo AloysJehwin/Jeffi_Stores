@@ -230,6 +230,70 @@
         }
       }
     },
+    "whatsappAsk": {
+      "label": "Ask on WhatsApp and wait",
+      "description": "Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked) each have their own exit. The answer is kept on the contact.",
+      "fields": {
+        "question": {
+          "help": "Up to 1024 characters, in the language the person speaks."
+        },
+        "answerType": {
+          "label": "Answer",
+          "options": {
+            "free": "Free answer",
+            "buttons": "Reply buttons (up to 3)",
+            "list": "List (up to 10)"
+          }
+        },
+        "options": {
+          "label": "Options",
+          "help": "Buttons: one to three, up to 20 characters each. List: up to ten, up to 24 characters each."
+        },
+        "listButton": {
+          "label": "List button",
+          "help": "The text on the button that opens the list, up to 20 characters."
+        },
+        "template": {
+          "label": "Template when the chat is closed",
+          "help": "WhatsApp lets a business write first only with an approved template. When the person has not written in the last 24 hours this template goes, and the question follows their reply. Without one the step takes \"failed\" then."
+        },
+        "params": {
+          "label": "Template values",
+          "help": "One value for each '{{n}}' of the template, its header media and its button link."
+        },
+        "templateAsks": {
+          "label": "The template asks the question",
+          "help": "On: the template goes every time, in the language of the person, and their reply to it is the answer."
+        },
+        "timeoutMinutes": {
+          "label": "Wait for the answer (minutes)"
+        },
+        "remindAfterMinutes": {
+          "label": "Remind after (minutes)",
+          "help": "Empty or 0: no reminder. Shorter than the wait."
+        },
+        "reminder": {
+          "label": "Reminder",
+          "help": "Empty: the question again. When the chat is closed by then, the template goes again instead."
+        },
+        "saveAs": {
+          "label": "Keep the answer as",
+          "help": "The name the answer is kept under on the contact, like opening_hours. Empty: the id of this step."
+        }
+      },
+      "outputs": {
+        "answer": "The answer: the picked option, else what they wrote. Empty for a voice note or picture without words.",
+        "option": "The option they picked; empty when the answer is not one of them.",
+        "index": "The number of the picked option, 1 for the first; 0 for none.",
+        "hasMedia": "True when the answer was a voice note, a picture or another file.",
+        "messageId": "The id of the answer.",
+        "question": "The question as it went.",
+        "via": "\"question\", or \"template\" when the chat was closed and the template went.",
+        "reminded": "True when the reminder went.",
+        "reason": "Why it stopped: opted_out, suppressed or taken_over; \"timeout\" on no answer.",
+        "error": "Why it could not ask (failed exit)."
+      }
+    },
     "emailSend": {
       "label": "Send email",
       "description": "Sends a plain email through the platform’s mail sender. Nothing is sent while mail is switched off.",
@@ -319,6 +383,7 @@
         "transcriptTruncated": "True when only the latest turns of a long call are kept.",
         "summary": "The call summary, when there is one.",
         "hangupBy": "caller, agent, system or operator.",
+        "cutOff": "True when the line went, on their side or ours, before the call reached an outcome.",
         "endReason": "Why the call ended.",
         "error": "The error of a failed call.",
         "hasRecording": "True when a recording was stored."
@@ -1062,6 +1127,13 @@
         },
         "timeoutMinutes": {
           "label": "Give up after (minutes)"
+        },
+        "aboutUsNotice": {
+          "label": "What the agent knows about us"
+        },
+        "aboutUs": {
+          "label": "Your additions",
+          "help": "More it should know about us, a line each; it learns them after the list above. Only for agents that talk with businesses."
         },
         "instruction": {
           "label": "Goal for this step",
@@ -2643,6 +2715,10 @@
     "inputs": {
       "label": "Workflow inputs"
     },
+    "readNotes": {
+      "label": "Read the notes into empty inputs",
+      "help": "Before the next step, the input named notes fills the empty address, city, hours, owner name, rating with its source, review count, years, what customers like, services and map link. Only what stands in the notes; nothing typed is replaced."
+    },
     "listId": {
       "label": "List"
     },
@@ -2826,6 +2902,7 @@
     "done": "done",
     "answered": "answered",
     "noAnswer": "no_answer",
+    "stopped": "stopped",
     "true": "true",
     "false": "false",
     "default": "default",
@@ -3100,7 +3177,7 @@
       "loadError": "Could not load the run",
       "loading": "Loading the run…",
       "started": "started {time} · {steps} steps",
-      "startedVersion": "started {time} · {steps} steps · v{version}",
+      "startedVersion": "started {time} · {steps} steps · {version}",
       "counts": "Runs per connection",
       "countsLoading": "Runs per connection…",
       "pinQuestion": "Pin this run's outputs on the draft?",
@@ -3261,6 +3338,28 @@
     "compareFrom": "Compare from",
     "compareTo": "Compare to",
     "draft": "Draft"
+  },
+  "takeOver": {
+    "open": "New version of the template",
+    "title": "Take over the new version of “{name}”",
+    "intro": "This makes a draft from the template's current version. Your agents, providers, numbers, test numbers and your own texts stay as they are. Nothing changes in the live workflow until you publish the draft.",
+    "newSteps": "New steps",
+    "changedSteps": "Steps that change",
+    "newInputs": "New inputs",
+    "keptTexts": "Steps where your own texts are kept",
+    "keptChoices": "Steps where your agents, providers and numbers are kept",
+    "ownSteps": "Your own steps, kept",
+    "ownInputs": "Your own inputs, kept",
+    "unreached": "Your steps that nothing leads to any more: delete them if they are not needed",
+    "links": "Connections: {added} added, {removed} removed",
+    "make": "Make a draft",
+    "cancel": "Cancel",
+    "made": "Draft made from the template's new version. Check it, then publish.",
+    "failed": "Could not make the draft"
+  },
+  "versionName": {
+    "published": "v{n}",
+    "test": "draft test {n}"
   },
   "testRun": {
     "fillRequired": "Fill in every required field (row {rows})",
@@ -3551,6 +3650,11 @@
       "exampleAria": "{label} example {number}",
       "optionsAria": "{label} options {number}",
       "defaultAria": "{label} default {number}",
+      "grouping": {
+        "aria": "{label} heading {number}",
+        "placeholder": "Heading in the start form",
+        "highlight": "Show boxed in the start form"
+      },
       "labelPlaceholder": "Label",
       "descriptionPlaceholder": "Description (shown under the field)",
       "examplePlaceholder": "Example",
@@ -4101,7 +4205,7 @@
     },
     "why": {
       "phoneBusy": "The number is busy: another AI conversation, agent job or call is open on it. A test on a test number closes leftover conversations by itself; a live call still holds it.",
-      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 09:30 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
+      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 10:00 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
       "programDisabled": "Live outreach is off and this number is not one of the allowed test numbers (Executions › Settings).",
       "dailyCap": "Today's call limit for the program is used up (Executions › Settings › Daily call cap).",
       "concurrency": "The program is already on as many calls at once as it allows (Executions › Settings › Concurrency).",
@@ -4257,6 +4361,7 @@
       "workflow": "Workflow",
       "pickPublished": "Pick a published workflow",
       "nonePublished": "No published workflows",
+      "waiting": "Pick a workflow: the details of {name} are filled in then.",
       "loading": "Loading…",
       "size": "Size",
       "modeAria": "Mode",
@@ -4303,8 +4408,36 @@
         "addRow": "Add at least one row",
         "tooMany": "A test takes at most {max} rows",
         "incomplete": "Fill in every required field ({count, plural, one {{count} row} other {{count} rows}} incomplete)",
-        "pickDate": "Pick the date and time"
+        "pickDate": "Pick the date and time",
+        "dndListed": "{count, plural, one {{count} number is} other {{count} numbers are}} on the do-not-disturb list and cannot be called",
+        "dndChecking": "Checking the numbers against the do-not-disturb list",
+        "dndTick": "{count, plural, one {{count} number is} other {{count} numbers are}} not checked against the do-not-disturb list yet: tick that the shop agreed to a call or that you checked it"
       }
+    },
+    "dnd": {
+      "unchecked": "Not checked against the do-not-disturb list yet",
+      "listed": "On the do-not-disturb list: this number is not called",
+      "consent": "The shop agreed to a call",
+      "checked": "I checked this number",
+      "clearedBy": "Cleared by {name} on {date}: {how}",
+      "how": {
+        "consent": "the shop agreed to a call",
+        "checked": "the number was checked against the list"
+      },
+      "confirmTitle": "Clear {phone} for advertising calls?",
+      "confirmMessage": "Your answer (“{choice}”), your name and the time are kept with this contact.",
+      "confirm": "Clear for calls",
+      "saved": "Cleared for advertising calls"
+    },
+    "inputsForm": {
+      "readNotes": "Read the notes",
+      "reading": "Reading the notes…",
+      "readHint": "Fills the empty fields with what the notes say; nothing typed is replaced.",
+      "readTitle": "Read from the notes",
+      "readNothing": "Nothing in the notes for the empty fields",
+      "readDropped": "Left out, not found in the notes as written: {items}",
+      "readCheck": "Check these before you start.",
+      "readFailed": "The notes could not be read just now. Fill the fields yourself or try again."
     },
     "settings": {
       "title": "Settings",
@@ -4315,6 +4448,7 @@
       "notE164": "{number} is not in E.164 form (+919876543210)",
       "atMost": "At most {max} numbers",
       "window": "The window must sit inside {open}-{close} IST, start before end",
+      "raised": "Calls start at {open} at the earliest, so {chosen} is saved as {open}.",
       "live": "Live outreach",
       "onHelp": "On: calls and messages reach any eligible number.",
       "offHelp": "Off: only the numbers listed below can be reached.",

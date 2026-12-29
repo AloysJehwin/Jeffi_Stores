@@ -381,6 +381,13 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     stray: ev('whatsapp.reply', { text: 'banana' }),
     e2e: { outcomes: [], status: ['waiting'], after: { event: ev('whatsapp.reply', { text: 'No' }), outcomes: portOut('No'), status: ['completed'] } },
   },
+  'whatsapp.ask': {
+    config: { question: 'What are your opening hours?', answerType: 'free', timeoutMinutes: 30, template: 'details_needed' },
+    happy: { kind: 'wait' },
+    prior: { key: 'a1b2c3d4e5f6', kind: 'free', options: [], question: 'What are your opening hours?', askedAt: '2026-12-02T06:00:00.000Z', minutes: 30, remindMinutes: 0, deadline: '2026-12-02T06:30:00.000Z', remindAt: null, reminded: false, via: 'question', questionSent: true, saveAs: 'hours' },
+    resume: { event: ev('whatsapp.reply', { text: 'Nine to eight' }), port: 'answered' },
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('whatsapp.reply', { text: 'Nine to eight' }), outcomes: portOut('answered'), status: ['completed'] } },
+  },
   'email.send': {
     config: { to: 'owner@example.com', subject: 'Hello', body: 'A short note.' },
     happy: out('ok'),

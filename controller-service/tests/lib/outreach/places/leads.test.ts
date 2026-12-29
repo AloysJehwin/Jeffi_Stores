@@ -25,8 +25,8 @@ vi.mock('@controller/lib/outreach/list-schema', () => ({ agentListSpec: h.spec }
 vi.mock('@controller/lib/outreach/lead-facts', () => ({ unlessSaid: (_t: string, _c: string, _k: string, incoming: string) => incoming }))
 
 import { PlacesError } from '@controller/lib/outreach/places/client'
-import { addFromSearch, classify, known, ownWebsite, previewSearch, sweepPlacesCache, type Known } from '@controller/lib/outreach/places/leads'
-import { clampResults, estimatePlacesCost, placeCategory, placesCost, placesRequests, placesSuggestions, type PlaceHit } from '@controller/lib/outreach/places/model'
+import { addFromSearch, classify, known, previewSearch, sweepPlacesCache, type Known } from '@controller/lib/outreach/places/leads'
+import { clampResults, estimatePlacesCost, ownWebsite, placeCategory, placesCost, placesRequests, placesSuggestions, type PlaceHit } from '@controller/lib/outreach/places/model'
 import { OUTREACH_CONTACTS_ENTITY } from '@/lib/filters/entities/outreach-contacts'
 
 const PROGRAM = 'showcase-offer'
@@ -290,6 +290,8 @@ describe('sweepPlacesCache', () => {
     const ours = 's.owner_id IN (SELECT id FROM owners WHERE lower(email) = $2)'
     expect(draft[0]).toContain(`((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`)
     expect(draft[0]).toContain(`(${ours} OR d.maps ? (s.business->>'mapUrl'))`)
+    // The pin goes with the map link it came from.
+    expect(draft[0]).toContain(`business = (CASE WHEN (${ours} OR d.maps ? (s.business->>'mapUrl')) THEN s.business - 'mapPin' ELSE s.business END) ||`)
     expect(draft[0]).toMatch(/s\.status = 'draft'/)
     const [sites, ourOwner] = draft[1] as string[]
     expect(JSON.parse(sites)).toEqual([

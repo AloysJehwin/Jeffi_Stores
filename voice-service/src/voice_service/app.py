@@ -1,7 +1,8 @@
 """HTTP + WebSocket surface.
 
 controller -> here (service token):  POST /calls, POST /calls/{callId}/hangup,
-                                     POST /calls/{callId}/inject (a background tool's result: {tool, text, toolCallId})
+                                     POST /calls/{callId}/inject (a background tool's result: {tool, text, toolCallId};
+                                     or a change they asked for that moved on: {change: {event, changeId, ..}})
 provider -> here (per-call token):   POST /telephony/{provider}/status/{callId}?t=..
 provider -> here (signed):           POST /telephony/twilio/incoming   (the number's Voice webhook: someone calls us)
 media streams:                       WS /ws/exotel?k=..   (Exotel Voicebot applet; a stream for no call we placed is
@@ -42,6 +43,7 @@ from .provider_config import ProviderConfigSource
 from .routing import FORWARDED, MAX_HOPS, RedisDirectory, hops, pod_addr
 from .service import INBOUND_SORRY, CallService, Elsewhere, ServiceError
 from .transports.twilio import say_twiml, twiml, valid_signature
+from .work import parse as parse_change
 
 log = get_logger("voice.app")
 
@@ -253,6 +255,12 @@ def create_app(
             body = json.loads(raw or b"{}")
         except ValueError:
             body = None
+        if isinstance(body, dict) and "change" in body:
+            change = parse_change(body["change"])
+            if change is None:
+                return JSONResponse({"ok": False, "reason": "bad change"}, status_code=400)
+            ok = svc.inject_change(call_id, change)
+            return JSONResponse({"ok": ok}, status_code=200 if ok else 404)
         text = body.get("text") if isinstance(body, dict) else None
         tool = body.get("tool") if isinstance(body, dict) else None
         if not isinstance(text, str) or not text.strip():

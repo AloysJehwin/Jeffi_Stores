@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { coerceRow, coerceValue, exampleRow, humanize, parseInputs, subjectInput, suggestInputs, workflowInputs, INPUT_FIELD_TYPES, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
+import { coerceRow, coerceValue, exampleRow, groupInputs, humanize, parseInputs, subjectInput, suggestInputs, workflowInputs, INPUT_FIELD_TYPES, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import { eventInputs } from '@controller/lib/outreach/workflows/trigger-inputs'
 import { declaredInputs, CALLABLE_INPUT_TYPES, INPUT_NAME } from '@controller/lib/outreach/workflows/node-manifest/callable'
 
@@ -134,6 +134,26 @@ describe('parseInputs', () => {
     expect(INPUT_NAME.test('good_1')).toBe(true)
     expect(INPUT_NAME.test('1bad')).toBe(false)
     expect(parseInputs('nope')).toEqual([])
+  })
+})
+
+describe('form layout: group and highlight', () => {
+  it('parseInputs keeps a heading (capped) and a true highlight only', () => {
+    const [a, b, c] = parseInputs([
+      { name: 'a', type: 'text', group: ' Needed for the call ', highlight: true },
+      { name: 'b', type: 'text', group: 'x'.repeat(80), highlight: 'yes' },
+      { name: 'c', type: 'text', group: 5 },
+    ])
+    expect(a).toMatchObject({ group: 'Needed for the call', highlight: true })
+    expect(b.group).toHaveLength(60)
+    expect(b.highlight).toBeUndefined()
+    expect(c.group).toBeUndefined()
+  })
+
+  it('groupInputs: inputs without a heading first, then each heading in first-seen order, order kept inside', () => {
+    const ins: WorkflowInput[] = [inp('text', { name: 'a', group: 'Need' }), inp('text', { name: 'b' }), inp('text', { name: 'c', group: 'Better' }), inp('text', { name: 'd', group: 'Need' })]
+    expect(groupInputs(ins).map(g => [g.group, g.inputs.map(i => i.name)])).toEqual([[null, ['b']], ['Need', ['a', 'd']], ['Better', ['c']]])
+    expect(groupInputs([])).toEqual([])
   })
 })
 

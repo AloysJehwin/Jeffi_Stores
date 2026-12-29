@@ -759,6 +759,24 @@
       "no_site": "Le site correspondant à ce lien est introuvable."
     }
   },
+  "storePreview": {
+    "label": "Aperçu",
+    "about": "Un aperçu pour {name}, réalisé par Jeffi Commerce. Les produits, les prix et les textes sont des exemples.",
+    "aboutOwn": "Un aperçu pour {name}, réalisé par Jeffi Commerce. Vos propres produits viennent en premier, les autres sont des exemples.",
+    "until": "Il reste ouvert jusqu'au {date}.",
+    "take": "En faire ma boutique",
+    "later": "Cela fonctionnera dès que la boutique sera à vous.",
+    "remove": "Supprimer",
+    "removeTitle": "Supprimer cet aperçu ?",
+    "removeBody": "Il est supprimé immédiatement, et nous ne vous recontacterons plus.",
+    "removeOnly": "Il est supprimé immédiatement.",
+    "keep": "Le garder",
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "share": "Voici à quoi pourrait ressembler la boutique en ligne de {name}.",
+    "goneTitle": "Cet aperçu n'est plus disponible",
+    "goneBody": "Il a pris fin ou a été supprimé. Vous pouvez ouvrir votre propre boutique à tout moment.",
+    "goneLink": "Aller sur Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "Les numéros ({name}) comportent {len} chiffres après +{code}.",
     "or": "{a} ou {b}"

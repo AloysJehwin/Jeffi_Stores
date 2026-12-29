@@ -17,6 +17,8 @@ export const SHELL: StoreReadOptions = { ttl: 120, swr: 300, domains: ['catalog'
 const ROWS: StoreReadOptions = { ttl: 60, swr: 60, domains: ['catalog'], keep: r => r.products.length > 0 }
 const PRODUCT: StoreReadOptions = { ttl: 60, swr: 60, domains: ['catalog'] }
 const HOME_ROW: StoreReadOptions = { ttl: 60, swr: 60, domains: ['catalog'], keep: rows => rows.length > 0 }
+// Picked at random from the category's family, so any recent pick will do.
+const RELATED: StoreReadOptions = { ttl: 300, swr: 600, domains: ['catalog'] }
 // Offers open and close by the clock, which no write announces.
 export const OFFERS: StoreReadOptions = { ttl: 60, domains: ['catalog'] }
 
@@ -97,4 +99,13 @@ export async function cachedProductRow<T extends Record<string, any>>(
 ): Promise<T[]> {
   if (!cacheActive() || args.source === 'best_sellers') return load()
   return withCardStock(await cachedStoreRead('home.row', args, HOME_ROW, load))
+}
+
+/** A product page's related products. Their stock is re-read. */
+export async function cachedRelatedProducts<T extends Record<string, any>>(
+  args: { productId: string; gstEnabled: boolean },
+  load: () => Promise<T[]>
+): Promise<T[]> {
+  if (!cacheActive()) return load()
+  return withCardStock(await cachedStoreRead('product.related', args, RELATED, load))
 }

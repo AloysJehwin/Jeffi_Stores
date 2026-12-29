@@ -8,6 +8,14 @@
       "again": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। पहले भी call की थी मैंने। वैसे बता दूँ, ये call record हो रही है। अभी बात हो सकती है क्या?",
       "called": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से। वैसे बता दूँ, ये call record हो रही है। हाँ जी, बताइए, क्या help चाहिए आपको?"
     },
+    "opening": {
+      "owner": "Hello {owner} जी! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, और {business} के लिए भी एक बनाके दिखाना चाहती हूँ। Link इसी number पे WhatsApp कर दूँ?",
+      "business": "Hello, {business}! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, और आपकी दुकान के लिए भी एक बनाके दिखाना चाहती हूँ। Link इसी number पे WhatsApp कर दूँ?",
+      "name": "Hello {owner} जी! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, आपकी दुकान के लिए भी बनाना चाहती हूँ। आपकी दुकान का नाम क्या है?",
+      "nobody": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हम यहाँ की दुकानों के लिए free में website बनाते हैं, आपकी दुकान के लिए भी बनाना चाहती हूँ। आपकी दुकान का नाम क्या है?",
+      "sent": "Hello, {business}! मैं {name} बोल रही हूँ, Jeffi Stores से, उम्मीद है सब बढ़िया चल रहा है। वैसे बता दूँ, ये call record हो रही है। हमने आपकी दुकान की free website WhatsApp पे भेजी थी। देखने का time मिला?",
+      "cutOff": "Hello! मैं {name} बोल रही हूँ, Jeffi Stores से, sorry, call कट गई थी। वैसे बता दूँ, ये call record हो रही है। जहाँ रुके थे, वहीं से आगे बात करें?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
@@ -72,5 +80,32 @@
     "whatsapp": "अपने स्टोर से WhatsApp जोड़ें: {url}",
     "domains": "आपके डोमेन: {url}",
     "support": "Jeffi Stores टीम से मदद: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "वो"
+    },
+    "now": {
+      "first": "अभी {thing} change कर रही हूँ।",
+      "second": "बस कुछ seconds, {thing} change कर रही हूँ।"
+    },
+    "next": "अब {thing} change कर रही हूँ, एक second।",
+    "still": {
+      "first": "{thing} change अभी चल रहा है, थोड़ा सा रुकिए।",
+      "second": "बस कुछ seconds और, {thing} change चल रहा है।",
+      "third": "{thing} change ही कर रही हूँ, एक minute जी।"
+    },
+    "applied": {
+      "first": "लीजिए, {thing} change अब आपके page पे है। जब time मिले, देख लीजिएगा।",
+      "second": "{thing} change हो गया, page पे आ गया है। Free हों तब देख लीजिएगा।"
+    },
+    "partly": "{thing} change थोड़ा ही हो पाया, उतना page पे है।",
+    "failed": "Sorry, {thing} change अभी मुझसे नहीं हो पाया।",
+    "longer": "इसमें थोड़ा और time लगेगा। पूरा होते ही WhatsApp पे भेज दूँगी। Thank you, bye!"
   }
 }

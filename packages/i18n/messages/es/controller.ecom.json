@@ -759,6 +759,24 @@
       "no_site": "No se ha encontrado el sitio de este enlace."
     }
   },
+  "storePreview": {
+    "label": "Vista previa",
+    "about": "Una vista previa para {name}, hecha por Jeffi Commerce. Los productos, precios y textos son ejemplos.",
+    "aboutOwn": "Una vista previa para {name}, hecha por Jeffi Commerce. Tus propios productos van primero; el resto son ejemplos.",
+    "until": "Estará abierta hasta el {date}.",
+    "take": "Quiero esta tienda",
+    "later": "Esto funcionará cuando la tienda sea tuya.",
+    "remove": "Eliminar",
+    "removeTitle": "¿Eliminar esta vista previa?",
+    "removeBody": "Se elimina al instante y no volveremos a contactarte.",
+    "removeOnly": "Se elimina al instante.",
+    "keep": "Conservarla",
+    "failed": "No ha funcionado. Vuelve a intentarlo.",
+    "share": "Así podría ser la tienda en línea de {name}.",
+    "goneTitle": "Esta vista previa ya no está disponible",
+    "goneBody": "Ha caducado o se ha eliminado. Puedes abrir tu propia tienda cuando quieras.",
+    "goneLink": "Ir a Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "Los números de {name} tienen {len} dígitos después de +{code}.",
     "or": "{a} o {b}"

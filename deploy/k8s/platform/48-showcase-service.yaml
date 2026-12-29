@@ -16,6 +16,7 @@ spec:
     metadata:
       labels: { app: showcase-service, jeffi.io/service: showcase, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       automountServiceAccountToken: false
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }

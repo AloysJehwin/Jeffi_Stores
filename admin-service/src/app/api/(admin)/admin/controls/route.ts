@@ -568,7 +568,7 @@ export async function POST(request: NextRequest) {
           await client.query(
             `INSERT INTO product_units (product_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, false)
-             ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL
+             ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL AND sub_variant_id IS NULL
              DO UPDATE SET unit=$2, factor=$3, dimension=$4, display_label=$5, min_qty=$6, max_qty=$7, qty_step=$8, updated_at=NOW()`,
             [id, unit, f, dimension, display_label ?? null, minQ, maxQ, stepQ]
           )

@@ -10,7 +10,8 @@ import { leftLabel, waStatus } from './window'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
-function useWaStatus(expiresAt: string | null | undefined, t: T) {
+/** The window's state, ticking every 15 s on the store's clock. */
+export function useWaStatus(expiresAt: string | null | undefined, t: T) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 15_000)

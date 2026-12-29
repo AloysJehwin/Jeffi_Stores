@@ -17,7 +17,7 @@ vi.mock('@/lib/cache/index', () => ({ getOrSet: h.getOrSet, cacheActive: () => h
 vi.mock('@/lib/cache', () => ({ getOrSet: h.getOrSet, cacheActive: () => h.active }))
 
 import { cachedStoreRead } from '@/lib/cache/scope'
-import { cacheableListingParams, cachedListingPage, cachedProductRow, facetKeyParams } from '@/lib/catalog/catalog-cache'
+import { cacheableListingParams, cachedListingPage, cachedProductRow, cachedRelatedProducts, facetKeyParams } from '@/lib/catalog/catalog-cache'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 
 const OPTS = { ttl: 60, domains: ['catalog' as const] }
@@ -80,6 +80,20 @@ describe('catalog policy', () => {
     const page = await cachedListingPage({}, async () => true, load)
     expect(page.products[0].stock_status).toBe('Out of Stock')
     expect(load).not.toHaveBeenCalled()
+  })
+
+  it('keeps related products per product for minutes, with live stock', async () => {
+    h.tenant = { tenantId: 't1', slug: 'one' }
+    h.getOrSet.mockResolvedValueOnce([{ id: 'p2', stock_status: 'In Stock' }])
+    h.queryMany.mockResolvedValueOnce([{ id: 'p2', inventory_quantity: '0', stock_status: 'Out of Stock', variant_stock_total: '0' }])
+    const load = vi.fn()
+    const rows = await cachedRelatedProducts({ productId: 'p1', gstEnabled: true }, load)
+    expect(rows[0].stock_status).toBe('Out of Stock')
+    expect(load).not.toHaveBeenCalled()
+    const [key, ttl, , opts] = h.getOrSet.mock.calls[0]
+    expect(key).toMatch(/^t1:product\.related:/)
+    expect(ttl).toBe(300)
+    expect(opts.tags).toEqual(['store:t1:catalog'])
   })
 
   it('reads best sellers straight through', async () => {

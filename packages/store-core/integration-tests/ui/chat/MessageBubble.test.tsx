@@ -59,6 +59,13 @@ describe('MessageBubble', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
 
+  it('a message reads in its own direction: Arabic right to left on an English page, named when translated', () => {
+    render(<MessageBubble m={base({ text: 'Where is my order?', original: { text: 'أين طلبي؟', lang: 'ar' } })} mine={false} />)
+    expect(screen.getByText('Where is my order?').closest('p')).toHaveAttribute('dir', 'auto')
+    fireEvent.click(screen.getByText(/Arabic/))
+    expect(screen.getByText('أين طلبي؟').closest('p')).toHaveAttribute('dir', 'auto')
+  })
+
   it('a failed own message shows the error and a working Retry button', () => {
     const onRetry = vi.fn()
     const m = base({ status: 'failed', error: 'Network error' })

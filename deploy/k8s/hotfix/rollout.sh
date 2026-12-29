@@ -110,7 +110,7 @@ roll() {
 smoke() { # flagship|tenants; smoke.sh has no voice check, so its rollout is its test
   [ "$APP" != voice ] || return 0
   local only=''; [ "$1" = flagship ] || [ "$STORES" = all ] || only=$STORES
-  SMOKE_SLUGS=$only bash "$REPO/deploy/k8s/bootstrap/smoke.sh" "${TAG#local-}" "$APP" "$1"
+  SMOKE_SLUGS=$only SMOKE_CRONS=warn bash "$REPO/deploy/k8s/bootstrap/smoke.sh" "${TAG#local-}" "$APP" "$1"
 }
 
 if [ -n "$FLAG_TARGET" ]; then

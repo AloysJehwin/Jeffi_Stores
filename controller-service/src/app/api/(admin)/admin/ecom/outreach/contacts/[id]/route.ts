@@ -10,6 +10,7 @@ import { liveJobOf } from '@controller/lib/outreach/agent/jobs'
 import { transition, InvalidTransitionError, ContactNotFoundError, RESTORABLE } from '@controller/lib/outreach/state'
 import { callContactNow, CallNowError } from '@controller/lib/outreach/worker'
 import { eraseContact, EraseRefusedError } from '@controller/lib/outreach/erase'
+import { DND_EVIDENCE, DndRefusedError, markDndChecked } from '@controller/lib/outreach/dnd-checked'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -31,14 +32,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 const Patch = z.object({
-  action: z.enum(['suppress', 'requeue', 'restore', 'call_now', 'not_interested', 'handoff', 'resume', 'answered']),
+  action: z.enum(['suppress', 'requeue', 'restore', 'call_now', 'not_interested', 'handoff', 'resume', 'answered', 'dnd_checked']),
   note: z.string().trim().max(500).optional(),
+  evidence: z.enum(DND_EVIDENCE).optional(),
 })
 
 // PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), restore
 // (a suppressed or opted-out contact comes back: off the suppression list and queued), mark not interested, and hand the
-// lead to the team / resume the agent, answered (we answered what they asked on a call), and call_now (ring the lead right
-// away, under the dialler's compliance checks).
+// lead to the team / resume the agent, answered (we answered what they asked on a call), call_now (ring the lead right
+// away, under the dialler's compliance checks), and dnd_checked with evidence 'consent' | 'checked' (the number is cleared
+// for advertising calls: the shop agreed, or the admin checked it; refused for a number on the DND list).
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
@@ -46,13 +49,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!isId(id)) return NextResponse.json({ error: await controllerApi('invalidContactId') }, { status: 400 })
   const parsed = Patch.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
-  const { action, note } = parsed.data
+  const { action, note, evidence } = parsed.data
+  if (action === 'dnd_checked' && !evidence) return NextResponse.json({ error: 'evidence: say whether the shop agreed to a call or you checked the number' }, { status: 400 })
   try {
     const detail = await getContactDetail(id)
     if (!detail) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     const { contact } = detail
     if (action === 'call_now') {
       await callContactNow(id, admin.label)
+    } else if (action === 'dnd_checked') {
+      await markDndChecked(contact.phone, evidence!, admin)
     } else if (action === 'answered') {
       await recordEvent(id, 'question_answered', { actor: admin.label, data: { note: note ?? null } })
     } else if (action === 'suppress') {
@@ -77,7 +83,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     return NextResponse.json((await getContactDetail(id)) ?? detail)
   } catch (e) {
-    if (e instanceof InvalidTransitionError || e instanceof RestoreRefusedError) return NextResponse.json({ error: e.message }, { status: 409 })
+    if (e instanceof InvalidTransitionError || e instanceof RestoreRefusedError || e instanceof DndRefusedError) return NextResponse.json({ error: e.message }, { status: 409 })
     if (e instanceof CallNowError) return NextResponse.json({ error: e.message }, { status: e.status })
     if (e instanceof ContactNotFoundError) return NextResponse.json({ error: await controllerApi('contactNotFound') }, { status: 404 })
     return serverError(e)

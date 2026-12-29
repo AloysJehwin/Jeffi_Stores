@@ -279,6 +279,42 @@ async def test_inject_endpoint(settings: Settings) -> None:
     assert (await client.post("/calls/call-1/inject", json=body)).status_code == 401
 
 
+async def test_inject_takes_a_change_they_asked_for(settings: Settings) -> None:
+    svc, client, _, _ = build(settings)
+    await client.post("/calls", json=BODY, headers=auth(settings))
+    started = {"change": {"event": "change_started", "changeId": "ch-1", "what": "photo", "seconds": 20}}
+    assert (await client.post("/calls/call-1/inject", json=started, headers=auth(settings))).status_code == 404  # no stream yet
+
+    class Live:
+        end: Any = None
+
+        def __init__(self) -> None:
+            self.changes: list[Any] = []
+            self.results: list[tuple[str, str]] = []
+
+        def on_change(self, change: Any) -> None:
+            self.changes.append(change)
+
+        def queue_result(self, tool: str, text: str) -> None:
+            self.results.append((tool, text))
+
+    live = Live()
+    svc.runtimes["call-1"].pipeline_rt = live
+    r = await client.post("/calls/call-1/inject", json=started, headers=auth(settings))
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    assert [(c.event, c.id, c.what, c.seconds) for c in live.changes] == [("change_started", "ch-1", "photo", 20.0)]
+    for bad in ({"change": {"event": "change_done", "changeId": "ch-1"}}, {"change": {"event": "change_applied"}}, {"change": "applied"}):
+        r = await client.post("/calls/call-1/inject", json=bad, headers=auth(settings))
+        assert r.status_code == 400 and r.json()["reason"] == "bad change"
+    old = {"tool": "requestChange", "text": "Background task requestChange finished: done", "toolCallId": "tc-1"}
+    assert (await client.post("/calls/call-1/inject", json=old, headers=auth(settings))).status_code == 200
+    assert live.results == [("requestChange", "Background task requestChange finished: done")] and len(live.changes) == 1
+    live.end = object()  # the call is ending: kept, but not live
+    applied = {"change": {"event": "change_applied", "changeId": "ch-1"}}
+    assert (await client.post("/calls/call-1/inject", json=applied, headers=auth(settings))).status_code == 404
+    assert len(live.changes) == 2
+
+
 async def test_healthz(settings: Settings) -> None:
     _, client, _, _ = build(settings)
     r = await client.get("/healthz")

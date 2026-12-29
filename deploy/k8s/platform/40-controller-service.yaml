@@ -19,6 +19,7 @@ spec:
     metadata:
       labels: { app: controller-service, jeffi.io/service: controller, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       # Keeps its token: provisioning calls the Kubernetes API (43-provisioner-rbac.yaml).
       serviceAccountName: jeffi-stores-controller-service
       priorityClassName: jeffi-platform-core

@@ -8,6 +8,7 @@ import { listSecretNames } from './secrets'
 import { cleanSettings, insertDraft, WorkflowError, type DraftRev, type WorkflowOrg } from './store'
 import { getWorkflowTemplate, type RequirementKind, type TemplateFile, type TemplateRequirement } from './templates'
 import { reqKey, type SetupChoices } from './template-match'
+import { NEEDS_SETUP, SETUP_KINDS } from './setup-marks'
 import { validateGraph } from './validate'
 import type { GraphValidation, WorkflowActor, WorkflowEdge, WorkflowGraph, WorkflowNode, WorkflowRowFull } from './types'
 
@@ -26,7 +27,7 @@ export interface AppliedTemplate {
   unconfigured: Unconfigured[]
 }
 
-export const NEEDS_SETUP = ' (needs setup)'
+export { NEEDS_SETUP }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
@@ -72,7 +73,7 @@ export function applyChoices(file: TemplateFile, choices: SetupChoices, maps: Re
   const renamed = new Map<string, Map<string, string>>()
   const nodes = (JSON.parse(JSON.stringify(file.workflow.graph.nodes)) as WorkflowNode[]).map(n => {
     const config = n.config ?? {}
-    const kindOf: Record<string, RequirementKind> = { skill: 'agent', agents: 'agent', list: 'list', workflow: 'workflow', workflows: 'workflow', template: 'whatsapp_template', sms_template: 'sms_template' }
+    const kindOf = SETUP_KINDS
     const spec = nodeSpec(n.type)
     for (const f of spec ? visibleFields(spec, config) : []) {
       const kind = kindOf[refKind(f)]

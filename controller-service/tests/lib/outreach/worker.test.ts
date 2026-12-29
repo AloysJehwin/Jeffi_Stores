@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({ emitWorkflowEvent: (...a: unknown[]) => h.emit(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
-vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
+vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '10:00', WINDOW_MAX: '20:30' }))
 vi.mock('@controller/lib/outreach/session', () => ({ readVoiceSettings: h.readVoiceSettings }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ planFirstTouch: h.planFirstTouch }))
 vi.mock('@controller/lib/outreach/voice-client', async orig => ({
@@ -81,9 +81,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('calling window (IST)', () => {
-  it('is 09:30 to 20:30, clipped to the program window', () => {
-    expect(inCallingWindow(at('09:29'))).toBe(false)
-    expect(inCallingWindow(at('09:30'))).toBe(true)
+  it('is 10:00 to 20:30, clipped to the program window', () => {
+    expect(inCallingWindow(at('09:59'))).toBe(false)
+    expect(inCallingWindow(at('10:00'))).toBe(true)
+    // a program window stored from 09:30 counts from 10:00
+    expect(inCallingWindow(at('09:30'), { window_start: '09:30', window_end: '20:30' })).toBe(false)
+    expect(inCallingWindow(at('10:00'), { window_start: '09:30', window_end: '20:30' })).toBe(true)
     expect(inCallingWindow(at('20:29'))).toBe(true)
     expect(inCallingWindow(at('20:30'))).toBe(false)
     expect(inCallingWindow(at('11:00'), { window_start: '12:00', window_end: '18:00' })).toBe(false)
@@ -92,11 +95,12 @@ describe('calling window (IST)', () => {
     expect(inCallingWindow(at('21:00'), { window_start: '07:00', window_end: '22:00' })).toBe(false)
   })
 
-  it('nextWindowTime moves early times to 09:30 today and late ones to 09:30 tomorrow', () => {
+  it('nextWindowTime moves early times to 10:00 today and late ones to 10:00 tomorrow', () => {
     expect(nextWindowTime(at('11:00')).toISOString()).toBe(at('11:00').toISOString())
-    expect(nextWindowTime(at('07:00')).toISOString()).toBe(at('09:30').toISOString())
-    expect(nextWindowTime(at('22:00')).toISOString()).toBe(at('09:30', '2026-11-26').toISOString())
-    expect(nextWindowTime(at('01:00', '2026-11-26')).toISOString()).toBe(at('09:30', '2026-11-26').toISOString())
+    expect(nextWindowTime(at('07:00')).toISOString()).toBe(at('10:00').toISOString())
+    expect(nextWindowTime(at('09:30'), { window_start: '09:30', window_end: '20:30' }).toISOString()).toBe(at('10:00').toISOString())
+    expect(nextWindowTime(at('22:00')).toISOString()).toBe(at('10:00', '2026-11-26').toISOString())
+    expect(nextWindowTime(at('01:00', '2026-11-26')).toISOString()).toBe(at('10:00', '2026-11-26').toISOString())
     expect(istMidnight(at('01:00', '2026-11-26')).toISOString()).toBe('2026-11-25T18:30:00.000Z')
   })
 })
@@ -108,7 +112,7 @@ describe('retryOrFail', () => {
     expect(h.transition.mock.calls[0][2].set.next_attempt_at.toISOString()).toBe(at('15:30').toISOString())
     // 18:00 + 4h = 22:00, outside: next morning
     await retryOrFail({ id: 'k1', attempts: 2 }, at('18:00'), { actor: 'voice', reason: 'no_answer' })
-    expect(h.transition.mock.calls[1][2].set.next_attempt_at.toISOString()).toBe(at('09:30', '2026-11-26').toISOString())
+    expect(h.transition.mock.calls[1][2].set.next_attempt_at.toISOString()).toBe(at('10:00', '2026-11-26').toISOString())
     expect(await retryOrFail({ id: 'k1', attempts: 3 }, NOW, { actor: 'voice', reason: 'no_answer' })).toBe('failed')
     expect(h.transition.mock.calls[2][1]).toBe('failed')
   })

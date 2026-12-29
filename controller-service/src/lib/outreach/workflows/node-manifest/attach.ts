@@ -69,6 +69,12 @@ const RUNTIME: FieldSpec = {
   help: 'In the background the agent hears "started" at once and is told the result when it ends; after a hang-up the result stays on the run.',
 }
 
+/**
+ * Catalog tools that decide nothing for the talk (ToolDef.quiet): the agent says its line and the tool runs behind it.
+ * A workflow node doing one of their jobs under its name runs as quietly (attach.ts). Kept equal to the catalog by a test.
+ */
+export const QUIET_TOOLS: ReadonlySet<string> = new Set(['addDetails', 'askTeam', 'logOutcome', 'recordConsent', 'requestChange', 'setAccountEmail', 'startPreview', 'updateLead'])
+
 /** Tools whose result changes how the call goes on in the same turn: never in the background. */
 export const SYNC_ONLY_TOOLS: ReadonlySet<string> = new Set(['endCall', 'switchLanguage', 'scheduleCallback', 'recordConsent', 'markOutcome', 'logOutcome', 'setOutcome', 'getJob'])
 

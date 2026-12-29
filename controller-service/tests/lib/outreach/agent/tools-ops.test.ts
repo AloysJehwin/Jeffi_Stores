@@ -38,6 +38,8 @@ const ctx = (o: Record<string, unknown> = {}, contact: Record<string, unknown> =
     call: null, run: { id: 'r1' }, language: 'en', now: NOW, limits: HARD_LIMITS, scriptVersion: 'x', ...o,
   }) as any
 const voice = (contact: Record<string, unknown> = {}) => ctx({ channel: 'voice', actor: 'voice', call: { id: 'c1', transcript: [] } }, contact)
+// A question as they asked it on the call: voice-service sends their latest words with the tool.
+const ask = (c: any, question: string, words = question) => askTeam.run({ ...c, heard: `hello | ${words}` }, { question, their_words: words })
 const events = () => h.query.mock.calls.filter(c => String(c[0]).startsWith('INSERT INTO outreach_events')).map(c => ({ kind: c[1][2], callId: c[1][1], data: JSON.parse(c[1][3]) }))
 
 beforeEach(() => {
@@ -98,20 +100,20 @@ describe('optOut / handOff', () => {
 
 describe('askTeam', () => {
   it('keeps the question for the team and leaves the call running: nothing said for the agent, no hang-up', async () => {
-    const r = await askTeam.run(voice({ business_name: 'Ravi Stores' }), { question: 'What does it cost after the trial?' })
+    const r = await ask(voice({ business_name: 'Ravi Stores' }), 'What does it cost after the trial?', 'After the free days how much is it')
     expect(r).toEqual({ ok: true, data: { recorded: true, next: expect.stringContaining('do not end the call') } })
-    expect(events()).toEqual([{ kind: 'team_question', callId: 'c1', data: { question: 'What does it cost after the trial?', channel: 'voice', runId: 'r1' } }])
-    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_question', title: 'Question on a call: Ravi Stores', message: expect.stringContaining('What does it cost after the trial?'), link: '/workflows/contacts/k1' }))
+    expect(events()).toEqual([{ kind: 'team_question', callId: 'c1', data: { question: 'What does it cost after the trial?', words: 'After the free days how much is it', channel: 'voice', runId: 'r1' } }])
+    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_question', title: 'Question on a call: Ravi Stores', message: 'What does it cost after the trial? Their words: "After the free days how much is it". They are waiting for our answer.', link: '/workflows/contacts/k1' }))
     expect(h.handOff).not.toHaveBeenCalled()
   })
 
   it('names someone we only have a number for by the masked number', async () => {
-    await askTeam.run(voice({ business_name: '+919876543210' }), { question: 'What does it cost?' })
+    await ask(voice({ business_name: '+919876543210' }), 'What does it cost?')
     expect(h.notify.mock.calls[0][0].title).toBe('Question on a call: ••••3210')
   })
 
   it('rings once per question, not once per contact', async () => {
-    for (const question of ['What does it cost?', 'what does it cost?', 'Is there EMI?']) await askTeam.run(voice(), { question })
+    for (const question of ['What does it cost?', 'what does it cost?', 'Is there EMI?']) await ask(voice(), question, 'how much')
     const ids = h.notify.mock.calls.map(c => c[0].entityId)
     expect(ids[0]).toBe(ids[1])
     expect(ids[2]).not.toBe(ids[0])
@@ -127,11 +129,23 @@ describe('askTeam', () => {
 
   it('goes to the inbox for a store owner, and a failing bell never fails the call', async () => {
     h.ticket.mockResolvedValue({ conversationId: 'conv-1', status: 'open' })
-    await askTeam.run(voice({ kind: 'owner', owner_id: 'o1', tenant_id: 't1', owner_name: 'Asha' }), { question: 'Can I get a refund?' })
-    expect(h.ticket).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'o1', summary: 'Asked on a call: Can I get a refund?' }))
+    await ask(voice({ kind: 'owner', owner_id: 'o1', tenant_id: 't1', owner_name: 'Asha' }), 'Can I get a refund?')
+    expect(h.ticket).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'o1', summary: 'Asked on a call: Can I get a refund? Their words: "Can I get a refund?".' }))
     expect(h.notify).not.toHaveBeenCalled()
     h.notify.mockRejectedValueOnce(new Error('db down'))
-    expect(await askTeam.run(voice(), { question: 'Price?' })).toMatchObject({ ok: true })
+    expect(await ask(voice(), 'Price?')).toMatchObject({ ok: true })
+  })
+
+  it('passes on only a question they asked: words nobody said reach no team, words from the stored call do', async () => {
+    // They asked whether the site can have two languages; the model told the team about prices after the trial.
+    const made = await askTeam.run({ ...voice(), heard: 'can the site have both tamil and english' }, { question: 'Price after the trial?', their_words: 'what is the price after the trial' })
+    expect(made).toMatchObject({ ok: false, error: 'not_their_words', data: { next: expect.stringContaining('only a question they really asked') } })
+    await expect(askTeam.run({ ...voice(), heard: 'what is the price after the trial' }, { question: 'Price after the trial?', their_words: 'what is the price after the trial' })).resolves.toMatchObject({ ok: true })
+    const stored = ctx({ channel: 'voice', actor: 'voice', call: { id: 'c1', transcript: [{ role: 'user', text: 'Can the site have both Tamil and English?' }, { role: 'agent', text: 'Good question.' }] } })
+    expect(await askTeam.run(stored, { question: 'Two languages on the site?', their_words: 'can the site have both Tamil and English' })).toMatchObject({ ok: true })
+    expect(h.notify).toHaveBeenCalledTimes(2)
+    expect(askTeam.inputSchema.required).toEqual(['question', 'their_words'])
+    expect(askTeam.description).toContain('whenever you say you will ask our team, call this in that same reply')
   })
 
   it('is told apart from handOff in what the model reads on a call', () => {

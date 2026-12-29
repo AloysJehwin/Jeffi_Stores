@@ -42,12 +42,14 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.event }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
-vi.mock('@controller/lib/outreach/session', () => ({
+vi.mock('@controller/lib/outreach/session', async orig => ({
   loadCallContext: h.loadCallContext,
   readVoiceSettings: h.readVoiceSettings,
   knownBrief: h.knownBrief,
   hadAnsweredCall: h.hadAnsweredCall,
   previewLinkSent: h.previewLinkSent,
+  // The real one, over the mocked pool.
+  cutOffCall: (await orig<typeof import('@controller/lib/outreach/session')>()).cutOffCall,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,
 }))
@@ -70,6 +72,7 @@ vi.mock('@controller/lib/outreach/agent/runs', () => ({
   pendingTaskCount: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/agent/invoke', () => ({ invokeTool: h.invoke }))
+vi.mock('@controller/lib/outreach/agent/promised', () => ({ passOnPromisedQuestions: vi.fn(async () => 0) }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), turnBudget: h.turnBudget, agentCallQuota: h.agentCallQuota }))
 vi.mock('@controller/lib/outreach/agent/skill/store', async orig => ({
   ...(await orig<typeof import('@controller/lib/outreach/agent/skill/store')>()),
@@ -225,7 +228,8 @@ describe('buildVoiceSession', () => {
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
-    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
+    // The default skill opens with the offer in one breath, its question the WhatsApp link.
+    expect(s.greeting).toBe(LINES.ta.opening('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
     expect(s.apology).toBe(LINES.ta.apologyCallBack)
     expect(s.consentWhatsApp).toBe(false)
     expect(s.maxDurationS).toBe(720)
@@ -239,6 +243,26 @@ describe('buildVoiceSession', () => {
     expect(h.createRun).toHaveBeenCalledWith({ contactId: 'k1', skillVersionId: null, skillRef: SCRIPT_VERSION })
   })
 
+  it('after a call that was cut off minutes ago, says sorry and carries on from its last turns; not once the agent ended it', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en' }) })
+    const prev = { id: 'c0', ended_at: new Date(NOW.getTime() - 4 * 60_000).toISOString(), outcome: null, hangup_by: 'caller', transcript: [{ role: 'agent', text: 'Shall I send the link on WhatsApp?' }, { role: 'user', text: 'Yes, send it to this' }] }
+    const base = h.query.getMockImplementation()!
+    let last: Record<string, unknown> = prev
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.startsWith('SELECT c.id, c.ended_at') ? { rows: [last] } : base(sql, p)))
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.greeting).toBe(LINES.en.openingCutOff('Priya'))
+    expect(s.systemPrompt).toContain('Your last call with them was cut off 4 minutes ago')
+    expect(s.systemPrompt).toContain('You: Shall I send the link on WhatsApp?\nThey: Yes, send it to this')
+    expect(h.query.mock.calls.find(c => String(c[0]).startsWith('SELECT c.id, c.ended_at'))![1]).toEqual(['k1', CALL])
+    // The agent closed it, it reached an outcome, or it was over an hour ago: a plain call.
+    for (const other of [{ hangup_by: 'agent' }, { outcome: 'callback' }, { ended_at: new Date(NOW.getTime() - 61 * 60_000).toISOString() }]) {
+      last = { ...prev, ...other }
+      const t = (await buildVoiceSession(CALL, NOW))!
+      expect(t.greeting).not.toBe(LINES.en.openingCutOff('Priya'))
+      expect(t.systemPrompt).not.toContain('was cut off')
+    }
+  })
+
   it('renders the skill the run pinned, with the skill\'s own text and tools', async () => {
     skill = TWO_CALL
     openRun = runRow({ skill_ref: TWO_CALL.ref })
@@ -247,6 +271,21 @@ describe('buildVoiceSession', () => {
     expect(s.skillRef).toBe(TWO_CALL.ref)
     expect(s.systemPrompt).toContain('SECOND CALL')
     expect(s.tools.map(t => t.name)).toContain('getSiteStatus')
+    // A skill without the offer opening keeps the plain greeting and the longer call.
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Ravi Silks', owner: 'Ravi' }))
+    expect(s.systemPrompt).toContain('Find out two or three of these at most on this call')
+  })
+
+  it('the default skill runs a short call: one thing asked at most, never the site language, the short sample', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', showcase_site_id: null }) })
+    const p = (await buildVoiceSession(CALL, NOW))!.systemPrompt
+    expect(p).toContain('THE CALL (a short one')
+    expect(p).toContain('Ask about one of these at most on this call')
+    expect(p).not.toContain('Find out two or three of these at most')
+    expect(p).toContain('- Website language: English, always. Never ask about it.')
+    expect(p).toContain('Sending it now, to this number.')
+    expect(p).not.toContain('Is English okay for the website')
+    expect(p).not.toContain('How much is the plan?')
   })
 
   it('a follow-up call greets again, carries over what is known and promises WhatsApp only with consent', async () => {
@@ -261,9 +300,32 @@ describe('buildVoiceSession', () => {
     expect(h.hadAnsweredCall).toHaveBeenCalledWith('k1', CALL)
   })
 
+  it('starts from what already happened: a link sent minutes ago in an earlier test run, their yes to going live, the design being made', async () => {
+    messages = []
+    const base = h.query.getMockImplementation()!
+    const at = new Date(NOW.getTime() - 5 * 60_000).toISOString()
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.includes('max(created_at) AS at FROM outreach_messages') ? { rows: [{ at }] } : base(sql, p)))
+    // This run began after that link: by the run alone it never went.
+    callJob = jobRow({ context: { testRecipient: true, testSince: NOW.toISOString() } })
+    h.getJobRun.mockResolvedValue(runRow({ id: 'r9', job_id: 'j1' }))
+    const extra = { build: { state: 'running', startedAt: NOW.toISOString(), builds: 1, publishWhenReady: true } }
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new', extra }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp 5 minutes ago. Never ask whether you may send it.')
+    expect(s.systemPrompt).toContain('- Going live: they already said yes.')
+    expect(s.systemPrompt).toContain('- Design: still being made')
+    expect(s.greeting).toBe(LINES.en.opening('Priya', { business: 'Ravi Silks', owner: 'Ravi', sent: true }))
+    // A link from yesterday's test is one a new test sends again.
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.includes('max(created_at) AS at FROM outreach_messages') ? { rows: [{ at: new Date(NOW.getTime() - 24 * 3600_000).toISOString() }] } : base(sql, p)))
+    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('a draft exists, but its link has not reached them yet')
+  })
+
   it('tells the agent the site is live by the site, not by the contact\'s status', async () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new' }) })
-    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp earlier')
+    const sent = (await buildVoiceSession(CALL, NOW))!
+    expect(sent.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp earlier')
+    // The link went out before this first talk: the opening asks whether they saw it, not whether to send it.
+    expect(sent.greeting).toBe(LINES.en.opening('Priya', { business: 'Ravi Silks', owner: 'Ravi', sent: true }))
     h.getShowcaseById.mockResolvedValue({ status: 'live' })
     expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already live')
   })
@@ -281,7 +343,7 @@ describe('buildVoiceSession', () => {
     const phone = '+919876543210'
     h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', phone, business_name: phone, owner_name: null }) })
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }))
+    expect(s.greeting).toBe(LINES.en.opening('Priya', { business: '', owner: null }))
     expect(s.greeting).not.toContain('98765')
     expect(s.systemPrompt).toContain('a business whose name we do not know yet')
     expect(s.systemPrompt).not.toContain(phone)
@@ -322,6 +384,14 @@ describe('attachmentTools', () => {
     const [send, own, plain] = attachmentTools(attached({ custom: [tool(), tool({ name: 'mail_link', consent: true }), tool({ name: 'lookup' })] })).slice(-3)
     for (const t of [send, own]) expect(Object.keys(t.input_schema.properties as object)).toEqual(['note', 'whatsapp_consent', 'consent_quote'])
     expect(Object.keys(plain.input_schema.properties as object)).toEqual(['note'])
+  })
+
+  it('tells voice-service which canvas steps run behind the talk: quiet ones, and background ones as such', () => {
+    const meta = { startPreview: { quiet: true }, lookup: { background: true, quiet: true } }
+    const [quiet, bg] = attachmentTools(attached({ custom: [tool(), tool({ name: 'lookup' })], meta })).slice(-2)
+    expect(quiet).toMatchObject({ name: 'startPreview', quiet: true })
+    expect(bg).toMatchObject({ name: 'lookup', background: true })
+    expect(bg).not.toHaveProperty('quiet')
   })
 })
 
@@ -718,6 +788,26 @@ describe('dialAgentCall', () => {
     expect(await dial()).toEqual({ fail: 'suppressed' })
     expect(await dial({ status: 'suppressed' })).toEqual({ fail: 'suppressed' })
     expect(h.place).not.toHaveBeenCalled()
+  })
+
+  it('an advertising call needs a checked-clear DND status: a call to a lead or for a promotional agent; test numbers are exempt', async () => {
+    const link = { runId: 'r1', nodeId: 'call', seq: 1 } as any
+    const unchecked = () => contactRow({ dnd_status: 'unknown' }) as any
+    expect(await dial({ dnd_status: 'unknown' })).toEqual({ fail: 'dnd_unchecked' })
+    // The call step of a workflow too: it let unchecked numbers through.
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ fail: 'dnd_unchecked' })
+    skill = builtinSkill('abandoned-checkout')
+    expect(skill.skill.meta).toMatchObject({ audience: 'shopper', purpose: 'promotional' })
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ fail: 'dnd_unchecked' })
+    expect(h.place).not.toHaveBeenCalled()
+    // A service call (an order on the way, cash on delivery) is not advertising.
+    skill = builtinSkill('cod-confirmation')
+    expect(skill.skill.meta).toMatchObject({ audience: 'shopper', purpose: 'transactional' })
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ callId: expect.any(String) })
+    skill = DEFAULT
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link, { unlimited: true })).toEqual({ callId: expect.any(String) })
+    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
+    expect(await dialJobCall(unchecked(), { id: 'j1' } as any, NOW, link)).toEqual({ callId: expect.any(String) })
   })
 
   it('with live outreach off still rings a test number', async () => {

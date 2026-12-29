@@ -290,6 +290,8 @@ export const callPlace: NodeExecutor = {
       }
       await release('dial_' + ('reschedule' in r ? r.reason : r.fail))
       if ('reschedule' in r) return { kind: 'delay', until: r.reschedule.toISOString(), blocked: true, reason: r.detail ? `${r.reason}: ${r.detail}` : r.reason }
+      // Not cleared for an advertising call (nobody at a screen ticked it): a quiet end with the reason, not a failure.
+      if (r.fail === 'dnd' || r.fail === 'dnd_unchecked') return (await import('../dnd-gate')).dndEnd(ctx.run, r.fail, ctx.now)
       return { kind: 'next', port: 'failed', output: { error: r.fail } }
     } catch (e) {
       await release('error')
@@ -319,7 +321,9 @@ export const callPlace: NodeExecutor = {
     }
     // With outcome exits, `outcome` is the exit taken, so later steps read the same thing the branch did.
     const outcome = exit && callOutcomes(ctx.config).includes(exit) ? exit : ((await callOutcomeOf(d)) || null)
-    const output = { callId: d.callId ?? null, answered, outcome, status: d.status ?? null, callbackAt: null, ...(await callTrace(typeof d.callId === 'string' ? d.callId : null, d)) }
+    // The line went, on their side or ours, before the call reached an outcome: a workflow may call back and carry on.
+    const cutOff = answered && !outcome && (d.hangupBy === 'caller' || d.hangupBy === 'system')
+    const output = { callId: d.callId ?? null, answered, outcome, status: d.status ?? null, callbackAt: null, ...(cutOff ? { cutOff: true } : {}), ...(await callTrace(typeof d.callId === 'string' ? d.callId : null, d)) }
     if (answered) await rememberCall(ctx, (output as { summary?: unknown }).summary)
     return { port: exit ?? (answered ? 'answered' : d.status === 'failed' ? 'failed' : 'no_answer'), output }
   },

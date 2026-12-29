@@ -24,6 +24,7 @@ describe('normalizePhone', () => {
   ])('normalises %s', (raw, out) => expect(normalizePhone(raw)).toBe(out))
 
   it.each(['', '12345', '5876543210', '+14155550123', 'abc', null, undefined])('rejects %s', raw => expect(normalizePhone(raw)).toBeNull())
+  it.each(['+65 9123 4567', '+64 21 123 456', '+60 12 345 678', '(+65) 9123-4567'])('never turns the foreign number %s into an Indian one', raw => expect(normalizePhone(raw)).toBeNull())
 })
 
 const ok = { business_name: 'Sri Tailors', phone: '98765 43210', source: 'maps-scrape-nov' }

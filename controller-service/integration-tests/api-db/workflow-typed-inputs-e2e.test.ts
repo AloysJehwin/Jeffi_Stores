@@ -229,16 +229,16 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
     let wfId = ''
     let wfDraftSchema: ReturnType<typeof workflowInputs> = []
 
-    it('(a) asks for exactly the 14 declared fields, and who the run is about', async () => {
+    it('(a) asks for exactly the 18 declared fields, and who the run is about', async () => {
       const wf = await publish('showcase', templateGraph())
       wfId = wf.id
       const { inputs, subject, sample } = await executions.executionInputs(wf.id)
       wfDraftSchema = inputs
-      expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'address', 'hours', 'google_maps_url', 'owner_name', 'language', 'notes'])
+      expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'city', 'language', 'source', 'google_maps_url', 'reviews', 'notes', 'google_rating', 'rating_source', 'review_count', 'customers_like', 'services', 'address', 'hours', 'years_running', 'owner_name'])
       expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
       expect(subject).toBe('phone')
       expect(sample).toEqual([])
-      expect((await executions.executionInputs(wf.id, true)).inputs).toHaveLength(14)
+      expect((await executions.executionInputs(wf.id, true)).inputs).toHaveLength(18)
     })
 
     it('(b) a dry test on the Sri Ganesh row: trigger data is the coerced row, the call step carries its context, Simulate answered completes it', async () => {

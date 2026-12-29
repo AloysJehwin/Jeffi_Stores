@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const EXCEPTIONS = 'scripts/mobile-audit-exceptions.json'
-export const RULES = Object.freeze(['height', 'tap', 'cut', 'row', 'edge', 'gap', 'radius', 'pad', 'nested', 'text', 'field-text', 'header-buttons', 'header-centre', 'header-icon', 'search', 'overflow'])
+export const RULES = Object.freeze(['height', 'tap', 'cut', 'row', 'edge', 'gap', 'radius', 'pad', 'nested', 'text', 'field-text', 'header-buttons', 'header-centre', 'header-icon', 'search', 'overflow', 'top', 'top-rows', 'note'])
 
 const PHONE = 768 // the standard holds below this width
 const TOL = 1 // positions are rounded and heights measured to 0.1 px
@@ -32,6 +32,11 @@ const PICTURE = 72 // an "icon" bigger than this both ways is a picture link (bo
 const BUTTONS = /^(button|icon|field|tab)$/
 const BOXED = /^(button|icon|field)$/
 const SEARCH = /search|find|look ?up/i
+const TOP_SHARE = 0.35 // the top of a page, before its content, takes at most this much of the screen
+const TOP_ROWS = 2 // rows of buttons, fields or chips above the content (tabs are the page's own navigation)
+const NOTE_LINES = 3 // a coloured note higher than this needs a close button
+const SAME_ROW = 10 // centres this close stand in one row, as box-audit's rows
+const ABOVE = /^(button|icon|field|chip)$/
 
 const off = (v, want) => Math.abs(v - want) > TOL
 const num = v => String(Math.round(v * 10) / 10)
@@ -138,7 +143,30 @@ export function findings(result, accepted = [], { app = '' } = {}) {
   const room = vw - 2 * EDGE - 2 * SIZE - 2 * 8
   for (const c of controls) if (c.kind === 'field' && SEARCH.test(c.text) && c.w < room - TOL) add('search', c.text, c.at, `w ${c.w}, want ${room} or more`, c.y)
 
+  // The top of the page, before its content (box-audit's `content`): a third of the screen and two rows at most.
+  const content = a.content
+  if (content && a.vh > 0) {
+    const share = content.top / a.vh
+    if (content.top > Math.round(a.vh * TOP_SHARE) + TOL) add('top', content.text, content.at, `content starts at ${num(content.top)} of ${num(a.vh)} (${Math.round(share * 100)}%), want ${TOP_SHARE * 100}% or less`, content.top)
+    const rows = topRows([...controls.filter(c => ABOVE.test(c.kind)), ...(a.chips ?? []).map(c => ({ ...c, kind: 'chip' }))], content.top)
+    if (rows.length > TOP_ROWS) add('top-rows', rows.map(r => r[0].text || r[0].kind).join(' / '), rows[0][0].at, `${rows.length} rows of controls or chips above the content (${rows.map(r => r.map(c => c.text || c.kind).slice(0, 3).join(', ')).join(' / ')}), want ${TOP_ROWS} at most`, rows[0][0].y)
+  }
+  for (const n of a.notes ?? []) if (n.lines > NOTE_LINES && !n.close) add('note', n.text, n.at, `a coloured note ${n.lines} lines high with no close button, want ${NOTE_LINES} lines at most or a close button`, n.y)
+
   return out.sort((p, q) => RULES.indexOf(p.rule) - RULES.indexOf(q.rule))
+}
+
+/** The rows of the page's own controls and chips that end above `top`, top down: centres SAME_ROW apart stand in one. */
+export function topRows(items, top) {
+  const above = items.filter(c => c.layer === 'page' && c.y + c.h <= top + TOL).sort((p, q) => p.y + p.h / 2 - (q.y + q.h / 2))
+  const rows = []
+  for (const c of above) {
+    const mid = c.y + c.h / 2
+    const row = rows.find(r => Math.abs(r[0].y + r[0].h / 2 - mid) < SAME_ROW)
+    if (row) row.push(c)
+    else rows.push([c])
+  }
+  return rows
 }
 
 /** The findings no accepted entry covers: same rule, and its path, text, at and detail regexes (those it has) all match. */

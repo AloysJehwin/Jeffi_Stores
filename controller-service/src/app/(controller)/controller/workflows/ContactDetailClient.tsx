@@ -15,6 +15,7 @@ import type { AgentRunRow, AgentTaskRow } from '@controller/lib/outreach/agent/t
 import { flagList } from '@controller/lib/outreach/flags'
 import type { OutreachCall, OutreachContact, OutreachEvent, OutreachMessage } from '@controller/lib/outreach/types'
 import CallPanelClient from './CallPanelClient'
+import DndCheck from './DndCheck'
 import { FlagBadges } from './FlagBadges'
 import { StatusChip } from './OutreachContactsClient'
 import type { Tone } from '@/components/admin/kit/tones'
@@ -211,7 +212,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
             <Field label={tx('outreach.contact.category')} value={c.category || '-'} />
             <Field label={tx('outreach.contact.attempts')} value={`${c.attempts}`} />
             <Field label={tx('outreach.contact.nextAttempt')} value={text.when(c.next_attempt_at)} />
-            <Field label={tx('outreach.contact.dnd')} value={text.dndState(c.dnd_status)} />
+            <Field label={tx('outreach.contact.dnd')} value={<DndCheck<Detail> contact={c} events={events} canWrite={canWrite} onDone={setD} />} />
             <Field label={tx('outreach.contact.optedOut')} value={c.opted_out_at ? text.when(c.opted_out_at) : tx('outreach.contact.no')} />
             <Field label={tx('outreach.contact.flags')} span={3} value={flagList(c.flags).length ? <FlagBadges flags={c.flags} /> : '-'} />
           </Fields>

@@ -1,4 +1,4 @@
-import { CONFIG, ollamaModelFor } from '../config'
+import { CONFIG, RAZER_MODEL } from '../config'
 import { AiClientError, type AiChatRequest, type AiToolCall } from '../../../sdk/types'
 import { OllamaPool } from './ollama-pool'
 
@@ -18,7 +18,7 @@ export function ollamaChat(req: AiChatRequest): Promise<OllamaChatResult> {
 }
 
 async function chatAt(base: string, req: AiChatRequest): Promise<OllamaChatResult> {
-  const model = ollamaModelFor(req)
+  const model = RAZER_MODEL
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), CONFIG.ollamaRequestTimeoutMs)
   try {
@@ -114,5 +114,20 @@ export function ollamaInstalledModels(): Promise<string[]> {
     if (!res.ok) throw new AiClientError(`Ollama tags HTTP ${res.status}`, 'ollama')
     const data = (await res.json()) as { models?: { name?: string; model?: string }[] }
     return (data.models ?? []).map(m => m.name || m.model || '').filter(Boolean)
+  })
+}
+
+/** The model's capabilities from POST /api/show ('completion', 'tools', 'vision', ...); [] when Ollama does not list them. */
+export function ollamaCapabilities(model: string): Promise<string[]> {
+  return ollamaPool.withOllama(async base => {
+    const res = await fetch(`${base}/api/show`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model }),
+      signal: AbortSignal.timeout(CONFIG.ollamaHealthTimeoutMs * 2),
+    })
+    if (!res.ok) throw new AiClientError(`Ollama show HTTP ${res.status}`, 'ollama')
+    const data = (await res.json()) as { capabilities?: unknown }
+    return Array.isArray(data.capabilities) ? data.capabilities.filter((c): c is string => typeof c === 'string') : []
   })
 }

@@ -73,6 +73,19 @@ export function placeCategory(h: Pick<PlaceHit, 'types' | 'primaryType' | 'prima
   return (primary || (own ? typeWords(own) : '') || searched).slice(0, 100)
 }
 
+// Listing and social pages are not a website of their own: those businesses still need one.
+const NOT_A_SITE = /(^|\.)(facebook\.com|fb\.com|instagram\.com|wa\.me|whatsapp\.com|justdial\.com|indiamart\.com|linktr\.ee|business\.site|g\.page|goo\.gl|google\.com|youtube\.com|x\.com|twitter\.com|swiggy\.com|zomato\.com)$/i
+
+/** Whether the listing's website is the business's own site (the Showcase offer is for businesses without one). */
+export function ownWebsite(url: string | null): boolean {
+  if (!url) return false
+  try {
+    return !NOT_A_SITE.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
 export interface PlacePreviewRow extends PlaceHit {
   /** The E.164 Indian mobile, when the listing has one. */
   mobile: string | null

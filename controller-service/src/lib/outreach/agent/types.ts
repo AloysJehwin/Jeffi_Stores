@@ -157,6 +157,8 @@ export interface ToolMeta {
   cancelOnInterrupt?: boolean
   /** Runs in the background: the model hears "started" at once and the result is spoken in later (agent/background.ts). */
   background?: boolean
+  /** Decides nothing for the talk, as a quiet catalog tool (ToolDef.quiet): the agent's line goes on and the tool runs behind it. */
+  quiet?: boolean
 }
 
 /** A tool built on the canvas rather than taken from the catalog. */
@@ -182,6 +184,8 @@ export interface AgentAttachment {
   /** The greeting says in its own words that the call is recorded (recording-notice.ts). */
   announced?: boolean
   instruction?: string
+  /** The step's own lines after what the agent knows about us. */
+  aboutUs?: string
   language?: string
   maxToolCallsPerTurn: number
   /** Catalog tools from the attached tool.<name> nodes. */
@@ -261,6 +265,8 @@ export interface ToolContext {
   unlimited?: boolean
   /** Skill ref for evidence ("showcase-offer/2026-11-24.1" for the builtin default). */
   scriptVersion: string
+  /** Voice: the caller's latest words as voice-service heard them, newer than the stored transcript. */
+  heard?: string
 }
 
 export interface ToolResult {
@@ -389,6 +395,8 @@ export interface SkillMeta {
   scriptVersion: string | null
   /** Front matter `modules:` (skill/modules): the playbook, rendered as numbered steps before the skill's own section. Absent for a plain skill. */
   modules?: string[]
+  /** Front matter `opening: offer`: the call opens with the offer in one breath and stays short (prompt.ts greeting); absent: the plain greeting. */
+  opening?: 'offer'
 }
 
 export interface ParsedSkill {
@@ -444,12 +452,20 @@ export interface RenderContext {
   now: Date
   /** A previous answered call with this contact. */
   continuing: boolean
+  /** That call was cut off minutes ago: this one carries on from its last turns. */
+  cutOff?: { minutesAgo: number; lastTurns: readonly string[] }
   /** They called us. */
   called?: boolean
   consentWhatsApp: boolean
   previewStarted: boolean
   /** false: a draft exists but its link never reached them. */
   previewSent?: boolean
+  /** When the link last went to them (ISO), as they remember it: also from an earlier test run. */
+  linkSentAt?: string
+  /** They said yes to going live; it goes live when the design is ready. */
+  liveAsked?: boolean
+  /** The design on their preview: being made, the full one, or the ready-made one. */
+  design?: 'designing' | 'ready' | 'sketch'
   published: boolean
   known: KnownBrief
   /** What came with the lead (its listing or list row) and nobody has said yet: it goes on their site as it is. */
@@ -474,6 +490,10 @@ export interface RenderContext {
   /** A workflow call's context: facts the prompt lists and an extra instruction. */
   facts?: Record<string, string | number | boolean>
   instruction?: string
+  /** The contact's source, for where their number came from (a workflow's source input wins: facts.source). */
+  source?: string | null
+  /** The AI Agent step's own lines after what the agent knows about us (about-us.ts). */
+  aboutUs?: string
 }
 
 /** The model behind a gateway turn. Production: aiChat through the AI gateway; tests and the E2E: a scripted brain. */

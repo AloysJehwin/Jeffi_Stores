@@ -37,7 +37,7 @@ vi.mock('@/lib/support/agent/actions', () => ({ attachActionsToMessage: vi.fn(),
 
 import { runSupportTurn } from '@/lib/support/agent/run'
 import { runSupportTool } from '@/lib/support/agent/tools'
-import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
+import { defaultsForCountry, INDIA_REGION, LOCALES, LOCALE_INFO } from '@jeffi/i18n'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -74,6 +74,16 @@ describe('support assistant turn', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     await runSupportTurn('s-1')
     expect(h.postMessage).toHaveBeenCalledWith(expect.objectContaining({ sender: 'system', text: expect.stringMatching(/^எங்கள் உதவியாளர்/), lang: 'ta' }))
+  })
+
+  it("is told to answer in the customer's language, any shop language, right to left ones too", async () => {
+    h.aiChat.mockResolvedValue({ content: 'Ok.', provider: 'anthropic', model: 'm' })
+    for (const l of LOCALES) {
+      h.aiChat.mockClear()
+      h.session.customer_lang = l
+      await runSupportTurn('s-1')
+      expect(h.aiChat.mock.calls[0][0].messages[0].content, l).toContain(`Reply in ${LOCALE_INFO[l].english}, the customer's language`)
+    }
   })
 
   it("a plan without AI keeps the store's menu bot (no model involved)", async () => {

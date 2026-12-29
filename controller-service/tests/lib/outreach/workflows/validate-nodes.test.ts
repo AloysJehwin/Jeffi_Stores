@@ -61,6 +61,20 @@ describe('agents', () => {
 })
 
 describe('messages', () => {
+  it('ask on WhatsApp: option limits per kind, a template for a closed chat, a reminder before the deadline', () => {
+    const ask = (config: Record<string, unknown>) => one('whatsapp.ask', { question: 'Open on Sundays?', ...config }, 'answered')
+    expect(errorsOf(ask({ answerType: 'buttons', options: ['a', 'b', 'c', 'd'] }), 'options')).toContain('WhatsApp allows up to 3 buttons')
+    expect(errorsOf(ask({ answerType: 'list', options: ['x'.repeat(25)] }), 'options')).toContain('A list row is at most 24 characters')
+    expect(errorsOf(ask({ answerType: 'buttons', options: [] }), 'options')).toEqual(['Options is required'])
+    expect(errorsOf(ask({ answerType: 'free' }), 'options')).toEqual([])
+    expect(errorsOf(ask({ template: 'details_needed', remindAfterMinutes: 90, timeoutMinutes: 60 }), 'remindAfterMinutes')).toEqual(['The reminder has to come before the wait ends'])
+    expect(errorsOf(ask({ templateAsks: true }), 'template')).toEqual(['"The template asks the question" needs a template'])
+    const bare = ask({})
+    expect(bare.ok).toBe(true)
+    expect(bare.warnings.map(w => w.message).join(' ')).toContain('Pick an approved template')
+    expect(ask({ template: 'details_needed' }).warnings.filter(w => w.field === 'template')).toEqual([])
+  })
+
   it('buttons: 1 to 3, 20 characters, distinct, a question of at most 1024', () => {
     expect(errorsOf(one('whatsapp.buttons', { body: 'Q', buttons: ['a', 'b', 'c', 'd'] }, 'a'), 'buttons')).toContain('WhatsApp allows up to 3 buttons')
     expect(errorsOf(one('whatsapp.buttons', { body: 'Q', buttons: ['x'.repeat(21)] }, 'timeout'), 'buttons')).toContain('A button label is at most 20 characters')

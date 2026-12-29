@@ -235,6 +235,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         <div className="relative flex-1 min-w-0">
           <AutoGrowTextarea
             ref={input}
+            dir="auto"
             value={text}
             maxRows={7}
             disabled={disabled}

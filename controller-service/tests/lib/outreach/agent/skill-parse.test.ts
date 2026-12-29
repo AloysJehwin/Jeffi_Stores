@@ -116,6 +116,14 @@ describe('frontmatter fields', () => {
     expect(parseSkill('---\nname: x\nlanguages: [ta, hi]\n---\n## Voice\nv').skill!.meta.defaultLanguage).toBe('ta')
   })
 
+  it('opening: offer marks the one-breath offer opening; any other value is an error and leaves the plain greeting', () => {
+    expect(parseSkill('---\nname: x\nopening: offer\n---\n## Voice\nv').skill!.meta.opening).toBe('offer')
+    expect(parseSkill('---\nname: x\n---\n## Voice\nv').skill!.meta.opening).toBeUndefined()
+    const bad = parseSkill('---\nname: x\nopening: shout\n---\n## Voice\nv')
+    expect(codes(bad, 'error')).toContain('unknown_opening')
+    expect(bad.skill!.meta.opening).toBeUndefined()
+  })
+
   it('reports bad values as errors and falls back to defaults', () => {
     const r = parseSkill(
       ['---', 'name: Bad Name', 'flow: three_call', 'channels: [voice, sms]', 'languages: [en, xx]', 'default_language: hi', 'tools:', '  email: [a]', 'limits:', '  max_agent_calls: 0', '  nope: 1', '  max_turns_per_day: 2.5', 'surprise: 1', '---', '## Voice', 'v'].join('\n')

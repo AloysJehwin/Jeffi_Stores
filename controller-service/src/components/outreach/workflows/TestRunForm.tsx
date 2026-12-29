@@ -5,14 +5,13 @@ import Link from 'next/link'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
-import { FormGrid } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import type { WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import ExecutionDetail, { skipReason } from '../executions/ExecutionDetail'
-import TypedInput from '../executions/TypedInput'
+import InputsForm from '../executions/InputsForm'
 import { textKey } from './node-text'
 import { executionPath, runPath } from './types'
 import { blankRow, cleanRow, EXEC_API, missingIn, startedToast, TEST_MAX_ROWS, type ExecutionDetailData, type ExecutionRow, type InputRow, type RowIssue } from '../executions/types'
@@ -59,7 +58,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
 
   const incomplete = rows.flatMap((r, i) => (missingIn(inputs, r).length ? [i + 1] : []))
   const problem = incomplete.length ? tw('testRun.fillRequired', { rows: incomplete.join(', ') }) : null
-  const setCell = (i: number, name: string, v: unknown) => setRows(rs => rs.map((r, n) => (n === i ? { ...r, [name]: v } : r)))
+  const setRow = (i: number, row: InputRow) => setRows(rs => rs.map((r, n) => (n === i ? row : r)))
 
   async function submit() {
     setBusy(true)
@@ -96,19 +95,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
                   <span className="text-xs font-medium text-foreground-muted">{tw('testRun.row', { number: i + 1 })}</span>
                   {rows.length > 1 && <IconButton icon={Trash2} label={tw('testRun.removeRow', { number: i + 1 })} variant="danger" disabled={locked} onClick={() => setRows(rs => rs.filter((_, n) => n !== i))} />}
                 </div>
-                <FormGrid>
-                  {inputs.map(f => (
-                    <TypedInput
-                      key={f.name}
-                      input={f.name === subject ? { ...f, description: [f.description, tw('testRun.subjectNote')].filter(Boolean).join(' · ') } : f}
-                      value={r[f.name]}
-                      onChange={v => setCell(i, f.name, v)}
-                      error={bad?.problems?.find(p => p.field === f.name)?.message ?? (bad?.missing.includes(f.name) ? tw('testRun.isRequired') : undefined)}
-                      disabled={locked}
-                    />
-                  ))}
-                </FormGrid>
-                {bad?.error && <p role="alert" className="mt-2 break-words text-xs text-red-600 dark:text-red-400">{bad.error}</p>}
+                <InputsForm inputs={inputs} row={r} subject={subject} onChange={row => setRow(i, row)} issue={bad} disabled={locked} />
               </div>
             )
           })}

@@ -6,6 +6,8 @@ export function normalizePhone(raw: unknown): string | null {
   // spreadsheet numbers that went through a float
   if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, '')
   const digits = s.replace(/\D/g, '')
+  // "+65 9123 4567" has ten digits too: another country's number never becomes an Indian one.
+  if (/^\(?\+/.test(s) && !digits.startsWith('91')) return null
   let national: string
   if (digits.length === 10) national = digits
   else if (digits.length === 11 && digits.startsWith('0')) national = digits.slice(1)

@@ -221,6 +221,8 @@ export interface WaitSpec {
   timeoutAt: string | null
   /** ISO start of the advance that parked: an event created at or after it satisfies this wait (the inbox reads it). */
   since?: string
+  /** One-run events: among the waits an event matches, one whose entry here equals the event's data (lists: any of) goes before newer ones; an earlier entry first. */
+  prefer?: Record<string, unknown>[]
 }
 
 export interface RunAnnotation {
@@ -321,7 +323,7 @@ export interface WorkflowGlobalSettings {
   updatedAt: string | null
 }
 
-export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.event', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
+export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.event', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'contact.stopped', 'custom'] as const
 export type WorkflowEventKind = (typeof WORKFLOW_EVENT_KINDS)[number]
 
 export interface WorkflowEvent {
@@ -337,7 +339,7 @@ export interface WorkflowEvent {
 
 /** What a node's executor returns; the engine records a step and moves on. */
 export type NodeResult =
-  | { kind: 'next'; port: string; output?: Record<string, unknown>; /** Merged into the run's {{vars.*}} (the Set node). */ vars?: Record<string, unknown> }
+  | { kind: 'next'; port: string; output?: Record<string, unknown>; /** Merged into the run's {{vars.*}} (the Set node). */ vars?: Record<string, unknown>; /** Fills run inputs that are still empty ({{input.*}}): what a trigger read out of the notes. */ input?: Record<string, unknown> }
   | { kind: 'wait'; wait: Omit<WaitSpec, 'nodeId'>; output?: Record<string, unknown> }
   | { kind: 'delay'; until: string; blocked?: boolean; reason?: string; heldBy?: Record<string, unknown> }
   | { kind: 'end'; outcome: string; output?: Record<string, unknown>; /** Stored as the run's context.result. */ result?: Record<string, unknown> }

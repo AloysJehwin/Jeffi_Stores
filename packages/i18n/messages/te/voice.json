@@ -8,6 +8,14 @@
       "again": "Hello! నేనండి, Jeffi Stores నుంచి {name}, మళ్ళీ చేస్తున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇప్పుడు మాట్లాడొచ్చా?",
       "called": "Hello! Jeffi Stores నుంచి {name} మాట్లాడుతున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. చెప్పండి, ఏం help కావాలి?"
     },
+    "opening": {
+      "owner": "Hello {owner} గారు! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, {business} కి కూడా ఒకటి చేసి చూపించాలని ఉంది. Link ఈ number కి WhatsApp చేయనా అండి?",
+      "business": "Hello, {business}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేసి చూపించాలని ఉంది. Link ఈ number కి WhatsApp చేయనా అండి?",
+      "name": "Hello {owner} గారు! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేయాలని ఉంది. మీ shop పేరు ఏంటండి?",
+      "nobody": "Hello! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఇక్కడి shops కి free గా websites చేసి ఇస్తున్నామండి, మీ shop కి కూడా ఒకటి చేయాలని ఉంది. మీ shop పేరు ఏంటండి?",
+      "sent": "Hello, {business}! నేను Jeffi Stores నుంచి {name} మాట్లాడుతున్నా, బాగున్నారని అనుకుంటున్నా. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. మీ shop కి ఒక free website WhatsApp లో పంపించామండి. చూడటానికి time దొరికిందా?",
+      "cutOff": "Hello! నేనండి, Jeffi Stores నుంచి {name}, sorry, call కట్ అయింది. ఈ call record అవుతోందండి, మీకు తెలియాలని చెప్తున్నా. ఎక్కడ ఆగామో అక్కడి నుంచి మాట్లాడదామా?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
@@ -72,5 +80,32 @@
     "whatsapp": "మీ స్టోర్‌కు WhatsApp లింక్ చేయండి: {url}",
     "domains": "మీ డొమైన్లు: {url}",
     "support": "Jeffi Stores టీమ్ సహాయం: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "ఆ"
+    },
+    "now": {
+      "first": "ఇప్పుడు {thing} change చేస్తున్నానండి.",
+      "second": "{thing} change అవుతోంది, కొన్ని seconds అండి."
+    },
+    "next": "ఇప్పుడు next, {thing} change చేస్తున్నానండి.",
+    "still": {
+      "first": "{thing} change ఇంకా జరుగుతోందండి, కొంచెం ఆగండి.",
+      "second": "ఇంకొన్ని seconds అండి, {thing} change అవుతోంది.",
+      "third": "{thing} change మీదే ఉన్నానండి, ఒక్క నిమిషం."
+    },
+    "applied": {
+      "first": "{thing} change అయిపోయిందండి, మీ page లో ఉంది. Time ఉన్నప్పుడు చూడండి.",
+      "second": "{thing} change పూర్తయిందండి, page లో వచ్చేసింది. Free అయినప్పుడు చూడండి."
+    },
+    "partly": "{thing} change కొంచెమే అయిందండి, అంతవరకే page లో ఉంది.",
+    "failed": "Sorry అండి, {thing} change ఇప్పుడు కుదరలేదు.",
+    "longer": "దీనికి ఇంకొంచెం టైమ్ పడుతుందండి. పూర్తయ్యాక WhatsApp లో పంపిస్తాను. Thank you, bye!"
   }
 }

@@ -48,6 +48,7 @@
   "aVerificationCodeHasBeenSentTo": "మీ ఇమెయిల్‌కు వెరిఫికేషన్ code పంపాం.",
   "tenantNotFound": "టెనెంట్ కనుగొనబడలేదు",
   "invalidWorkflowId": "చెల్లని వర్క్‌ఫ్లో ఐడి",
+  "notesEmpty": "ముందు నోట్స్ రాయండి లేదా పేస్ట్ చేయండి",
   "invalidRunId": "చెల్లని రన్ ఐడి",
   "invalidAgentId": "చెల్లని ఏజెంట్ ఐడి",
   "unknownProgram": "తెలియని ప్రోగ్రామ్",

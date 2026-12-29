@@ -93,7 +93,7 @@ describe('owner agents', () => {
     for (const s of voice) {
       const sk = validateSkill(s.content, { builtin: true }).skill!
       expect(sk.meta.flow).toBe('one_call')
-      expect(sk.sections.voice, s.slug).toContain('09:30 and 20:30')
+      expect(sk.sections.voice, s.slug).toContain('10:00 and 20:30')
       expect(sk.meta.tools.voice.some(n => ['markOutcome', 'endCall', 'scheduleCallback'].includes(n))).toBe(true)
       expect(sk.meta.tools.voice, s.slug).toContain('recordConsent')
       expect(sk.sections.voice, s.slug).toContain('recordConsent')

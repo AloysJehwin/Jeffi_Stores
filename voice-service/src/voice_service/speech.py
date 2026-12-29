@@ -91,19 +91,25 @@ def _build_stt(engine: str, cfg: VoiceConfig, settings: Any, language: Any, opts
     if engine == "azure":
         from pipecat.services.azure.stt import AzureSTTService
 
-        return AzureSTTService(
+        from .speech_services import respelled_class
+
+        # Pipecat's Azure service takes no phrase list: our name is only respelled in what it writes.
+        return respelled_class(AzureSTTService)(
             api_key=cfg.azure_api_key,
             region=cfg.azure_region,
             settings=AzureSTTService.Settings(language=language),
         )
     from pipecat.services.sarvam.stt import SarvamSTTService
 
+    from .our_name import OUR_NAME
     from .speech_services import stt_class
 
+    model = stt_model(cfg, settings, o)
     return stt_class(SarvamSTTService)(
         api_key=cfg.sarvam_api_key,
         mode=o.get("mode") or settings.stt_mode,
-        settings=SarvamSTTService.Settings(model=stt_model(cfg, settings, o), language=language),
+        settings=SarvamSTTService.Settings(model=model, language=language),
+        **({"keyterms": [OUR_NAME]} if getattr(settings, "stt_name_hint", False) and model == "saaras:v4" else {}),  # only v4 takes hints
     )
 
 

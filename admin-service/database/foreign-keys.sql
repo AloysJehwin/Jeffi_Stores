@@ -881,6 +881,12 @@ ALTER TABLE ONLY public.support_message_attachments
 ALTER TABLE ONLY public.support_ai_actions
     ADD CONSTRAINT support_ai_actions_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.support_note_closes
+    ADD CONSTRAINT support_note_closes_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.support_note_closes
+    ADD CONSTRAINT support_note_closes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.reply_context_sends
     ADD CONSTRAINT reply_context_sends_context_id_fkey FOREIGN KEY (context_id) REFERENCES public.reply_contexts(id) ON DELETE CASCADE;
 

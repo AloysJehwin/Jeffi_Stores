@@ -18,6 +18,7 @@ vi.mock('@controller/lib/outreach/session', () => ({
   readVoiceSettings: async () => ({ provider: 'exotel', settings: { sarvam: { voices: { en: 'ishita', ta: 'kavya' } } } }),
   knownBrief: async () => ({}),
   hadAnsweredCall: async () => false,
+  cutOffCall: async () => null,
   previewLinkSent: async () => true,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,
@@ -113,7 +114,7 @@ describe('buildVoiceSession with a job context', () => {
 
   it('takes the business and the owner from the facts, for the prompt and the greeting, and lists the rest', async () => {
     const s = (await session({ facts: FACTS, instruction: 'Pitch the 7-day trial' }))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }))
+    expect(s.greeting).toBe(LINES.en.opening('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }))
     expect(s.systemPrompt).toContain('Sri Ganesh Sweets')
     expect(s.systemPrompt).toContain('Sweet shop, Madurai (from the lead list, not confirmed)')
     expect(s.systemPrompt).toContain('- Google rating: 4.6')

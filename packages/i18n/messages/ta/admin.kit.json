@@ -240,6 +240,9 @@
   "actions": {
     "noWriteAccess": "உங்களுக்கு எழுதும் அணுகல் இல்லை",
     "copy": "நகலெடு",
+    "details": "விவரங்கள்",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "விவரங்கள்: மேலும் {count}",
     "done": "முடிந்தது.",
     "failed": "ஏதோ தவறு நடந்துவிட்டது.",
     "kind": {
