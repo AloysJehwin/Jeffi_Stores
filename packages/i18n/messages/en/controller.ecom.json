@@ -2574,7 +2574,8 @@
       "split": "The platform commission and gateway fee come off. The rest is yours.",
       "bankTitle": "It settles to your bank",
       "bank": "The payment provider pays your settlement account and gives a bank reference (UTR)."
-    }
+    },
+    "forStore": "For {store}"
   },
   "compute": {
     "metaTitle": "Plan & servers",

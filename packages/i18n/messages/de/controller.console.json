@@ -119,9 +119,12 @@
         "undoRefused": {
           "undone": "Diese Zusammenführung wurde bereits rückgängig gemacht.",
           "laterMerge": "Der behaltene Kunde wurde seitdem mit einem anderen zusammengeführt. Zuerst diese Zusammenführung rückgängig machen.",
-          "notFound": "Diese Zusammenführung gibt es nicht mehr."
+          "notFound": "Diese Zusammenführung gibt es nicht mehr.",
+          "payout": "Das Rückgängigmachen würde die Einnahmen von {store} auf ein anderes Bankkonto leiten. Nichts wurde geändert."
         },
-        "noun": "Zusammenführungen"
+        "noun": "Zusammenführungen",
+        "locked": "Zusammenführen und Rückgängigmachen ist Plattform-Mitarbeitenden vorbehalten, die Kunden ändern dürfen.",
+        "signedOut": "Beide werden abgemeldet und melden sich neu an."
       },
       "dialog": {
         "title": "Kunden zusammenführen",
@@ -149,7 +152,10 @@
           "merged": "Einer von beiden wurde bereits zusammengeführt.",
           "system": "Das Systemkonto der Kundenansprache kann nicht zusammengeführt werden.",
           "bank": "{email} hat eigene Bankdaten und mehr als ein Unternehmen. Zuerst jedem Unternehmen eigene Bankdaten geben.",
-          "notFound": "Einer von beiden existiert nicht mehr."
+          "notFound": "Einer von beiden existiert nicht mehr.",
+          "flagship": "Der eigene Arbeitsbereich von Jeffi Stores wird nie zusammengeführt.",
+          "pending": "Der Shop-Antrag für {name} ist nicht abgeschlossen. Zuerst genehmigen und den Shop live gehen lassen oder ablehnen, dann zusammenführen.",
+          "payout": "Die Zusammenführung würde die Einnahmen von {store} auf ein anderes Bankkonto leiten. Nichts wurde zusammengeführt."
         },
         "typeToConfirm": "Zum Bestätigen {email} eingeben",
         "confirm": "Zusammenführen",
@@ -158,8 +164,11 @@
         "mismatch": "{email} genau so eingeben.",
         "nameInvalid": "Einen der beiden Namen wählen.",
         "failed": "Die Kunden konnten nicht zusammengeführt werden.",
-        "networkError": "Netzwerkfehler. Bitte erneut versuchen."
-      }
+        "networkError": "Netzwerkfehler. Bitte erneut versuchen.",
+        "signedOut": "Beide werden abgemeldet und melden sich neu an.",
+        "unmatched": "Nichts verbindet diese beiden Kunden: keine gemeinsame E-Mail, Telefonnummer oder Steuernummer. Nur zusammenführen, wenn sicher ist, dass es eine Person ist."
+      },
+      "locked": "Zusammenführen und Rückgängigmachen ist Plattform-Mitarbeitenden vorbehalten, die Kunden ändern dürfen."
     }
   },
   "tenantDetail": {
@@ -205,7 +214,10 @@
         "storeBuilding": "Für diesen Kunden wird gerade ein Shop aufgebaut. Stoppen Sie das zuerst.",
         "flagship": "Der eigene Shop der Plattform kann nicht gelöscht werden.",
         "platform": "Die Plattform kann nicht gelöscht werden."
-      }
+      },
+      "siteEnquiries": "{count, plural, one {{count} Anfrage über {host}} other {{count} Anfragen über {host}}}",
+      "logins": "{count, plural, one {{count} gespeicherte Anmeldung eines verbundenen Dienstes} other {{count} gespeicherte Anmeldungen verbundener Dienste}}",
+      "papers": "{count, plural, one {{count} Steuer- oder Identitätsnachweis} other {{count} Steuer- und Identitätsnachweise}}"
     }
   },
   "studioPreview": {
