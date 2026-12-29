@@ -112,6 +112,8 @@ export const PATCHES = [
   { file: 'infra/deploy/ai-platform/overlays/razer/kustomization.yaml', optional: true, find: '#   kubectl apply -k deploy/overlays/razer', replace: '#   kubectl apply -k infra/deploy/ai-platform/overlays/razer' },
   // A test's regex escapes the slashes of the path core-resize.sh prints, which no rule reads.
   { file: 'infra/deploy/azure/postgres/apply.test.mjs', find: 'way back: bash deploy\\/azure\\/core-resize\\.sh', replace: 'way back: bash infra\\/deploy\\/azure\\/core-resize\\.sh' },
+  // Init lists the scripts workflows run with an unanchored group, which would read deploy/x.sh out of infra/deploy/x.sh.
+  { file: '.github/workflows/ci.yml', find: "grep -ohE '(\\.github/scripts|deploy)/[A-Za-z0-9_./-]+\\.sh'", replace: "grep -ohE '(\\.github/scripts|infra/deploy)/[A-Za-z0-9_./-]+\\.sh'" },
   // Folders that are not store code, for the locale check: tooling and the AI and voice services; infra/shared is.
   {
     file: 'infra/scripts/lib/store-locale.mjs',
