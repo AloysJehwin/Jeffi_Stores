@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 export interface FakeDb {
   contact: Record<string, any> | null
   suppressed: Set<string>
-  messages: Array<{ id: string; direction: string; template_slug: string | null; body: string; provider_message_id: string | null; status: string }>
+  messages: Array<{ id: string; direction: string; template_slug: string | null; body: string; provider_message_id: string | null; status: string; created_at?: number }>
   events: Array<{ id: number; contact_id: string | null; kind: string; data: any; actor: string | null; created_at: string }>
   query: ReturnType<typeof vi.fn>
   pool: { query: ReturnType<typeof vi.fn>; connect: () => Promise<{ query: ReturnType<typeof vi.fn>; release: () => void }> }
@@ -13,7 +13,17 @@ export interface FakeDb {
 export function fakeDb(): FakeDb {
   const db = { contact: null, suppressed: new Set<string>(), messages: [], events: [] } as unknown as FakeDb
   db.query = vi.fn(async (sql: string, p: any[] = []) => {
-    if (/^(BEGIN|COMMIT|ROLLBACK)/.test(sql)) return { rows: [] }
+    if (/^(BEGIN|COMMIT|ROLLBACK)/.test(sql) || sql.includes('pg_advisory_xact_lock')) return { rows: [] }
+    // inbound-order.ts: the messages still being received (a crash's rows, older than p[1] seconds, not among them), and their end.
+    const receiving = () => db.messages.filter(m => m.status === 'receiving' && m.created_at! > Date.now() - p[1] * 1000)
+    if (sql.includes("direction = 'in' AND status = 'receiving'")) return { rows: receiving() }
+    if (sql.includes('FROM outreach_messages WHERE id = ANY')) return { rows: receiving().filter(m => p[0].includes(m.id)) }
+    if (sql.includes('UPDATE outreach_messages SET')) {
+      const row = db.messages.find(m => m.id === p[0] && (!sql.includes("AND status = 'receiving'") || m.status === 'receiving'))
+      if (row) Object.assign(row, sql.includes('SET body') ? { body: p[1] } : { status: 'received' })
+      return { rows: [], rowCount: row ? 1 : 0 }
+    }
+    if (sql.includes('FROM outreach_messages w JOIN outreach_contacts c')) return { rows: db.contact?.phone === p[1] ? db.messages.filter(m => m.direction === 'in' && m.provider_message_id === p[0]) : [] }
     if (sql.includes('FROM outreach_contacts WHERE phone') || sql.includes('FROM outreach_contacts c WHERE c.phone')) return { rows: db.contact && db.contact.phone === p[0] ? [db.contact] : [] }
     if (sql.includes('FROM outreach_contacts WHERE id')) return { rows: db.contact && db.contact.id === p[0] ? [db.contact] : [] }
     if (sql.includes('UPDATE outreach_contacts SET status')) {
@@ -29,7 +39,7 @@ export function fakeDb(): FakeDb {
     if (sql.includes('INSERT INTO outreach_messages')) {
       const inbound = sql.includes("'in'")
       const row = inbound
-        ? { id: `m${db.messages.length + 1}`, direction: 'in', template_slug: null, body: p[1], provider_message_id: p[2], status: 'received' }
+        ? { id: `m${db.messages.length + 1}`, direction: 'in', template_slug: null, body: p[1], provider_message_id: p[2], status: p[3], created_at: Date.now() }
         : { id: `m${db.messages.length + 1}`, direction: 'out', template_slug: p[1], body: p[2], provider_message_id: p[3], status: p[4] }
       db.messages.push(row)
       return { rows: [{ id: row.id }] }

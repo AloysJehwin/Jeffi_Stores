@@ -101,7 +101,7 @@ export function contactsFromCloud(m: CloudInboundMessage): ReplyContactCard[] {
   }))
 }
 
-/** Twilio's MediaUrlN / MediaContentTypeN (a contact card comes as a vCard file: kept as a document). */
+/** Twilio's MediaUrlN / MediaContentTypeN. A contact card comes as a vCard file: a document here, but the Drive takes no vCards, so it is not kept. */
 export function mediaRefsFromTwilio(params: Record<string, string>): InboundMediaRef[] {
   const n = Math.min(Number(params.NumMedia) || 0, MAX_REFS)
   return Array.from({ length: n }, (_, i) => ({ url: params[`MediaUrl${i}`], mime: params[`MediaContentType${i}`] || '' }))

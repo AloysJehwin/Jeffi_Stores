@@ -3,6 +3,7 @@ import { detectLang } from '@/lib/support/translate'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { findActiveByPhone } from './contacts'
+import { handedOver, waitForEarlier } from './inbound-order'
 import { normalizePhone } from './phone'
 import { PROGRAM_OF } from './agent/types'
 import { InvalidTransitionError, transition } from './state'
@@ -107,8 +108,10 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
   const viaWorkflow = !contact
   if (!contact) contact = await waitingWorkflowContact(m.from)
   if (!contact) {
-    // The team number's own inbox records and answers a STOP.
-    if (m.audience !== 'team' && isOptOut(m.text)) await stopMessagedLead(m)
+    // The team number's own inbox knows its messages, and records and answers a STOP.
+    if (m.audience === 'team') return false
+    if (await storedBefore(m)) return true
+    if (isOptOut(m.text)) await stopMessagedLead(m)
     return false
   }
   try {
@@ -118,6 +121,23 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
     await recordEvent(contact.id, 'whatsapp_inbound_failed', { actor: ACTOR, data: { error: e instanceof Error ? e.message : String(e) } }).catch(() => {})
   }
   return true
+}
+
+/** The provider sent a message again that was handled here, though no run waits for this number any more. False when that cannot be looked up. */
+async function storedBefore(m: OutreachInbound): Promise<boolean> {
+  const e164 = normalizePhone(m.from)
+  if (!e164 || !m.providerMessageId) return false
+  try {
+    const r = await outreachPool().query(
+      `SELECT 1 FROM outreach_messages w JOIN outreach_contacts c ON c.id = w.contact_id
+        WHERE w.provider_message_id = $1 AND w.direction = 'in' AND c.phone = $2 LIMIT 1`,
+      [m.providerMessageId, e164]
+    )
+    return r.rows.length > 0
+  } catch (e) {
+    console.error('[outreach] repeated message not looked up', e instanceof Error ? e.message : e)
+    return false
+  }
 }
 
 /**
@@ -222,15 +242,29 @@ const keeper = (contact: OutreachContact, m: OutreachInbound, number: WaNumber) 
 export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean; number?: WaNumber } = {}): Promise<InboundResult> {
   const number = opts.number ?? (m.audience === 'team' ? 'team' : waAudience(contact))
   const hasMedia = !!m.hasMedia || !!m.media?.length
-  const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia, keep: keeper(contact, m, number), location: m.location, contacts: m.contacts })
+  const lang = replyLanguage(contact, m.text)
+  const stop = isOptOut(m.text)
+  let stopped: Promise<boolean> | undefined
+  const stopNow = () => (stopped ??= optOut(contact, lang, { via: 'keyword', text: m.text }))
+  const keepFiles = keeper(contact, m, number)
+  // STOP written under a photo does not wait for the photo.
+  const keep = keepFiles && (async () => {
+    if (stop) await stopNow()
+    return keepFiles()
+  })
+  const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia, keep, location: m.location, contacts: m.contacts })
   if (!stored) return { action: 'duplicate' }
   const carried: Carried = { ...replyMediaFields(stored.media, { location: m.location, contacts: m.contacts }), hasMedia }
   if (m.providerMessageId && !captureMode() && m.audience !== 'team') void markWhatsAppRead(m.providerMessageId, waAudience(contact))
-  const lang = replyLanguage(contact, m.text)
-  if (isOptOut(m.text)) return { action: 'opted_out', confirmed: await optOut(contact, lang, { via: 'keyword', text: m.text }) }
-  const resumed = await resumeWorkflows(contact, m, stored.messageId, carried)
-  if (resumed > 0) return { action: 'workflow', resumed }
-  if ((await startMessageWorkflows(contact, m, stored.messageId, carried)) > 0) return { action: 'workflow', resumed: 0 }
+  try {
+    if (stop) return { action: 'opted_out', confirmed: await stopNow() }
+    await waitForEarlier(stored.behind)
+    const resumed = await resumeWorkflows(contact, m, stored.messageId, carried)
+    if (resumed > 0) return { action: 'workflow', resumed }
+    if ((await startMessageWorkflows(contact, m, stored.messageId, carried)) > 0) return { action: 'workflow', resumed: 0 }
+  } finally {
+    if (stored.receiving) await handedOver(stored.messageId)
+  }
   // Reached only because a workflow waited for it, and it no longer does: nothing for the legacy agent.
   if (opts.workflowOnly) return { action: 'no_reply', tools: [] }
   // A team member has the lead (Team WhatsApp): the AI does not answer.

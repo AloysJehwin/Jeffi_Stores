@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fakeDb, CONTACT, type FakeDb } from './wa-fake-db'
 
-const h = vi.hoisted(() => ({ db: null as any, sendByTemplate: vi.fn(), sendWhatsAppDirect: vi.fn() }))
+const h = vi.hoisted(() => ({ db: null as any, sendByTemplate: vi.fn(), sendWhatsAppDirect: vi.fn(), eraseKept: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => h.db.pool }))
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: h.sendByTemplate }))
 vi.mock('@/lib/shared/whatsapp', () => ({ sendWhatsAppDirect: h.sendWhatsAppDirect }))
 vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
+vi.mock('@controller/lib/outreach/reply-files', () => ({ eraseKeptFiles: h.eraseKept }))
 
 import {
   captureMode, missingText, readCapturedWhatsApp, recordInbound, sendLibraryTemplate, sendOutreachTemplate, sendOutreachText, templateVariables, windowOpen,
@@ -215,7 +216,7 @@ describe('recordInbound', () => {
   it('stores the message and opens the window for 24h from it', async () => {
     const at = new Date('2026-11-24T06:00:00Z')
     const r = await recordInbound(CONTACT, { text: ' our hours are 9 to 9 ', providerMessageId: 'wamid.1', receivedAt: at, hasMedia: true })
-    expect(r).toEqual({ messageId: 'm1', windowExpiresAt: new Date('2026-11-25T06:00:00Z'), media: [] })
+    expect(r).toEqual({ messageId: 'm1', windowExpiresAt: new Date('2026-11-25T06:00:00Z'), media: [], receiving: false, behind: [] })
     expect(db.messages[0]).toMatchObject({ direction: 'in', body: 'our hours are 9 to 9\n[attachment]', provider_message_id: 'wamid.1' })
     expect(windowOpen(db.contact as any, new Date('2026-11-25T05:59:00Z'))).toBe(true)
     expect(windowOpen(db.contact as any, new Date('2026-11-25T06:01:00Z'))).toBe(false)
@@ -232,5 +233,37 @@ describe('recordInbound', () => {
     await recordInbound(CONTACT, { text: 'b', providerMessageId: 'w2', receivedAt: new Date('2026-11-24T08:00:00Z') })
     await recordInbound(CONTACT, { text: 'a', providerMessageId: 'w1', receivedAt: new Date('2026-11-24T07:00:00Z') })
     expect(new Date(db.contact!.wa_window_expires_at).toISOString()).toBe('2026-11-25T08:00:00.000Z')
+  })
+
+  it('fetches files only once the row is stored, one message of a contact at a time, and leaves it receiving', async () => {
+    const keep = vi.fn(async () => {
+      expect(db.query.mock.calls.map(c => String(c[0])).filter(q => /^(BEGIN|COMMIT)|advisory/.test(q))).toEqual(['BEGIN', 'SELECT pg_advisory_xact_lock(hashtext($1))', 'COMMIT'])
+      expect(db.contact!.wa_window_expires_at).toBeTruthy()
+      return []
+    })
+    expect(await recordInbound(CONTACT, { text: '', providerMessageId: 'wamid.1', keep })).toMatchObject({ messageId: 'm1', receiving: true, behind: [] })
+    expect(keep).toHaveBeenCalledTimes(1)
+    expect(db.messages[0]).toMatchObject({ body: '[attachment]', status: 'receiving' })
+    expect(await recordInbound(CONTACT, { text: 'our logo', providerMessageId: 'wamid.2' })).toMatchObject({ messageId: 'm2', receiving: true, behind: ['m1'] })
+  })
+
+  it('a failure after the row is stored does not leave it receiving', async () => {
+    const run = db.query.getMockImplementation()!
+    db.query.mockImplementation(async (sql: string, p?: unknown[]) => {
+      if (sql.includes('INSERT INTO outreach_events')) throw new Error('db down')
+      return run(sql, p)
+    })
+    await expect(recordInbound(CONTACT, { text: '', providerMessageId: 'wamid.1', keep: async () => [] })).rejects.toThrow('db down')
+    expect(db.messages[0].status).toBe('received')
+  })
+
+  it('files kept for a contact that was erased meanwhile go too, and nothing more is recorded', async () => {
+    const keep = async () => {
+      db.messages.length = 0 // the row went with its contact
+      return [{ kind: 'image' as const, mime: 'image/jpeg', url: '/media/f1', kept: true, fileId: 'f1' }]
+    }
+    await expect(recordInbound(CONTACT, { text: '', providerMessageId: 'wamid.1', keep })).rejects.toThrow('erased')
+    expect(h.eraseKept).toHaveBeenCalledWith(CONTACT.id, ['f1'])
+    expect(kinds()).toEqual([])
   })
 })

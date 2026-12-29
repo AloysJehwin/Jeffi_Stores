@@ -210,6 +210,106 @@ describe('a reply that carries files', () => {
   })
 })
 
+describe('messages that come close together', () => {
+  const PHOTO = { kind: 'image' as const, mime: 'image/jpeg', ref: 'MEDIA-1' }
+  const kept = { kind: 'image', mime: 'image/jpeg', url: '/media/f1', name: 'photo-1.jpg', size: 2048, kept: true, fileId: 'f1' }
+  const photo = (id: string, text = '') => ({ ...msg(text, id), media: [PHOTO] })
+  const given = () => vi.mocked(emitWorkflowEvent).mock.calls.map(c => [c[0].kind, c[0].data?.text])
+  const beingReceived = (since: number) => ({ id: 'm1', direction: 'in', template_slug: null, body: '[attachment]', provider_message_id: 'wamid.1', status: 'receiving', created_at: since })
+
+  /** Sends a photo whose download ends when `arrives` is called. */
+  const sendSlowPhoto = async (id: string) => {
+    let arrives!: () => void
+    h.keep.mockImplementationOnce(() => new Promise(r => (arrives = () => r([kept]))))
+    const handled = handleOutreachInbound(db.contact as any, photo(id))
+    await vi.waitFor(() => expect(h.keep).toHaveBeenCalled())
+    return { arrives, handled }
+  }
+
+  it('stores a message before its files are fetched, and calls it received once the workflow has it', async () => {
+    const seen: unknown[] = []
+    const look = () => seen.push([db.messages[0].body, db.messages[0].status])
+    h.keep.mockImplementationOnce(async () => {
+      look()
+      return [kept]
+    })
+    vi.mocked(emitWorkflowEvent).mockImplementationOnce(async () => {
+      look()
+      return { resumed: 0 }
+    })
+    h.runAgentTurn.mockImplementationOnce(async () => {
+      look()
+      return { action: 'no_reply', tools: [] }
+    })
+    await handleOutreachInbound(db.contact as any, photo('wamid.1', 'our logo'))
+    const whole = 'our logo\n[photo: photo-1.jpg, kept at /media/f1]'
+    expect(seen).toEqual([['our logo\n[attachment]', 'receiving'], [whole, 'receiving'], [whole, 'received']])
+  })
+
+  it('words sent right after a photo reach the workflow after the photo', async () => {
+    const first = await sendSlowPhoto('wamid.1')
+    const words = handleOutreachInbound(db.contact as any, msg('here is our logo', 'wamid.2'))
+    await vi.waitFor(() => expect(db.messages).toHaveLength(2))
+    const more = handleOutreachInbound(db.contact as any, msg('and we open at 9', 'wamid.3'))
+    await new Promise(r => setTimeout(r, 50))
+    expect(db.messages.map(m => m.status)).toEqual(['receiving', 'receiving', 'receiving'])
+    expect(emitWorkflowEvent).not.toHaveBeenCalled()
+    first.arrives()
+    await Promise.all([first.handled, words, more])
+    expect(given()).toEqual([['whatsapp.reply', ''], ['whatsapp.reply', 'here is our logo'], ['whatsapp.reply', 'and we open at 9']])
+    expect(db.messages.map(m => [m.provider_message_id, m.status])).toEqual([['wamid.1', 'received'], ['wamid.2', 'received'], ['wamid.3', 'received']])
+  })
+
+  it('a photo sent again while it is fetched is handled once', async () => {
+    const first = await sendSlowPhoto('wamid.1')
+    expect(await handleOutreachInbound(db.contact as any, photo('wamid.1'))).toEqual({ action: 'duplicate' })
+    first.arrives()
+    await first.handled
+    expect(h.keep).toHaveBeenCalledTimes(1)
+    expect(db.messages).toHaveLength(1)
+    expect(given()).toHaveLength(1)
+  })
+
+  it('STOP is not held up by a photo in front of it', async () => {
+    const first = await sendSlowPhoto('wamid.1')
+    expect(await handleOutreachInbound(db.contact as any, msg('STOP', 'wamid.2'))).toEqual({ action: 'opted_out', confirmed: true })
+    expect(db.messages.map(m => m.status).slice(0, 2)).toEqual(['receiving', 'received'])
+    first.arrives()
+    await first.handled
+  })
+
+  it('STOP written under a photo does not wait for the photo either', async () => {
+    let status: string | undefined
+    h.keep.mockImplementationOnce(async () => {
+      status = db.contact!.status
+      return [kept]
+    })
+    expect(await handleOutreachInbound(db.contact as any, photo('wamid.1', 'STOP'))).toEqual({ action: 'opted_out', confirmed: true })
+    expect(status).toBe('opted_out')
+    expect(out().map(m => m.body)).toEqual([OPT_OUT_CONFIRMATION.en])
+    expect(db.messages[0]).toMatchObject({ body: 'STOP\n[photo: photo-1.jpg, kept at /media/f1]', status: 'received' })
+  })
+
+  it('a message a crash left behind holds nobody up', async () => {
+    db.messages.push(beingReceived(Date.now() - 26_000))
+    await handleOutreachInbound(db.contact as any, msg('hello', 'wamid.2'))
+    const insert = db.query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO outreach_messages'))!
+    expect(insert[1][3]).toBe('received')
+    expect(given()).toEqual([['whatsapp.reply', 'hello']])
+  })
+
+  it('a message whose handling fails holds nobody up either', async () => {
+    db.messages.push(beingReceived(Date.now()))
+    const run = db.query.getMockImplementation()!
+    db.query.mockImplementation(async (sql: string, p?: unknown[]) => {
+      if (sql.includes('UPDATE outreach_contacts SET status')) throw new Error('db down')
+      return run(sql, p)
+    })
+    await expect(handleOutreachInbound(db.contact as any, msg('STOP', 'wamid.2'))).rejects.toThrow('db down')
+    expect(db.messages.map(m => m.status)).toEqual(['receiving', 'received'])
+  })
+})
+
 describe('briefFromArgs', () => {
   it('maps the tool arguments onto the brief and drops empties', () => {
     expect(briefFromArgs({ what_they_do: ' Sweets ', audience: '', language: 'hi', style: 7, contact: { email: '' } })).toEqual({ whatTheyDo: 'Sweets', language: 'hi' })
