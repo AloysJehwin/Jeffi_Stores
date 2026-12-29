@@ -178,6 +178,19 @@ async function get(ctx: NodeContext): Promise<NodeResult> {
   return out({ ok: true, ...status, ...(typeof pv.previewUrl === 'string' ? { previewUrl: pv.previewUrl } : {}) })
 }
 
+/** A picture they sent on WhatsApp onto the site (agent/tools/picture.ts): the tool works on the chat's channel. */
+async function picture(ctx: NodeContext): Promise<NodeResult> {
+  const c = ctx.config
+  const as = ['logo', 'photo', 'work'].includes(String(c.useAs)) ? String(c.useAs) : 'logo'
+  const file = text(c.picture, 300)
+  const caption = text(c.caption, 200)
+  if (isDry(ctx)) return dryOut('picture', { as, file })
+  const r = await runTool(ctx, 'usePicture', { as, ...(file ? { file } : {}), ...(caption ? { caption } : {}) }, 'whatsapp')
+  if (!r.ok) return failWith(r.error ?? 'failed')
+  const d = (r.data ?? {}) as Record<string, unknown>
+  return out({ ok: true, placed: d.placed ?? as, summary: typeof d.note === 'string' ? d.note : '' })
+}
+
 export const showcase: NodeExecutor = {
   execute: safely(endedByOptOut(async ctx => {
     const c = ctx.config
@@ -196,6 +209,8 @@ export const showcase: NodeExecutor = {
       }
       case 'site.details':
         return showcaseDetails.execute(ctx)
+      case 'site.picture':
+        return picture(ctx)
       case 'site.send_link': {
         const kind = ['preview', 'live', 'claim'].includes(String(c.link)) ? String(c.link) : 'preview'
         // Asked again, the preview goes only when the owner lost it; the tool says alreadySent otherwise.

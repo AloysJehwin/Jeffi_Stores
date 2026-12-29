@@ -24,6 +24,7 @@ export const TOOL_MANIFEST: Readonly<Record<string, ToolManifestEntry>> = {
   addDetails: { channels: ['voice', 'whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
   setAccountEmail: { channels: ['voice', 'whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
   requestChange: { channels: ['voice', 'whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
+  usePicture: { channels: ['whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
   publishSite: { channels: ['voice', 'whatsapp'], effect: 'send', mandatory: false, group: 'showcase' },
   sendLink: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'send', mandatory: false, group: 'showcase' },
   sendWhatsAppTemplate: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'send', mandatory: false, group: 'messaging' },

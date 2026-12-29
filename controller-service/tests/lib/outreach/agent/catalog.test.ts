@@ -19,10 +19,11 @@ const V: AgentChannel[] = ['voice']
 const VW: AgentChannel[] = ['voice', 'whatsapp']
 const VWF = ALL
 const WF: AgentChannel[] = ['whatsapp', 'follow_up']
+const W: AgentChannel[] = ['whatsapp']
 // The contracts table: name -> channels, in catalog order.
 const TABLE: [string, AgentChannel[]][] = [
   ['getLead', ALL], ['updateLead', ALL], ['recordConsent', VW], ['optOut', ALL], ['markOutcome', ALL], ['logOutcome', ALL], ['handOff', ALL], ['askTeam', V],
-  ['getSiteStatus', ALL], ['startPreview', VWF], ['addDetails', VW], ['setAccountEmail', VW], ['requestChange', VW], ['publishSite', VW], ['sendLink', ALL],
+  ['getSiteStatus', ALL], ['startPreview', VWF], ['addDetails', VW], ['setAccountEmail', VW], ['requestChange', VW], ['usePicture', W], ['publishSite', VW], ['sendLink', ALL],
   ['sendWhatsAppTemplate', ALL], ['sendWhatsAppText', WF], ['readMessages', ALL], ['placeCall', WF], ['scheduleCallback', VWF],
   ['scheduleFollowUp', ALL], ['endCall', V], ['switchLanguage', V],
   // task-agent tools: jobs (core) and the flagship store
