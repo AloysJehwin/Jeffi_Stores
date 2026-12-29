@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'fs'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
@@ -473,6 +474,12 @@ describe('adjustStock', () => {
     await expect(adjustStock('l', 'p', null, null, 1, 'x')).rejects.toThrow('db down')
     expect(query).toHaveBeenCalledWith('ROLLBACK')
     expect(release).toHaveBeenCalled()
+  })
+})
+
+describe('warehouse holdings', () => {
+  it('are kept in thousandths, so 0.5 kg can move to a shelf in another warehouse', () => {
+    expect(readFileSync('admin-service/database/tables/warehouses.sql', 'utf8')).toContain('    stock_quantity numeric(14,3),\n')
   })
 })
 
