@@ -61,6 +61,7 @@ export interface ShelfStock {
   shelved?: number | string | null
   perishable?: boolean
   serialized?: boolean
+  batch_missing?: boolean
   batches?: {
     id: string
     lot_number: string | null
@@ -325,6 +326,8 @@ export function StockRow({
   const unit = shelfUnit(row)
   const held = Number(row.quantity) || 0
   const empty = !(held > 0)
+  // Stock of a batch product with no batch here: shown, never deleted or moved until its batch is entered.
+  const batchMissing = !!row.batch_missing
   const unitWord = amounts.unitOf(unit)
   const unitStep = amounts.step(unit)
   const plainNumber = (q: number) => String(Math.round(q * 1000) / 1000)
@@ -555,6 +558,11 @@ export function StockRow({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
+          ) : batchMissing ? (
+            <span className="text-end max-md:text-start">
+              <span className="block text-sm font-bold tabular-nums text-foreground">{displayQty}</span>
+              <span className="block text-xs font-medium text-amber-600 dark:text-amber-400">{t('shelvingParts.placement.batchMissing')}</span>
+            </span>
           ) : empty ? (
             <span className="text-xs font-medium text-foreground-muted">{t('shelvingParts.placement.empty')}</span>
           ) : (
@@ -580,7 +588,7 @@ export function StockRow({
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
-          {canWrite && !empty && (
+          {canWrite && !empty && !batchMissing && (
             <button
               onClick={() => {
                 if (isPerishableWithBatches) initBatchMove()

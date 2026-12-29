@@ -7511,6 +7511,7 @@
       "notPlaced": "{amount} not placed yet",
       "overStock": "Shelves hold {amount} more than the stock",
       "empty": "Empty",
+      "batchMissing": "Batch missing",
       "remove": "Remove empty entry",
       "removeTitle": "Remove this empty entry?",
       "removeMessage": "Nothing of it is on this shelf. Only the entry goes; the product and its stock stay.",

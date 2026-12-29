@@ -7511,6 +7511,7 @@
       "notPlaced": "{amount} sin colocar todavía",
       "overStock": "Los estantes tienen {amount} más que el stock",
       "empty": "Vacío",
+      "batchMissing": "Falta el lote",
       "remove": "Quitar entrada vacía",
       "removeTitle": "¿Quitar esta entrada vacía?",
       "removeMessage": "No hay nada de esto en este estante. Solo se quita la entrada; el producto y su stock se mantienen.",

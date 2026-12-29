@@ -7511,6 +7511,7 @@
       "notPlaced": "Ainda sem lugar: {amount}",
       "overStock": "As prateleiras têm {amount} a mais que o estoque",
       "empty": "Vazio",
+      "batchMissing": "Falta o lote",
       "remove": "Remover entrada vazia",
       "removeTitle": "Remover esta entrada vazia?",
       "removeMessage": "Não há nada disto nesta prateleira. Só a entrada sai; o produto e o estoque continuam.",

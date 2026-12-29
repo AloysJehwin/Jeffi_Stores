@@ -200,11 +200,12 @@ describe('deleteLocation', () => {
     await expect(deleteLocation('loc-1')).rejects.toThrow('Cannot delete location with stock assigned')
     expect(sqlOf(c).some(q => q.includes('DELETE'))).toBe(false)
   })
-  it('counts plain rows above 0 and batches with units left as stock', async () => {
+  it('counts every row above 0 as stock, a batch product\'s whose batch is missing too, and batches with units left', async () => {
     const c = txClient()
     await deleteLocation('loc-1')
     const holds = sqlOf(c).find(q => q.includes('AS holds'))!
-    expect(holds).toContain('ss.quantity > 0 AND NOT (p.perishable OR p.serialized)')
+    expect(holds).toContain('ss.quantity > 0')
+    expect(holds).not.toContain('perishable')
     expect(holds).toContain('pb.quantity_remaining > 0')
   })
   it('deletes when empty, and rebuilds the shelves of batch products from their batches', async () => {
@@ -256,8 +257,13 @@ describe('deleteEmptyStock', () => {
     await expect(deleteEmptyStock('loc-1', g)).rejects.toThrow('This shelf still holds stock of it')
     expect(sqlOf(c).some(q => q.startsWith('DELETE'))).toBe(false)
   })
-  it('deletes a batch product row without batches here, whatever its stale count, and resyncs it', async () => {
+  it('refuses a batch product row above 0 whose batch is missing: deleting it would take that stock off', async () => {
     const c = txClient({ row: { id: 'ss2', quantity: '5', tracked: true, batched: '0' } })
+    await expect(deleteEmptyStock('loc-1', g)).rejects.toThrow('This shelf still holds stock of it')
+    expect(sqlOf(c).some(q => q.startsWith('DELETE'))).toBe(false)
+  })
+  it('deletes a batch product row at 0 without batches here, and resyncs it', async () => {
+    const c = txClient({ row: { id: 'ss2', quantity: '0', tracked: true, batched: '0' } })
     expect(await deleteEmptyStock('loc-1', g)).toBe(true)
     const sqls = sqlOf(c)
     const del = sqls.indexOf('DELETE FROM shelf_stock WHERE id = $1')
@@ -282,8 +288,9 @@ describe('location reads', () => {
   it('getStockAtLocation lists empty rows too, with the line stock, all its shelves and its unit', async () => {
     await getStockAtLocation('loc-1')
     const sql = String(vi.mocked(queryMany).mock.calls[0][0])
-    // A batch product counts its batches here, with no fallback to a stale count.
-    expect(sql).toContain('THEN COALESCE(b.q, 0) ELSE ss.quantity END')
+    // A batch product counts its batches here; without one here it shows its own count, marked as missing its batch.
+    expect(sql).toContain('AND b.q > 0 THEN b.q ELSE ss.quantity END')
+    expect(sql).toContain('AND ss.quantity > 0) AS batch_missing')
     expect(sql).not.toMatch(/quantity > 0\s+ORDER BY/)
     for (const col of ['AS stock', 'AS shelved', 'AS unit_name', 'AS unit_meta', 'AS unit_factor', 'AS unit_dimension'])
       expect(sql).toContain(col)

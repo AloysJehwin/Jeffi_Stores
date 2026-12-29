@@ -220,6 +220,13 @@ describe('StockRow', () => {
     expect(screen.queryByRole('button', { name: 'Remove empty entry' })).not.toBeInTheDocument()
   })
 
+  it('shows a batch product\'s stock that has no batch here, and offers neither delete, edit nor move', () => {
+    render(<StockRow row={row({ perishable: true, quantity: '10.000', batch_missing: true }) as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
+    expect(screen.getByText('10 pieces')).toBeInTheDocument()
+    expect(screen.getByText('Batch missing')).toBeInTheDocument()
+    for (const name of ['Remove empty entry', 'Move', '10 pieces']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  })
+
   it('closes the editor without a request when the quantity is unchanged', () => {
     render(<StockRow row={row() as any} locationId="l1" siblingLocations={siblings} onRefresh={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: '10 pieces' }))

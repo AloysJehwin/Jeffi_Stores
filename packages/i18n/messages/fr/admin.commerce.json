@@ -7511,6 +7511,7 @@
       "notPlaced": "Pas encore rangé : {amount}",
       "overStock": "Les étagères contiennent {amount} de plus que le stock",
       "empty": "Vide",
+      "batchMissing": "Lot manquant",
       "remove": "Retirer l'entrée vide",
       "removeTitle": "Retirer cette entrée vide ?",
       "removeMessage": "Il n'y en a rien sur cette étagère. Seule l'entrée disparaît ; le produit et son stock restent.",

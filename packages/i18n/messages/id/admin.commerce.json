@@ -7511,6 +7511,7 @@
       "notPlaced": "{amount} belum ditempatkan",
       "overStock": "Rak berisi {amount} lebih banyak dari stok",
       "empty": "Kosong",
+      "batchMissing": "Batch belum ada",
       "remove": "Hapus entri kosong",
       "removeTitle": "Hapus entri kosong ini?",
       "removeMessage": "Tidak ada barang ini di tingkat rak ini. Hanya entrinya yang dihapus; produk dan stoknya tetap ada.",

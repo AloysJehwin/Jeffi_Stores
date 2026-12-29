@@ -53,6 +53,8 @@ export interface ShelfStock {
   /** The line's stock and what all its shelves hold: the rest is not placed yet. */
   stock?: number | string | null
   shelved?: number | string | null
+  /** A batch product's row above 0 without a batch here: its own count is shown, and it holds stock. */
+  batch_missing?: boolean
 }
 
 export interface LocationBatch {
@@ -203,9 +205,8 @@ export async function updateLocation(
   return row
 }
 
-// Holds stock: a plain row above 0, or a batch with units left. A row of a batch product without batches holds nothing.
-const HOLDS_SQL = `SELECT EXISTS (SELECT 1 FROM shelf_stock ss JOIN products p ON p.id = ss.product_id
-                    WHERE ss.location_id = ANY($1::uuid[]) AND ss.quantity > 0 AND NOT (p.perishable OR p.serialized))
+// Holds stock: a row above 0, a batch product's whose batch is missing too, or a batch with units left.
+const HOLDS_SQL = `SELECT EXISTS (SELECT 1 FROM shelf_stock ss WHERE ss.location_id = ANY($1::uuid[]) AND ss.quantity > 0)
                 OR EXISTS (SELECT 1 FROM product_batches pb WHERE pb.location_id = ANY($1::uuid[]) AND pb.quantity_remaining > 0)
                 AS holds`
 
@@ -239,7 +240,8 @@ export async function deleteRack(warehouseId: string, aisle: string, rack: strin
   return rows.length
 }
 
-/** A row that holds nothing: a plain one at 0, a batch product's without batches here. Anything else is refused. */
+/** A row that holds nothing: at 0, and a batch product's without batches here. Anything else is refused, a batch
+ *  product's row above 0 without its batch too: deleting it would take that stock off. */
 export async function deleteEmptyStock(
   locationId: string,
   g: { productId: string; variantId: string | null; subVariantId: string | null }
@@ -259,7 +261,8 @@ export async function deleteEmptyStock(
     )
     const row = r.rows[0]
     if (!row) return false
-    if ((parseFloat(row.tracked ? row.batched : row.quantity) || 0) > 1e-6) throw new Error('This shelf still holds stock of it')
+    const held = Math.max(parseFloat(row.quantity) || 0, row.tracked ? parseFloat(row.batched) || 0 : 0)
+    if (held > 1e-6) throw new Error('This shelf still holds stock of it')
     await c.query(`DELETE FROM shelf_stock WHERE id = $1`, [row.id])
     if (row.tracked) await syncPerishableStock(c, g.productId, g.variantId, g.subVariantId)
     return true
@@ -267,11 +270,13 @@ export async function deleteEmptyStock(
 }
 
 // Every row of a location in pieces, with the line's stock and what all its shelves hold, so the page can show what is
-// not placed yet. A row that holds nothing is listed too, to be deleted; a batch product counts its batches here.
+// not placed yet. A row that holds nothing is listed too, to be deleted; a batch product counts its batches here, and
+// without one here shows its own count, marked as missing its batch.
 export async function getStockAtLocation(locationId: string): Promise<ShelfStock[]> {
   return queryMany<ShelfStock>(
     `SELECT ss.id, ss.location_id, ss.product_id, ss.variant_id, ss.sub_variant_id,
-            (CASE WHEN p.perishable OR p.serialized THEN COALESCE(b.q, 0) ELSE ss.quantity END)::numeric AS quantity,
+            (CASE WHEN (p.perishable OR p.serialized) AND b.q > 0 THEN b.q ELSE ss.quantity END)::numeric AS quantity,
+            ((p.perishable OR p.serialized) AND COALESCE(b.q, 0) <= 0 AND ss.quantity > 0) AS batch_missing,
             ss.updated_at,
             p.name AS product_name,
             p.perishable,

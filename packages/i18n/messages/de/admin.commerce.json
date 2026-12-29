@@ -7511,6 +7511,7 @@
       "notPlaced": "Noch nicht eingeräumt: {amount}",
       "overStock": "Die Regale halten {amount} mehr als der Bestand",
       "empty": "Leer",
+      "batchMissing": "Charge fehlt",
       "remove": "Leeren Eintrag entfernen",
       "removeTitle": "Diesen leeren Eintrag entfernen?",
       "removeMessage": "Davon liegt nichts auf diesem Regalboden. Nur der Eintrag geht; das Produkt und sein Bestand bleiben.",
