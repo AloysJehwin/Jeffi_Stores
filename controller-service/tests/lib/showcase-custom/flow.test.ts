@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Wallet } from './flow-fakes'
 
 // A custom design's money and stages over stand-ins: the revisions table (flow-fakes.ts), the AI wallet and its holds
 // (the real runPaidGeneration and settleHold run on them) and the background jobs, which a test runs, drops or leaves
 // hanging to play a process that dies.
 
-const w = vi.hoisted(() => ({ balance: 1000, currency: 'INR', ledger: new Map<string, number>(), holds: new Map<string, Record<string, any>>(), usage: [] as { price: number; walletRef: string }[] }))
+const w = vi.hoisted((): Wallet => ({ balance: 1000, currency: 'INR', ledger: new Map(), holds: new Map(), usage: [] }))
 const prices = vi.hoisted(() => ({ now: { amount: 199, currency: 'INR' } as { amount: number; currency: string } | null }))
 const q = vi.hoisted(() => ({ jobs: [] as (() => Promise<unknown>)[], errors: [] as unknown[] }))
 const engine = vi.hoisted(() => ({ openings: vi.fn(), rest: vi.fn(), look: vi.fn(), changes: vi.fn() }))
@@ -14,6 +15,7 @@ const site = vi.hoisted(() => ({ id: '5a5a5a5a-0000-4000-8000-000000000001', con
 
 const db = await vi.hoisted(async () => (await import('./flow-fakes')).fakeRevisions())
 const sql = await vi.hoisted(async () => (await import('./flow-fakes')).fakeSql(w))
+const wallet = await vi.hoisted(async () => (await import('./flow-fakes')).fakeWallet(w))
 
 vi.mock('@controller/lib/showcase-custom/store', () => db.api)
 vi.mock('@controller/lib/showcase-custom/engine', () => ({ customEngine: engine }))
@@ -46,17 +48,9 @@ vi.mock('@jeffi/wallet', () => ({
     w.ledger.set(o.externalRef, -o.amountInr)
   },
 }))
-vi.mock('@controller/lib/showcase-custom/price', async orig => ({ ...(await orig<object>()), customPrice: vi.fn(async () => prices.now) }))
-vi.mock('@/lib/payments/wallet', () => ({
-  getWalletBalance: vi.fn(async () => ({ balance: w.balance, minBalance: 0, currency: w.currency, unlimited: false })),
-  walletCanPay: vi.fn(async (_t: string, amount: number) => ({ ok: w.balance >= amount, balance: w.balance, floor: 0, unlimited: false, shortInr: Math.max(0, amount - w.balance) })),
-  creditWallet: vi.fn(async (o: any) => {
-    if (w.ledger.has(o.externalRef)) return { ok: true, credited: false, balance: w.balance }
-    w.ledger.set(o.externalRef, o.amountInr)
-    w.balance += o.amountInr
-    return { ok: true, credited: true, balance: w.balance }
-  }),
-}))
+vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: vi.fn(async () => prices.now) }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms: vi.fn(), fixTenantPrices: vi.fn() }))
+vi.mock('@/lib/payments/wallet', () => wallet)
 
 import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, priceFor, saveCustomWishes, startCustom, takeNewDesign } from '@controller/lib/showcase-custom/flow'
 import { holdBudget, refundOnce } from '@controller/lib/showcase-custom/money'
@@ -98,7 +92,7 @@ beforeEach(() => {
   db.rows.length = 0
   db.clock.now = Date.parse('2026-12-29T10:00:00Z')
   db.die.before = db.die.after = db.die.fail = undefined
-  Object.assign(w, { balance: 1000, currency: 'INR' })
+  Object.assign(w, { balance: 1000, currency: 'INR', shown: undefined })
   prices.now = { ...INR }
   w.ledger.clear()
   w.holds.clear()
@@ -406,44 +400,6 @@ describe('custom design: money and stages', () => {
 })
 
 describe('custom design: the price in the wallet’s currency', () => {
-  async function pay(price: { amount: number; currency: string }) {
-    prices.now = price
-    w.currency = price.currency
-    await startCustom(OWNER, site)
-    expect(await confirmCustom(site, price)).toMatchObject({ ok: true })
-    await drain()
-  }
-  async function cannotBeMade() {
-    engine.rest.mockRejectedValue(new Error('the page did not come out'))
-    await chooseOpening(site, 0)
-    await drain()
-    for (let i = 0; i < 3; i++) {
-      await customState(site)
-      await drain()
-    }
-  }
-
-  it('charges a dollar wallet in dollars, keeps the amount with its currency and pays back exactly that', async () => {
-    w.balance = 10
-    await pay({ amount: 2.49, currency: 'USD' })
-    expect(latest()).toMatchObject({ stage: 'choose', charged: { amount: 2.49, currency: 'USD' }, custom: { price: { amount: 2.49, currency: 'USD' } } })
-    expect(w.balance).toBeCloseTo(7.51)
-    await cannotBeMade()
-    expect(latest()).toMatchObject({ stage: 'failed', refundedAt: expect.any(String) })
-    expect(w.ledger.get(`refund:${latest().chargeRef}`)).toBe(2.49)
-    expect(w.balance).toBeCloseTo(10)
-  })
-
-  it('charges a yen wallet whole yen and pays back the same, never a fraction', async () => {
-    w.balance = 5000
-    await pay({ amount: 380, currency: 'JPY' })
-    expect(latest().charged).toEqual({ amount: 380, currency: 'JPY' })
-    expect(w.balance).toBe(4620)
-    await cannotBeMade()
-    expect(w.ledger.get(`refund:${latest().chargeRef}`)).toBe(380)
-    expect(w.balance).toBe(5000)
-  })
-
   it('refuses a wallet in another currency, or no price in it, holding nothing: never converted', async () => {
     w.currency = 'USD'
     await startCustom(OWNER, site)

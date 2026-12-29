@@ -1,18 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { findStock, copyStock, generateImage, runPaid, canPay, walletTenant, workspace, creditDue, PaidError } = vi.hoisted(() => {
+const { findStock, copyStock, generateImage, runPaid, canPay, inWallet, setRate, priceFor, storeTerms, fixPrices, walletTenant, workspace, creditDue, PaidError } = vi.hoisted(() => {
   class PaidError extends Error {
     constructor(public code: string, public status: number, public balanceInr = 0, public neededInr = 0) {
       super(code)
     }
   }
-  return { findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), walletTenant: vi.fn(), workspace: vi.fn(), creditDue: vi.fn(async () => true), PaidError }
+  return {
+    findStock: vi.fn(), copyStock: vi.fn(), generateImage: vi.fn(), runPaid: vi.fn(), canPay: vi.fn(), inWallet: vi.fn(), setRate: vi.fn(), priceFor: vi.fn(), storeTerms: vi.fn(), fixPrices: vi.fn(),
+    walletTenant: vi.fn(), workspace: vi.fn(), creditDue: vi.fn(async () => true), PaidError,
+  }
 })
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/ai/stock', () => ({ findStock, copyStock }))
 vi.mock('@/lib/ai/media', () => ({ generateImage }))
 vi.mock('@/lib/ai/paid-generation', () => ({ runPaidGeneration: runPaid, PaidGenerationError: PaidError }))
-vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: canPay }))
+vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: canPay, getWalletBalance: inWallet, setWalletRate: setRate }))
+vi.mock('@controller/lib/region/item-price', () => ({ itemPriceFor: priceFor }))
+vi.mock('@controller/lib/region/country-prices', () => ({ storeTerms, fixTenantPrices: fixPrices }))
 vi.mock('@/lib/site/studio/element-ai', () => ({ SIZE: { wide: [1536, 864], landscape: [1344, 1008], portrait: [960, 1200], square: [1024, 1024] } }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: workspace, welcomeCreditDue: creditDue }))
 vi.mock('@/lib/tenant-registry/tenants', () => ({ SIGNUP_CREDIT_INR: 100 }))
@@ -25,12 +30,16 @@ const hit = (provider: 'pexels' | 'pixabay', id: string, over = {}) => ({
   provider, id, url: `https://images.pexels.com/${id}.jpeg?w=1920`, width: 1920, height: 1280, alt: 'Cake', photographer: 'S. Iyer', photographerUrl: null, pageUrl: `https://x.test/${id}`, ...over,
 })
 const site = { id: 'site-1', slug: 'brownies', business: { name: 'Brownie House', profession: 'Home baker' } } as any
+const rupees = (amount: number) => ({ amount, currency: 'INR', text: `₹${amount}` })
 
 beforeEach(() => {
   vi.clearAllMocks()
   walletTenant.mockResolvedValue('t-1')
   creditDue.mockResolvedValue(true)
   canPay.mockResolvedValue({ ok: true, balance: 100, floor: 0, unlimited: false, shortInr: 0 })
+  inWallet.mockResolvedValue({ balance: 100, minBalance: 0, currency: 'INR', unlimited: false })
+  setRate.mockResolvedValue({ ok: true, moved: 0 })
+  priceFor.mockResolvedValue({ amount: 20, currency: 'INR' })
   runPaid.mockImplementation(async (_o: unknown, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: 20 }))
   generateImage.mockResolvedValue({ images: [{ url: 'https://cdn.test/made.webp' }] })
 })
@@ -70,12 +79,13 @@ describe('free photos', () => {
 
 describe('a picture made by AI', () => {
   it('says the price and whether the wallet covers it, without opening one', async () => {
-    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: true, balanceInr: 100 })
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, price: rupees(20), topUpUrl: '/dashboard/wallet', canPay: true, balanceInr: 100, balance: rupees(100) })
+    expect(priceFor).toHaveBeenCalledWith('showcase_picture', { tenantId: 't-1' })
     // No workspace yet: it opens with the welcome credit at the first paid picture.
     walletTenant.mockResolvedValue(null)
     expect(await picturePrice(site)).toMatchObject({ canPay: true, balanceInr: 100 })
     walletTenant.mockRejectedValue(new Error('db'))
-    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet' })
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, price: rupees(20), topUpUrl: '/dashboard/wallet' })
     expect(workspace).not.toHaveBeenCalled()
   })
 
@@ -84,14 +94,14 @@ describe('a picture made by AI', () => {
     creditDue.mockResolvedValue(false)
     workspace.mockResolvedValue('tenant-new')
     canPay.mockResolvedValue({ ok: false, balance: 0, shortInr: 20 })
-    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: false, balanceInr: 0 })
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, price: rupees(20), topUpUrl: '/dashboard/wallet', canPay: false, balanceInr: 0, balance: rupees(0) })
     expect(canPay).toHaveBeenLastCalledWith('tenant-new', 20)
     workspace.mockResolvedValue(null)
-    expect(await picturePrice(site)).toEqual({ priceInr: 20, topUpUrl: '/dashboard/wallet' })
+    expect(await picturePrice(site)).toEqual({ priceInr: 20, price: rupees(20), topUpUrl: '/dashboard/wallet' })
   })
 
   it('charges the flat price and makes it in the shape asked for', async () => {
-    expect(await makePicture(site, 'brownies on a board', 'square', 20)).toEqual({ ok: true, url: 'https://cdn.test/made.webp', alt: 'brownies on a board', chargedInr: 20 })
+    expect(await makePicture(site, 'brownies on a board', 'square', 20)).toEqual({ ok: true, url: 'https://cdn.test/made.webp', alt: 'brownies on a board', chargedInr: 20, charged: rupees(20) })
     expect(runPaid.mock.calls[0][0]).toMatchObject({ tenantId: 't-1', capInr: 20, feature: 'showcase_picture' })
     expect(runPaid.mock.calls[0][0].ref.length).toBeLessThanOrEqual(58)
     expect(generateImage).toHaveBeenCalledWith(expect.objectContaining({ width: 1024, height: 1024, skipGallery: true, prompt: expect.stringContaining('Home baker') }))
@@ -103,7 +113,38 @@ describe('a picture made by AI', () => {
     expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 402, code: 'wallet_low', extra: { neededInr: 15, balanceInr: 5 } })
     canPay.mockRejectedValue(new Error('db'))
     expect(await makePicture(site, 'cake', 'wide', 20)).toMatchObject({ ok: false, status: 503 })
+    priceFor.mockRejectedValue(new Error('db'))
+    expect(await makePicture(site, 'cake', 'wide', 20)).toEqual({ ok: false, status: 503, code: 'wallet_unavailable', extra: { topUpUrl: '/dashboard/wallet' } })
     expect(runPaid).not.toHaveBeenCalled()
+  })
+
+  it('shows and charges a country\'s own price in its currency, at the rate the wallet is shown at', async () => {
+    const price = { amount: 0.25, currency: 'USD', text: '$0.25' }
+    priceFor.mockResolvedValue({ amount: 0.25, currency: 'USD' })
+    inWallet.mockResolvedValue({ balance: 1000, minBalance: 0, currency: 'INR', unlimited: false, shown: { currency: 'USD', perInr: 0.0132 } })
+    canPay.mockResolvedValue({ ok: true, balance: 1000, floor: 0, unlimited: false, shortInr: 0 })
+    runPaid.mockImplementation(async (o: { capInr: number }, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: o.capInr }))
+    expect(await picturePrice(site)).toEqual({ price, topUpUrl: '/dashboard/wallet', canPay: true, balance: { amount: 13.2, currency: 'USD', text: '$13.20' } })
+
+    // India's price is not what was shown there.
+    expect(await makePicture(site, 'cake', 'wide', 20)).toEqual({ ok: false, status: 409, code: 'price_changed', extra: { price, topUpUrl: '/dashboard/wallet' } })
+    expect(await makePicture(site, 'cake', 'wide', { amount: 0.25, currency: 'USD' })).toEqual({ ok: true, url: 'https://cdn.test/made.webp', alt: 'cake', charged: price })
+    expect(runPaid).toHaveBeenCalledTimes(1)
+    expect(runPaid.mock.calls[0][0]).toMatchObject({ capInr: 18.94 })
+
+    canPay.mockResolvedValue({ ok: false, balance: 10, floor: 0, unlimited: false, shortInr: 8.94 })
+    expect(await makePicture(site, 'cake', 'wide', { amount: 0.25, currency: 'USD' })).toEqual({
+      ok: false, status: 402, code: 'wallet_low',
+      extra: { price, topUpUrl: '/dashboard/wallet', balance: { amount: 0.13, currency: 'USD', text: '$0.13' }, needed: { amount: 0.12, currency: 'USD', text: '$0.12' } },
+    })
+  })
+
+  it('charges a store abroad rupees while billing there is off', async () => {
+    storeTerms.mockResolvedValue({ currency: 'INR', perInr: null, inrRate: 1, set: null })
+    expect(await makePicture(site, 'cake', 'wide', { amount: 20, currency: 'INR' })).toMatchObject({ ok: true, chargedInr: 20, charged: rupees(20) })
+    expect(runPaid.mock.calls[0][0]).toMatchObject({ capInr: 20 })
+    expect(setRate).not.toHaveBeenCalled()
+    expect(fixPrices).not.toHaveBeenCalled()
   })
 
   it('fails inside the paid run, which gives the money back, when no picture comes', async () => {

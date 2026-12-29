@@ -62,6 +62,22 @@ describe('SitesList', () => {
     expect(within(paused).getByRole('link', { name: /Edit/ }).getAttribute('href')).toBe('/dashboard/showcase/a1/edit?tenant=ecom')
   })
 
+  it('names the month autopay will take: in rupees, or in the bill’s own currency and never a converted figure', () => {
+    const set = { autopay: true, monthlyInr: 299 }
+    const dollars = { amount: 3, currency: 'USD', text: '$3' }
+    render(
+      <SitesList
+        sites={[site(set), { ...site({ ...set, id: 'b2' }), price: dollars, monthly: { amount: 4.5, currency: 'USD', text: '$4.50' } }, { ...site({ ...set, id: 'c3' }), price: dollars }]}
+        tenantSlug="ecom"
+      />,
+    )
+    const [rupees, usd, unknown] = screen.getAllByRole('listitem').map(li => li.textContent)
+    expect(rupees).toContain('Autopay set · ₹299/month after')
+    expect(usd).toContain('Autopay set · $4.50/month after')
+    expect(unknown).toContain('Autopay on')
+    expect(unknown).not.toMatch(/₹|299/)
+  })
+
   it('points a site with a new version from a call to its page, and says where it stands', () => {
     const rev = { id: 'r1', status: 'ready' as const, source: 'call' as const, asked: [], createdAt: '2026-12-09T10:00:00Z', readyAt: '2026-12-09T10:03:00Z' }
     render(<SitesList sites={[site({}), site({ id: 'b2', name: 'Beta' })]} tenantSlug="ecom" revisions={{ a1: rev, b2: { ...rev, status: 'building', readyAt: null } }} />)

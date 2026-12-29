@@ -4,6 +4,7 @@ vi.mock('@controller/lib/outreach/agent/catalog', async () => await import('./ag
 
 import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PICTURE_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { ABOUT_US_HEADING, aboutUsBlock, aboutUsNotice, numberFrom } from '@controller/lib/outreach/about-us'
+import { spokenPrice, type PricedItem } from '@controller/lib/outreach/offer'
 import { BUILTIN_SKILLS, DEFAULT_SKILL_SLUG } from '@controller/lib/outreach/agent/skill/builtin'
 import { parseSkill } from '@controller/lib/outreach/agent/skill/parse'
 import { renderSystemPrompt } from '@controller/lib/outreach/agent/skill/render'
@@ -79,6 +80,13 @@ describe('what the agent knows about us', () => {
     expect(b).not.toBe('')
     for (const [q, needs] of QUESTIONS) for (const n of needs) expect(b, q).toContain(n)
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(25)
+  })
+
+  it('says India’s prices unless it is given those of the person’s country', () => {
+    const items: PricedItem[] = ['showcase_site', 'showcase_multilingual', 'showcase_redesign', 'showcase_picture']
+    expect(items.map(id => spokenPrice(id))).toEqual(['₹200', '₹99', '₹199', '₹20'])
+    expect(spokenPrice('showcase_site', null)).toBe('₹200')
+    expect(spokenPrice('showcase_redesign', { showcase_site: '$3', showcase_multilingual: '$2', showcase_redesign: '$2.50', showcase_picture: '$0.25' })).toBe('$2.50')
   })
 
   it('never asks for a site language, and names the custom design and its price only once it is on sale', () => {

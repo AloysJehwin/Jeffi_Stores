@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
       directions: list,
       ...(wasChosen ? { direction: next, theme: next.theme } : {}),
     })
-    return NextResponse.json(studioView(saved))
+    return NextResponse.json(await studioView(saved))
   }
 
   if (action !== 'generate') return fail('Unknown action')
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
   try {
     const list = await funded(session.id, preBuildBudget(session), () => directions(b, 3, { avoid: ask ? undefined : shown.length ? shown : undefined, ask }))
     const saved = await updateStudioSession(session.id, { directions: list, direction: null, theme: null, status: 'direction' })
-    return NextResponse.json(studioView(saved))
+    return NextResponse.json(await studioView(saved))
   } catch (err) {
     if (charge) await refundTweaks(session.id, COST.directions)
     console.error('[studio] directions failed:', (err as Error).message)

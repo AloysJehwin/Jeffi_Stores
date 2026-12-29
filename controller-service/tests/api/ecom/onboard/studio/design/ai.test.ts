@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-// "Change with AI" on a Showcase selection: one AI correction (the day's free ones, then the price shown), the section
+// "Change with AI" on a Showcase selection: one AI correction (the week's free ones, then the price shown), the section
 // taken from the saved page, the change saved compiled inside the run.
 
 const m = vi.hoisted(() => ({ owner: vi.fn(), session: vi.fn(), save: vi.fn(), flag: vi.fn(), claim: vi.fn(), change: vi.fn(), reload: vi.fn() }))
@@ -17,8 +17,9 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: m.ses
 vi.mock('@controller/lib/site-studio/build', () => ({ reload: m.reload, studioCtx: () => ({}) }))
 vi.mock('@controller/lib/site-studio/corrections', () => ({
   claimCorrection: m.claim,
-  runCorrection: async (_c: unknown, _b: number, _l: string, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: 20 }),
+  runCorrection: async (_c: unknown, _b: number, _l: string, fn: () => Promise<unknown>) => ({ result: await fn(), chargedInr: 20, charged: { amount: 20, currency: 'INR', text: '₹20' } }),
 }))
+vi.mock('@controller/lib/site-studio/prices', () => ({ studioPrices: async () => undefined }))
 vi.mock('@controller/lib/showcase-builder/build', () => ({ WALLET_URL: '/dashboard/wallet' }))
 
 import type { CodeNode, PageDoc } from '@jeffi/site-blocks'
@@ -62,13 +63,18 @@ describe('studio design AI', () => {
     const res = await post({ blockId: 'b0', ids: ['e2'], instruction: 'Bolder', priceInr: 20 })
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body).toMatchObject({ changed: ['e2'], chargedInr: 20 })
-    expect(body.allowance).toBeTruthy()
+    expect(body).toMatchObject({ changed: ['e2'], chargedInr: 20, charged: { amount: 20, currency: 'INR', text: '₹20' } })
+    expect(body.allowance).toMatchObject({ correctionPriceInr: 20, correctionPrice: { amount: 20, currency: 'INR', text: '₹20' } })
     expect(m.claim).toHaveBeenCalledWith(expect.objectContaining({ id: 'sess-1' }), 1, 20)
     expect(m.change.mock.calls[0][1]).toMatchObject({ ids: ['e2'], instruction: 'Bolder', page: 'showcase', key: 'showcase:home' })
     const saved = m.save.mock.calls[0][2] as PageDoc
     expect(String(saved.blocks.b0.props.source)).toContain('data-e=')
     expect(saved.blocks.b0.props.compiled).toBeTruthy()
+  })
+
+  it('claims at the price that was shown with its currency', async () => {
+    await post({ blockId: 'b0', ids: ['e2'], instruction: 'Bolder', price: { amount: 0.25, currency: 'USD' } })
+    expect(m.claim).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'sess-1' }), 1, { amount: 0.25, currency: 'USD' })
   })
 
   it('passes a refused claim on and charges nothing for a missing section or a short request', async () => {

@@ -23,8 +23,8 @@ export async function GET(request: NextRequest) {
   const setup = request.nextUrl.searchParams.get('setup') === '1'
   const hidden = !!session && setup && !(await installedBySetup(session))
   let current = session && !hidden ? await syncStudioStore(session, store).catch(() => session) : null
-  if (setup) return NextResponse.json({ ...studioView(current), store, ai: { available } })
+  if (setup) return NextResponse.json({ ...(await studioView(current)), store, ai: { available } })
   if (current?.design_payments?.some(p => !p.payment)) current = (await reconcileDesignOrders(current).catch(() => null)) ?? current
   const quote = await designQuote(owner.id, current)
-  return NextResponse.json({ ...studioView(current), store, ai: { available }, quote })
+  return NextResponse.json({ ...(await studioView(current)), store, ai: { available }, quote })
 }

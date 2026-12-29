@@ -1,4 +1,4 @@
-import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
+import { inrField, listedPrice, type PriceView } from '@controller/lib/showcase/price-view'
 import type { StudioProduct, StudioSession } from './sessions'
 
 // What the platform pays for in the studio (AI_SITE_STUDIO_PLAN.md §1): one full-site generation per owner, up
@@ -13,9 +13,10 @@ import type { StudioProduct, StudioSession } from './sessions'
 export const CORRECTIONS_FREE_PER_WEEK = 1
 /** The week they are counted in, in SQL: its Monday, IST (site_studio_corrections.day). */
 export const CORRECTIONS_WEEK_SQL = `date_trunc('week', now() AT TIME ZONE 'Asia/Kolkata')::date`
-/** Each correction past the week's free one, charged to the AI wallet (₹). One correction is usually one Opus section
- *  call: ₹8.5 median, ₹12 p90, ₹14 for the largest section (2026-11-17 studio calls at ₹94/$); ₹20 is that largest
- *  × 1.4 (PUBLIC_MARGIN), so a repair round still stays at or above cost. */
+/** India's price of each correction past the week's free one, charged to the AI wallet (₹; the price list's
+ *  studio_change, which has the other countries'). One correction is usually one Opus section call: ₹8.5 median, ₹12
+ *  p90, ₹14 for the largest section (2026-11-17 studio calls at ₹94/$); ₹20 is that largest × 1.4 (PUBLIC_MARGIN), so a
+ *  repair round still stays at or above cost. */
 export const CORRECTION_PRICE_INR = 20
 
 /** Design help before the build (AI hints, a fresh set of directions), per session per day. */
@@ -72,15 +73,26 @@ export interface StudioAllowance {
   designPaid?: DesignKind
   /** Design help left today (HELP_PER_DAY). */
   helpLeft: number
-  /** Free corrections left this week; past them each costs correctionPriceInr from the AI wallet. */
+  /** Free corrections left this week; past them each costs correctionPrice from the AI wallet. */
   correctionsLeft: number
   correctionsPerWeek: number
+  /** In rupees: India's price where the wallet pays in another currency. What is shown and sent back is correctionPrice. */
   correctionPriceInr: number
+  correctionPrice?: PriceView
   /** How many corrections a section change and a page designed again count as. */
   correctionUnits: { tweak: number; page: number }
-  /** A Showcase whose free generation is used: each redesign costs this, flat, from the workspace's wallet. */
-  paid?: { priceInr: number }
+  /** A Showcase whose free generation is used: each redesign costs this, flat, from the workspace's wallet (priceInr as
+   *  correctionPriceInr). */
+  paid?: { priceInr: number; price?: PriceView }
 }
+
+/** What the wallet that pays is charged for an AI change and a redesign (./prices.ts). */
+export interface StudioPrices {
+  change: PriceView
+  redesign: PriceView
+}
+
+const listed = (): StudioPrices => ({ change: listedPrice('studio_change'), redesign: listedPrice('showcase_redesign') })
 
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
 
@@ -92,7 +104,8 @@ export function allowanceOf(
   s:
     | (Pick<StudioSession, 'free_used_at' | 'generated_at' | 'tweaks_today' | 'tweaks_day' | 'spent_inr' | 'corrections_week' | 'free_blocked'> &
         Partial<Pick<StudioSession, 'design_paid_at' | 'design_kind' | 'design_payments' | 'free_promised_at'>> & { product?: StudioProduct })
-    | null
+    | null,
+  prices: StudioPrices = listed()
 ): StudioAllowance {
   const used = s?.tweaks_day === today() ? s.tweaks_today : 0
   const free = !s?.free_used_at ? (s?.free_blocked ? 'used' : 'available') : s.generated_at || Number(s.spent_inr || 0) >= studioCapInr(s) ? 'used' : 'resume'
@@ -108,8 +121,9 @@ export function allowanceOf(
     helpLeft: Math.max(0, HELP_PER_DAY - used),
     correctionsLeft: Math.max(0, CORRECTIONS_FREE_PER_WEEK - Number(s?.corrections_week ?? 0)),
     correctionsPerWeek: CORRECTIONS_FREE_PER_WEEK,
-    correctionPriceInr: CORRECTION_PRICE_INR,
+    correctionPriceInr: inrField('studio_change', prices.change),
+    correctionPrice: prices.change,
     correctionUnits: { tweak: COST.tweak, page: COST.regenerate },
-    ...(s?.product === 'showcase' && free === 'used' ? { paid: { priceInr: SHOWCASE_REDESIGN_PRICE_INR } } : {}),
+    ...(s?.product === 'showcase' && free === 'used' ? { paid: { priceInr: inrField('showcase_redesign', prices.redesign), price: prices.redesign } } : {}),
   }
 }

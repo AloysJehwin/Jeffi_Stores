@@ -5,9 +5,9 @@ import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { afterResponse } from '@/lib/shared/after-response'
 import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { customEngine } from './engine'
-import { holdState, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
+import { holdState, NotCharged, payForOpenings, refundOnce, runOnBudget, settleDeadTry } from './money'
 import { getCustom, heartbeat, move, stalledCustoms, unrefundedCustoms } from './store'
-import { customPrice, inCurrency, walletCurrency } from './price'
+import { customPrice, takenAs } from './price'
 import { CHANGES_RESERVE_INR, LOOK_RESERVE_INR, MAX_TRIES } from './switch'
 import { applyDesign, keepShowing } from './apply'
 import type { CustomDesign, CustomStage } from './types'
@@ -102,6 +102,11 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
       await openingsFailed(d, worker, low ? 'wallet_low' : 'openings_failed', low)
       return
     }
+    if (err instanceof NotCharged) {
+      console.warn(`[showcase-custom] openings of ${id} not started: ${errText(err)}`)
+      await openingsFailed(d, worker, 'openings_failed', true)
+      return
+    }
     console.warn(`[showcase-custom] openings of ${id} failed: ${errText(err)}`)
     await openingsFailed(d, worker, aiDown(err) ? 'ai_down' : 'openings_failed', aiDown(err))
   } finally {
@@ -193,14 +198,13 @@ async function settleOpenings(d: CustomDesign, worker: string): Promise<void> {
   const made = (d.custom.openings?.length ?? 0) >= 2
   const h = d.tenantId && d.chargeRef ? await holdState(d.tenantId, d.chargeRef) : ({ state: 'none' } as const)
   const amount = h.state === 'open' ? await settleDeadTry(d.tenantId!, d.chargeRef!, made) : h.state === 'settled' ? h.amount : 0
-  const currency = d.custom.price?.currency ?? (amount > 0 ? await walletCurrency(d.tenantId!) : null)
-  const charged = currency ? inCurrency(amount, currency) : null
-  if (made && charged && d.custom.price && charged.amount >= d.custom.price.amount) {
+  const charged = takenAs(d.custom.price, amount)
+  if (made && d.custom.price && charged.amount >= d.custom.price.amount) {
     await move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
     return
   }
   // Taken without both openings (never by this code): failed with the charge on it and paid back, later if not now.
-  if (charged && charged.amount > 0) {
+  if (charged.amount > 0) {
     const failed = await move(d.id, { from: ['openings'], to: 'failed', by: worker, worker: null, set: { charged, error: 'cannot_make' } })
     if (failed) await refundOnce(failed)
     return

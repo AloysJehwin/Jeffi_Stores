@@ -34,6 +34,16 @@ describe('KeepOnline', () => {
     expect(screen.queryByText('Upgrade to an online store')).toBeNull()
   })
 
+  it('names the month in the currency its workspace pays, on the card and on the button', () => {
+    const { rerender } = render(<KeepOnline site={site({ price: { amount: 2.99, currency: 'EUR', text: '€2.99' } })} plans={null} tenantSlug="acme" onKeep={() => {}} busy={false} />)
+    expect(screen.getByText('€2.99/month')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Keep Showcase · €2\.99\/month/ })).toBeInTheDocument()
+    expect(screen.queryByText(/₹/)).toBeNull()
+    // Abroad while billing there is off: rupees, as it is billed.
+    rerender(<KeepOnline site={site({ price: { amount: 200, currency: 'INR', text: '₹200' } })} plans={null} tenantSlug="acme" onKeep={() => {}} busy={false} />)
+    expect(screen.getByRole('button', { name: /Keep Showcase · ₹200\/month/ })).toBeInTheDocument()
+  })
+
   it('disables Keep while busy', () => {
     render(<KeepOnline site={site()} plans={null} tenantSlug="acme" onKeep={() => {}} busy />)
     expect(screen.getByRole('button', { name: /Keep Showcase/ })).toBeDisabled()

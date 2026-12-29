@@ -44,6 +44,9 @@ vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({}
 vi.mock('@/lib/billing/requested-addons', () => ({ addonPrices: async () => [], getRequestedAddons: async () => [] }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => null }))
 vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => ({ rate: 88 }) }))
+vi.mock('@controller/app/(ecom)/ecom/_ui/page-prices', () => ({
+  visitorPrices: async (country: string | undefined, locale: string) => ({ showcase_site: { text: country ? `${country}'s month in ${locale}` : '₹200' } }),
+}))
 vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardEntry', () => ({
   default: (p: Record<string, unknown>) => {
     owner.entry = p
@@ -147,5 +150,12 @@ describe('ecom/onboard for a new store', () => {
     expect(owner.entry?.startWithStore).toBe(true)
     await start({})
     expect(owner.entry?.startWithStore).toBe(false)
+  })
+
+  it('names the Showcase month the visitor pays: rupees, or the price in the country of the address', async () => {
+    await start({})
+    expect(owner.entry?.showcasePrice).toBe('₹200')
+    await start({ country: 'DE' })
+    expect(owner.entry?.showcasePrice).toBe("DE's month in en")
   })
 })

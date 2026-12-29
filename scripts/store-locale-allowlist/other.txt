@@ -28,11 +28,9 @@ controller-service/src/lib/onboarding-reminders/select.ts time  # Jeffi's remind
 controller-service/src/lib/owner-support/actions.ts money time  # staff actions on Jeffi's charges (trials): dates on Indian time
 controller-service/src/lib/referrals/reward.ts time  # Jeffi's referral rewards, counted on Indian time
 controller-service/src/lib/shared/messaging/delivery-status.ts money  # Jeffi's message charges are recorded in rupees
-controller-service/src/lib/showcase-builder/generate.ts money  # Showcase is India-only for now
 controller-service/src/lib/showcase/billing.ts money time  # Showcase is India-only for now: rupees, Indian time
 controller-service/src/lib/showcase/hosting.ts money time  # Showcase is India-only for now: rupees, Indian time
 controller-service/src/lib/site-studio/allowance.ts time  # the studio's free weekly change is Jeffi's allowance, counted in Indian weeks
-controller-service/src/lib/site-studio/corrections.ts money  # studio changes are Jeffi's charges, in rupees
 controller-service/src/lib/site-studio/sessions.ts time  # the studio's daily allowance is Jeffi's, counted by Indian day
 controller-service/src/lib/social/ecom-services.ts money  # Jeffi's own social posts about its plans, in rupees
 packages/api-contracts/src/whatsapp-rules.ts money  # sample values for WhatsApp templates sent to Meta; WhatsApp is India-only for now

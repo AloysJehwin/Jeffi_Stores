@@ -18,5 +18,5 @@ export async function POST(request: NextRequest) {
   const picked = ((session.directions ?? []) as DesignDirection[])[Number(body?.index)]
   if (!picked) return fail('No such direction')
   const saved = await updateStudioSession(session.id, { direction: picked, theme: picked.theme, status: 'direction' })
-  return NextResponse.json(studioView(saved))
+  return NextResponse.json(await studioView(saved))
 }

@@ -15,6 +15,8 @@ vi.mock('@controller/lib/region/plan-prices', () => ({
   },
 }))
 
+import { getTranslations } from 'next-intl/server'
+import { faqs } from '@controller/app/(ecom)/ecom/_sections/faq-items'
 import { fromLabel, loadPlanFacts, plansLine } from '@controller/app/(ecom)/ecom/_sections/plan-facts'
 import { splitTax } from '@controller/lib/region/plan-price-book'
 
@@ -48,5 +50,12 @@ describe('the plan facts on the first page and the apps pages', () => {
     const facts = await loadPlanFacts()
     expect(facts.fromInr).toBeNull()
     expect(facts.plans).toHaveLength(2)
+  })
+})
+
+describe('the questions on the first page', () => {
+  it.each(['₹200', '$3'])('name the Showcase month the page read: %s', async price => {
+    const list = faqs(await getTranslations('controller.ecom'), 'Your own domain.', 'Plans vary.', price)
+    expect(list.find(x => x.q === 'Is there a free trial?')?.a).toContain(`7 days free from the day you publish it, then ${price} a month.`)
   })
 })

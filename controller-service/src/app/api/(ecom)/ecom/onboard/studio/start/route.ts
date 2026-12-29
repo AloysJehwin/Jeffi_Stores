@@ -29,5 +29,5 @@ export async function POST(request: NextRequest) {
     })
     session = (await updateStudioSession(session.id, { answers: answers as unknown as Record<string, unknown> })) ?? session
   }
-  return NextResponse.json(studioView(session))
+  return NextResponse.json(await studioView(session))
 }

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { brief, cleanAnswers, plan, suggestAnswer } from '@/lib/site/studio'
-import { aiDownFrom, aiUnavailable, fail, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { aiDownFrom, aiUnavailable, fail, pricedAllowance, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { refundTweaks, spendTweaks, updateStudioSession } from '@controller/lib/site-studio/sessions'
-import { allowanceOf, COST, HELP_PER_DAY } from '@controller/lib/site-studio/allowance'
+import { COST, HELP_PER_DAY } from '@controller/lib/site-studio/allowance'
 import { funded, preBuildBudget } from '@controller/lib/site-studio/funded'
 import { designLocked } from '@controller/lib/site-studio/rules'
 import { studioStoreContext } from '@controller/lib/site-studio/context'
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     try {
       const suggestion = await funded(session.id, preBuildBudget(session), () => suggestAnswer(help, answers))
       if (!suggestion) throw new Error('empty')
-      return NextResponse.json({ suggestion, allowance: allowanceOf({ ...current, tweaks_today: current.tweaks_today + COST.help }) })
+      return NextResponse.json({ suggestion, allowance: await pricedAllowance({ ...current, tweaks_today: current.tweaks_today + COST.help }) })
     } catch (err) {
       await refundTweaks(session.id, COST.help)
       return aiDownFrom(err) ?? fail('The AI could not suggest an answer right now. Try again in a moment.', 502)
@@ -66,5 +66,5 @@ export async function POST(request: NextRequest) {
       return aiDownFrom(err) ?? fail('The AI could not read your answers right now. Try again in a moment.', 502)
     }
   }
-  return NextResponse.json(studioView(current))
+  return NextResponse.json(await studioView(current))
 }

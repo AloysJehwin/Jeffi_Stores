@@ -8,8 +8,7 @@ import { LOCALE_INFO, intlTag, offeredLocales } from '@jeffi/i18n'
 import { ActionCorner } from '@/components/admin/kit/core'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR } from '@/lib/showcase/types'
-import type { ShowcaseConsoleState, StorePlanOffer } from '@controller/lib/showcase/state'
+import type { StorePlanOffer } from '@controller/lib/showcase/state'
 import { hostingView } from '@controller/lib/showcase/hosting'
 import KeepOnline from '@controller/components/ecom/KeepOnline'
 import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
@@ -19,7 +18,8 @@ import { Card, Row } from '../../_components/Card'
 import HostText from '../../_components/HostText'
 import { Reveal } from '../../../_ui/motion'
 import { LineCouponNote } from '../../../_ui/CouponBill'
-import { hostingText, showcaseDay, showcasePrice } from '../hosting-text'
+import { priceOf, withPrice, type Priced } from '../../../_ui/shown-price'
+import { billMonth, hostingText, showcaseDay, type PricedSite } from '../hosting-text'
 import { nextStep } from '../next-step'
 import Truncate from '../Truncate'
 import MultilingualCard from './MultilingualCard'
@@ -76,11 +76,12 @@ export default function ShowcaseClient({
   hasStore = true,
   enquiries = 0,
 }: {
-  initial: ShowcaseConsoleState
+  /** With the site's price, which the page read once for the store; so has `multilingual`. */
+  initial: PricedSite
   tenantSlug: string
   hasStore?: boolean
   plans: StorePlanOffer[] | null
-  multilingual?: MultilingualState | null
+  multilingual?: (MultilingualState & Priced) | null
   revision?: RevisionView | null
   /** All enquiries the site has had, read or not. */
   enquiries?: number
@@ -100,6 +101,9 @@ export default function ShowcaseClient({
   const draft = s.status === 'draft'
   // A draft is still in the builder; a published site is edited from the console.
   const editHref = draft ? `/onboard/showcase?site=${s.id}` : `${base}/edit${query}`
+
+  // An answer without the price itself keeps the page's.
+  const changed = (next: PricedSite) => setS(was => withPrice(next, was.price))
 
   async function act(action: Action, done?: string, languages = false) {
     setBusy(action)
@@ -122,7 +126,7 @@ export default function ShowcaseClient({
         showToast(data.error || t('showcase.site.error'), 'error')
         return
       }
-      setS(data)
+      changed(data)
       if (done) showToast(done, 'success')
     } catch {
       showToast(t('domains.networkError'), 'error')
@@ -138,10 +142,10 @@ export default function ShowcaseClient({
   const [ml, setMl] = useState(multilingual)
   const languagesOn = !!ml && ['active', 'trial', 'awaiting_payment'].includes(ml.lineStatus ?? '')
   // Taking the languages out can drop an open checkout: the step and its price follow.
-  async function languagesChanged(next: MultilingualState) {
+  async function languagesChanged(next: MultilingualState & Priced) {
     setMl(next)
     const res = await fetch(`/api/ecom/showcase/${s.id}/hosting${query}`).catch(() => null)
-    if (res?.ok) setS(await res.json())
+    if (res?.ok) changed(await res.json())
   }
 
   async function autopayOff() {
@@ -175,6 +179,7 @@ export default function ShowcaseClient({
         : t('showcase.status.pausedByYou')
       : `${t('shared.serviceStatus.live')} · ${hostingLabel}`
   const names = offeredNames(locale)
+  const month = billMonth(s)
   const paying = kind === 'pay' || kind === 'finishPay' || kind === 'renew'
   const daysLive = now && s.publishedAt ? (now - Date.parse(s.publishedAt)) / DAY : 0
   const storeOffer = !hasStore && !!plans?.length && kind !== 'keep'
@@ -232,7 +237,7 @@ export default function ShowcaseClient({
           onAct={onAct}
           editHref={editHref}
           subscribeHref={`/dashboard/billing/subscribe${query}`}
-          languages={ml && !languagesOn ? { priceInr: ml.priceInr || SHOWCASE_MULTILINGUAL_PRICE_INR, names } : null}
+          languages={ml && !languagesOn ? { price: priceOf(ml), names } : null}
         />
 
         {revision && revisionFirst && (
@@ -334,15 +339,17 @@ export default function ShowcaseClient({
                 <Card title={t('showcase.next.paymentCard')}>
                   <div className="space-y-2.5">
                     <Row label={t('showcase.site.status')} value={<span className={hosting.tone === 'warn' ? 'org-burgundy-text' : ''}>{hostingLabel}</span>} />
-                    <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: showcasePrice(s.priceInr) })} />
+                    <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: priceOf(s).text })} />
                     {hosting.kind !== 'unbilled' && <Row label={t('showcase.site.autopay')} value={autopayLabel} />}
                   </div>
                   <LineCouponNote coupon={s.coupon} className="mt-3 text-sm text-foreground-secondary" />
                   {(hosting.kind === 'trial_autopay' || hosting.kind === 'active') && (
                     <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border-default pt-5">
-                      <p className={rowText}>
-                        {hosting.kind === 'trial_autopay' && s.trialEndsAt ? t('showcase.site.firstCharge', { price: showcasePrice(s.monthlyInr), date: showcaseDay(s.trialEndsAt, locale) }) : t('showcase.site.monthlyCharge', { price: showcasePrice(s.monthlyInr) })}
-                      </p>
+                      {month && (
+                        <p className={rowText}>
+                          {hosting.kind === 'trial_autopay' && s.trialEndsAt ? t('showcase.site.firstCharge', { price: month, date: showcaseDay(s.trialEndsAt, locale) }) : t('showcase.site.monthlyCharge', { price: month })}
+                        </p>
+                      )}
                       <button type="button" onClick={autopayOff} disabled={!!busy} className={secondary}>
                         {busy === 'renew_off' && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />} <Truncate>{t('showcase.actions.turnOffAutopay')}</Truncate>
                       </button>

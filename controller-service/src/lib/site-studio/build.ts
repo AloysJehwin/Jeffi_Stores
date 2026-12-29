@@ -28,6 +28,7 @@ import {
   type StudioPlan,
 } from '@/lib/site/studio'
 import { buildOrder } from '@/lib/site/studio/order'
+import type { Charged } from '@controller/lib/showcase/price-view'
 import type { SseSend } from './http'
 import { AI_UNAVAILABLE_CODE } from '@/lib/site/ai-status'
 import { BUDGET_INR } from './allowance'
@@ -307,7 +308,7 @@ export const FREE_RETRIES = 2
 
 /** One page planned and designed again (the owner's "regenerate page", or a free retry of a page that failed). */
 /** Runs a rebuild's AI work and save on a budget; a paid correction (./corrections.ts) charges the wallet instead. */
-export type RebuildRunner = <T>(budgetInr: number, fn: () => Promise<T>) => Promise<{ result: T; chargedInr: number }>
+export type RebuildRunner = <T>(budgetInr: number, fn: () => Promise<T>) => Promise<{ result: T } & Charged>
 
 export async function runPageRebuild(session: StudioSession, key: string, send: SseSend, opts: { retry?: boolean; run?: RebuildRunner } = {}): Promise<StudioSession | null> {
   const ctx = studioCtx(session)
@@ -331,13 +332,13 @@ export async function runPageRebuild(session: StudioSession, key: string, send: 
   }
   try {
     // Saved inside the run, so a page that can't be saved isn't charged.
-    const { chargedInr } = await run(budget, async () => {
+    const { result: _r, ...charged } = await run(budget, async () => {
       const { page, doc } = await regeneratePage(ctx, current, e => send('progress', slim(e)))
       if (!doc.order.length) throw new Error('no section could be written')
       await updateStudioSession(session.id, { plan: { ...ctx.plan, pages: ctx.plan.pages.map(p => (p.key === key ? page : p)) }, ...(tried(true) ? { progress: tried(true) } : {}) })
       await saveStudioPage(session.id, key, doc)
     })
-    send('page-done', { key, label: current.label, chargedInr })
+    send('page-done', { key, label: current.label, ...charged })
     return settleRebuild(session.id, undefined, { completes: opts.retry })
   } catch (err) {
     console.error(`[studio] ${opts.retry ? 'retry' : 'rebuild'} ${key} failed:`, errText(err))
@@ -354,8 +355,8 @@ async function rebuildCard(session: StudioSession, ctx: StudioCtx, send: SseSend
   const label = 'Product card'
   send('page', { key: CARD_KEY, label, sections: 1 })
   try {
-    const { chargedInr } = await run(BUDGET_INR.page, async () => saveStudioPage(session.id, CARD_KEY, await generateCard(ctx, { library: false })))
-    send('page-done', { key: CARD_KEY, label, chargedInr })
+    const { result: _r, ...charged } = await run(BUDGET_INR.page, async () => saveStudioPage(session.id, CARD_KEY, await generateCard(ctx, { library: false })))
+    send('page-done', { key: CARD_KEY, label, ...charged })
     return settleRebuild(session.id)
   } catch (err) {
     console.error('[studio] rebuild product card failed:', errText(err))

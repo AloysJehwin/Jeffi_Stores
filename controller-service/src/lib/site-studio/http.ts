@@ -6,7 +6,7 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import type { Owner } from '@/lib/tenant-registry'
 import { getStudioSession, type StudioProduct, type StudioSession } from './sessions'
-import { allowanceOf } from './allowance'
+import { allowanceOf, type StudioAllowance } from './allowance'
 import { AI_UNAVAILABLE_CODE, AI_UNAVAILABLE_MESSAGE, siteAiAvailable } from '@/lib/site/ai-status'
 
 /** The signed-in owner (as the other onboarding routes), or the 401 to return. */
@@ -39,8 +39,16 @@ export async function readJson(request: NextRequest): Promise<Record<string, unk
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
 }
 
-/** What the wizard sees of a session: the pages as their section lists (the preview renders them), no catalogue. */
-export function studioView(s: StudioSession | null) {
+/** The allowance with the prices of the wallet that pays. Without `locale` they are written in the request's language. */
+export async function pricedAllowance(s: StudioSession, locale?: string): Promise<StudioAllowance> {
+  // Loaded here: it brings the billing code, which the routes that only need the owner do without.
+  const { studioPrices } = await import('./prices')
+  return allowanceOf(s, await studioPrices(s, locale))
+}
+
+/** What the wizard sees of a session: the pages as their section lists (the preview renders them), no catalogue. A stream
+ *  passes the `locale` it read before it started. */
+export async function studioView(s: StudioSession | null, locale?: string) {
   if (!s) return { session: null, allowance: allowanceOf(null) }
   const { catalog, owner_id: _o, pages, design_payments: _p, ...rest } = s
   const outline = Object.fromEntries(
@@ -55,7 +63,7 @@ export function studioView(s: StudioSession | null) {
   )
   const products = ((catalog as { products?: { images?: string[]; imagePrompt?: string }[] } | null)?.products ?? [])
   const missingPictures = products.filter(p => !p.images?.length && p.imagePrompt).length
-  return { session: { ...rest, pages: outline, hasCatalog: !!catalog, hasPictures: products.some(p => !!p.images?.length), missingPictures }, allowance: allowanceOf(s) }
+  return { session: { ...rest, pages: outline, hasCatalog: !!catalog, hasPictures: products.some(p => !!p.images?.length), missingPictures }, allowance: await pricedAllowance(s, locale) }
 }
 
 export const fail = (error: string, status = 400, extra?: Record<string, unknown>) => NextResponse.json({ error, ...extra }, { status })

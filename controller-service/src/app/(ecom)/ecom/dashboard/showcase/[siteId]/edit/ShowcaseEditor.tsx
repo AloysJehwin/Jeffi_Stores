@@ -106,6 +106,7 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
             ready={ready}
             blocker={problem ? t(problem) : null}
             siteUrl={siteUrl}
+            price={null}
             onPublished={p => {
               d.setSite(p.site)
               showToast(p.first ? t('showcase.edit.liveToast') : t('showcase.edit.changesToast'), 'success')

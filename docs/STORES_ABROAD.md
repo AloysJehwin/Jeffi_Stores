@@ -107,6 +107,8 @@ Some of these countries require certified till software for cash takings, and th
 
 Without a setting each is off. A `platform_infra` row wins over the environment and needs no release. The vault entry is read when a pod starts, so roll the stores out after changing it.
 
+Before `INTL_BILLING_ENABLED` goes on: a business abroad that wants only a Showcase gets a workspace of India, billed in rupees. The country picked on the pricing page has to come along through `/signup?service=showcase` and `/onboard/showcase` to `ensureShowcaseWorkspace()`, and the agents then name that country's prices (`spokenPrice(id, prices)`).
+
 ## Adding a country
 
 1. It stands in `packages/i18n/src/countries.ts`, with a currency the stores support (two decimals or none).

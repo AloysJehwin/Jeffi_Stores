@@ -118,5 +118,5 @@ export async function POST(request: NextRequest) {
     )
   }
   await saveStudioPage(session.id, key, next)
-  return NextResponse.json({ ...studioView(await reload(session.id)), page: key, blockId, ...(literals ? { literals } : {}) })
+  return NextResponse.json({ ...(await studioView(await reload(session.id))), page: key, blockId, ...(literals ? { literals } : {}) })
 }

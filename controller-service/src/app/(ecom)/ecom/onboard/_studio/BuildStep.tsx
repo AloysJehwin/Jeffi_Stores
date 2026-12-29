@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
-import { useTranslations } from 'next-intl'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { useLocale, useTranslations } from 'next-intl'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -11,9 +10,11 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import CodeContentFields from '@/components/admin/site-builder/CodeContentFields'
 import type { CodeLiteral, LiteralEdit } from '@/lib/site/code/literals'
+import { priceTimes, sentPrice } from '../../_ui/shown-price'
 import { StepSlide } from '../fx'
 import { fieldInput, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { AI_UNAVAILABLE, isAiDown, isPriceChanged, isWalletLow, StudioError, studioErrorText, studioGet, studioPost, studioStream, studioUrl, WALLET_LOW, type StudioView } from './api'
+import { changePrice, chargedText, sentChange, type Taken } from './change-price'
 import PageAssembling from './PageAssembling'
 import { PROGRESS_FILL, newestPage, newlyFinished, pagesInProgress } from './LiveBuild'
 import StudioPreview, { DeviceToggle, usePreviewDevice, type PickedSection } from './StudioPreview'
@@ -36,7 +37,6 @@ const CHROME = new Set(['store:header', 'store:footer', 'store:announcement'])
 const FREE_RETRIES = 2
 /** How often a build running in the background is read again. */
 const FOLLOW_MS = 4000
-const rupees = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
 
 // The build's fixed messages (lib/site-studio/build.ts), translated at render; anything else is shown as written.
 const SERVER_TEXT_KEYS: Record<string, string> = {
@@ -250,6 +250,7 @@ export default function BuildStep({
   pictures?: PictureDesk
 }) {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const refresh = useCallback(async () => {
@@ -269,21 +270,26 @@ export default function BuildStep({
   )
   const s = view.session!
   const plan = s.plan!
-  // A Showcase has one page; each design after the free one is a redesign for `paid.priceInr` from the wallet.
+  // A Showcase has one page; each design after the free one is a redesign the wallet pays for (`paid`).
   const showcase = s.product === 'showcase'
   const paidDesign = !!view.allowance.designPaid
   const text = (message: string) => serverText(t, message, paidDesign)
   const home = showcase ? SHOWCASE_PAGE_KEY : 'store:home'
   const paid = view.allowance.paid
   // Corrections: a few free a day, then each charged to the AI wallet (the price is sent back so a charge is never a surprise).
-  const { correctionsLeft, correctionPriceInr: fixInr, correctionUnits } = view.allowance
-  const chargeFor = (units: number) => Math.max(0, units - correctionsLeft) * fixInr
+  const { correctionsLeft, correctionUnits } = view.allowance
+  const each = changePrice(view.allowance)
+  /** What `units` changes cost past the free ones; null while those cover them. */
+  const chargeFor = (units: number) => (units > correctionsLeft ? priceTimes(each, units - correctionsLeft, locale).text : null)
+  const pageCost = chargeFor(correctionUnits.page)
+  const tweakCost = chargeFor(correctionUnits.tweak)
   const freeNote = correctionsLeft
     ? t('studio.build.freeLeft', { count: correctionsLeft })
-    : t('studio.build.noFreeLeft', { price: rupees(fixInr) })
-  const charged = useCallback((inr: unknown) => {
-    if (Number(inr) > 0) showToast(t('studio.build.charged', { price: rupees(Number(inr)) }), 'success')
-  }, [showToast, t])
+    : t('studio.build.noFreeLeft', { price: each.text })
+  const charged = useCallback((answer: Taken) => {
+    const price = chargedText(answer, locale)
+    if (price) showToast(t('studio.build.charged', { price }), 'success')
+  }, [showToast, t, locale])
   const [live, setLive] = useState<Record<string, PageState>>({})
   const [section, setSection] = useState<Record<string, { index: number; total: number; label: string }>>({})
   const [message, setMessage] = useState<string | null>(null)
@@ -366,7 +372,7 @@ export default function BuildStep({
         setLive(l => ({ ...l, [data.key]: 'done' }))
         setVersion(n => n + 1)
         if (!CHROME.has(data.key) && follow.current) setCurrent(data.key)
-        charged(data.chargedInr)
+        charged(data)
       } else if (event === 'page-failed') {
         setLive(l => ({ ...l, [data.key]: 'failed' }))
         if (data.error) setMessage(text(data.error))
@@ -381,12 +387,11 @@ export default function BuildStep({
     [onView, showToast, onAiDown, onWalletLow, charged, t]
   )
 
-  const priceInr = paid?.priceInr ?? null
   const startBuild = useCallback(async () => {
     setStreaming(true)
     setMessage(t('studio.build.gettingStarted'))
     try {
-      await studioStream('generate', priceInr !== null ? { expect: 'paid', priceInr } : {}, onEvent)
+      await studioStream('generate', paid ? { expect: 'paid', ...sentPrice(paid) } : {}, onEvent)
     } catch (e) {
       report(e)
     } finally {
@@ -395,7 +400,7 @@ export default function BuildStep({
       setVersion(n => n + 1)
       await refresh()
     }
-  }, [onEvent, refresh, report, priceInr, t])
+  }, [onEvent, refresh, report, paid, t])
 
   useEffect(() => {
     if (autoStart && !started.current) {
@@ -443,14 +448,14 @@ export default function BuildStep({
     if (!picked || instruction.trim().length < 3) return
     setWorking('tweak')
     try {
-      const charge = chargeFor(correctionUnits.tweak)
-      const v = await studioPost<StudioView & { chargedInr?: number }>('tweak', { page: picked.page, blockId: picked.blockId, instruction: instruction.trim(), ...(charge ? { priceInr: fixInr } : {}) })
+      const v = await studioPost<StudioView & Taken>('tweak', { page: picked.page, blockId: picked.blockId, instruction: instruction.trim(), ...(tweakCost ? sentChange(view.allowance) : {}) })
       onView(v)
       setInstruction('')
       setVersion(n => n + 1)
       // The section's code changed: read its words and pictures again.
       setPicked(p => (p ? { ...p } : p))
-      showToast(Number(v.chargedInr) > 0 ? t('studio.build.changedCharged', { section: picked.label, price: rupees(Number(v.chargedInr)) }) : t('studio.build.changed', { section: picked.label }), 'success')
+      const price = chargedText(v, locale)
+      showToast(price ? t('studio.build.changedCharged', { section: picked.label, price }) : t('studio.build.changed', { section: picked.label }), 'success')
     } catch (e) {
       report(e)
     } finally {
@@ -462,7 +467,7 @@ export default function BuildStep({
     // A Showcase's paid redesign is gone: a new design after the free one is the custom design (lib/showcase-custom).
     if (!currentPage || currentPage.themed || paid) return
     const units = correctionUnits.page
-    const charge = showcase ? 0 : chargeFor(units)
+    const charge = showcase ? null : pageCost
     const free = Math.min(units, correctionsLeft)
     const ask = showcase
       ? { title: t('studio.build.firstDesignTitle'), message: t('studio.build.firstDesignMessage'), confirmLabel: t('studio.build.firstDesignConfirm') }
@@ -470,9 +475,9 @@ export default function BuildStep({
         ? {
             title: t('studio.build.againTitle', { page: currentPage.label }),
             message: free
-              ? t('studio.build.chargeSomeFree', { units, free, price: rupees(fixInr), total: rupees(charge) })
-              : t('studio.build.chargeAll', { units, price: rupees(fixInr), total: rupees(charge) }),
-            confirmLabel: t('studio.build.designAgainPrice', { price: rupees(charge) }),
+              ? t('studio.build.chargeSomeFree', { units, free, price: each.text, total: charge })
+              : t('studio.build.chargeAll', { units, price: each.text, total: charge }),
+            confirmLabel: t('studio.build.designAgainPrice', { price: charge }),
           }
         : { title: t('studio.build.againTitle', { page: currentPage.label }), message: t('studio.build.countsFree', { units }), confirmLabel: t('studio.build.designAgain') }
     // Changed by hand in the visual editor: say so, then offer to keep the owner's words in the new design.
@@ -491,9 +496,9 @@ export default function BuildStep({
     setWorking('rebuild')
     setPicked(null)
     try {
-      await studioStream('regenerate-page', { page: current, ...(charge ? { priceInr: fixInr } : {}) }, (event, data) => {
+      await studioStream('regenerate-page', { page: current, ...(charge ? sentChange(view.allowance) : {}) }, (event, data) => {
         if (event === 'progress' && data.type === 'section') setMessage(t('studio.build.writing', { section: data.label, index: data.index + 1, total: data.total }))
-        else if (event === 'page-done') charged(data.chargedInr)
+        else if (event === 'page-done') charged(data)
         else if (event === 'page-failed') showToast(data.error ? text(data.error) : t('studio.build.againFailed'), 'error')
         else if (event === 'error') onEvent(event, data)
         else if (event === 'done') onView(data as StudioView)
@@ -869,8 +874,8 @@ export default function BuildStep({
                   <RefreshCw className="h-4 w-4" />{' '}
                   {showcase
                     ? t('studio.build.pageAgainFree')
-                    : chargeFor(correctionUnits.page)
-                      ? t('studio.build.pageAgainPrice', { price: rupees(chargeFor(correctionUnits.page)) })
+                    : pageCost
+                      ? t('studio.build.pageAgainPrice', { price: pageCost })
                       : t('studio.build.pageAgain')}
                 </button>
               )}
@@ -934,7 +939,7 @@ export default function BuildStep({
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-foreground-muted">{freeNote}</span>
                 <button type="submit" disabled={!!working || instruction.trim().length < 3} className={primaryBtn}>
-                  {working === 'tweak' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {chargeFor(correctionUnits.tweak) ? t('studio.build.applyPrice', { price: rupees(chargeFor(correctionUnits.tweak)) }) : t('studio.build.apply')}
+                  {working === 'tweak' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {tweakCost ? t('studio.build.applyPrice', { price: tweakCost }) : t('studio.build.apply')}
                 </button>
               </div>
             </form>

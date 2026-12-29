@@ -1,7 +1,7 @@
 import 'server-only'
+import { SHOWCASE_PRICES_INR } from '@jeffi/pricing'
 import { controlPlanePool, setSubscriptionStatus, stopProvisioningJob } from '@/lib/tenant-registry'
 import { pauseShowcase } from '@/lib/showcase/store'
-import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@controller/lib/payments/razorpay-subscriptions'
 import { triggerProvisioning, type ProvisioningReason } from '@controller/lib/provisioning/trigger'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
@@ -90,7 +90,8 @@ export async function closeDueStores(): Promise<number> {
   return stores
 }
 
-/** Published sites with a workspace but no line yet get one (trial while it lasts). The platform's own sites are free. */
+/** Published sites with a workspace but no line yet get one (trial while it lasts), at India's price: a bill in another
+ *  currency prices it again when it joins. The platform's own sites are free. */
 export async function syncShowcaseLines(): Promise<number> {
   const r = await pool().query(
     `INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, trial_ends_at)
@@ -100,7 +101,7 @@ export async function syncShowcaseLines(): Promise<number> {
         AND EXISTS (SELECT 1 FROM tenants t WHERE t.id = s.tenant_id AND t.status <> 'terminated')
         AND NOT EXISTS (SELECT 1 FROM billing_lines l WHERE l.tenant_id = s.tenant_id AND l.kind = 'showcase_site' AND l.ref = s.id::text AND l.status <> 'ended')
      ON CONFLICT (tenant_id, kind, ref) WHERE status <> 'ended' DO NOTHING`,
-    [SHOWCASE_PRICE_INR * 100, FLAGSHIP_TENANT_ID]
+    [SHOWCASE_PRICES_INR.showcase_site * 100, FLAGSHIP_TENANT_ID]
   )
   return r.rowCount ?? 0
 }

@@ -407,10 +407,13 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
     await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1, $2, 'API Test Showcase', 'active', '{showcase}'::text[])`, [ws, `${slug}-offer`])
     await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1, $2)`, [owner, ws])
     try {
+      const { clearCatalogCache } = await import('@controller/lib/compute/catalog')
       const { storePlanPrices } = await import('@controller/lib/showcase/state')
       const { planPricesFor } = await import('@controller/lib/region/plan-prices')
       const { fromAmount } = await import('@controller/lib/region/plan-price-book')
-      const book = await planPricesFor('IN')
+      // Both are kept for a minute, and an earlier test has read them without this plan and its sizes.
+      clearCatalogCache()
+      const book = await planPricesFor('IN', { fresh: true })
       const offers = await storePlanPrices(owner, ws)
       expect(offers).toEqual(book.plans.map(p => ({ slug: p.slug, name: p.name, price: fromAmount(p, 'monthly')!.total, currency: 'INR' })))
       // Server and tax in it: never the fee alone, which here is nothing.

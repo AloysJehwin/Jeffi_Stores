@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Loader2, Sparkles, Wallet } from 'lucide-react'
 import MediaChoices from '@/components/admin/ai/MediaChoices'
 import { useMainButton } from '@/components/admin/ai/useMade'
+import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 import type { PictureShape, SpotPicture } from '@/lib/showcase/spots'
 import type { PicturePrice } from '@controller/lib/showcase-builder/pictures'
-import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
+import { readPrice, rupeePrice, sentPrice, type Priced, type ShownPrice } from '../../../_ui/shown-price'
 import { fieldInput, fieldLabel, noteCls, primaryBtn, secondaryBtn } from '../../ui'
 
 // A picture made by AI: the picture dialog's pane for it, and the buttons at the dialog's foot. The big one makes a
@@ -21,6 +22,9 @@ export async function send(url: string, body: object) {
 }
 
 const RATIO: Record<PictureShape, number> = { wide: 16 / 9, landscape: 4 / 3, portrait: 4 / 5, square: 1 }
+
+/** What the server says a picture costs. For a wallet in another currency the fields in rupees are left out. */
+type Quote = Pick<PicturePrice, 'topUpUrl' | 'canPay'> & Partial<Priced> & { balanceInr?: number; balance?: ShownPrice | null }
 
 interface Site {
   /** Newest first, each with what its place shows. */
@@ -47,8 +51,9 @@ export type Maker = ReturnType<typeof useMakePicture>
 
 export function useMakePicture({ shown, subject, shape, siteId, fail }: { shown: boolean; subject: string; shape: PictureShape; siteId: string | null; fail: (message: string | null) => void }) {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const [words, setWords] = useState(subject)
-  const [price, setPrice] = useState<PicturePrice | null>(null)
+  const [price, setPrice] = useState<Quote | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const { made, making } = useSyncExternalStore(watch, () => siteOf(siteId), () => NONE)
   // This place's own come first and the newest of them is chosen; those of other places are there to be picked.
@@ -61,10 +66,10 @@ export function useMakePicture({ shown, subject, shape, siteId, fail }: { shown:
     const p = await fetch(`${BASE}/generate?${new URLSearchParams({ siteId })}`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
       .catch(() => null)
-    if (typeof p?.priceInr !== 'number') return false
+    if (!readPrice(p, locale)) return false
     setPrice(p)
     return true
-  }, [siteId])
+  }, [siteId, locale])
   // Back from adding money in another tab, the balance is read again.
   useEffect(() => {
     if (!shown) return
@@ -84,7 +89,7 @@ export function useMakePicture({ shown, subject, shape, siteId, fail }: { shown:
       return
     }
     change(siteId, { making: RATIO[shape] })
-    const { ok, data } = await send(`${BASE}/generate`, { siteId, words: words.trim(), shape, priceInr: price.priceInr }).catch(() => ({ ok: false, data: {} as Record<string, any> }))
+    const { ok, data } = await send(`${BASE}/generate`, { siteId, words: words.trim(), shape, ...sentPrice(price) }).catch(() => ({ ok: false, data: {} as Record<string, any> }))
     if (ok && typeof data.url === 'string') {
       const pic = { image: data.url, alt: typeof data.alt === 'string' ? data.alt : '' }
       change(siteId, { making: null, made: [{ pic, subject, ratio: RATIO[shape] }, ...siteOf(siteId).made] })
@@ -92,20 +97,24 @@ export function useMakePicture({ shown, subject, shape, siteId, fail }: { shown:
       return void load()
     }
     change(siteId, { making: null })
-    if (data.code === 'price_changed' && typeof data.priceInr === 'number') {
-      setPrice({ ...price, priceInr: data.priceInr })
-      return fail(t('showcase.picture.priceChanged', { price: showcasePrice(data.priceInr) }))
+    const now = data.code === 'price_changed' ? readPrice(data, locale) : null
+    if (now) {
+      setPrice({ ...price, priceInr: data.priceInr, price: data.price })
+      return fail(t('showcase.picture.priceChanged', { price: now.text }))
     }
-    if (data.code === 'wallet_low') return setPrice({ ...price, canPay: false, ...(typeof data.balanceInr === 'number' ? { balanceInr: data.balanceInr } : {}) })
+    if (data.code === 'wallet_low') return setPrice({ ...price, canPay: false, ...(data.balance || typeof data.balanceInr === 'number' ? { balanceInr: data.balanceInr, balance: data.balance } : {}) })
     fail(data.code === 'words' ? t('showcase.picture.wordsRefused') : data.code === 'wallet_unavailable' ? t('showcase.picture.walletDown') : t('showcase.picture.makeFailed'))
   }
 
-  return { words, setWords, price, cost: price ? showcasePrice(price.priceInr) : '', short: price?.canPay === false, all, own: own.length, making, chosen, pick: setPicked, make }
+  const cost = readPrice(price, locale)
+  // The wallet's rupees are named beside a rupee price only.
+  const balance = price?.balance?.text ?? (price?.balanceInr !== undefined && cost?.currency === PLATFORM_CURRENCY ? rupeePrice(price.balanceInr).text : null)
+  return { words, setWords, price, cost: cost?.text ?? '', balance, short: price?.canPay === false, all, own: own.length, making, chosen, pick: setPicked, make }
 }
 
 export function MakePane({ maker, onUse }: { maker: Maker; onUse: (pic: SpotPicture) => void }) {
   const t = useTranslations('controller.ecom')
-  const { words, setWords, price, cost, short, all, own, making, chosen, pick } = maker
+  const { words, setWords, price, cost, balance, short, all, own, making, chosen, pick } = maker
   return (
     <div className="space-y-4">
       <div>
@@ -122,7 +131,7 @@ export function MakePane({ maker, onUse }: { maker: Maker; onUse: (pic: SpotPict
       )}
       <p className="text-xs text-foreground-muted">
         {price && t('showcase.picture.priceNote', { price: cost })}
-        {price?.balanceInr !== undefined && ` ${t('showcase.picture.balance', { balance: showcasePrice(price.balanceInr) })}`}
+        {balance && ` ${t('showcase.picture.balance', { balance })}`}
       </p>
       <p role="status" className="sr-only">
         {making ? t('showcase.picture.making') : own ? t('showcase.picture.ready') : ''}

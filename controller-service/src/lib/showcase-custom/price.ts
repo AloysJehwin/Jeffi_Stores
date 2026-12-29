@@ -1,33 +1,14 @@
 import 'server-only'
-import { DEFAULT_CURRENCY, roundMoney } from '@jeffi/i18n'
-import { getWalletBalance } from '@/lib/payments/wallet'
-import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
+import { RUPEE, toMoney } from '@jeffi/pricing'
+import { itemPriceFor } from '@controller/lib/region/item-price'
 import type { Price } from './types'
 
-// The custom design's price, read here only: once the price book is merged, customPrice asks it (itemPriceFor) and
-// nothing else changes. Nothing is converted: a wallet holding another currency than the price is not charged.
+// The custom design's price, read here only, and what a try took for it. The wallet's ledger counts in rupees: a price in
+// the store's own currency is taken at the wallet's rate (showcase/wallet-price.ts) and recorded as it was confirmed.
 
-/** What a custom design costs the workspace now, in its currency; null where there is no such price. Until the price
- *  book: the platform's rupee price for every workspace. */
-export async function customPrice(_tenantId: string | null): Promise<Price | null> {
-  return { amount: SHOWCASE_REDESIGN_PRICE_INR, currency: DEFAULT_CURRENCY }
-}
+/** What a custom design costs the workspace now, in its currency; null where there is no such price. */
+export const customPrice = (tenantId: string | null): Promise<Price | null> => itemPriceFor('showcase_redesign', { tenantId })
 
-/** The currency the workspace's wallet holds, upper case; null when it can't be read. */
-export async function walletCurrency(tenantId: string): Promise<string | null> {
-  const w = await getWalletBalance(tenantId).catch(() => null)
-  return w?.currency ? w.currency.trim().toUpperCase() : null
-}
-
-/** A price as the page sent it back, or null. */
-export function cleanPrice(v: unknown): Price | null {
-  const p = v && typeof v === 'object' ? (v as Record<string, unknown>) : null
-  const amount = Number(p?.amount)
-  const currency = typeof p?.currency === 'string' ? p.currency.trim().toUpperCase() : ''
-  return Number.isFinite(amount) && amount > 0 && /^[A-Z]{3}$/.test(currency) ? { amount: roundMoney(amount, currency), currency } : null
-}
-
-export const samePrice = (a: Price | null, b: Price | null): boolean => !!a && !!b && a.currency === b.currency && roundMoney(a.amount, a.currency) === roundMoney(b.amount, b.currency)
-
-/** An amount the wallet charged, in the price's currency, at its minor unit. */
-export const inCurrency = (amount: number, currency: string): Price => ({ amount: roundMoney(Number(amount) || 0, currency), currency })
+/** The rupees a try took, in the price's currency. Another currency than rupees is taken whole or not at all, so it is the price itself. */
+export const takenAs = (price: Price | null | undefined, inr: number): Price =>
+  !price || price.currency === RUPEE ? toMoney(Number(inr) || 0, RUPEE) : { amount: inr > 0 ? price.amount : 0, currency: price.currency }

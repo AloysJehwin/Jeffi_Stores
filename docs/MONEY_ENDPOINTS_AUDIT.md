@@ -45,7 +45,7 @@ Marketing sends are blocked when the balance can't cover them (`messagingGateAll
 | Email (`debitEmailCost`) | SES fee | after the send | **Fixed**: a short wallet sent free |
 | Shipping: create shipment, pickups, cancel | courier | see the table above | OK |
 | Ecom domains: orders, renewals | registrar | see the table above | OK |
-| Ecom studio: design AI, tweak, regenerate page | AI text, image | Free allowance is platform-paid (`runPlatformFunded`). Past it, `claimCorrection` charges the server's `CORRECTION_PRICE_INR`; the client's price is only a consent check. Owner-gated (`studioOf`). | OK; see main-session items |
+| Ecom studio: design AI, tweak, regenerate page | AI text, image | Free allowance is platform-paid (`runPlatformFunded`). Past it, `claimCorrection` charges the price list's `studio_change` for the workspace that pays (`itemPriceFor`, ₹20 in India); the client's price is only a consent check. Owner-gated (`studioOf`). | OK; see main-session items |
 | Ecom Showcase generation, redesign | AI | paid generation (flat, hold → true-up) | OK |
 | GTIN sync, marketplace pushes (Amazon, Flipkart, Myntra, AJIO) | the store's own seller accounts | nothing to charge: the platform pays nothing | OK |
 | Stock photos (Pexels, Pixabay) | free APIs | nothing to charge | OK |
@@ -106,7 +106,7 @@ Marketing sends are blocked when the balance can't cover them (`messagingGateAll
 - **Studio free corrections are per owner per IST day.** (Since 2026-12-20: one per IST week, `CORRECTIONS_FREE_PER_WEEK`.)
   - Where: `controller lib/site-studio/allowance.ts` sets `CORRECTIONS_FREE_PER_DAY = 3` and resets on `today()` (IST); `corrections.ts` handles `takeFree` and the `corrections_today` counter.
   - For "3 per week", the reset key has to become an IST week.
-  - The paid path is sound: `claimCorrection` refuses unless the price shown matches `CORRECTION_PRICE_INR` (₹20), and the charge is the server's price.
+  - The paid path is sound: `claimCorrection` refuses unless the price shown matches the price list's `studio_change` (₹20 in India), and the charge is the server's price.
 - **Admin-panel AI site edits have no free allowance today.**
   - `admin site-builder/ai` and `ai/compose` bill every call to the wallet by tokens, through ai-client.
   - A flat ₹20 per edit must run the edit's AI calls inside `runPlatformFunded(…, walletRef)`, as `paid-generation.ts` does, or the store pays twice (₹20 and the tokens).
