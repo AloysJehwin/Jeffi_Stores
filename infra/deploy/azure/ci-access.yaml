@@ -1,4 +1,4 @@
-# CI's own login to the Azure core (deploy/azure/ci-kubeconfig.sh builds the kubeconfig from this token), in place of
+# CI's own login to the Azure core (infra/deploy/azure/ci-kubeconfig.sh builds the kubeconfig from this token), in place of
 # the k3s admin certificate. Applied by hand with the admin kubeconfig, never by the release: CI can't edit its own
 # rights.
 # What it buys: the token is revoked by deleting its Secret (ci-kubeconfig.sh --rotate) and shows in the audit log as

@@ -2,7 +2,7 @@ import { CONTROLLER_ROLES, hasControllerScope, isControllerRole, type Controller
 import { TeamError } from '../errors'
 
 // Which development secrets the broker may hand out. The ids are fixed here: nothing a caller sends ever names a
-// secret, so a bundle can only hold the jeffi/*local secrets and the jeffi/dev/ namespace. docs/TEAM_DEV_CREDENTIALS.md.
+// secret, so a bundle can only hold the jeffi/*local secrets and the jeffi/dev/ namespace. infra/docs/TEAM_DEV_CREDENTIALS.md.
 
 export const DEV_SETS = {
   app: { source: 'jeffi/local', label: 'Apps (controller, store, admin, business, showcase)' },

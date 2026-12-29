@@ -29,7 +29,7 @@ spec:
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
-          command: [node, deploy/cron-runner.mjs]
+          command: [node, infra/deploy/cron-runner.mjs]
           ports: [{ name: http, containerPort: 8080 }]
           env:
             # The image sets 3000, for the web app.

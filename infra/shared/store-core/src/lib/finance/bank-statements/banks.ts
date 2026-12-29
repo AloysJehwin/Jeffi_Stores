@@ -1,7 +1,7 @@
 import type { StatementFileKind, SupportedBank } from './types'
 
 // Banks as data: how each one names itself, its IFSC and SWIFT prefixes, and the header rows of its exports.
-// Header labels are written as normLabel() leaves them. docs/BANK_STATEMENT_FORMATS.md has the sources.
+// Header labels are written as normLabel() leaves them. infra/docs/BANK_STATEMENT_FORMATS.md has the sources.
 // verified: the header row was seen in a real published statement, or in a parser built from real ones.
 
 export interface FormatSig {

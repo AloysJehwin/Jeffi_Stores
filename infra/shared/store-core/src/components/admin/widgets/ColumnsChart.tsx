@@ -34,7 +34,7 @@ export interface ColumnsChartProps {
 
 const PAD = { top: 12, bottom: 22, side: 44 }
 const SURFACE = 'var(--color-surface-elevated, #fff)'
-/** Text on the chart: 10 px, 11 on phones (docs/MOBILE_UI.md). Marks are measured at the larger size. */
+/** Text on the chart: 10 px, 11 on phones (infra/docs/MOBILE_UI.md). Marks are measured at the larger size. */
 const TEXT = 'text-[10px] max-md:text-[11px]'
 const MARK_PX = 11
 /** Room a value written on a mark takes: about 0.6 of the font size a character, and a little air. */

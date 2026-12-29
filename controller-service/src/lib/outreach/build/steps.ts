@@ -4,7 +4,7 @@ import { tradeOf } from '../lead-facts'
 import { readBrief, readyToBuild, type OutreachBrief, type StoredBrief } from './brief'
 import { readBuild, withContact, writeExtra } from './state'
 
-// The Showcase site build as steps a workflow can run one at a time (docs/plans/WORKFLOW_BUILDER_NODES.md §7). Each reads what
+// The Showcase site build as steps a workflow can run one at a time (infra/docs/plans/WORKFLOW_BUILDER_NODES.md §7). Each reads what
 // it needs from the contact (the brief and the build state the earlier steps saved) and keeps its result in
 // outreach_contacts.extra.steps, so one step can run again alone. The design itself (planning, the sections, the studio's
 // generation) is Compose, which is still one background run in build/run.ts. Heavy modules load inside the functions.

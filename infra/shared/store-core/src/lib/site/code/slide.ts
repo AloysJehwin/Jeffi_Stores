@@ -2,7 +2,7 @@ import { isTagNode, type CodeNode, type TagNode } from '@jeffi/site-blocks'
 import { breakpointTokens, classVariants, splitTokens, withBreakpoint, type Breakpoint } from '@jeffi/site-blocks/design'
 import { effectiveValue, readClasses, setOwn, setPanelValue, type PanelProp } from './classes'
 
-// Slides (docs/plans/site-builder-canvas-editor-research.md, architecture 3): a code section whose root is a slide
+// Slides (infra/docs/plans/site-builder-canvas-editor-research.md, architecture 3): a code section whose root is a slide
 // frame. From Tablet up the frame has a design aspect and is a CSS container; every child is a free layer placed in %
 // of it and its words are sized in container units (cqw), so the slide looks the same at any width. On phones there
 // is no aspect: layers stack in the flow in tree order with their phone sizes. Pure, and no new node type: a slide is

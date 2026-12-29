@@ -1,10 +1,10 @@
-# ai-gateway: the platform's AI layer (ai-platform/gateway). Every app pod, the flagship's and each store's, calls it
+# ai-gateway: the platform's AI layer (ai-gateway-service/gateway). Every app pod, the flagship's and each store's, calls it
 # in-cluster at http://ai-gateway.jeffi.svc.cluster.local:8080. It holds the provider settings, order, cache and
 # pricing; the Razer box is only its `razer` provider (Ollama :11434, SDXL server :7860, PaddleOCR :8866, over
 # Tailscale), so a Razer outage costs the `razer` provider, never the gateway. ai-redis is its durable job queue.
 #
 # Secrets: the `ai-gateway` Secret in this namespace (never in git), written by
-# deploy/k8s/bootstrap/ai-gateway-secret.sh from the cloud's secret store (jeffi/ai-gateway/production, plus
+# infra/deploy/k8s/bootstrap/ai-gateway-secret.sh from the cloud's secret store (jeffi/ai-gateway/production, plus
 # AI_GATEWAY_TOKEN from jeffi/production so the apps and the gateway agree). Provider endpoints, deployment names and keys live there
 # too, so a value set in the Secret is never shadowed by an empty env entry here. Without the Secret the pods still
 # start and every keyed provider reports unconfigured.

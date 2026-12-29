@@ -3,7 +3,7 @@ import { sampleAbroad } from '../abroad-words'
 import { SAMPLE_CATALOGS } from './samples/index'
 
 // The sample catalogue a theme previews with, by the store's selling category: samples/<slug>.json, made once by
-// scripts/site-themes/generate-samples.ts (names, prices, brands and reviews by the cheap text model, six draft photos).
+// infra/scripts/site-themes/generate-samples.ts (names, prices, brands and reviews by the cheap text model, six draft photos).
 // Static, so applying a theme costs no AI. Without one, the caller's fallback (the category's starter products), else a
 // small generic sample. The store's own details always replace the sample's.
 

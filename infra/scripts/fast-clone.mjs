@@ -2,16 +2,16 @@
 // A clone that fetches file contents only as needed (about a quarter of the download), optionally leaving folders
 // out of the checkout. Self-contained, so it can be downloaded and run before there is a clone.
 //   node fast-clone.mjs <folder> [--role web|mobile|ai|full] [--ssh] [--branch <name>]
-//   node scripts/fast-clone.mjs --here --role <role>      change what an existing clone checks out
+//   node infra/scripts/fast-clone.mjs --here --role <role>      change what an existing clone checks out
 import { spawnSync } from 'node:child_process'
 
 const REPO = 'AloysJehwin/Jeffi_Stores'
 // Every Next app and service folder stays in every role: the schema load, type check and tests read them all.
 const GRAPH = 'graphify-out' // the old common code graph, half of the checkout until it is removed; maps are fetched
 const ROLES = {
-  web: [GRAPH, 'mobile-service/client', 'ai-platform', 'voice-service', 'scripts/demo-films'],
-  mobile: [GRAPH, 'ai-platform', 'voice-service', 'scripts/demo-films'],
-  ai: [GRAPH, 'mobile-service/client', 'scripts/demo-films'],
+  web: [GRAPH, 'mobile-service/client', 'ai-gateway-service', 'ocr-service', 'translate-service', 'picture-service', 'voice-service', 'infra/scripts/demo-films'],
+  mobile: [GRAPH, 'ai-gateway-service', 'ocr-service', 'translate-service', 'picture-service', 'voice-service', 'infra/scripts/demo-films'],
+  ai: [GRAPH, 'mobile-service/client', 'infra/scripts/demo-films'],
   full: [],
 }
 
@@ -26,7 +26,7 @@ const role = value('role') || 'web'
 
 if (!ROLES[role] || (!here && !folder) || argv.includes('--help')) {
   console.log(`node fast-clone.mjs <folder> [--role ${Object.keys(ROLES).join('|')}] [--ssh] [--branch <name>]
-node scripts/fast-clone.mjs --here --role <role>
+node infra/scripts/fast-clone.mjs --here --role <role>
 
 Left out of the checkout:
 ${Object.entries(ROLES).map(([name, skipped]) => `  ${name.padEnd(7)} ${skipped.join(', ') || 'nothing'}`).join('\n')}`)

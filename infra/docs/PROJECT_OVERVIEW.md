@@ -31,11 +31,11 @@ controller-service/src/contexts/        React contexts (cart, auth)
 controller-service/src/middleware.ts    Auth + rate-limit middleware
 controller-service/src/instrumentation.ts  Next.js instrumentation hook
 database/            schema.sql + migrations/*.sql
-deploy/              blue-green-deploy.sh, maintenance.sh, nginx*.conf,
+infra/deploy/              blue-green-deploy.sh, maintenance.sh, nginx*.conf,
                      scheduler-setup.sh, load-secrets.mjs
-deploy/aws/          Hand-applied AWS artifacts: aws-infrastructure.yaml,
+infra/deploy/aws/          Hand-applied AWS artifacts: aws-infrastructure.yaml,
                      IAM policies, CloudFront functions, lambda/ sources
-scripts/             One-off and scheduled Node scripts (DB sync, image
+infra/scripts/             One-off and scheduled Node scripts (DB sync, image
                      uploads, sheet sync, dimension/weight backfills)
 public/              Static assets served by Next
 certs/               mTLS certs for nginx <-> app (NOT in repo)
@@ -44,7 +44,7 @@ certs/               mTLS certs for nginx <-> app (NOT in repo)
 ## Local Development
 
 Run `npm run setup`, then `npm run dev:profile <profile>`. Steps, profiles, credentials and troubleshooting are in
-[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). The schema layout is in [database/README.md](../database/README.md).
+[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). The schema layout is in [infra/docs/DATABASE.md](DATABASE.md).
 
 ## Branches & PR Workflow
 
@@ -121,9 +121,9 @@ It targets EC2 instance `i-0b2466b2a540d6f23`, RDS `jeffi-stores-db`, and CloudF
 ### Useful prod commands (on EC2, in `/opt/jeffi-stores`)
 
 ```bash
-docker compose -f docker-compose.prod.yml logs -f
-docker compose -f docker-compose.prod.yml restart
-docker compose -f docker-compose.prod.yml down
+docker compose -f infra/compose/docker-compose.prod.yml logs -f
+docker compose -f infra/compose/docker-compose.prod.yml restart
+docker compose -f infra/compose/docker-compose.prod.yml down
 ```
 
 ## Environment Variables
@@ -192,5 +192,5 @@ Grouped by domain. Required-for-prod marked with `*`.
 
 ## License
 
-GNU Affero General Public License v3.0 (`AGPL-3.0-only`), © 2026 Jeffi Stores. See [`LICENSE`](../LICENSE).
+GNU Affero General Public License v3.0 (`AGPL-3.0-only`), © 2026 Jeffi Stores. See [`LICENSE`](../../LICENSE).
 A commercial license is available from Jeffi Stores for use without the AGPL's conditions.

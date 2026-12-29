@@ -1,13 +1,13 @@
 #!/bin/bash
-# Start a hotfix (docs/HOTFIX.md): hotfix/<app>/<slug> from the production branch (what is live), with HOTFIX.yml
+# Start a hotfix (infra/docs/HOTFIX.md): hotfix/<app>/<slug> from the production branch (what is live), with HOTFIX.yml
 # written and committed, and any fix commits already made elsewhere cherry-picked onto it. Warns when the app's live
 # image was built from code other than production's (a release that stopped partway).
-# Usage: bash deploy/k8s/hotfix/start.sh <app> <slug> [--pick <commit>]... [--stores none|all|a,b] [--no-flagship]
+# Usage: bash infra/deploy/k8s/hotfix/start.sh <app> <slug> [--pick <commit>]... [--stores none|all|a,b] [--no-flagship]
 #          [--cluster azure|aws] [--db none|flagship|tenants|both] [--reason "<why>"] [--worktree <dir>]
-# e.g.   bash deploy/k8s/hotfix/start.sh controller ecom-apps-grid --pick 57f09a030 --reason "ecom home page crashes"
+# e.g.   bash infra/deploy/k8s/hotfix/start.sh controller ecom-apps-grid --pick 57f09a030 --reason "ecom home page crashes"
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-source deploy/k8s/hotfix/lib.sh
+source infra/deploy/k8s/hotfix/lib.sh
 APP=${1:-}; SLUG=${2:-}
 [ -n "$APP" ] && [ -n "$SLUG" ] || { sed -n '3,7p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 shift 2
@@ -33,7 +33,7 @@ hf_check "$APP" || exit 2
 
 git fetch -q origin production main
 git rev-parse -q --verify origin/production >/dev/null || {
-  echo "There is no production branch yet: docs/HOTFIX.md, One-time setup, creates it." >&2; exit 1; }
+  echo "There is no production branch yet: infra/docs/HOTFIX.md, One-time setup, creates it." >&2; exit 1; }
 
 # Where the app's live image came from: its health check's commit (the Next apps), else the cluster's image tag.
 live=''
@@ -71,13 +71,13 @@ for c in ${PICKS[@]+"${PICKS[@]}"}; do git cherry-pick -x "$c"; done
 hf_write "$APP" "$CLUSTER" "$FLAGSHIP" "$STORES" "$DB" "${REASON:-TODO}" > "$HOTFIX_FILE"
 git add "$HOTFIX_FILE"
 subject="chore(hotfix): target $APP"; [ "$STORES" = none ] || subject="$subject and stores $STORES"
-git commit -q -m "$subject" -m "$HOTFIX_FILE for $BRANCH (docs/HOTFIX.md)."
+git commit -q -m "$subject" -m "$HOTFIX_FILE for $BRANCH (infra/docs/HOTFIX.md)."
 cat <<EOF
 
 On $BRANCH$( [ -n "$WORKTREE" ] && echo " in $WORKTREE"), from production $(git rev-parse --short origin/production).
 Next:
   1. Make the fix and commit it (type(scope): subject; one app only).
-  2. bash deploy/k8s/hotfix/checks.sh --pr     runs the local checks, pushes, opens the PR into production
+  2. bash infra/deploy/k8s/hotfix/checks.sh --pr     runs the local checks, pushes, opens the PR into production
   3. Tick "I tried the fix locally" in the PR, get it reviewed, squash-merge it.
   4. Approve the production environment on the Hotfix run; the back-merge PR to main opens after the deploy.
 EOF

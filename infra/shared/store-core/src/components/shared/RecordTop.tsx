@@ -9,7 +9,7 @@ const chipsOf = (node: ReactNode): ReactNode[] =>
 /** The top of a shopper's record page (an order, a quote), calm on phones as the admin `DetailHeader`: the title with
  *  its icons, then one status line with the chip that matters now (the first), "+n" and the main action. The facts
  *  under the title and the other chips wait behind "+n" (or "Details"). Wider screens keep everything in view.
- *  docs/MOBILE_UI.md, "Page order". */
+ *  infra/docs/MOBILE_UI.md, "Page order". */
 export default function RecordTop({
   back,
   title,

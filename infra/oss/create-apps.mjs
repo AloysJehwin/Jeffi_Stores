@@ -3,8 +3,8 @@
 // them. Run it yourself, in your own terminal: the key goes from GitHub straight into the secrets (`gh secret set`
 // on stdin), never to disk or the screen.
 //
-//   node oss/create-apps.mjs export    org-owned app the Jeffi_Stores export uses (Contents, Workflows, Issues)
-//   node oss/create-apps.mjs promote   your app that opens promotion PRs on Jeffi_Stores (Contents, Pull requests)
+//   node infra/oss/create-apps.mjs export    org-owned app the Jeffi_Stores export uses (Contents, Workflows, Issues)
+//   node infra/oss/create-apps.mjs promote   your app that opens promotion PRs on Jeffi_Stores (Contents, Pull requests)
 //
 // It opens GitHub's "Create GitHub App" page with everything filled in. Click Create; GitHub sends the browser back
 // here, the key is stored, and the browser moves on to the app's Install page, where you pick the repos.
@@ -30,7 +30,7 @@ const apps = {
     app: {
       name: 'Jeffi ERP Export',
       url: `https://github.com/${m.org}`,
-      description: `Exports ${m.upstream.repo} to the ${m.org} repos (oss/export.mjs in ${m.upstream.repo}).`,
+      description: `Exports ${m.upstream.repo} to the ${m.org} repos (infra/oss/export.mjs in ${m.upstream.repo}).`,
       default_permissions: { contents: 'write', workflows: 'write', issues: 'write', metadata: 'read' },
     },
     install: `Install it on ${m.org} with "All repositories".`,
@@ -106,7 +106,7 @@ const server = http.createServer(async (req, res) => {
     res.end(page('Stored', `<p><b>${esc(app.name)}</b> (App ID ${app.id}) is created and its key is stored.</p><p>Next: ${esc(apps.install)}</p><p><a href="${esc(installUrl)}">Install ${esc(app.name)}</a></p><script>setTimeout(() => location.href = ${JSON.stringify(installUrl)}, 1500)</script>`))
     console.log(`\nCreated ${app.name} (App ID ${app.id}, ${app.html_url}).`)
     console.log(`Stored its ID and key in:\n${where.map(w => `  ${w}`).join('\n')}`)
-    console.log(`Recorded the ID in oss/repos.json.\n\nLast step, in the browser: ${apps.install}\n  ${installUrl}`)
+    console.log(`Recorded the ID in infra/oss/repos.json.\n\nLast step, in the browser: ${apps.install}\n  ${installUrl}`)
     finish(0)
   } catch (e) {
     res.writeHead(500, { 'content-type': 'text/html; charset=utf-8' })

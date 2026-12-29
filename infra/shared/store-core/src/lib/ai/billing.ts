@@ -1,7 +1,7 @@
 // AI billing: wallet pre-authorise and true-up, ai_usage write. A call is charged our cost × the AI margin (controller ›
 // Pricing, lib/billing/margins.ts; 200% = 3× by default): the gateway's reported cost when it has one, else the price
 // list's cost_inr for the units (estimates before a call, cache hits). price_inr on the list follows cost × margin.
-// Contract: docs/plans/AI_MEDIA_PLATFORM_PLAN.md ("App billing"). The payer is billingTenantId() (or the
+// Contract: infra/docs/plans/AI_MEDIA_PLATFORM_PLAN.md ("App billing"). The payer is billingTenantId() (or the
 // runBilledTo tenant): every tenant, Jeffi Stores included, is debited on preauthorize and trued-up on
 // settle, keyed idempotently by external_ref = 'ai:' || usage.id; an unlimited wallet never blocks but
 // still records. Every billed call holds its estimate before the provider is called (text, vision, embeddings

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 
-// The responsive sweep's editor page (tests/responsive/editor-pack.ts) builds and saves as the editor would, so the
+// The responsive sweep's editor page (infra/tests/responsive/editor-pack.ts) builds and saves as the editor would, so the
 // advisory CI sweep fails on a layout, never on its own fixture.
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(async () => ({ rows: [] })), withTransaction: vi.fn() }))

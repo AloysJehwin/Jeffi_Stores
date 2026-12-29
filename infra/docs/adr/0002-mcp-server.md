@@ -42,7 +42,7 @@ A standard JSON-RPC protocol where an LLM agent (Claude Desktop, Cursor, our own
 [Claude Desktop / Cursor / future admin agent]
     │  stdio (JSON-RPC over child process pipes)
     ▼
-[MCP server: scripts/mcp-server.mjs]
+[MCP server: infra/scripts/mcp-server.mjs]
     │  reuses existing libs:
     │    - controller-service/src/lib/rag.ts        (RAG queries to Razer pgvector)
     │    - controller-service/src/lib/db.ts          (Postgres pool to local jeffi_dev)
@@ -145,8 +145,8 @@ Build V1 as scoped above. Stdio only, read-only tools only, locally-launched onl
 
 Concretely:
 1. Add `@modelcontextprotocol/sdk` dep
-2. Implement `scripts/mcp-server.mjs` with the 11 tools
-3. Document setup in `docs/MCP_SETUP.md`
+2. Implement `infra/scripts/mcp-server.mjs` with the 11 tools
+3. Document setup in `infra/docs/MCP_SETUP.md`
 4. Smoke-test with a local MCP Inspector or Claude Desktop
 5. Ship in PR #314 (or a focused follow-up PR if scope grows)
 

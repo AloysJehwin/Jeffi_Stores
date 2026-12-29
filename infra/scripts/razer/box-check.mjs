@@ -71,15 +71,15 @@ export async function ensureServices() {
 export const psql = (db, args, opts = {}) => sh('psql', ['-h', '127.0.0.1', '-p', String(PG.port), '-U', 'jeffi', '-d', db, '-X', ...args], { env: { ...process.env, PGPASSWORD: 'jeffi' }, ...opts })
 export const psqlOk = (db, sql) => { const r = psql(db, ['-v', 'ON_ERROR_STOP=1', '-qAtc', sql]); if (r.status !== 0) throw new Error(r.stderr.trim()); return r.stdout.trim() }
 
-/** jeffi_test made fresh from a template of the branch's schema (CI's order: scripts/db-files.mjs, then the seed).
+/** jeffi_test made fresh from a template of the branch's schema (CI's order: infra/scripts/db-files.mjs, then the seed).
  *  The tests insist on that exact name, so DB runs take turns. */
 export async function freshTestDb(branch) {
   await ensureServices()
   const wt = wtOf(branch)
   const release = await lockOrSay('db', { wait: 5400 }, '… waiting: another branch is using jeffi_test')
   try {
-    const files = ['platform', 'control-plane'].flatMap(set => ok('node', ['scripts/db-files.mjs', set], { cwd: wt }).split(/\s+/).filter(Boolean))
-    const seed = 'scripts/seed-test-db.sql'
+    const files = ['platform', 'control-plane'].flatMap(set => ok('node', ['infra/scripts/db-files.mjs', set], { cwd: wt }).split(/\s+/).filter(Boolean))
+    const seed = 'infra/scripts/seed-test-db.sql'
     const h = crypto.createHash('sha256')
     for (const f of [...files, seed]) h.update(f).update(fs.readFileSync(`${wt}/${f}`))
     const tpl = `jeffi_tpl_${h.digest('hex').slice(0, 12)}`
@@ -115,40 +115,40 @@ export const TSC = {
   admin: 'npx tsc --noEmit -p admin-service/tsconfig.typecheck.json',
   business: 'npx tsc --noEmit -p business-service/tsconfig.typecheck.json',
   showcase: 'npx tsc --noEmit -p showcase-service/tsconfig.typecheck.json',
-  'store-core': 'npx tsc --noEmit -p packages/store-core/tsconfig.typecheck.json',
+  'store-core': 'npx tsc --noEmit -p infra/shared/store-core/tsconfig.typecheck.json',
   messaging: 'npm --prefix messaging-service run typecheck',
   documents: 'npm --prefix document-service run typecheck',
   'public-api': 'npm --prefix public-api-service run typecheck',
   mobile: 'npm --prefix mobile-service run typecheck',
-  'ai-gateway': ['ai-platform', 'npm --prefix ai-platform run typecheck'],
+  'ai-gateway': ['ai-gateway-service', 'npm --prefix ai-gateway-service run typecheck'],
   'mobile-app': ['mobile-service/client', 'npm --prefix mobile-service/client run typecheck'],
-  cli: 'npx tsc --noEmit -p packages/cli/tsconfig.json',
+  cli: 'npx tsc --noEmit -p infra/shared/cli/tsconfig.json',
 }
-export const svcLint = dirs => `npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts ${dirs}`
+export const svcLint = dirs => `npx eslint --no-eslintrc -c infra/.eslintrc.services.cjs --ext .ts ${dirs}`
 export const LINT = {
   controller: 'npx next lint controller-service --dir src',
   storefront: 'npx next lint storefront-service',
   admin: 'npx next lint admin-service',
   business: 'npx next lint business-service',
   showcase: 'npx next lint showcase-service',
-  'store-core': 'npx next lint controller-service --dir ../packages/store-core/src',
+  'store-core': 'npx next lint controller-service --dir ../infra/shared/store-core/src',
   messaging: svcLint('messaging-service/src'),
   documents: svcLint('document-service/src'),
   'public-api': svcLint('public-api-service/src'),
   mobile: svcLint('mobile-service/src'),
-  'ai-gateway': svcLint('ai-platform/gateway/src ai-platform/sdk'),
+  'ai-gateway': svcLint('ai-gateway-service/gateway/src ai-gateway-service/sdk'),
   'api-manifest': 'npm run cli:check',
-  'api-test-mirror': 'node scripts/check-api-test-mirror.mjs',
+  'api-test-mirror': 'node infra/scripts/check-api-test-mirror.mjs',
 }
 export const SERVICE_UNIT = {
   messaging: 'npm --prefix messaging-service test',
   documents: 'npm --prefix document-service test',
   'public-api': 'npm --prefix public-api-service test',
   mobile: 'npm --prefix mobile-service test',
-  'ai-gateway': ['ai-platform', 'npm --prefix ai-platform test'],
+  'ai-gateway': ['ai-gateway-service', 'npm --prefix ai-gateway-service test'],
 }
 export const RTL_APPS = ['store-core', 'storefront', 'admin', 'business', 'controller', 'showcase']
-export const RATCHETS = 'npm run check:component-tests && npm run check:route-tests && npm run check:theme-classes && node scripts/component-owners.mjs --check && node scripts/component-anchors.mjs --check && npm run check:ai-routing'
+export const RATCHETS = 'npm run check:component-tests && npm run check:route-tests && npm run check:theme-classes && node infra/scripts/component-owners.mjs --check && node infra/scripts/component-anchors.mjs --check && npm run check:ai-routing'
 export const VITEST = 'npx vitest run --maxWorkers=4 --passWithNoTests'
 
 export function pick(table, list, what) {
@@ -177,8 +177,8 @@ export async function cmdCheck(a) {
         const by = { unit: [], rtl: [], db: [] }
         for (const f of v.split(',')) by[/(^|\/)integration-tests\/api-db(\/|$)/.test(f) ? 'db' : /(^|\/)integration-tests(\/|$)/.test(f) ? 'rtl' : 'unit'].push(f)
         if (by.unit.length) steps.push({ name: 'unit', run: `npx vitest run --maxWorkers=4 ${by.unit.join(' ')}` })
-        if (by.rtl.length) steps.push({ name: 'unit (integration config)', run: `npx vitest run --config vitest.integration.config.ts --maxWorkers=4 ${by.rtl.join(' ')}` })
-        if (by.db.length) steps.push({ name: 'unit (real-DB config)', db: true, run: `npx vitest run --config vitest.db.config.ts ${by.db.join(' ')}`, env: { API_DB: '1' } })
+        if (by.rtl.length) steps.push({ name: 'unit (integration config)', run: `npx vitest run --config infra/vitest.integration.config.ts --maxWorkers=4 ${by.rtl.join(' ')}` })
+        if (by.db.length) steps.push({ name: 'unit (real-DB config)', db: true, run: `npx vitest run --config infra/vitest.db.config.ts ${by.db.join(' ')}`, env: { API_DB: '1' } })
         break
       }
       case '--unit-project': {
@@ -193,20 +193,20 @@ export async function cmdCheck(a) {
       case '--integration': case '--rtl': case '--db': {
         const apps = v ? v.split(',') : []
         for (const n of apps) if (!RTL_APPS.includes(n)) die(`unknown app "${n}"; one of: ${RTL_APPS.join(', ')}`)
-        if (f !== '--db') steps.push({ name: `integration (RTL)${apps.length ? ` ${apps}` : ''}`, run: `npx vitest run --config vitest.integration.config.ts --maxWorkers=4 --passWithNoTests ${projects(apps)}` })
-        if (f !== '--rtl') steps.push({ name: `API tests (real DB)${apps.length ? ` ${apps}` : ''}`, db: true, run: `npx vitest run --config vitest.db.config.ts --passWithNoTests ${projects(apps)}`, env: { API_DB: '1' } })
+        if (f !== '--db') steps.push({ name: `integration (RTL)${apps.length ? ` ${apps}` : ''}`, run: `npx vitest run --config infra/vitest.integration.config.ts --maxWorkers=4 --passWithNoTests ${projects(apps)}` })
+        if (f !== '--rtl') steps.push({ name: `API tests (real DB)${apps.length ? ` ${apps}` : ''}`, db: true, run: `npx vitest run --config infra/vitest.db.config.ts --passWithNoTests ${projects(apps)}`, env: { API_DB: '1' } })
         break
       }
-      case '--conventions': steps.push({ name: 'conventions', run: 'node scripts/check-conventions.mjs', light: true }); break
-      case '--i18n': steps.push({ name: 'i18n', run: 'node scripts/i18n-check.mjs', light: true }); break
+      case '--conventions': steps.push({ name: 'conventions', run: 'node infra/scripts/check-conventions.mjs', light: true }); break
+      case '--i18n': steps.push({ name: 'i18n', run: 'node infra/scripts/i18n-check.mjs', light: true }); break
       case '--ratchets': steps.push({ name: 'ratchets', run: RATCHETS, light: true }); break
       case '--ci':
         for (const n of Object.keys(TSC).filter(n => n !== 'mobile-app' && n !== 'ai-gateway')) steps.push({ name: `tsc ${n}`, run: TSC[n] })
         for (const n of Object.keys(LINT)) steps.push({ name: `lint ${n}`, run: LINT[n] })
         steps.push({ name: 'unit all', run: VITEST })
-        steps.push({ name: 'integration (RTL)', run: 'npx vitest run --config vitest.integration.config.ts --maxWorkers=4 --passWithNoTests' })
-        steps.push({ name: 'API tests (real DB)', db: true, run: 'npx vitest run --config vitest.db.config.ts --passWithNoTests', env: { API_DB: '1' } })
-        steps.push({ name: 'conventions', run: 'node scripts/check-conventions.mjs', light: true }, { name: 'i18n', run: 'node scripts/i18n-check.mjs', light: true }, { name: 'ratchets', run: RATCHETS, light: true })
+        steps.push({ name: 'integration (RTL)', run: 'npx vitest run --config infra/vitest.integration.config.ts --maxWorkers=4 --passWithNoTests' })
+        steps.push({ name: 'API tests (real DB)', db: true, run: 'npx vitest run --config infra/vitest.db.config.ts --passWithNoTests', env: { API_DB: '1' } })
+        steps.push({ name: 'conventions', run: 'node infra/scripts/check-conventions.mjs', light: true }, { name: 'i18n', run: 'node infra/scripts/i18n-check.mjs', light: true }, { name: 'ratchets', run: RATCHETS, light: true })
         break
       case '--quiet': if (v) i--; break
       case '--verbose': quiet = false; if (v) i--; break

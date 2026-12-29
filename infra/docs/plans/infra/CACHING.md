@@ -1,6 +1,6 @@
 # Caching
 
-Takes repeated reads off Postgres and lets a CDN keep what is safe to keep. Code: `packages/store-core/src/lib/cache/`.
+Takes repeated reads off Postgres and lets a CDN keep what is safe to keep. Code: `infra/shared/store-core/src/lib/cache/`.
 
 ## Layers
 
@@ -94,7 +94,7 @@ The longest stale window for a missed bump is about 7 minutes (categories and br
 
 ## HTTP caching
 
-Rules live in `packages/store-core/next.cache-headers.js` and are added by `next.base.js`. Next's own defaults already cover the rest.
+Rules live in `infra/shared/store-core/next.cache-headers.js` and are added by `next.base.js`. Next's own defaults already cover the rest.
 
 | Response | `Cache-Control` | Set by |
 |---|---|---|

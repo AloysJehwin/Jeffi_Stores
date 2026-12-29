@@ -23,7 +23,7 @@ VALUES
   ('00000000-0000-4000-b000-000000000002', 'APITEST-SKU-2', 'API Test Nut', 'api-test-nut', 25.50, 200, true, 'In Stock')
 ON CONFLICT (id) DO NOTHING;
 
--- Browser UI tests (tests/ui-kit/session.ts): an approved business account, and a paused Showcase site.
+-- Browser UI tests (infra/tests/ui-kit/session.ts): an approved business account, and a paused Showcase site.
 INSERT INTO users (id, email, first_name, last_name, user_type)
 VALUES ('00000000-0000-4000-a000-0000000000d1', 'uitest-business@jeffi.test', 'UI', 'Business', 'business')
 ON CONFLICT (id) DO NOTHING;

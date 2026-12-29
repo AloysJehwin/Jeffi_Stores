@@ -1,7 +1,7 @@
 #!/bin/bash
 # Release the Razer box's LLM service from the pipeline: SSM RunShellScript on the EC2 core, which SSHes over
 # Tailscale to the Razer box with a key that can only run /usr/local/sbin/ai-gateway-release (razer-trust.sh sets
-# that up once). That script (ai-platform/deploy/overlays/razer/host/ai-gateway-release.sh) builds PaddleOCR on the
+# that up once). That script (infra/deploy/ai-platform/overlays/razer/host/ai-gateway-release.sh) builds PaddleOCR on the
 # box, applies the razer overlay, rolls PaddleOCR out and reads a sample through it. The AI gateway is no longer
 # released here: it is a platform service (rollout.sh platform ai-gateway). Prints the remote output; fails when the
 # remote release fails. `smoke` checks the three backends the gateway uses, the way the gateway reaches them: from the

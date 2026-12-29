@@ -250,7 +250,7 @@ describe.skipIf(!API_DB_ENABLED)('the address an order was placed with (real DB)
     expect((await loadGstInvoices('2026-01-15', '2026-01-15')).find(i => i.invoice_number === code)?.buyer_state).toBe(OLD.state)
   })
 
-  // SQL put together at run time, which scripts/check-sql.mjs can't follow.
+  // SQL put together at run time, which infra/scripts/check-sql.mjs can't follow.
   it.each(CHANGES)('shows on the packing slip, in the pickup lists and in the reports after the row was %s', async (what, change) => {
     const { buildOrderDocuments } = await import('@/lib/documents/order-documents')
     const { loadPickupLists } = await import('@/lib/shipping/delhivery-pickups')

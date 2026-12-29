@@ -34,7 +34,7 @@ export const balanced = (b: Backend) => ({
 })
 
 // What a route serves (`service`: a Node service's public pages). Each class has its own budgets and middleware
-// chain in jeffi-edge (docs/plans/infra/EDGE_AND_NETWORK.md).
+// chain in jeffi-edge (infra/docs/plans/infra/EDGE_AND_NETWORK.md).
 export type RouteClass = 'static' | 'page' | 'api' | 'admin' | 'auth' | 'webhook' | 'service'
 
 export type MiddlewareRef = { name: string; namespace?: string }

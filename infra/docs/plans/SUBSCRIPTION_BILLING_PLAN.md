@@ -99,16 +99,16 @@ commit). Later, once unread: drop the wallet-renew columns (`ad_free_renew`, `me
 - **New engine** `controller-service/src/lib/billing/`: `lines.ts` (price per kind; yearly = 10× monthly),
   `subscription.ts` (quote, start, replace, cancel, removeLine), `webhook.ts` (takes over the ecom route's logic:
   first-charge provisioning, `applyPendingPlan`, invoices), `sweep.ts`, `migrate.ts`.
-- **Webhooks:** `packages/store-core/src/lib/payments/webhook-tenant.ts` returns `collecting_account`;
+- **Webhooks:** `infra/shared/store-core/src/lib/payments/webhook-tenant.ts` returns `collecting_account`;
   `razorpay-events/dispatch.ts` sends `billing` rows to an injected `onBillingSubscription` handler from
   `controller-service/src/app/api/(public)/webhooks/razorpay/route.ts` (store-core can't import controller code);
   `api/(ecom)/ecom/webhook/razorpay/route.ts` becomes a 200 no-op until the Razorpay dashboard stops sending there;
   `tenant-registry/lifecycle.ts` keeps `tenants.razorpay_subscription_id`/`subscription_status` as a mirror.
 - **Crons:** remove `ad_free_renew`, `messaging_addon_renew`, `showcase_renew` from
-  `packages/store-core/src/lib/shared/cron-jobs.ts` and their routes; regenerate `deploy/k8s/platform/cronjobs.yaml`
-  with `deploy/k8s/gen-cronjobs.ts`; add a daily `billing_sweep` (trial reminders, trial-end and grace pauses,
+  `infra/shared/store-core/src/lib/shared/cron-jobs.ts` and their routes; regenerate `infra/deploy/k8s/platform/cronjobs.yaml`
+  with `infra/deploy/k8s/gen-cronjobs.ts`; add a daily `billing_sweep` (trial reminders, trial-end and grace pauses,
   migration deadlines, `subscriptions.fetch` reconciliation for missed webhooks).
-- **Add-ons:** `packages/store-core/src/lib/billing/{ad-free,messaging-addon,requested-addons,topup}.ts` lose buy,
+- **Add-ons:** `infra/shared/store-core/src/lib/billing/{ad-free,messaging-addon,requested-addons,topup}.ts` lose buy,
   renew and due functions; `storeIsAdFree` keeps the last known value on read errors;
   `api/(ecom)/ecom/billing/{ad-free,messaging-addon}/route.ts` add or remove a line (an increase returns a
   `checkoutUrl`); `AdFreeCard.tsx`, `MessagingAddonCard.tsx`, `lib/ecom/*-state.ts` lose the renew toggles.
@@ -117,7 +117,7 @@ commit). Later, once unread: drop the wallet-renew columns (`ad_free_renew`, `me
   store's line, not the whole subscription; `lib/payments/razorpay-subscriptions.ts` gains combined plans,
   `start_at`, upfront add-ons, `addSubscriptionAddon`.
 - **Domains:** `lib/domains/renewal.ts` renewals become a one-time subscription add-on (decision 8).
-- **Showcase billing:** `SHOWCASE_TRIAL_DAYS = 7` in `packages/store-core/src/lib/showcase/types.ts`;
+- **Showcase billing:** `SHOWCASE_TRIAL_DAYS = 7` in `infra/shared/store-core/src/lib/showcase/types.ts`;
   `store.ts` `publishShowcase` sets `trial_ends_at` per site; `controller-service/src/lib/showcase/billing.ts` drops
   wallet charging (keeps state logic and notices); `state.ts` shows subscription status; new templates in
   `lib/shared/ecom-emails.ts`.

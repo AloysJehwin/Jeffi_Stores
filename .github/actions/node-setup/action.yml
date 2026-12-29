@@ -16,7 +16,7 @@ runs:
         cache: npm
         cache-dependency-path: |
           package-lock.json
-          ai-platform/package-lock.json
+          ai-gateway-service/package-lock.json
     - shell: bash
       run: npm ci
     - if: inputs.install != ''

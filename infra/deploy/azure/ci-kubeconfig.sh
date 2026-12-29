@@ -5,7 +5,7 @@
 #   (none)     dry run: applies nothing; checks the current token when it exists
 #   --apply    apply ci-access.yaml, check, then set the repo secret
 #   --rotate   as --apply with a new token: deleting the old Secret voids the old token at once
-# Usage: JEFFI_CLOUD=azure FLAGSHIP_CLOUD=azure bash deploy/azure/ci-kubeconfig.sh [--apply|--rotate]
+# Usage: JEFFI_CLOUD=azure FLAGSHIP_CLOUD=azure bash infra/deploy/azure/ci-kubeconfig.sh [--apply|--rotate]
 export JEFFI_CLOUD=azure FLAGSHIP_CLOUD=${FLAGSHIP_CLOUD:-azure}
 MODE=dry; for a in "$@"; do case $a in --apply) MODE=apply ;; --rotate) MODE=rotate ;; esac; done
 HERE=$(cd "$(dirname "$0")" && pwd)

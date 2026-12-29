@@ -11,10 +11,10 @@
 #
 # IPv4 only: origin.jeffistores.in has no AAAA record. Run `check` after AWS announces a range change (the
 # ip-ranges.json syncToken moves) and before a release that touches the edge.
-# Usage: bash deploy/aws/edge/cloudfront-ranges.sh check|print
+# Usage: bash infra/deploy/aws/edge/cloudfront-ranges.sh check|print
 set -euo pipefail
 CMD=${1:-}
-ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 case "$CMD" in check|print) ;; *) echo "usage: $0 check|print"; exit 2 ;; esac
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 curl -fsS --max-time 30 https://ip-ranges.amazonaws.com/ip-ranges.json -o "$TMP/ip-ranges.json"
@@ -43,7 +43,7 @@ read = lambda rel: open(f'{root}/{rel}').read()
 
 
 def cf_only():
-    docs = read('deploy/k8s/platform/30-edge.yaml').split('\n---\n')
+    docs = read('infra/deploy/k8s/platform/30-edge.yaml').split('\n---\n')
     return next(d for d in docs if 'name: cf-only,' in d)
 
 
@@ -54,7 +54,7 @@ def section(text, start, end):
 
 
 lists = {'30-edge.yaml cf-only': cf_only()}
-for rel in ('deploy/k8s/platform/10-traefik.yaml', 'deploy/k8s/overlays/azure/patches/traefik-core.yaml'):
+for rel in ('infra/deploy/k8s/platform/10-traefik.yaml', 'infra/deploy/k8s/overlays/azure/patches/traefik-core.yaml'):
     t = read(rel)
     name = rel.split('/')[-1]
     lists[f'{name} web trustedIPs'] = section(t, '\n      web:', '\n      websecure:')

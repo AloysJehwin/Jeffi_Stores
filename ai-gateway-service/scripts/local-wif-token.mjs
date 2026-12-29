@@ -2,8 +2,8 @@
 // Local-dev identity for Claude workload identity federation. A keypair on this machine stands in for
 // the cluster's token signer: register its public key as an inline-JWKS issuer, then point the local
 // gateway's ANTHROPIC_IDENTITY_TOKEN_FILE at the token this writes.
-//   node ai-platform/scripts/local-wif-token.mjs jwk            public key to paste into the issuer
-//   node ai-platform/scripts/local-wif-token.mjs mint [--watch]  write a 1h token (--watch: every 30 min)
+//   node ai-gateway-service/scripts/local-wif-token.mjs jwk            public key to paste into the issuer
+//   node ai-gateway-service/scripts/local-wif-token.mjs mint [--watch]  write a 1h token (--watch: every 30 min)
 // Tokens carry no jti, so the gateway's per-store clients can all exchange the same one.
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

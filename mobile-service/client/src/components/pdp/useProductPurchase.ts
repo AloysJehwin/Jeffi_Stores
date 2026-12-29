@@ -14,7 +14,7 @@ import { num, pickUnitPrice, round2, stickyBarAction } from './pdp'
 import { trackAddToCart, trackViewItem } from '../../lib/analytics'
 import { money } from '../../lib/format'
 import { useStoreRegion } from '../../stores/regionStore'
-import { unitInForce, unitsInForce } from '../../../../../packages/api-contracts/src/selling-units'
+import { unitInForce, unitsInForce } from '../../../../../infra/shared/api-contracts/src/selling-units'
 
 // State and pricing of the web's ProductActions, lifted into a hook so the sticky bar can live outside the scroll view.
 

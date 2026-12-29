@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tells Bing and the other IndexNow engines about every page in the ecom sitemap. Run after a release that adds or
-// changes public pages: node scripts/indexnow.mjs [--dry-run]
+// changes public pages: node infra/scripts/indexnow.mjs [--dry-run]
 const ORIGIN = 'https://ecom.jeffistores.in'
 const text = async path => {
   const res = await fetch(ORIGIN + path)

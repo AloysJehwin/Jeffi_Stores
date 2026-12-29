@@ -9,6 +9,10 @@
 **/graphify-out
 .git
 .claude
-ai-platform
-docs
+ai-gateway-service
+ocr-service
+translate-service
+picture-service
+infra/deploy/ai-platform
+infra/docs
 mobile-service/client

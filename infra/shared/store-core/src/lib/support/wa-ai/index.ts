@@ -11,7 +11,7 @@ import { analyzeMessage } from './analyze'
 import { upsertMessageInsight } from './insights'
 import { thankYouReply } from './reply'
 
-// The WhatsApp inbox AI (docs/WHATSAPP_INBOX.md): for each customer message it reads voice notes and images,
+// The WhatsApp inbox AI (infra/docs/WHATSAPP_INBOX.md): for each customer message it reads voice notes and images,
 // classifies the intent, extracts items/specs/qty, matches the catalog and suggests a reply. It answers on its own
 // only when a timer on the chat ran out (auto-reply.ts sendDueAutoReply). Every model call goes through the AI gateway, billed to the store.
 // The support assistant (runSupportTurn) never runs for these chats: people answer, the AI suggests.

@@ -42,12 +42,12 @@ core_room() {
   kubectl get node "$node" -o json > "$d/n.json"
   kubectl get pods -A --field-selector "spec.nodeName=$node" -o json > "$d/p.json"
   kubectl -n jeffi get deploy -o json > "$d/d.json"
-  python3 -I "$REPO/deploy/k8s/bootstrap/core-room.py" "$d/m.json" "$d/n.json" "$d/p.json" "$d/d.json" || { rm -rf "$d"; return 1; }
+  python3 -I "$REPO/infra/deploy/k8s/bootstrap/core-room.py" "$d/m.json" "$d/n.json" "$d/p.json" "$d/d.json" || { rm -rf "$d"; return 1; }
   rm -rf "$d"
 }
 
 # One part of the platform manifests (platform-part.py): a service's own objects, the routes, or what is shared.
-part() { manifests | kubectl create --dry-run=client -f - -o json | python3 -I "$REPO/deploy/k8s/bootstrap/platform-part.py" "$1"; }
+part() { manifests | kubectl create --dry-run=client -f - -o json | python3 -I "$REPO/infra/deploy/k8s/bootstrap/platform-part.py" "$1"; }
 apply_part() {
   if $DRY_RUN; then part "$1" | kubectl diff -f - || [ $? -eq 1 ]  # 1 = differences shown
   else part "$1" | kubectl apply -f -; fi
@@ -82,10 +82,10 @@ platform_prep() {
 
 # Coroot's settings and alert rules, where its operator runs. A failure here warns; it never holds up a release.
 monitoring() {
-  local f=$REPO/deploy/k8s/platform/51-monitoring.yaml
+  local f=$REPO/infra/deploy/k8s/platform/51-monitoring.yaml
   kubectl get crd coroots.coroot.com >/dev/null 2>&1 || { echo "   no Coroot on this cluster"; return 0; }
   if $DRY_RUN; then kubectl diff -f "$f" || [ $? -eq 1 ]
-  else kubectl apply -f "$f" || echo "::warning::The alert rules were not applied (deploy/k8s/platform/51-monitoring.yaml)"; fi
+  else kubectl apply -f "$f" || echo "::warning::The alert rules were not applied (infra/deploy/k8s/platform/51-monitoring.yaml)"; fi
 }
 
 # The controller is control plane only, so it moves once the store paths have left it: after the flagship's
@@ -108,7 +108,7 @@ platform_service() {
   if ! kubectl -n jeffi rollout status deploy/jeffi-stores-cron-runner --timeout=300s; then
     ok=false
     [ -n "$(kubectl -n jeffi get deploy jeffi-stores-cron-runner --ignore-not-found -o jsonpath='{.status.readyReplicas}')" ] ||
-      bash "$REPO/deploy/k8s/bootstrap/cron-mode.sh" cronjobs --yes
+      bash "$REPO/infra/deploy/k8s/bootstrap/cron-mode.sh" cronjobs --yes
   fi
   $ok || exit 1
   # Earlier platform routes (their hosts are now claimed by 49-routes.yaml).
@@ -127,8 +127,8 @@ platform() {
 }
 
 tenant_db() {
-  if $DRY_RUN; then bash "$REPO/deploy/k8s/db/40-tenant-fanout.sh" "${TAG#local-}" "$@" --dry-run
-  else bash "$REPO/deploy/k8s/db/40-tenant-fanout.sh" "${TAG#local-}" "$@"; fi
+  if $DRY_RUN; then bash "$REPO/infra/deploy/k8s/db/40-tenant-fanout.sh" "${TAG#local-}" "$@" --dry-run
+  else bash "$REPO/infra/deploy/k8s/db/40-tenant-fanout.sh" "${TAG#local-}" "$@"; fi
 }
 
 # One slice of every store at the release images, applied by the release's controller (reconcile-k8s ?part=).

@@ -13,7 +13,7 @@ const Body = z.object({
   block: z.object({ id: z.string().max(80), type: z.string().max(60), v: z.number().int().optional(), props: z.record(z.string(), z.unknown()), visibility: z.record(z.string(), z.unknown()).optional() }),
 })
 
-// POST: "Convert to editable section" (docs/plans/SITE_EDITOR_PLAN.md phase 5), on demand, one block at a time, while
+// POST: "Convert to editable section" (infra/docs/plans/SITE_EDITOR_PLAN.md phase 5), on demand, one block at a time, while
 // the visual editor is on: a content or composed block rewritten as a code section with the same words, links and
 // pictures (lib/site/convert.ts). Returns the new block; the editor puts it in place as an undoable change and saves
 // it through the usual compile (nothing is saved here).

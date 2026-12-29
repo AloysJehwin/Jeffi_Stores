@@ -4,22 +4,22 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
-// scripts/affected.mjs and scripts/component-owners.mjs drive the CI matrix. The root is process.cwd(), as in
+// infra/scripts/affected.mjs and infra/scripts/component-owners.mjs drive the CI matrix. The root is process.cwd(), as in
 // controller-service/tests/lib/tenant-migrations-schema-files.test.ts.
 const root = process.cwd()
-const load = async (name: string) => import(/* @vite-ignore */ pathToFileURL(path.join(root, 'scripts', name)).href)
+const load = async (name: string) => import(/* @vite-ignore */ pathToFileURL(path.join(root, 'infra/scripts', name)).href)
 
 const APPS = ['controller', 'storefront', 'admin', 'business', 'showcase']
 const owners = {
   files: {
-    'packages/store-core/src/components/visitor/Hero.tsx': ['storefront', 'business'],
-    'packages/store-core/src/components/admin/Table.tsx': ['controller', 'admin'],
-    'packages/store-core/src/lib/dead.ts': [],
+    'infra/shared/store-core/src/components/visitor/Hero.tsx': ['storefront', 'business'],
+    'infra/shared/store-core/src/components/admin/Table.tsx': ['controller', 'admin'],
+    'infra/shared/store-core/src/lib/dead.ts': [],
   },
 }
 const pkgDependents = {
-  'packages/wallet': { apps: ['storefront'], services: ['messaging', 'public-api'] },
-  'packages/gst': { apps: [], services: ['documents'] },
+  'infra/shared/wallet': { apps: ['storefront'], services: ['messaging', 'public-api'] },
+  'infra/shared/gst': { apps: [], services: ['documents'] },
 }
 const run = async (files: string[]) => (await load('affected.mjs')).affected(files, { owners, pkgDependents })
 
@@ -29,32 +29,32 @@ describe('affected', () => {
     expect(await run(['admin-service/integration-tests/ui/a.test.tsx'])).toEqual({ apps: ['admin'], services: [], all: false })
   })
   it('maps a store-core component through the owners manifest', async () => {
-    expect(await run(['packages/store-core/src/components/visitor/Hero.tsx'])).toEqual({
+    expect(await run(['infra/shared/store-core/src/components/visitor/Hero.tsx'])).toEqual({
       apps: ['storefront', 'business'],
       services: ['store-core'],
       all: false,
     })
-    expect((await run(['packages/store-core/src/components/admin/Table.tsx'])).apps).toEqual(['controller', 'admin'])
+    expect((await run(['infra/shared/store-core/src/components/admin/Table.tsx'])).apps).toEqual(['controller', 'admin'])
   })
   it('a dead store-core file or a store-core test touches store-core only', async () => {
-    expect(await run(['packages/store-core/src/lib/dead.ts'])).toEqual({ apps: [], services: ['store-core'], all: false })
-    expect(await run(['packages/store-core/tests/lib/x.test.ts'])).toEqual({ apps: [], services: ['store-core'], all: false })
+    expect(await run(['infra/shared/store-core/src/lib/dead.ts'])).toEqual({ apps: [], services: ['store-core'], all: false })
+    expect(await run(['infra/shared/store-core/tests/lib/x.test.ts'])).toEqual({ apps: [], services: ['store-core'], all: false })
   })
   it('treats a store-core file missing from the manifest as everything', async () => {
-    const r = await run(['packages/store-core/src/components/visitor/Brand.tsx'])
+    const r = await run(['infra/shared/store-core/src/components/visitor/Brand.tsx'])
     expect(r.all).toBe(true)
     expect(r.apps).toEqual(APPS)
   })
   it('maps other packages to their dependents, and an unknown package to everything', async () => {
-    expect(await run(['packages/wallet/src/index.ts'])).toEqual({ apps: ['storefront'], services: ['messaging', 'public-api'], all: false })
-    expect(await run(['packages/gst/src/index.ts'])).toEqual({ apps: [], services: ['documents'], all: false })
-    expect((await run(['packages/new-pkg/src/index.ts'])).all).toBe(true)
+    expect(await run(['infra/shared/wallet/src/index.ts'])).toEqual({ apps: ['storefront'], services: ['messaging', 'public-api'], all: false })
+    expect(await run(['infra/shared/gst/src/index.ts'])).toEqual({ apps: [], services: ['documents'], all: false })
+    expect((await run(['infra/shared/new-pkg/src/index.ts'])).all).toBe(true)
   })
   it('maps each Fastify service, the ai-platform folders and voice-service', async () => {
     expect((await run(['messaging-service/src/x.ts'])).services).toEqual(['messaging'])
     expect((await run(['document-service/src/x.ts'])).services).toEqual(['documents'])
-    expect((await run(['ai-platform/paddleocr/ocr_service.py'])).services).toEqual(['ocr'])
-    expect((await run(['ai-platform/gateway/src/x.ts'])).services).toEqual(['ai-gateway'])
+    expect((await run(['ocr-service/ocr_service.py'])).services).toEqual(['ocr'])
+    expect((await run(['ai-gateway-service/gateway/src/x.ts'])).services).toEqual(['ai-gateway'])
     expect(await run(['voice-service/src/voice_service/app.py'])).toEqual({ apps: [], services: ['voice'], all: false })
     expect(await run(['mobile-service/client/app/index.tsx'])).toEqual({ apps: [], services: [], all: false })
   })
@@ -67,13 +67,13 @@ describe('affected', () => {
     '.github/actions/node-setup/action.yml',
     'package-lock.json',
     'package.json',
-    'tsconfig.json',
-    'vitest.config.ts',
-    'vitest.db.config.ts',
-    'playwright.ui.config.ts',
-    'tests/ui-kit/visible.ts',
-    'scripts/db-files.mjs',
-    'scripts/component-owners.json',
+    'infra/tsconfig.json',
+    'infra/vitest.config.ts',
+    'infra/vitest.db.config.ts',
+    'infra/playwright.ui.config.ts',
+    'infra/tests/ui-kit/visible.ts',
+    'infra/scripts/db-files.mjs',
+    'infra/scripts/component-owners.json',
     'something-new-at-the-root.cfg',
   ])('%s means everything', async (f) => {
     const r = await run([f])
@@ -81,19 +81,19 @@ describe('affected', () => {
     expect(r.apps).toEqual(APPS)
     expect(r.services).toContain('ocr')
   })
-  it.each(['docs/plans/X.md', 'README.md', 'graphify-out/graph.json', 'deploy/k8s/bootstrap/smoke.sh', 'scripts/check-route-tests.mjs', '.github/CODEOWNERS', 'tests/post-deploy/storefront.spec.ts'])(
+  it.each(['infra/docs/plans/X.md', 'README.md', 'graphify-out/graph.json', 'infra/deploy/k8s/bootstrap/smoke.sh', 'infra/scripts/check-route-tests.mjs', '.github/CODEOWNERS', 'infra/tests/post-deploy/storefront.spec.ts'])(
     '%s needs no matrix job',
     async (f) => {
       expect(await run([f])).toEqual({ apps: [], services: [], all: false })
     },
   )
   it('unions several files, in a stable order', async () => {
-    const r = await run(['storefront-service/src/a.ts', 'admin-service/src/b.ts', 'document-service/src/c.ts', 'docs/x.md'])
+    const r = await run(['storefront-service/src/a.ts', 'admin-service/src/b.ts', 'document-service/src/c.ts', 'infra/docs/x.md'])
     expect(r).toEqual({ apps: ['storefront', 'admin'], services: ['documents'], all: false })
   })
   // A real node process plus git: slower than the 5 s default on a loaded machine.
   it('the CLI prints the contract JSON for a diff range', { timeout: 30_000 }, () => {
-    const out = execFileSync('node', [path.join(root, 'scripts/affected.mjs'), 'HEAD', 'HEAD'], { encoding: 'utf8' })
+    const out = execFileSync('node', [path.join(root, 'infra/scripts/affected.mjs'), 'HEAD', 'HEAD'], { encoding: 'utf8' })
     expect(JSON.parse(out)).toEqual({ apps: [], services: [], all: false })
   })
 })
@@ -101,25 +101,25 @@ describe('affected', () => {
 describe('packageDependents', () => {
   it('covers every package and follows package.json deps transitively', async () => {
     const dep = (await load('affected.mjs')).packageDependents(root)
-    const dirs = fs.readdirSync(path.join(root, 'packages')).filter(d => fs.existsSync(path.join(root, 'packages', d, 'package.json')))
-    for (const d of dirs) expect(dep[`packages/${d}`]).toBeDefined()
+    const dirs = fs.readdirSync(path.join(root, 'infra/shared')).filter(d => fs.existsSync(path.join(root, 'infra/shared', d, 'package.json')))
+    for (const d of dirs) expect(dep[`infra/shared/${d}`]).toBeDefined()
     // wallet lists @jeffi/tenancy, so tenancy reaches every service wallet does.
-    for (const s of dep['packages/wallet'].services) expect(dep['packages/tenancy'].services).toContain(s)
+    for (const s of dep['infra/shared/wallet'].services) expect(dep['infra/shared/tenancy'].services).toContain(s)
   }, 20_000)
 })
 
 describe('component-owners', () => {
-  it('the committed scripts/component-owners.json is current', async () => {
+  it('the committed infra/scripts/component-owners.json is current', async () => {
     const m = await load('component-owners.mjs')
-    const committed = fs.readFileSync(path.join(root, 'scripts/component-owners.json'), 'utf8')
+    const committed = fs.readFileSync(path.join(root, 'infra/scripts/component-owners.json'), 'utf8')
     expect(m.serialize(m.computeOwners(root))).toBe(committed)
   }, 60_000)
   it('lists store-core code files with owners drawn from the five apps', () => {
-    const j = JSON.parse(fs.readFileSync(path.join(root, 'scripts/component-owners.json'), 'utf8'))
+    const j = JSON.parse(fs.readFileSync(path.join(root, 'infra/scripts/component-owners.json'), 'utf8'))
     const files = Object.entries(j.files) as [string, string[]][]
     expect(files.length).toBeGreaterThan(500)
     for (const [f, a] of files) {
-      expect(f.startsWith('packages/store-core/src/')).toBe(true)
+      expect(f.startsWith('infra/shared/store-core/src/')).toBe(true)
       for (const app of a) expect(APPS).toContain(app)
     }
     expect(files.some(([, a]) => a.length === APPS.length)).toBe(true)

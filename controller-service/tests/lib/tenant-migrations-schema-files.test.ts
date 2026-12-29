@@ -8,12 +8,12 @@ import { databaseDirs, migrationFiles, schemaFiles, tenantSeedFiles, PLATFORM_ON
 
 const root = process.cwd()
 const manifest = (...args: string[]) =>
-  execFileSync('node', [path.join(root, 'scripts', 'db-files.mjs'), ...args, '--abs'], { encoding: 'utf8' })
+  execFileSync('node', [path.join(root, 'infra', 'scripts', 'db-files.mjs'), ...args, '--abs'], { encoding: 'utf8' })
     .split('\n')
     .filter(Boolean)
 
 describe('schema file manifest', () => {
-  it('lists the same files, in the same order, as scripts/db-files.mjs (what the release scripts load)', () => {
+  it('lists the same files, in the same order, as infra/scripts/db-files.mjs (what the release scripts load)', () => {
     expect(schemaFiles('platform')).toEqual(manifest('platform'))
     expect(schemaFiles('tenant')).toEqual(manifest('tenant'))
     expect(schemaFiles('control-plane')).toEqual(manifest('control-plane'))
@@ -81,8 +81,14 @@ describe('schema file manifest', () => {
     })
     expect(touched).toEqual([])
   })
-  it('keeps the root database/ folder to extensions.sql: a table file there would never be loaded', () => {
-    expect(fs.readdirSync(path.join(root, 'database')).filter(f => f.endsWith('.sql'))).toEqual(['extensions.sql'])
+  it("loads every folder's extensions.sql before any table, none from a root database/", () => {
+    for (const set of ['platform', 'tenant'] as const) {
+      const files = schemaFiles(set)
+      const ext = files.filter(f => path.basename(f) === 'extensions.sql')
+      expect(ext.length).toBeGreaterThan(0)
+      expect(files.slice(0, ext.length)).toEqual(ext)
+      expect(ext.filter(f => path.dirname(path.dirname(f)) === root)).toEqual([])
+    }
   })
   it('creates the Google Ads tables before their constraints', () => {
     const sql = buildTenantSchemaSql()

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs work on the Razer box, one repo copy per branch (scripts/razer/README.md). The laptop half: ships the box*.mjs
+// Runs work on the Razer box, one repo copy per branch (infra/scripts/razer/README.md). The laptop half: ships the box*.mjs
 // files to the box under their hash, runs box.mjs over ssh, streams its output and returns its exit code. RAZER_HOST picks the box.
 import { spawn, spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
@@ -16,7 +16,7 @@ const REMOTE = `${ROOT}/bin/${crypto.createHash('sha256').update(BUNDLE).digest(
 const SSH = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=10']
 const MISSING = 'RUNNER-MISSING'
 
-const USAGE = `usage: node scripts/razer/run.mjs <command> …   (box: ${HOST}, RAZER_HOST to change)
+const USAGE = `usage: node infra/scripts/razer/run.mjs <command> …   (box: ${HOST}, RAZER_HOST to change)
   sync <branch>                                   the branch's copy on the box, at origin/<branch> (".": the branch checked out here)
   run <branch> [--no-sync] [--db] [--redis] [--light] -- <command…>
                                                   a shell command in that copy (nice, 3 heavy jobs at once)

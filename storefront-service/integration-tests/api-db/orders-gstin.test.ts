@@ -5,10 +5,10 @@
 // the tax an order takes, CGST and SGST or IGST, is that of the state these papers name, also after its address changed.
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 // The document service (quotations, invoices) on the same connections.
 vi.mock('@jeffi/tenancy', async orig => {
   const { query, queryOne, queryMany, withTransaction } = await import('@/lib/shared/db')

@@ -9,8 +9,8 @@
 #   --rule <fdrl_…>  the voice federation rule (step 3), stored as ANTHROPIC_FEDERATION_RULE_ID
 #   --switch-url     sets VOICE_SERVICE_URL in jeffi/production (Secrets Manager, then Key Vault) to the in-cluster
 #                    service. Not needed in the cluster: platform/40-controller-service.yaml sets it, and env wins.
-# A provider key missing everywhere is listed; add it with scripts/set-secret.sh KEY --only production.
-# Usage: JEFFI_CLOUD=azure bash deploy/k8s/bootstrap/voice-secret.sh [--wif-key <pem>] [--rule <id>] [--switch-url] [--dry-run] [--yes]
+# A provider key missing everywhere is listed; add it with infra/scripts/set-secret.sh KEY --only production.
+# Usage: JEFFI_CLOUD=azure bash infra/deploy/k8s/bootstrap/voice-secret.sh [--wif-key <pem>] [--rule <id>] [--switch-url] [--dry-run] [--yes]
 source "$(dirname "$0")/../db/lib.sh"
 URL=http://jeffi-stores-voice-service.jeffi.svc.cluster.local:8080
 FROM_PROD="SERVICE_AUTH_SECRET SARVAM_API_KEY AZURE_SPEECH_KEY AZURE_SPEECH_REGION ANTHROPIC_ORGANIZATION_ID
@@ -34,13 +34,13 @@ if $SWITCH; then
   say "VOICE_SERVICE_URL in jeffi/production -> $URL"
   printf '%s' "$URL" > "$TMP/url"
   if $DRY_RUN; then
-    bash "$REPO/scripts/set-secret.sh" VOICE_SERVICE_URL --file "$TMP/url" --only production --dry-run | grep -E '^ +jeffi/production' || true
+    bash "$REPO/infra/scripts/set-secret.sh" VOICE_SERVICE_URL --file "$TMP/url" --only production --dry-run | grep -E '^ +jeffi/production' || true
     echo "Dry run: nothing written."; exit 0
   fi
   confirm "Point the production controller at the in-cluster voice-service?"
-  bash "$REPO/scripts/set-secret.sh" VOICE_SERVICE_URL --file "$TMP/url" --only production --yes --no-restart | grep -E 'written|already set|Rollback' || true
+  bash "$REPO/infra/scripts/set-secret.sh" VOICE_SERVICE_URL --file "$TMP/url" --only production --yes --no-restart | grep -E 'written|already set|Rollback' || true
   if [ "$CLOUD" = azure ]; then
-    { cat "$TMP/url"; echo; } | AZ_KEY_VAULT=$AZ_KEY_VAULT bash "$REPO/deploy/azure/kv-sync.sh" --patch jeffi-production VOICE_SERVICE_URL --apply | tail -1
+    { cat "$TMP/url"; echo; } | AZ_KEY_VAULT=$AZ_KEY_VAULT bash "$REPO/infra/deploy/azure/kv-sync.sh" --patch jeffi-production VOICE_SERVICE_URL --apply | tail -1
   fi
   echo "Done. Restart the controller (the next release does) so it reads it."
   exit 0
@@ -89,7 +89,7 @@ print(json.dumps({"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "vo
 PY
 echo "voice-service Secret written."
 if [ "$(kubectl -n jeffi get deploy "$DEPLOY" -o jsonpath='{.spec.replicas}' 2>/dev/null || echo 0)" -gt 0 ]; then
-  kubectl -n jeffi rollout restart deploy/"$DEPLOY" >/dev/null && echo "Restarted $DEPLOY."
+  kubectl -n jeffi rollout restart infra/deploy/"$DEPLOY" >/dev/null && echo "Restarted $DEPLOY."
 else
   echo "$DEPLOY is at 0 replicas: set replicas: 1 in platform/48-voice-service.yaml and release."
 fi

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Publish the k3s service-account issuer (the Azure core's API server) as OIDC: its discovery document and JWKS,
-# read from the cluster, into the oidc-issuer stack's bucket (deploy/aws/oidc-issuer.yaml), then a CloudFront
+# read from the cluster, into the oidc-issuer stack's bucket (infra/deploy/aws/oidc-issuer.yaml), then a CloudFront
 # invalidation. Re-run after a service-account signing key rotation. Checks that the cluster's issuer is the one
 # STS and Entra trust. Dry run by default (fetches and validates, uploads nothing); --apply uploads.
 # Needs: KUBECONFIG for the Azure core (default ~/.kube/jeffi-azure.yaml), AWS credentials that may write the bucket.
-# Usage: bash deploy/azure/irsa/publish-oidc.sh [--apply]
+# Usage: bash infra/deploy/azure/irsa/publish-oidc.sh [--apply]
 set -euo pipefail
 ISSUER=${OIDC_ISSUER:-https://oidc.jeffistores.in}
 STACK=${OIDC_STACK:-jeffi-oidc-issuer}

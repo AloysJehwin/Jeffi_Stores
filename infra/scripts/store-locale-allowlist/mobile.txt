@@ -1,5 +1,5 @@
 # Store-locale allowlist, mobile app: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
-# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
 
 mobile-service/client/src/components/chat/format.ts time  # India's fixed +5:30 shift by hand, kept for Hermes; other zones use the store's zone

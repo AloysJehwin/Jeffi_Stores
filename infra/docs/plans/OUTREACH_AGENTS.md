@@ -294,7 +294,7 @@ collected: a listing gives a business name, address, phone, website, types, stat
   Preview rows are cleared after 24 hours. The contacts export leaves the business name of these rows out, and the
   listings are never resold. Confirm the 30-day window against the current Places policies before relying on it.
 - **Key.** `GOOGLE_PLACES_API_KEY` in `jeffi/production` and Key Vault only, named by the `places` row in Providers ›
-  Registry (`docs/PROVIDER_REGISTRY.md`, Lead sources).
+  Registry (`infra/docs/PROVIDER_REGISTRY.md`, Lead sources).
 
 ### Shops from the open map (2026-12-28)
 
@@ -304,7 +304,7 @@ charge and also for shops outside India. Google's search above stays as it is.
 - **Why a list of its own.** `outreach_contacts` is the call queue: a row there is due for dialling. A shop found here is
   only listed (`outreach_shops`); the step that calls or writes takes it over and asks every gate again.
 - **Countries.** Only those whose rules for a first contact somebody has read, and only with the contact they allow
-  (`src/lib/outreach/shops/contact-rules.ts`, the reading in [`docs/SHOP_CONTACT_RULES.md`](../SHOP_CONTACT_RULES.md)).
+  (`src/lib/outreach/shops/contact-rules.ts`, the reading in [`infra/docs/SHOP_CONTACT_RULES.md`](../SHOP_CONTACT_RULES.md)).
   India: a mobile number. United States and Australia: a mail address. A country that is not listed is closed.
 - **Flow.** Find shops reads one state for the trades picked (`ecom_outreach:write`, 30 searches an hour for the program)
   and adds the suitable ones. Left out, with the reason and the count: chains (a brand, a name that
@@ -315,5 +315,5 @@ charge and also for shops outside India. Google's search above stays as it is.
   names of the people who edit the map are never read. The outreach-calls cron deletes a shop nobody contacted after 180
   days without being found again; one taken off the list keeps its map reference only after 30 days, so that it stays off.
 - **Licence.** ODbL: kept and used commercially with the credit "© OpenStreetMap contributors", which the page shows.
-- **Preview.** A listed shop can be shown its own store before it signs up: [`docs/STORE_PREVIEWS.md`](../STORE_PREVIEWS.md).
+- **Preview.** A listed shop can be shown its own store before it signs up: [`infra/docs/STORE_PREVIEWS.md`](../STORE_PREVIEWS.md).
   One taken off the list gets none.

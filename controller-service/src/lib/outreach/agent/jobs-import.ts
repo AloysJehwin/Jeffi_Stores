@@ -5,7 +5,7 @@ import { createJob } from './jobs'
 import type { JobRow, JobSource } from './types'
 import { getAgent } from './skill/store'
 
-// CSV / XLSX rows as jobs (docs/plans/OUTREACH_AGENTS.md §3): a mapping says which column fills which input.
+// CSV / XLSX rows as jobs (infra/docs/plans/OUTREACH_AGENTS.md §3): a mapping says which column fills which input.
 
 export const MAX_JOB_ROWS = 2000
 const CONCURRENCY = 5

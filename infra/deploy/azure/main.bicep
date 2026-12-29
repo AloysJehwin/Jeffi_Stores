@@ -1,4 +1,4 @@
-// Phase B landing zone in Azure Central India (docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md). Two passes, see README.md:
+// Phase B landing zone in Azure Central India (infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md). Two passes, see README.md:
 // deployCore=false: resource group, network, Postgres data disk + backup store, Key Vault, identities. deployCore=true adds the k3s core VM,
 // once kv-sync.sh has copied the k3s token and Tailscale key into the vault (its first boot reads them).
 targetScope = 'subscription'
@@ -15,7 +15,7 @@ param deployCore bool = false
 @minLength(16)
 param pgAdminPassword string
 
-// The k3s service-account issuer (deploy/aws/oidc-issuer.yaml serves it); Entra and AWS STS trust it.
+// The k3s service-account issuer (infra/deploy/aws/oidc-issuer.yaml serves it); Entra and AWS STS trust it.
 param oidcIssuerUrl string = 'https://oidc.jeffistores.in'
 param githubRepo string = 'AloysJehwin/Jeffi_Stores'
 // Required with deployCore=true. SSH reaches the VM over Tailscale only; the NSG never opens 22.

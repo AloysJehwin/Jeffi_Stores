@@ -44,7 +44,7 @@ export interface Signed {
   signature: string | null
 }
 
-/** What the terminal signs; scripts/team-env.mjs builds the same string. */
+/** What the terminal signs; infra/scripts/team-env.mjs builds the same string. */
 export const signingString = (r: Pick<Signed, 'method' | 'path' | 'body' | 'timestamp'>) =>
   `${r.method.toUpperCase()}\n${r.path}\n${r.timestamp}\n${crypto.createHash('sha256').update(r.body).digest('hex')}`
 
@@ -228,7 +228,7 @@ export interface DevAuth extends DevMember {
 
 /** The signed-in terminal behind a request, or 401. A member no longer active loses the token here too. */
 export async function authenticateDevice(authorization: string | null, signed: Signed): Promise<DevAuth> {
-  const refuse = () => new TeamError(401, 'This terminal is not signed in. Run: node scripts/team-env.mjs login')
+  const refuse = () => new TeamError(401, 'This terminal is not signed in. Run: node infra/scripts/team-env.mjs login')
   const token = authorization?.match(TOKEN_RE)?.[1]
   if (!token) throw refuse()
   const row = await queryOne<MemberCols & { id: string; user_id: string; public_key: string; machine: string; expires_at: string; max_expires_at: string; revoked_at: string | null }>(
@@ -260,7 +260,7 @@ export async function renewDevice(auth: DevAuth) {
     `UPDATE team_dev_tokens SET expires_at = LEAST(now() + make_interval(secs => $2), max_expires_at) WHERE id = $1 AND revoked_at IS NULL RETURNING expires_at`,
     [auth.tokenId, TOKEN_TTL_S]
   )
-  if (!r) throw new TeamError(401, 'This terminal is not signed in. Run: node scripts/team-env.mjs login')
+  if (!r) throw new TeamError(401, 'This terminal is not signed in. Run: node infra/scripts/team-env.mjs login')
   return { expires_at: iso(r.expires_at), max_expires_at: auth.maxExpiresAt }
 }
 

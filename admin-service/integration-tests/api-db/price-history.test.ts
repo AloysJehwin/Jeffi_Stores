@@ -7,8 +7,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const migration = (file: string) =>
   fs.readFileSync(path.resolve(__dirname, '../../database/migrations', file), 'utf8').replace(/^(BEGIN|COMMIT);$/gm, '')

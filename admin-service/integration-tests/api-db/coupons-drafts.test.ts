@@ -5,8 +5,8 @@
 // draft_locks tables through createDraft/saveDraftContent/publishCouponDraft against jeffi_test.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin coupons draft + publish API (real DB)', () => {
   let draftGET: (req: any, ctx: any) => Promise<Response>

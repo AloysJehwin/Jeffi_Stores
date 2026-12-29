@@ -57,7 +57,7 @@ async function main() {
     for (const key of [...new Set(pack.pages.map(p => p.page as string))]) {
       if (CHROME_PAGES.includes(key)) continue
       const at = PAGE_PATHS[audience][key]
-      if (!at) skipped.push({ archetype, pack: pack.id, page: key, reason: 'no storefront path in PAGE_PATHS (tests/responsive/pages.ts)' })
+      if (!at) skipped.push({ archetype, pack: pack.id, page: key, reason: 'no storefront path in PAGE_PATHS (infra/tests/responsive/pages.ts)' })
       else if (key === 'product' && !product) skipped.push({ archetype, pack: pack.id, page: key, reason: 'no active product in the database' })
       else pages.push({ page: key, ...at })
     }

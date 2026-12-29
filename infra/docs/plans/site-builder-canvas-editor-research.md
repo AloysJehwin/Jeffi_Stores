@@ -12,7 +12,7 @@ Facts below were checked on 2026-11-26/27 against GitHub and npm. Items marked (
 
 ## What we have today (read from the repo)
 
-- `PageDoc` = blocks by id plus `order`, slots in `children`, optional `tablet` overrides (`packages/site-blocks/src/doc.ts`).
+- `PageDoc` = blocks by id plus `order`, slots in `children`, optional `tablet` overrides (`infra/shared/site-blocks/src/doc.ts`).
 - Code sections compile to a JSON AST with an allowlist, scoped CSS and `data-e` node ids. Nothing runs user code (`lib/site/code/compile.ts`).
 - Editor: `components/site-editor/` (about 2,200 lines: state, layers, style panel, free-layer ops, inspector, AI box), hosted by `admin/site-builder/VisualEditor.tsx`. The canvas is the real store in an iframe at 390/768/1280 px, with a `site-editor:*` bridge. Flag: `site_editor_enabled`.
 - Old forms editor (`SiteBuilderEditor.tsx`, 1,099 lines) stays as the "Classic editor".

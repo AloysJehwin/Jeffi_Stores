@@ -1,5 +1,5 @@
 #!/bin/bash
-# Release the Razer box's LLM service at a commit: fetch that commit's ai-platform/ from GitHub, build the PaddleOCR
+# Release the Razer box's LLM service at a commit: fetch that commit's AI service folders from GitHub, build the PaddleOCR
 # and translation images into k3s containerd, apply the razer overlay, roll them out and check they answer. The
 # translation checkpoints are gated on Hugging Face: its build needs a read token in /etc/jeffi/hf_token (root only);
 # without one, translation is left out and the rest is released. The old gateway copy local dev still calls (:8080)
@@ -48,12 +48,15 @@ pin_images() {
 fetch() {
   [[ "${1:-}" =~ ^[0-9a-f]{7,40}$ ]] || { echo "bad sha: ${1:-}" >&2; exit 2; }
   work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-  echo "== Fetching ai-platform at ${1:0:8}"
+  echo "== Fetching the AI services at ${1:0:8}"
   # Download, then unpack: a DNS or network blip on the box is retried instead of handing tar a broken stream.
   curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors --max-time 300 -o "$work/src.tar.gz" "$REPO_TARBALL/$1"
-  tar -xzf "$work/src.tar.gz" -C "$work" --strip-components=1 --wildcards '*/ai-platform/*'
-  src=$work/ai-platform
-  [ -f "$src/paddleocr/Dockerfile" ] || { echo "ai-platform not found at $1" >&2; exit 1; }
+  # One folder per service; the manifests are under infra/deploy/ai-platform. An older commit has none of them.
+  mkdir "$work/tree"
+  tar -xzf "$work/src.tar.gz" -C "$work/tree" --strip-components=1 --wildcards \
+    '*/ai-gateway-service/*' '*/ocr-service/*' '*/translate-service/*' '*/infra/deploy/ai-platform/*'
+  src=$work/tree
+  [ -f "$src/ocr-service/Dockerfile" ] || { echo "AI services not found at $1" >&2; exit 1; }
 }
 
 buildkit() {
@@ -69,7 +72,7 @@ gateway() {
   fetch "$1"
   buildkit
   echo "== Building jeffi/ai-gateway:latest"
-  (cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=gateway \
+  (cd "$src/ai-gateway-service" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=gateway \
     --output type=image,name=docker.io/jeffi/ai-gateway:latest,unpack=true)
   pin_images
   $KUBECTL -n ai-platform rollout restart deploy/ai-gateway
@@ -79,7 +82,7 @@ gateway() {
 }
 
 # The gateway and its Redis now run in the main cluster. Run this only once local dev no longer defaults to this box
-# (deploy/k8s/README.md, "AI gateway cutover"). The Redis volume is kept: delete ai-redis-data by hand later.
+# (infra/deploy/k8s/README.md, "AI gateway cutover"). The Redis volume is kept: delete ai-redis-data by hand later.
 retire_gateway() {
   $KUBECTL -n ai-platform delete deploy/ai-gateway hpa/ai-gateway svc/ai-gateway svc/ai-gateway-lb \
     statefulset/ai-redis svc/ai-redis sa/ai-gateway cm/ai-gateway-config --ignore-not-found
@@ -100,19 +103,19 @@ fetch "$SHA"
 
 if $DRY; then
   echo "== Dry run: kubectl diff (nothing is built or applied)"
-  $KUBECTL diff -k "$src/deploy/overlays/razer" || [ $? -eq 1 ]
+  $KUBECTL diff -k "$src/infra/deploy/ai-platform/overlays/razer" || [ $? -eq 1 ]
   exit 0
 fi
 
 echo "== Building jeffi/paddleocr:latest"
 buildkit
 # The first build fetches Paddle and the PP-OCRv5 models (a few minutes); later ones are cache hits.
-(cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=paddleocr \
+(cd "$src/ocr-service" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=. \
   --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true)
 
 if sudo -n test -s "$HF_TOKEN_FILE"; then
   echo "== Building jeffi/translate:latest"
-  (cd "$src" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=translate \
+  (cd "$src/translate-service" && sudo -n /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=. \
     --secret id=hf_token,src="$HF_TOKEN_FILE" --output type=image,name=docker.io/jeffi/translate:latest,unpack=true)
 else
   echo "(no $HF_TOKEN_FILE: translation is not rebuilt)"
@@ -121,7 +124,7 @@ translate=false; sudo -n ctr -n k8s.io images ls -q 2>/dev/null | grep -q 'jeffi
 pin_images
 
 echo "== Applying the razer overlay and rolling out"
-$KUBECTL apply -k "$src/deploy/overlays/razer"
+$KUBECTL apply -k "$src/infra/deploy/ai-platform/overlays/razer"
 $KUBECTL -n ai-platform rollout restart deploy/paddleocr
 # Ready means the model is loaded; the old pod serves until then.
 $KUBECTL -n ai-platform rollout status deploy/paddleocr --timeout=300s
@@ -138,7 +141,7 @@ ok=false
 for _ in $(seq 1 20); do curl -fsS --max-time 5 "$OCR/health?ready=1" >/dev/null && { ok=true; break; }; sleep 3; done
 $ok || { echo "PaddleOCR not ready after rollout" >&2; exit 1; }
 # A sample the way KYB reads a document, straight at the sidecar (the gateway in the main cluster forwards to it).
-printf '{"data":"%s","mime_type":"image/png"}' "$(base64 -w0 "$src/paddleocr/sample.png")" \
+printf '{"data":"%s","mime_type":"image/png"}' "$(base64 -w0 "$src/ocr-service/sample.png")" \
   | curl -sS --fail-with-body --max-time 60 -H 'Content-Type: application/json' --data-binary @- $OCR/ocr; echo
 if $translate; then
   curl -sS --fail-with-body --max-time 60 -H 'Content-Type: application/json' \
@@ -149,6 +152,6 @@ echo "== Keeping the source as $LIVE (previous in $LIVE.prev)"
 rm -rf "$LIVE.prev"; [ -d "$LIVE" ] && mv "$LIVE" "$LIVE.prev"
 mv "$src" "$LIVE"
 # This script updates itself to the released version (skipped, not fatal, when that commit predates it).
-self=$LIVE/deploy/overlays/razer/host/ai-gateway-release.sh
+self=$LIVE/infra/deploy/ai-platform/overlays/razer/host/ai-gateway-release.sh
 if [ -f "$self" ]; then sudo -n install -m 0755 "$self" /usr/local/sbin/ai-gateway-release; else echo "(no release script at ${SHA:0:8}; kept the installed one)"; fi
 echo "Released the Razer LLM service at ${SHA:0:8}"

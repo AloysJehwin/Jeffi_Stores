@@ -31,7 +31,7 @@ describe.skipIf(!existsSync(SOURCES))('the versions files', () => {
     .map(d => d.name)
     .sort()
 
-  it.each(looks)('%s: equal to their sources (npx tsx … scripts/site-themes/generate-showcase.ts)', look => {
+  it.each(looks)('%s: equal to their sources (npx tsx … infra/scripts/site-themes/generate-showcase.ts)', look => {
     const dir = path.join(SOURCES, look)
     const files = readdirSync(dir).map(name => ({ name, text: readFileSync(path.join(dir, name), 'utf8') }))
     expect(readFileSync(path.join(OUT, `${look}.json`), 'utf8')).toBe(versionFileText(buildVersionFile(look as UiStyleId, files)))

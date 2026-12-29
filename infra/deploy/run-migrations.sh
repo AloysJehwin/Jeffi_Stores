@@ -1,11 +1,11 @@
 #!/bin/bash
 # Migration runner — applies unapplied <service>/database/migrations/ files, all services merged, in filename order
-# (scripts/db-files.mjs migrations; a basename may exist once, schema_migrations records it).
+# (infra/scripts/db-files.mjs migrations; a basename may exist once, schema_migrations records it).
 # Tracks applied migrations in a schema_migrations table on RDS.
 #
 # Usage:
-#   bash deploy/run-migrations.sh             # apply pending migrations
-#   bash deploy/run-migrations.sh --dry-run   # show pending migrations without applying
+#   bash infra/deploy/run-migrations.sh             # apply pending migrations
+#   bash infra/deploy/run-migrations.sh --dry-run   # show pending migrations without applying
 #
 # Requirements (set in environment):
 #   RDS_HOST, RDS_PORT, RDS_USER, RDS_DB, AWS_REGION (for IAM auth)
@@ -13,8 +13,8 @@
 
 set -euo pipefail
 
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
-MIGRATION_FILES=$(node "$REPO/scripts/db-files.mjs" migrations --abs)
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+MIGRATION_FILES=$(node "$REPO/infra/scripts/db-files.mjs" migrations --abs)
 DRY_RUN=false
 
 for arg in "$@"; do
@@ -39,7 +39,7 @@ else
 fi
 
 # A file waits 20s for a table live traffic holds, then lets go and starts over (every file is safe to run twice).
-source "$REPO/deploy/k8s/db/retry-locks.sh"
+source "$REPO/infra/deploy/k8s/db/retry-locks.sh"
 export PGOPTIONS="${PGOPTIONS:-} -c lock_timeout=20s"
 
 psql_cmd() {

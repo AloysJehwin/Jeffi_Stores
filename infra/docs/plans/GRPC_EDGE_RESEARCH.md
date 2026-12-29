@@ -14,7 +14,7 @@ Status: research only, 2026-12-04. No code, config or infrastructure changed. Li
 3. **Keep connections alive longer between services.** Node `fetch`/undici closes an idle socket after **4 s**. Any service call spaced further apart than that pays a fresh TCP handshake. That is about 1 ms inside the core, but about 200 ms when a store's pods sit in AWS us-east-1 and the callee is on the Azure core. A shared undici `Agent` with a 60 s keep-alive gives most of what HTTP/2 multiplexing would. On the other side of Traefik, the Next pods close idle sockets after 5 s (Node's default), while Traefik reuses backend sockets for up to 90 s. That race causes occasional 502s; set `KEEP_ALIVE_TIMEOUT` above 90 s.
 4. **Turn on HTTP/2 from CloudFront to the origin.** It has been available since 2026-11 at no extra cost; today we use HTTP/1.1, the default. Then consider HTTP/3 for the hosts phones reach directly (`mobile.`, `public.`). That needs UDP 443 opened on the Azure NSG, and only iPhones would use it: Android's OkHttp has no HTTP/3.
 
-**gRPC does belong between our own services, later, for contracts and streaming rather than speed.** Use the Connect protocol: one handler answers Connect, gRPC and gRPC-Web, and works over HTTP/1.1 or HTTP/2. Contracts go in protobuf under `packages/api-contracts`, built with `buf`. Adopt it first on the existing HTTP/1.1 ports, so nothing in Traefik, Kubernetes or CloudFront changes. Expected latency gain inside the core: about 0–1 ms per call, which is noise. The real gains are typed, versioned calls shared with the Python voice-service, deadlines and cancellation carried across hops, and proper server-streaming for the AI gateway in place of hand-parsed SSE.
+**gRPC does belong between our own services, later, for contracts and streaming rather than speed.** Use the Connect protocol: one handler answers Connect, gRPC and gRPC-Web, and works over HTTP/1.1 or HTTP/2. Contracts go in protobuf under `infra/shared/api-contracts`, built with `buf`. Adopt it first on the existing HTTP/1.1 ports, so nothing in Traefik, Kubernetes or CloudFront changes. Expected latency gain inside the core: about 0–1 ms per call, which is noise. The real gains are typed, versioned calls shared with the Python voice-service, deadlines and cancellation carried across hops, and proper server-streaming for the AI gateway in place of hand-parsed SSE.
 
 **Pilot: public-api-service → messaging-service.** Both are Fastify, and the message shapes already live in `@jeffi/api-contracts`. It's the one service-to-service call with a store-side copy on the AWS edge, so the only place a transport change could show any gain. It's not in the shopper's checkout or OTP path, and it keeps its REST twin behind a flag. Prerequisite: the services image moves from Node 20 to Node 22, which connect-node requires.
 
@@ -35,13 +35,13 @@ Status: research only, 2026-12-04. No code, config or infrastructure changed. Li
 |---|---|---|---|---|
 | `jeffistores.in`, `www`, `forms` | CloudFront `E1M6ZFCWXAMF26` (BLR POP from Bengaluru) | HTTP/2 + HTTP/3 to viewers, `Compress: true`; CachingDisabled for pages and `/api/*`, CachingOptimized for `/_next/static/*`, `/images/*`; origin request policy AllViewer (forwards `Host`); **no WAF, no Origin Shield, `GrpcConfig` off on every behavior** | `origin.jeffistores.in` (Azure core, 52.172.147.62), **https-only, TLS 1.2, HTTP/1.1** (`OriginHttpVersion` unset), read timeout 60 s, keep-alive 60 s | Traefik `websecure` → pod, plain HTTP/1.1 |
 | `mobile.`, `public.`, `ecom.`, `admin.`, `business.`, `controller.`, `voice.`, `vault.`, `certificate.` | Azure core 52.172.147.62 directly: **no CDN** | Traefik terminates TLS, negotiates HTTP/2 with clients (curl shows `2`) | none | Traefik → pod, plain HTTP/1.1 |
-| `*.jeffistores.in`, `*.business.jeffistores.in` (stores) | today the Azure core (`STORES_IP=$AZURE_IP` in `deploy/aws/edge/route53-plan.sh`, checked with `demo.jeffistores.in`) | Traefik on the core | none | Traefik → store pods |
-| Store hosts once a store has its own AWS nodes | the AWS tenant edge (t4g.small, us-east-1) | `traefik:v3.3.6` DaemonSet, hostPort 80/443 (`deploy/k8s/edge/traefik-edge.yaml`) | none | edge Traefik → store pods in AWS, or across Tailscale to the core |
+| `*.jeffistores.in`, `*.business.jeffistores.in` (stores) | today the Azure core (`STORES_IP=$AZURE_IP` in `infra/deploy/aws/edge/route53-plan.sh`, checked with `demo.jeffistores.in`) | Traefik on the core | none | Traefik → store pods |
+| Store hosts once a store has its own AWS nodes | the AWS tenant edge (t4g.small, us-east-1) | `traefik:v3.3.6` DaemonSet, hostPort 80/443 (`infra/deploy/k8s/edge/traefik-edge.yaml`) | none | edge Traefik → store pods in AWS, or across Tailscale to the core |
 
 Infrastructure under that:
-- **Azure core:** one `Standard_E4ps_v6` VM in Central India with a Standard static public IP on its NIC. The NSG opens 80/443 and Tailscale UDP 41641 (`deploy/azure/modules/foundation.bicep` via `deploy/azure/README.md`). There is no Azure Load Balancer, Application Gateway or Front Door: k3s ServiceLB (Klipper) exposes the k3s-bundled Traefik with `externalTrafficPolicy: Local` (`deploy/k8s/platform/10-traefik.yaml`, `overlays/azure/patches/traefik-core.yaml`). k3s is v1.37.2 (`docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md`).
-- **One cluster across two clouds:** flannel runs over `tailscale0` (`deploy/azure/cloud-init/core.sh`). AWS store and edge nodes join the Azure core's cluster, and a pod-to-pod call between Pune and N. Virginia crosses WireGuard at roughly 200–250 ms RTT (see §2.4).
-- **Traefik never talks HTTP/2 to a backend today:** no IngressRoute uses `scheme: h2c` and no Service sets `appProtocol`. The `compress` middleware (`deploy/k8s/platform/30-edge.yaml`) is attached only to the mobile and showcase routes.
+- **Azure core:** one `Standard_E4ps_v6` VM in Central India with a Standard static public IP on its NIC. The NSG opens 80/443 and Tailscale UDP 41641 (`infra/deploy/azure/modules/foundation.bicep` via `infra/deploy/azure/README.md`). There is no Azure Load Balancer, Application Gateway or Front Door: k3s ServiceLB (Klipper) exposes the k3s-bundled Traefik with `externalTrafficPolicy: Local` (`infra/deploy/k8s/platform/10-traefik.yaml`, `overlays/azure/patches/traefik-core.yaml`). k3s is v1.37.2 (`infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md`).
+- **One cluster across two clouds:** flannel runs over `tailscale0` (`infra/deploy/azure/cloud-init/core.sh`). AWS store and edge nodes join the Azure core's cluster, and a pod-to-pod call between Pune and N. Virginia crosses WireGuard at roughly 200–250 ms RTT (see §2.4).
+- **Traefik never talks HTTP/2 to a backend today:** no IngressRoute uses `scheme: h2c` and no Service sets `appProtocol`. The `compress` middleware (`infra/deploy/k8s/platform/30-edge.yaml`) is attached only to the mobile and showcase routes.
 
 ### 1.2 Diagram
 
@@ -90,16 +90,16 @@ flowchart LR
 | Browser → Next apps | HTTPS via CloudFront (apex) or direct to Traefik (subdomains); RSC streaming, server actions POST to page URLs | none (React Server Components) | Homepage: 855 KB HTML raw, 130 KB gzipped, served by Next itself |
 | Expo app → `mobile.jeffistores.in` | `fetch` (OkHttp on Android, NSURLSession on iOS) → Traefik → mobile-service (Fastify) → **proxied** to storefront `/api/*` in-cluster (`mobile-service/src/server.ts` `forward`) | TS types in the app; storefront route handlers | The proxy rewrites responses: it copies the `user_sid` cookie into a JSON `token`, sizes images, and drops `accept-encoding` on those routes. About 100 distinct paths in `mobile-service/client/src` |
 | API customer → `public.jeffistores.in` | Fastify; API key → HMAC service token → undici `request` to messaging/documents (`public-api-service/src/server.ts` `proxy`) | Zod in `@jeffi/api-contracts` → OpenAPI 3.1 via `zod-to-openapi` | Idempotency and rate limits in Redis; **no response compression** |
-| Next apps → messaging, documents | `fetch` + HMAC token (`packages/store-core/src/lib/ecom/service-client.ts`, 60 s expiry), JSON | ad hoc; partly `@jeffi/api-contracts` | 7 files call `callService`/`fetchService`; `send-by-template.ts` is the hot path (OTP, order notifications) |
-| Next apps → ai-gateway | `fetch` JSON, `/v1/chat/stream` as SSE parsed by hand (`packages/store-core/src/lib/shared/ai-client.ts`) | TS types | Already has a reachability probe and a 30 s cooldown (a breaker in all but name) |
+| Next apps → messaging, documents | `fetch` + HMAC token (`infra/shared/store-core/src/lib/ecom/service-client.ts`, 60 s expiry), JSON | ad hoc; partly `@jeffi/api-contracts` | 7 files call `callService`/`fetchService`; `send-by-template.ts` is the hot path (OTP, order notifications) |
+| Next apps → ai-gateway | `fetch` JSON, `/v1/chat/stream` as SSE parsed by hand (`infra/shared/store-core/src/lib/shared/ai-client.ts`) | TS types | Already has a reachability probe and a 30 s cooldown (a breaker in all but name) |
 | controller ⇄ voice-service | `fetch` JSON + service token both ways (`controller-service/src/lib/outreach/voice-client.ts`) | TS on one side, Python (FastAPI) on the other | The only cross-language link |
 | store pods → flagship DB | `pg` over TLS (`controlPlanePool()`, 551 uses in 200 non-test files) | SQL | Cross-cloud when the store runs in AWS |
 
 ### 1.4 Notes in the repo that are no longer true
 
-- **"CloudFront reaches the apex over HTTP"** (`platform/10-traefik.yaml`, `deploy/aws/aws-infrastructure.yaml`): false. The live origin is **https-only** to `origin.jeffistores.in`. The IngressRoute it once used on `web` (:80) has been removed.
+- **"CloudFront reaches the apex over HTTP"** (`platform/10-traefik.yaml`, `infra/deploy/aws/aws-infrastructure.yaml`): false. The live origin is **https-only** to `origin.jeffistores.in`. The IngressRoute it once used on `web` (:80) has been removed.
 - **"`@grpc/grpc-js` is already in the root package.json"** (this research's brief): false. It appears only in `mobile-service/client`, as a transitive dependency of Firebase Firestore, pinned by an `overrides` entry. The root lock has no gRPC package. The OpenTelemetry packages in the root have no OTLP/gRPC exporter.
-- **`mobile.jeffistores.in` behind CloudFront** (`deploy/k8s/bootstrap/mobile-cloudfront.sh`): never live. No distribution carries that alias, and DNS points straight at the core.
+- **`mobile.jeffistores.in` behind CloudFront** (`infra/deploy/k8s/bootstrap/mobile-cloudfront.sh`): never live. No distribution carries that alias, and DNS points straight at the core.
 
 ## 2. Where a request's time goes
 
@@ -191,7 +191,7 @@ AWS docs pages carry no date; dates below come from the What's New post or the C
 
 ### 3.2 Traefik
 
-- **Versions:** the k3s stable channel is v1.37.3+k3s1, bundling **Traefik v3.7.19** [S17]. The AWS edge pins `traefik:v3.3.6` (`deploy/k8s/edge/traefik-edge.yaml`).
+- **Versions:** the k3s stable channel is v1.37.3+k3s1, bundling **Traefik v3.7.19** [S17]. The AWS edge pins `traefik:v3.3.6` (`infra/deploy/k8s/edge/traefik-edge.yaml`).
 - **h2c backends:**
   - An IngressRoute service needs `scheme: h2c`. The default is `http` (or `https` for port 443 or an "https" port name) [S18].
   - **Traefik's CRD and Ingress providers ignore the Service's `appProtocol`.** That is an open issue since 2024-09; only the Gateway API provider reads it [S19]. Set `scheme` explicitly; keep `appProtocol` as documentation and for other tools.
@@ -250,7 +250,7 @@ AWS docs pages carry no date; dates below come from the What's New post or the C
 - **Connect-ES** (connect, connect-node, connect-web, connect-fastify, connect-next):
   - v2.0.0 (2024-11-19) moved to Protobuf-ES v2 and added Next 15 and Fastify 5 [S45].
   - npm `latest` is 2.3.0 (2026-10-27). A GitHub release v2.3.1 (2026-11-25) is not on npm yet [S45].
-  - **connect-node requires Node ≥ 22** (`engines`). `deploy/services.Dockerfile` and `deploy/next-app.Dockerfile` build on `node:20-alpine`; only the ai-gateway image is on Node 22. Bumping the base image is a prerequisite of the pilot (§8).
+  - **connect-node requires Node ≥ 22** (`engines`). `infra/deploy/services.Dockerfile` and `infra/deploy/next-app.Dockerfile` build on `node:20-alpine`; only the ai-gateway image is on Node 22. Bumping the base image is a prerequisite of the pilot (§8).
   - connect-fastify accepts Fastify `^4.22.1 || ^5.1.0`; we run 5.12.8.
   - One handler serves Connect, gRPC and gRPC-Web by default. Over HTTP/1.1 the gRPC protocol and bidirectional streaming are unavailable [S47].
   - Node clients pick `httpVersion: '1.1' | '2'`, and "The gRPC transport requires HTTP/2" [S48]. h2c is undocumented, but connect-node calls `http2.connect(origin)` and Node accepts an `http://` URL there [S49], so `baseUrl: 'http://…'` with `httpVersion: '2'` is h2c (from source).
@@ -275,7 +275,7 @@ AWS docs pages carry no date; dates below come from the What's New post or the C
 - **Next 15.5.29 serves with Node's HTTP/1.1 server:** `http.createServer` (or `https.createServer` for the dev self-signed mode) in `node_modules/next/dist/server/lib/start-server.js` lines 246–249. There is no HTTP/2 or h2c listener.
   - A Next route handler can therefore answer Connect (unary, over HTTP/1.1) and gRPC-Web, never the gRPC protocol itself.
   - Traefik → Next stays HTTP/1.1 whatever we choose.
-- **Keep-alive:** the standalone `server.js` reads `KEEP_ALIVE_TIMEOUT` (`node_modules/next/dist/build/utils.js`). Unset, it keeps Node's 5 s default. Our image (`deploy/next-app.Dockerfile`, `deploy/next-cluster-server.js`) doesn't set it.
+- **Keep-alive:** the standalone `server.js` reads `KEEP_ALIVE_TIMEOUT` (`node_modules/next/dist/build/utils.js`). Unset, it keeps Node's 5 s default. Our image (`infra/deploy/next-app.Dockerfile`, `infra/deploy/next-cluster-server.js`) doesn't set it.
 - **Still HTTP/1.1 in Next 16.5.0** (`start-server.ts`, 2026-12-02) [S57]. Connect's docs agree: "Next.js does not support the http2 module", so a Next host serves only Connect and gRPC-Web [S47].
 - **connect-next is Pages Router only:** "Your Connect API routes need to be placed in `pages/`" [S46].
   - Full App Router support "requires more investigation, tests, and documentation" (maintainer, 2025-07-07) [S46].
@@ -384,9 +384,9 @@ Stays HTTP. Browsers can't speak native gRPC: they don't expose HTTP/2 framing o
 | Change | Where | Gain | Effort |
 |---|---|---|---|
 | Card-shaped list responses for the app (and the storefront grid): `fields=card` or a dedicated `/api/products/cards` | storefront route, mobile app | −86 % bytes on the heaviest list; less JSON.parse on phones | 1–2 days plus an app release (old builds keep the full shape) |
-| `compress` middleware on the public-api routes (`deploy/k8s/platform/47-public-api-service.yaml`) and its edge copy | Traefik | OpenAPI 975 KB → 94 KB; every JSON response ~6–9× smaller | 1 hour |
+| `compress` middleware on the public-api routes (`infra/deploy/k8s/platform/47-public-api-service.yaml`) and its edge copy | Traefik | OpenAPI 975 KB → 94 KB; every JSON response ~6–9× smaller | 1 hour |
 | One shared undici `Agent` (keepAliveTimeout 60 s, below the servers' idle timeouts) for `service-client.ts`, public-api, mobile-service, ai-client | packages | −1 RTT on calls after more than 4 s idle; ~200 ms cross-cloud | 1 day |
-| Server keep-alive above Traefik's backend `idleConnTimeout` (90 s): `KEEP_ALIVE_TIMEOUT=95000` on the Next pods and Fastify `keepAliveTimeout: 95_000` | pod env (`deploy/k8s/platform/*.yaml`, `tenant-workload.ts`), service code | **avoids the reset race.** Next's standalone server keeps Node's 5 s and Fastify keeps 72 s, while Traefik keeps backend sockets up to 90 s and can send a request on a socket the app just closed (an occasional 502 that looks random). Nothing in `deploy/` sets either today | config |
+| Server keep-alive above Traefik's backend `idleConnTimeout` (90 s): `KEEP_ALIVE_TIMEOUT=95000` on the Next pods and Fastify `keepAliveTimeout: 95_000` | pod env (`infra/deploy/k8s/platform/*.yaml`, `tenant-workload.ts`), service code | **avoids the reset race.** Next's standalone server keeps Node's 5 s and Fastify keeps 72 s, while Traefik keeps backend sockets up to 90 s and can send a request on a socket the app just closed (an occasional 502 that looks random). Nothing in `infra/deploy/` sets either today | config |
 | CloudFront `OriginHttpVersion: http2` (HTTPS origin already) | CloudFront | concurrent viewer requests share fewer origin connections; header compression | config, founder |
 | HTTP/3 on Traefik `websecure` for `mobile.`/`public.` (UDP 443 in the NSG, ServiceLB UDP port, Traefik `http3`) | Azure NSG, Traefik values | iOS uses h3 automatically when advertised: 1 RTT saved on cold connections, better on lossy mobile networks; Android OkHttp stays on h2 | half a day, founder (cloud setting) |
 | Put `mobile.` behind CloudFront (the staged script exists) | CloudFront, DNS | TLS ends at an Indian POP (~28 ms vs ~70 ms handshake from Bengaluru) but the POP→origin leg gives it back for India; real gain only for users far from Pune; adds WAF option | config, founder |
@@ -399,7 +399,7 @@ Stays HTTP. Browsers can't speak native gRPC: they don't expose HTTP/2 framing o
 1. **Now:** option (d). Trimmed list responses, compression on the public API, a shared keep-alive agent, server keep-alive set above Traefik's, and CloudFront HTTP/2 to origin. Measure before and after (§10). Decide HTTP/3 and the mobile CDN on the numbers.
 2. **Next quarter, if the founder wants typed internal contracts:** option (a) with Connect, piloted on public-api → messaging. Do it on the existing HTTP/1.1 ports first and move to an h2c port only if the measurements earn it.
 3. **Not planned:** (b) and (c). Revisit (b) only for a feature that needs a server stream to the app that push notifications can't serve.
-4. **Bigger than protocol:** if stores move onto AWS nodes, cross-cloud round trips (store pods → flagship DB, → messaging, documents and ai-gateway on the core) will cost far more than any encoding. Co-locate store-facing copies (as `deploy/k8s/edge/shared-services.yaml` does for public-api) and cache control-plane reads.
+4. **Bigger than protocol:** if stores move onto AWS nodes, cross-cloud round trips (store pods → flagship DB, → messaging, documents and ai-gateway on the core) will cost far more than any encoding. Co-locate store-facing copies (as `infra/deploy/k8s/edge/shared-services.yaml` does for public-api) and cache control-plane reads.
 
 ## 6. Target architecture
 
@@ -417,7 +417,7 @@ flowchart LR
   NX -->|"Connect"| DOC["documents"]
   NX -->|"Connect server-stream<br/>(replaces SSE parsing)"| GW["ai-gateway"]
   CTL["controller"] -->|"Connect (connect-python)"| VO["voice"]
-  C[("packages/api-contracts/proto<br/>buf lint + breaking + generate")] -.-> MSG
+  C[("infra/shared/api-contracts/proto<br/>buf lint + breaking + generate")] -.-> MSG
   C -.-> PUB
   C -.-> NX
   C -.-> VO
@@ -427,8 +427,8 @@ flowchart LR
 
 - **Layout:**
   - `packages/api-contracts/proto/jeffi/<domain>/v1/*.proto`, one package per service and major version (`jeffi.messaging.v1`, `jeffi.documents.v1`, `jeffi.aigateway.v1`, `jeffi.voice.v1`).
-  - `buf.yaml` at `packages/api-contracts/` (lint `STANDARD`, breaking `WIRE_JSON`) and `buf.gen.yaml` with `protoc-gen-es` (`target=ts`) writing to `packages/api-contracts/src/gen/`.
-  - The TS output is committed, like the other generated files in `docs/CODE_STYLE.md`. Its regenerate command (`npm run contracts:gen`) and CI job (`buf lint`, `buf breaking --against '.git#branch=main,subdir=packages/api-contracts'`, then regenerate and diff) get a row in that table.
+  - `buf.yaml` at `infra/shared/api-contracts/` (lint `STANDARD`, breaking `WIRE_JSON`) and `buf.gen.yaml` with `protoc-gen-es` (`target=ts`) writing to `infra/shared/api-contracts/src/gen/`.
+  - The TS output is committed, like the other generated files in `infra/docs/CODE_STYLE.md`. Its regenerate command (`npm run contracts:gen`) and CI job (`buf lint`, `buf breaking --against '.git#branch=main,subdir=infra/shared/api-contracts'`, then regenerate and diff) get a row in that table.
   - Python stubs for voice-service are generated in its own build from the same files.
 - **Source of truth:**
   - Internal calls: proto.
@@ -469,7 +469,7 @@ flowchart LR
 |---|---|---|
 | 0. Baseline (1–2 days) | Turn on the metrics in §10 using the observability session's OTel and Coroot. Record a week of p50/p95/p99 per path, bytes per response, new connections per second, and cross-cloud RTT from a store pod | numbers in this doc's appendix |
 | 1. Option (d) (3–6 days) | Compression on public-api; card-shaped product lists; shared undici agent; server keep-alive above Traefik's 90 s; CloudFront HTTP/2 to origin. Founder decides HTTP/3 and the mobile CDN | p95 and bytes improve against phase 0; no error-rate change |
-| 2. Toolchain (2–3 days) | Bump `deploy/services.Dockerfile` to `node:22-alpine` (connect-node needs Node ≥ 22) as its own release first. `buf` config, `messaging/v1` proto mirroring `SendMessageRequest`/`Message`/`BatchMessageRequest` from `@jeffi/api-contracts`, codegen, CI drift and breaking checks | CI green, generated TS committed |
+| 2. Toolchain (2–3 days) | Bump `infra/deploy/services.Dockerfile` to `node:22-alpine` (connect-node needs Node ≥ 22) as its own release first. `buf` config, `messaging/v1` proto mirroring `SendMessageRequest`/`Message`/`BatchMessageRequest` from `@jeffi/api-contracts`, codegen, CI drift and breaking checks | CI green, generated TS committed |
 | 3. Pilot (3–5 days) | messaging-service mounts the Connect handler (`@connectrpc/connect-fastify`) on its existing port 3101. public-api calls it through a Connect client with the breaker and deadline interceptors, behind `MESSAGING_TRANSPORT=connect` (default `rest`). Start with `GetMessage`/`ListMessages` (read-only), then `SendMessage`. Optionally add an h2c listener on a second port and compare | §10 criteria met over 2 weeks on the platform and one store; REST twin still serves the dashboard |
 | 4. Widen (per service, 2–5 days each) | documents; the ai-gateway chat stream as a Connect server-stream; voice (Python) | each one ships with a REST twin until its callers have all moved |
 | 5. Retire REST twins | only internal routes with no remaining caller (check store image tags); public and mobile REST stay | n/a |
@@ -496,7 +496,7 @@ await h2.register(fastifyConnectPlugin, { routes: messagingRoutes, interceptors:
 await h2.listen({ port: 3111, host: '0.0.0.0' })
 ```
 
-**Kubernetes Service** (`deploy/k8s/platform/45-messaging-service.yaml`, and the store copy in `tenant-workload.ts`):
+**Kubernetes Service** (`infra/deploy/k8s/platform/45-messaging-service.yaml`, and the store copy in `tenant-workload.ts`):
 ```yaml
 ports:
   - { name: http, port: 3101, targetPort: 3101 }
@@ -565,7 +565,7 @@ const transport = createConnectTransport({ baseUrl: 'http://jeffi-stores-messagi
 4. **WAF:** add AWS WAF to the website distribution (none today)? It's a monthly cost per web ACL and rule plus a per-request charge.
 5. **HTTP/3:** open UDP 443 on the Azure NSG for `mobile.`/`public.`? It's a cloud setting change.
 6. **Store placement:** if stores move to AWS nodes, co-locate store-facing copies of messaging and documents on the AWS side (as already done for public-api)? That is where the 200 ms round trips are.
-7. **Toolchain:** adopt `buf` and committed generated code in `packages/api-contracts` now, or after the multi-tenant split settles?
+7. **Toolchain:** adopt `buf` and committed generated code in `infra/shared/api-contracts` now, or after the multi-tenant split settles?
 8. **Public API:** confirm it stays REST + OpenAPI, with gRPC only on customer demand.
 9. **Node 22:** bump the services image from Node 20 to 22 ahead of any Connect work? connect-node needs it, and Node 20 is past end of life.
 

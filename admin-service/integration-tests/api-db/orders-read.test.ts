@@ -4,8 +4,8 @@
 // authenticateAdmin → resolveSession → hasScope chain against seeded admin sessions, then reads real rows.
 // Covered: by-number, [id] GET, revenue-trend, overview, [id]/mail-logs, [id]/adjustments GET, [id]/entitlements GET.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin orders read API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

@@ -5,7 +5,7 @@ import { getInboxSettings, withinHours } from '@/lib/support/inbox-settings'
 import type { SupportSender } from '@/lib/support/types'
 import { sweepReminders } from './reminders'
 
-// AI answer timers (docs/WHATSAPP_INBOX.md): the AI never answers on its own unless staff set a timer on a chat
+// AI answer timers (infra/docs/WHATSAPP_INBOX.md): the AI never answers on its own unless staff set a timer on a chat
 // ("answer if nobody does within N minutes", optionally until a time) or the store turned the default timer on.
 // A customer message arms ai_reply_due_at; any staff or AI message cancels it; the per-minute cron sends what is due.
 

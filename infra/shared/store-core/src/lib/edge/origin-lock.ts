@@ -1,4 +1,4 @@
-// App-level origin lock (docs/plans/EDGE_CDN_RATE_LIMITING.md, section D). A request for a CloudFront-fronted host that
+// App-level origin lock (infra/docs/plans/EDGE_CDN_RATE_LIMITING.md, section D). A request for a CloudFront-fronted host that
 // came through Traefik must carry the origin secret CloudFront adds, or it went round the edge (cache, WAF, rate limits).
 import { isEdgeRequest } from './client-ip'
 

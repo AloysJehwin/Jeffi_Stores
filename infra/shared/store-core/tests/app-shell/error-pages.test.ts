@@ -8,7 +8,7 @@ import { join, relative } from 'node:path'
 // A page older than a release reloads by itself instead, with the same reach: every app's root layout mounts the watch
 // (FaultWatch) and answers the health route it asks for the server's release.
 
-const ROOT = join(__dirname, '..', '..', '..', '..')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..')
 const APPS = ['admin', 'storefront', 'business', 'controller', 'showcase'] as const
 
 /** Folders under src/app, at most two levels down, that hold a layout.tsx (the root layout is global-error's). */
@@ -21,7 +21,7 @@ function shells(dir: string, depth = 0): string[] {
   })
 }
 
-const SHELL = join(ROOT, 'packages', 'store-core', 'src', 'app-shell', 'RootLayout.tsx')
+const SHELL = join(ROOT, 'infra', 'shared', 'store-core', 'src', 'app-shell', 'RootLayout.tsx')
 const watches = (src: string) => src.includes("from '@/components/shared/fault/FaultWatch'") && src.includes('<FaultWatch />')
 
 const drawsShared = (file: string, page: 'FaultPage' | 'GlobalFault') => {

@@ -2,7 +2,7 @@
 // query parameters it reads, through destructuring, property reads, casts, zod, helpers and proxies.
 import path from 'node:path'
 import ts from 'typescript'
-import type { JsonSchema } from '../../packages/cli/src/manifest-types'
+import type { JsonSchema } from '../../shared/cli/src/manifest-types'
 import { type Mod, ROOT, findExport, literalSet, literalValue, loadMod, propKey, resolveName, resolveQualified, resolveSpec, unwrap } from './modules'
 import { typeSchema } from './types'
 import { conv, looksZod } from './zod'

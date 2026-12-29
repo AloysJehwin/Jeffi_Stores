@@ -1,29 +1,30 @@
 #!/usr/bin/env node
-// Every AI call goes through the AI gateway (store-core's ai-client / ai/media / ai/stock, or scripts/lib/ai-gateway.mjs).
+// Every AI call goes through the AI gateway (store-core's ai-client / ai/media / ai/stock, or infra/scripts/lib/ai-gateway.mjs).
 // Fails when app, package or script code imports a model SDK or names a model provider's host. The gateway and
 // voice-service (which own the provider calls) and tests are not scanned. A justified exception goes in
-// scripts/ai-routing-allowlist.txt as `<path>  # reason`; an entry that no longer matches anything fails too.
-// Usage: node scripts/check-ai-routing.mjs   (npm run check:ai-routing)
+// infra/scripts/ai-routing-allowlist.txt as `<path>  # reason`; an entry that no longer matches anything fails too.
+// Usage: node infra/scripts/check-ai-routing.mjs   (npm run check:ai-routing)
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const ALLOWLIST = 'scripts/ai-routing-allowlist.txt'
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+export const ALLOWLIST = 'infra/scripts/ai-routing-allowlist.txt'
 
 const CODE = /\.(?:[cm]?[jt]sx?|py)$/
 const SKIP = [
-  /^ai-platform\//,
+  /^(?:ai-gateway|ocr|translate|picture)-service\//,
+  /^infra\/deploy\/ai-platform\//,
   /^voice-service\//,
-  /^vendor\//,
+  /^infra\/vendor\//,
   /^graphify-out\//,
   /^\.claude\//,
   /(?:^|\/)node_modules\//,
   /(?:^|\/)(?:tests?|integration-tests|ui-tests|e2e|__tests__|__mocks__)\//,
   /\.(?:test|spec)\.[cm]?[jt]sx?$/,
   /(?:^|\/)test_[^/]*\.py$/,
-  /^scripts\/check-ai-routing\.mjs$/,
+  /^infra\/scripts\/check-ai-routing\.mjs$/,
 ]
 
 const SDKS = [
@@ -120,7 +121,7 @@ function main() {
   if (violations.length || stale.length || errors.length) {
     console.error(
       `\ncheck-ai-routing: ${violations.length} direct model call(s). Every AI call goes through the AI gateway ` +
-        `(store-core ai-client / ai/media / ai/stock; scripts use scripts/lib/ai-gateway.mjs).`
+        `(store-core ai-client / ai/media / ai/stock; scripts use infra/scripts/lib/ai-gateway.mjs).`
     )
     process.exit(1)
   }

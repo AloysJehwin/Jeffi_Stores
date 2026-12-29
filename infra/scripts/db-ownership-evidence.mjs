@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Counts which service writes each table (INSERT/UPDATE/DELETE statements in SQL strings). A write inside
-// packages/* is credited to the one service whose entry files (routes, pages, actions; any src file for the
+// infra/shared/* is credited to the one service whose entry files (routes, pages, actions; any src file for the
 // non-Next services) import that file most closely.
-// Usage: node scripts/db-ownership-evidence.mjs <tables.txt> > evidence.json
+// Usage: node infra/scripts/db-ownership-evidence.mjs <tables.txt> > evidence.json
 import fs from 'node:fs'
 import path from 'node:path'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const SERVICES = ['admin-service', 'storefront-service', 'business-service', 'controller-service', 'messaging-service', 'document-service', 'public-api-service', 'mobile-service']
-const ALIAS = { '@/': 'packages/store-core/src/', '@controller/': 'controller-service/src/', '@storefront/': 'storefront-service/src/', '@admin/': 'admin-service/src/', '@business/': 'business-service/src/' }
+const ALIAS = { '@/': 'infra/shared/store-core/src/', '@controller/': 'controller-service/src/', '@storefront/': 'storefront-service/src/', '@admin/': 'admin-service/src/', '@business/': 'business-service/src/' }
 const tables = new Set(fs.readFileSync(process.argv[2], 'utf8').split('\n').map(s => s.trim()).filter(Boolean))
 
 function walk(dir, out = []) {
@@ -24,7 +24,7 @@ function walk(dir, out = []) {
 
 const files = [
   ...SERVICES.flatMap(s => ['src', 'scripts', 'seed'].flatMap(d => walk(path.join(ROOT, s, d)))),
-  ...fs.readdirSync(path.join(ROOT, 'packages')).flatMap(p => walk(path.join(ROOT, 'packages', p, 'src'))),
+  ...fs.readdirSync(path.join(ROOT, 'infra/shared')).flatMap(p => walk(path.join(ROOT, 'infra/shared', p, 'src'))),
 ]
 const known = new Set(files)
 const tryFile = base => {
@@ -36,7 +36,7 @@ function resolve(from, spec) {
   if (spec.startsWith('.')) return tryFile(path.resolve(path.dirname(from), spec))
   for (const [a, to] of Object.entries(ALIAS)) if (spec.startsWith(a)) return tryFile(path.join(ROOT, to, spec.slice(a.length)))
   const m = spec.match(/^@jeffi\/([a-z-]+)(?:\/(.*))?$/)
-  if (m) return tryFile(path.join(ROOT, 'packages', m[1], 'src', m[2] || 'index'))
+  if (m) return tryFile(path.join(ROOT, 'infra/shared', m[1], 'src', m[2] || 'index'))
   return null
 }
 

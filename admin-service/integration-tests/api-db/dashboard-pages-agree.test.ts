@@ -5,8 +5,8 @@
 // they mean another thing (an average of other orders, P&L sales) the figure is pinned. In a transaction rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // Every query runs in the case's transaction, one after the other: it is one client.
 const tx = vi.hoisted(() => ({ client: null as PoolClient | null, last: Promise.resolve() as Promise<unknown> }))

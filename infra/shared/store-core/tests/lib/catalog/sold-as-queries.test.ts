@@ -6,10 +6,10 @@ import { soldAsSql } from '@/lib/queries'
 // A list that reads a product's price but not what it is sold by would show a piece's price for a box. So every shop query
 // that selects variant_min_price selects sold_as next to it.
 
-const ROOT = join(__dirname, '..', '..', '..', '..', '..')
-const DIRS = ['packages/store-core/src', 'storefront-service/src', 'business-service/src', 'admin-service/src', 'controller-service/src']
+const ROOT = join(__dirname, '..', '..', '..', '..', '..', '..')
+const DIRS = ['infra/shared/store-core/src', 'storefront-service/src', 'business-service/src', 'admin-service/src', 'controller-service/src']
 const EXEMPT = new Set([
-  'packages/store-core/src/lib/queries/catalog.ts', // the staff's product list: prices per piece, with the units beside them
+  'infra/shared/store-core/src/lib/queries/catalog.ts', // the staff's product list: prices per piece, with the units beside them
   'admin-service/src/app/(admin)/admin/brands/[id]/view/page.tsx',
   'admin-service/src/app/(admin)/admin/categories/[id]/view/page.tsx',
   'storefront-service/src/app/api/(public)/products/slug/[slug]/variants/route.ts', // the quick-add picker: it gets every unit

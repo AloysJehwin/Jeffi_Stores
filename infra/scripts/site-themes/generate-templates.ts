@@ -1,11 +1,11 @@
 /* eslint-disable no-console */
-// The ready-made themes' pages (packages/store-core/src/lib/site/themes): every page the studio plans for a store, its
+// The ready-made themes' pages (infra/shared/store-core/src/lib/site/themes): every page the studio plans for a store, its
 // product card, and a Showcase's one page, written once per style by the studio's own section writer in template mode
 // (themes/template-rules.ts: the theme rules in every prompt, placeholder and colour checks in the repair loop) from a
 // neutral brief, then saved as section sources in templates/<style>.json and templates/showcase-<style>.json.
 //
-//   npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/generate-templates.ts --dry-run
-//   npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/generate-templates.ts --budget=1500
+//   npx tsx --tsconfig infra/scripts/site-themes/tsconfig.json infra/scripts/site-themes/generate-templates.ts --dry-run
+//   npx tsx --tsconfig infra/scripts/site-themes/tsconfig.json infra/scripts/site-themes/generate-templates.ts --budget=1500
 //
 //   --style=minimalist,glass   only these styles (default: all five)
 //   --product=store|showcase   only one product (default: both)

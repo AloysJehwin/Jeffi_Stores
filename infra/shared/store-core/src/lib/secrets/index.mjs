@@ -1,8 +1,8 @@
-// One secrets interface for app code and deploy/load-secrets.mjs. SECRETS_BACKEND picks the store:
+// One secrets interface for app code and infra/deploy/load-secrets.mjs. SECRETS_BACKEND picks the store:
 // `aws` (default, Secrets Manager) or `keyvault` (Azure Key Vault, AZURE_KEY_VAULT_URL or _NAME).
 // Callers always use Secrets Manager names (`jeffi/tenant-db/acme`); Key Vault keeps them as
 // keyVaultName() (`jeffi-tenant-db-acme`). Values are strings, JSON blobs stay JSON.
-// Plain ESM with no dependencies (Key Vault over fetch, the AWS SDK loaded on demand): deploy/load-secrets.mjs
+// Plain ESM with no dependencies (Key Vault over fetch, the AWS SDK loaded on demand): infra/deploy/load-secrets.mjs
 // imports this file directly, and both Dockerfiles copy it next to the loader. Types: index.d.mts.
 
 const KV_API = '7.4'

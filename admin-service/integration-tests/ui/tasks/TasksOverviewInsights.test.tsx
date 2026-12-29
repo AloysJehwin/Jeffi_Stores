@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ConfirmProvider } from '@/contexts/ConfirmContext'
 import { asAdmin } from '../_support'
-import { mockReducedMotion } from '../../../../packages/store-core/integration-tests/ui/admin-dashboard/fixtures'
+import { mockReducedMotion } from '../../../../infra/shared/store-core/integration-tests/ui/admin-dashboard/fixtures'
 
 // One stable instance: ListFilters re-syncs whenever the params object changes, so a fresh one per call loops forever.
 const sp = new URLSearchParams()

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Clones every Jeffi ERP repo into its folder, so this checkout matches the Jeffi_Stores layout
-// (admin-service/, packages/, packages/store-core/, ...). Managed from Jeffi_Stores (oss/workspace/).
+// (admin-service/, infra/shared/, infra/shared/store-core/, ...). Managed from Jeffi_Stores (infra/oss/workspace/).
 //
 //   node oss/assemble.mjs                       full clones next to this workspace
 //   node oss/assemble.mjs --ssh                 clone over SSH
@@ -45,7 +45,7 @@ for (const name of [...Object.keys(opts.place), ...Object.keys(opts.ref), ...opt
   if (!known.has(name)) throw new Error(`no repo named ${name} in repos.json`)
 }
 
-// Parents before children: packages/ must exist before packages/store-core/ goes into it.
+// Parents before children: infra/shared/ must exist before infra/shared/store-core/ goes into it.
 const repos = manifest.repos.filter(r => r.path).sort((a, b) => a.path.split('/').length - b.path.split('/').length)
 
 for (const r of repos) {

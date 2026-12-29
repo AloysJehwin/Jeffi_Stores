@@ -1,7 +1,7 @@
 # Mobile app UI refactor: one design system for every screen
 
 Status: all phases in review (2026-10-25): 0 #580, skeletons #582, 1 #583, 2 #586, 3 #587, 4 #588, 5 #590. Device and TalkBack passes still to do. Scope: the Expo app in `mobile-service/client`. Supersedes the
-*visual* rules of `docs/MOBILE_PARITY_PLAN.md` (data and behaviour parity with the storefront still hold).
+*visual* rules of `infra/docs/MOBILE_PARITY_PLAN.md` (data and behaviour parity with the storefront still hold).
 
 ## Why
 
@@ -34,7 +34,7 @@ An audit on 2026-10-25 (32 screens) found:
 
 ## Decisions
 
-1. **The app's own language wins.** The palette still comes from `packages/design-tokens` and there are still no hex
+1. **The app's own language wins.** The palette still comes from `infra/shared/design-tokens` and there are still no hex
    literals, but components no longer copy web markup. `MOBILE_PARITY_PLAN.md` keeps its data/behaviour rules and
    gets a banner pointing here for visuals.
 2. **One component library** in `src/ui/`, exported from `src/ui/index.ts`. Screens import only from there. Old

@@ -1,4 +1,4 @@
-// node --test scripts/check-store-locale.test.mjs
+// node --test infra/scripts/check-store-locale.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { AREAS, check, findOffences, isScanned, parseAllowlists, prune } from './lib/store-locale.mjs'
@@ -96,7 +96,7 @@ test('other modules’ formatters are not the shared ones', () => {
 
 test('scans store code only', () => {
   for (const f of [
-    'packages/store-core/src/lib/orders/totals.ts',
+    'infra/shared/store-core/src/lib/orders/totals.ts',
     'admin-service/src/app/(admin)/admin/orders/page.tsx',
     'storefront-service/next.config.mjs',
     'controller-service/src/app/(ecom)/ecom/pricing/page.tsx',
@@ -104,17 +104,17 @@ test('scans store code only', () => {
   ]) assert.equal(isScanned(f), true, f)
   for (const f of [
     'storefront-service/tests/api/store-config/route.test.ts',
-    'packages/store-core/integration-tests/ui/i18n/IntlProvider.test.tsx',
-    'packages/store-core/src/lib/x.test.ts',
+    'infra/shared/store-core/integration-tests/ui/i18n/IntlProvider.test.tsx',
+    'infra/shared/store-core/src/lib/x.test.ts',
     'admin-service/database/functions.sql',
-    'packages/i18n/messages/en/storefront.json',
-    'scripts/check-store-money.mjs',
-    'deploy/k8s/gen-cronjobs.ts',
+    'infra/shared/i18n/messages/en/storefront.json',
+    'infra/scripts/check-store-money.mjs',
+    'infra/deploy/k8s/gen-cronjobs.ts',
     'eslint.config.mjs',
     'storefront-service/public/sw.js',
-    'packages/i18n/src/config.ts',
-    'packages/pricing/src/plans.ts',
-    'packages/store-core/src/lib/billing/wallet.ts',
+    'infra/shared/i18n/src/config.ts',
+    'infra/shared/pricing/src/plans.ts',
+    'infra/shared/store-core/src/lib/billing/wallet.ts',
     'controller-service/src/lib/billing/invoice.ts',
     'controller-service/src/app/api/(ecom)/ecom/wallet/topup/route.ts',
     'controller-service/src/lib/outreach/prompt.ts',
@@ -150,50 +150,50 @@ test('rejects unknown areas, unreasoned India-only lines, duplicates and bad che
 })
 
 const repo = {
-  'packages/store-core/src/lib/a.ts': "export const a = '₹'",
-  'packages/store-core/src/lib/b.ts': "export const b = 'INR'\nconst z = 'Asia/Kolkata'",
-  'packages/store-core/src/lib/clean.ts': 'export const c = 1',
-  'packages/store-core/src/lib/a.test.ts': "expect(x).toBe('₹1')",
+  'infra/shared/store-core/src/lib/a.ts': "export const a = '₹'",
+  'infra/shared/store-core/src/lib/b.ts': "export const b = 'INR'\nconst z = 'Asia/Kolkata'",
+  'infra/shared/store-core/src/lib/clean.ts': 'export const c = 1',
+  'infra/shared/store-core/src/lib/a.test.ts': "expect(x).toBe('₹1')",
 }
 const run = (kind, texts, files = Object.keys(repo)) => check({ kind, files, read: f => repo[f], texts })
 
 test('a new offender fails; a listed one passes', () => {
-  const texts = { storefront: 'packages/store-core/src/lib/b.ts money time\n' }
+  const texts = { storefront: 'infra/shared/store-core/src/lib/b.ts money time\n' }
   const money = run('money', texts)
-  assert.deepEqual(money.offenders.map(o => [o.file, o.line, o.rule]), [['packages/store-core/src/lib/a.ts', 1, 'rupee']])
+  assert.deepEqual(money.offenders.map(o => [o.file, o.line, o.rule]), [['infra/shared/store-core/src/lib/a.ts', 1, 'rupee']])
   assert.deepEqual(money.stale, [])
   assert.deepEqual(run('time', texts).offenders, [])
 })
 
 test('a listing for one check does not cover the other', () => {
-  const { offenders } = run('time', { storefront: 'packages/store-core/src/lib/b.ts money\n' })
-  assert.deepEqual(offenders.map(o => [o.file, o.rule]), [['packages/store-core/src/lib/b.ts', 'asia-kolkata']])
+  const { offenders } = run('time', { storefront: 'infra/shared/store-core/src/lib/b.ts money\n' })
+  assert.deepEqual(offenders.map(o => [o.file, o.rule]), [['infra/shared/store-core/src/lib/b.ts', 'asia-kolkata']])
 })
 
 test('entries for clean, deleted or unscanned files are stale', () => {
   const texts = {
-    storefront: 'packages/store-core/src/lib/a.ts money\npackages/store-core/src/lib/b.ts money\n',
-    other: 'packages/store-core/src/lib/clean.ts money\npackages/store-core/src/lib/gone.ts money\npackages/store-core/src/lib/a.test.ts money\n',
+    storefront: 'infra/shared/store-core/src/lib/a.ts money\ninfra/shared/store-core/src/lib/b.ts money\n',
+    other: 'infra/shared/store-core/src/lib/clean.ts money\ninfra/shared/store-core/src/lib/gone.ts money\ninfra/shared/store-core/src/lib/a.test.ts money\n',
   }
   const { offenders, stale } = run('money', texts)
   assert.deepEqual(offenders, [])
   assert.deepEqual(stale.map(s => [s.area, s.line, s.path]), [
-    ['other', 1, 'packages/store-core/src/lib/clean.ts'],
-    ['other', 2, 'packages/store-core/src/lib/gone.ts'],
-    ['other', 3, 'packages/store-core/src/lib/a.test.ts'],
+    ['other', 1, 'infra/shared/store-core/src/lib/clean.ts'],
+    ['other', 2, 'infra/shared/store-core/src/lib/gone.ts'],
+    ['other', 3, 'infra/shared/store-core/src/lib/a.test.ts'],
   ])
 })
 
 test('prune drops only the stale check, keeps reasons and comments, never adds', () => {
   const texts = {
-    other: '# head\npackages/store-core/src/lib/clean.ts money time  # decided later\npackages/store-core/src/lib/a.ts money\n',
+    other: '# head\ninfra/shared/store-core/src/lib/clean.ts money time  # decided later\ninfra/shared/store-core/src/lib/a.ts money\n',
     storefront: '# untouched\n',
   }
   const { stale } = run('money', texts)
-  assert.deepEqual(stale.map(s => s.path), ['packages/store-core/src/lib/clean.ts'])
+  assert.deepEqual(stale.map(s => s.path), ['infra/shared/store-core/src/lib/clean.ts'])
   const next = prune({ kind: 'money', stale, texts })
-  assert.equal(next.other, '# head\npackages/store-core/src/lib/clean.ts time  # decided later\npackages/store-core/src/lib/a.ts money\n')
+  assert.equal(next.other, '# head\ninfra/shared/store-core/src/lib/clean.ts time  # decided later\ninfra/shared/store-core/src/lib/a.ts money\n')
   assert.equal(next.storefront, texts.storefront)
   const timeStale = run('time', next).stale
-  assert.equal(prune({ kind: 'time', stale: timeStale, texts: next }).other, '# head\npackages/store-core/src/lib/a.ts money\n')
+  assert.equal(prune({ kind: 'time', stale: timeStale, texts: next }).other, '# head\ninfra/shared/store-core/src/lib/a.ts money\n')
 })

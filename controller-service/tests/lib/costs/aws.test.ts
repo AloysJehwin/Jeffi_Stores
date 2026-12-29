@@ -69,7 +69,7 @@ describe('AWS cost status', () => {
     const s = awsFetcher.status()
     expect(s.configured).toBe(true)
     expect(s.notes.join(' ')).toContain('$0.01')
-    expect(s.setup.join(' ')).toContain('deploy/aws/costs/apply.sh --apply')
+    expect(s.setup.join(' ')).toContain('infra/deploy/aws/costs/apply.sh --apply')
   })
 })
 

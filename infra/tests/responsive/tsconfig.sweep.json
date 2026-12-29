@@ -6,13 +6,13 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "paths": {
-      "@/*": ["../../packages/store-core/src/*"],
-      "@controller/*": ["../../controller-service/src/*"],
-      "@storefront/*": ["../../storefront-service/src/*"],
-      "@admin/*": ["../../admin-service/src/*"],
-      "@business/*": ["../../business-service/src/*"],
-      "@showcase/*": ["../../showcase-service/src/*"],
-      "server-only": ["../../node_modules/next/dist/compiled/server-only/empty.js", "../../../../../node_modules/next/dist/compiled/server-only/empty.js"]
+      "@/*": ["../../shared/store-core/src/*"],
+      "@controller/*": ["../../../controller-service/src/*"],
+      "@storefront/*": ["../../../storefront-service/src/*"],
+      "@admin/*": ["../../../admin-service/src/*"],
+      "@business/*": ["../../../business-service/src/*"],
+      "@showcase/*": ["../../../showcase-service/src/*"],
+      "server-only": ["../../../node_modules/next/dist/compiled/server-only/empty.js", "../../../../../../node_modules/next/dist/compiled/server-only/empty.js"]
     }
   }
 }

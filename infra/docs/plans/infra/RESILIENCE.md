@@ -1,6 +1,6 @@
 # Resilience for outbound calls
 
-`@jeffi/resilience` (`packages/resilience`, no dependencies) puts a time limit, retries, a circuit breaker and
+`@jeffi/resilience` (`infra/shared/resilience`, no dependencies) puts a time limit, retries, a circuit breaker and
 a concurrency limit around calls that can hang or fail. The policy table is `src/policies.ts`.
 
 ## Using it
@@ -93,7 +93,7 @@ and load per target. The registry is on `globalThis`, so registering once at sta
   template, support templates, WhatsApp library and template sync, workflow options, document-service mail.
 - AI gateway: `shared/ai-client.ts`, `ai/media.ts`, `ai/stock.ts`. Voice: `outreach/voice-client.ts`.
 - messaging-service providers: Meta, AWS End User Messaging (SMS, WhatsApp), SES, Twilio, Twilio Content.
-- `packages/push`; document-service S3.
+- `infra/shared/push`; document-service S3.
 - Payments: Razorpay, Razorpay offers, PhonePe checkout and Autopay. Couriers and tax: Delhivery, e-invoice,
   e-way bill.
 - Google: sign-in checks, OAuth and token refresh, Sheets and Drive, Workspace, Ads, Data Manager, Merchant.
@@ -122,5 +122,5 @@ and load per target. The registry is on `globalThis`, so registering once at sta
 
 ## Tests
 
-`packages/resilience/tests`, `store-core/tests/lib/payments/razorpay-guard.test.ts`. The root test setup calls
+`infra/shared/resilience/tests`, `store-core/tests/lib/payments/razorpay-guard.test.ts`. The root test setup calls
 `resetResilience()` before each test so one test's failures cannot refuse the next one's calls.

@@ -1,5 +1,5 @@
 // The store's Buy now button rolling through all 9 languages, then every language at once.
-// The translations come from packages/i18n (resolved in content/i18n.mjs).
+// The translations come from infra/shared/i18n (resolved in content/i18n.mjs).
 import { el, esc, icon, slots, hook, captions } from '../kit.js'
 import { fit, art } from '../ui.js'
 

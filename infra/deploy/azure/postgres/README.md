@@ -5,12 +5,12 @@ PostgreSQL flexible server, `jeffi-prod-pg`, with a private address in the core'
 
 | Part | Where |
 | --- | --- |
-| The server (template, apply) | `deploy/azure/postgres/` (`apply.sh`: whether the region offers the size, what-if, then a typed yes) |
-| The switch every script reads | `deploy/k8s/db/target.sh`: `FLAGSHIP_DB=pod\|managed`, else the Key Vault secret `flagship-db-target`, else `pod` |
-| The move | `deploy/azure/pg-managed/` (`rehearse.sh`, `switch.sh`, `back.sh`) |
-| Alerts | `deploy/azure/postgres/alerts.bicep`, made by `apply.sh` once `PG_ALERT_EMAILS` names who gets them |
+| The server (template, apply) | `infra/deploy/azure/postgres/` (`apply.sh`: whether the region offers the size, what-if, then a typed yes) |
+| The switch every script reads | `infra/deploy/k8s/db/target.sh`: `FLAGSHIP_DB=pod\|managed`, else the Key Vault secret `flagship-db-target`, else `pod` |
+| The move | `infra/deploy/azure/pg-managed/` (`rehearse.sh`, `switch.sh`, `back.sh`) |
+| Alerts | `infra/deploy/azure/postgres/alerts.bicep`, made by `apply.sh` once `PG_ALERT_EMAILS` names who gets them |
 | A server abroad for a while | `apply.sh` with `PG_LOCATION` (`region-net.bicep`), `route.sh`, `retire.sh`: [Another region now](#another-region-now-central-india-later) |
-| The core's size afterwards | `deploy/azure/core-resize.sh`: [The 16 GB core](#the-16-gb-core) |
+| The core's size afterwards | `infra/deploy/azure/core-resize.sh`: [The 16 GB core](#the-16-gb-core) |
 | Who does what, and when | [Runbook](#runbook), then [Afterwards](#afterwards) |
 
 ## The one switch
@@ -37,7 +37,7 @@ zone `jeffi-prod.private.postgres.database.azure.com` and no address.
 | Platform pods (core, Azure) | the VNet, directly | CoreDNS forwards `postgres.database.azure.com` to 168.63.129.16 (`overlays/azure/coredns-custom.yaml`) | nothing new |
 | Store pods (AWS nodes) | the core's Tailscale subnet route `10.60.2.0/24` (the core masquerades) | the same CoreDNS; a replica on an AWS node reaches 168.63.129.16 over the core's route | tailnet rule below |
 | Backup CronJob | runs on the core | CoreDNS | the Secret `flagship-db-backup` |
-| Release scripts in GitHub Actions | tailnet as `tag:ci` with `--accept-routes` (already joined for the k8s API) | the zone's A record, read with the deploy identity's Reader role, passed as libpq `hostaddr`; TLS still checks the name | nothing new: `tag:ci` → `10.60.2.0/24:5432` is in `deploy/tailscale/azure-acl-snippet.hujson` |
+| Release scripts in GitHub Actions | tailnet as `tag:ci` with `--accept-routes` (already joined for the k8s API) | the zone's A record, read with the deploy identity's Reader role, passed as libpq `hostaddr`; TLS still checks the name | nothing new: `tag:ci` → `10.60.2.0/24:5432` is in `infra/deploy/tailscale/azure-acl-snippet.hujson` |
 | Release scripts on a Mac | the tailnet ("Use Tailscale subnets" on; GlobalProtect off, it drops the tailnet) | as CI, with `az login` | tailnet rule below |
 | The console's page | the controller's own URL | as the platform pods | nothing new: it shows the managed server once the URL names it (`controller-service/src/lib/infrastructure/flagship.ts`) |
 
@@ -50,7 +50,7 @@ zone `jeffi-prod.private.postgres.database.azure.com` and no address.
 { "action": "accept", "src": ["autogroup:owner", "autogroup:admin"], "dst": ["10.60.2.0/24:5432"] },
 ```
 
-Check too that the `tag:ci` rule has `10.60.2.0/24:5432` (as in `deploy/tailscale/azure-acl-snippet.hujson`): the
+Check too that the `tag:ci` rule has `10.60.2.0/24:5432` (as in `infra/deploy/tailscale/azure-acl-snippet.hujson`): the
 releases after the switch reach the server through it.
 
 **When the core is down**, store pods on AWS can't reach the flagship database (control-plane tables, sessions) until
@@ -62,7 +62,7 @@ between subnet routers), a later step of its own.
 **TLS.** The server accepts TLS only (`require_secure_transport`). Every client checks the chain and the name:
 
 - The roots are Microsoft's list for Azure ([Azure CA details](https://learn.microsoft.com/azure/security/fundamentals/azure-ca-details)),
-  all seven, in `deploy/k8s/overlays/azure/azure-db-roots.crt` (`apply.test.mjs` checks the fingerprints). Microsoft
+  all seven, in `infra/deploy/k8s/overlays/azure/azure-db-roots.crt` (`apply.test.mjs` checks the fingerprints). Microsoft
   advises the full root set, never intermediates or pins.
 - Pods: `DB_SSL=verify` with `DB_SSL_CA` = the cluster's database CA followed by the Azure roots (ConfigMap
   `azure-db-roots`), so one value fits the pod before the switch and the managed server after it. Store pods get the
@@ -83,7 +83,7 @@ CREATEDB CREATEROLE`; only Microsoft's `azuresu` is a superuser
 | `ALTER ROLE jeffi_app … NOSUPERUSER NOREPLICATION NOBYPASSRLS`, the same for `jeffi_scenario_reader` | `app-roles.sql` | refused: only a superuser may name those attributes | named only when the caller is superuser; a check after fails if either role holds one |
 | `ALTER SYSTEM SET log_connections …`, `pg_reload_conf()`, pg_hba.conf and the server certificate | `pg-harden.sh` | refused, and Azure owns pg_hba and TLS | server parameters in `server.bicep` (`require_secure_transport`, `log_statement = ddl`, Azure's default connection logging); `pg-harden.sh` refuses a managed target |
 | `CREATE ROLE app_user`, `ALTER DATABASE … OWNER`, `GRANT ALL ON SCHEMA public`, `CREATE EXTENSION …` | `pg-init.sh` | the server starts empty and gets roles, database and extensions from the move | `pg-init.sh` refuses a managed target; `pg-managed/` creates them |
-| `CREATE EXTENSION pg_trgm, uuid-ossp, unaccent, vector` | `database/extensions.sql`, the dump | only allow-listed extensions, created by the admin | `azure.extensions` in `server.bicep`; the move creates them before the restore and leaves them out of it |
+| `CREATE EXTENSION pg_trgm, uuid-ossp, unaccent, vector` | `admin-service/database/extensions.sql`, the dump | only allow-listed extensions, created by the admin | `azure.extensions` in `server.bicep`; the move creates them before the restore and leaves them out of it |
 | `ALTER … OWNER TO app_user`, `ALTER DEFAULT PRIVILEGES FOR ROLE app_user`, `CREATE DATABASE … OWNER app_user`, grants on other roles' tables | the restore, `05-table-owner.sh`, `app-roles.sql` | PostgreSQL 16 lets a non-superuser do these only for roles it may SET ROLE to or inherits | the move grants every restored role to the admin `WITH INHERIT TRUE, SET TRUE` (it created them, so it holds ADMIN OPTION) |
 | `db_login_sessions()` reading other sessions in `pg_stat_activity` | `app-roles.sql` (SECURITY DEFINER, owned by the admin) | other roles' addresses and start times are hidden without their privileges | the same memberships; `rehearse.sh` checks them and `pg_read_all_stats` |
 | login and superuser checks in the controller's login watch | `controller-service/src/lib/infrastructure/db-logins.ts` | every client arrives from the core's address; `azuresu` and `replication` log in | on the managed server the release scripts name themselves (`application_name=jeffi-release`) and Microsoft's roles are expected |
@@ -95,7 +95,7 @@ says) keep their passwords: the move copies each role's SCRAM verifier, so no se
 
 ## The move
 
-`deploy/azure/pg-managed/` holds three scripts, run by hand from a Mac on the tailnet with `az login` and
+`infra/deploy/azure/pg-managed/` holds three scripts, run by hand from a Mac on the tailnet with `az login` and
 `~/.kube/jeffi-azure.yaml` (`AZ_KUBECONFIG` names another). Each is a dry run unless given `--apply`: it reads and says
 what it would do. `--list` names the steps, `--from <step>` resumes the last `--apply` run (its id is in
 `~/Documents/db-backups/pg-managed-<script>.current`, or `PGM_RUN=<id>`), `--step <step>` repeats one step. A run keeps
@@ -104,7 +104,7 @@ something live asks for its own word, typed (`freeze`, `point`, `thaw`, `back`, 
 
 | Script | Steps | What it changes |
 | --- | --- | --- |
-| `rehearse.sh` | preflight, pod, copy, cleanup, client, reach | only `jeffi_rehearsal` on the managed server, dropped at cleanup (`KEEP=1` keeps it, scrubbed by `deploy/azure/rehearsal/safe-mode.sql`); live stays untouched |
+| `rehearse.sh` | preflight, pod, copy, cleanup, client, reach | only `jeffi_rehearsal` on the managed server, dropped at cleanup (`KEEP=1` keeps it, scrubbed by `infra/deploy/azure/rehearsal/safe-mode.sql`); live stays untouched |
 | `switch.sh` | preflight, pod, freeze, read-only, copy, point, thaw, smoke, finish | the move itself (the runbook below) |
 | `back.sh` | status, pod, freeze, writable, copy-back, point-back, thaw, smoke, finish | the way back |
 
@@ -207,7 +207,7 @@ founder tells to. Each live change waits for its typed word.
 | --- | --- | --- | --- | --- |
 | first | the founder's yes on the price: about $192 a month with storage, against about $72 planned in November for B2s, which Central India doesn't offer ([Size](#size-what-azure-offers-not-what-validate-says)); then the other decisions below | founder | | |
 | first | Microsoft's answer to region access request 2612250030000624 (Central India, filed 25 Dec 12:08, in review; November's 2611260030001583 asked for zonal access, was declined and is closed). The API already lists `Standard_D2ds_v5` with no restriction, so after the price yes the create may go first: a refused one leaves nothing | main session | Microsoft's pace | |
-| a week before | `PG_ALERT_EMAILS=... bash deploy/azure/postgres/apply.sh`, the what-if read, then again with `--apply` (typed `yes`) | operator | 10 min, then 10 to 20 for Azure | nothing |
+| a week before | `PG_ALERT_EMAILS=... bash infra/deploy/azure/postgres/apply.sh`, the what-if read, then again with `--apply` (typed `yes`) | operator | 10 min, then 10 to 20 for Azure | nothing |
 | a week before | the release that ships this folder (`azure-db-roots`, the pods' `DB_SSL_CA`), then the stores reconciled once | operator | a release | nothing |
 | a week before | the tailnet rules | founder | 5 min | nothing |
 | days before | `rehearse.sh`, then `rehearse.sh --apply`; the day before, `REHEARSE_SOURCE=live` again if a release landed since the newest backup | operator | 20 to 30 min | nothing |
@@ -229,7 +229,7 @@ Webhooks sent in those minutes fail and rely on their senders retrying them.
 
 1. The copy's verdict is PASSED and each warning is understood (`point` refuses anything else).
 2. Key Vault names the managed server: `flagship-db-target` is `managed`, and a dry
-   `env -u AZ_PG_HOST FLAGSHIP_DB=managed JEFFI_CLOUD=azure bash deploy/azure/kv-sync.sh --azure-db` says
+   `env -u AZ_PG_HOST FLAGSHIP_DB=managed JEFFI_CLOUD=azure bash infra/deploy/azure/kv-sync.sh --azure-db` says
    `already set` for every secret.
 3. The compare logged in as `app_user` and `jeffi_app` with `verify-full`: the services' path works.
 4. Today's preflight reached the server from every store node, and the rehearsal's `client` step passed: the release
@@ -288,35 +288,35 @@ so nothing outside this folder changes: not `target.sh`, the services' URLs, CI'
 **There**, each step as in the [Runbook](#runbook):
 
 1. The privacy policy names the data's new place first; it says Central India today (founder).
-2. `PG_LOCATION=uaenorth PG_VNET_CIDR=10.61.0.0/16 bash deploy/azure/postgres/apply.sh`, then with `--apply`: the
+2. `PG_LOCATION=uaenorth PG_VNET_CIDR=10.61.0.0/16 bash infra/deploy/azure/postgres/apply.sh`, then with `--apply`: the
    server, a VNet `jeffi-prod-uaenorth-vnet` holding only the delegated `postgres` subnet (the range's third /24,
    `10.61.2.0/24`), peered both ways with `jeffi-prod-vnet`, and the private DNS zone linked to it. The core finds the
    server through its own link to the zone and reaches it over the peering. The range must be one no other network on
    the tailnet uses.
-3. `bash deploy/azure/postgres/route.sh --add 10.61.2.0/24`, then with `--apply`: the core advertises the subnet to the
+3. `bash infra/deploy/azure/postgres/route.sh --add 10.61.2.0/24`, then with `--apply`: the core advertises the subnet to the
    tailnet, for the store nodes on AWS, CI and the Macs. A rebuilt core advertises only its own subnet: run it again.
 4. The founder adds `10.61.2.0/24:5432` wherever the tailnet policy names `10.60.2.0/24:5432` ([Reaching the
-   server](#reaching-the-server), and the `tag:ci` rule and `autoApprovers` of `deploy/tailscale/azure-acl-snippet.hujson`).
+   server](#reaching-the-server), and the `tag:ci` rule and `autoApprovers` of `infra/deploy/tailscale/azure-acl-snippet.hujson`).
 5. `rehearse.sh` (its `reach` step proves the path from every store node), then `switch.sh`.
 
 The pod stays as `switch.sh` leaves it: it is the way back, so it isn't retired, and the core keeps its size while the
-server is abroad. `deploy/azure/apply.sh` writes `jeffi-prod-vnet` as `foundation.bicep` has it: while a VNet abroad is
+server is abroad. `infra/deploy/azure/apply.sh` writes `jeffi-prod-vnet` as `foundation.bicep` has it: while a VNet abroad is
 peered, read its what-if for the peering, and re-run this folder's `apply.sh` if it was removed.
 
 **Back to Central India**, once Microsoft opens it:
 
-1. A probe: `PG_SERVER_NAME=jeffi-prod-pg-probe bash deploy/azure/postgres/apply.sh --apply` in Central India. Created
-   means the size is there; refused costs nothing. `PG_SERVER_NAME=jeffi-prod-pg-probe bash deploy/azure/postgres/retire.sh --apply`
+1. A probe: `PG_SERVER_NAME=jeffi-prod-pg-probe bash infra/deploy/azure/postgres/apply.sh --apply` in Central India. Created
+   means the size is there; refused costs nothing. `PG_SERVER_NAME=jeffi-prod-pg-probe bash infra/deploy/azure/postgres/retire.sh --apply`
    removes it.
 2. `back.sh --apply`: the data home to the pod, copied back under a second freeze (about 15 minutes without shops).
-3. `bash deploy/azure/postgres/retire.sh`, then with `--apply` (typed: the server's name): the server abroad, its lock,
+3. `bash infra/deploy/azure/postgres/retire.sh`, then with `--apply` (typed: the server's name): the server abroad, its lock,
    alerts, VNet, peerings and DNS link. After `back.sh` it holds only `jeffi_stores_abandoned_*`. It refuses while
    `flagship-db-target` is `managed`.
-4. `bash deploy/azure/postgres/route.sh --remove 10.61.2.0/24 --apply`; the tailnet rules for that subnet can go.
-5. `bash deploy/azure/postgres/apply.sh --apply`: `jeffi-prod-pg` in Central India. Microsoft advises another name after
+4. `bash infra/deploy/azure/postgres/route.sh --remove 10.61.2.0/24 --apply`; the tailnet rules for that subnet can go.
+5. `bash infra/deploy/azure/postgres/apply.sh --apply`: `jeffi-prod-pg` in Central India. Microsoft advises another name after
    a delete, because a deleted server's name can linger in its DNS caches and refuse a create until Microsoft support
    clears it. The pod serves meanwhile; the other way out is a second name, a change of its own (`AZ_PG_MANAGED_HOST`
-   in `deploy/k8s/db/target.sh`, which the move scripts and CI read, then a release).
+   in `infra/deploy/k8s/db/target.sh`, which the move scripts and CI read, then a release).
 6. `rehearse.sh`, `switch.sh` (about 15 minutes without shops), then the Runbook's last rows.
 
 Through the pod, not by replication: a server created as a replica never gets geo-redundant backup, not even once
@@ -352,7 +352,7 @@ In order:
    `maxUnavailable: 1`: one pod serves while the other is replaced, and a release adds about 1 GB. One-pod services
    keep the surge, or they would be down.
 3. **Seven days measured** without the pod: `SINCE=<the day it was retired>`.
-4. **The dry run.** `bash deploy/azure/core-resize.sh Standard_D4ps_v6` fits once the pod is gone: about 12.4 of the
+4. **The dry run.** `bash infra/deploy/azure/core-resize.sh Standard_D4ps_v6` fits once the pod is gone: about 12.4 of the
    13.6 GB allowed at last week's peak; the CPU fits already. `Standard_E2ps_v6` (2 vCPU) needs more first: the
    scheduled jobs from one permanent runner instead of 83 CronJobs (the 5-minute peaks are 2.99 vCPU, mostly the 50
    cron pods at once at :00 and :30) and the CPU requests under 1.6 vCPU (1.86 without the pod; the AI gateway asks
@@ -414,10 +414,10 @@ In order:
 1. A last dump of the pod's databases (`jeffi_stores` as the switch froze it, and any `jeffi_stores_presw_*`) into
    `pg-backups/retired/`, outside the 30-day expiry.
 2. A pull request that removes the `flagship-postgres` StatefulSet, Service and NetworkPolicy from
-   `deploy/k8s/overlays/azure/postgres.yaml` and the `flagship-postgres` exceptions from
-   `deploy/k8s/platform/42-netpol.yaml`; makes the backup CronJob need only `flagship-db-backup` (it also reads the
+   `infra/deploy/k8s/overlays/azure/postgres.yaml` and the `flagship-postgres` exceptions from
+   `infra/deploy/k8s/platform/42-netpol.yaml`; makes the backup CronJob need only `flagship-db-backup` (it also reads the
    Secret `flagship-postgres` today); leaves Azure's roots alone in `DB_SSL_CA`; drops `pgDataDisk` from
-   `deploy/azure/modules/foundation.bicep`; and makes `managed` the default of `deploy/k8s/db/target.sh`. Released as
+   `infra/deploy/azure/modules/foundation.bicep`; and makes `managed` the default of `infra/deploy/k8s/db/target.sh`. Released as
    usual.
 3. The disk `jeffi-prod-pg-data` detached from the core VM, snapshotted and deleted; the snapshot kept as long as the
    founder says.

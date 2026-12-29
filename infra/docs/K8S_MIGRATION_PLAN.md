@@ -2,7 +2,7 @@
 
 _Last updated: 2026-10-08. Future move to upstream Kubernetes (kubeadm): [`K8S_KUBEADM_MIGRATION.md`](K8S_KUBEADM_MIGRATION.md). Splitting the app into services: [`MICROSERVICES_PLAN.md`](MICROSERVICES_PLAN.md)._
 
-_ Implementation: branch `feat/k8s-readiness`; bring-up runbook: [`deploy/k8s/README.md`](../deploy/k8s/README.md)._
+_ Implementation: branch `feat/k8s-readiness`; bring-up runbook: [`infra/deploy/k8s/README.md`](../deploy/k8s/README.md)._
 
 
 ## Context
@@ -30,7 +30,7 @@ There is no view of what is running or how each endpoint behaves.
 | AI platform | Stays on the Razer. Only its **monitoring** moves to EC2: the Razer's AI pods appear in the same Coroot and Headlamp. |
 | ALB | Already deleted |
 
-This supersedes `docs/KUBERNETES_PLAN.md` (Basic tenants on shared pods, Razer as the observability node) and the draft `docs/K8S_MIGRATION_PLAN.md` on the local branch `docs/k8s-migration-plan`. Both are rewritten to match this plan in Phase 1.
+This supersedes `infra/docs/KUBERNETES_PLAN.md` (Basic tenants on shared pods, Razer as the observability node) and the draft `infra/docs/K8S_MIGRATION_PLAN.md` on the local branch `docs/k8s-migration-plan`. Both are rewritten to match this plan in Phase 1.
 
 ## Pods and EC2, in plain terms
 - **EC2 node**: a server we pay for by the hour. **Pod**: one running copy of the app inside a node, with hard CPU and RAM caps.
@@ -109,14 +109,14 @@ Today nginx handles client certificates. Traefik takes over as follows:
   - 45-second jobs become every 1 minute.
   - The 24-hour jobs (`daily_briefing`, `customer_notes_digest`) run at fixed IST times instead of on every restart.
 - **Recording runs**: keep the `cron-record` call, so the admin cron status page still works.
-- **Nightly merchant syncs**: add the two syncs currently installed by `deploy/sync-cron-setup.sh`.
+- **Nightly merchant syncs**: add the two syncs currently installed by `infra/deploy/sync-cron-setup.sh`.
 - **Retire** the EventBridge stop/start in `deploy/scheduler-setup.sh`. It is incompatible with an always-on SaaS.
 
 ### App runtime changes (small, ship first)
 - **`cluster-server.js`**: when `WEB_CONCURRENCY=1`, run `server.js` directly. Handle SIGTERM by not re-forking and closing gracefully.
   - Pods get `preStop: sleep 10` and `terminationGracePeriodSeconds: 60`.
 - **Probes**: liveness `/api/health`, readiness `/api/ready`, plus a startupProbe.
-- **Secrets**: keep `deploy/load-secrets.mjs`, which reads Secrets Manager through the node instance profile. Set IMDSv2 hop limit to 2 on all nodes.
+- **Secrets**: keep `infra/deploy/load-secrets.mjs`, which reads Secrets Manager through the node instance profile. Set IMDSv2 hop limit to 2 on all nodes.
 - **Mounted files**:
   - The RDS `global-bundle.pem` comes from a ConfigMap.
   - The Google service-account JSON comes from the env var `GOOGLE_SERVICE_ACCOUNT_JSON`.
@@ -150,10 +150,10 @@ New file `controller-service/src/lib/provisioning/k8s-provider.ts` behind the ex
   2. Using a kubeconfig secret, run `helm upgrade platform` for the flagship, CronJobs and Traefik config.
   3. Update `platform/release`.
   4. Roll tenants one namespace at a time: `kubectl set image` + `rollout status`, stopping on the first failure. `kubectl rollout undo` is the rollback.
-- **Schema**: `schema-diff` and `migrate` become Kubernetes Jobs. A small `schema-tools` image holds migra and postgres, runs `deploy/schema-diff.sh` unchanged, and then calls the fan-out endpoint in-cluster.
+- **Schema**: `schema-diff` and `migrate` become Kubernetes Jobs. A small `schema-tools` image holds migra and postgres, runs `infra/deploy/schema-diff.sh` unchanged, and then calls the fan-out endpoint in-cluster.
 - **Unchanged**: `invalidate-cdn` and `smoke-test`.
 - **Removed**: the SSH deploy, `fleet-config`, `deploy-fleet` (SSM on `tag:app=jeffi-tenant`), the blue/green scripts, the nginx configs and `fleet-apply.sh`, all after cutover.
-- **Manifests**: a Helm chart under `deploy/k8s/` holds `platform/` (flagship, CronJobs, Traefik, cert-manager issuers, Coroot, Headlamp) and `tenant/`, a template the provider renders in code. Tenant objects are created by the engine, not committed to git.
+- **Manifests**: a Helm chart under `infra/deploy/k8s/` holds `platform/` (flagship, CronJobs, Traefik, cert-manager issuers, Coroot, Headlamp) and `tenant/`, a template the provider renders in code. Tenant objects are created by the engine, not committed to git.
 
 ### Admin UI
 The ecom tenant detail "Instances/Infrastructure" tabs show the Kubernetes data:
@@ -205,7 +205,7 @@ Optional: a 1-year Compute Savings Plan cuts EC2 by about 30% once the fleet is 
    - The Traefik client-certificate header adapter in middleware, with tests.
    - Configurable cert and file paths; `mtls-fleet` Secret mode behind the provider flag.
    - `tiers.ts`.
-   - Rewrite `docs/K8S_MIGRATION_PLAN.md` and update `docs/SAAS_MULTITENANT_STATUS.md`.
+   - Rewrite `infra/docs/K8S_MIGRATION_PLAN.md` and update `infra/docs/SAAS_MULTITENANT_STATUS.md`.
 2. **Cluster bring-up**:
    - Launch the core t4g.large with k3s server (etcd snapshots to S3) and Tailscale.
    - Install Traefik config, cert-manager plus the wildcard, Coroot and Headlamp at `k8s.jeffistores.in` with mTLS.

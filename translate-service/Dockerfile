@@ -1,6 +1,6 @@
 # Machine translation sidecar (IndicTrans2 distilled on CTranslate2, CPU, x86_64) serving translate_service.py on
-# :8870. Built on the Razer box from ai-platform/ like PaddleOCR (deploy/overlays/razer/host/ai-gateway-release.sh):
-#   buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=translate \
+# :8870. Built on the Razer box from translate-service/ like PaddleOCR (infra/deploy/ai-platform/overlays/razer/host/ai-gateway-release.sh):
+#   buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=. \
 #     --secret id=hf_token,src=<file with a Hugging Face token> \
 #     --output type=image,name=docker.io/jeffi/translate:latest,unpack=true
 # The checkpoints are gated and fetched at build time, so the pod starts and runs with no network and no token.
@@ -19,17 +19,17 @@ RUN apt-get update \
  && useradd --uid 10001 --create-home --home-dir /home/mt --shell /usr/sbin/nologin mt
 
 WORKDIR /app
-COPY translate/requirements.txt translate/requirements-nodeps.txt ./
+COPY requirements.txt requirements-nodeps.txt ./
 # The freeze goes to the build log: exactly what this image runs.
 RUN pip install -r requirements.txt && pip install --no-deps -r requirements-nodeps.txt && pip freeze
 
 # Transliteration (IndicXlit) is opt-in: build with WITH_XLIT=1 (about 1 GB more image and memory).
 ARG WITH_XLIT=0
-COPY translate/requirements-xlit.txt ./
+COPY requirements-xlit.txt ./
 RUN if [ "$WITH_XLIT" = "1" ]; then pip install -r requirements-xlit.txt; fi
 
 USER 10001
-COPY translate/translate_service.py ./
+COPY translate_service.py ./
 # Downloads the checkpoints into MT_MODELS_DIR and translates both ways: a broken install fails the build here,
 # never in the pod. The token is a build secret, never part of a layer.
 RUN --mount=type=secret,id=hf_token,uid=10001 python translate_service.py --fetch

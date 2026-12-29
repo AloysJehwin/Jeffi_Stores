@@ -3,7 +3,7 @@
 # images. With it, the core gets the limits a new one starts with (cloud-init/core.sh, 10-images.conf): from 70% of the
 # disk down to 55%, and after 4 days unused. That restarts k3s: the Kubernetes API is away for about half a minute, the
 # pods keep running.
-# Usage: bash deploy/azure/node-images.sh [--apply]
+# Usage: bash infra/deploy/azure/node-images.sh [--apply]
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 RG=${AZ_RG:-jeffi-prod-cin} VM=${AZ_CORE_VM:-jeffi-prod-core}

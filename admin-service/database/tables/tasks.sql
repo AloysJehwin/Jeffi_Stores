@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 -- Tasks (/admin/tasks): one issue tracker for the whole store. Projects with keys (OPS-42), a workflow per project,
 -- sprints, links, comments, attachments, time logs, watchers and history. CRM follow-ups, auto-tasks and team-hub
 -- hand-offs are issues too (customer_tasks and team_tasks moved here, 2026-12-21). People are admins.

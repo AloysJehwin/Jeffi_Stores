@@ -1,5 +1,5 @@
 // Caption, hashtags, link and file per platform for one video. Links carry UTM tags so the ecom
-// site's attribution (packages/store-core/src/lib/shared/attribution.ts) credits the post.
+// site's attribution (infra/shared/store-core/src/lib/shared/attribution.ts) credits the post.
 import { SERIES_INFO, URL } from './library.mjs'
 
 const SITE = `https://${URL}`

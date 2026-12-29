@@ -2,10 +2,10 @@
 
 Two harnesses prove the Outreach voice program before anything goes live:
 
-- **A. Voice-to-voice** (`tests/voice-e2e/`, Python): the real voice-service, called by simulated phone owners over
+- **A. Voice-to-voice** (`infra/tests/voice-e2e/`, Python): the real voice-service, called by simulated phone owners over
   Exotel's AgentStream protocol, against a stub controller. Quality (latency, barge-in, transcript fidelity, cost) and
   resilience (provider outages, a dropped line, restarts). Runs with no keys; with keys it uses real Sarvam and Claude.
-- **B. Outreach flow** (`tests/outreach-e2e/`, Playwright): CSV import to a claimed Showcase site on a trial, through the
+- **B. Outreach flow** (`infra/tests/outreach-e2e/`, Playwright): CSV import to a claimed Showcase site on a trial, through the
   real controller on `jeffi_test`, with A's simulator answering the call.
 
 Plus **B2**, the agent's skill-driven flow on the real tables (Vitest, no servers), and **C**, the live test runbook
@@ -39,7 +39,7 @@ of S3, and the fault switches.
 | STT | mock: segments the caller's audio by energy and reports the words the caller was scripted to say | Sarvam saaras (voice-service's own client) |
 | TTS | macOS `say` (lines pre-rendered so synthesis time doesn't count), also for the greeting made while the phone rings | Sarvam bulbul, the persona's voice; the phone rings 4 s instead of 0.8 s, so the greeting can be made meanwhile |
 | LLM | a keyword-driven brain speaking the Messages API stream format | Claude through workload identity federation |
-| Caller voice | macOS `say` (English) | Sarvam bulbul, a male voice (the bot is female), cached in `tests/voice-e2e/cache/` |
+| Caller voice | macOS `say` (English) | Sarvam bulbul, a male voice (the bot is female), cached in `infra/tests/voice-e2e/cache/` |
 
 A no-key run proves voice-service's real pipeline (Silero VAD, Smart Turn, interruptions, the greeting and recording
 gate, the voicemail detector, the tool dispatcher, the event and terminal rules, the watchdogs), the Exotel protocol
@@ -48,22 +48,22 @@ and the failure handling. It does not measure Sarvam or Claude latency, or how w
 ### Run it
 
 ```bash
-python3 tests/voice-e2e/run.py                         # every scenario that can run (about 15 min); no keys needed
-python3 tests/voice-e2e/run.py --list                  # names, groups, what each needs
-python3 tests/voice-e2e/run.py --scenario barge_in,stop
-python3 tests/voice-e2e/run.py --group resilience      # protocol | conversation | load | resilience
+python3 infra/tests/voice-e2e/run.py                         # every scenario that can run (about 15 min); no keys needed
+python3 infra/tests/voice-e2e/run.py --list                  # names, groups, what each needs
+python3 infra/tests/voice-e2e/run.py --scenario barge_in,stop
+python3 infra/tests/voice-e2e/run.py --group resilience      # protocol | conversation | load | resilience
 ```
 
-The first run creates `tests/voice-e2e/.venv` with voice-service's pinned dependencies (uv, Python 3.12). Output goes
-to `tests/voice-e2e/out/<timestamp>/` (gitignored): `report.md`, `report.json`, `calls/*.wav|mp3`,
+The first run creates `infra/tests/voice-e2e/.venv` with voice-service's pinned dependencies (uv, Python 3.12). Output goes
+to `infra/tests/voice-e2e/out/<timestamp>/` (gitignored): `report.md`, `report.json`, `calls/*.wav|mp3`,
 `stub-controller.jsonl`, `voice-service.log`, `recordings/`. The exit code is 0 when nothing failed, 1 on a failure,
 2 when it refused to start (spend cap, missing keys). An example no-key report is in
-`tests/voice-e2e/examples/report.md`.
+`infra/tests/voice-e2e/examples/report.md`.
 
 Unit tests of the harness itself (no network, no voice-service process):
 
 ```bash
-tests/voice-e2e/.venv/bin/python -m pytest -c tests/voice-e2e/pytest.ini tests/voice-e2e/tests
+tests/voice-e2e/.venv/bin/python -m pytest -c infra/tests/voice-e2e/pytest.ini infra/tests/voice-e2e/tests
 ```
 
 ### Live runs
@@ -75,12 +75,12 @@ Keys live in `~/.jeffi/voice-e2e.env` (mode 600, outside the repo); `voice-servi
 - Claude goes through **workload identity federation**, not an API key: `ANTHROPIC_ORGANIZATION_ID`,
   `ANTHROPIC_WORKSPACE_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_FEDERATION_RULE_ID`,
   `ANTHROPIC_IDENTITY_TOKEN_FILE`. With `--live-keys` the harness mints a fresh token
-  (`node ai-platform/scripts/local-wif-token.mjs mint`, valid 1 h) when the current one is over 30 minutes old, and
+  (`node ai-gateway-service/scripts/local-wif-token.mjs mint`, valid 1 h) when the current one is over 30 minutes old, and
   starts voice-service with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` removed (a Claude Code
   shell sets `ANTHROPIC_AUTH_TOKEN`, which shadows federation in an env-configured client). voice-service builds its
   Claude client from these variables with explicit credentials (`llm_client.py`); the harness wraps that same client
   to read usage and inject faults.
-- `python3 tests/voice-e2e/run.py --check-keys` says which keys are set (names only), mints the token if stale, and
+- `python3 infra/tests/voice-e2e/run.py --check-keys` says which keys are set (names only), mints the token if stale, and
   sends one tiny Claude request through voice-service's own client. It places no call.
 - Before any live run, the same check runs. **"Claude blocked: workspace spend limit"** means
   Anthropic answered 400 "workspace API usage limits" (the jeffi-local workspace is at its monthly limit until
@@ -93,8 +93,8 @@ Keys live in `~/.jeffi/voice-e2e.env` (mode 600, outside the repo); `voice-servi
   skips a scenario that would cross it.
 
 ```bash
-node ai-platform/scripts/local-wif-token.mjs mint      # optional: the harness does it when the token is stale
-python3 tests/voice-e2e/run.py --live-keys --scenario happy_en,happy_hi,happy_ta,bot_question,barge_in
+node ai-gateway-service/scripts/local-wif-token.mjs mint      # optional: the harness does it when the token is stale
+python3 infra/tests/voice-e2e/run.py --live-keys --scenario happy_en,happy_hi,happy_ta,bot_question,barge_in
 ```
 
 ### What each scenario proves
@@ -224,7 +224,7 @@ fixes, in which every non-skipped scenario passes.
 
 ## B. Outreach flow (Playwright)
 
-`tests/outreach-e2e/outreach-flow.spec.ts` drives one lead through the whole Showcase flow on a local stack, through the
+`infra/tests/outreach-e2e/outreach-flow.spec.ts` drives one lead through the whole Showcase flow on a local stack, through the
 controller's real routes:
 
 1. **Test mode.** Live outreach (Workflows > Executions > Settings, the `/program` API) allows the test number as its
@@ -244,7 +244,7 @@ controller's real routes:
    `completed`, the recording notice in the transcript, consent evidence and audit events.
 6. **Build and publish.** The contact reaches `published` with a Showcase site attached.
 7. **WhatsApp.** Capture mode's messages, through the controller's own `readCapturedWhatsApp`
-   (`tests/outreach-e2e/captured.ts` under tsx), hold `preview_ready` and the preview and claim links. Claim links are
+   (`infra/tests/outreach-e2e/captured.ts` under tsx), hold `preview_ready` and the preview and claim links. Claim links are
    masked in events; the captured message keeps the real one outside production.
 8. **Preview.** The page returns 200 and is noindex, shows the business, and shows the "Go to your live site" banner.
 9. **Claim.** The owner signs in on ecom with an email OTP (the repo's `ownerLogin`, which writes the code to local
@@ -256,7 +256,7 @@ Run it (the main session runs the apps; agents never run `next dev`):
 ```bash
 # controller (and admin-service, ecom) on jeffi_test, with:
 #   VOICE_SERVICE_URL=http://127.0.0.1:8095, the same SERVICE_AUTH_SECRET as .env.local, CRON_SECRET set
-npx playwright test -c tests/outreach-e2e/playwright.config.ts
+npx playwright test -c infra/tests/outreach-e2e/playwright.config.ts
 ```
 
 Env:
@@ -270,7 +270,7 @@ Env:
 | `OUTREACH_E2E_TEST_PHONE` | `+919000000001` | the test number |
 | `OUTREACH_E2E_LIVE_KEYS` | unset | `1` for real Sarvam and Claude in the simulator |
 
-The global setup mints a platform-admin session with `tests/ui-kit/session.ts` (jeffi_test only). A step skips with
+The global setup mints a platform-admin session with `infra/tests/ui-kit/session.ts` (jeffi_test only). A step skips with
 its reason when a piece isn't running locally: no test DB, no controller, admin-service down when the provider has to
 change, no `VOICE_SERVICE_URL`, or a `CRON_SECRET` mismatch. A piece that runs and misbehaves fails the test.
 
@@ -280,7 +280,7 @@ place calls with a test execution from Workflows > Executions or this spec. Voic
 ## B2. Outreach agent: skill-driven flow (Vitest, DB-backed)
 
 `controller-service/integration-tests/api-db/outreach-agent-e2e.test.ts` drives one test contact through a multi-step,
-multi-channel run of the agent (docs/plans/OUTREACH_AGENT_SKILLS.md) on `jeffi_test`, with no servers:
+multi-channel run of the agent (infra/docs/plans/OUTREACH_AGENT_SKILLS.md) on `jeffi_test`, with no servers:
 
 1. **Skill.** The builtin two-call playbook is uploaded under a test name (`createSkill`) and set on a list; the
    contact's run pins that version (`skill_ref` `<slug>@v1`).
@@ -302,7 +302,7 @@ in capture mode (`OUTREACH_TEST_MODE=1`), so nothing is called, dialled or sent.
 (the `controller-service/database/platform-only/` files). Run it:
 
 ```bash
-API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE_DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npx vitest run -c vitest.db.config.ts controller-service/integration-tests/api-db/outreach-agent-e2e.test.ts
+API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE_DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npx vitest run -c infra/vitest.db.config.ts controller-service/integration-tests/api-db/outreach-agent-e2e.test.ts
 ```
 
 ## C. Live test runbook (after deploy)

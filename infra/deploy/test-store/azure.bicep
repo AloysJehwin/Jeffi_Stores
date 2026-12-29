@@ -1,7 +1,7 @@
-// The test store's Azure side (deploy/test-store/README.md), in a resource group of its own: a Key Vault for its
+// The test store's Azure side (infra/deploy/test-store/README.md), in a resource group of its own: a Key Vault for its
 // secrets and the one identity the Razer box takes, by the same short-lived tokens as its AWS role. It reads and
 // writes that vault and nothing else: production's vault is in another group and grants it nothing.
-// Deployed by deploy/test-store/cloud.sh; deleting the group removes it all.
+// Deployed by infra/deploy/test-store/cloud.sh; deleting the group removes it all.
 param location string = resourceGroup().location
 param name string = 'jeffi-test-store'
 @minLength(3)

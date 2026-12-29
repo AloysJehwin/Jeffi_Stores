@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 
 // The birthday link's form and its loading picture show how a date is written in the reader's language.
 const reader = vi.hoisted(() => ({ locale: 'en' }))
-vi.mock('next-intl', async () => ({ ...(await import('../../../packages/store-core/tests/helpers/next-intl')).client, useLocale: () => reader.locale }))
+vi.mock('next-intl', async () => ({ ...(await import('../../../infra/shared/store-core/tests/helpers/next-intl')).client, useLocale: () => reader.locale }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('token=t1') }))
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # EC2 user-data for the AWS tenant edge (AL2023 arm64, t4g.small): joins the cluster whose server is the Azure core,
 # over Tailscale (flannel on tailscale0, node IP = Tailscale IP, routes accepted so the Postgres subnet and Azure DNS
-# behind the core are reachable), labelled and tainted for the edge Traefik (deploy/k8s/edge). launch-edge.sh fills
+# behind the core are reachable), labelled and tainted for the edge Traefik (infra/deploy/k8s/edge). launch-edge.sh fills
 # __K8S_SERVER__. It also writes the k3s token and Tailscale key into TSKEY_IN / K3S_TOKEN_IN (read at launch from
 # Secrets Manager or Key Vault, so the instance profile need not read them); with --instance-secrets both stay empty
 # and the node reads jeffi/production/k3s itself, as store nodes do. Both are unset after use. No `set -x`: nothing

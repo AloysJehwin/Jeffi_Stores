@@ -1,4 +1,4 @@
-// The language a mail goes out in (docs/plans/I18N.md, Sending messages): the recipient's saved language, else the
+// The language a mail goes out in (infra/docs/plans/I18N.md, Sending messages): the recipient's saved language, else the
 // store's default, else English. Platform mails (owner, controller staff) have no store default. A lookup that fails
 // never stops a mail. Callers ask for keys through `m.t`: i18n-keys: email.*
 import 'server-only'

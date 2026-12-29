@@ -1,6 +1,6 @@
 # Cloud (EKS/GKE) overlay. Same base; the differences are managed backing services and a
 # cloud ingress/GPU node pool. Deploy with:
-#   kubectl apply -k ai-platform/deploy/overlays/cloud
+#   kubectl apply -k infra/deploy/ai-platform/overlays/cloud
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

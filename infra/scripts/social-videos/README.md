@@ -25,12 +25,12 @@ Nothing here records the real app. The phones, invoices, chats and dashboards ar
 Rendering runs only on the render box, never on the laptop. From the repo copy there:
 
 ```bash
-scripts/social-videos/run-batch.sh --batch 1 --smoke
-scripts/social-videos/run-batch.sh --batch 1
-scripts/social-videos/run-batch.sh --all --skip-existing --jobs 4
+infra/scripts/social-videos/run-batch.sh --batch 1 --smoke
+infra/scripts/social-videos/run-batch.sh --batch 1
+infra/scripts/social-videos/run-batch.sh --all --skip-existing --jobs 4
 ```
 
-After a run that was stopped or failed, `node scripts/social-videos/verify-out.mjs --fix` (on the box, with no render writing to the same `out/`) removes broken files and repairs `meta.json` before the next `--skip-existing` run.
+After a run that was stopped or failed, `node infra/scripts/social-videos/verify-out.mjs --fix` (on the box, with no render writing to the same `out/`) removes broken files and repairs `meta.json` before the next `--skip-existing` run.
 
 `--smoke` writes five stills per video and format to `out/<id>/stills/` without encoding, for a quick look. Other options: `--ids a,b`, `--series tip`, `--formats 9x16,1x1`, `--audio none`, `--png` (lossless frames), `--fps`, `--out`.
 
@@ -53,7 +53,7 @@ Text-only checks are safe anywhere: `node check-content.mjs`, `node build-icons.
 
 **Audio.** No third-party music. `audio/synth.mjs` writes each video's soundtrack from the video's id: a pad, a plucked arpeggio, soft drums and a sub bass in a key and tempo picked by the seed, plus an effect for each cue the stage reports (whoosh, pop, tick, ding, stamp, typing). It uses no samples, so the soundtrack is ours and free for commercial use on every platform. `audio/loudness.mjs` then masters each soundtrack to -14 LUFS integrated (ITU-R BS.1770-4) with true peaks limited to -2.5 dBTP, so the AAC encoder's overshoot still leaves the file under -1 dBTP. Each encoded file is measured again with ffmpeg's EBU R128 meter, and those values go in `meta.json` and the manifest. The manifest records this per video. `--audio none` renders silent videos. No paid AI voice, music or video generation is used.
 
-**Fonts and icons.** Fraunces, Inter and Noto Sans (Devanagari, Bengali, Gujarati, Tamil, Telugu, Kannada and Malayalam) are under the SIL Open Font License, installed from Fontsource. Icons are Lucide (ISC), copied from the repo's `lucide-react` by `build-icons.mjs` into `stage/icons.js`. The app icons and names on the app wall come from `controller-service/src/app/(ecom)/ecom/apps.ts`, and the language lines from `packages/i18n`.
+**Fonts and icons.** Fraunces, Inter and Noto Sans (Devanagari, Bengali, Gujarati, Tamil, Telugu, Kannada and Malayalam) are under the SIL Open Font License, installed from Fontsource. Icons are Lucide (ISC), copied from the repo's `lucide-react` by `build-icons.mjs` into `stage/icons.js`. The app icons and names on the app wall come from `controller-service/src/app/(ecom)/ecom/apps.ts`, and the language lines from `infra/shared/i18n`.
 
 **Brand.** The colours, the band gradient and Fraunces with `"SOFT" 100` follow the ecom site's own stylesheet, so the videos match the page they link to.
 

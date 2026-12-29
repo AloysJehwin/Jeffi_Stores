@@ -25,13 +25,13 @@ docker network create jeffi_internal 2>/dev/null || echo "network already exists
 echo "blue" > active_slot
 
 # 4. Copy initial upstream config (starts on blue)
-cp deploy/nginx-blue.conf deploy/active-upstream.conf
+cp infra/deploy/nginx-blue.conf deploy/active-upstream.conf
 
 # 5. Start the initial blue slot on the shared network
-docker compose -f docker-compose.infra.yml -f docker-compose.blue.yml up -d --no-deps --force-recreate app_blue
+docker compose -f infra/compose/docker-compose.infra.yml -f infra/compose/docker-compose.blue.yml up -d --no-deps --force-recreate app_blue
 
 # 6. Bring infra (nginx + redis) onto the shared network with the split config
-docker compose -f docker-compose.infra.yml up -d --force-recreate nginx redis
+docker compose -f infra/compose/docker-compose.infra.yml up -d --force-recreate nginx redis
 
 # 7. Verify — nginx must resolve app_blue and serve 200
 docker ps
@@ -39,8 +39,8 @@ docker exec jeffi-nginx nginx -t
 curl -s -o /dev/null -w "%{http_code}\n" -H "Host: jeffistores.in" http://localhost/api/health
 
 # 8. Remove the OLD rolling-deploy app containers (only after step 7 shows 200)
-docker compose -f docker-compose.prod.yml stop app 2>/dev/null || true
-docker compose -f docker-compose.prod.yml rm -f app 2>/dev/null || true
+docker compose -f infra/compose/docker-compose.prod.yml stop app 2>/dev/null || true
+docker compose -f infra/compose/docker-compose.prod.yml rm -f app 2>/dev/null || true
 ```
 
 > **Why the explicit network (step 2):** the blue/green compose files reference the network
@@ -89,13 +89,13 @@ export RDS_PORT=5432
 export RDS_USER=app_user
 export RDS_DB=jeffi_stores
 export AWS_REGION=us-east-1
-bash deploy/run-migrations.sh --dry-run
+bash infra/deploy/run-migrations.sh --dry-run
 ```
 
 Once you're happy with the list, apply for real:
 
 ```bash
-bash deploy/run-migrations.sh
+bash infra/deploy/run-migrations.sh
 ```
 
 ---
@@ -108,9 +108,9 @@ The DB stays in sync with the repo through **two complementary mechanisms**. Kno
 
 For **adding a column, table, or index**, just edit the entity file in the owning service's `database/` folder
 (e.g. add `gst_hsn_code text` to the `products` block in `admin-service/database/tables/catalog.sql`). On the
-next deploy the pipeline runs `deploy/schema-diff.sh`, which:
+next deploy the pipeline runs `infra/deploy/schema-diff.sh`, which:
 
-1. Spins up a throwaway Postgres and loads every schema file `scripts/db-files.mjs` lists (the desired state)
+1. Spins up a throwaway Postgres and loads every schema file `infra/scripts/db-files.mjs` lists (the desired state)
 2. Runs `migra` to diff desired vs live RDS
 3. Applies **only additive statements** (`ADD COLUMN`, `CREATE TABLE`, `CREATE INDEX IF NOT EXISTS`,
    `CREATE EXTENSION`, PK/UNIQUE constraints) — it never drops columns/tables automatically
@@ -124,7 +124,7 @@ export RDS_PORT=5432
 export RDS_USER=app_user
 export RDS_DB=jeffi_stores
 export AWS_REGION=us-east-1
-bash deploy/schema-diff.sh --dry-run
+bash infra/deploy/schema-diff.sh --dry-run
 ```
 
 Drop the `--dry-run` to apply. Requires Docker (temp Postgres) + `migra` (auto-installed by the script).
@@ -138,7 +138,7 @@ one-off fixes** — add a timestamped file to the owning service's `database/mig
 <service>/database/migrations/YYYY-MM-DD_description.sql
 ```
 
-`deploy/run-migrations.sh` applies each unapplied file in filename order and records it in the
+`infra/deploy/run-migrations.sh` applies each unapplied file in filename order and records it in the
 `schema_migrations` table (so it never re-runs). Use `--dry-run` (above) to preview pending files.
 
 > Keep the entity SQL (`<service>/database/`) in sync when you write a migration, so `schema-diff.sh`

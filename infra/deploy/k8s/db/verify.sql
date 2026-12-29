@@ -1,5 +1,5 @@
 -- After the release, on jeffi_stores:
---   bash -c 'source deploy/k8s/db/lib.sh; tunnel; psql_app jeffi_stores -f deploy/k8s/db/verify.sql'
+--   bash -c 'source infra/deploy/k8s/db/lib.sh; tunnel; psql_app jeffi_stores -f infra/deploy/k8s/db/verify.sql'
 \pset footer off
 
 \echo '== Tables this release adds (expect none listed)'

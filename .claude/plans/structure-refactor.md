@@ -11,8 +11,8 @@ Make the repository easy to navigate and hard to break, without changing URLs or
 - Fix inverted dependencies (`src/lib` importing `src/app` or `src/components`, `src/components` importing `src/app`, UI importing route modules) and lock the direction with lint.
 - Colocate page-private components next to the route that owns them, so `src/components` holds only code used by two or more routes.
 - Make every non-route folder under `src/app` explicitly private (`_components`, `_lib`, `_demo`, ...).
-- Make `tests/` mirror `src/` exactly (literal `[id]` segments, one test file per route).
-- Keep ops folders (`database/`, `deploy/`, compose files, `server.js`, `cluster-server.js`) where CI, Docker and tenant userData expect them.
+- Make `infra/tests/` mirror `src/` exactly (literal `[id]` segments, one test file per route).
+- Keep ops folders (`database/`, `infra/deploy/`, compose files, `server.js`, `cluster-server.js`) where CI, Docker and tenant userData expect them.
 
 Non-goals for the move batches: merging the business/visitor forks, splitting files over 500 lines, deduplicating helpers, and security fixes. Those are listed as Track C code-change PRs and never mixed into a move PR.
 
@@ -79,7 +79,7 @@ src/
     admin-agent/tools/index.ts        was admin-agent/tools.ts
     client/                           browser-only: session-guard, admin-events, fp-beacon, google-oauth-popup
     on-device/                        unchanged (worker URLs are relative to runtime.ts)
-tests/
+infra/tests/
   setup.ts
   helpers/                            homepage-draft-db.ts, pdf-mocks.ts, request.ts
   fixtures/
@@ -90,11 +90,11 @@ tests/
   components/<mirror of src/components>.test.tsx
   app/<mirror of src/app>.test.ts
 database/                             unchanged; migrations never renamed
-deploy/                               *.sh, nginx*.conf, load-secrets.mjs, schema-diff.sh stay at root
+infra/deploy/                               *.sh, nginx*.conf, load-secrets.mjs, schema-diff.sh stay at root
   aws/                                aws-infrastructure.yaml, IAM JSON, cloudfront-*.js
   aws/lambda/{admin-proxy,support-websocket}/
-docs/                                 adr/ audit/ ops/ runbooks/ plans/ archive/
-scripts/                              flat (grouping is an open question)
+infra/docs/                                 adr/ audit/ ops/ runbooks/ plans/ archive/
+infra/scripts/                              flat (grouping is an open question)
 root                                  Dockerfile, docker-compose.*.yml, server.js, cluster-server.js,
                                       next/tailwind/postcss/vitest/tsconfig, .prettierrc.json,
                                       .prettierignore, .editorconfig, .git-blame-ignore-revs
@@ -127,9 +127,9 @@ removed                               supabase/.temp, s3-bucket-policy.json (unt
 | Lib / component / middleware / app test | `tests/lib/...`, `tests/components/...`, `tests/middleware/...`, `tests/app/...` mirroring source |
 | Shared test helper or mock | `tests/helpers/` only |
 | Schema DDL | `database/<topic>.sql`, `constraints.sql`, `indexes.sql`. Never add or rename migrations. |
-| Deploy files referenced by Docker, compose, CI, userData | `deploy/` root |
-| Hand-applied AWS artifacts | `deploy/aws/` |
-| Docs | `docs/` current, `docs/plans/` plans, `docs/archive/` superseded, `docs/adr/NNNN-kebab.md` unique numbers |
+| Deploy files referenced by Docker, compose, CI, userData | `infra/deploy/` root |
+| Hand-applied AWS artifacts | `infra/deploy/aws/` |
+| Docs | `infra/docs/` current, `infra/docs/plans/` plans, `infra/docs/archive/` superseded, `infra/docs/adr/NNNN-kebab.md` unique numbers |
 
 Pinned exceptions to colocation (do not move):
 
@@ -176,7 +176,7 @@ Values measured across 1,570 tracked src files: 0 semicolons (except `src/lib/va
 ```
 
 - No import-sorting plugin (it changes module evaluation order around `vi.mock` and CSS imports) and no `prettier-plugin-tailwindcss` (it would rewrite every className).
-- `.prettierignore`: `.next`, `node_modules`, `coverage`, `graphify-out`, `public`, `database`, `ai-platform`, `package-lock.json`, `CHANGELOG.md`, `*.md`, `*.sql`, `*.yml`, `*.yaml`, `docs`.
+- `.prettierignore`: `.next`, `node_modules`, `coverage`, `graphify-out`, `public`, `database`, `ai-platform`, `package-lock.json`, `infra/CHANGELOG.md`, `*.md`, `*.sql`, `*.yml`, `*.yaml`, `docs`.
 - `.editorconfig`: `root=true`; `[*]` charset utf-8, end_of_line lf, indent_style space, indent_size 2, insert_final_newline true, trim_trailing_whitespace true; `[*.md]` trim_trailing_whitespace false.
 - npm scripts: `format` (`prettier --write .`) and `format:check` (`prettier --check .`).
 - Adoption: formatting-only PRs F1-F5, one per folder, each commit SHA added to `.git-blame-ignore-revs`. After F5, CI runs `format:check`. Move PRs never reformat, so git rename detection keeps history.
@@ -228,7 +228,7 @@ Prerequisite for all batches: PR #507 merged, `main` pulled into the working bra
 | B0 | chore(tooling): Prettier, EditorConfig, lint rules, server-only alias | 0 | low | #507 merged |
 | B1 | chore: remove tracked junk, dead helpers, duplicate test | 21 | low | B0 |
 | B2 | refactor: delete verified-dead components, modules and tests | 35 | low | B1 |
-| F1 | style: format tests/ | 0 | low | B2 |
+| F1 | style: format infra/tests/ | 0 | low | B2 |
 | F2 | style: format src/lib, middleware, instrumentation, types, contexts | 0 | low | F1 |
 | F3 | style: format src/components | 0 | low | F2 |
 | F4 | style: format src/app/api | 0 | low | F3 |
@@ -257,7 +257,7 @@ Total structural moves and deletions: about 300. Track C follows.
 
 **F1-F5 - formatting-only.** `prettier --write` on one folder per PR, no other edits, SHA recorded in `.git-blame-ignore-revs`. Fix `src/lib/validate.ts` and the 4 files missing a final newline as part of the sweep. F5 adds a `format:check` step to `.github/workflows/ci.yml` gated like lint. If the owner prefers format-on-touch (open question), F1-F5 are dropped and CI checks only changed files.
 
-**B3a / B3b - owner-confirmed removals.** Split so non-route deletions and URL removals review separately. B3b also removes the unreachable `getScopeForPath` entries and repoints the business support link. Grep `deploy/`, `.github/`, `src/lib/cron-jobs.ts` and `src/app/api/admin/cron/trigger/route.ts` for each removed API path.
+**B3a / B3b - owner-confirmed removals.** Split so non-route deletions and URL removals review separately. B3b also removes the unreachable `getScopeForPath` entries and repoints the business support link. Grep `infra/deploy/`, `.github/`, `src/lib/cron-jobs.ts` and `src/app/api/admin/cron/trigger/route.ts` for each removed API path.
 
 **B4 - test merges.** One file per route at the mirrored path for the 13 overlapping groups: agent `actions/[id]/approve` (4 files, split by behaviour to stay under 500 lines), audit, delhivery `sync-statuses`, orders `create-shipment`, products `[id]/bootstrap-stock`, quotations `[id]/convert-to-invoice`, orders `[id]/invoice`, orders `[id]`, orders `create`, products `[slug]`, webhooks `razorpay`, and `business/customers/[id]/approve` (from `orders/approve-route.test.ts`). Move `tests/lib/__pdf-mocks.ts` to `tests/helpers/pdf-mocks.ts`. Test count may drop only by removed exact duplicates.
 
@@ -292,7 +292,7 @@ Total structural moves and deletions: about 300. Track C follows.
 
 **B11 - test mirroring.** Rename every `tests/api/**/id/` to `[id]/`, move misplaced single-route tests to their mirrored path (for example `customers/activity` -> `customers/[id]/activity`, `pincode` -> `pincode/[pin]`), unify `.route.test.ts` and `[id].test.ts` variants, rename `-part2`/`-more`/`-db2`/`-extra`/`-supplement` files by behaviour, move the 5 middleware tests to `tests/middleware/`. Split into B11a (admin) and B11b (rest) if over 60 files. Add a small script check that every `tests/api/**/route.test.ts` has a matching `src/app/api/**/route.ts`.
 
-**B12 - ops and docs.** `deploy/{aws-infrastructure.yaml,ec2-iam-policy.json,tenant-provisioner-iam-policy.json,cloudfront-*.js,lambda/admin-proxy}` and `lambda/support-websocket` -> `deploy/aws/` (grep ci.yml, compose, docs first; no `.sh`, `.conf` or `load-secrets.mjs` moves). `docs/{SAAS_MULTITENANT_PLAN,PROVISIONING_ENGINE_PLAN,PROXY_ASG_PLAN}.md` -> `docs/archive/` and update CLAUDE.md, including the `MULTI_TENANT_PHASES.md` pointer. Merge `docs/planning` into `docs/plans`. Renumber the second ADR 0002. Fix the stale `psql -f database/migrations/mailer.sql` hint in `admin/mailer/page.tsx`.
+**B12 - ops and docs.** `infra/deploy/{aws-infrastructure.yaml,ec2-iam-policy.json,tenant-provisioner-iam-policy.json,cloudfront-*.js,lambda/admin-proxy}` and `lambda/support-websocket` -> `infra/deploy/aws/` (grep ci.yml, compose, docs first; no `.sh`, `.conf` or `load-secrets.mjs` moves). `infra/docs/{SAAS_MULTITENANT_PLAN,PROVISIONING_ENGINE_PLAN,PROXY_ASG_PLAN}.md` -> `infra/docs/archive/` and update CLAUDE.md, including the `MULTI_TENANT_PHASES.md` pointer. Merge `docs/planning` into `infra/docs/plans`. Renumber the second ADR 0002. Fix the stale `psql -f database/migrations/mailer.sql` hint in `admin/mailer/page.tsx`.
 
 ### Track C - code-change PRs (after B12, one concern per PR)
 
@@ -336,7 +336,7 @@ Every batch:
 | B9 | lint shows no `../` warnings in `src/app/ecom` | ecom `/`, `/apps`, `/apps/<slug>`, `/apps/products`, `/pricing`, `/signin`, `/signup`, `/onboard` in light and dark; storefront home unchanged |
 | B10 | `tests/lib/admin-agent`, `tests/lib/product-attribute-filters*`, `tests/lib/*pdf*`, `tests/lib/email*`, `tests/components` | `/products/<slug>` review summary, admin product filters, Google OAuth popup sign-in, admin agent chat (a forbidden path such as `src/lib/jwt.ts` is still refused), admin keyboard shortcuts |
 | B11 | `tests/api`, `tests/middleware`; file and test counts identical before and after | none |
-| B12 | CI guard that checks referenced `(.github/scripts|deploy)/*.sh` still passes; `docker compose -f docker-compose.infra.yml config` parses | markdown links in CLAUDE.md and docs resolve |
+| B12 | CI guard that checks referenced `(.github/scripts|deploy)/*.sh` still passes; `docker compose -f infra/compose/docker-compose.infra.yml config` parses | markdown links in CLAUDE.md and docs resolve |
 
 ## Risks
 
@@ -347,7 +347,7 @@ Every batch:
 - **Client/server boundary.** No blanket `server-only` and no "lib never imports X" rule beyond the app/components ban: `jwt`, `db`, `session-binding-gate`, `session-signals-request` and `scopes-server` import `auth-sessions`, `session-binding`, `audit-context` and `plan-gate`, and `pricing`, `homepage-sections`, `gst`, `product-label`, `label-sizes` have value importers in `'use client'` files. Middleware also bundles modules that `tenant-registry` and `db` import dynamically.
 - **Tailwind purge.** Content globs cover `src/app`, `src/components`, `src/pages` only. Every component stays inside those roots; `linkify.tsx` moves into them.
 - **Relative imports.** 270 relative imports in lib, `'../'` in ecom, legal, `admin/ecom/tabs` and `UpdateOrderStatus`. Convert cross-folder imports to `@/` in the moving PR.
-- **Pinned paths.** `src/lib/ioredis-stub.js` (next.config.js), `src/lib/tenant-migrations(-schema).ts` and `src/app/api/internal/migrations/` (ci.yml regex and curls), on-device workers, `database/` and migration filenames, `certs/` and `public/{images,fonts}` (process.cwd reads), Dockerfile COPY targets, compose mounts, `deploy/*.sh`, `server.js`, `cluster-server.js`, `next.config.js` `outputFileTracingIncludes` route key. None move.
+- **Pinned paths.** `src/lib/ioredis-stub.js` (next.config.js), `src/lib/tenant-migrations(-schema).ts` and `src/app/api/internal/migrations/` (ci.yml regex and curls), on-device workers, `database/` and migration filenames, `certs/` and `public/{images,fonts}` (process.cwd reads), Dockerfile COPY targets, compose mounts, `infra/deploy/*.sh`, `server.js`, `cluster-server.js`, `next.config.js` `outputFileTracingIncludes` route key. None move.
 - **External URLs.** Razorpay, RazorpayX and Twilio webhooks, Google OAuth redirects (`/auth/google/callback`, `/api/admin/*/callback`), Razorpay `callback_url` pages. No batch changes them; B3b deletes only confirmed-orphan routes.
 - **Formatting churn.** F1-F5 touch most files and stall any other branch. Land them back to back with nothing else in flight, record SHAs in `.git-blame-ignore-revs`, and review diffs as whitespace/punctuation only.
 - **Public repo history.** Removing `s3-bucket-policy.json` and `supabase/.temp` from the tip does not purge history; the live bucket policy needs a separate review.
@@ -361,13 +361,13 @@ Every batch:
 3. Confirm each B3 removal: `ecom/preview/*`, `account/orders/confirmation`, `dev/on-device` (delete or gate in middleware), `business/catalog`, `business/orders`, `api/internal/provisioning/advance`, `api/cron/{reconcile-settlements,pool-autoscale}`, `api/admin/diag-embeddings`, `api/business/token/generate`, `public/ort`, QuickFilterChips, AccountModeToggle/DeliveryModeToggle.
 4. Is `NEXT_PUBLIC_ONDEVICE_MODEL_BASE` ever set to the origin root in any environment (which would make `public/ort` live)?
 5. Keep `graphify-out` tracked, or untrack it and generate it locally (CLAUDE.md and `.claude` hooks expect it to exist)?
-6. `s3-bucket-policy.json`: remove only, or also keep a reviewed copy under `deploy/aws/`? Review the live bucket policy (Principal `*` Put/Delete)?
+6. `s3-bucket-policy.json`: remove only, or also keep a reviewed copy under `infra/deploy/aws/`? Review the live bucket policy (Principal `*` Put/Delete)?
 7. Security fix for admin-only handlers outside `/api/admin`: in-place `requireAdminScope` (C1, recommended, no URL change) or a later URL move? The move targets already exist, so it would be a handler merge.
 8. Is a later `src/lib` domain regroup (auth, tenancy, payments, orders, documents, ...) wanted after Track C? If yes, it must keep auth under `src/lib/auth*` or update the agent denylist, and must exempt client-consumed modules from `server-only`.
 
    **Decided (owner, autonomous run):** YES to both. (a) `src/lib` domain regroup into `auth/ tenancy/ payments/ orders/ documents/ shipping/ catalog/ shared/`, nothing left flat, `auth` path prefix kept for the agent denylist, client modules exempt from `server-only` (issue #526). (b) `src/app` route groups `(admin)/(ecom)/(storefront)/(business)/(portal)/(auth)/(marketing)` + `api/(admin)/(ecom)/(internal)/(public)`, URLs unchanged, the 6 Next-required root files pinned, no group-level layouts (issue #527). Both run after Track C, as verified batches, committed locally.
 9. Rename `src/components/visitor` to `storefront` (about 90 files) or keep the name?
-10. Group `scripts/` into `smoke/`, `ml/`, `data/`, `ops/`? `seed-ss202.mjs` is referenced by `seed-ss202.yml`.
+10. Group `infra/scripts/` into `smoke/`, `ml/`, `data/`, `ops/`? `seed-ss202.mjs` is referenced by `seed-ss202.yml`.
 11. The blanket `*.sh` and `/scripts/` ignores leave `deploy/maintenance.sh`, `deploy/scheduler-setup.sh` and the ai-platform guard scripts untracked though docs reference them. Review them for secrets and track them?
-12. `next lint` is deprecated in Next 15.5. Migrate to the ESLint CLI (and lint `tests/`) as part of B0, or later?
+12. `next lint` is deprecated in Next 15.5. Migrate to the ESLint CLI (and lint `infra/tests/`) as part of B0, or later?
 13. Should vitest coverage include `src/**/*.tsx` (currently only `.ts`)?

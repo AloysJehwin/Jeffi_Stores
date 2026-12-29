@@ -4,7 +4,7 @@
 #   off  resumes the CronJobs that were running and scales back each recorded Deployment that still exists
 #        (after a release the pre-release ones are gone and the new ones are already up), the cron runner last.
 #        A release inside the freeze puts the cron runner in charge: it stays so, the CronJobs it took over from stay off
-# Usage: bash deploy/k8s/bootstrap/freeze.sh on|off
+# Usage: bash infra/deploy/k8s/bootstrap/freeze.sh on|off
 set -euo pipefail
 export KUBECONFIG=${KUBECONFIG:-$HOME/.kube/jeffi-k3s.yaml}
 STATE=${FREEZE_STATE:-$HOME/Documents/db-backups/freeze-state.txt}

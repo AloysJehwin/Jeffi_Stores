@@ -2,8 +2,8 @@
 // (<CDN>/{{n+1}}) and a URL button (<SHORT_LINK_HOST>/{{n+2}}). Only the domains are fixed at Meta
 // approval — each send supplies its own image path and short-link code. Campaigns are NOT relinked.
 //
-//   npx tsx scripts/create-wa-action-templates.ts            # create/update the platform templates
-//   npx tsx scripts/create-wa-action-templates.ts --submit   # …and submit each for Meta approval
+//   npx tsx infra/scripts/create-wa-action-templates.ts            # create/update the platform templates
+//   npx tsx infra/scripts/create-wa-action-templates.ts --submit   # …and submit each for Meta approval
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 

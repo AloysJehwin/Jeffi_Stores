@@ -5,7 +5,7 @@ import type { CodeNode } from '@jeffi/site-blocks'
 import { safeHref } from '@/lib/site/code/allow'
 import { commitOps, normalizeHref, toChildren, type DocJson } from './rich-convert'
 
-// Inline rich text on the canvas (docs/plans/site-builder-canvas-editor-research.md, "Text"): a vanilla Tiptap editor
+// Inline rich text on the canvas (infra/docs/plans/site-builder-canvas-editor-research.md, "Text"): a vanilla Tiptap editor
 // mounted on the element itself, loaded on the first rich edit only (SiteEditorBridge imports this lazily). The element
 // is the block, so the document is inline content only: text, line breaks, and bold / italic / underline / strike /
 // link. A small toolbar floats above it (inline styles, `data-e-overlay`). The commit's JSON becomes CodeNode children

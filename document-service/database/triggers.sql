@@ -1,4 +1,4 @@
--- document-service: triggers. Load order comes from scripts/db-files.mjs.
+-- document-service: triggers. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: quotations quotations_search_vector_trig; Type: TRIGGER; Schema: public; Owner: -

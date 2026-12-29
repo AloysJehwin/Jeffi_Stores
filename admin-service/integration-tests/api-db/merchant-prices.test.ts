@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier): Google's console names the price of what an offer sells, a box of ten; margins are of the
 // same, and "Use suggested" saves the price of one piece where the feed takes it from.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 vi.mock('@/lib/merchant/client', async original => ({ ...(await original<typeof import('@/lib/merchant/client')>()), GMC_PUSH_DISABLED: true }))
 

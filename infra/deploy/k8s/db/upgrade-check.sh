@@ -4,10 +4,10 @@
 # edits go on, a store's database through the fan-out's own code (upgrade-store.ts). Fails when a step fails, a page
 # fails or waits over 5 s, something is left to apply, or a migration can't run twice (a retry starts a file over).
 # CI runs it on every pull request and before a release's approval, so a migration needs no mark on the pull request.
-# Usage: UPGRADE_PG=postgresql://<superuser>:<password>@127.0.0.1:<port>/postgres bash deploy/k8s/db/upgrade-check.sh <live commit>
+# Usage: UPGRADE_PG=postgresql://<superuser>:<password>@127.0.0.1:<port>/postgres bash infra/deploy/k8s/db/upgrade-check.sh <live commit>
 # Needs an empty throwaway Postgres with pgvector (roles and databases are created in it), node_modules and python3.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
+cd "$(dirname "$0")/../../../.."
 BASE=${1:?the live commit}
 export REHEARSAL=true REHEARSAL_PW=upgrade REHEARSAL_TEMP_DB=upgrade_desired RELEASE_DB_AGAIN=1
 export PGHOST=127.0.0.1 PGSSLMODE=disable JEFFI_CLOUD=aws FLAGSHIP_CLOUD=''
@@ -24,18 +24,19 @@ say() { echo; echo "== $*"; }
 live_db() { # live_db <database> <schema set>...: as the live version's files make it
   local db=$1; shift
   run "$UPGRADE_PG" -c "CREATE DATABASE $db OWNER app_user"
-  run "$(url "$db" postgres)" -f "$W/live/database/extensions.sql"
-  for s in "$@"; do (cd "$W/live" && node scripts/db-files.mjs "$s"); done | awk '!seen[$0]++ && !/extensions\.sql$/' | (cd "$W/live" && xargs cat) > "$W/$db.sql"
+  (cd "$W/live" && node "$TOOL" platform | grep 'extensions\.sql$' | xargs cat) | run "$(url "$db" postgres)"
+  for s in "$@"; do (cd "$W/live" && node "$TOOL" "$s"); done | awk '!seen[$0]++ && !/extensions\.sql$/' | (cd "$W/live" && xargs cat) > "$W/$db.sql"
   run "$(url "$db")" -f "$W/$db.sql" 2>&1 | { grep ERROR || true; }
-  run "$(url "$db" postgres)" -f deploy/k8s/db/upgrade-fill.sql 2>&1 | sed -nE 's/.*WARNING: +//p'
+  run "$(url "$db" postgres)" -f infra/deploy/k8s/db/upgrade-fill.sql 2>&1 | sed -nE 's/.*WARNING: +//p'
   { echo "CREATE TABLE IF NOT EXISTS schema_migrations (filename text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());"
-    (cd "$W/live" && node scripts/db-files.mjs migrations) | sed "s#.*/##; s#..*#INSERT INTO schema_migrations (filename) VALUES ('&') ON CONFLICT DO NOTHING;#"
+    (cd "$W/live" && node "$TOOL" migrations) | sed "s#.*/##; s#..*#INSERT INTO schema_migrations (filename) VALUES ('&') ON CONFLICT DO NOTHING;#"
   } | run "$(url "$db")" 2>/dev/null
 }
 
 say "A copy of what is live: ${BASE:0:9}"
 mkdir "$W/live"
-git archive "$BASE" $(git ls-tree -r --name-only "$BASE" | grep -E '(^|/)database/|^scripts/db-files\.mjs$') | tar -x -C "$W/live"
+git archive "$BASE" $(git ls-tree -r --name-only "$BASE" | grep -E '(^|/)database/|(^|/)db-files\.mjs$') | tar -x -C "$W/live"
+TOOL=$(cd "$W/live" && find . -name db-files.mjs -not -path '*/node_modules/*' | head -1) # where that version keeps it
 run "$UPGRADE_PG" -c "CREATE ROLE postgres LOGIN SUPERUSER PASSWORD '$REHEARSAL_PW'" -c "CREATE ROLE app_user LOGIN PASSWORD '$REHEARSAL_PW'"
 live_db jeffi_stores platform control-plane
 live_db upgrade_store tenant
@@ -50,7 +51,7 @@ for i in 1 2 3 4; do visit "$PAGE" "$i"; done
 visit "$EDIT" edit
 
 say "The main database: the release's own stage, with pages and edits going on"
-bash deploy/k8s/db/release-db.sh --flagship --yes > "$W/stage.log" 2>&1 || { stop; grep -v NOTICE "$W/stage.log" | tail -40; fail "The database stage fails on a copy of what is live"; }
+bash infra/deploy/k8s/db/release-db.sh --flagship --yes > "$W/stage.log" 2>&1 || { stop; grep -v NOTICE "$W/stage.log" | tail -40; fail "The database stage fails on a copy of what is live"; }
 stop
 plan=$(sed -nE 's/.*NOTICE: +([0-9]+) statement\(s\) applied.*/\1/p' "$W/stage.log" | head -1)
 new=$(run "$APP" -c "SELECT count(*) FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_before)")
@@ -63,8 +64,8 @@ awk "BEGIN { exit !($slowest <= 5) }" || fail "A page waited $slowest s for the 
 
 say "The new migrations once more"
 run "$APP" -c "DELETE FROM schema_migrations WHERE filename NOT IN (SELECT filename FROM upgrade_before)"
-DATABASE_URL=$APP RDS_HOST='' bash deploy/run-migrations.sh > "$W/again.log" 2>&1 || { tail -20 "$W/again.log"; fail "A migration can't run twice: a retry starts a file over"; }
+DATABASE_URL=$APP RDS_HOST='' bash infra/deploy/run-migrations.sh > "$W/again.log" 2>&1 || { tail -20 "$W/again.log"; fail "A migration can't run twice: a retry starts a file over"; }
 echo "$new ran twice"
 
 say "A store's database: the fan-out's own code"
-DATABASE_URL=$(url upgrade_store) node_modules/.bin/tsx deploy/k8s/db/upgrade-store.ts || fail "The stores' fan-out fails on a copy of what is live"
+DATABASE_URL=$(url upgrade_store) node_modules/.bin/tsx infra/deploy/k8s/db/upgrade-store.ts || fail "The stores' fan-out fails on a copy of what is live"

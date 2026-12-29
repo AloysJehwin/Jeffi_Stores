@@ -3,11 +3,11 @@
 // DB-backed test (jeffi_test tier): the shop sorts, filters and compares by the price its cards say. Of a product with options
 // that is the lowest one's, whatever stands in the product's own price field; of one sold only by the box, the box's.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const h = vi.hoisted(() => ({ gst: true, category: '' }))
-vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('next-intl/server', async () => (await import('../../../infra/shared/store-core/tests/helpers/next-intl')).server)
 vi.mock('@/lib/catalog/site-controls', async original => {
   const real = await original<typeof import('@/lib/catalog/site-controls')>()
   return { ...real, getFeatureFlags: async () => ({ ...(await real.getFeatureFlags()), gstEnabled: h.gst }) }

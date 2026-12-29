@@ -4,7 +4,7 @@
 # container downloaded; ROLES=copy adds SRC's roles), count (rows and sequences read from the dump), roles, database
 # (created like SRC_DB and marked "pg-managed: <MARK> <STAMP>"; only a database with that MARK is ever replaced),
 # restore, analyze, compare (counts, schemas, roles, logins, the backup's dumps as DST's admin). done holds 0 at the
-# end, or the stage that failed. deploy/azure/postgres/README.md (The move) has the details.
+# end, or the stage that failed. infra/deploy/azure/postgres/README.md (The move) has the details.
 set -euo pipefail
 cd /work
 : "${MODE:?}" "${SRC_HOST:?}" "${SRC_DB:?}" "${SRC_CA:?}" "${DST_HOST:?}" "${DST_DB:?}" "${DST_CA:?}" "${ADMIN:?}" "${MARK:?}" "${STAMP:?}"
@@ -148,7 +148,7 @@ stage_compare() {
     if out=$(psql -X -At -d "$(dst_ci "$DST_DB" "$u")" -c 'SELECT current_user' 2>&1 < /dev/null); then echo "$u|ok" >> logins.txt
     else echo "$u|FAIL $(echo "$out" | head -1)" >> logins.txt; fi
   done
-  # What the 4-hourly backup runs (deploy/k8s/overlays/azure/postgres.yaml), as DST's admin: it must work there too.
+  # What the 4-hourly backup runs (infra/deploy/k8s/overlays/azure/postgres.yaml), as DST's admin: it must work there too.
   if pg_dumpall --globals-only --no-role-passwords -d "$(dst_ci postgres)" -f target-globals.sql 2> target-globals.err; then note dst_globals ok
   else note dst_globals FAIL; fi
   if [ "${DUMP_CHECK:-0}" = 1 ]; then

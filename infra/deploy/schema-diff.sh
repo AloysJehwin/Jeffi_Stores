@@ -1,10 +1,10 @@
 #!/bin/bash
-# Schema diff runner — compares the schema files (every <service>/database/, listed by scripts/db-files.mjs) against live RDS
+# Schema diff runner — compares the schema files (every <service>/database/, listed by infra/scripts/db-files.mjs) against live RDS
 # and applies only the delta using migra.
 #
 # Usage:
-#   bash deploy/schema-diff.sh [--set=platform|control-plane]          # diff + apply
-#   bash deploy/schema-diff.sh [--set=...] --dry-run                   # diff only; nothing is written (no seed)
+#   bash infra/deploy/schema-diff.sh [--set=platform|control-plane]          # diff + apply
+#   bash infra/deploy/schema-diff.sh [--set=...] --dry-run                   # diff only; nothing is written (no seed)
 #
 # Requirements (set in environment):
 #   RDS_HOST, RDS_PORT, RDS_USER, RDS_DB, AWS_REGION (RDS_CONNECT_HOST/RDS_CONNECT_PORT: where to connect,
@@ -15,7 +15,7 @@
 # Needs docker, node, python3 (migra goes into a venv under ~/.cache) and psql.
 
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 DRY_RUN=false; NO_SEED=false
 for arg in "$@"; do
@@ -42,7 +42,7 @@ target_psql() {
 seed_control_plane() {
   [ "${SCHEMA_SET:-}" = "control-plane" ] || return 0
   local SEEDS
-  SEEDS=$(node scripts/db-files.mjs seeds controller-service)
+  SEEDS=$(node infra/scripts/db-files.mjs seeds controller-service)
   [ -n "$SEEDS" ] || return 0
   if [ "$DRY_RUN" = "true" ]; then echo "(dry run: control-plane seed not applied)"; return 0; fi
   if [ "$NO_SEED" = "true" ]; then echo "(--no-seed: control-plane seed skipped)"; return 0; fi
@@ -110,7 +110,7 @@ echo "Schema set: $SCHEMA_SET"
 
 # The manifest lists every service's files in load order: extensions, tables, functions, triggers, indexes,
 # constraints, then foreign keys.
-SCHEMA_FILES=$(node scripts/db-files.mjs "$SCHEMA_SET")
+SCHEMA_FILES=$(node infra/scripts/db-files.mjs "$SCHEMA_SET")
 
 LOAD_LOG=$(mktemp /tmp/schema_load_XXXXXX.log)
 for f in $SCHEMA_FILES; do

@@ -1,11 +1,11 @@
-// Site Builder responsive sweep (docs/SITE_BUILDER_PLAN.md §5): `npm run sweep:responsive` against a running server
+// Site Builder responsive sweep (infra/docs/SITE_BUILDER_PLAN.md §5): `npm run sweep:responsive` against a running server
 // at http://localhost:3000 (SWEEP_BASE_URL overrides): the dev router plus the storefront app, and the business app for
-// the B2B pack (a pack whose app is down is listed as skipped). Needs DATABASE_URL and JWT_SECRET (tests/responsive/
+// the B2B pack (a pack whose app is down is listed as skipped). Needs DATABASE_URL and JWT_SECRET (infra/tests/responsive/
 // env.ts reads .env.local) to make the throwaway drafts and sign their preview tokens; teardown deletes the drafts.
-// Chromium only. Output: tests/responsive/output/ (summary.md, summary.json, findings.jsonl, screenshots/, report/).
+// Chromium only. Output: infra/tests/responsive/output/ (summary.md, summary.json, findings.jsonl, screenshots/, report/).
 // Options: SWEEP_PACKS=tech-mono,b2b-pro  SWEEP_WIDTHS=360,1280  SWEEP_WORKERS=2  SWEEP_BUSINESS_COOKIE=<business_sid>
 // (the business portal's About and Support pages need a signed-in business account).
-// Beside the packs it sweeps the visual editor's page (tests/responsive/editor-pack.ts: free layers, converted blocks;
+// Beside the packs it sweeps the visual editor's page (infra/tests/responsive/editor-pack.ts: free layers, converted blocks;
 // SWEEP_PACKS=editor alone), checks free layers against their sections, and holds each page to a CLS and LCP budget
 // (pages.ts VITALS; failing over it in CI or with SWEEP_VITALS=budget, warnings on a dev server).
 import { defineConfig, devices } from '@playwright/test'

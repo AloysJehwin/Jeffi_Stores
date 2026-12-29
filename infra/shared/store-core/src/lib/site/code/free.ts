@@ -1,7 +1,7 @@
 import { EDITOR_BREAKPOINTS, type Breakpoint } from '@jeffi/site-blocks/design'
 import { effectiveValue, readClasses, setOwn, setPanelValue, type PanelProp } from './classes'
 
-// Free layers (docs/plans/SITE_EDITOR_PLAN.md phase 3): an element placed Canva-style, `absolute` inside its frame (the
+// Free layers (infra/docs/plans/SITE_EDITOR_PLAN.md phase 3): an element placed Canva-style, `absolute` inside its frame (the
 // nearest positioned ancestor, the section made `relative`), with its left, top, width and maybe height in % of the
 // frame at a breakpoint: `lg:absolute lg:left-[12%] lg:top-[30%] lg:w-[40%] lg:z-10`. Below the breakpoint it is
 // placed at, it is in the flow at its place in the tree (reading order and SEO unchanged) unless placed there too.

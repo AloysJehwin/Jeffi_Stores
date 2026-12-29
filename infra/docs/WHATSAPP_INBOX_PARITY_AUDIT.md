@@ -6,9 +6,9 @@ Scope: Admin → Conversations → WhatsApp (`/admin/whatsapp`) on a store's own
 
 Main code paths:
 - Inbound: `controller-service/src/lib/messaging/meta-webhook.ts` → `controller-service/src/lib/support/inbound.ts`
-- Outbound: `packages/store-core/src/lib/support/whatsapp.ts` (relay), `packages/store-core/src/lib/shared/messaging/meta-provider.ts`, `packages/api-contracts/src/wa-cloud.ts`
-- API: `packages/store-core/src/lib/whatsapp/*`, `admin-service/src/app/api/(admin)/admin/whatsapp/**`
-- UI: `packages/store-core/src/components/admin/whatsapp/app/**`
+- Outbound: `infra/shared/store-core/src/lib/support/whatsapp.ts` (relay), `infra/shared/store-core/src/lib/shared/messaging/meta-provider.ts`, `infra/shared/api-contracts/src/wa-cloud.ts`
+- API: `infra/shared/store-core/src/lib/whatsapp/*`, `admin-service/src/app/api/(admin)/admin/whatsapp/**`
+- UI: `infra/shared/store-core/src/components/admin/whatsapp/app/**`
 - Templates: `messaging-service/src/wa-meta.ts`
 
 ## Ranked gaps: what a store owner would notice first

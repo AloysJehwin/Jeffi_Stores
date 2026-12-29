@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Which Next apps reach each packages/store-core/src file (static imports plus import()/require(), the walk
-// packages/store-core/tests/lib/app-import-boundaries.test.ts does for specifiers). Writes
-// scripts/component-owners.json; scripts/affected.mjs maps a store-core change to the apps that reach it.
-//   node scripts/component-owners.mjs          regenerate the JSON
-//   node scripts/component-owners.mjs --check  exit 1 when the committed JSON is stale
+// Which Next apps reach each infra/shared/store-core/src file (static imports plus import()/require(), the walk
+// infra/shared/store-core/tests/lib/app-import-boundaries.test.ts does for specifiers). Writes
+// infra/scripts/component-owners.json; infra/scripts/affected.mjs maps a store-core change to the apps that reach it.
+//   node infra/scripts/component-owners.mjs          regenerate the JSON
+//   node infra/scripts/component-owners.mjs --check  exit 1 when the committed JSON is stale
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,9 +12,9 @@ export const NEXT_APPS = ['controller', 'storefront', 'admin', 'business', 'show
 const CODE_RE = /\.(ts|tsx|js|jsx|mjs)$/
 const SPEC_RE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"`])([^'"`\n]+)\1/g
 const TRY = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
-const CORE = 'packages/store-core/src'
+const CORE = 'infra/shared/store-core/src'
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out
@@ -102,17 +102,17 @@ export const serialize = (owners) =>
   '\n }\n}\n'
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = path.join(rootDir, 'scripts/component-owners.json')
+  const out = path.join(rootDir, 'infra/scripts/component-owners.json')
   const fresh = serialize(computeOwners())
   if (process.argv.includes('--check')) {
     const cur = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : ''
     if (cur !== fresh) {
-      console.error('scripts/component-owners.json is stale: run `node scripts/component-owners.mjs` and commit it.')
+      console.error('infra/scripts/component-owners.json is stale: run `node infra/scripts/component-owners.mjs` and commit it.')
       process.exit(1)
     }
     console.log('component-owners.json is up to date')
   } else {
     fs.writeFileSync(out, fresh)
-    console.log(`wrote scripts/component-owners.json (${Object.keys(JSON.parse(fresh).files).length} files)`)
+    console.log(`wrote infra/scripts/component-owners.json (${Object.keys(JSON.parse(fresh).files).length} files)`)
   }
 }

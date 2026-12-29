@@ -1,4 +1,4 @@
--- controller-service: foreign-keys (control-plane set). Load order comes from scripts/db-files.mjs.
+-- controller-service: foreign-keys (control-plane set). Load order comes from infra/scripts/db-files.mjs.
 
 -- FKs are safe here: all four tables live in the SAME control-plane DB.
 ALTER TABLE ONLY public.plan_features  ADD CONSTRAINT plan_features_plan_id_fkey

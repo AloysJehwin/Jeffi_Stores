@@ -8,19 +8,19 @@ indexes do not go here: put them in the schema files (`<service>/database/tables
 ## Writing one
 
 - Put it in the `database/migrations/` folder of the service that owns the tables it touches
-  (`docs/DATABASE_OWNERSHIP.md`). One that touches a platform-only table goes in that service's
+  (`infra/docs/DATABASE_OWNERSHIP.md`). One that touches a platform-only table goes in that service's
   `database/platform-only/migrations/` instead: it runs on the flagship only, never on a store tenant.
 - Name it `YYYY-MM-DD_what.sql`. The basename must be unique across every service: migrations from all services
-  run as one list sorted by basename, and `node scripts/db-files.mjs migrations` fails on a duplicate.
+  run as one list sorted by basename, and `node infra/scripts/db-files.mjs migrations` fails on a duplicate.
 - Make the SQL idempotent (`IF EXISTS`, `IF NOT EXISTS`, `ON CONFLICT`), so a re-run after a partial failure is safe.
 - When it changes structure, change the schema files in the same commit, so they describe the end state.
 
 ## How they run
 
-- Flagship (`jeffi_stores`): `deploy/k8s/db/release-db.sh --migrations` runs `deploy/run-migrations.sh` in the
+- Flagship (`jeffi_stores`): `infra/deploy/k8s/db/release-db.sh --migrations` runs `infra/deploy/run-migrations.sh` in the
   release pipeline.
 - Store tenant databases: the controller's fan-out (`/api/internal/migrations/files-fanout`, called by
-  `deploy/k8s/db/40-tenant-fanout.sh`), with the tenant set only (`node scripts/db-files.mjs migrations tenant`).
+  `infra/deploy/k8s/db/40-tenant-fanout.sh`), with the tenant set only (`node infra/scripts/db-files.mjs migrations tenant`).
 - Each database records applied files by basename in `schema_migrations`; only files missing from it run.
 - Never run a migration by hand against RDS. Try it on the local database first.
 

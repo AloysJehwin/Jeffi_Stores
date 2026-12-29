@@ -265,7 +265,7 @@ APIs (all `outreachGuard`, `ecom_outreach:read|write`):
 ## 10. Rules every call gets (2026-12-24)
 
 A published workflow runs its own copy of a skill, so these are in code (`skill/render.ts`, the tools, the fixed lines in
-`packages/i18n/messages/*/voice.json`) and win over the skill's steps:
+`infra/shared/i18n/messages/*/voice.json`) and win over the skill's steps:
 
 - **Everyday speech.** In an Indian language the agent mixes in the English words people use, written in Latin letters
   (what Sarvam's voice reads best), and greets by the time in India. Every fixed line is written that way. A tool's

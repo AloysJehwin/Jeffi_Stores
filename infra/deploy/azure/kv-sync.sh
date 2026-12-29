@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copy every jeffi/* Secrets Manager secret into Key Vault under its dash name (jeffi/production -> jeffi-production,
-# keyVaultName() in packages/store-core/src/lib/secrets/index.mjs; a test keeps kv_name equal to it). Dry run by default: lists each secret, its size and whether it
+# keyVaultName() in infra/shared/store-core/src/lib/secrets/index.mjs; a test keeps kv_name equal to it). Dry run by default: lists each secret, its size and whether it
 # would be created, updated or left alone. --apply writes. jeffi/local* and jeffi/*/local (developer secrets) are skipped unless
 # --include-local. Values are never printed: each one goes from the AWS call into a 0600 file in a private temp
 # dir, is compared by sha256 and uploaded with `az keyvault secret set --file`, and the dir is removed on exit.
@@ -8,19 +8,19 @@
 #
 #   --patch <kv-secret> <KEY>   set one key of a JSON secret in the vault from stdin (read silently). Needs --apply.
 #   --azure-db                  point the service secrets (AZ_DB_SECRETS) at the flagship Postgres that FLAGSHIP_DB names
-#                               (deploy/k8s/db/target.sh: the pod, or the managed server after pg-managed/switch.sh): jeffi_app's URL with
+#                               (infra/deploy/k8s/db/target.sh: the pod, or the managed server after pg-managed/switch.sh): jeffi_app's URL with
 #                               its password from pg-jeffi-app-password when that secret exists (pg-app-role.sh), else
 #                               app_user's with pg-app-password (pg-init.sh), in DATABASE_URL, CONTROL_PLANE_DATABASE_URL
 #                               and any MESSAGING_/DOCUMENTS_DATABASE_URL, and the RDS IAM flags set to false. Both
 #                               scripts run it. Once either password exists the plain sync applies the same overrides,
 #                               so copying from Secrets Manager again never brings the RDS values back. Needs --apply.
-# Usage: bash deploy/azure/kv-sync.sh [--apply] [--include-local] [--only <sm-id>]
-#        bash deploy/azure/kv-sync.sh --patch jeffi-production SOME_KEY [--apply]
-#        bash deploy/azure/kv-sync.sh --azure-db [--apply]
+# Usage: bash infra/deploy/azure/kv-sync.sh [--apply] [--include-local] [--only <sm-id>]
+#        bash infra/deploy/azure/kv-sync.sh --patch jeffi-production SOME_KEY [--apply]
+#        bash infra/deploy/azure/kv-sync.sh --azure-db [--apply]
 set -euo pipefail
 KV=${AZ_KEY_VAULT:-jeffi-prod-kv}
 REGION=${AWS_REGION:-us-east-1}
-# The services' host: AZ_PG_HOST when given, else the flagship target's (deploy/k8s/db/target.sh; port 5432 either way).
+# The services' host: AZ_PG_HOST when given, else the flagship target's (infra/deploy/k8s/db/target.sh; port 5432 either way).
 AZ_PG_HOST=${AZ_PG_HOST:-}
 AZ_KEY_VAULT=$KV
 source "$(cd "$(dirname "$0")" && pwd)/../k8s/db/target.sh"
@@ -76,7 +76,7 @@ print(",".join(changed) or "nothing", file=sys.stderr)' "$1" "$tmp/dburl" "$2"
 }
 
 if $AZDB; then
-  [ -s "$tmp/dburl" ] || { echo "neither pg-jeffi-app-password nor pg-app-password is in $KV: run deploy/azure/pg-init.sh --apply (app_user) or deploy/azure/pg-app-role.sh --apply (jeffi_app) first" >&2; exit 1; }
+  [ -s "$tmp/dburl" ] || { echo "neither pg-jeffi-app-password nor pg-app-password is in $KV: run infra/deploy/azure/pg-init.sh --apply (app_user) or infra/deploy/azure/pg-app-role.sh --apply (jeffi_app) first" >&2; exit 1; }
   echo "Azure DB overrides ($AZ_PG_HOST, $DBUSER) in $KV:"
   for name in $AZ_DB_SECRETS; do
     kv_read "$name" "$tmp/cur"

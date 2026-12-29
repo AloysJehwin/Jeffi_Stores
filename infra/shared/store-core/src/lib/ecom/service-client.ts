@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { resilientFetch } from '@jeffi/resilience'
 
-// Dashboard → messaging/document service calls. Mirrors packages/service-auth (kept local so the
+// Dashboard → messaging/document service calls. Mirrors infra/shared/service-auth (kept local so the
 // Next app does not depend on the workspace package yet).
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')

@@ -30,8 +30,8 @@ vi.mock('@jeffi/tenancy', async importOriginal => {
     withTransaction: async (fn: (c: any) => Promise<unknown>) => (await db()).withTransaction(fn),
   }
 })
-vi.mock('../../../../document-service/src/lib/mail', () => ({ sendInvoiceFinalizedEmail: async () => ({ success: true }) }))
-vi.mock('../../../../document-service/src/lib/customer-links', () => ({ invoiceUrlForOrder: async () => 'https://shop.test/invoice' }))
+vi.mock('../../../../../document-service/src/lib/mail', () => ({ sendInvoiceFinalizedEmail: async () => ({ success: true }) }))
+vi.mock('../../../../../document-service/src/lib/customer-links', () => ({ invoiceUrlForOrder: async () => 'https://shop.test/invoice' }))
 vi.mock('@/lib/catalog/site-controls', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/catalog/site-controls')>()),
   getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: false }),
@@ -41,8 +41,8 @@ vi.mock('@/lib/region/store-region-server', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/region/store-region-server')>()),
   getStoreRegion: async () => tx.region ?? (await import('@/lib/region/store-region')).INDIA_REGION,
 }))
-vi.mock('../../../../document-service/src/lib/store-region', async importOriginal => ({
-  ...(await importOriginal<typeof import('../../../../document-service/src/lib/store-region')>()),
+vi.mock('../../../../../document-service/src/lib/store-region', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../../../document-service/src/lib/store-region')>()),
   getStoreRegion: async () => tx.region ?? (await import('@/lib/region/store-region')).INDIA_REGION,
 }))
 vi.mock('@/lib/email', async importOriginal => ({
@@ -93,7 +93,7 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
   // A route of the document service, asked by staff.
   type Route = (req: any, ctx: any) => Promise<Response>
   const doc = async (route: Route, id: string, body: unknown = {}) => {
-    const { NextRequest } = await import('../../../../document-service/src/next')
+    const { NextRequest } = await import('../../../../../document-service/src/next')
     const req = new NextRequest('http://doc/x', { method: 'PATCH', body: JSON.stringify(body) })
     req.claims = { internal: true, tenantId: 't', adminId: FIXTURES.adminId, role: 'admin', scopes: ['invoices:read', 'invoices:write', 'quotations:write'] } as any
     const res = await route(req, { params: Promise.resolve({ id }) })
@@ -185,17 +185,17 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
 
     it('is saved with a draft, changed on it and on an issued invoice, and kept by a request that names none', async () => {
       await abroad()
-      const { POST } = await import('../../../../document-service/src/admin/invoices/drafts')
+      const { POST } = await import('../../../../../document-service/src/admin/invoices/drafts')
       await doc(POST, '', { ...PARIS, items, paymentMode: 'cash', country: 'FR', notes: `draft-${tag}` })
       const draft = (await one(`SELECT id FROM orders WHERE notes = $1`, [`draft-${tag}`])).id
       expect(await countries(draft)).toEqual({ ship: inFrance, bill: inFrance })
-      const { PATCH } = await import('../../../../document-service/src/admin/invoices/draft')
+      const { PATCH } = await import('../../../../../document-service/src/admin/invoices/draft')
       await doc(PATCH, draft, { ...PARIS, items, paymentMode: 'cash', country: 'BE', billTo: VIENNA })
       expect(await countries(draft)).toEqual({ ship: ['Belgium', 'BE'], bill: ['Austria', 'AT'] })
       await doc(PATCH, draft, { ...PARIS, items, paymentMode: 'cash', billTo: { ...VIENNA, country: undefined } })
       expect(await countries(draft)).toEqual({ ship: ['Belgium', 'BE'], bill: ['Austria', 'AT'] })
 
-      const { PATCH: editIssued } = await import('../../../../document-service/src/admin/invoices/edit')
+      const { PATCH: editIssued } = await import('../../../../../document-service/src/admin/invoices/edit')
       const issued = (await make(PARIS)).orderId
       // A counter customer without a street has a country all the same.
       await doc(editIssued, issued, { ...PARIS, addressLine1: '', items, paymentMode: 'cash', country: 'FR', billTo: { ...VIENNA, country: 'CH' } })
@@ -205,11 +205,11 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     it('follows a correction onto the invoice when it is published', async () => {
       await abroad()
       const id = (await make(PARIS)).orderId
-      await doc((await import('../../../../document-service/src/admin/invoices/amendment-draft')).POST, id)
+      await doc((await import('../../../../../document-service/src/admin/invoices/amendment-draft')).POST, id)
       const draft = (await one(`SELECT id FROM orders WHERE draft_of_id = $1`, [id])).id
-      await doc((await import('../../../../document-service/src/admin/invoices/draft')).PATCH, draft, { ...PARIS, items, paymentMode: 'cash', country: 'FR', billTo: VIENNA })
+      await doc((await import('../../../../../document-service/src/admin/invoices/draft')).PATCH, draft, { ...PARIS, items, paymentMode: 'cash', country: 'FR', billTo: VIENNA })
       expect(await countries(id)).toEqual({ ship: inGermany, bill: inGermany })
-      await doc((await import('../../../../document-service/src/admin/invoices/publish')).POST, draft)
+      await doc((await import('../../../../../document-service/src/admin/invoices/publish')).POST, draft)
       const { orderAddressSql } = await import('@jeffi/gst')
       const printed = await one(`SELECT ${orderAddressSql('o')}->>'country' AS ship, ${orderAddressSql('o', 'billing')}->>'country' AS bill FROM orders o WHERE o.id = $1`, [id])
       expect(printed).toEqual({ ship: 'France', bill: 'Austria' })
@@ -218,7 +218,7 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     it('is India in an Indian store, whatever a request says', async () => {
       const id = (await make({ country: 'FR', billTo: { ...BUYER, country: 'AT' } })).orderId
       expect(await countries(id)).toEqual({ ship: ['India', 'IN'], bill: ['India', 'IN'] })
-      const { PATCH } = await import('../../../../document-service/src/admin/invoices/edit')
+      const { PATCH } = await import('../../../../../document-service/src/admin/invoices/edit')
       await doc(PATCH, id, { ...CONSIGNEE, items, paymentMode: 'cash', country: 'FR', billTo: { ...BUYER, country: 'AT' } })
       expect(await countries(id)).toEqual({ ship: ['India', 'IN'], bill: ['India', 'IN'] })
     })
@@ -235,13 +235,13 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     const quote = await add('quotations', { quote_number: `QT-${tag}`, status: 'final', consignee_name: 'Ravi Kumar', consignee_state: 'Karnataka' })
     for (const [i, cols] of [{ product_id }, { product_id, variant_id }, { product_id, variant_id, sub_variant_id }, {}].entries())
       await add('quotation_items', { quotation_id: quote, position: i, description: `Line ${i}`, quantity: 1, rate: 100, amount: 100, ...cols })
-    await doc((await import('../../../../document-service/src/admin/quotations/convert-to-invoice')).POST, quote, { paymentMode: 'cash' })
+    await doc((await import('../../../../../document-service/src/admin/quotations/convert-to-invoice')).POST, quote, { paymentMode: 'cash' })
     const lines = await c.query(`SELECT product_sku FROM order_items WHERE order_id = (SELECT converted_order_id FROM quotations WHERE id = $1) ORDER BY product_name`, [quote])
     expect(lines.rows.map(r => r.product_sku)).toEqual([`coffee-${tag}`, `coffee-250-${tag}`, `coffee-250-ground-${tag}`, ''])
   })
 
   it('its correction starts with the way it was paid', async () => {
-    const { POST } = await import('../../../../document-service/src/admin/invoices/amendment-draft')
+    const { POST } = await import('../../../../../document-service/src/admin/invoices/amendment-draft')
     const { orderId } = await make({})
     for (const way of ['bank_transfer', 'cheque', null]) {
       await c.query(`UPDATE orders SET payment_status = $2, paid_via = $3 WHERE id = $1`, [orderId, way ? 'paid' : 'unpaid', way])
@@ -259,7 +259,7 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     const accountOf = async (id: string) => (await one(`SELECT user_id FROM orders WHERE id = $1`, [id])).user_id
     const typed = async (extra: Record<string, unknown> = {}) => (await make(extra)).orderId
     const editInvoice = async (id: string, extra: Record<string, unknown>) =>
-      doc((await import('../../../../document-service/src/admin/invoices/edit')).PATCH, id, { ...CONSIGNEE, items, paymentMode: 'cash', ...extra })
+      doc((await import('../../../../../document-service/src/admin/invoices/edit')).PATCH, id, { ...CONSIGNEE, items, paymentMode: 'cash', ...extra })
 
     it('is the one staff picked while the order carries its mail address or phone, never one staff typed over', async () => {
       // The form drops India's +91 from the account's phone.
@@ -302,13 +302,13 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
       const first = await account(CONSIGNEE.customerEmail, null)
       const second = await account(`second-${tag}@shop.test`, null)
       const id = await typed({ customerId: first })
-      await doc((await import('../../../../document-service/src/admin/invoices/amendment-draft')).POST, id)
+      await doc((await import('../../../../../document-service/src/admin/invoices/amendment-draft')).POST, id)
       const draft = (await one(`SELECT id FROM orders WHERE draft_of_id = $1`, [id])).id
       expect(await accountOf(draft)).toBe(first)
-      const { PATCH } = await import('../../../../document-service/src/admin/invoices/draft')
+      const { PATCH } = await import('../../../../../document-service/src/admin/invoices/draft')
       await doc(PATCH, draft, { ...CONSIGNEE, items, paymentMode: 'cash', customerId: second, customerEmail: `second-${tag}@shop.test` })
       expect([await accountOf(draft), await accountOf(id)]).toEqual([second, first])
-      await doc((await import('../../../../document-service/src/admin/invoices/publish')).POST, draft)
+      await doc((await import('../../../../../document-service/src/admin/invoices/publish')).POST, draft)
       expect(await accountOf(id)).toBe(second)
     })
 

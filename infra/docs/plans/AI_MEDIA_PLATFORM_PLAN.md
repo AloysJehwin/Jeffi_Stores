@@ -11,7 +11,7 @@ Every AI feature in the admin (captions, hashtags, product copy, enrichment, ad 
 
 ## Today
 
-- Text goes through `ai-platform/gateway` (`/v1/chat`, `/v1/embed`, `/v1/vision`) with a durable queue and a two-tier cache. App callers use `lib/shared/ai-client.ts` (`aiChat`).
+- Text goes through `ai-gateway-service/gateway` (`/v1/chat`, `/v1/embed`, `/v1/vision`) with a durable queue and a two-tier cache. App callers use `lib/shared/ai-client.ts` (`aiChat`).
 - Images: one route (`api/(public)/generate-image`) calls Replicate Flux directly; the "ad image" is a rendered card (`lib/social/card.ts`), not AI.
 - No video. No cost log except storefront AI search (`ai_queries.cost_inr`). The wallet (`@jeffi/wallet`) already has an `ai` category and `debit` / `trueUp` helpers; the flagship id is skipped inside `debit`.
 

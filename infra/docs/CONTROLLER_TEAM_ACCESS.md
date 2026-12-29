@@ -1,7 +1,7 @@
 # Controller identity, team and cloud access
 
 How people get into the platform controller (`controller.<root>`), what each role can do, and how cloud access
-(AWS, Azure, GitHub, Tailscale) is given and taken back. Track E of `docs/plans/CONTROLLER_PANEL_PLAN.md`.
+(AWS, Azure, GitHub, Tailscale) is given and taken back. Track E of `infra/docs/plans/CONTROLLER_PANEL_PLAN.md`.
 
 ## Own identity, apart from the store admin
 
@@ -19,7 +19,7 @@ The controller has no link to store admins, admin data or admin-service:
 
 All six tables are flagship-only: `controller-service/database/platform-only/tables/controller-identity.sql`.
 
-Code: `packages/store-core/src/lib/controller-auth/` (`roles.ts` pure rules, `sessions.ts`, `users.ts`, `login.ts`
+Code: `infra/shared/store-core/src/lib/controller-auth/` (`roles.ts` pure rules, `sessions.ts`, `users.ts`, `login.ts`
 sign-in and onboarding, `gate.ts` scope and step-up checks, `tickets.ts` Redis state, `emails.ts`, `audit.ts`) and
 `controller-service/src/lib/team-access/` (members, grants, connectors, profile). It lives in store-core because the
 shared middleware gates the controller host.
@@ -132,7 +132,7 @@ allowlist of targets and its own least-privilege credential. Live cloud calls ha
   kept in the mail log) with a reset at first sign-in; it is never shown or stored. No access keys. Revoking the last
   group deletes the user (login profile, MFA devices, any keys). It refuses users outside the path or tagged for someone
   else. Credential: role `jeffi-team-access`, assumed with the controller pod's web identity token (oidc.jeffistores.in,
-  service account `jeffi-stores-controller-service`); static keys still work. `deploy/aws/team-access/apply.sh` makes
+  service account `jeffi-stores-controller-service`); static keys still work. `infra/deploy/aws/team-access/apply.sh` makes
   the boundary, the group policies (`jeffi-developers`, `jeffi-readonly` = ViewOnlyAccess, `jeffi-ops` = view + logs +
   reboot store instances, each + self-service password/MFA) and the role.
   Settings: `TEAM_AWS_ROLE_ARN` (or `TEAM_AWS_ACCESS_KEY_ID` + `TEAM_AWS_SECRET_ACCESS_KEY`),
@@ -142,7 +142,7 @@ allowlist of targets and its own least-privilege credential. Live cloud calls ha
   subscription), with a deterministic assignment name. Revoking deletes the assignment; the guest account stays. App
   `jeffi-team-access` (Graph `User.Invite.All`), signing in with the controller pod's federated token (no secret) or
   `TEAM_AZURE_CLIENT_SECRET`; Role Based Access Control Administrator conditioned to the allowlisted roles for users.
-  `deploy/azure/team-access.sh` sets it up. Settings: `TEAM_AZURE_TENANT_ID`, `TEAM_AZURE_CLIENT_ID`,
+  `infra/deploy/azure/team-access.sh` sets it up. Settings: `TEAM_AZURE_TENANT_ID`, `TEAM_AZURE_CLIENT_ID`,
   `TEAM_AZURE_SUBSCRIPTION_ID`, optional `TEAM_AZURE_ROLES` (default `Reader@jeffi-prod-cin`).
 - **GitHub** (GitHub App, `jose` JWT): team membership in the organisation by the member's GitHub username (My
   profile, `controller_users.github_login`); GitHub invites them to the org when needed. Revoking removes the team
@@ -157,14 +157,14 @@ allowlist of targets and its own least-privilege credential. Live cloud calls ha
   `tag:dev`. Settings: `TEAM_TAILSCALE_API_KEY`, `TEAM_TAILSCALE_TAILNET`, `TEAM_TAILSCALE_API_KEY_EXPIRES`
   (YYYY-MM-DD; past it the connector reports not configured), optional `TEAM_TAILSCALE_TAGS`.
 
-Where the settings live: `scripts/team-access-secret.sh` writes them to `jeffi/production` (Secrets Manager) and
+Where the settings live: `infra/scripts/team-access-secret.sh` writes them to `jeffi/production` (Secrets Manager) and
 `jeffi-production` (Key Vault), and locally to `.env.local.overrides` + `.env.local` on the founder's machine. Never
 `jeffi/local` (the `jeffi-developers` group reads it); `store-secret-exclude.txt` keeps `TEAM_*` out of the store secret.
 A connector can be configured locally yet act only from the pod (its note says so); live calls are off locally anyway.
 
 ## Role-driven access (provisioning)
 
-Design: `docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md`. Code: `controller-service/src/lib/team-access/provisioning/`.
+Design: `infra/docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md`. Code: `controller-service/src/lib/team-access/provisioning/`.
 
 - **Matrix** (`matrix.ts`, `ROLE_ACCESS`): per role, the GitHub teams (+ the root repo as a collaborator for
   developer and up), Azure `Role@scope` targets and AWS groups. A target must also be on that connector's allowlist
@@ -189,7 +189,7 @@ Design: `docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md`. Code: `controller-service
 
 ## Dev credentials
 
-Local development secrets are brokered by the controller: `scripts/team-env.mjs` signs a terminal in and starts
+Local development secrets are brokered by the controller: `infra/scripts/team-env.mjs` signs a terminal in and starts
 commands with the credentials in memory only. Role `devcreds` scope, page `/team/dev-credentials`, off until
 `TEAM_DEV_CREDENTIALS=on`. See [TEAM_DEV_CREDENTIALS.md](TEAM_DEV_CREDENTIALS.md).
 
@@ -220,8 +220,8 @@ touched. Each issue is audited (`member_certificate_rotated` / `member_certifica
   `us-east-1`): management events including reads and console sign-ins, 90 days.
 
 The controller's credentials need read access for this: `cloudtrail:LookupEvents` on the `jeffi-team-access` role
-(`deploy/aws/team-access/role-policy.json`) and Monitoring Reader for the `jeffi-team-access` app at each resource group
-(`deploy/azure/team-access.sh`).
+(`infra/deploy/aws/team-access/role-policy.json`) and Monitoring Reader for the `jeffi-team-access` app at each resource group
+(`infra/deploy/azure/team-access.sh`).
 
 ## Expiry and audit
 
@@ -245,9 +245,9 @@ API under `/api/controller/profile/*`.
 - Members reach the controller host through the platform mTLS edge, so a new member also needs a platform client
   certificate; issuing those is still tied to the admin certificate portal (open decision).
 - Connector setup: the scripts above (AWS, Azure), the GitHub App and Tailscale API key (console steps), then the
-  settings through `scripts/team-access-secret.sh`, as listed on the Connectors tab.
+  settings through `infra/scripts/team-access-secret.sh`, as listed on the Connectors tab.
 - Role-driven access starts in dry run for every system. Review the plan on the Access tab, then switch a system to
-  Live. Before that: rerun `deploy/aws/team-access/apply.sh --apply` (CloudTrail read) and
-  `TEAM_AZURE_ROLES='Reader@jeffi-prod-cin,Monitoring Reader@jeffi-prod-cin' bash deploy/azure/team-access.sh --apply`
+  Live. Before that: rerun `infra/deploy/aws/team-access/apply.sh --apply` (CloudTrail read) and
+  `TEAM_AZURE_ROLES='Reader@jeffi-prod-cin,Monitoring Reader@jeffi-prod-cin' bash infra/deploy/azure/team-access.sh --apply`
   (Monitoring Reader assignable, Activity Log read), set the same `TEAM_AZURE_ROLES` in the controller secrets, and
   create the root-repo app (Connectors tab steps).

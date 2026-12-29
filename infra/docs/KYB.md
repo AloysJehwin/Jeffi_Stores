@@ -132,8 +132,8 @@ Additive schema, applied by the release's schema diff. No migration.
 ## Deploying OCR
 
 PaddleOCR (PP-OCRv5) runs as a sidecar next to the AI gateway on the Razer box. The image is built from
-`ai-platform/paddleocr/` (pinned `requirements.txt`, models baked in) by the box's release script
-(`ai-platform/deploy/overlays/razer/host/ai-gateway-release.sh`, which the CI release runs). The gateway reaches the
+`ocr-service/` (pinned `requirements.txt`, models baked in) by the box's release script
+(`infra/deploy/ai-platform/overlays/razer/host/ai-gateway-release.sh`, which the CI release runs). The gateway reaches the
 sidecar at `PADDLE_OCR_URL` (default `http://paddleocr:8866`), and the platform pods reach the gateway as before,
 over Tailscale (`AI_GATEWAY_URL`).
 
@@ -142,9 +142,9 @@ the sidecar is down, and never falls back to a model. `/readyz` and `/v1/provide
 
 - **First release after merging:** the box still runs the old installed release script, which replaces itself at
   the end. The paddleocr pod waits in `ErrImageNeverPull` until the next release, so run the release once more, or
-  run `ai-gateway-release release <sha>` on the box. The `ai-platform/README.md` section "Build and roll out" has the
+  run `ai-gateway-release release <sha>` on the box. The `ai-gateway-service/README.md` section "Build and roll out" has the
   manual commands.
 - **Until the sidecar runs,** `/v1/ocr` answers 503. Uploads are then read by the vision model, or wait for a reviewer
   if `KYB_VISION_FALLBACK=false`.
-- **Locally:** `pip install -r ai-platform/paddleocr/requirements.txt`, then `python ai-platform/paddleocr/ocr_service.py`
+- **Locally:** `pip install -r ocr-service/requirements.txt`, then `python ocr-service/ocr_service.py`
   (port 8866), and point the laptop gateway's `PADDLE_OCR_URL` at it.

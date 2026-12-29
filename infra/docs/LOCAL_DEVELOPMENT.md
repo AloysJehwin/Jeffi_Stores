@@ -84,13 +84,13 @@ only inside a `CREATE TABLE` is not added to a table you already have: add it by
 
 | Mode | How | What works |
 |---|---|---|
-| `team` | `node scripts/team-env.mjs login` once; `dev:profile` then runs everything through `node scripts/team-env.mjs run -- ...`, adding `--set` for each service you start. Nothing is written to disk | What your role's dev credentials allow |
-| `aws` | `aws login`; `dev:profile` then runs through `node scripts/team-env.mjs run --from aws -- ...`. Nothing is written to disk | What the dev secrets allow |
+| `team` | `node infra/scripts/team-env.mjs login` once; `dev:profile` then runs everything through `node infra/scripts/team-env.mjs run -- ...`, adding `--set` for each service you start. Nothing is written to disk | What your role's dev credentials allow |
+| `aws` | `aws login`; `dev:profile` then runs through `node infra/scripts/team-env.mjs run --from aws -- ...`. Nothing is written to disk | What the dev secrets allow |
 | `offline` | Setup writes random local keys to `.env.local` | Browsing, sign-in and data. No uploads, payments, mail or AI |
 
-Team sign-in is used automatically once `scripts/team-env.mjs` is in your checkout; until then setup says so
+Team sign-in is used automatically once `infra/scripts/team-env.mjs` is in your checkout; until then setup says so
 and carries on. Force a mode with `--creds` or the `JEFFI_CREDS` variable. Details of team sign-in:
-`docs/TEAM_DEV_CREDENTIALS.md`.
+`infra/docs/TEAM_DEV_CREDENTIALS.md`.
 
 `.env.local.overrides` is applied on top of every mode, so your database stays local (a variable exported in your
 shell still wins). Add your own lines there
@@ -207,7 +207,7 @@ rm -rf admin-service/.next storefront-service/.next
 ```
 
 **`npm run dev` fails with a secrets error.** Its `predev` step no longer fetches anything: it passes inside
-`node scripts/team-env.mjs run -- npm run dev`, or when an old `.env.local` is still there. Otherwise use
+`node infra/scripts/team-env.mjs run -- npm run dev`, or when an old `.env.local` is still there. Otherwise use
 `npm run dev:profile`.
 
 ## The clone
@@ -219,7 +219,7 @@ Roles leave folders you will not touch out of the checkout (the old common graph
 while it is still there). Every app and service folder stays, because the schema load, type check and tests read them.
 
 ```bash
-node scripts/fast-clone.mjs --here --role web
+node infra/scripts/fast-clone.mjs --here --role web
 ```
 
 `web` also leaves out the Expo app, `ai-platform`, the voice service and the demo films; `mobile` and `ai` keep
@@ -252,7 +252,7 @@ How it differs from this repository:
 | Getting the code | One partial clone | Workspace clone, then `oss/assemble.mjs` (`--shallow` for speed) |
 | Credentials | team, aws or offline | offline, or your own sandbox keys |
 | Local store (`--tenant`), `jeffi_test` (`--test-db`) | Available | Scripts are not exported; setup skips them |
-| `docs/`, `fast-clone.mjs` | Present | Not exported |
+| `infra/docs/`, `fast-clone.mjs` | Present | Not exported |
 | Code maps | `npm run graphify:fetch` (branch `code-maps`) | In each service repo's `graphify-out/`, written by the export |
 
 `setup` and `dev:profile` reach the workspace with the first export after they are merged to `main`.

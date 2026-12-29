@@ -4,7 +4,7 @@ A store's theme comes from the controller studio or the admin Site Builder. Ever
 
 ## What a theme sets
 
-`themeCssVars()` (`packages/site-blocks/src/theme.ts`) is written on `body.site-theme` (`app-shell/RootLayout.tsx`). That covers everything inside `<body>`, overlays and toasts included.
+`themeCssVars()` (`infra/shared/site-blocks/src/theme.ts`) is written on `body.site-theme` (`app-shell/RootLayout.tsx`). That covers everything inside `<body>`, overlays and toasts included.
 
 | Theme token | Variables | Read by |
 |---|---|---|
@@ -49,14 +49,14 @@ Surfaces (`surface*`, `foreground*`, `border-*`) follow light and dark mode, not
 
 When the theme gains a style token (say `inputShadow`):
 
-1. Add the token and its CSS variable in `styleCssVars()` (`packages/site-blocks/src/theme.ts`), with a test in `packages/site-blocks/tests/theme.test.ts`.
-2. Add or extend a `ui-*` hook in `packages/store-core/src/styles/globals.css` that reads the variable, with the utility's own value as the fallback.
+1. Add the token and its CSS variable in `styleCssVars()` (`infra/shared/site-blocks/src/theme.ts`), with a test in `infra/shared/site-blocks/tests/theme.test.ts`.
+2. Add or extend a `ui-*` hook in `infra/shared/store-core/src/styles/globals.css` that reads the variable, with the utility's own value as the fallback.
 3. Components already carrying the hook pick it up. Nothing else changes.
 
 That is what makes a regenerated theme reach every component.
 
 ## Enforcement
 
-- `npm run check:theme-classes` (`scripts/check-theme-classes.mjs`, CI "Test ratchets") counts raw neutrals, unhooked fields and headings, and unhooked large shadows in `components/{visitor,shared,auth,subscriptions,payments,storefront-ai,business}`.
-- `scripts/theme-classes-allowlist.json` records each file's count. It only shrinks: a file going over fails, and so does a file going under until `--prune` records the new count.
+- `npm run check:theme-classes` (`infra/scripts/check-theme-classes.mjs`, CI "Test ratchets") counts raw neutrals, unhooked fields and headings, and unhooked large shadows in `components/{visitor,shared,auth,subscriptions,payments,storefront-ai,business}`.
+- `infra/scripts/theme-classes-allowlist.json` records each file's count. It only shrinks: a file going over fails, and so does a file going under until `--prune` records the new count.
 - `--report <file>` lists every finding with its line.

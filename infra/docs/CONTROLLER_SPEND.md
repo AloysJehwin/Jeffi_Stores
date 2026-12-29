@@ -24,7 +24,7 @@ Loader: `controller-service/src/lib/overviews/tenant-spend.ts` (`loadTenantSpend
 `tenant-spend-stores.ts` (`readStoreSpend`), types in `tenant-spend-types.ts` and the page shapes in
 `tenant-spend-view.ts`. Page data: `spend/_components/data.ts` (the catalog margin, the message pricing sheet, the
 live USD rate and the shipping margin, like Profitability). The records and rules are Profitability's
-(`docs/CONTROLLER_PROFITABILITY.md`), attributed per store instead of per platform.
+(`infra/docs/CONTROLLER_PROFITABILITY.md`), attributed per store instead of per platform.
 
 | Category | Source | Basis |
 | --- | --- | --- |
@@ -53,6 +53,6 @@ live USD rate and the shipping margin, like Profitability). The records and rule
   `_components/`: `data.ts`, `sections.tsx`, `SpendCards.tsx`, `SpendTable.tsx`, `SpendFilters.tsx`, `SpendLinks.tsx`,
   `labels.ts`, `palette.ts`, `skeletons.tsx`).
 - Nav: `controller-nav.ts` (`/spend`, Billing & pricing), icon `Spend` in `AdminSidebarNav.tsx` `NAV_ICONS`, copy in
-  `packages/i18n/messages/en/controller.console.json` (`nav.spend`, `spend.*`).
+  `infra/shared/i18n/messages/en/controller.console.json` (`nav.spend`, `spend.*`).
 - Tests: `controller-service/tests/lib/overviews/tenant-spend.test.ts`, `tenant-spend-view.test.ts`;
   `tests/components/controller/page-gates.test.ts` covers the gate.

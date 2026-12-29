@@ -6,9 +6,9 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import { NextRequest } from 'next/server'
 import type { PoolClient } from 'pg'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
-import { portalErrors, type SentInvoice } from '../../../packages/store-core/tests/helpers/einvoice-rules'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
+import { portalErrors, type SentInvoice } from '../../../infra/shared/store-core/tests/helpers/einvoice-rules'
 
 // Both services on one client: the queries run one after the other.
 const tx = vi.hoisted(() => {

@@ -54498,7 +54498,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST: the visual editor's \"Change with AI\" on a selection (docs/plans/SITE_EDITOR_PLAN.md phase 4), while the editor is on.",
+   "summary": "POST: the visual editor's \"Change with AI\" on a selection (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4), while the editor is on.",
    "command": "site-builder-ai selection"
   },
   {
@@ -54792,7 +54792,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST: \"Convert to editable section\" (docs/plans/SITE_EDITOR_PLAN.md phase 5), on demand, one block at a time, while the visual editor is on: a content or composed block rewritten as a code section with the same words, links and pictures…",
+   "summary": "POST: \"Convert to editable section\" (infra/docs/plans/SITE_EDITOR_PLAN.md phase 5), on demand, one block at a time, while the visual editor is on: a content or composed block rewritten as a code section with the same words, links and pictures…",
    "command": "site-builder convert"
   },
   {
@@ -73789,7 +73789,7 @@
    "platform": "admin",
    "body": null,
    "noBody": true,
-   "summary": "Drafts from the proposal (packages/pricing PROPOSED_SETS) for the countries that have no prices yet. Nothing is in force before each is confirmed.",
+   "summary": "Drafts from the proposal (infra/shared/pricing PROPOSED_SETS) for the countries that have no prices yet. Nothing is in force before each is confirmed.",
    "command": "platform country-prices proposal"
   },
   {

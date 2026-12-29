@@ -9,7 +9,7 @@ export const layoutFor = (w: number): 'mobile' | 'desktop' => (w < 768 ? 'mobile
 /** Widths that keep a full-page screenshot (home page only). */
 export const SCREENSHOT_WIDTHS: readonly Width[] = [360, 768, 1280]
 
-/** The shared height of buttons and fields on phones (docs/MOBILE_UI.md). */
+/** The shared height of buttons and fields on phones (infra/docs/MOBILE_UI.md). */
 export const MIN_TAP = 32
 export const WARN_TAP = 32
 /** Tap targets are checked at touch widths (phones, tablets); 1280 and up are mouse-driven. */
@@ -82,7 +82,7 @@ export interface Manifest {
   skipped: Skipped[]
 }
 
-export const OUTPUT_DIR = 'tests/responsive/output'
+export const OUTPUT_DIR = 'infra/tests/responsive/output'
 export const MANIFEST_PATH = `${OUTPUT_DIR}/manifest.json`
 export const FINDINGS_PATH = `${OUTPUT_DIR}/findings.jsonl`
 export const DRAFT_TITLE_PREFIX = 'responsive-sweep:'

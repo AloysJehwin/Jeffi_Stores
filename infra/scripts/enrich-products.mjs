@@ -11,9 +11,9 @@
  * Promotion happens via the admin approval queue, NOT here.
  *
  * Usage:
- *   node scripts/enrich-products.mjs --limit=50
- *   node scripts/enrich-products.mjs --limit=5 --dry-run
- *   node scripts/enrich-products.mjs --product=<uuid>
+ *   node infra/scripts/enrich-products.mjs --limit=50
+ *   node infra/scripts/enrich-products.mjs --limit=5 --dry-run
+ *   node infra/scripts/enrich-products.mjs --product=<uuid>
  *
  * Env:
  *   DATABASE_URL        postgres://... the database to stage into (required)

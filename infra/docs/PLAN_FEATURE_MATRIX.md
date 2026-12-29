@@ -47,7 +47,7 @@ Last updated: 2026-12-15 (admin panel table regenerated from the seed).
 
 ## Admin Panel (`admin-{slug}.jeffistores.in`)
 
-Generated from the scope registry (`packages/store-core/src/lib/auth/scopes.ts`) and the plans seed
+Generated from the scope registry (`infra/shared/store-core/src/lib/auth/scopes.ts`) and the plans seed
 (`controller-service/database/seeds/seed-plans.sql`), which is authoritative; `controller-service/tests/lib/plan-scope-audit.test.ts`
 checks that every store scope is in a plan and the tiers nest. A row is the `:read` scope (or the only one); its `:write` follows the same plans.
 
@@ -148,7 +148,7 @@ checks that every store scope is in a plan and the tiers nest. A row is the `:re
 
 ## Infrastructure per Plan
 
-Every store runs on its own server(s); sizes are presets floored by `plans.min_preset` (`packages/store-core/src/lib/compute/presets.ts`).
+Every store runs on its own server(s); sizes are presets floored by `plans.min_preset` (`infra/shared/store-core/src/lib/compute/presets.ts`).
 
 | Resource | Basic | Grow (`growth`) | Pro | Enterprise |
 |---------|-------|--------|-----|-----------|

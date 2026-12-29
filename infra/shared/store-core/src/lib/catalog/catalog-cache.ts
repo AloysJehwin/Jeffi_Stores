@@ -1,5 +1,5 @@
 // What of the storefront catalog is cached, for how long, and under which request params.
-// Policy and invalidation: docs/plans/infra/CACHING.md.
+// Policy and invalidation: infra/docs/plans/infra/CACHING.md.
 import { normalizeProductSort } from '@jeffi/api-contracts'
 import { cacheActive } from '@/lib/cache'
 import { cachedStoreRead, type StoreReadOptions } from '@/lib/cache/scope'

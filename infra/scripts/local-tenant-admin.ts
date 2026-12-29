@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 // Create a super_admin for a LOCAL tenant so you can log in to its admin panel.
-//   npx tsx scripts/local-tenant-admin.ts <slug> <email> [name]
+//   npx tsx infra/scripts/local-tenant-admin.ts <slug> <email> [name]
 // Login is email-OTP (no password). With mail disabled locally the OTP prints to the dev-server
 // console; or read it from Redis. LOCAL ONLY — connects to the tenant's own localhost DB.
 import { config as loadEnv } from 'dotenv'
@@ -14,7 +14,7 @@ const slug = process.argv[2]
 const email = process.argv[3]
 const name = process.argv[4] || email?.split('@')[0] || 'Owner'
 if (!slug || !email) {
-  console.error('Usage: npx tsx scripts/local-tenant-admin.ts <slug> <email> [name]')
+  console.error('Usage: npx tsx infra/scripts/local-tenant-admin.ts <slug> <email> [name]')
   process.exit(1)
 }
 const base = process.env.DATABASE_URL
@@ -38,7 +38,7 @@ async function main() {
     database: tenantDb,
   })
   await c.connect().catch(() => {
-    console.error(`Could not connect to ${tenantDb}. Create the tenant first: npx tsx scripts/local-tenant.ts ${slug}`)
+    console.error(`Could not connect to ${tenantDb}. Create the tenant first: npx tsx infra/scripts/local-tenant.ts ${slug}`)
     process.exit(1)
   })
 

@@ -47,18 +47,18 @@ row per billed line and UTC day, and each source's last sync in `platform_cost_s
 
 | Source | What it reads | Settings (controller secrets only; `COSTS_*` never reach store pods) | Set up |
 | --- | --- | --- | --- |
-| Google Cloud (Gemini, Veo) | The BigQuery billing export (standard usage cost), daily, by service, with credits as their own rows | `COSTS_GCP_BILLING_TABLE` (`project.dataset.table`), `COSTS_GCP_WIF_AUDIENCE`, `COSTS_GCP_SERVICE_ACCOUNT`, optional `COSTS_GCP_JOB_PROJECT`; signs in with the pod's token through workload identity federation, no keys | Console: Billing → Billing export → BigQuery export (standard usage cost) on. Then `COSTS_GCP_BILLING_DATASET=proj.dataset bash deploy/gcp/costs.sh --apply` (pool `jeffi-pods`, service account `jeffi-cost-reader`) prints the settings |
-| AWS | Cost Explorer, daily, by service and by the `jeffi-tenant` tag (store servers, their database volumes and dedicated RDS carry it) | `COSTS_AWS_ROLE_ARN` (assumed with the pod's web identity token), or `COSTS_AWS_ACCESS_KEY_ID` + `COSTS_AWS_SECRET_ACCESS_KEY` | `bash deploy/aws/costs/apply.sh --apply` (role `jeffi-cost-reader`, Cost Explorer read only, activates the cost allocation tag) |
-| Azure | Cost Management query, daily, by service | `COSTS_AZURE_TENANT_ID`, `COSTS_AZURE_CLIENT_ID`, `COSTS_AZURE_SUBSCRIPTION_ID` (fall back to `TEAM_AZURE_*`); the pod's federated token or `COSTS_AZURE_CLIENT_SECRET` | `bash deploy/azure/costs.sh --apply` (Cost Management Reader on the subscription for the app) |
+| Google Cloud (Gemini, Veo) | The BigQuery billing export (standard usage cost), daily, by service, with credits as their own rows | `COSTS_GCP_BILLING_TABLE` (`project.dataset.table`), `COSTS_GCP_WIF_AUDIENCE`, `COSTS_GCP_SERVICE_ACCOUNT`, optional `COSTS_GCP_JOB_PROJECT`; signs in with the pod's token through workload identity federation, no keys | Console: Billing → Billing export → BigQuery export (standard usage cost) on. Then `COSTS_GCP_BILLING_DATASET=proj.dataset bash infra/deploy/gcp/costs.sh --apply` (pool `jeffi-pods`, service account `jeffi-cost-reader`) prints the settings |
+| AWS | Cost Explorer, daily, by service and by the `jeffi-tenant` tag (store servers, their database volumes and dedicated RDS carry it) | `COSTS_AWS_ROLE_ARN` (assumed with the pod's web identity token), or `COSTS_AWS_ACCESS_KEY_ID` + `COSTS_AWS_SECRET_ACCESS_KEY` | `bash infra/deploy/aws/costs/apply.sh --apply` (role `jeffi-cost-reader`, Cost Explorer read only, activates the cost allocation tag) |
+| Azure | Cost Management query, daily, by service | `COSTS_AZURE_TENANT_ID`, `COSTS_AZURE_CLIENT_ID`, `COSTS_AZURE_SUBSCRIPTION_ID` (fall back to `TEAM_AZURE_*`); the pod's federated token or `COSTS_AZURE_CLIENT_SECRET` | `bash infra/deploy/azure/costs.sh --apply` (Cost Management Reader on the subscription for the app) |
 | Anthropic (the Console organization "Jeffi Stores", converted to a team organization 2026-11-30 so it has Admin keys) | Usage and Cost Analytics API (`client.beta.organization.analytics.cost`), daily, by model, the platform's workspaces | `COSTS_ANTHROPIC_ADMIN_KEY` (an Admin API key, `sk-ant-admin01-…`); optional `COSTS_ANTHROPIC_WORKSPACE_IDS` (else `ai_provider_identities`) | An org admin: platform.claude.com/settings/admin-keys → Create admin key (name, expiry) → copy it (shown once) |
 | Twilio | Usage records, daily total incl. subaccounts | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (already set) | none |
 | Razorpay | Fee per payment for subscription charges and wallet top-ups | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (already set) | none |
 | By hand | Any bill: Replicate, Sarvam, fixed charges (numbers, DLT, domains), credits | | Bills card → Record a bill |
 
-Store `COSTS_*` settings with `scripts/team-access-secret.sh` (production Secrets Manager + Key Vault and the local
-overrides; never `jeffi/local` or `jeffi/store`), e.g. `scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY` (hidden
+Store `COSTS_*` settings with `infra/scripts/team-access-secret.sh` (production Secrets Manager + Key Vault and the local
+overrides; never `jeffi/local` or `jeffi/store`), e.g. `infra/scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY` (hidden
 prompt), then restart the controller. AWS, Azure and Google sign in with the controller pod's identity, so off the pod
-(a laptop) their tiles say Production only and the sync skips them. Not `scripts/set-secret.sh`: it also writes `jeffi/store` and `jeffi/local`.
+(a laptop) their tiles say Production only and the sync skips them. Not `infra/scripts/set-secret.sh`: it also writes `jeffi/store` and `jeffi/local`.
 
 AWS Cost Explorer charges $0.01 per request, so the AWS fetcher reserves each request (pages included) in
 `platform_cost_api_calls` first and stops at 10 a UTC day (`lib/costs/budget.ts`; `COSTS_AWS_DAILY_CALL_LIMIT` can lower
@@ -68,7 +68,7 @@ Syncs: the `cost_sync` cron daily at 10:30 IST (`/api/cron/cost-sync`) and Bills
 (`POST /api/admin/ecom/billing/costs/sync`, `ecom_billing:write`), each reading the last 35 days and replacing that
 source's rows for them (bills get revised). A source that isn't set up is skipped. Hand-entered bills:
 `GET/POST/DELETE /api/admin/ecom/billing/costs`. The Anthropic fetcher is the one allowlisted provider-SDK import outside
-the gateway (`scripts/ai-routing-allowlist.txt`): it reads billing with an admin key and makes no model call.
+the gateway (`infra/scripts/ai-routing-allowlist.txt`): it reads billing with an admin key and makes no model call.
 
 Where a bill covers a period it wins:
 - an AI provider's bill replaces that provider's gateway per-call cost (the AI providers card shows both);

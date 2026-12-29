@@ -6,10 +6,10 @@
 <h2>What it does and who uses it</h2>
 <div class="callout"><strong>The rule.</strong> Every AI call goes through the gateway, and every call is charged to a wallet at store pricing. App code has no direct path to a model: store-core's AI client is the only way in, and when the gateway or every provider fails, the call fails. Provider keys live only in the platform's secret stores. The one exception is the <a href="../services/voice.html">voice service</a>, which calls Claude and its speech providers directly for live calls and reports its usage back.</div>
 <div class="grid">
-<div class="card"><h3>Gateway</h3><p><code>ai-platform/gateway</code>: providers, order and fallback, the durable queue, the cache, pricing.</p></div>
-<div class="card"><h3>SDK</h3><p><code>ai-platform/sdk</code>: what apps import. It talks HTTP to the gateway and waits for the result, so callers stay simple.</p></div>
-<div class="card"><h3>App billing</h3><p>In <code>packages/store-core/src/lib/ai/</code>: hold the price on the wallet before a call, true it up after, and log the usage.</p></div>
-<div class="card"><h3>OCR sidecar</h3><p><code>ai-platform/paddleocr</code>: a small PaddleOCR service for reading documents, used for business verification.</p></div>
+<div class="card"><h3>Gateway</h3><p><code>ai-gateway-service/gateway</code>: providers, order and fallback, the durable queue, the cache, pricing.</p></div>
+<div class="card"><h3>SDK</h3><p><code>ai-gateway-service/sdk</code>: what apps import. It talks HTTP to the gateway and waits for the result, so callers stay simple.</p></div>
+<div class="card"><h3>App billing</h3><p>In <code>infra/shared/store-core/src/lib/ai/</code>: hold the price on the wallet before a call, true it up after, and log the usage.</p></div>
+<div class="card"><h3>OCR sidecar</h3><p><code>ocr-service</code>: a small PaddleOCR service for reading documents, used for business verification.</p></div>
 </div>
 <p>Who calls it: every app pod, the flagship's and each store's. The admin assistant, site and Showcase builds, product copy and images, campaigns, workflows and the controller's own tools all reach it through store-core's AI client.</p>
 </section>
@@ -192,14 +192,14 @@ sequenceDiagram
 <section id="source">
 <h2>Source map</h2>
 <ul>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/ai-platform">ai-platform/</a> and its <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/README.md">README</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/gateway/src/server.ts">ai-platform/gateway/src/server.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/gateway/src/queue.ts">ai-platform/gateway/src/queue.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/ai-platform/gateway/src/providers">ai-platform/gateway/src/providers/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/gateway/src/pricing.ts">ai-platform/gateway/src/pricing.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/ai-client.ts">packages/store-core/src/lib/shared/ai-client.ts</a>, the only way app code reaches a model</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/ai/billing.ts">packages/store-core/src/lib/ai/billing.ts</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/ai/paid-generation.ts">paid-generation.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-ai-gateway-service.yaml">deploy/k8s/platform/48-ai-gateway-service.yaml</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/ai-gateway-service">ai-gateway-service/</a> and its <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-gateway-service/README.md">README</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-gateway-service/gateway/src/server.ts">ai-gateway-service/gateway/src/server.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-gateway-service/gateway/src/queue.ts">ai-gateway-service/gateway/src/queue.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/ai-gateway-service/gateway/src/providers">ai-gateway-service/gateway/src/providers/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-gateway-service/gateway/src/pricing.ts">ai-gateway-service/gateway/src/pricing.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/shared/ai-client.ts">infra/shared/store-core/src/lib/shared/ai-client.ts</a>, the only way app code reaches a model</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/ai/billing.ts">infra/shared/store-core/src/lib/ai/billing.ts</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/ai/paid-generation.ts">paid-generation.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/48-ai-gateway-service.yaml">infra/deploy/k8s/platform/48-ai-gateway-service.yaml</a></li>
 </ul>
 </section>
 </main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

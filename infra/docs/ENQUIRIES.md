@@ -100,7 +100,7 @@ closely at the first store that connects each of them:
 
 ## For developers
 
-`packages/store-core/src/lib/enquiries/`: `sources.ts` (the three sites as data), `parse.ts` (what each sends), `pull.ts` and
+`infra/shared/store-core/src/lib/enquiries/`: `sources.ts` (the three sites as data), `parse.ts` (what each sends), `pull.ts` and
 `state.ts` (reading with the key, where it stopped), `receive.ts` (the public addresses, `/api/webhooks/enquiries/<source>/<secret>`
 on the store's own host), `connection.ts` (keys and addresses). The job is `enquiries_sync`. Everything a site sends is kept in
 `channel_enquiries.raw`, so a field with an unexpected name is not lost. A buyer's details never go into a log or an error.

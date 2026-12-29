@@ -1,6 +1,6 @@
 # The databases' own CA: cert-manager signs the flagship Postgres's certificate (and each store database's,
 # tenant-workload.ts) with it, and clients verify against it (DB_SSL=verify, DB_SSL_CA = this CA's certificate,
-# flagship-postgres-tls's ca.crt) once the running Postgres serves it (deploy/azure/pg-harden.sh). Internal only: no
+# flagship-postgres-tls's ca.crt) once the running Postgres serves it (infra/deploy/azure/pg-harden.sh). Internal only: no
 # public CA can name a cluster address.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -27,7 +27,7 @@ metadata: { name: jeffi-db-ca }
 spec:
   ca: { secretName: jeffi-db-ca }
 ---
-# Postgres reads its certificate at start and on reload (deploy/azure/pg-harden.sh copies a renewed one in), so a
+# Postgres reads its certificate at start and on reload (infra/deploy/azure/pg-harden.sh copies a renewed one in), so a
 # long life keeps renewals rare: cert-manager renews a year before the end.
 apiVersion: cert-manager.io/v1
 kind: Certificate

@@ -13,14 +13,14 @@ NEXT=
 BCTX=.
 case $SERVICE in
   controller|storefront|admin|business|showcase)
-              REPO=jeffi-stores-$SERVICE-service; BUILD=(-f deploy/next-app.Dockerfile --build-arg "APP=$SERVICE-service"); NEXT=1 ;;
-  messaging)  REPO=jeffi-stores-messaging-service;  BUILD=(-f deploy/services.Dockerfile --target messaging) ;;
-  documents)  REPO=jeffi-stores-document-service;   BUILD=(-f deploy/services.Dockerfile --target documents) ;;
-  public-api) REPO=jeffi-stores-public-api-service; BUILD=(-f deploy/services.Dockerfile --target public-api) ;;
-  mobile)     REPO=jeffi-stores-mobile-service;     BUILD=(-f deploy/services.Dockerfile --target mobile) ;;
+              REPO=jeffi-stores-$SERVICE-service; BUILD=(-f infra/deploy/next-app.Dockerfile --build-arg "APP=$SERVICE-service"); NEXT=1 ;;
+  messaging)  REPO=jeffi-stores-messaging-service;  BUILD=(-f infra/deploy/services.Dockerfile --target messaging) ;;
+  documents)  REPO=jeffi-stores-document-service;   BUILD=(-f infra/deploy/services.Dockerfile --target documents) ;;
+  public-api) REPO=jeffi-stores-public-api-service; BUILD=(-f infra/deploy/services.Dockerfile --target public-api) ;;
+  mobile)     REPO=jeffi-stores-mobile-service;     BUILD=(-f infra/deploy/services.Dockerfile --target mobile) ;;
   voice)      REPO=jeffi-stores-voice-service;      BUILD=(-f voice-service/Dockerfile) ;;
-  # Its Dockerfile copies sdk/ and gateway/, so the build context is the ai-platform folder.
-  ai-gateway) REPO=jeffi-stores-ai-gateway-service; BUILD=(-f ai-platform/gateway/Dockerfile); BCTX=ai-platform ;;
+  # Its Dockerfile copies sdk/ and gateway/, so the build context is the ai-gateway-service folder.
+  ai-gateway) REPO=jeffi-stores-ai-gateway-service; BUILD=(-f ai-gateway-service/gateway/Dockerfile); BCTX=ai-gateway-service ;;
   *) echo "unknown service $SERVICE" >&2; exit 1 ;;
 esac
 IMAGE=$REGISTRY/$REPO:$TAG
@@ -38,7 +38,7 @@ if [ -n "${NEXT:-}" ]; then
     python3 -c 'import json,sys
 for k,v in json.load(sys.stdin).items():
     if k.startswith("NEXT_PUBLIC_") and isinstance(v,str): print(f"{k}={v}")') ||
-    { echo "cannot read jeffi/production/build: run bash deploy/k8s/bootstrap/build-secret.sh" >&2; exit 1; }
+    { echo "cannot read jeffi/production/build: run bash infra/deploy/k8s/bootstrap/build-secret.sh" >&2; exit 1; }
   while IFS= read -r line; do ARGS+=(--build-arg "$line"); done <<<"$PUBLIC"
   # The AI summaries default may live in the environment (CI repo vars) rather than the secret.
   for k in NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY; do

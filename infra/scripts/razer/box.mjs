@@ -114,7 +114,7 @@ async function cmdPreview(a) {
     '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
     ...set.flatMap(x => ['-e', x]),
     '-v', `${wt}:/app`, '-v', '/etc/jeffi/test-store/tls/ca.pem:/run/test-store/ca.pem:ro', '-v', 'jeffi-test_tokens:/run/tokens:ro',
-    '-w', '/app', PREVIEW_IMAGE, 'node', 'deploy/load-secrets.mjs'])
+    '-w', '/app', PREVIEW_IMAGE, 'node', 'infra/deploy/load-secrets.mjs'])
   if (r.status !== 0) die(`could not start the preview: ${r.stderr.trim()}`, 1)
   // The slice exists once a container is in it; its cap is runtime-only (/run), gone after a reboot.
   const cap = sh('sudo', ['-n', 'systemctl', 'set-property', '--runtime', PREVIEW_SLICE, `MemoryMax=${PREVIEW_TOTAL}`, 'MemorySwapMax=0'])

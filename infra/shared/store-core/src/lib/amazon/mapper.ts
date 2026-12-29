@@ -5,7 +5,7 @@ import type { ConversionRule } from '@/lib/channel-standard/types'
 
 // Amazon SP-API listings for a product row (lib/merchant/product-fetch.ts), through the channel
 // product standard (lib/channel-standard): sub-variants included, the theme from the product type's
-// schema, unit images, and nothing invented (docs/plans/CHANNEL_PRODUCT_STANDARD.md).
+// schema, unit images, and nothing invented (infra/docs/plans/CHANNEL_PRODUCT_STANDARD.md).
 
 export type { AmazonListing }
 

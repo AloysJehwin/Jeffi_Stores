@@ -16,13 +16,13 @@ vi.mock('@/lib/catalog/site-controls', async orig => {
 const invoice = vi.hoisted(() => ({ assignInvoiceNumber: vi.fn(async () => null) }))
 vi.mock('@/lib/documents/invoice', () => invoice)
 vi.mock('@/lib/email', () => ({ sendOrderStatusUpdate: vi.fn(async () => {}) }))
-vi.mock('../../../../document-service/src/lib/site-controls', async orig => ({
-  ...(await orig<typeof import('../../../../document-service/src/lib/site-controls')>()),
+vi.mock('../../../../../document-service/src/lib/site-controls', async orig => ({
+  ...(await orig<typeof import('../../../../../document-service/src/lib/site-controls')>()),
   getFeatureFlags: async () => ({ ...flags }),
 }))
 const mails = vi.hoisted(() => [] as unknown[][])
 const mailer = vi.hoisted(() => (kind: string) => async (...said: unknown[]) => (mails.push([kind, ...said]), { success: true }))
-vi.mock('../../../../document-service/src/lib/mail', () => ({
+vi.mock('../../../../../document-service/src/lib/mail', () => ({
   sendInvoiceFinalizedEmail: mailer('invoice'),
   sendBusinessInvoiceGeneratedEmail: mailer('business'),
 }))
@@ -37,7 +37,7 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
   let tracking: typeof import('@/lib/shipping/manual-tracking')
   let placement: typeof import('@/lib/orders/placement')
-  let invoiceStock: typeof import('../../../../document-service/src/lib/invoice-stock')
+  let invoiceStock: typeof import('../../../../../document-service/src/lib/invoice-stock')
   const tag = uniqueSuffix()
   const productIds: string[] = []
   const orderIds: string[] = []
@@ -72,7 +72,7 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
     db = await import('@/lib/shared/db')
     tracking = await import('@/lib/shipping/manual-tracking')
     placement = await import('@/lib/orders/placement')
-    invoiceStock = await import('../../../../document-service/src/lib/invoice-stock')
+    invoiceStock = await import('../../../../../document-service/src/lib/invoice-stock')
   })
   beforeEach(() => {
     flags.inventoryValidationEnabled = true
@@ -163,7 +163,7 @@ describe.skipIf(!API_DB_ENABLED)('own carrier from confirmed (real DB)', () => {
   })
 
   it('mails the invoice of an order that waited for its goods when it gets its number, once', async () => {
-    const { number } = await import('../../../../document-service/src/admin/invoices/system')
+    const { number } = await import('../../../../../document-service/src/admin/invoices/system')
     const numberOf = async (id: string) => (await (await number({} as any, { params: Promise.resolve({ id }) })).json()).invoice_number as string
     invoice.assignInvoiceNumber.mockImplementation((async (_: unknown, id: string) => numberOf(id)) as any)
     const p = await product(500)

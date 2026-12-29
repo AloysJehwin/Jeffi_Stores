@@ -1,7 +1,7 @@
 # UPI payments
 
 How a merchant collects UPI. The build contract (API shapes, sessions, bank alerts) is
-`docs/plans/UPI_UPG_V2.md`; this page is the operator's view. v1's platform / own / manual modes are gone.
+`infra/docs/plans/UPI_UPG_V2.md`; this page is the operator's view. v1's platform / own / manual modes are gone.
 
 ## Provider — chosen automatically
 
@@ -96,7 +96,7 @@ The handler never trusts the body's state: it re-fetches the order status from P
 ## PhonePe Autopay (customer subscriptions)
 
 A subscription checkout shows the UPI section only when the store's UPI provider is `phonepe`
-(`docs/plans/UPI_UPG_V2.md` §6). With UPG or no UPI the section is hidden and Razorpay Subscriptions are
+(`infra/docs/plans/UPI_UPG_V2.md` §6). With UPG or no UPI the section is hidden and Razorpay Subscriptions are
 unchanged. **Autopay must be enabled on the merchant's PhonePe Business account** (PhonePe turns it on per
 account); until then mandate setup is rejected and the customer is told to pick another method.
 

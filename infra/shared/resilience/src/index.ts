@@ -1,4 +1,4 @@
-// Timeouts, retries, circuit breakers and bulkheads for outbound calls. docs/plans/infra/RESILIENCE.md.
+// Timeouts, retries, circuit breakers and bulkheads for outbound calls. infra/docs/plans/infra/RESILIENCE.md.
 export { CircuitBreaker, type BreakerPolicy } from './breaker'
 export { Bulkhead } from './bulkhead'
 export { ResilienceRejectedError, isRejected, type RejectReason } from './errors'

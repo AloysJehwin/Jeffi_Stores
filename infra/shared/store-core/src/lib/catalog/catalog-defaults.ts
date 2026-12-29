@@ -1,5 +1,5 @@
 // What a product inherits from its brand and category when it leaves a field blank
-// (docs/BRAND_CATEGORY_PLAN.md §5). Pure helpers plus SQL fragments; no DB import.
+// (infra/docs/BRAND_CATEGORY_PLAN.md §5). Pure helpers plus SQL fragments; no DB import.
 import { BRAND_PRODUCT_DEFAULTS } from './brand-fields'
 
 /** `json_build_object(...) AS brand_defaults` for a query that joins brands as `b`. */

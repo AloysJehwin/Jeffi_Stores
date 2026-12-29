@@ -9,7 +9,7 @@ that affects the mobile viewport lands here too, in the same PR.
 
 ## Ground rules
 
-- **One palette.** `packages/design-tokens` is the only place a brand colour, radius or font is defined. The web
+- **One palette.** `infra/shared/design-tokens` is the only place a brand colour, radius or font is defined. The web
   (`tailwind.config.ts` → `:root`/`.dark` via `addBase`) and the app (`client/tailwind.config.js`, `src/theme.ts`)
   both read it. No hex literals in app screens: use the semantic classes (`bg-surface`, `bg-surface-elevated`,
   `text-foreground`, `text-foreground-muted`, `border-border-default`, `bg-accent-500`, `text-primary-500`).

@@ -10,7 +10,7 @@ import { status } from '../../theme'
 import { INDIA_REGION } from '@jeffi/i18n'
 import {
   addressFormat, countryCodeFor, countryNameFor, postcodeLabel, postcodeMatches, regionOf, type AddressField, type AddressFormat,
-} from '../../../../../packages/store-core/src/lib/shared/address-formats'
+} from '../../../../../infra/shared/store-core/src/lib/shared/address-formats'
 import { phoneLooksValid } from '../../lib/phone'
 import { useStoreRegion } from '../../stores/regionStore'
 

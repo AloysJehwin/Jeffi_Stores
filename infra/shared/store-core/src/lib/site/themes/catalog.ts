@@ -3,7 +3,7 @@ import { uiStyle, type UiStyle, type UiStyleId } from '../studio/ui-styles'
 import type { DesignDirection, StudioTheme } from '../studio/types'
 
 // Ready-made themes: five of the studio's design styles, five palettes each. A theme is a style's pre-built pages
-// (templates/, made by scripts/site-themes/generate-templates.ts) worn in one palette, with the style's fonts and shape
+// (templates/, made by infra/scripts/site-themes/generate-templates.ts) worn in one palette, with the style's fonts and shape
 // tokens. Client-safe: the wizard and Site Builder draw the gallery from this file; the pages load server-side
 // (templates.ts).
 

@@ -2,7 +2,7 @@
 
 Status: done on `claude/call-site-parity-597645`, 2026-12-18. Scope: the inputs a Showcase design gets when an outreach
 call builds it, compared with what an owner gives on ecom. Paths are relative to `controller-service/` unless they
-start with `packages/` or `docs/`.
+start with `infra/shared/` or `infra/docs/`.
 
 ## 1. The live case
 

@@ -45,7 +45,7 @@ spec:
             - { name: WEB_CONCURRENCY, value: '1' }
             - { name: IN_PROCESS_CRON, value: 'false' }
             - { name: CLIENT_CERT_PROXY, value: traefik }
-            # Sign-ups from the countries of SIGNUP_ALLOWLIST (docs/STORES_ABROAD.md); staff approve each store. A
+            # Sign-ups from the countries of SIGNUP_ALLOWLIST (infra/docs/STORES_ABROAD.md); staff approve each store. A
             # platform_infra row intl_signups_enabled = false closes them without a release.
             - { name: INTL_SIGNUPS_ENABLED, value: 'true' }
             # The custom Showcase design for a price (lib/showcase-custom): off until the founder has seen the proof.
@@ -65,7 +65,7 @@ spec:
             - { name: OTEL_TRACES_SAMPLER_ARG, value: '1.0' }
             - { name: NODE_OPTIONS, value: --max-old-space-size=1024 }
             # It serves /api/ecom, /api/internal and the webhooks on the apex, so the origin lock covers it too
-            # (40-store-services.yaml, deploy/aws/edge/README.md); EDGE_ORIGIN_SECRET comes with jeffi/production.
+            # (40-store-services.yaml, infra/deploy/aws/edge/README.md); EDGE_ORIGIN_SECRET comes with jeffi/production.
             - { name: EDGE_ORIGIN_ENFORCE, value: '0' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
@@ -122,7 +122,7 @@ spec:
   selector: { app: controller-service, jeffi.io/tenant: jeffi-stores }
   ports: [{ name: http, port: 3000, targetPort: http }]
 ---
-# Held at 2 pods: a third needs room in the flagship's connection budget (docs/plans/infra/K8S_WORKLOADS.md).
+# Held at 2 pods: a third needs room in the flagship's connection budget (infra/docs/plans/infra/K8S_WORKLOADS.md).
 # Targets are average usage per pod, not a share of the (deliberately small) request.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

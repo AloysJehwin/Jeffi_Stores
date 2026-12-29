@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Route inventory for the Fastify services: every route registered in a service's server file must be
-// referenced (by path) in one of that service's tests, unless it sits in scripts/service-routes-allowlist.json.
+// referenced (by path) in one of that service's tests, unless it sits in infra/scripts/service-routes-allowlist.json.
 // The allowlist only shrinks: an entry whose route gained a test, or no longer exists, fails too.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 // `prefixes` maps a registering variable to the prefix it was registered under (app.register(..., { prefix })).
 export const SERVICES = {
@@ -71,7 +71,7 @@ export function check({ routesByService, testTextByService, allowlist }) {
 }
 
 function main() {
-  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'scripts/service-routes-allowlist.json'), 'utf8'))
+  const allowlist = JSON.parse(fs.readFileSync(path.join(root, 'infra/scripts/service-routes-allowlist.json'), 'utf8'))
   const routesByService = {}
   const testTextByService = {}
   for (const [svc, cfg] of Object.entries(SERVICES)) {

@@ -3,7 +3,7 @@
 # Phases, in order: check, copy (while everything runs), switch (the window, then restart), verify, finish,
 # grow (days later: deletes the old root partition and grows the new root over it). Until grow the old root
 # still boots, and undo (run on the old system) puts the data partition back as it was.
-# Times, traps and the way back: docs/ops/razer-box-cleanup.md. Rehearsal on an image: root-move-rehearse.sh.
+# Times, traps and the way back: infra/docs/ops/razer-box-cleanup.md. Rehearsal on an image: root-move-rehearse.sh.
 set -euo pipefail
 shopt -s nullglob dotglob
 

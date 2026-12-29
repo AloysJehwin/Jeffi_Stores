@@ -59,7 +59,7 @@ export interface DataToolbarProps {
   clear?: string[]
   /** Hide the filter selects on small screens (a filter sheet covers them). */
   hideFiltersBelow?: 'sm' | 'md' | 'lg'
-  /** The phone filter button: it stays beside the search field while `children` fold behind "…" (docs/MOBILE_UI.md). */
+  /** The phone filter button: it stays beside the search field while `children` fold behind "…" (infra/docs/MOBILE_UI.md). */
   filterButton?: ReactNode
   children?: ReactNode
 }

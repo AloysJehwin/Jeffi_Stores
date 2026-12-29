@@ -4,7 +4,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { requestBodyLimit, UPLOAD_MAX_BYTES } from '@/lib/shared/upload-limits'
 
-const root = path.resolve(__dirname, '../../../..')
+const root = path.resolve(__dirname, '../../../../..')
 const MB = 1024 * 1024
 const ordinary = 10 * MB + 64 * 1024
 
@@ -46,7 +46,7 @@ describe('upload limits', () => {
   })
 
   it('has Next hold more than the largest body it lets through', () => {
-    const { baseConfig } = createRequire(__filename)(path.join(root, 'packages/store-core/next.base.js'))
+    const { baseConfig } = createRequire(__filename)(path.join(root, 'infra/shared/store-core/next.base.js'))
     for (const app of ['controller', 'storefront', 'admin', 'business']) {
       expect(baseConfig({ app }).experimental.middlewareClientMaxBodySize).toBeGreaterThan(UPLOAD_MAX_BYTES + 512 * 1024)
     }

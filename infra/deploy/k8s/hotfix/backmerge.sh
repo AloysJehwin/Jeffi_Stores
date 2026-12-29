@@ -1,6 +1,6 @@
 #!/bin/bash
 # A PR into main for each live hotfix main lacks (carried.sh --list), oldest first; hotfix.yml runs it after a deploy
-# (docs/HOTFIX.md, Back-merge). Each is the hotfix cherry-picked onto main without HOTFIX.yml, with the trailers the
+# (infra/docs/HOTFIX.md, Back-merge). Each is the hotfix cherry-picked onto main without HOTFIX.yml, with the trailers the
 # drift check reads (Hotfix-Of, Hotfix-PR), on backmerge/<12-char sha>; a hotfix with that branch already is skipped.
 # On a conflict the pick goes onto the main commit production last synced from (the PR shows as conflicting), else the
 # markers are committed; either way a draft labelled hotfix-conflict. Works in a temporary worktree.
@@ -8,7 +8,7 @@
 # Usage: backmerge.sh [--dry-run]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-source deploy/k8s/hotfix/lib.sh
+source infra/deploy/k8s/hotfix/lib.sh
 DRY=false; [ "${1:-}" != --dry-run ] || DRY=true
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 REPO_SLUG=${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}
@@ -17,7 +17,7 @@ if [ -n "${GITHUB_ACTIONS:-}" ]; then
 fi
 git fetch -q origin main production
 
-todo=$(bash deploy/k8s/hotfix/carried.sh --list origin/main origin/production)
+todo=$(bash infra/deploy/k8s/hotfix/carried.sh --list origin/main origin/production)
 [ -n "$todo" ] || { echo "main carries every hotfix on production."; echo "Back-merge: main carries every hotfix." >> "$SUMMARY"; exit 0; }
 
 tmp=$(mktemp -d) wt=$tmp/main
@@ -78,11 +78,11 @@ for c in $todo; do
     markers) note="**It conflicts with main** in: $flist, and does not apply on the last synced main commit either. The conflict markers are committed: resolve them on this branch." ;;
   esac
   cat > "$tmp/body" <<EOF
-Carries hotfix ${pr:+#$pr }(\`$short\`), live from \`production\`, to main, so the next release keeps it (docs/HOTFIX.md, Back-merge).
+Carries hotfix ${pr:+#$pr }(\`$short\`), live from \`production\`, to main, so the next release keeps it (infra/docs/HOTFIX.md, Back-merge).
 
 $note
 
-Squash-merge it with the commit message as it is: the release's drift check (deploy/k8s/hotfix/carried.sh) reads its \`Hotfix-Of: $c\` trailer. If main fixed this another way, close this PR and land a commit with that trailer instead.
+Squash-merge it with the commit message as it is: the release's drift check (infra/deploy/k8s/hotfix/carried.sh) reads its \`Hotfix-Of: $c\` trailer. If main fixed this another way, close this PR and land a commit with that trailer instead.
 EOF
   if $DRY; then
     echo "--- would push $br and open: $title${conflict:+ (draft, conflict: $conflict)}"; cat "$tmp/body"; g show --stat --format='%an%n%B' HEAD | head -40

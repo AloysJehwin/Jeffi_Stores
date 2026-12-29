@@ -18,7 +18,7 @@ import { sitePacks } from '@/lib/site/packs'
 import { builtInTemplates } from '@/lib/site/templates'
 import { STORE_TEMPLATES } from '@/lib/site/themes/templates/index'
 
-const ROOT = join(__dirname, '../../../..')
+const ROOT = join(__dirname, '../../../../..')
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]))
@@ -75,7 +75,7 @@ const LINK = /\bhref=\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\bhref\s*[=:]\s*([
 const links = (source: string) => [...source.matchAll(LINK)].flatMap(m => strings(m[0])).filter(href => !href.startsWith('/api/') && href !== '/x')
 
 /** Links that a moved address leads on (moved-pages.ts). */
-const LEADS_ON = ['packages/store-core/src/components/visitor/ProductDetailClient.tsx: /legal/terms (no such policy)']
+const LEADS_ON = ['infra/shared/store-core/src/components/visitor/ProductDetailClient.tsx: /legal/terms (no such policy)']
 
 const dead = (at: string, hrefs: string[], everywhere = true) =>
   hrefs.flatMap(href => (wrong(href, everywhere) ? [`${at}: ${href} (${wrong(href, everywhere)})`] : []))
@@ -109,7 +109,7 @@ describe('links of the shop', () => {
   })
 
   it('has none in the code of the shop and the portal', () => {
-    const dirs = ['packages/store-core/src/components/visitor', 'packages/store-core/src/components/shared', 'packages/store-core/src/lib/site', 'storefront-service/src/app', 'business-service/src/app']
+    const dirs = ['infra/shared/store-core/src/components/visitor', 'infra/shared/store-core/src/components/shared', 'infra/shared/store-core/src/lib/site', 'storefront-service/src/app', 'business-service/src/app']
     const code = dirs.flatMap(d => files(join(ROOT, d))).filter(f => /\.tsx?$/.test(f) && !/\/app\/(?:api|\(vault\))\//.test(f))
     const found = code.map(f => ({ at: relative(ROOT, f), hrefs: links(readFileSync(f, 'utf8')) }))
     expect(found.flatMap(f => f.hrefs).length).toBeGreaterThan(200)

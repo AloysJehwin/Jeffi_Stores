@@ -465,7 +465,7 @@ export async function generateBrochurePDF(products: BrochureProductInput[], opts
   return done
 }
 
-/** Cover background image, if a curated one has been dropped in packages/store-core/assets/images. */
+/** Cover background image, if a curated one has been dropped in infra/shared/store-core/assets/images. */
 function loadCoverImage(): string | null {
   const candidates = ['brochure-cover.png', 'brochure-cover.jpg', 'brochure-cover.jpeg']
   for (const f of candidates) {
@@ -480,7 +480,7 @@ function loadCoverImage(): string | null {
 }
 
 /**
- * Page 1 — advertising cover. Uses packages/store-core/assets/images/brochure-cover.* as a full-bleed
+ * Page 1 — advertising cover. Uses infra/shared/store-core/assets/images/brochure-cover.* as a full-bleed
  * hero if present; otherwise paints a branded green gradient. Overlaid: logo,
  * store name, brochure title, optional promo line, contact/GST, generated date.
  */

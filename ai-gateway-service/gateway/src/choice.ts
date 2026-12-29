@@ -1,6 +1,6 @@
 // A request's chosen `provider` and `model`: checked before any provider is called, then the request runs on exactly
 // that provider (no fallthrough). Also the active-providers list (GET /v1/providers/active). See
-// docs/plans/AI_GATEWAY_REALTIME.md, section 1.
+// infra/docs/plans/AI_GATEWAY_REALTIME.md, section 1.
 
 import type { ActiveCapability, ActiveProvider, ActiveProvidersResponse, ModelChoice } from '../../sdk/types'
 import { CodedHttpError } from './errors'

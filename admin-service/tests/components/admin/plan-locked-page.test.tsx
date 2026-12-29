@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { storeAbroad } from '../../../../packages/store-core/tests/helpers/next-intl'
+import { storeAbroad } from '../../../../infra/shared/store-core/tests/helpers/next-intl'
 
 let hdrs: Record<string, string> = {}
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => hdrs[k] ?? null }) }))

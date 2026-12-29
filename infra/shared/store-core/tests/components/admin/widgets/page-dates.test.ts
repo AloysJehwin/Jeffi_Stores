@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest'
 // The repo root is process.cwd(), as in the other tests that read source files. Files are read as text, never imported.
 const ROOT = process.cwd()
 const A = 'admin-service/src/app/(admin)/admin/'
-const C = 'packages/store-core/src/components/admin/'
-const ROOTS = ['admin-service/src', 'business-service/src', 'packages/store-core/src/components']
+const C = 'infra/shared/store-core/src/components/admin/'
+const ROOTS = ['admin-service/src', 'business-service/src', 'infra/shared/store-core/src/components']
 const MACHINERY = `${C}widgets/`
 
 type Need = 'period' | 'filters' | 'unfiltered'

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HARNESS_DIR = Path(__file__).resolve().parent.parent
-ROOT = HARNESS_DIR.parent.parent
+ROOT = HARNESS_DIR.parent.parent.parent
 VOICE_DIR = ROOT / "voice-service"
 VOICE_SRC = VOICE_DIR / "src"
 KEYS_FILE = Path(os.environ.get("JEFFI_VOICE_E2E_ENV") or Path.home() / ".jeffi" / "voice-e2e.env")
@@ -22,7 +22,7 @@ LOCAL_SECRET_ENV = ROOT / ".env.local"
 DEFAULT_TOKEN_FILE = Path.home() / ".jeffi" / "wif" / "token"
 CACHE_DIR = HARNESS_DIR / "cache"
 OUT_DIR = HARNESS_DIR / "out"
-WIF_MINT = ROOT / "ai-platform" / "scripts" / "local-wif-token.mjs"
+WIF_MINT = ROOT / "ai-gateway-service" / "scripts" / "local-wif-token.mjs"
 
 DEFAULT_LLM_MODEL = "claude-haiku-5-5"
 WIF_VARS = ("ANTHROPIC_ORGANIZATION_ID", "ANTHROPIC_WORKSPACE_ID", "ANTHROPIC_SERVICE_ACCOUNT_ID",

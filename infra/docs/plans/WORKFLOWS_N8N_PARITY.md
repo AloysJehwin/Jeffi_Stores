@@ -91,12 +91,12 @@ Read from n8n's repository (master, December 2026) and its docs. Paths are relat
   model and tool call with its tokens (`packages/@n8n/nodes-langchain/`, `editor-ui/src/features/execution/logs/`).
 - **Engine v2.** n8n is building a new engine (`packages/@n8n/engine`, marked "do not use") that moves towards what a
   durable per-subject engine needs: an execution as step rows, a pause as a step status, steps that return a wait
-  declaration (`docs/adr/ADR-20260902-steps-declare-waits.md`), a sweeper that fires due steps with
+  declaration (`infra/docs/adr/ADR-20260902-steps-declare-waits.md`), a sweeper that fires due steps with
   `FOR UPDATE SKIP LOCKED`, fenced step claims (`claimStep` returns `attempt`; writes compare it,
   `src/execution/step-store.ts`), crash recovery by reconciliation rather than transactions (`AGENTS.md`,
   `src/reconciliation/reconciliation-sweeper.ts`, thresholds in `src/execution/staleness.ts`), resume tokens derived
   rather than stored, the workflow revision stored with the execution, and each sub-workflow as its own execution
-  (`docs/adr/ADR-20260904-*`, `ADR-20261020-run-a-sub-workflow-as-its-own-execution.md`). A durable scheduler
+  (`infra/docs/adr/ADR-20260904-*`, `ADR-20261020-run-a-sub-workflow-as-its-own-execution.md`). A durable scheduler
   (`packages/@n8n/scheduler`: write the work down before running it, claims and leases) and a durable poll cursor
   (cursor and new execution committed in one transaction, `packages/core/src/execution-engine/poll-cursor-hooks.ts`)
   follow the same idea. This plan copies those ideas, not v1's.
@@ -303,8 +303,8 @@ package:
 - follows CLAUDE.md for the DB (new tables in their own file under `controller-service/database/tables/`, keys and
   checks appended to `constraints.sql`, indexes to `indexes.sql`, foreign keys to `foreign-keys.sql`, each appended
   block headed `-- WP<id>: <title>`; no migration for new tables, columns or indexes);
-- adds the tests the ratchets need: every new `route.ts` imported by a test (`scripts/check-route-tests.mjs`), every new
-  component under `src/components/**` or `*Client.tsx` imported by a test (`scripts/check-component-tests.mjs`); write
+- adds the tests the ratchets need: every new `route.ts` imported by a test (`infra/scripts/check-route-tests.mjs`), every new
+  component under `src/components/**` or `*Client.tsx` imported by a test (`infra/scripts/check-component-tests.mjs`); write
   routes call `outreachGuard(req, 'write')`; client components that change data call `useCanWrite(`. Beyond that, tests
   only where the "done when" needs proof (engine resilience cases go in the existing test files);
 - runs no checks itself (no tsc, lint, tests, build, formatter); the main session runs them once per merge.
@@ -344,7 +344,7 @@ Paths below are relative to `controller-service/src/lib/outreach/workflows/` (**
 - **Shared (additive):** lib `types.ts` (new fields and types), lib `store.ts` `nodeExtras` (keep `settings.onError`),
   lib `validate.ts` (one block for `onError` and `needsContact`), lib `node-manifest/types.ts` (`needsContact` flag) and
   the category files (set the flag), lib `nodes/http.ts` and `nodes/ai-util.ts` (pass `ctx.signal` to `fetch`),
-  `packages/store-core/src/lib/tenant-registry/shared.ts` (pool size from env), `deploy/k8s/platform/40-controller-service.yaml`
+  `infra/shared/store-core/src/lib/tenant-registry/shared.ts` (pool size from env), `infra/deploy/k8s/platform/40-controller-service.yaml`
   (the env value).
 - **Goal:** one advancer per run, provably; nodes that stop when they should; runs that cannot loop for ever; runs that
   need no contact.
@@ -391,7 +391,7 @@ Paths below are relative to `controller-service/src/lib/outreach/workflows/` (**
   `controller-service/src/app/api/(internal)/internal/workflows/worker/route.ts`,
   `controller-service/src/app/api/(internal)/cron/outreach-calls/route.ts` and `.../cron/outreach-triggers/route.ts`
   (remove the workflow steps), lib `executions.ts` (`startDueExecutions` pacing only).
-- **Shared (additive):** `packages/store-core/src/lib/shared/cron-jobs.ts` (one job), `deploy/k8s/platform/cronjobs.yaml`
+- **Shared (additive):** `infra/shared/store-core/src/lib/shared/cron-jobs.ts` (one job), `infra/deploy/k8s/platform/cronjobs.yaml`
   (one CronJob), lib `retention.ts` (called from the worker; no logic change).
 - **Goal:** workflows stop sharing a 2-minute, 120-second cron with the dialler; due runs are picked in parallel and
   safely by more than one caller; lag is visible.
@@ -895,19 +895,19 @@ notes behind this section are in the shared session notes (`n8n-parity-research/
 - Nodes: `packages/nodes-base/nodes/` (If, Switch, Filter, Merge/v3, SplitInBatches/v3, Wait, ExecuteWorkflow,
   RespondToWebhook, Webhook, Code, RemoveDuplicates, Set, SplitOut, Aggregate, Summarize, CompareDatasets),
   `packages/@n8n/task-runner/`, `packages/@n8n/task-runner-python/`.
-- Engine v2: `packages/@n8n/engine/README.md`, `AGENTS.md`, `docs/adr/ADR-20260828-obtain-trigger-output-before-creating-the-execution.md`,
+- Engine v2: `packages/@n8n/engine/README.md`, `AGENTS.md`, `infra/docs/adr/ADR-20260828-obtain-trigger-output-before-creating-the-execution.md`,
   `ADR-20260902-steps-declare-waits.md`, `ADR-20260904-a-derived-token-authorizes-a-resume-request.md`,
   `ADR-20260904-store-the-workflow-revision-that-ran-with-the-execution.md`,
   `ADR-20260925-delete-binary-files-with-the-execution-that-wrote-them.md`,
   `ADR-20261020-run-a-sub-workflow-as-its-own-execution.md`, `src/execution/step-store.ts`,
   `src/execution/staleness.ts`, `src/reconciliation/reconciliation-sweeper.ts`.
-- Docs: `docs/flow-logic/`, `docs/data/` (expressions, item linking, pinning), `docs/workflows/executions/`,
+- Docs: `docs/flow-logic/`, `docs/data/` (expressions, item linking, pinning), `infra/docs/workflows/executions/`,
   `docs/hosting/scaling/`, `docs/integrations/builtin/core-nodes/`, `docs/advanced-ai/`.
 
 Ours: `controller-service/src/lib/outreach/workflows/` (engine, runs, executions, store, template, graph, validate,
 run-log, retention, send-once, nodes, node-manifest, templates, secrets), the crons under
 `controller-service/src/app/api/(internal)/cron/`, the webhook route under
 `controller-service/src/app/api/(public)/webhooks/outreach-workflows/`, `controller-service/database/tables/workflows.sql`,
-`packages/store-core/src/lib/tenant-registry/shared.ts`, `deploy/k8s/platform/`, and the plans
+`infra/shared/store-core/src/lib/tenant-registry/shared.ts`, `infra/deploy/k8s/platform/`, and the plans
 `OUTREACH_WORKFLOWS.md`, `WORKFLOWS_UPGRADE.md`, `WORKFLOWS_PLATFORM.md`, `WORKFLOW_NODES_AUDIT.md`,
 `WORKFLOWS_BEYOND_OUTREACH.md`.

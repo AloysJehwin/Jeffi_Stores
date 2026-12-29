@@ -1,4 +1,4 @@
-// Outreach, end to end on a local stack (docs/OUTREACH_E2E.md, part B): CSV import -> test mode -> a test execution of a call workflow dials ->
+// Outreach, end to end on a local stack (infra/docs/OUTREACH_E2E.md, part B): CSV import -> test mode -> a test execution of a call workflow dials ->
 // the simulated owner goes through the happy path -> the tools build and publish the site -> the captured WhatsApp
 // links -> the preview page -> claim on ecom with an email OTP -> the site in the owner's workspace on a trial.
 // A step skips with its reason when something it needs isn't running locally; anything that runs and misbehaves fails.

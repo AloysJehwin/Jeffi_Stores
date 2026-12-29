@@ -31,7 +31,7 @@ The rows with `status = 'pending'` are the queue; there is no second table.
 
 ## Registry
 
-`packages/store-core/src/lib/i18n/content/registry.ts`. Each entity names its table, id column, the column the
+`infra/shared/store-core/src/lib/i18n/content/registry.ts`. Each entity names its table, id column, the column the
 change sweep watches (`updated_at`), which rows are live, the admin scopes, a one-line prompt context, and its fields:
 
 | Policy | Use for | Effect |
@@ -52,7 +52,7 @@ The catalog entities (`entities/catalog.ts`, spread into the registry) are under
 
 | | Free ("Translate") | AI ("AI translate") |
 |---|---|---|
-| Runs on | the platform's own model (`ai-platform/translate`, IndicTrans2) behind the gateway's `/v1/translate` | a language model through `aiChat` (`feature: 'content_translation'`) |
+| Runs on | the platform's own model (`translate-service`, IndicTrans2) behind the gateway's `/v1/translate` | a language model through `aiChat` (`feature: 'content_translation'`) |
 | Costs the store | nothing | the gateway's store price; shown before it runs and after |
 | Offered to | every store | plans with storefront AI |
 | Client | `mt.ts` | `translate.ts` |
@@ -171,7 +171,7 @@ A message goes in its recipient's language: their `preferred_locale`, else the s
 
 ## Admin
 
-Components in `packages/store-core/src/components/admin/translations/`.
+Components in `infra/shared/store-core/src/components/admin/translations/`.
 
 - Edit pages have **Details / Translations** tabs (`RecordTabs`; the form stays mounted, so unsaved edits survive).
   Pages that already have their own tabs add one (Homepage, `?view=translations`). Bank offers have no edit page and

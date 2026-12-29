@@ -20,7 +20,7 @@
 #      CronJobs stay suspended), smoke, then the admin deprovision route (needs --admin-cookie-file)
 # Dry run unless --apply: the checks and the render preview are read-only. Anything billable or touching DNS asks
 # first (--yes skips, except --no-safe-mode). Output also goes to ~/Documents/db-backups/rehearsal-<date>.log.
-# Usage: bash deploy/azure/rehearsal/rehearse.sh [--apply] [--yes] [--tag local-xxxxxxxx] [--azure-ip IP]
+# Usage: bash infra/deploy/azure/rehearsal/rehearse.sh [--apply] [--yes] [--tag local-xxxxxxxx] [--azure-ip IP]
 #          [--ingress-ip IP] [--restore] [--skip-platform] [--skip-store] [--admin-cookie-file FILE] [--plan basic]
 #          [--slug NAME] [--keep-store] [--store-timeout-min 45]
 #          [--rewrite-hosts [--domain az-rehearsal.jeffistores.in] [--with-dns]] [--no-safe-mode]
@@ -105,9 +105,9 @@ EOF
 chmod 700 "$SHIM_DIR/kubectl"
 export REH_DOMAIN=$DOMAIN REH_INGRESS_IP=$INGRESS_IP REH_REWRITE=$($REWRITE && echo 1 || echo 0) REH_SAFE=$($SAFE && echo 1 || echo 0)
 # smoke.sh: as is for production hostnames; with --rewrite-hosts a copy with its hosts rewritten.
-SMOKE=$REPO/deploy/k8s/bootstrap/smoke.sh
+SMOKE=$REPO/infra/deploy/k8s/bootstrap/smoke.sh
 if $REWRITE; then
-  sed -E -e "s#jeffistores\.in#$DOMAIN#g" -e "s#^source .*#source '$REPO/deploy/k8s/db/lib.sh'#" "$SMOKE" > "$SHIM_DIR/smoke.sh"
+  sed -E -e "s#jeffistores\.in#$DOMAIN#g" -e "s#^source .*#source '$REPO/infra/deploy/k8s/db/lib.sh'#" "$SMOKE" > "$SHIM_DIR/smoke.sh"
   SMOKE=$SHIM_DIR/smoke.sh
 fi
 # Services whose pods exist in safe mode (messaging, documents and voice are parked at 0 replicas).
@@ -137,7 +137,7 @@ verify_cronjobs() {
 }
 verify_db() {
   local n; n=$(db_violations jeffi_stores)
-  [ "$n" = 0 ] || { echo "safe mode: $n violation(s) in the Azure copy (bash deploy/azure/rehearsal/restore-dump.sh --apply --scrub-only)" >&2; return 1; }
+  [ "$n" = 0 ] || { echo "safe mode: $n violation(s) in the Azure copy (bash infra/deploy/azure/rehearsal/restore-dump.sh --apply --scrub-only)" >&2; return 1; }
   echo "database copy: 0 violations"
 }
 
@@ -158,7 +158,7 @@ if ! out=$(PATH=$SHIM_DIR:$PATH platform_manifests "$TAG" 2>&1); then
   exit 1
 fi
 say "Render preview (what the platform scripts will apply)"
-rendered=$(PATH=$SHIM_DIR:$PATH kubectl kustomize "$REPO/deploy/k8s/overlays/azure-standby")
+rendered=$(PATH=$SHIM_DIR:$PATH kubectl kustomize "$REPO/infra/deploy/k8s/overlays/azure-standby")
 if $SAFE; then
   echo "CronJobs rendered suspended: $(jq -s '[.[] | (.items // [.])[] | select(.kind=="CronJob" and .spec.suspend==true)] | length' <<<"$rendered")"
   echo "parked at 0 replicas: $(jq -r -s '[.[] | (.items // [.])[] | select(.kind=="Deployment" and .spec.replicas==0) | .metadata.name] | join(", ")' <<<"$rendered")"
@@ -188,8 +188,8 @@ T0=$SECONDS
 # ---- 1 restore
 if $RESTORE; then
   say "1. Database restore"
-  must restore-dump bash "$REPO/deploy/azure/rehearsal/restore-dump.sh" --apply $($YES && echo --yes) --target-db jeffi_stores
-  must release-db bash "$REPO/deploy/k8s/db/release-db.sh" --cloud=azure $($YES && echo --yes)
+  must restore-dump bash "$REPO/infra/deploy/azure/rehearsal/restore-dump.sh" --apply $($YES && echo --yes) --target-db jeffi_stores
+  must release-db bash "$REPO/infra/deploy/k8s/db/release-db.sh" --cloud=azure $($YES && echo --yes)
 fi
 
 # ---- 2 safe mode on the database, then the platform
@@ -221,13 +221,13 @@ if ! $SKIP_PLATFORM; then
   say "2. Platform"
   confirm "Apply the platform to the Azure core ($KUBECONFIG)? It requests a Let's Encrypt wildcard certificate for the platform names (a temporary _acme-challenge TXT record in the Route 53 jeffistores.in zone; no A or CNAME record changes)."
   [ -f certs/ca-cert.pem ] || { echo "certs/ca-cert.pem is missing (secrets.sh needs the platform CA, README step 9)" >&2; exit 1; }
-  must secrets bash deploy/k8s/bootstrap/secrets.sh
+  must secrets bash infra/deploy/k8s/bootstrap/secrets.sh
   # secrets.sh seeds the Google service account JSON (a live Google credential) when the file is in the repo root: no pod has started yet.
   $SAFE && must drop-google-sa kubectl -n jeffi delete secret google-sa --ignore-not-found
   ecr_kick & ECR_PID=$!
-  must apply-platform env PATH="$SHIM_DIR:$PATH" bash deploy/k8s/bootstrap/apply-platform.sh "$TAG"
+  must apply-platform env PATH="$SHIM_DIR:$PATH" bash infra/deploy/k8s/bootstrap/apply-platform.sh "$TAG"
   wait $ECR_PID 2>/dev/null || true
-  must rollout-platform env PATH="$SHIM_DIR:$PATH" bash deploy/k8s/bootstrap/rollout.sh "$TAG" platform
+  must rollout-platform env PATH="$SHIM_DIR:$PATH" bash infra/deploy/k8s/bootstrap/rollout.sh "$TAG" platform
   run wildcard-certificate kubectl -n jeffi-edge wait --for=condition=Ready certificate/wildcard-jeffistores --timeout=600s
 fi
 if $SAFE; then

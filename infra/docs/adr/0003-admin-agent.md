@@ -7,7 +7,7 @@
 
 PR #314 shipped:
 - A self-hosted Ollama on the Razer (qwen2.5-coder, llama3.1:8b)
-- An MCP server on EC2 exposing 11 read-only business tools (`scripts/mcp-server.mjs`)
+- An MCP server on EC2 exposing 11 read-only business tools (`infra/scripts/mcp-server.mjs`)
 - pgvector RAG over 15,458 product/customer/order embeddings
 - An ai_feedback feedback loop on the customer-facing AI search
 

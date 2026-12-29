@@ -10,7 +10,7 @@
 #            channels, campaigns, outreach and integration credentials are switched off. --scrub-only does just this.
 # Passwords never reach argv, the environment or the output: the RDS IAM token and the Key Vault passwords go into
 # 0600 PGPASSFILEs in private temp dirs, removed on exit. Dry run unless --apply.
-# Usage: bash deploy/azure/rehearsal/restore-dump.sh [--apply] [--yes] [--target-db jeffi_stores] [--dump FILE]
+# Usage: bash infra/deploy/azure/rehearsal/restore-dump.sh [--apply] [--yes] [--target-db jeffi_stores] [--dump FILE]
 #          [--dump-only] [--reset] [--jobs 4] [--scrub-only]
 # Needs: Postgres created and pg-init.sh applied, az and aws logins, Tailscale up (accepting routes), docker (or a
 # local pg_restore of a new enough major), the core's SSH key or session-manager-plugin (lib.sh tunnel).
@@ -158,4 +158,4 @@ timed ensure-extensions-after do_ensure
 timed verify verify
 timed safe-mode-db db_scrub "$TARGET_DB"
 print_times
-say "Done. Next: bash deploy/k8s/db/release-db.sh --cloud=azure --dry-run, then bash deploy/azure/rehearsal/rehearse.sh"
+say "Done. Next: bash infra/deploy/k8s/db/release-db.sh --cloud=azure --dry-run, then bash infra/deploy/azure/rehearsal/rehearse.sh"

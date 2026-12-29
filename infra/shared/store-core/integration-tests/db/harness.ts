@@ -24,7 +24,7 @@ export function requireTestDb(): string {
   if (name !== TEST_DB_NAME) {
     throw new Error(
       `API_DB tests REFUSE to run: DATABASE_URL database must be '${TEST_DB_NAME}', got '${name}'. ` +
-        `Run: bash scripts/setup-test-db.sh, then DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test`
+        `Run: bash infra/scripts/setup-test-db.sh, then DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test`
     )
   }
   // Plain local Postgres — never RDS/IAM in tests.
@@ -32,7 +32,7 @@ export function requireTestDb(): string {
   return url
 }
 
-// Fixed-id read fixtures from scripts/seed-test-db.sql.
+// Fixed-id read fixtures from infra/scripts/seed-test-db.sql.
 export const FIXTURES = {
   customerId: '00000000-0000-4000-a000-0000000000c1',
   adminUserId: '00000000-0000-4000-a000-0000000000a0',

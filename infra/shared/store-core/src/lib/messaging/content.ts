@@ -1,5 +1,5 @@
 // Store content inside a message (product names, campaign copy) in the recipient's language, else the source.
-// docs/plans/DYNAMIC_CONTENT_I18N.md, "Messages and documents". i18n-keys: messaging.items.*
+// infra/docs/plans/DYNAMIC_CONTENT_I18N.md, "Messages and documents". i18n-keys: messaging.items.*
 import type { Locale, Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { contentLocaleFor, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'

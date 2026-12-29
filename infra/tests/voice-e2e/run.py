@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Voice-to-voice E2E harness for voice-service (docs/OUTREACH_E2E.md).
+"""Voice-to-voice E2E harness for voice-service (infra/docs/OUTREACH_E2E.md).
 
-  python tests/voice-e2e/run.py                       # every scenario that can run; no keys needed
-  python tests/voice-e2e/run.py --scenario barge_in,silence
-  python tests/voice-e2e/run.py --group resilience
-  python tests/voice-e2e/run.py --live-keys            # real Sarvam + Claude (WIF), capped at --max-minutes
-  python tests/voice-e2e/run.py --list
-  python tests/voice-e2e/run.py serve --controller-url http://localhost:3013   # for the outreach flow test
+  python infra/tests/voice-e2e/run.py                       # every scenario that can run; no keys needed
+  python infra/tests/voice-e2e/run.py --scenario barge_in,silence
+  python infra/tests/voice-e2e/run.py --group resilience
+  python infra/tests/voice-e2e/run.py --live-keys            # real Sarvam + Claude (WIF), capped at --max-minutes
+  python infra/tests/voice-e2e/run.py --list
+  python infra/tests/voice-e2e/run.py serve --controller-url http://localhost:3013   # for the outreach flow test
 
-It runs under tests/voice-e2e/.venv (voice-service's pinned deps), creating it on first use.
+It runs under infra/tests/voice-e2e/.venv (voice-service's pinned deps), creating it on first use.
 """
 
 from __future__ import annotations
@@ -22,14 +22,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 VENV = HERE / ".venv"
 VENV_PY = VENV / "bin" / "python"
-ROOT = HERE.parent.parent
+ROOT = HERE.parent.parent.parent
 
 
 def ensure_venv() -> None:
     if Path(sys.prefix).resolve() == VENV.resolve():
         return
     if not VENV_PY.exists():
-        print("[voice-e2e] creating tests/voice-e2e/.venv with voice-service's pinned deps (one time)...", flush=True)
+        print("[voice-e2e] creating infra/tests/voice-e2e/.venv with voice-service's pinned deps (one time)...", flush=True)
         reqs = ["-r", str(ROOT / "voice-service/requirements.txt"), "-r", str(ROOT / "voice-service/requirements-dev.txt")]
         if subprocess.run(["uv", "--version"], capture_output=True).returncode == 0:
             subprocess.run(["uv", "venv", "--python", "3.12", str(VENV)], check=True)
@@ -58,7 +58,7 @@ def main() -> int:
     ap.add_argument("--live-keys", action="store_true", help="use real Sarvam and Claude from ~/.jeffi/voice-e2e.env")
     ap.add_argument("--max-minutes", type=float, default=float(os.environ.get("E2E_MAX_MINUTES", "15")),
                     help="cap on live call minutes (default 15)")
-    ap.add_argument("--out", default="", help="output folder (default tests/voice-e2e/out/<timestamp>)")
+    ap.add_argument("--out", default="", help="output folder (default infra/tests/voice-e2e/out/<timestamp>)")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--check-keys", action="store_true", help="report which keys are set and whether Claude answers; no calls")
     a = ap.parse_args()

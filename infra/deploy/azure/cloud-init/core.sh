@@ -1,7 +1,7 @@
 #!/bin/bash
 # First boot of the Azure k3s core (Ubuntu 24.04 arm64), from modules/core-vm.bicep: Tailscale (subnet router for the
 # Postgres subnet and Azure DNS), then the k3s server with flannel over tailscale0, so AWS store and edge nodes join
-# the same cluster, and with the service-account issuer that AWS STS and Entra trust (deploy/azure/README.md).
+# the same cluster, and with the service-account issuer that AWS STS and Entra trust (infra/deploy/azure/README.md).
 # Secrets come from Key Vault through the VM identity; no `set -x`, so no value reaches the cloud-init log.
 # Placeholders are filled by Bicep. Idempotent on reboot.
 set -euo pipefail
@@ -61,7 +61,7 @@ EOF
 if ! command -v k3s >/dev/null; then
   K3S_TOKEN=$(kv_get jeffi-production-k3s K3S_TOKEN)
   # svccontroller…enablelb: ServiceLB (the bundled Traefik's 80/443) runs on the core only, never on the AWS edge,
-  # whose own Traefik holds those ports (deploy/k8s/edge). The issuer's JWKS is published by irsa/publish-oidc.sh.
+  # whose own Traefik holds those ports (infra/deploy/k8s/edge). The issuer's JWKS is published by irsa/publish-oidc.sh.
   curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=stable K3S_TOKEN="$K3S_TOKEN" sh -s - server \
     --cluster-init \
     --node-name core \

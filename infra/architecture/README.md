@@ -23,7 +23,7 @@ Without network access the diagrams stay as source text too. Everything else sti
 ## How it is published
 
 `.github/workflows/architecture-pages.yml` uploads only this folder with `actions/upload-pages-artifact` and
-deploys it with `actions/deploy-pages`. It runs when a push to `main` touches `architecture/**`, or by hand
+deploys it with `actions/deploy-pages`. It runs when a push to `main` touches `infra/architecture/**`, or by hand
 (`workflow_dispatch`).
 
 The workflow does nothing useful until a repository admin sets **Settings → Pages → Build and deployment →
@@ -32,7 +32,7 @@ Source** to **GitHub Actions**. Until then the deploy step fails and nothing is 
 ## Layout
 
 ```
-architecture/
+infra/architecture/
   index.html                  the whole system: context and container diagrams, links to every page
   assets/site.css             all styling, light and dark (follows prefers-color-scheme)
   assets/site.js              marks the current page in the nav and draws the diagrams
@@ -55,7 +55,7 @@ architecture/
 ## What may go on these pages
 
 The repository and the site are public. Write only what the code and docs show, and say where something is
-planned rather than built. `docs/SAAS_MULTITENANT_STATUS.md` is the authoritative multi-tenant status.
+planned rather than built. `infra/docs/SAAS_MULTITENANT_STATUS.md` is the authoritative multi-tenant status.
 
 Never write secret values, keys, tokens, account or subscription IDs, ARNs, internal IPs, kubeconfig details,
 customer data, phone numbers, real people's email addresses or revenue figures. Names of environment variables

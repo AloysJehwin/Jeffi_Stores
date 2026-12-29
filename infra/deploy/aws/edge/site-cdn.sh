@@ -1,6 +1,6 @@
 #!/bin/bash
 # The site distribution (jeffistores.in, www, forms): edge page cache, WAF, Origin Shield, the origin secret and the
-# error pages. Design and costs: docs/plans/EDGE_CDN_RATE_LIMITING.md; runbook: deploy/aws/edge/README.md.
+# error pages. Design and costs: infra/docs/plans/EDGE_CDN_RATE_LIMITING.md; runbook: infra/deploy/aws/edge/README.md.
 #
 #   plan      read-only: what exists, and what stage and cache-on would change
 #   stage     everything except caching: origin secret (EDGE_ORIGIN_SECRET in both clouds), the X-Jeffi-Edge origin
@@ -11,7 +11,7 @@
 #   enforce   rate rules Block (`enforce common`: those and the managed common rule set, SizeRestrictions_BODY stays Count)
 #   rollback  default behaviour -> CachingDisabled, /_next/image* removed, rate and common rules -> Count
 #
-# Usage: bash deploy/aws/edge/site-cdn.sh plan|stage|cache-on|enforce [common]|rollback [--yes]
+# Usage: bash infra/deploy/aws/edge/site-cdn.sh plan|stage|cache-on|enforce [common]|rollback [--yes]
 # Needs aws (CloudFront, WAFv2 in us-east-1, S3, Secrets Manager) and python3; stage also needs az (Key Vault write).
 # Prints no secret. Re-running is safe: the stored secret and each rule's current mode are kept.
 set -euo pipefail
@@ -100,7 +100,7 @@ kv_json() { # <name> <file>: the Key Vault secret's value, written to the file
 read_secrets() {
   aws secretsmanager get-secret-value --region us-east-1 --secret-id $SECRET_AWS --query SecretString --output text > "$TMP/prod-aws.json"
   kv_json $SECRET_AZ "$TMP/prod-az.json"
-  # The mobile distribution's secret (deploy/k8s/bootstrap/mobile-cloudfront.sh); either copy may be missing.
+  # The mobile distribution's secret (infra/deploy/k8s/bootstrap/mobile-cloudfront.sh); either copy may be missing.
   aws secretsmanager get-secret-value --region us-east-1 --secret-id $MOBILE_AWS --query SecretString --output text \
     > "$TMP/mobile-aws.json" 2>/dev/null || : > "$TMP/mobile-aws.json"
   kv_json $MOBILE_AZ "$TMP/mobile-az.json" 2>/dev/null || : > "$TMP/mobile-az.json"

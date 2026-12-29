@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VOICE_SRC = HERE.parent.parent.parent / "voice-service" / "src"
+VOICE_SRC = HERE.parent.parent.parent.parent / "voice-service" / "src"
 for p in (str(VOICE_SRC), str(HERE.parent)):
     if p not in sys.path:
         sys.path.insert(0, p)

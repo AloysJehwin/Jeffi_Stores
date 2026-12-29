@@ -2,7 +2,7 @@
 
 Real-time AI calling (Python), driven by the controller. See `README.md`.
 
-House rules: `docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
+House rules: `infra/docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
 
 ## Code map
 

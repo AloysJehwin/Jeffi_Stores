@@ -1,4 +1,4 @@
--- showcase-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- showcase-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 CREATE INDEX IF NOT EXISTS idx_showcase_sites_owner ON public.showcase_sites (owner_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_showcase_sites_tenant ON public.showcase_sites (tenant_id, created_at DESC) WHERE tenant_id IS NOT NULL;

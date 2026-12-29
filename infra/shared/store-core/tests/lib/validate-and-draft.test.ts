@@ -1,4 +1,4 @@
-// JWT_SECRET is injected by vitest.config.ts test.env — no manual stubbing needed.
+// JWT_SECRET is injected by infra/vitest.config.ts test.env — no manual stubbing needed.
 // The module-level `new TextEncoder().encode(process.env.JWT_SECRET ?? throw)` in
 // order-draft.ts will see the value from vitest config before any import runs.
 

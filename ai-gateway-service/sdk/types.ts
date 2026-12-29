@@ -42,7 +42,7 @@ export interface ModelOption {
   default?: boolean
 }
 
-/** Run on exactly this provider and model (docs/plans/AI_GATEWAY_REALTIME.md). Without either, the order applies. */
+/** Run on exactly this provider and model (infra/docs/plans/AI_GATEWAY_REALTIME.md). Without either, the order applies. */
 export interface ProviderChoice {
   /** This provider alone, no fallthrough. 409 `provider_inactive` when it is switched off, unconfigured, down, or not
    *  in the request's `providers`. */

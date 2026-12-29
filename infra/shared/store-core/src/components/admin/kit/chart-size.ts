@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 const PHONE = '(max-width: 767.98px)'
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** Chart text on phones: no label under 11 px (docs/MOBILE_UI.md). */
+/** Chart text on phones: no label under 11 px (infra/docs/MOBILE_UI.md). */
 export const PHONE_LABEL = 11
 
 /**

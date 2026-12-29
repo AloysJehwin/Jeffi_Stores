@@ -3,7 +3,7 @@ import type { PageKey, SiteAudience, SiteSurface } from './layouts'
 import type { ThemeTokens } from './theme'
 
 // A template is ready-made page documents: one page on one layout, or a whole site pack (every page on every layout,
-// plus a theme). Built-in ones ship as JSON under packages/site-blocks/templates; owners save their own.
+// plus a theme). Built-in ones ship as JSON under infra/shared/site-blocks/templates; owners save their own.
 
 export type Archetype =
   | 'heritage_luxury'

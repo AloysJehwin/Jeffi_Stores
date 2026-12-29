@@ -1,4 +1,4 @@
-// The saved language of whoever a WhatsApp, SMS or push goes to (docs/plans/I18N.md, "Sending messages").
+// The saved language of whoever a WhatsApp, SMS or push goes to (infra/docs/plans/I18N.md, "Sending messages").
 import { DEFAULT_LOCALE, resolveRecipientLocale, type Locale } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'

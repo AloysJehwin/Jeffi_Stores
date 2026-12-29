@@ -2,7 +2,7 @@ import type { UiStyleId } from '../../studio/ui-styles'
 import type { Trade } from '@/lib/showcase/words'
 
 // The ready-made Showcase designs: a design is a list of section versions of one look, each version a section written
-// once (scripts/site-themes/showcase/<look>/<kind>.<variant>.jsx) that reads every word through <Words>. A version
+// once (infra/scripts/site-themes/showcase/<look>/<kind>.<variant>.jsx) that reads every word through <Words>. A version
 // may need something of the business (a photo, three works, prices); a page is made only of versions whose needs it
 // meets, so no picture place stays empty and no row stays half full.
 

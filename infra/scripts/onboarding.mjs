@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `npm run setup`: from a fresh clone to an app you can sign in to. Safe to run again. Writes only to a local
-// database. Node built-ins only, because it runs before npm install. Guide: docs/LOCAL_DEVELOPMENT.md.
+// database. Node built-ins only, because it runs before npm install. Guide: infra/docs/LOCAL_DEVELOPMENT.md.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -216,7 +216,7 @@ function matchesLock(installedFile, lockFile) {
 
 const EXTRAS = {
   mobile: { what: 'the phone app (Expo), about 3 GB', done: 'mobile-service/client/node_modules', run: [['npm', 'ci', '--prefix', 'mobile-service/client']] },
-  ai: { what: 'ai-platform packages', done: 'ai-platform/node_modules', run: [['npm', 'ci', '--prefix', 'ai-platform']] },
+  ai: { what: 'ai-gateway-service packages', done: 'ai-gateway-service/node_modules', run: [['npm', 'ci', '--prefix', 'ai-gateway-service']] },
   browsers: { what: 'the Chromium used by UI tests', run: [['npx', 'playwright', 'install', 'chromium']] },
   voice: {
     what: 'the Python voice service (needs python3.12)',
@@ -361,7 +361,7 @@ async function database(url, email) {
 
 function testDatabase(url) {
   next('Test database', 'jeffi_test is a separate database that the DB-backed tests may wipe.')
-  if (!exists('scripts', 'setup-test-db.sh')) return skip('scripts/setup-test-db.sh is not in this checkout')
+  if (!exists('scripts', 'setup-test-db.sh')) return skip('infra/scripts/setup-test-db.sh is not in this checkout')
   if (CHECK) return skip('not created by --check')
   const made = ensureDatabase(url, 'jeffi_test')
   if (!made.ok) return warn(`could not create jeffi_test: ${firstLine(made.err)}`)
@@ -370,18 +370,18 @@ function testDatabase(url) {
   target.search = ''
   const env = pgEnv(target.href)
   target.password = ''
-  stream('bash', ['scripts/setup-test-db.sh', target.href], { env }) ? ok('jeffi_test is ready') : warn('jeffi_test setup failed')
+  stream('bash', ['infra/scripts/setup-test-db.sh', target.href], { env }) ? ok('jeffi_test is ready') : warn('jeffi_test setup failed')
 }
 
 function localStore(url, slug, email) {
   next('Local store', `A store with its own database at http://${slug}.localhost:3000.`)
   const tsx = at('node_modules', '.bin', 'tsx')
-  if (!exists('scripts', 'local-tenant.ts') || !fs.existsSync(tsx)) return skip('needs scripts/local-tenant.ts and installed packages')
+  if (!exists('scripts', 'local-tenant.ts') || !fs.existsSync(tsx)) return skip('needs infra/scripts/local-tenant.ts and installed packages')
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) return warn('store names use lowercase letters, digits and hyphens')
   if (CHECK) return skip('not created by --check')
   const env = { ...process.env, DATABASE_URL: url, CONTROL_PLANE_DATABASE_URL: url, DB_SSL: 'disable' }
-  if (!stream(tsx, ['scripts/local-tenant.ts', slug, '--plan', 'growth'], { env })) return warn('the store was not created')
-  if (!stream(tsx, ['scripts/local-tenant-admin.ts', slug, email], { env })) return warn('the store admin was not created')
+  if (!stream(tsx, ['infra/scripts/local-tenant.ts', slug, '--plan', 'growth'], { env })) return warn('the store was not created')
+  if (!stream(tsx, ['infra/scripts/local-tenant-admin.ts', slug, email], { env })) return warn('the store admin was not created')
   ok(`store admin: http://admin-${slug}.localhost:3000/login`)
 }
 
@@ -396,7 +396,7 @@ function finish(profile, email) {
     console.log('             The first sign-in asks you to add a passkey or an authenticator app.')
   }
   if (apps.includes('storefront')) console.log('   Shopper:  (storefront and business) any email; read its code with: redis-cli get otp:<email>')
-  console.log('   Guide:    docs/LOCAL_DEVELOPMENT.md')
+  console.log('   Guide:    infra/docs/LOCAL_DEVELOPMENT.md')
 }
 
 async function main() {

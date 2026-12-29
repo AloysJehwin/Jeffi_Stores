@@ -1,7 +1,7 @@
-# Which flagship database the Azure scripts use (sourced by lib.sh and deploy/azure/kv-sync.sh; bash 3.2):
+# Which flagship database the Azure scripts use (sourced by lib.sh and infra/deploy/azure/kv-sync.sh; bash 3.2):
 #   pod      the self-hosted flagship-postgres pod on the core (today)
-#   managed  the Azure flexible server (deploy/azure/postgres)
-# FLAGSHIP_DB wins when set. Otherwise the Key Vault secret flagship-db-target, which deploy/azure/pg-managed/switch.sh
+#   managed  the Azure flexible server (infra/deploy/azure/postgres)
+# FLAGSHIP_DB wins when set. Otherwise the Key Vault secret flagship-db-target, which infra/deploy/azure/pg-managed/switch.sh
 # and back.sh write, so CI and a Mac follow the switch without a change anywhere else. No such secret: pod. A vault
 # that can't be read is an error, never a silent pod.
 AZ_KEY_VAULT=${AZ_KEY_VAULT:-jeffi-prod-kv}

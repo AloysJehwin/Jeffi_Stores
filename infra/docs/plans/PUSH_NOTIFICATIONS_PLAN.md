@@ -12,7 +12,7 @@ messaging-service, and the two campaign systems. iOS, web push and white-label t
   - The Firebase project for the app is `jeffi-stores-215e5` (number 547714650610); `google-services.json` is in the
     repo, and the `android/` folder is gitignored, so EAS runs prebuild and config plugins apply.
 - **messaging-service** sends email (SES), SMS and WhatsApp (Twilio).
-  - The channel union is `email | sms | whatsapp` in `packages/api-contracts`; prices are in `packages/pricing`.
+  - The channel union is `email | sms | whatsapp` in `infra/shared/api-contracts`; prices are in `infra/shared/pricing`.
   - Every send debits the tenant wallet. Delivery is logged in `messages` / `message_events`.
   - The controller calls it in-process by default (`MESSAGING_INLINE`), over HMAC service auth otherwise.
 - **Transactional messages:**
@@ -47,7 +47,7 @@ messaging-service, and the two campaign systems. iOS, web push and white-label t
 3. **Push is a fourth channel in messaging-service.**
    - An `fcm` provider sits next to SES and Twilio, so delivery logs, bulk workers, templates, wallet and tenancy
      work the same way.
-   - `Channel` gains `push`; push costs 0 in `packages/pricing`.
+   - `Channel` gains `push`; push costs 0 in `infra/shared/pricing`.
 4. **Push adds to SMS, WhatsApp and email; it doesn't replace them.** OTPs never go by push. A later option (phase 4):
    push first for non-critical updates, falling back to SMS only if the push wasn't delivered, to save SMS cost.
 5. **Every push also lands in the inbox** (`notifications` row), so nothing is lost when a push is dismissed or the

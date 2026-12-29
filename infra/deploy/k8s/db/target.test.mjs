@@ -1,5 +1,5 @@
 // The flagship target switch (target.sh) and what lib.sh builds from it: connection strings and SCRAM verifiers.
-// A fake az on PATH stands in for Key Vault. Run: node --test deploy/k8s/db/target.test.mjs
+// A fake az on PATH stands in for Key Vault. Run: node --test infra/deploy/k8s/db/target.test.mjs
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

@@ -52,7 +52,7 @@ function subscribe(onChange: () => void) {
 /** A coloured note: two lines at most, "More" opens the rest, "×" closes it, and a closed note stays closed on this
  *  device (`id`: one per note and record, e.g. `order-cod:<id>`). A note that blocks the work (`blocking`) has no "×";
  *  with `onClose` the "×" calls that and remembers nothing (a note about what just happened, due again the next time).
- *  `actions` (a pay button) stay under the text, never cut. docs/MOBILE_UI.md, "Notes". */
+ *  `actions` (a pay button) stay under the text, never cut. infra/docs/MOBILE_UI.md, "Notes". */
 export default function ClosableNote({
   id,
   tone = 'amber',

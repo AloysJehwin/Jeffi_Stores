@@ -46,7 +46,7 @@ export function controlPlanePool(): pg.Pool {
   if (cp) return cp
   let url = process.env.CONTROL_PLANE_DATABASE_URL || ''
   const iam = process.env.CONTROL_PLANE_IAM_AUTH === 'true'
-  // Control-plane tables live in the unified app DB (docs/MICROSERVICES.md); no separate DB.
+  // Control-plane tables live in the unified app DB (infra/docs/MICROSERVICES.md); no separate DB.
   if (!url && !iam && process.env.DATABASE_URL) url = process.env.DATABASE_URL
   if (!url && !iam) throw new Error('Control-plane DB not configured: set CONTROL_PLANE_DATABASE_URL')
   const config: any = { max: 3, idleTimeoutMillis: 30000, connectionTimeoutMillis: 8000, keepAlive: true }
@@ -84,7 +84,7 @@ export function mainPool(url: string, max = 10): pg.Pool {
 export const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
 let platform: pg.Pool | null = null
-/** The platform store has no tenant_infra: its rows live in the main app DB (docs/MICROSERVICES.md). */
+/** The platform store has no tenant_infra: its rows live in the main app DB (infra/docs/MICROSERVICES.md). */
 export function platformPool(): pg.Pool {
   if (platform) return platform
   const url = process.env.DATABASE_URL

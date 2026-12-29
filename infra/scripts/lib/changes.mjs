@@ -1,4 +1,4 @@
-// What a branch changed, for scripts/graphify.mjs and scripts/check-conventions.mjs.
+// What a branch changed, for infra/scripts/graphify.mjs and infra/scripts/check-conventions.mjs.
 import { execFileSync } from 'node:child_process'
 
 export function git(args, cwd = process.cwd()) {

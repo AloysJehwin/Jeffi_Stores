@@ -2,9 +2,9 @@
 // `file#a.b.c` is a key in a JSON file (the checker resolves it), `file~text` is text the file contains.
 // A video lists the facts it relies on; check-content.mjs rejects unknown ids and numbers no fact states.
 
-export const E = 'packages/i18n/messages/en/controller.ecom.json'
+export const E = 'infra/shared/i18n/messages/en/controller.ecom.json'
 const APPS = 'controller-service/src/app/(ecom)/ecom/apps.ts'
-const LOCALES = 'packages/i18n/src/config.ts'
+const LOCALES = 'infra/shared/i18n/src/config.ts'
 const app = (k, ...f) => f.map(x => `${E}#apps.items.${k}.${x}`)
 
 export const FACTS = {
@@ -83,7 +83,7 @@ export const FACTS = {
 
   // Languages
   'lang.nine': { claim: '9 languages: English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali and Gujarati.', src: [`${E}#meta.homeDescription`, `${LOCALES}~export const LOCALE_INFO`] },
-  'lang.buyNow': { claim: 'The store\'s Buy now and Add to cart buttons, translated into each of the 9 languages.', src: ['packages/i18n/messages/hi/business.json#product.buyNow', 'packages/i18n/messages/ta/business.json#product.addToCart'] },
+  'lang.buyNow': { claim: 'The store\'s Buy now and Add to cart buttons, translated into each of the 9 languages.', src: ['infra/shared/i18n/messages/hi/business.json#product.buyNow', 'infra/shared/i18n/messages/ta/business.json#product.addToCart'] },
   'lang.showcase': { claim: 'Showcase Multilingual adds a language footer and translates the whole page, your own words included, into the language each visitor picks.', src: [`${E}#showcaseMultilingual.offer`] },
 
   // Catalogue

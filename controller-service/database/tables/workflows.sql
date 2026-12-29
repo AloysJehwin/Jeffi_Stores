@@ -1,6 +1,6 @@
--- controller-service: tables. Load order comes from scripts/db-files.mjs.
+-- controller-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
--- Workflows (docs/plans/OUTREACH_WORKFLOWS.md): n8n-style graphs of typed nodes. A workflow keeps an editable draft graph
+-- Workflows (infra/docs/plans/OUTREACH_WORKFLOWS.md): n8n-style graphs of typed nodes. A workflow keeps an editable draft graph
 -- and publishes immutable versions; a run is one subject (a contact, customer, order...) going through one version, a
 -- step is one node execution (the run's log). In the tenant set so every store DB and the flagship DB have them; the
 -- outreach engine runs scope 'outreach' with subject_type 'contact' (subject_id = outreach_contacts.id, platform-only,
@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS public.workflow_settings (
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
--- Items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): each node run's full items, and the run's stack under key '__state',
+-- Items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): each node run's full items, and the run's stack under key '__state',
 -- kept off the run row so long item lists don't bloat it.
 CREATE TABLE IF NOT EXISTS public.workflow_run_data (
     run_id uuid NOT NULL,

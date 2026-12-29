@@ -5,7 +5,7 @@
 # to jeffi/messaging/production (the release does neither), and checks the copies the store apps and the cron runner read.
 # Warns (only) when the Meta app keys are missing.
 # Prints no values; rollback commands go to $OUT_DIR/ensure-secrets-rollback.sh.
-# Usage: bash deploy/k8s/bootstrap/ensure-release-secrets.sh [--dry-run] [--yes] [--sync-store] [--cluster]
+# Usage: bash infra/deploy/k8s/bootstrap/ensure-release-secrets.sh [--dry-run] [--yes] [--sync-store] [--cluster]
 #   --sync-store  refresh jeffi/store now (store-secret.sh); each release does it anyway
 #   --cluster     also check the k8s cron-secret the cron runner uses (not refreshed by the release) and fix it
 source "$(dirname "$0")/../db/lib.sh"
@@ -129,5 +129,5 @@ echo "Done. Rollback for Secrets Manager: bash $RB"
 echo "Pods read secrets when they start, so the next release's rollout picks the values up; the cron runner reads cron-secret at every call."
 case " $TODO " in *" msg "*)
   echo "To send from the stores' own numbers before the next release, restart every messaging pod:"
-  echo "  kubectl get deploy -A -l app=messaging-service --no-headers -o custom-columns=NS:.metadata.namespace,N:.metadata.name | while read -r ns n; do kubectl -n \"\$ns\" rollout restart deploy/\"\$n\"; done" ;;
+  echo "  kubectl get deploy -A -l app=messaging-service --no-headers -o custom-columns=NS:.metadata.namespace,N:.metadata.name | while read -r ns n; do kubectl -n \"\$ns\" rollout restart infra/deploy/\"\$n\"; done" ;;
 esac

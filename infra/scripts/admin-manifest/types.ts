@@ -1,6 +1,6 @@
 // TypeScript type annotations → JSON Schema, syntactically (interfaces, aliases, utility types, z.infer).
 import ts from 'typescript'
-import type { JsonSchema } from '../../packages/cli/src/manifest-types'
+import type { JsonSchema } from '../../shared/cli/src/manifest-types'
 import { type Mod, literalSet, propKey, resolveName, resolveQualified } from './modules'
 import { conv } from './zod'
 

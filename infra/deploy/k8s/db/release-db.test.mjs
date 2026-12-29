@@ -1,6 +1,6 @@
 // The release's database steps beside live traffic: the plan statement by statement, a busy table waited for, and the
 // config a store Job needs before the prep stage. The last test needs a Postgres: APPLY_PLAN_DB=postgresql://… (CI's
-// real-DB job sets it). Run: node --test deploy/k8s/db/release-db.test.mjs
+// real-DB job sets it). Run: node --test infra/deploy/k8s/db/release-db.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'

@@ -10,7 +10,7 @@ import { ActionButton, badgeCls, fieldInputCls, useActionToast, useOverviewData 
 import AdminSelect from './AdminSelect'
 import Ltr from '@/components/ui/Ltr'
 
-// GET /api/admin/integrations/upi (docs/plans/UPI_UPG_V2.md §4). Kept here so the card doesn't pull in server types.
+// GET /api/admin/integrations/upi (infra/docs/plans/UPI_UPG_V2.md §4). Kept here so the card doesn't pull in server types.
 export interface UpiPhonePeInfo {
   kind?: 'platform' | 'store'
   editable?: boolean

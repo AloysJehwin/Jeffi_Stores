@@ -6,7 +6,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { phonePeEnv, type PhonePeClientCreds } from './phonepe'
 
 /**
- * Who collects a merchant's UPI payments (docs/plans/UPI_UPG_V2.md §1). A merchant is the platform
+ * Who collects a merchant's UPI payments (infra/docs/plans/UPI_UPG_V2.md §1). A merchant is the platform
  * (tenantId null: the flagship store and every payment made to the platform) or a store. Its provider
  * follows what it saved: PhonePe credentials → 'phonepe'; else a UPI ID → 'upg'; else 'none'. A store's
  * UPI money always reaches the store; nothing is collected on the platform's account for it.

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# One image per Next app: docker buildx build -f deploy/next-app.Dockerfile --build-arg APP=<controller|storefront|admin|business|showcase>-service .
-# Build context: the repo root (the app imports packages/store-core and the workspace packages under packages/).
+# One image per Next app: docker buildx build -f infra/deploy/next-app.Dockerfile --build-arg APP=<controller|storefront|admin|business|showcase>-service .
+# Build context: the repo root (the app imports infra/shared/store-core and the workspace packages under infra/shared/).
 FROM node:20-alpine AS base
 # Gentler installs: fewer sockets + retries survive flaky links (Docker Desktop NAT drops bursts).
 ENV npm_config_maxsockets=6 npm_config_fetch_retries=5 npm_config_fetch_retry_mintimeout=20000 npm_config_fetch_retry_maxtimeout=120000
@@ -10,9 +10,9 @@ FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # xlsx is vendored: SheetJS ships it from its own CDN, which some networks can't reach.
-COPY vendor ./vendor
-# npm workspaces: the lockfile links @jeffi/* to packages/*, so every workspace manifest must exist.
-COPY packages ./packages
+COPY infra/vendor ./infra/vendor
+# npm workspaces: the lockfile links @jeffi/* to infra/shared/*, so every workspace manifest must exist.
+COPY infra/shared ./infra/shared
 COPY messaging-service/package.json messaging-service/
 COPY document-service/package.json document-service/
 COPY public-api-service/package.json public-api-service/
@@ -24,9 +24,9 @@ ARG APP
 WORKDIR /app
 COPY package.json package-lock.json ./
 # xlsx is vendored: SheetJS ships it from its own CDN, which some networks can't reach.
-COPY vendor ./vendor
-# npm workspaces: the lockfile links @jeffi/* to packages/*, so every workspace manifest must exist.
-COPY packages ./packages
+COPY infra/vendor ./infra/vendor
+# npm workspaces: the lockfile links @jeffi/* to infra/shared/*, so every workspace manifest must exist.
+COPY infra/shared ./infra/shared
 COPY messaging-service/package.json messaging-service/
 COPY document-service/package.json document-service/
 COPY public-api-service/package.json public-api-service/
@@ -50,7 +50,7 @@ ARG NEXT_PUBLIC_BASE_URL
 ARG NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY
 ARG NEXT_PUBLIC_APP_VERSION
 ARG NEXT_PUBLIC_GIT_SHA
-# Only a deployment under its own domain, CDN and buckets sets these (deploy/test-store): next.base.js bakes them into
+# Only a deployment under its own domain, CDN and buckets sets these (infra/deploy/test-store): next.base.js bakes them into
 # the pages' security rules. Empty means live's.
 ARG PLATFORM_ROOT_DOMAIN
 ARG CLOUDFRONT_URL
@@ -71,8 +71,8 @@ ENV NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY=$NEXT_PUBLIC_ENABLE_ONDEVICE_SUMMARY
 ENV NEXT_PUBLIC_APP_VERSION=$NEXT_PUBLIC_APP_VERSION
 ENV NEXT_PUBLIC_GIT_SHA=$NEXT_PUBLIC_GIT_SHA
 
-# Every database/ folder (the root's and each service's), kept at its path, for the runner.
-RUN mkdir -p /db && for d in database *-service/database packages/*/database; do \
+# Every database/ folder (each service's, each shared package's), kept at its path, for the runner.
+RUN mkdir -p /db && for d in *-service/database infra/shared/*/database; do \
       if [ -d "$d" ]; then mkdir -p "/db/$(dirname "$d")" && cp -R "$d" "/db/$d"; fi; \
     done
 
@@ -106,7 +106,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/${APP}/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/${APP}/.next/static ./${APP}/.next/static
 COPY --from=builder /app/${APP}/public ./${APP}/public
 # Files the server reads from disk (fonts, PDF images, the shipping-label logo).
-COPY --from=builder /app/packages/store-core/assets ./packages/store-core/assets
+COPY --from=builder /app/infra/shared/store-core/assets ./infra/shared/store-core/assets
 
 # pdfjs require()s @napi-rs/canvas at run time to render scanned PDFs; the tracer can't see it.
 COPY --from=deps /app/node_modules/@napi-rs ./node_modules/@napi-rs
@@ -137,17 +137,17 @@ COPY --from=deps /app/node_modules/dijkstrajs ./node_modules/dijkstrajs
 COPY --from=deps /app/node_modules/bwip-js ./node_modules/bwip-js
 
 # Copy cluster server wrapper
-COPY --from=builder --chown=nextjs:nodejs /app/deploy/next-cluster-server.js ./${APP}/cluster-server.js
+COPY --from=builder --chown=nextjs:nodejs /app/infra/deploy/next-cluster-server.js ./${APP}/cluster-server.js
 
 # Copy secrets bootstrap script (fetches from AWS Secrets Manager, or Key Vault with SECRETS_BACKEND=keyvault, at container start)
-COPY --from=builder --chown=nextjs:nodejs /app/deploy/load-secrets.mjs ./deploy/load-secrets.mjs
-# The secrets library it imports (../packages/store-core/src/lib/secrets/index.mjs), at the same path as in the repo
-COPY --from=builder --chown=nextjs:nodejs /app/packages/store-core/src/lib/secrets/index.mjs ./packages/store-core/src/lib/secrets/index.mjs
-COPY --from=builder --chown=nextjs:nodejs /app/deploy/k8s-cron.mjs ./deploy/k8s-cron.mjs
-# The cron runner and its list of jobs (deploy/k8s/platform/45-cron-runner.yaml runs them from the controller's image)
-COPY --from=builder --chown=nextjs:nodejs /app/deploy/cron-runner.mjs /app/deploy/cron-jobs.json ./deploy/
+COPY --from=builder --chown=nextjs:nodejs /app/infra/deploy/load-secrets.mjs ./infra/deploy/load-secrets.mjs
+# The secrets library it imports (../shared/store-core/src/lib/secrets/index.mjs), at the same path as in the repo
+COPY --from=builder --chown=nextjs:nodejs /app/infra/shared/store-core/src/lib/secrets/index.mjs ./infra/shared/store-core/src/lib/secrets/index.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/infra/deploy/k8s-cron.mjs ./infra/deploy/k8s-cron.mjs
+# The cron runner and its list of jobs (infra/deploy/k8s/platform/45-cron-runner.yaml runs them from the controller's image)
+COPY --from=builder --chown=nextjs:nodejs /app/infra/deploy/cron-runner.mjs /app/infra/deploy/cron-jobs.json ./infra/deploy/
 
-# Schema and migration files: database/ and <service>/database/ (the controller's tenant fan-out reads them)
+# Schema and migration files: each <service>/database/ (the controller's tenant fan-out reads them)
 COPY --from=builder --chown=nextjs:nodejs /db/ ./
 
 # Copy entire @aws-sdk + @smithy trees (rds-signer + s3 + secrets-manager + all transitive deps — not bundled by Next.js standalone)
@@ -190,4 +190,4 @@ ENV KEEP_ALIVE_TIMEOUT=95000
 # were undefined and the container failed health checks on deploy).
 ENV SPAWN_APP=1
 ENV APP_ENTRY=${APP}/cluster-server.js
-CMD ["node", "deploy/load-secrets.mjs"]
+CMD ["node", "infra/deploy/load-secrets.mjs"]

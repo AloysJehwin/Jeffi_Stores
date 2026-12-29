@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs one stage of a repo's checks from repos.json in an assembled workspace (oss/assemble.mjs first).
-// Managed from Jeffi_Stores (oss/workspace/).
+// Managed from Jeffi_Stores (infra/oss/workspace/).
 //
 //   node oss/checks.mjs <repo> <stage>    stage: pr | prebuild | build
 //   node oss/checks.mjs <repo> --list     print the commands without running them

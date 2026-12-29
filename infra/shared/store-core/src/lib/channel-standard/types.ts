@@ -1,5 +1,5 @@
 // The channel product standard: one canonical family per product, converted to each marketplace.
-// docs/plans/CHANNEL_PRODUCT_STANDARD.md
+// infra/docs/plans/CHANNEL_PRODUCT_STANDARD.md
 
 export type StandardChannel = 'amazon' | 'flipkart' | 'myntra' | 'ajio'
 export const STANDARD_CHANNELS: readonly StandardChannel[] = ['amazon', 'flipkart', 'myntra', 'ajio']

@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'crypto'
 
 /**
- * Bank credit-alert emails (docs/plans/UPI_UPG_V2.md §3), pure: the forwarding address, which senders
+ * Bank credit-alert emails (infra/docs/plans/UPI_UPG_V2.md §3), pure: the forwarding address, which senders
  * are banks, what an alert says, and whether its authentication results can be trusted.
  */
 

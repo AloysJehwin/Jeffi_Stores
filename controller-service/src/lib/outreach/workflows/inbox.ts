@@ -1,4 +1,4 @@
-// The event inbox's retry side (docs/plans/WORKFLOWS_N8N_PARITY.md, WP1.3). emitWorkflowEvent stores every event first
+// The event inbox's retry side (infra/docs/plans/WORKFLOWS_N8N_PARITY.md, WP1.3). emitWorkflowEvent stores every event first
 // (engine/events.ts); drainInbox delivers what it could not: events that met a leased run (pending, retried 15 s on) and
 // events no run waited for yet (unmatched, kept 15 min) when a run has parked since (`wait.since` <= the event's time).
 // Delivery goes through advanceRun only, so the fencing and the per-run lease stay in one place.

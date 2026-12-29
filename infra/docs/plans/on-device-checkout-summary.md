@@ -20,7 +20,7 @@ Steps 2–6. **No GPU work runs until the user explicitly approves the fine-tune
 - `controller-service/src/components/on-device/OnDeviceCapabilityDebug.tsx` + `/dev/on-device` page.
 
 ## Conventions to honor (from ADR-0001)
-- Training on the Razer RTX 4080 only; export to **ONNX**; scripts in `scripts/`.
+- Training on the Razer RTX 4080 only; export to **ONNX**; scripts in `infra/scripts/`.
 - **No PII in training data** — session signals are aggregated/anonymized (product names, categories, counts — never names/addresses/emails). Inference is on-device, so raw session data never leaves the browser. Write **ADR-0008** documenting this pipeline + privacy posture.
 
 ---
@@ -55,7 +55,7 @@ Generate `(session-signals JSON → ideal recap summary)` pairs from the **local
 - **`<CheckoutRecapSummary/>`** on `controller-service/src/app/checkout/review/page.tsx`: mounts client-side, runs the gate, renders a small "Your order at a glance" card that streams the on-device summary on capable devices; renders nothing otherwise or on error. Non-blocking.
 
 ## Critical files
-- **New:** `scripts/gen-onboarding-dataset.mjs`, `scripts/train-gemma-onboarding.py`, `scripts/export-gemma-onnx.py`, `controller-service/src/lib/on-device/prompt.ts`, `controller-service/src/lib/on-device/runtime.ts`, `controller-service/src/lib/on-device/session-signals.ts`, `controller-service/src/components/on-device/CheckoutRecapSummary.tsx`, `public/models/onboarding/*`, `docs/adr/0008-on-device-summary.md`.
+- **New:** `scripts/gen-onboarding-dataset.mjs`, `scripts/train-gemma-onboarding.py`, `scripts/export-gemma-onnx.py`, `controller-service/src/lib/on-device/prompt.ts`, `controller-service/src/lib/on-device/runtime.ts`, `controller-service/src/lib/on-device/session-signals.ts`, `controller-service/src/components/on-device/CheckoutRecapSummary.tsx`, `public/models/onboarding/*`, `infra/docs/adr/0008-on-device-summary.md`.
 - **Edit:** `controller-service/src/app/checkout/review/page.tsx`, product/search pages (tracking hooks), `package.json`.
 - **Reuse:** `controller-service/src/lib/on-device/capability.ts`, `useCart()`, `useAuth()`, pricing helpers.
 

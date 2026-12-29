@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // Each app's route tests sit in its own tests/api and must mirror a route that app owns.
 const APPS = ['storefront-service', 'admin-service', 'business-service', 'controller-service']
 

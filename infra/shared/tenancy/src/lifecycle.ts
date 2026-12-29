@@ -1,6 +1,6 @@
 /**
  * One process, one drain: the state readiness reports and shutdown acts on, shared by the Next apps and the
- * Node services. It lives on globalThis so the plain-JS Next entry (deploy/next-cluster-server.js) and the
+ * Node services. It lives on globalThis so the plain-JS Next entry (infra/deploy/next-cluster-server.js) and the
  * bundled routes see the same one: keep the shape in step. No Node APIs here (instrumentation compiles it
  * for the edge runtime too).
  */

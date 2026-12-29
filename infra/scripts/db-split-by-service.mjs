@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // One-off: split the old root database/ folder into <service>/database/ by owning service. Kept for the record.
 //   git archive HEAD database | tar -x -C <tmp>
-//   node scripts/db-split-by-service.mjs --src <tmp>/database [--dry]
+//   node infra/scripts/db-split-by-service.mjs --src <tmp>/database [--dry]
 // Statements are routed by the table they target and keep their source order inside each destination file.
-// Ownership rules are in decideOwners(); docs/DATABASE_OWNERSHIP.md is written from the same data.
+// Ownership rules are in decideOwners(); infra/docs/DATABASE_OWNERSHIP.md is written from the same data.
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const arg = n => { const i = process.argv.indexOf(n); return i === -1 ? null : process.argv[i + 1] }
 const SRC = path.resolve(arg('--src') || 'database')
 const DRY = process.argv.includes('--dry')
@@ -91,7 +91,7 @@ for (const t of cpTables) if (topicOf.has(t)) throw new Error(`${t} is in both t
 // ── Ownership ────────────────────────────────────────────────────────────────
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'db-split-'))
 fs.writeFileSync(path.join(tmp, 'tables.txt'), [...topicOf.keys(), ...cpTables].join('\n'))
-const evidence = JSON.parse(execFileSync('node', [path.join(ROOT, 'scripts', 'db-ownership-evidence.mjs'), path.join(tmp, 'tables.txt')], { maxBuffer: 1 << 28 }).toString())
+const evidence = JSON.parse(execFileSync('node', [path.join(ROOT, 'infra', 'scripts', 'db-ownership-evidence.mjs'), path.join(tmp, 'tables.txt')], { maxBuffer: 1 << 28 }).toString())
 const fmt = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s.replace('-service', '')} ${n}`).join(', ')
 
 function decideOwners() {
@@ -205,7 +205,7 @@ if (DRY) process.exit(0)
 
 const header = rel => {
   const kind = rel.includes(`${path.sep}tables${path.sep}`) ? 'tables' : path.basename(rel, '.sql')
-  return `-- ${rel.split(path.sep)[0]}: ${kind}${rel.includes('control-plane') ? ' (control-plane set)' : ''}. Load order comes from scripts/db-files.mjs.\n\n`
+  return `-- ${rel.split(path.sep)[0]}: ${kind}${rel.includes('control-plane') ? ' (control-plane set)' : ''}. Load order comes from infra/scripts/db-files.mjs.\n\n`
 }
 for (const [rel, parts] of outFiles) {
   const body = parts.join('').replace(/^\n+/, '').replace(/\s*$/, '\n')
@@ -220,13 +220,13 @@ for (const [from, to] of copies) {
 const services = [...new Set(owner.values())].sort()
 const doc = [
   '# Database ownership', '',
-  'Every table lives in the `database/` folder of the service that owns it; `scripts/db-files.mjs` assembles them in load',
+  'Every table lives in the `database/` folder of the service that owns it; `infra/scripts/db-files.mjs` assembles them in load',
   'order for the release pipeline. One database still holds them all (see `MICROSERVICES.md`).', '',
-  'How the owner was picked (`scripts/db-split-by-service.mjs`, evidence from `scripts/db-ownership-evidence.mjs`):', '',
+  'How the owner was picked (`infra/scripts/db-split-by-service.mjs`, evidence from `infra/scripts/db-ownership-evidence.mjs`):', '',
   '1. Control-plane tables (the old `database/control-plane/schema.sql`) belong to `controller-service`.',
   '2. `messaging.sql` belongs to `messaging-service`; `documents.sql` and `drive.sql` to `document-service`.',
   '3. Otherwise the service whose code writes the table most: `INSERT`/`UPDATE`/`DELETE` statements in its own `src`, plus',
-  '   those in `packages/*` credited to the service whose routes import that file most closely. The B2B portal\'s API',
+  '   those in `infra/shared/*` credited to the service whose routes import that file most closely. The B2B portal\'s API',
   '   routes (`storefront-service/src/app/api/(public)/business`) count for `business-service`. The controller counts',
   '   for a store table only when no store service writes it.',
   '4. A close call (top two within one statement or 20%) or a table nobody writes follows the owner of most of its topic file.', '',
@@ -238,5 +238,5 @@ const doc = [
       `| \`${t}\` | \`${cpTables.has(t) ? 'control-plane/tables/control-plane.sql' : `tables/${topicOf.get(t)}`}\` | ${why.get(t)} |`), '',
   ]),
 ].join('\n')
-fs.writeFileSync(path.join(ROOT, 'docs', 'DATABASE_OWNERSHIP.md'), doc)
-console.log(`wrote ${outFiles.size} schema files, ${copies.length} copied files, docs/DATABASE_OWNERSHIP.md`)
+fs.writeFileSync(path.join(ROOT, 'infra', 'docs', 'DATABASE_OWNERSHIP.md'), doc)
+console.log(`wrote ${outFiles.size} schema files, ${copies.length} copied files, infra/docs/DATABASE_OWNERSHIP.md`)

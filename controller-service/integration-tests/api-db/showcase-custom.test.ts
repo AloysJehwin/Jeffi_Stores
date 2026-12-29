@@ -7,8 +7,8 @@
 // back; the table's checks keep kind and stage together.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('custom design rows (real DB)', () => {
   let cp: any

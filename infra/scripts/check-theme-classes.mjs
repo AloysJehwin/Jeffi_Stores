@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Storefront components follow the store's theme; docs/THEME_CONTRACT.md lists the rules (colour, field, heading, shadow)
-// and `theme-exempt`. Shrink-only against scripts/theme-classes-allowlist.json (--prune records a lower count).
-// Usage: node scripts/check-theme-classes.mjs [--root <dir>] [--init | --prune] [--report <file>]
+// Storefront components follow the store's theme; infra/docs/THEME_CONTRACT.md lists the rules (colour, field, heading, shadow)
+// and `theme-exempt`. Shrink-only against infra/scripts/theme-classes-allowlist.json (--prune records a lower count).
+// Usage: node infra/scripts/check-theme-classes.mjs [--root <dir>] [--init | --prune] [--report <file>]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const ALLOWLIST = 'scripts/theme-classes-allowlist.json'
-const BASE = 'packages/store-core/src/components'
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const ALLOWLIST = 'infra/scripts/theme-classes-allowlist.json'
+const BASE = 'infra/shared/store-core/src/components'
 const DIRS = ['visitor', 'shared', 'auth', 'subscriptions', 'payments', 'storefront-ai', 'business']
 const FILES = ['ConditionalLayout.tsx', 'PolicyConsentGate.tsx', 'ThemeToggle.tsx']
 
@@ -139,14 +139,14 @@ function main(argv) {
     write(keep)
     console.log(`Pruned: ${Object.keys(keep).length} files, ${Object.values(keep).reduce((a, b) => a + b, 0)} findings allowed.`)
     if (over.length) {
-      console.error('Over their allowance (use theme tokens and ui-* hooks, see docs/THEME_CONTRACT.md):')
+      console.error('Over their allowance (use theme tokens and ui-* hooks, see infra/docs/THEME_CONTRACT.md):')
       for (const [f, n] of over) console.error(`  ${f}: ${n} > ${allowed[f] ?? 0}`)
       process.exit(1)
     }
     return
   }
   const problems = []
-  if (over.length) problems.push('Raw colours or unhooked fields/headings/shadows over the allowance (docs/THEME_CONTRACT.md):', ...over.map(([f, n]) => `  ${f}: ${n} > ${allowed[f] ?? 0}`))
+  if (over.length) problems.push('Raw colours or unhooked fields/headings/shadows over the allowance (infra/docs/THEME_CONTRACT.md):', ...over.map(([f, n]) => `  ${f}: ${n} > ${allowed[f] ?? 0}`))
   if (under.length) problems.push(`Fewer findings than ${ALLOWLIST} allows: run with --prune to record it:`, ...under.map(([f, n]) => `  ${f}: ${counts[f] ?? 0} < ${n}`))
   if (gone.length) problems.push(`Allowlisted files that no longer exist: run with --prune:`, ...gone.map(f => `  ${f}`))
   if (problems.length) {

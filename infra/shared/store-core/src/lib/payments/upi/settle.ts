@@ -23,7 +23,7 @@ import { advanceVpa, alertCandidates, awaitingIntentByUtr, claimObservation, exp
 import { matchAlert } from './upg-logic'
 
 /**
- * Settlement of UPI intents (docs/plans/UPI_UPG_V2.md §1–2). The order side runs in the store the
+ * Settlement of UPI intents (infra/docs/plans/UPI_UPG_V2.md §1–2). The order side runs in the store the
  * intent pays; the intent row itself is read and written through `db` (the flagship DB for payments
  * made to the platform). Callers wrap in runInTenant or already run in the request's tenant context.
  */

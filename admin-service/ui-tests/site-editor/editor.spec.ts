@@ -1,10 +1,10 @@
-// The visual editor in the admin Site Builder end to end (docs/plans/SITE_EDITOR_PLAN.md phase 6): with
+// The visual editor in the admin Site Builder end to end (infra/docs/plans/SITE_EDITOR_PLAN.md phase 6): with
 // site_editor_enabled on it is the main editor; a change typed on the canvas autosaves to the draft and undoes; a
 // classic block opens its fields and converts; "Classic editor" shows the forms and "Visual editor" comes back.
 // Needs the admin and the storefront behind the dev router (:3000): the editor on admin.localhost frames the store:
-//   SITE_EDITOR_E2E=1 UI_BASE_URL=http://localhost:3000 npx playwright test --config playwright.ui.config.ts admin-service/ui-tests/site-editor
+//   SITE_EDITOR_E2E=1 UI_BASE_URL=http://localhost:3000 npx playwright test --config infra/playwright.ui.config.ts admin-service/ui-tests/site-editor
 import { test, expect, type Page } from '@playwright/test'
-import { E2E_ON, E2E_SKIP, HERO_HEADING, draftHome, expectOneText, expectSaved, single, adminPage, openEditor, seedDown, seedUp, type Seeded } from '../../../tests/site-editor/e2e'
+import { E2E_ON, E2E_SKIP, HERO_HEADING, draftHome, expectOneText, expectSaved, single, adminPage, openEditor, seedDown, seedUp, type Seeded } from '../../../infra/tests/site-editor/e2e'
 
 test.describe('visual editor in the Site Builder (UI)', () => {
   test.skip(!E2E_ON, E2E_SKIP)

@@ -8,7 +8,7 @@ export type LocaleInfo = {
   /** Name in its own script, shown in the language switcher. */
   label: string
   english: string
-  /** Right after `english`: scripts/lib/i18n-catalogs.mjs reads each entry as one line. */
+  /** Right after `english`: infra/scripts/lib/i18n-catalogs.mjs reads each entry as one line. */
   status: LocaleStatus
   dir: Direction
   /** Tag handed to Intl for words (dates, relative time, lists). Latin digits everywhere. */

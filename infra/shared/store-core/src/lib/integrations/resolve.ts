@@ -383,7 +383,7 @@ export async function storedRazorpayKeys(tenantId: string): Promise<Omit<Razorpa
   }
 }
 
-/** A store's PhonePe Business credentials (tenant_integration_credentials 'phonepe'); see docs/PAYMENTS_UPI.md. */
+/** A store's PhonePe Business credentials (tenant_integration_credentials 'phonepe'); see infra/docs/PAYMENTS_UPI.md. */
 export interface PhonePeCreds {
   env: 'sandbox' | 'production'
   client_id: string

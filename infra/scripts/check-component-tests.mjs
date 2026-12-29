@@ -1,24 +1,24 @@
 #!/usr/bin/env node
-// Every component needs a test or a place on the shrink-only allowlist (scripts/component-tests-allowlist.json).
+// Every component needs a test or a place on the shrink-only allowlist (infra/scripts/component-tests-allowlist.json).
 //
 // Components checked:
-//   packages/store-core/src/components/**/*.tsx
+//   infra/shared/store-core/src/components/**/*.tsx
 //   <app>-service/src/components/**/*.tsx        (storefront, admin, business, controller, showcase)
 //   <app>-service/src/app/**/*Client.tsx
 // Left out: index re-export barrels, *.stories.*, *.test.*, and files that export no component (no exported
 // PascalCase value or default export, so hooks, constants and type-only files are skipped).
 //
-// Tested = some *.test/*.spec file under a tests/, integration-tests/ or ui-tests/ dir imports the file, by a real
+// Tested = some *.test/*.spec file under a infra/tests/, integration-tests/ or ui-tests/ dir imports the file, by a real
 // import specifier (relative, `@/` -> store-core, `@<app>/` -> that app). No path-tail matching. See lib/test-imports.mjs.
 //
 // Fails on: a new untested component, an allowlisted one that now has a test, an allowlisted one that is gone.
-// Usage: node scripts/check-component-tests.mjs [--root <dir>] [--init | --prune]
+// Usage: node infra/scripts/check-component-tests.mjs [--root <dir>] [--init | --prune]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APPS, STORE_CORE, walk, importedFiles, runRatchet } from './lib/test-imports.mjs'
 
-const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 const PASCAL = /^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/
 
@@ -70,7 +70,7 @@ runRatchet({
   argv: process.argv.slice(2),
   items: componentFiles,
   tested: importedFiles,
-  allowlistRel: 'scripts/component-tests-allowlist.json',
+  allowlistRel: 'infra/scripts/component-tests-allowlist.json',
   label: 'component',
   plural: 'components',
 })

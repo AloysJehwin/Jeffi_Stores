@@ -111,7 +111,7 @@ function tsxBin(): string {
 /** What WhatsApp capture mode recorded for the contact, through the controller's readCapturedWhatsApp (outside
  *  production the captured claim message keeps the real link; the event copy is masked). */
 export function capturedWhatsApp(contactId: string): CapturedWhatsApp[] {
-  const out = execFileSync(tsxBin(), ['--tsconfig', 'tests/responsive/tsconfig.sweep.json', 'tests/outreach-e2e/captured.ts', contactId],
+  const out = execFileSync(tsxBin(), ['--tsconfig', 'infra/tests/responsive/tsconfig.sweep.json', 'infra/tests/outreach-e2e/captured.ts', contactId],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
   const line = out.trim().split('\n').pop() || '[]'
   return JSON.parse(line)
@@ -136,7 +136,7 @@ export async function poll<T>(what: string, fn: () => Promise<T | null | undefin
   }
 }
 
-// ── the voice simulator (tests/voice-e2e/run.py serve) ──
+// ── the voice simulator (infra/tests/voice-e2e/run.py serve) ──
 
 export interface VoiceSim {
   proc: ChildProcess
@@ -149,7 +149,7 @@ export interface VoiceSim {
 /** voice-service on VOICE_PORT, pointed at this controller (which must have VOICE_SERVICE_URL=http://127.0.0.1:<port>
  *  and the same SERVICE_AUTH_SECRET), answering every call with the English happy path. */
 export async function startVoiceSim(): Promise<VoiceSim> {
-  const proc = spawn('python3', [path.join('tests', 'voice-e2e', 'run.py'), 'serve', '--controller-url', CONTROLLER, '--port', String(VOICE_PORT),
+  const proc = spawn('python3', [path.join('infra', 'tests', 'voice-e2e', 'run.py'), 'serve', '--controller-url', CONTROLLER, '--port', String(VOICE_PORT),
     ...(process.env.OUTREACH_E2E_LIVE_KEYS ? ['--live-keys'] : [])], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'inherit'] })
   const lines = readline.createInterface({ input: proc.stdout! })
   const ready = await new Promise<{ voiceUrl: string; phoneUrl: string }>((resolve, reject) => {
@@ -180,7 +180,7 @@ export async function startVoiceSim(): Promise<VoiceSim> {
 
 // ── ecom owner ──
 
-/** The repo's local owner sign-in (scripts/demo-films/lib.mjs): writes the email OTP to local Redis, then verifies it. */
+/** The repo's local owner sign-in (infra/scripts/demo-films/lib.mjs): writes the email OTP to local Redis, then verifies it. */
 export async function ownerLogin(page: Page, email: string): Promise<void> {
   process.env.FILMS_ECOM_URL = ECOM
   const lib = await import('../../scripts/demo-films/lib.mjs')

@@ -29,7 +29,7 @@
 		},
 	},
 
-	// "ssh": the admin user may `tailscale ssh jeffi@jeffi-k8s-core-az` (deploy/azure/fetch-kubeconfig.sh).
+	// "ssh": the admin user may `tailscale ssh jeffi@jeffi-k8s-core-az` (infra/deploy/azure/fetch-kubeconfig.sh).
 	// "check" re-authenticates the user in the browser; use "accept" to skip that.
 	"ssh": [
 		{

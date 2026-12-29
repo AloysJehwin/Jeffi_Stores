@@ -12,7 +12,7 @@ not read.
 
 **One height: 32 px** for everything drawn as a box: button, icon button (32 × 32), field, select, tab, segmented bar
 (the outer box; its options are 26 inside a 3 px frame, `h-segment`), stepper, pager button and main action. There is no small or
-large size on phones. The number stands once, in `packages/store-core/tailwind.preset.ts`.
+large size on phones. The number stands once, in `infra/shared/store-core/tailwind.preset.ts`.
 
 - Use the shared classes. They read `--control-h`:
   - buttons: `control-md`, `control-sm`, `control-xs`, `control-lg`, with `control-icon` for a square;
@@ -121,23 +121,23 @@ the title and the other chips open under "+n" (or "Details"). Wider screens show
 
 ## Checks
 
-- `node scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields
+- `node infra/scripts/phone-controls.mjs [--write] [<file or folder>…]` finds buttons, links styled as buttons and fields
   that size themselves.
   - It gives them the phone size where it can decide (`--write`).
   - It lists the rest for a person: marks, positioned buttons, and class helpers it can't read.
   - A control whose size is right as it is takes `phone-controls: keep (why)` on its line or the line above.
   - It is idempotent. Run it again on a merged tree.
 - `npm run check:conventions` fails a change that gives a control its own height on phones (`[control-size]`).
-  - `scripts/phone-controls-allowlist.json` holds what each file still has, and the count only goes down.
-  - After fixing some, run `node scripts/phone-controls.mjs --prune`.
-- Pictures: `node scripts/razer/run.mjs shots --app <app> … --widths 375 --audit --out <dir>`.
-  - Then `node scripts/mobile-audit.mjs <dir>/shots.json…` prints, per page, what breaks which rule, with the
+  - `infra/scripts/phone-controls-allowlist.json` holds what each file still has, and the count only goes down.
+  - After fixing some, run `node infra/scripts/phone-controls.mjs --prune`.
+- Pictures: `node infra/scripts/razer/run.mjs shots --app <app> … --widths 375 --audit --out <dir>`.
+  - Then `node infra/scripts/mobile-audit.mjs <dir>/shots.json…` prints, per page, what breaks which rule, with the
     control's text and place, plus totals per rule (`--json`, `--rule`).
   - `--compare <before> <after>` shows what moved between two runs. At 1280 the answer must be nothing.
   - The top of a page: its content (the first list, table, card, chat log or `data-content` area) starts within 35% of
     the screen (`top`), under two rows of buttons, fields or chips at most, tabs not counted (`top-rows`). A coloured
     note higher than three lines has a close button (`note`).
-  - `scripts/mobile-audit-exceptions.json` holds the accepted exceptions, each with its reason.
+  - `infra/scripts/mobile-audit-exceptions.json` holds the accepted exceptions, each with its reason.
   - In the shop and the business portal the store's theme sets the corners and the shop's container the edge (16 or
     more, the same both sides), and titles have no page icon. A store's own design (`cs-` blocks, `data-site-design`)
     is not audited. A flat area with no corner, border or shadow is a band of the page, not a card.
@@ -146,6 +146,6 @@ the title and the other chips open under "+n" (or "Details"). Wider screens show
 
 - Build with kit controls or the shared classes. When something must size itself, add the `max-md:` phone size and
   leave its own classes as they are.
-- After a UI change, run `node scripts/phone-controls.mjs <your files>`. It should print nothing for them.
+- After a UI change, run `node infra/scripts/phone-controls.mjs <your files>`. It should print nothing for them.
 - Never change anything from 768 px up. Use logical classes only (`ms-`, `pe-`, `start-`: `npm run check:rtl`).
 - Every icon button keeps its name (`aria-label`). Menus and tabs keep their roles. Focus stays visible.

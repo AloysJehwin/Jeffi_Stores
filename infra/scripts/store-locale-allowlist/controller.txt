@@ -1,6 +1,6 @@
 # Store-locale allowlist, controller: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
-# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
 
 controller-service/src/app/(controller)/controller/_components/overview-shell.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts
 controller-service/src/app/(controller)/controller/_components/overview/ActivityCards.tsx money time  # Jeffi's staff console: dates on Indian time, no store amounts

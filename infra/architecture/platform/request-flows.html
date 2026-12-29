@@ -29,10 +29,10 @@
 <section id="common">
 <h2>What every flow shares</h2>
 <ul>
-<li><strong>The host picks the store.</strong> The shared middleware in <code>packages/store-core/src/middleware.ts</code> looks the host up in the control-plane tables (a store slug or a custom domain). The answer is cached in the pod for about a minute. Only an <em>active</em> store resolves. A store host that resolves to nothing is refused, so it can never fall through to the flagship store's data.</li>
+<li><strong>The host picks the store.</strong> The shared middleware in <code>infra/shared/store-core/src/middleware.ts</code> looks the host up in the control-plane tables (a store slug or a custom domain). The answer is cached in the pod for about a minute. Only an <em>active</em> store resolves. A store host that resolves to nothing is refused, so it can never fall through to the flagship store's data.</li>
 <li><strong>Each pod answers only its own traffic.</strong> The <code>ROUTES</code> table in <code>service-routing.ts</code> decides which app owns a host and path. The middleware checks it again, and a store's pods serve only their own store.</li>
 <li><strong>The store's own database.</strong> Once the store is known, database calls run inside that store's context and go to its database. Sessions and staff accounts live there too.</li>
-<li><strong>Service tokens between pods.</strong> A Next app calling messaging or documents sends a short-lived HMAC token from <code>packages/service-auth</code> (signed with <code>SERVICE_AUTH_SECRET</code>). It names the store. A store's messaging pod rejects a token for another store.</li>
+<li><strong>Service tokens between pods.</strong> A Next app calling messaging or documents sends a short-lived HMAC token from <code>infra/shared/service-auth</code> (signed with <code>SERVICE_AUTH_SECRET</code>). It names the store. A store's messaging pod rejects a token for another store.</li>
 <li><strong>Webhooks are idempotent.</strong> Webhooks check the provider's signature first. Payment webhooks then pass through an inbox keyed on the event id, and the WhatsApp handlers are idempotent on the message id, so a retried event does no harm.</li>
 <li><strong>One id per request.</strong> Every response carries <code>x-request-id</code>. The <a href="infrastructure.html#observability">Infrastructure page</a> covers tracing.</li>
 </ul>
@@ -112,7 +112,7 @@ sequenceDiagram
 <li>After the reply, the pod creates a draft invoice, sends the confirmation email and SMS, and, where the store is paid through Razorpay Route, starts the store's transfer.</li>
 <li>Razorpay also sends a webhook. Central-account events go to the controller's <code>/webhooks/razorpay</code>, which finds the store from the event. Stores with their own keys use the storefront's <code>/webhooks/razorpay/{slug}</code>, signed with that store's secret. Sweep jobs (<code>razorpay-sweep</code>, <code>upi-sweep</code>) catch anything both paths missed.</li>
 </ol>
-<p class="callout note">Direct UPI is a second path. The storefront starts a UPI payment through PhonePe or the merchant's own UPI ID (<code>/api/payments/upi/*</code>), and the result arrives on <code>/webhooks/upi</code>. <code>docs/PAYMENTS_UPI.md</code> has the details.</p>
+<p class="callout note">Direct UPI is a second path. The storefront starts a UPI payment through PhonePe or the merchant's own UPI ID (<code>/api/payments/upi/*</code>), and the result arrives on <code>/webhooks/upi</code>. <code>infra/docs/PAYMENTS_UPI.md</code> has the details.</p>
 </section>
 
 <section id="admin-action">
@@ -215,7 +215,7 @@ sequenceDiagram
 <li>Activate refuses to run unless the store's database location is saved. This rule keeps a store from ever serving from the flagship database. It then sets the store to active, so its host starts to resolve, and tells the owner.</li>
 <li>For a store on Kubernetes in AWS, the job then connects the store to the cron fan-out and builds its first site: the pre-built theme, a studio design or an AI-built site. A restored store keeps the site its backup holds.</li>
 </ol>
-<p>The overview's <a href="../index.html#new-store">short version</a> is on the front page. <code>docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of this work.</p>
+<p>The overview's <a href="../index.html#new-store">short version</a> is on the front page. <code>infra/docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of this work.</p>
 </section>
 
 <section id="mobile">

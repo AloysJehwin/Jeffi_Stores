@@ -1,6 +1,6 @@
 // Zod → JSON Schema, statically and best effort.
 import ts from 'typescript'
-import type { JsonSchema } from '../../packages/cli/src/manifest-types'
+import type { JsonSchema } from '../../shared/cli/src/manifest-types'
 import { type Mod, findExport, literalValue, loadMod, resolveName, resolveSpec, resolveValue, unwrap } from './modules'
 
 export interface Conv {

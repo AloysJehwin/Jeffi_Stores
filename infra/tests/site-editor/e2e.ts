@@ -6,11 +6,11 @@ import { expect, type Browser, type FrameLocator, type Locator, type Page } from
 import { runTsx } from '../responsive/tsx'
 
 export const E2E_ON = process.env.SITE_EDITOR_E2E === '1'
-export const E2E_SKIP = 'set SITE_EDITOR_E2E=1 to run the visual editor end-to-end (it seeds jeffi_test: tests/site-editor/seed.ts)'
+export const E2E_SKIP = 'set SITE_EDITOR_E2E=1 to run the visual editor end-to-end (it seeds jeffi_test: infra/tests/site-editor/seed.ts)'
 export const STORE_BASE = (process.env.UI_BASE_URL || 'http://localhost:3010').replace(/\/$/, '')
 /** The admin app: only on its own host, served at the root (admin.localhost behind the dev router, as in production). */
 export const ADMIN_BASE = (process.env.ADMIN_UI_BASE_URL || STORE_BASE.replace('://localhost', '://admin.localhost')).replace(/\/$/, '')
-const SEED_PATH = 'tests/ui-output/site-editor.json'
+const SEED_PATH = 'infra/tests/ui-output/site-editor.json'
 
 export interface Seeded {
   draftId: string
@@ -20,7 +20,7 @@ export interface Seeded {
 }
 
 function seed(cmd: 'up' | 'down') {
-  runTsx('tests/site-editor/seed.ts', [cmd])
+  runTsx('infra/tests/site-editor/seed.ts', [cmd])
 }
 
 export function seedUp(): Seeded {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 
 // What every ready-made Showcase version passes beyond compiling (showcase-versions.test.ts): the template rules and
-// the craft floor of scripts/site-themes/showcase/README.md, the critique's heading and picture notes, every word
+// the craft floor of infra/scripts/site-themes/showcase/README.md, the critique's heading and picture notes, every word
 // readable at AA in each of its look's five palettes at every screen size, and a draw alone for each of five kinds of
 // business it fits: no empty picture place, no half-empty row, no fact or sentence twice. On a phone nothing is held on
 // the screen and a header shows no row that scrolls sideways: the sections sit behind its menu. No word is cut short and

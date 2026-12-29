@@ -5,7 +5,7 @@ import { printSection } from './code/print'
 import { cleanTree, type ComposedNode, type NodeOf } from './composed'
 import { isConvertible, type Convertible } from './convertible'
 
-// "Convert to editable section" (docs/plans/SITE_EDITOR_PLAN.md phase 5): a content or composed block rewritten, by
+// "Convert to editable section" (infra/docs/plans/SITE_EDITOR_PLAN.md phase 5): a content or composed block rewritten, by
 // rule, as a code section the visual editor edits (v2: tree, printed source, compiled). The tree mirrors the block's
 // own renderer (components/visitor/site/ContentBlocks.tsx, ComposedBlock.tsx): the same words, links and pictures, in
 // the same classes; store data stays live through the code parts (<Store>, <Products>…). Run on demand, one block at

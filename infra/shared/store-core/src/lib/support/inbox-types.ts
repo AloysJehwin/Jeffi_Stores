@@ -1,4 +1,4 @@
-// Client-safe types for the WhatsApp business inbox (docs/WHATSAPP_INBOX.md): the chat's operations panel, what the
+// Client-safe types for the WhatsApp business inbox (infra/docs/WHATSAPP_INBOX.md): the chat's operations panel, what the
 // AI read from each message, internal notes, templates and the Settings > WhatsApp connection. Shared by the API
 // routes and the admin UI.
 import type { AskedPrice } from '@/lib/catalog/asked-price'

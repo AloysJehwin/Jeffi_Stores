@@ -22,7 +22,7 @@ import { writeSecret } from '@controller/lib/team-access/dev-credentials/vaults'
 import { bundle, forgetSourceNames, listCatalog, saveCredential } from '@controller/lib/team-access/dev-credentials/catalog'
 import { signingString, verifySigned } from '@controller/lib/team-access/dev-credentials/devices'
 import { mayReceive, nameProblem, rolesOf } from '@controller/lib/team-access/dev-credentials/sets'
-import * as cli from '../../../../scripts/team-env.mjs'
+import * as cli from '../../../../infra/scripts/team-env.mjs'
 
 const developer = { userId: 'u2', email: 'dev@x.test', role: 'developer' as const }
 const finance = { userId: 'u3', email: 'fin@x.test', role: 'finance' as const }

@@ -1,13 +1,13 @@
 #!/bin/bash
 # Moves production, what is live, to a main commit that went live: production-branch.yml runs it once a release's
-# run succeeds; by hand it creates production (docs/HOTFIX.md, One-time setup). A fast-forward when production has
+# run succeeds; by hand it creates production (infra/docs/HOTFIX.md, One-time setup). A fast-forward when production has
 # nothing of its own; otherwise, once <commit> carries every hotfix on it (carried.sh), a sync commit with
 # <commit>'s tree and both as parents, so production never needs a force-push. Refuses when <commit> lacks a hotfix
 # (it went live after the release's check): its back-merge PR lands, the next release goes out, and that one syncs.
 # Usage: sync-production.sh [<commit>] [--dry-run]   (default origin/main)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-source deploy/k8s/hotfix/lib.sh
+source infra/deploy/k8s/hotfix/lib.sh
 DRY=false REF=origin/main
 for a in "$@"; do case $a in --dry-run) DRY=true ;; -*) echo "unknown flag $a" >&2; exit 2 ;; *) REF=$a ;; esac; done
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
@@ -35,7 +35,7 @@ if git merge-base --is-ancestor "$PROD" "$SHA"; then
   push "$SHA"; report "production fast-forwarded to $what."; exit 0
 fi
 
-missing=$(bash deploy/k8s/hotfix/carried.sh --list "$SHA" origin/production)
+missing=$(bash infra/deploy/k8s/hotfix/carried.sh --list "$SHA" origin/production)
 if [ -n "$missing" ]; then
   {
     echo "${GITHUB_ACTIONS:+::error::}$what lacks hotfixes production has, so production stays where it is:"
@@ -46,5 +46,5 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 new=$(git commit-tree "$SHA^{tree}" -p "$PROD" -p "$SHA" -m "$HOTFIX_SYNC_SUBJECT ${SHA:0:8}" \
-  -m "production takes main's tree at $what, which went live and carries every hotfix production had (docs/HOTFIX.md).")
+  -m "production takes main's tree at $what, which went live and carries every hotfix production had (infra/docs/HOTFIX.md).")
 push "$new"; report "production synced to $what (${new:0:12})."

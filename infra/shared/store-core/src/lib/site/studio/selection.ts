@@ -7,7 +7,7 @@ import { printSection } from '../code/print'
 import { tweakSection } from './generate'
 import type { StudioCtx } from './types'
 
-// "Change with AI" on the visual editor's selection (docs/plans/SITE_EDITOR_PLAN.md phase 4): the section printed
+// "Change with AI" on the visual editor's selection (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4): the section printed
 // with its `data-e` ids and the selected ids named, rewritten the way the studio changes a section (tweakSection), and
 // read back as the editor's tree. The ids the AI kept keep their nodes, so the editor can show what changed.
 

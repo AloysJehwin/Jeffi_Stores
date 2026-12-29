@@ -1018,7 +1018,7 @@ export const CRON_PING_PATH = '/api/cron/ping'
 /** A new store's AI-built first site (the controller's build_site provisioning step). */
 export const SITE_BUILD_PATH = '/api/cron/site-build'
 
-// IN_PROCESS_CRON=false hands scheduling to Kubernetes CronJobs (deploy/k8s), so pods never self-schedule.
+// IN_PROCESS_CRON=false hands scheduling to Kubernetes CronJobs (infra/deploy/k8s), so pods never self-schedule.
 export function inProcessCronEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.IN_PROCESS_CRON !== 'false'
 }

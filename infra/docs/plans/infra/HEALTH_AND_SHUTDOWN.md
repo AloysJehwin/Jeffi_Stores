@@ -21,7 +21,7 @@ SIGTERM or SIGINT it stops taking new work, finishes what it has within a deadli
 
 ## Readiness checks
 
-`packages/tenancy/src/probes.ts` is the one implementation for the Next apps and the Fastify services.
+`infra/shared/tenancy/src/probes.ts` is the one implementation for the Next apps and the Fastify services.
 
 - Each check has 1 s, its result is held for 2 s, and one call is in flight at a time (a call stuck for 30 s is
   replaced).
@@ -29,10 +29,10 @@ SIGTERM or SIGINT it stops taking new work, finishes what it has within a deadli
   `fail: <code>` (`ECONNREFUSED`, `28P01`, `timeout`) or `error`: never the message, which can name hosts and
   users. The message is logged once per kind of failure, with connection strings cut out.
 - A pool with every connection in use counts as answering (`busy`).
-- The Next route is `packages/store-core/src/app-shell/probes/ready.ts` (showcase has its own, over the control
+- The Next route is `infra/shared/store-core/src/app-shell/probes/ready.ts` (showcase has its own, over the control
   plane). Liveness stays `app-shell/probes/health.ts`.
 
-The AI gateway builds on its own, so `ai-platform/gateway/src/lifecycle.ts` holds its copy of the drain; its
+The AI gateway builds on its own, so `ai-gateway-service/gateway/src/lifecycle.ts` holds its copy of the drain; its
 health bodies pass through `redacted()` (no backend URLs, IPs or host names).
 
 ### Redis does not gate readiness by default
@@ -47,14 +47,14 @@ pub/sub subscriber connection never gives up and re-subscribes when it is back.
 
 ## Shutdown
 
-Shared state is `packages/tenancy/src/lifecycle.ts`, on `globalThis[Symbol.for('jeffi.lifecycle')]`:
+Shared state is `infra/shared/tenancy/src/lifecycle.ts`, on `globalThis[Symbol.for('jeffi.lifecycle')]`:
 `draining`, stop hooks (stop taking work) and close hooks (close pools).
 
 ### Fastify services
 
 `shutdownOnSignals(app)`: readiness 503, stop hooks, `app.close()` while sweeping idle keep-alive sockets,
 wait for running queue items (`trackWork`), close pools and Redis, exit 0. The signal reaches them through
-`deploy/load-secrets.mjs`, which forwards it.
+`infra/deploy/load-secrets.mjs`, which forwards it.
 
 Background work stops with the drain, and the drain waits for what is running, inside the same deadline:
 
@@ -64,8 +64,8 @@ Background work stops with the drain, and the drain waits for what is running, i
 
 ### Next standalone servers
 
-The images run `node deploy/load-secrets.mjs`, which spawns `cluster-server.js`
-(`deploy/next-cluster-server.js`), which requires Next's `server.js`.
+The images run `node infra/deploy/load-secrets.mjs`, which spawns `cluster-server.js`
+(`infra/deploy/next-cluster-server.js`), which requires Next's `server.js`.
 
 Next's own signal handler stays on (no `NEXT_MANUAL_SIG_HANDLE`). It closes the server, waits for requests and
 `after()` work, then exits; `after()` work (KYB checks, showcase leads, agent replies) can only be awaited from
@@ -83,7 +83,7 @@ Before this, a request had until the kubelet's SIGKILL (grace period minus preSt
 ### `next start`
 
 There is no `cluster-server.js` around it, so `instrumentation.ts` calls `drainNextStart`
-(`packages/tenancy/src/node-shutdown.ts`) in production when `installDrain` has not run: draining, stop hooks,
+(`infra/shared/tenancy/src/node-shutdown.ts`) in production when `installDrain` has not run: draining, stop hooks,
 the deadline and the pool closes, with Next's own handler still closing the server. It has no sweep of idle
 keep-alive sockets (it holds no server handle), so Next may take its keep-alive timeout longer to finish.
 `next dev` is left alone.

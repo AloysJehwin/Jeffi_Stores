@@ -1,11 +1,11 @@
 #!/bin/bash
 # Attaches the flagship Postgres data disk (jeffi-prod-pg-data, from apply.sh) to the core VM at LUN 0, then installs
-# on the VM a small systemd agent (the Azure twin of jeffi-db-volume, packages/store-core/src/lib/k8s/node-user-data.ts)
+# on the VM a small systemd agent (the Azure twin of jeffi-db-volume, infra/shared/store-core/src/lib/k8s/node-user-data.ts)
 # that formats a blank disk (ext4, label jeffi-pg, never one that already has a filesystem), mounts it at
 # /var/lib/jeffi-pg and creates data/ (999:999, 0700). Until it is mounted the mountpoint is immutable, so nothing
 # can write to the OS disk. Safe to re-run.
 # Dry run by default: prints the plan. --apply attaches and installs.
-# Usage: [AZ_RG=jeffi-prod-cin] bash deploy/azure/pg-disk.sh [--apply]
+# Usage: [AZ_RG=jeffi-prod-cin] bash infra/deploy/azure/pg-disk.sh [--apply]
 set -euo pipefail
 RG=${AZ_RG:-jeffi-prod-cin}
 VM=${AZ_CORE_VM:-jeffi-prod-core}
@@ -16,7 +16,7 @@ for a in "$@"; do case $a in --apply) APPLY=true ;; *) echo "unknown argument $a
 
 az account set --subscription "$SUBSCRIPTION"
 az disk show -g "$RG" -n "$DISK" --query id -o tsv >/dev/null 2>&1 \
-  || { echo "disk $DISK not found in $RG: run deploy/azure/apply.sh --apply first (foundation.bicep creates it)" >&2; exit 1; }
+  || { echo "disk $DISK not found in $RG: run infra/deploy/azure/apply.sh --apply first (foundation.bicep creates it)" >&2; exit 1; }
 attached=$(az vm show -g "$RG" -n "$VM" --query "storageProfile.dataDisks[?name=='$DISK'].lun" -o tsv)
 
 if ! $APPLY; then
@@ -97,7 +97,7 @@ az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts
 cat <<'NEXT'
 
 Next:
-  1. Fill PG_BACKUP_CLIENT_ID in deploy/k8s/overlays/azure/azure.env (apply.sh output pgBackupClientId).
-  2. Apply deploy/k8s/overlays/azure/postgres.yaml (or the platform apply) once the flagship-postgres Secret exists.
-  3. bash deploy/azure/pg-init.sh (extensions, app_user, the Secret from Key Vault).
+  1. Fill PG_BACKUP_CLIENT_ID in infra/deploy/k8s/overlays/azure/azure.env (apply.sh output pgBackupClientId).
+  2. Apply infra/deploy/k8s/overlays/azure/postgres.yaml (or the platform apply) once the flagship-postgres Secret exists.
+  3. bash infra/deploy/azure/pg-init.sh (extensions, app_user, the Secret from Key Vault).
 NEXT

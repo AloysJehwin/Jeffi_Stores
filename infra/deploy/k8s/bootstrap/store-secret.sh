@@ -4,7 +4,7 @@
 # Re-run after changing jeffi/production. JEFFI_CLOUD=azure (or --cloud=azure): the same in Key Vault, jeffi-production
 # to jeffi-store, which the Azure controller copies into each store's namespace. --check compares only and warns when
 # the store secret lags (the CI identity can read the vault, not write it).
-# Usage: bash deploy/k8s/bootstrap/store-secret.sh [--dry-run|--check] [--cloud=aws|azure]
+# Usage: bash infra/deploy/k8s/bootstrap/store-secret.sh [--dry-run|--check] [--cloud=aws|azure]
 set -euo pipefail
 CLOUD=${JEFFI_CLOUD:-aws} MODE=write
 for a in "$@"; do case $a in
@@ -53,14 +53,14 @@ if exists "$DST"; then
     exit 0
   fi
   if [ "$MODE" = check ]; then
-    echo "${GITHUB_ACTIONS:+::warning::}$DST lags $SRC (keys or values differ); write it with: JEFFI_CLOUD=$CLOUD bash deploy/k8s/bootstrap/store-secret.sh"
+    echo "${GITHUB_ACTIONS:+::warning::}$DST lags $SRC (keys or values differ); write it with: JEFFI_CLOUD=$CLOUD bash infra/deploy/k8s/bootstrap/store-secret.sh"
     exit 0
   fi
   if [ "$CLOUD" = azure ]; then az keyvault secret set --vault-name "$KV" --name "$DST" --file "$OUT" --encoding utf-8 --output none
   else aws secretsmanager put-secret-value --region $REGION --secret-id $DST --secret-string "file://$OUT" >/dev/null; fi
 else
   if [ "$MODE" = check ]; then
-    echo "${GITHUB_ACTIONS:+::warning::}$DST does not exist (the controller falls back to $SRC, control-plane keys included); create it with: JEFFI_CLOUD=$CLOUD bash deploy/k8s/bootstrap/store-secret.sh"
+    echo "${GITHUB_ACTIONS:+::warning::}$DST does not exist (the controller falls back to $SRC, control-plane keys included); create it with: JEFFI_CLOUD=$CLOUD bash infra/deploy/k8s/bootstrap/store-secret.sh"
     exit 0
   fi
   if [ "$CLOUD" = azure ]; then az keyvault secret set --vault-name "$KV" --name "$DST" --file "$OUT" --encoding utf-8 --output none

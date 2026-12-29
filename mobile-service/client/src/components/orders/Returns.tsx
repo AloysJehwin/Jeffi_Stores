@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl'
 import { Button, Card, Checkbox, Divider, Heading, Label, Notice, Radio, SelectField, Stepper, Text, TextField } from '../../ui'
 import { DAY, fmtQty, returnReasons, thumbOf, type Order, type ReturnRequest } from './shared'
 import { money } from '../../lib/format'
-import { lineRefund, returnRefund } from '../../../../../packages/api-contracts/src/return-refund'
+import { lineRefund, returnRefund } from '../../../../../infra/shared/api-contracts/src/return-refund'
 
 /** The items of an open return or replacement request. */
 export function ReturnItems({

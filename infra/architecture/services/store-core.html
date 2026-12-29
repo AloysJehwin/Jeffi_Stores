@@ -31,11 +31,11 @@
 </header>
 <main class="page">
 <h1>Store core</h1>
-<p class="lede"><code>packages/store-core</code> is the shared core of the Next.js apps: UI components, domain logic, database access, sign-in, routing and middleware. The four store-facing apps and the controller are thin shells around it.</p>
+<p class="lede"><code>infra/shared/store-core</code> is the shared core of the Next.js apps: UI components, domain logic, database access, sign-in, routing and middleware. The four store-facing apps and the controller are thin shells around it.</p>
 
 <section id="what">
 <h2>What it does and who uses it</h2>
-<p>Store core is not a service. It is TypeScript source that each Next.js app compiles into its own image. Every app maps the import alias <code>@/*</code> to <code>packages/store-core/src/*</code>, and keeps its own code under a second alias (<code>@storefront/*</code>, <code>@admin/*</code>, <code>@controller/*</code> and so on). Store core imports no app.</p>
+<p>Store core is not a service. It is TypeScript source that each Next.js app compiles into its own image. Every app maps the import alias <code>@/*</code> to <code>infra/shared/store-core/src/*</code>, and keeps its own code under a second alias (<code>@storefront/*</code>, <code>@admin/*</code>, <code>@controller/*</code> and so on). Store core imports no app.</p>
 <p><span class="tag">TypeScript</span> <span class="tag">React</span> <span class="tag">Next.js 15</span> <span class="tag">node-postgres</span> <span class="tag">ioredis</span> <span class="tag">Tailwind preset</span></p>
 <div class="grid">
 <div class="card"><h3>The apps that use it</h3><p><a href="storefront.html">storefront</a>, <a href="admin.html">admin</a>, <a href="business.html">business</a>, <a href="showcase.html">showcase</a> and the <a href="controller.html">controller</a>. The other services (messaging, documents, public API, mobile, voice) do not import it.</p></div>
@@ -46,7 +46,7 @@
 
 <section id="runs">
 <h2>Where it runs</h2>
-<p>Inside every pod of the apps above: the platform's <code>jeffi-stores-{storefront,admin,business,showcase,controller}-service</code> and each store's <code>{slug}-{storefront,admin,business}-service</code>. All of them are built by one Dockerfile, <code>deploy/next-app.Dockerfile</code>, with <code>APP=&lt;app&gt;-service</code>.</p>
+<p>Inside every pod of the apps above: the platform's <code>jeffi-stores-{storefront,admin,business,showcase,controller}-service</code> and each store's <code>{slug}-{storefront,admin,business}-service</code>. All of them are built by one Dockerfile, <code>infra/deploy/next-app.Dockerfile</code>, with <code>APP=&lt;app&gt;-service</code>.</p>
 <dl class="kv">
 <dt>App identity</dt><dd><code>baseConfig({ app })</code> sets <code>JEFFI_APP</code> at build time. Store core reads it to know which app it is running in.</dd>
 <dt>Asset prefix</dt><dd>The storefront serves <code>/_next/</code> on every host; the other apps load their build output under <code>/_admin</code>, <code>/_business</code> and <code>/_controller</code>, so several apps can share one host. Showcase owns its hosts outright and has no prefix.</dd>
@@ -73,7 +73,7 @@
 <p>Tailwind scans each app's <code>src</code> and store core's <code>src/components</code> (and <code>src/lib/site/code</code> outside the admin). A class written anywhere else in <code>lib/</code> gets no CSS.</p>
 
 <h3>Which apps use which parts</h3>
-<p><code>scripts/component-owners.json</code> records, for each of store core's 2,142 source files, the apps whose build reaches it (regenerated whenever store core changes). Counted on the date in the footer:</p>
+<p><code>infra/scripts/component-owners.json</code> records, for each of store core's 2,142 source files, the apps whose build reaches it (regenerated whenever store core changes). Counted on the date in the footer:</p>
 <table>
 <thead><tr><th>Used by</th><th>Files</th><th>Typical areas</th></tr></thead>
 <tbody>
@@ -93,7 +93,7 @@
 <ul>
 <li>The <strong>middleware gate</strong> (<code>servesRequest</code>): an app answers 404 to anything the table gives to another app, and a pinned store pod answers 404 to any other store.</li>
 <li>The <strong>dev router</strong> on port 3000, which sends each request to the right local app.</li>
-<li>The <strong>Traefik renderers</strong>: <code>deploy/k8s/gen-routes.ts</code> writes the platform's routes (<code>deploy/k8s/platform/49-routes.yaml</code>) and <code>src/lib/k8s/tenant-workload.ts</code> writes each store's.</li>
+<li>The <strong>Traefik renderers</strong>: <code>infra/deploy/k8s/gen-routes.ts</code> writes the platform's routes (<code>infra/deploy/k8s/platform/49-routes.yaml</code>) and <code>src/lib/k8s/tenant-workload.ts</code> writes each store's.</li>
 </ul>
 <table>
 <thead><tr><th>Request</th><th>App</th></tr></thead>
@@ -126,7 +126,7 @@
 
 <section id="data">
 <h2>Data it owns</h2>
-<p>None. Store core has no <code>database/</code> folder; every table belongs to a service (<code>docs/DATABASE_OWNERSHIP.md</code>). Store core is the code that reaches those tables, and it decides which database a query goes to.</p>
+<p>None. Store core has no <code>database/</code> folder; every table belongs to a service (<code>infra/docs/DATABASE_OWNERSHIP.md</code>). Store core is the code that reaches those tables, and it decides which database a query goes to.</p>
 <h3 id="pools">How a query picks its database</h3>
 <p>There are two kinds of pool. Every query goes through <code>query()</code>, <code>queryOne()</code>, <code>queryMany()</code> or <code>withTransaction()</code> in <code>src/lib/shared/db.ts</code>, which picks the <strong>store pool</strong>. Code that needs the platform's own tables asks for the <strong>control-plane pool</strong> by name.</p>
 <figure class="diagram">
@@ -155,7 +155,7 @@ flowchart TD
 </tbody>
 </table>
 <p>Pools are cached on <code>globalThis</code>, one per store, and replaced when a store's database moves. Each write runs <code>set_config('audit.admin_id', …)</code> and <code>set_config('audit.actor', …)</code> for the transaction, so database triggers record who changed what.</p>
-<p>The platform's services share the flagship database, which also holds the control plane. A store tenant's database (a shared one or its own, depending on its compute choice) is recorded in <code>tenant_infra</code> and carries the tenant schema set. <code>docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of the multi-tenant work.</p>
+<p>The platform's services share the flagship database, which also holds the control plane. A store tenant's database (a shared one or its own, depending on its compute choice) is recorded in <code>tenant_infra</code> and carries the tenant schema set. <code>infra/docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of the multi-tenant work.</p>
 </section>
 
 <section id="talks">
@@ -180,7 +180,7 @@ flowchart LR
 </pre>
 <figcaption>What store core wires up inside every app.</figcaption>
 </figure>
-<p>Calls to other services carry a 60-second HMAC token with the store's id and slug (<code>SERVICE_AUTH_SECRET</code>) and go through <code>resilientFetch</code> from <code>packages/resilience</code> (timeouts, retries, circuit breaker). Other shared packages it uses, such as <code>packages/tenancy</code>, <code>packages/i18n</code>, <code>packages/push</code> and <code>packages/telemetry</code>, are on the <a href="packages.html">Shared packages</a> page.</p>
+<p>Calls to other services carry a 60-second HMAC token with the store's id and slug (<code>SERVICE_AUTH_SECRET</code>) and go through <code>resilientFetch</code> from <code>infra/shared/resilience</code> (timeouts, retries, circuit breaker). Other shared packages it uses, such as <code>infra/shared/tenancy</code>, <code>infra/shared/i18n</code>, <code>infra/shared/push</code> and <code>infra/shared/telemetry</code>, are on the <a href="packages.html">Shared packages</a> page.</p>
 </section>
 
 <section id="sequence">
@@ -232,22 +232,22 @@ sequenceDiagram
 <li><strong>Caches are short.</strong> Host and slug lookups are cached for 60 seconds per process; a control-plane error is not cached.</li>
 <li><strong>Busy, not down.</strong> Readiness reports a pool with every connection out as busy, so a loaded single-copy pod stays in its Service.</li>
 <li><strong>Graceful shutdown.</strong> On a drain, the instrumentation stops the relay, waits for running work, then closes every pool and Redis.</li>
-<li><strong>Blast radius.</strong> A change here reaches several apps at once. <code>scripts/component-owners.json</code> lists which apps each file reaches.</li>
+<li><strong>Blast radius.</strong> A change here reaches several apps at once. <code>infra/scripts/component-owners.json</code> lists which apps each file reaches.</li>
 </ul>
 </section>
 
 <section id="source">
 <h2>Source map</h2>
 <ul>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src">packages/store-core/src</a>: everything</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/db.ts">src/lib/shared/db.ts</a>: store pools, fail-closed resolution, audit context</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/tenant-registry/shared.ts">src/lib/tenant-registry/shared.ts</a>: <code>controlPlanePool()</code></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/tenant-registry/host-resolution.ts">src/lib/tenant-registry/host-resolution.ts</a>: host and slug lookups</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">src/lib/service-routing.ts</a>: the routing table</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/middleware.ts">src/middleware.ts</a>: the shared middleware</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/instrumentation.ts">src/instrumentation.ts</a>: boot and shutdown</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/next.base.js">next.base.js</a>: the shared Next.js config</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/scripts/component-owners.json">scripts/component-owners.json</a>: which apps use each file</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src">infra/shared/store-core/src</a>: everything</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/shared/db.ts">src/lib/shared/db.ts</a>: store pools, fail-closed resolution, audit context</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/tenant-registry/shared.ts">src/lib/tenant-registry/shared.ts</a>: <code>controlPlanePool()</code></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/tenant-registry/host-resolution.ts">src/lib/tenant-registry/host-resolution.ts</a>: host and slug lookups</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/service-routing.ts">src/lib/service-routing.ts</a>: the routing table</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/middleware.ts">src/middleware.ts</a>: the shared middleware</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/instrumentation.ts">src/instrumentation.ts</a>: boot and shutdown</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/next.base.js">next.base.js</a>: the shared Next.js config</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/scripts/component-owners.json">infra/scripts/component-owners.json</a>: which apps use each file</li>
 </ul>
 </section>
 </main>

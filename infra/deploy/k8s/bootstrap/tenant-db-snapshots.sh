@@ -4,7 +4,7 @@
 # Pairs with the node_db_backup cron (daily logical dump to S3 tenant-backups/by-slug/{slug}/daily/):
 # snapshots are the fast rollback, the S3 dumps the copy off the volume.
 # Run once, by hand (not by a release).
-# Usage: bash deploy/k8s/bootstrap/tenant-db-snapshots.sh [--dry-run]
+# Usage: bash infra/deploy/k8s/bootstrap/tenant-db-snapshots.sh [--dry-run]
 set -euo pipefail
 DRY=${1:-}
 REGION=${REGION:-us-east-1}

@@ -1,7 +1,7 @@
 # Generic workflow inputs: design and build plan
 
 Status: approved design, 2026-12-04. Scope: `controller-service` workflows (outreach scope). All paths are relative to
-`controller-service/` unless they start with `packages/`, `docs/` or `../`.
+`controller-service/` unless they start with `infra/shared/`, `infra/docs/` or `../`.
 
 ## 0. Goal and boundary
 
@@ -297,7 +297,7 @@ A new node is added in exactly four places:
   | `args` | `params/ArgsField.tsx` |
   | `labels` | `params/LabelsField.tsx` |
   | `agents` | `params/AgentsField.tsx` |
-  | `multiselect`, `workflows` | `params/MultiSelectField.tsx` (`MultiSelect` from `packages/store-core/src/components/ui/Select.tsx`) |
+  | `multiselect`, `workflows` | `params/MultiSelectField.tsx` (`MultiSelect` from `infra/shared/store-core/src/components/ui/Select.tsx`) |
   | `datetime` | `params/DateTimeField.tsx` |
   | `workflow_inputs` | `params/WorkflowInputsField.tsx` |
   | picker kinds `skill`, `list`, `workflow`, `template`, `sms_template`, `tool`, `connection` | `params/SearchPicker.tsx` |
@@ -442,7 +442,7 @@ It answers 400 `{ error, missing: string[], rows: { row: number; missing: string
 
 ## 5. UI control-size rule
 
-**One height for every form control on workflow screens: `h-control` (32px, `packages/store-core/tailwind.preset.ts:48-50`).**
+**One height for every form control on workflow screens: `h-control` (32px, `infra/shared/store-core/tailwind.preset.ts:48-50`).**
 
 Screens covered:
 - `src/components/outreach/**`
@@ -450,7 +450,7 @@ Screens covered:
 
 | Control | Use | Never |
 |---|---|---|
-| text, number, phone, email, url, date-as-text | `TextInput` / `NumberInput` or `fieldInputCls` (`packages/store-core/src/components/admin/kit/form.tsx:16`) | `inputCls` (unpinned select/file, paler border) |
+| text, number, phone, email, url, date-as-text | `TextInput` / `NumberInput` or `fieldInputCls` (`infra/shared/store-core/src/components/admin/kit/form.tsx:16`) | `inputCls` (unpinned select/file, paler border) |
 | dropdown | `AdminSelect` default/`md`/`sm` (all 32px) | native `<select>`, `AdminSelect size="xs"` / `compact` |
 | multi-value | `MultiSelect` (`ui/Select.tsx:283`) | pill rows `py-0.5` |
 | date / datetime | `DatePicker` / `DateTimePicker`; native `datetime-local` only inside the expression-capable `DateTimeField`, with `fieldInputCls` | |
@@ -634,8 +634,8 @@ Order and rules: run the checks one at a time; agents never build; no local `nex
    - `npm run cli:check`.
 2. **Unit and component tests:** `npx vitest run controller-service/tests/lib/outreach controller-service/tests/components/outreach controller-service/tests/api/admin/ecom/outreach controller-service/tests/api/webhooks`, then the full controller suite.
 3. **DB tests** (`jeffi_test`):
-   - run `bash scripts/setup-test-db.sh`;
-   - then `API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE_DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npx vitest run -c vitest.db.config.ts controller-service/integration-tests/api-db/workflow-typed-inputs-e2e.test.ts controller-service/integration-tests/api-db/workflow-nodes-e2e.test.ts controller-service/integration-tests/api-db/workflow-branches.test.ts`.
+   - run `bash infra/scripts/setup-test-db.sh`;
+   - then `API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE_DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npx vitest run -c infra/vitest.db.config.ts controller-service/integration-tests/api-db/workflow-typed-inputs-e2e.test.ts controller-service/integration-tests/api-db/workflow-nodes-e2e.test.ts controller-service/integration-tests/api-db/workflow-branches.test.ts`.
 
    The typed-inputs suite must prove:
    - (a) `/executions/inputs` lists exactly the 14 declared fields;
@@ -658,6 +658,6 @@ Order and rules: run the checks one at a time; agents never build; no local `nex
    - Pin test data and reload: the form is prefilled.
    - Toggle a call parameter to Expression and insert `{{input.google_rating}}` from the `{ }` picker: the preview shows 4.6.
    - Height check, in the browser console on the test form, the Inspector params, the NDV header and the new-execution form: `[...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]),select,[role=combobox],button.h-control')].map(e=>e.getBoundingClientRect().height)` gives only 32 (±0.5).
-   - Optional real call: point `VOICE_SERVICE_URL` at the voice simulator (`python3 tests/voice-e2e/run.py serve`, port 8095). Start a non-dry test to a test number and read the simulator's session prompt.
+   - Optional real call: point `VOICE_SERVICE_URL` at the voice simulator (`python3 infra/tests/voice-e2e/run.py serve`, port 8095). Start a non-dry test to a test number and read the simulator's session prompt.
 6. **Playwright:** `UI_APP=controller npx playwright test controller-service/ui-tests/workflows/typed-test-run.spec.ts` on `jeffi_test`.
 7. **Graph:** `npm run graphify:update -- controller`.

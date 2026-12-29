@@ -1,4 +1,4 @@
-# PaddleOCR sidecar (ai-platform/paddleocr): POST /ocr {data, mime_type}, behind the gateway's /v1/ocr and
+# PaddleOCR sidecar (ocr-service): POST /ocr {data, mime_type}, behind the gateway's /v1/ocr and
 # /v1/vision. One replica: it runs one inference at a time anyway.
 apiVersion: apps/v1
 kind: Deployment

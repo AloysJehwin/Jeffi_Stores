@@ -131,7 +131,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
 
   const tools = (
     <TabActionsPortal>
-      {/* Phones: the tools line, the period at its start and the icons at its end (docs/MOBILE_UI.md). */}
+      {/* Phones: the tools line, the period at its start and the icons at its end (infra/docs/MOBILE_UI.md). */}
       <div className="flex items-center justify-end gap-1.5 max-md:w-full">
         <div className="shrink-0 max-md:me-auto">
           <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />

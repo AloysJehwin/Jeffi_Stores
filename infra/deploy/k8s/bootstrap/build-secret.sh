@@ -1,8 +1,8 @@
 #!/bin/bash
 # The image build's secret: only jeffi/production's NEXT_PUBLIC_* keys (they ship in the browser bundle anyway), so
 # the GitHub build role (github-oidc.sh) never reads jeffi/production. Prints key names, never values.
-# Re-run after changing a NEXT_PUBLIC_* key in jeffi/production (scripts/set-secret.sh does it for you).
-# Usage: bash deploy/k8s/bootstrap/build-secret.sh [--dry-run | --check]
+# Re-run after changing a NEXT_PUBLIC_* key in jeffi/production (infra/scripts/set-secret.sh does it for you).
+# Usage: bash infra/deploy/k8s/bootstrap/build-secret.sh [--dry-run | --check]
 #   --check  read-only; warns when it differs from jeffi/production (Deploy · AWS · prepare runs it on every release)
 set -euo pipefail
 SRC=jeffi/production DST=jeffi/production/build REGION=us-east-1
@@ -25,7 +25,7 @@ print(" ".join(sorted(k for k in set(new) | set(cur) if new.get(k) != cur.get(k)
 [ -n "$DIFF" ] || { echo "$DST unchanged."; exit 0; }
 [ "$DIFF" = missing ] && WHAT="missing (or unreadable)" || WHAT="differs in $DIFF"
 case $MODE in
-  --check) echo "::warning::$DST $WHAT: run bash deploy/k8s/bootstrap/build-secret.sh, then rebuild the images"; exit 0 ;;
+  --check) echo "::warning::$DST $WHAT: run bash infra/deploy/k8s/bootstrap/build-secret.sh, then rebuild the images"; exit 0 ;;
   --dry-run) echo "(dry run) $DST not written: $WHAT"; exit 0 ;;
 esac
 if [ "$DIFF" = missing ]; then

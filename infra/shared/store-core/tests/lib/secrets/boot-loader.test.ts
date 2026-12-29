@@ -1,5 +1,5 @@
 // @vitest-environment node
-// deploy/load-secrets.mjs end to end: a real `node` process against a local Secrets Manager (AWS_ENDPOINT_URL_*)
+// infra/deploy/load-secrets.mjs end to end: a real `node` process against a local Secrets Manager (AWS_ENDPOINT_URL_*)
 // or a local IMDS + Key Vault, chaining into a stub app that prints the env it inherited.
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { execFile } from 'node:child_process'
@@ -8,8 +8,8 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 
-const ROOT = path.resolve(__dirname, '../../../../..')
-const LOADER = path.join(ROOT, 'deploy/load-secrets.mjs')
+const ROOT = path.resolve(__dirname, '../../../../../..')
+const LOADER = path.join(ROOT, 'infra/deploy/load-secrets.mjs')
 
 type Req = { url: string; target?: string; body: string }
 let server: http.Server
@@ -81,7 +81,7 @@ function run(env: Record<string, string>): Promise<{ code: number; out: string; 
   })
 }
 
-describe('deploy/load-secrets.mjs', () => {
+describe('infra/deploy/load-secrets.mjs', () => {
   it('Secrets Manager: falls back with the line it always printed, never overwrites set env, then starts the app', async () => {
     sm['jeffi/production'] = JSON.stringify({ A: 'from-sm', B: 'not-this', N: 3 })
     const r = await run({ SM_SECRET_ID: 'jeffi/store', SM_SECRET_FALLBACK_ID: 'jeffi/production', B: 'pod' })
@@ -132,7 +132,7 @@ describe('deploy/load-secrets.mjs', () => {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-loader-dev-'))
     const r = await run({ NODE_ENV: 'development', ENV_OUT_DIR: empty })
     expect(r.code).toBe(1)
-    expect(r.err).toContain('node scripts/team-env.mjs run -- <command>')
+    expect(r.err).toContain('node infra/scripts/team-env.mjs run -- <command>')
     expect(r.out).toBe('')
     expect((await run({ NODE_ENV: 'development', ENV_OUT_DIR: empty, ALLOW_ENV_FALLBACK: 'true' })).code).toBe(0)
     expect(fs.readdirSync(empty)).toEqual([])

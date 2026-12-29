@@ -2,8 +2,8 @@
 # Set one AI gateway provider key live and local, restart the gateways that read it and check they can use it.
 # The value is asked for hidden (or read from --file); it is never printed or put on a command line.
 #
-#   scripts/set-gateway-key.sh                         # GOOGLE_AI_API_KEY: Gemini images, Imagen, Veo
-#   scripts/set-gateway-key.sh REPLICATE_API_TOKEN
+#   infra/scripts/set-gateway-key.sh                         # GOOGLE_AI_API_KEY: Gemini images, Imagen, Veo
+#   infra/scripts/set-gateway-key.sh REPLICATE_API_TOKEN
 #   flags: --file <path>   --only live,local,aws   --dry-run (check the value and the plan, write nothing)
 #          --yes (no questions)   --no-check (skip the provider check)
 #
@@ -11,10 +11,10 @@
 #          cluster Secret ai-gateway and a gateway restart. Not ai-gateway-secret.sh: it copies every Key Vault value,
 #          and the vault's Azure OpenAI endpoint/key can lag what the running gateway uses.
 #   local  Key Vault jeffi-local, .env.local.overrides, ~/.jeffi/google-ai-key, the Razer gateway (ai-platform/ai-gateway-secret)
-#   aws    Secrets Manager jeffi/ai-gateway/production, jeffi/production, jeffi/store, jeffi/local (scripts/set-secret.sh);
+#   aws    Secrets Manager jeffi/ai-gateway/production, jeffi/production, jeffi/store, jeffi/local (infra/scripts/set-secret.sh);
 #          skipped with a note when `aws login` has expired
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 umask 077
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 export KUBECONFIG=${JEFFI_KUBECONFIG:-$HOME/.kube/jeffi-azure.yaml}
@@ -84,7 +84,7 @@ except Exception: print("no JSON answer")' "$TMP/resp.json" 2>/dev/null | head -
   else
     ok "provider accepts the key"
     if [ "$KEY" = GOOGLE_AI_API_KEY ]; then
-      # The gateway's default models (ai-platform/gateway/src/providers/google.ts) must be visible to this key.
+      # The gateway's default models (ai-gateway-service/gateway/src/providers/google.ts) must be visible to this key.
       python3 -I -c 'import json,sys
 names = {m["name"].split("/")[-1] for m in json.load(open(sys.argv[1])).get("models", [])}
 for m in sys.argv[2:]: print("  %s %s" % ("ok   " if m in names else "WARN ", m + ("" if m in names else ": not visible to this key")))' \
@@ -103,11 +103,11 @@ if want local; then
   [ "$KEY" = GOOGLE_AI_API_KEY ] && [ -f "$HOME/.jeffi/google-ai-key" ] && echo "         ~/.jeffi/google-ai-key"
   echo "         Razer ($RAZER): Secret ai-platform/ai-gateway-secret; restart ai-gateway"
 fi
-want aws && echo "  aws    Secrets Manager jeffi/ai-gateway/production, jeffi/production, jeffi/store, jeffi/local (scripts/set-secret.sh)"
+want aws && echo "  aws    Secrets Manager jeffi/ai-gateway/production, jeffi/production, jeffi/store, jeffi/local (infra/scripts/set-secret.sh)"
 
 kv_patch() { # <vault secret>: dry run unless writing
   local apply=--apply out; $DRY && apply=""
-  out=$(bash deploy/azure/kv-sync.sh --patch "$1" "$KEY" $apply < "$TMP/val" 2>&1) || { echo "$out" >&2; echo "Key Vault: $1 failed" >&2; exit 1; }
+  out=$(bash infra/deploy/azure/kv-sync.sh --patch "$1" "$KEY" $apply < "$TMP/val" 2>&1) || { echo "$out" >&2; echo "Key Vault: $1 failed" >&2; exit 1; }
   printf '%s\n' "$out" | grep -v -i -e "value for" -e "^$" | sed "s/^/         $1: /" || true
 }
 if $DRY; then
@@ -189,9 +189,9 @@ if want aws; then
   echo; echo "== aws"
   if aws sts get-caller-identity >/dev/null 2>&1; then
     yes_flag=""; $YES && yes_flag=--yes
-    bash scripts/set-secret.sh "$KEY" --file "$TMP/val" --also ai-gateway --no-restart $yes_flag
+    bash infra/scripts/set-secret.sh "$KEY" --file "$TMP/val" --also ai-gateway --no-restart $yes_flag
   else
-    warn "AWS isn't signed in: run 'aws login', then scripts/set-gateway-key.sh $KEY --only aws"
+    warn "AWS isn't signed in: run 'aws login', then infra/scripts/set-gateway-key.sh $KEY --only aws"
   fi
 fi
 echo; echo "Done."

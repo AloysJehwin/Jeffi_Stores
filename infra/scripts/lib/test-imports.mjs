@@ -1,13 +1,13 @@
 // Shared by check-component-tests.mjs and check-route-tests.mjs.
 // Finds which source files are imported by a test, resolving real import specifiers (never path tails):
-//   relative paths, `@/` (-> packages/store-core/src) and `@<app>/` (-> <app>-service/src).
+//   relative paths, `@/` (-> infra/shared/store-core/src) and `@<app>/` (-> <app>-service/src).
 // Index files that only re-export are followed, so a test importing a barrel counts its members.
 import fs from 'node:fs'
 import path from 'node:path'
 
 export const APP_NAMES = ['storefront', 'admin', 'business', 'controller', 'showcase']
 export const APPS = APP_NAMES.map((n) => `${n}-service`)
-export const STORE_CORE = 'packages/store-core'
+export const STORE_CORE = 'infra/shared/store-core'
 const EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mjs']
 const SKIP_DIRS = new Set(['node_modules', '.next', 'coverage', '.git'])
 
@@ -22,13 +22,13 @@ export function walk(dir) {
 
 const rel = (root, f) => path.relative(root, f).split(path.sep).join('/')
 
-// Every *.test / *.spec file under a tests/, integration-tests/ or ui-tests/ dir of the root, store-core,
+// Every *.test / *.spec file under a infra/tests/, integration-tests/ or ui-tests/ dir of the root, store-core,
 // the apps and the other packages.
 export function testFiles(root) {
   const owners = ['.', STORE_CORE, ...APPS]
-  const pkgsDir = path.join(root, 'packages')
+  const pkgsDir = path.join(root, 'infra/shared')
   if (fs.existsSync(pkgsDir)) {
-    for (const p of fs.readdirSync(pkgsDir)) if (`packages/${p}` !== STORE_CORE) owners.push(`packages/${p}`)
+    for (const p of fs.readdirSync(pkgsDir)) if (`infra/shared/${p}` !== STORE_CORE) owners.push(`infra/shared/${p}`)
   }
   const dirs = owners.flatMap((o) => ['tests', 'integration-tests', 'ui-tests'].map((d) => path.join(root, o, d)))
   return dirs.flatMap(walk).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f))

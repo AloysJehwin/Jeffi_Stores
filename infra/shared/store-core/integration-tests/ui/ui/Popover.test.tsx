@@ -123,7 +123,7 @@ describe('Popover', () => {
   })
 })
 
-// One pop-up at a time (docs/MOBILE_UI.md): opening one closes the others, except those it sits in; dialogs close them too.
+// One pop-up at a time (infra/docs/MOBILE_UI.md): opening one closes the others, except those it sits in; dialogs close them too.
 describe('one pop-up at a time', () => {
   function Pop({ name, children, dismissible = true }: { name: string; children?: ReactNode; dismissible?: boolean }) {
     const btn = useRef<HTMLButtonElement>(null)

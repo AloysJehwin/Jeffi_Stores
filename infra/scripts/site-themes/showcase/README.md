@@ -1,7 +1,7 @@
 # Showcase section versions
 
 The ready-made Showcase designs are built from these files: `<look>/<kind>.<variant>.jsx`, one section each, written
-once by hand. `generate-showcase.ts` turns them into `packages/store-core/src/lib/site/themes/showcase/versions/<look>.json`
+once by hand. `generate-showcase.ts` turns them into `infra/shared/store-core/src/lib/site/themes/showcase/versions/<look>.json`
 and a test keeps the two equal; a design (`themes/showcase/designs.ts`) lists the versions it is made of. The AI never
 writes or changes a section: it only fills the words.
 
@@ -49,7 +49,7 @@ punctuation are fine).
   services), `services_title`, `services_lead`, `why_title`, `why1_title`…`why3_text`, `story_title`, `story_text`,
   `numbers_title`, `work_title`, `work_lead`, `reviews_title`, `reviews_lead`, `steps_title`, `step1_title`…`step3_text`,
   `questions_title`, `questions_lead`, `visit_title`, `visit_lead`, `call_title`, `call_lead`, `contact_title`,
-  `contact_lead`, `footer_line`. Lengths: `packages/store-core/src/lib/showcase/words.ts` (WORDS).
+  `contact_lead`, `footer_line`. Lengths: `infra/shared/store-core/src/lib/showcase/words.ts` (WORDS).
 - `w.label.<key>`: `call`, `whatsapp`, `email`, `directions`, `hours`, `address`, `phone`, `backToTop`, `sections`,
   `viewProject`, `follow`, `rated`, `about`, `services`, `gallery`, `reviews`, `questions`, `contact`.
 - `w.nav`: the page's sections as `{ label, href }`, for `w.nav.map((n, i) => ...)`.
@@ -63,7 +63,7 @@ punctuation are fine).
 
 The code is a safe subset of JSX: HTML tags, `const NAME = literal`, `.map` over `w.nav` or a const, `&&`, `||`,
 `?:`, template literals. No function calls, `svg`, `button`, `form`, `input`, `iframe` or `style`. Links are `<Link>`,
-pictures `<Image>` and icons `<Icon name>` (names in `packages/store-core/src/lib/site/code/parts/common.tsx`).
+pictures `<Image>` and icons `<Icon name>` (names in `infra/shared/store-core/src/lib/site/code/parts/common.tsx`).
 Showcase parts (`parts/showcase.tsx`): `Business`, `BusinessPicture index` (`p.image`, `p.alt`), `Services`
 (`s.title`, `s.description`, `s.price`, `s.image`), `Work` (`item.title`, `item.image`, `item.link`), `Testimonials`
 (`t.quote`, `t.name`, `t.source`, `t.rating`, `t.initial`, `t.avatar`; `limit`, `minRating`), `Stats` (`st.value`,

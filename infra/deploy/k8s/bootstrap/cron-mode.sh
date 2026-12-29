@@ -2,7 +2,7 @@
 # Who starts the platform's scheduled jobs: the cron runner (platform/45-cron-runner.yaml), or, should it ever fail, the
 # CronJobs (platform/cronjobs.yaml, a pod per run). Never both: the one in charge is stopped before the other starts.
 # Every release puts the runner in charge again.
-# Usage: bash deploy/k8s/bootstrap/cron-mode.sh [runner|cronjobs] [--dry-run] [--yes]   (neither: who is in charge)
+# Usage: bash infra/deploy/k8s/bootstrap/cron-mode.sh [runner|cronjobs] [--dry-run] [--yes]   (neither: who is in charge)
 source "$(dirname "$0")/../db/lib.sh"
 RUNNER=jeffi-stores-cron-runner
 JOBS=(-l app.kubernetes.io/part-of=jeffi-cron)

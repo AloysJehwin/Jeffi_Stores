@@ -3,7 +3,7 @@ import { outreachPool } from '../db'
 import { redact } from './redact'
 import type { LogKind, LogLevel, WorkflowRunLogRow } from './types'
 
-// The run log (workflow_run_logs, docs/plans/WORKFLOWS_UPGRADE.md §4). The engine runs each advance inside
+// The run log (workflow_run_logs, infra/docs/plans/WORKFLOWS_UPGRADE.md §4). The engine runs each advance inside
 // withRunLog(), so anything a node calls (fetch, tools) logs to the right run without being handed the logger. Lines
 // are buffered and written in one insert per node; a failed write never stops a run.
 

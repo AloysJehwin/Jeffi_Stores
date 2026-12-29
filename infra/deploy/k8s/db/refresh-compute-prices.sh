@@ -2,7 +2,7 @@
 # Reads current AWS on-demand prices (us-east-1, Linux, PostgreSQL) for every compute_prices row and prints
 # UPDATE statements for the control plane. Read-only against AWS; it changes nothing itself. Review the
 # output, then run it through the release DB scripts or edit the prices at /admin/ecom/server-pricing.
-# Usage: bash deploy/k8s/db/refresh-compute-prices.sh > /tmp/compute-prices.sql
+# Usage: bash infra/deploy/k8s/db/refresh-compute-prices.sh > /tmp/compute-prices.sql
 set -euo pipefail
 
 price() { # <service> <filters...> -> USD per unit of the first OnDemand term

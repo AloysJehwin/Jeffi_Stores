@@ -5,7 +5,7 @@
 #                   Azure endpoint and deployment names, AI_CACHE_PG_URL, ANTHROPIC_ORGANIZATION_ID, ...) plus the
 #                   FROM_PROD keys from jeffi/production where the gateway secret lacks them (AI_GATEWAY_TOKEN, so the
 #                   apps and the gateway share one token; the Anthropic org id and provider keys set with
-#                   scripts/set-secret.sh). On Azure both come from Key Vault (jeffi-ai-gateway-production,
+#                   infra/scripts/set-secret.sh). On Azure both come from Key Vault (jeffi-ai-gateway-production,
 #                   jeffi-production), with no AWS calls.
 #                   No key is removed: what the stores lack stays as the Secret has it, hand-set keys included. A
 #                   stored value replaces a different one in the Secret only after "yes" (or --yes). To remove one:
@@ -15,11 +15,11 @@
 #   --switch-url    sets AI_GATEWAY_URL in jeffi/production to the in-cluster gateway (and in Key Vault with
 #                   JEFFI_CLOUD=azure, where the Azure pods read it) and refreshes jeffi/store
 #                   (store-secret.sh); pods read it when they start. Do this only after /v1/providers answers
-#                   there (deploy/k8s/README.md, "AI gateway cutover"). It writes Secrets Manager, so it needs AWS
+#                   there (infra/deploy/k8s/README.md, "AI gateway cutover"). It writes Secrets Manager, so it needs AWS
 #                   credentials on either cloud.
 # jeffi/ai-gateway/production is created by hand (`aws secretsmanager create-secret ... --secret-string file://x.json`
-# with a JSON object of the keys below; its Key Vault copy: deploy/azure/kv-sync.sh); this script never writes it.
-# Usage: bash deploy/k8s/bootstrap/ai-gateway-secret.sh [--switch-url] [--dry-run] [--yes] [--cloud=aws|azure]
+# with a JSON object of the keys below; its Key Vault copy: infra/deploy/azure/kv-sync.sh); this script never writes it.
+# Usage: bash infra/deploy/k8s/bootstrap/ai-gateway-secret.sh [--switch-url] [--dry-run] [--yes] [--cloud=aws|azure]
 source "$(dirname "$0")/../db/lib.sh"
 SRC=jeffi/ai-gateway/production
 URL=http://ai-gateway.jeffi.svc.cluster.local:8080
@@ -33,7 +33,7 @@ AZURE_OPENAI_TTS_DEPLOYMENTS AZURE_OPENAI_VIDEO_DEPLOYMENTS PIXABAY_API_KEY PEXE
 FROM_PROD="AI_GATEWAY_TOKEN ANTHROPIC_ORGANIZATION_ID SARVAM_API_KEY GOOGLE_AI_API_KEY REPLICATE_API_TOKEN
 AZURE_SPEECH_KEY AZURE_SPEECH_REGION PIXABAY_API_KEY PEXELS_API_KEY"
 sm_get() { aws secretsmanager get-secret-value --region us-east-1 --secret-id "$1" --query SecretString --output text; }
-# This cloud's copy of a secret; Key Vault names it with dashes (deploy/azure/kv-sync.sh).
+# This cloud's copy of a secret; Key Vault names it with dashes (infra/deploy/azure/kv-sync.sh).
 get() { if [ "$CLOUD" = azure ]; then kv_secret "$(printf %s "$1" | tr / -)"; else sm_get "$1"; fi; }
 umask 077
 TMP=$(mktemp -d); on_exit 'rm -rf "$TMP"'
@@ -62,7 +62,7 @@ PY
   confirm "Point the apps at the in-cluster gateway (jeffi/production${CLOUD:+, $CLOUD}) and refresh the store secret?"
   [ $rc = 0 ] && aws secretsmanager put-secret-value --region us-east-1 --secret-id jeffi/production --secret-string "file://$TMP/prod.new" >/dev/null
   if [ "$CLOUD" = azure ]; then
-    printf '%s\n' "$URL" | AZ_KEY_VAULT=$AZ_KEY_VAULT bash "$REPO/deploy/azure/kv-sync.sh" --patch jeffi-production AI_GATEWAY_URL --apply | tail -1
+    printf '%s\n' "$URL" | AZ_KEY_VAULT=$AZ_KEY_VAULT bash "$REPO/infra/deploy/azure/kv-sync.sh" --patch jeffi-production AI_GATEWAY_URL --apply | tail -1
   fi
   bash "$(dirname "$0")/store-secret.sh"
   echo "Done. Restart the app pods (the next release does) so they read it."

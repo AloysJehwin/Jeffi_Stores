@@ -1,4 +1,4 @@
-# Machine translation sidecar (ai-platform/translate): POST /translate, behind the gateway's /v1/translate. CPU only,
+# Machine translation sidecar (translate-service): POST /translate, behind the gateway's /v1/translate. CPU only,
 # so it never competes with the models on the GPU. One replica: it runs one inference at a time anyway.
 apiVersion: apps/v1
 kind: Deployment

@@ -1,7 +1,7 @@
-// The visual editor's end-to-end tests' data (docs/plans/SITE_EDITOR_PLAN.md phase 6), on the jeffi_test DB only:
-//   npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/site-editor/seed.ts up|down
+// The visual editor's end-to-end tests' data (infra/docs/plans/SITE_EDITOR_PLAN.md phase 6), on the jeffi_test DB only:
+//   npx tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/site-editor/seed.ts up|down
 // up: site_editor_enabled on, a throwaway draft whose home page is the sweep's editor page (editor-pack.ts) plus one
-// classic block, a preview token, and an admin session for the seeded admin; written to tests/ui-output/site-editor.json.
+// classic block, a preview token, and an admin session for the seeded admin; written to infra/tests/ui-output/site-editor.json.
 // down: the draft and session gone, the flag as it was, and a store that had no Site Builder pages empty again (up
 // imports the homepage tables, or publishes this page, so the Site Builder shows its editor).
 import fs from 'node:fs'
@@ -10,7 +10,7 @@ import { loadLocalEnv } from '../responsive/env'
 
 loadLocalEnv()
 
-export const SEED_PATH = 'tests/ui-output/site-editor.json'
+export const SEED_PATH = 'infra/tests/ui-output/site-editor.json'
 const TITLE = 'site-editor-e2e:'
 const FLAG = 'site_editor_enabled'
 
@@ -43,7 +43,7 @@ async function up() {
   await query(`INSERT INTO site_settings (key, value, updated_at) VALUES ($1, 'true', now()) ON CONFLICT (key) DO UPDATE SET value = 'true', updated_at = now()`, [FLAG])
 
   const admin = await queryOne<{ id: string; role: string }>(`SELECT id, role FROM admins WHERE is_active = true AND role = 'super_admin' ORDER BY created_at LIMIT 1`)
-  if (!admin) throw new Error('no active store owner (super_admin) in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
+  if (!admin) throw new Error('no active store owner (super_admin) in the DB (seed jeffi_test with infra/scripts/seed-test-db.sql)')
 
   // A new admin's page tour opens by itself and dims the page; turn tours off as the admin's own opt-out does.
   const hadOptOut = !!(await queryOne(`SELECT 1 FROM admin_tour_progress WHERE admin_id = $1::uuid AND tour_id = '*'`, [admin.id]))
@@ -99,7 +99,7 @@ async function down() {
     await discardSiteDraft(d.id)
     await query(`DELETE FROM site_settings WHERE key LIKE 'site\\_redesign%:' || $1`, [d.id])
   }
-  // The AI spec's calls (tests/site-editor/ai-mock.ts) as the store's AI usage.
+  // The AI spec's calls (infra/tests/site-editor/ai-mock.ts) as the store's AI usage.
   await query(`DELETE FROM ai_usage WHERE model = 'mock-claude'`)
   await revokeSession(s.sid).catch(() => {})
   if (s.toursOff && s.adminId) await query(`DELETE FROM admin_tour_progress WHERE admin_id = $1::uuid AND tour_id = '*'`, [s.adminId])

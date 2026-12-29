@@ -7,13 +7,13 @@ Nothing here has been applied to a cluster, and none of it has run under test or
 
 | What | File |
 |---|---|
-| Core Traefik (k3s bundled) chart values | `deploy/k8s/platform/10-traefik.yaml` |
-| TLS options, transport, middlewares, class chains | `deploy/k8s/platform/30-edge.yaml` |
-| AWS tenant edge Traefik | `deploy/k8s/edge/traefik-edge.yaml` |
-| Route generation (platform and stores) | `packages/store-core/src/lib/k8s/traefik-routes.ts` |
-| Platform routes (generated, `deploy/k8s/gen-routes.ts`) | `deploy/k8s/platform/49-routes.yaml` |
-| Store routes and store NetworkPolicies | `packages/store-core/src/lib/k8s/tenant-workload.ts` |
-| Platform NetworkPolicies | `deploy/k8s/platform/42-netpol.yaml` |
+| Core Traefik (k3s bundled) chart values | `infra/deploy/k8s/platform/10-traefik.yaml` |
+| TLS options, transport, middlewares, class chains | `infra/deploy/k8s/platform/30-edge.yaml` |
+| AWS tenant edge Traefik | `infra/deploy/k8s/edge/traefik-edge.yaml` |
+| Route generation (platform and stores) | `infra/shared/store-core/src/lib/k8s/traefik-routes.ts` |
+| Platform routes (generated, `infra/deploy/k8s/gen-routes.ts`) | `infra/deploy/k8s/platform/49-routes.yaml` |
+| Store routes and store NetworkPolicies | `infra/shared/store-core/src/lib/k8s/tenant-workload.ts` |
+| Platform NetworkPolicies | `infra/deploy/k8s/platform/42-netpol.yaml` |
 
 Both Traefiks read the same CRDs, so a class defined in `30-edge.yaml` applies on both.
 
@@ -105,7 +105,7 @@ changes; refresh it when AWS does.
 
 ### The core very likely does not see client addresses
 
-`deploy/azure/cloud-init/core.sh` installs k3s with `--node-external-ip`, and k3s's networking docs say not to set
+`infra/deploy/azure/cloud-init/core.sh` installs k3s with `--node-external-ip`, and k3s's networking docs say not to set
 it where `externalTrafficPolicy: Local` must keep the client address. ServiceLB's pod also masquerades what it
 forwards. Not checked on the live cluster. **Check:** the first field of a few access-log lines of the core Traefik.
 If it is `10.42.x.x`:
@@ -125,7 +125,7 @@ k3s enforces them with its built-in kube-router controller (`core.sh` does not p
 Not verified on the live cluster. Kubelet probes from the pod's own node are always let through.
 Egress is open everywhere: DNS, the internet and calls out are unchanged.
 A new pod is admitted only a few seconds after it starts, and until then its connections hang. A one-off job
-therefore waits for what it calls (the tenant fan-out, the backup) or retries (`deploy/k8s-cron.mjs`).
+therefore waits for what it calls (the tenant fan-out, the backup) or retries (`infra/deploy/k8s-cron.mjs`).
 
 **This is the riskiest part to release.** Before, any pod in `jeffi` or `kube-system` reached every `jeffi` pod on
 every port; now only the paths below work. The matrix comes from the manifests and the code, not from observed

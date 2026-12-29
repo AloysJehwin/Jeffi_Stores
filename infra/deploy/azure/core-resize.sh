@@ -5,7 +5,7 @@
 # new vCPUs, the 95th percentile of the 5-minute peaks within them, the memory in use at its peak at most 85%; the
 # requests of the pods on it (kubectl: AZ_KUBECONFIG, K8S_NODE) at most 80%, as a pod waits where they don't fit.
 # A misfit stops it (FORCE=1 goes on). Way back: this script with the old size. Dry run by default; --apply asks for
-# the size, typed. Usage: [SINCE=2027-01-10] bash deploy/azure/core-resize.sh <size> [--apply]
+# the size, typed. Usage: [SINCE=2027-01-10] bash infra/deploy/azure/core-resize.sh <size> [--apply]
 set -euo pipefail
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
 RG=${AZ_RG:-jeffi-prod-cin}
@@ -20,7 +20,7 @@ for a in "$@"; do
     *) die "unknown argument $a (a size is Standard_...)" ;;
   esac
 done
-[ -n "$SIZE" ] || die "usage: bash deploy/azure/core-resize.sh <size> [--apply]   e.g. Standard_E2ps_v6"
+[ -n "$SIZE" ] || die "usage: bash infra/deploy/azure/core-resize.sh <size> [--apply]   e.g. Standard_E2ps_v6"
 [[ $SIZE =~ ^Standard_[A-Za-z0-9_]+$ ]] || die "not a size name: $SIZE"
 SINCE=${SINCE:-$(python3 -I -c 'import datetime as d; print((d.datetime.now(d.timezone.utc) - d.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ"))')}
 [[ $SINCE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9:]{8}Z)?$ ]] || die "SINCE is a date (2027-01-10) or a UTC time (2027-01-10T18:30:00Z)"
@@ -129,7 +129,7 @@ case $verdict in
   2) die "Stopped: $SIZE is not a size of $LOC" ;;
   *) if [ "${FORCE:-}" = 1 ]; then echo "  FORCE=1: going on despite the misfit"; else die "Stopped: $SIZE does not carry the load (above); FORCE=1 goes on"; fi ;;
 esac
-echo "  way back: bash deploy/azure/core-resize.sh $OLD --apply (the same restart)"
+echo "  way back: bash infra/deploy/azure/core-resize.sh $OLD --apply (the same restart)"
 if ! $APPLY; then echo "Dry run: nothing changed. --apply resizes: one restart, 5 to 10 minutes without the platform."; exit 0; fi
 [ -t 0 ] || die "needs a terminal for the typed confirmation"
 read -r -p "Restart $VM as $SIZE now (5 to 10 minutes without the platform)? Type $SIZE to continue: " ok

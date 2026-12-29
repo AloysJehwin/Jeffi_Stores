@@ -1,4 +1,4 @@
-const { baseConfig, withI18n } = require('../packages/store-core/next.base')
+const { baseConfig, withI18n } = require('../infra/shared/store-core/next.base')
 const { HTML_LIMITED_BOT_UA_RE } = require('next/dist/shared/lib/router/utils/html-bots')
 
 // Next streams a page's metadata after its body to everyone but these crawlers, which get it inside <head>. Next's own

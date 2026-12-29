@@ -24,7 +24,7 @@ export const Slug = z.string().regex(/^[a-z0-9][a-z0-9-/_]{1,79}$/, 'lowercase s
 const Vars = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({})
 const Phone = z.string().regex(/^\+?[0-9]{10,15}$/, 'E.164 or 10-digit Indian number')
 const Email = z.string().email()
-// The recipient's language (docs/plans/I18N.md, Sending messages): the template's approved copy in it goes out,
+// The recipient's language (infra/docs/plans/I18N.md, Sending messages): the template's approved copy in it goes out,
 // else English. `localized_variables` replace `variables` only when it does (dates, default words).
 const Language = {
   locale: z.string().max(10).optional(),

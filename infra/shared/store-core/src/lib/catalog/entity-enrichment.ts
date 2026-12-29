@@ -1,4 +1,4 @@
-// AI proposals for brand / category profile fields (docs/BRAND_CATEGORY_PLAN.md §3.4). The model only
+// AI proposals for brand / category profile fields (infra/docs/BRAND_CATEGORY_PLAN.md §3.4). The model only
 // fills empty fields; an admin approves each field, and approval writes live with a revision.
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { aiEnrich } from '@/lib/ai/enrich-client'

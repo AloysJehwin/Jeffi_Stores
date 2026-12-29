@@ -1,8 +1,8 @@
 -- One-off for store tenant databases provisioned before the tenant schema set (2026-11-13): drop the flagship-only
--- tables they still carry (platform-only/ and control-plane/ in scripts/db-files.mjs). HELD: nothing loads this
--- folder. After a live inventory (bash deploy/k8s/db/40-tenant-fanout.sh live --report) and a backup, move it to
+-- tables they still carry (platform-only/ and control-plane/ in infra/scripts/db-files.mjs). HELD: nothing loads this
+-- folder. After a live inventory (bash infra/deploy/k8s/db/40-tenant-fanout.sh live --report) and a backup, move it to
 -- controller-service/database/migrations/ in the release that should carry it; the tenant files fan-out then runs it on
--- every store (deploy/k8s/README.md, Releasing). The flagship returns early (its control plane is seeded); a table
+-- every store (infra/deploy/k8s/README.md, Releasing). The flagship returns early (its control plane is seeded); a table
 -- with rows is kept and named in a WARNING, and stays in the report for a person to look at. Safe to run twice.
 DO $$
 DECLARE

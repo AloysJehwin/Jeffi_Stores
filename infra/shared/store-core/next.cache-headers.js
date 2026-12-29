@@ -1,6 +1,6 @@
 // Cache-Control the apps add through next.config headers(). These win over what a route sets itself, so a streamed
 // route needs its own rule here (no-transform, or compression holds its events back); a test checks that.
-// The CDN side: docs/plans/infra/CACHING.md.
+// The CDN side: infra/docs/plans/infra/CACHING.md.
 
 const NO_STORE = 'private, no-store'
 const NO_STORE_STREAM = 'private, no-store, no-transform'

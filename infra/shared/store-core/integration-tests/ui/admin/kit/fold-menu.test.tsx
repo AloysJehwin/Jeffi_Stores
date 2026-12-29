@@ -13,7 +13,7 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-// Phones (docs/MOBILE_UI.md): two or more actions fold behind "…", a menu you can use by keyboard.
+// Phones (infra/docs/MOBILE_UI.md): two or more actions fold behind "…", a menu you can use by keyboard.
 let phone = true
 const realMatchMedia = window.matchMedia
 beforeEach(() => {

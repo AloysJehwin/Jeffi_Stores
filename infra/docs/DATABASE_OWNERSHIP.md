@@ -1,19 +1,19 @@
 # Database ownership
 
-Every table lives in the `database/` folder of the service that owns it; `scripts/db-files.mjs` assembles them in load
+Every table lives in the `database/` folder of the service that owns it; `infra/scripts/db-files.mjs` assembles them in load
 order for the release pipeline. One database still holds them all (see `MICROSERVICES.md`).
 
-How the owner was picked (`scripts/db-split-by-service.mjs`, evidence from `scripts/db-ownership-evidence.mjs`):
+How the owner was picked (`infra/scripts/db-split-by-service.mjs`, evidence from `infra/scripts/db-ownership-evidence.mjs`):
 
 1. Control-plane tables (the old `database/control-plane/schema.sql`) belong to `controller-service`.
 2. `messaging.sql` belongs to `messaging-service`; `documents.sql` and `drive.sql` to `document-service`.
 3. Otherwise the service whose code writes the table most: `INSERT`/`UPDATE`/`DELETE` statements in its own `src`, plus
-   those in `packages/*` credited to the service whose routes import that file most closely. The B2B portal's API
+   those in `infra/shared/*` credited to the service whose routes import that file most closely. The B2B portal's API
    routes (`storefront-service/src/app/api/(public)/business`) count for `business-service`. The controller counts
    for a store table only when no store service writes it.
 4. A close call (top two within one statement or 20%) or a table nobody writes follows the owner of most of its topic file.
 
-A file under `platform-only/` is a platform-only table: the flagship DB only, never a store tenant's (`database/README.md`).
+A file under `platform-only/` is a platform-only table: the flagship DB only, never a store tenant's (`infra/docs/DATABASE.md`).
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
@@ -252,13 +252,13 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `shelf_stock` | `tables/inventory.sql` | writes: admin 30, document 16, storefront 1 |
 | `shipping_zones` | `tables/settings.sql` | no writes found; follows settings.sql |
 | `site_control_drafts` | `tables/settings.sql` | writes: admin 2 |
-| `site_assets` | `tables/site-builder.sql` | Site Builder (docs/SITE_BUILDER_PLAN.md) |
-| `site_drafts` | `tables/site-builder.sql` | Site Builder (docs/SITE_BUILDER_PLAN.md) |
-| `site_pages` | `tables/site-builder.sql` | Site Builder (docs/SITE_BUILDER_PLAN.md) |
+| `site_assets` | `tables/site-builder.sql` | Site Builder (infra/docs/SITE_BUILDER_PLAN.md) |
+| `site_drafts` | `tables/site-builder.sql` | Site Builder (infra/docs/SITE_BUILDER_PLAN.md) |
+| `site_pages` | `tables/site-builder.sql` | Site Builder (infra/docs/SITE_BUILDER_PLAN.md) |
 | `site_settings` | `tables/settings.sql` | writes: admin 16, controller 2 |
-| `site_templates` | `tables/site-builder.sql` | Site Builder (docs/SITE_BUILDER_PLAN.md) |
-| `site_theme` | `tables/site-builder.sql` | Site Builder (docs/SITE_BUILDER_PLAN.md) |
-| `site_versions` | `tables/site-builder.sql` | Site Builder (docs/SITE_BUILDER_PLAN.md) |
+| `site_templates` | `tables/site-builder.sql` | Site Builder (infra/docs/SITE_BUILDER_PLAN.md) |
+| `site_theme` | `tables/site-builder.sql` | Site Builder (infra/docs/SITE_BUILDER_PLAN.md) |
+| `site_versions` | `tables/site-builder.sql` | Site Builder (infra/docs/SITE_BUILDER_PLAN.md) |
 | `supplier_drafts` | `tables/catalog.sql` | writes: admin 2 |
 | `suppliers` | `tables/settings.sql` | writes: admin 3 |
 | `support_ai_actions` | `tables/support.sql` | writes: controller 8, admin 4 |

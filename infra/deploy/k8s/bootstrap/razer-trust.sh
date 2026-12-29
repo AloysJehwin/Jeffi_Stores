@@ -6,7 +6,7 @@
 #      (forced command, no shell, no forwarding).
 #   3. A status call over the same path proves it works.
 # Idempotent. Also re-run github-oidc.sh so the deploy role may send the SSM command.
-# Usage: bash deploy/k8s/bootstrap/razer-trust.sh
+# Usage: bash infra/deploy/k8s/bootstrap/razer-trust.sh
 source "$(dirname "$0")/../db/lib.sh"
 RAZER_SSH=${RAZER_SSH:-razer-gpu}
 core=$(aws ec2 describe-addresses --public-ips "$CORE_IP" --query 'Addresses[0].InstanceId' --output text)
@@ -29,7 +29,7 @@ pub=$(ssm "install -d -m 700 /etc/jeffi && { [ -f /etc/jeffi/razer-deploy ] || s
 echo "$pub"
 
 say "Release script and authorized key on the Razer box"
-scp -q "$REPO/ai-platform/deploy/overlays/razer/host/ai-gateway-release.sh" "$RAZER_SSH:/tmp/ai-gateway-release"
+scp -q "$REPO/infra/deploy/ai-platform/overlays/razer/host/ai-gateway-release.sh" "$RAZER_SSH:/tmp/ai-gateway-release"
 ssh "$RAZER_SSH" "sudo -n install -m 0755 /tmp/ai-gateway-release /usr/local/sbin/ai-gateway-release && rm /tmp/ai-gateway-release
   mkdir -p ~/.ssh && touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
   grep -q 'jeffi-core-razer-deploy' ~/.ssh/authorized_keys || \

@@ -5,7 +5,7 @@ A session may override them with `fillers: [..]` and `apology: ".."`; a filler c
 language (`fits`), since one canvas serves calls in nine. The default apology promises a WhatsApp
 message only when the session says the person consented (`consentWhatsApp: true`); otherwise it promises a call back.
 
-The words are the `voice` catalog (packages/i18n/messages/<locale>/voice.json), shared with the controller, with
+The words are the `voice` catalog (infra/shared/i18n/messages/<locale>/voice.json), shared with the controller, with
 English under any key a language lacks. They are read once, at import: a missing English catalog fails at start.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-# The codes of packages/i18n (outreach_contacts.language).
+# The codes of infra/shared/i18n (outreach_contacts.language).
 LANGUAGES = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
 
 
@@ -32,10 +32,10 @@ def _messages_dir() -> Path:
     # Two levels above the package in the image (/app), three in a checkout (the repository root).
     here = Path(__file__).resolve()
     for root in here.parents[2:4]:
-        found = root / "packages" / "i18n" / "messages"
+        found = root / "infra" / "shared" / "i18n" / "messages"
         if found.is_dir():
             return found
-    raise FileNotFoundError("packages/i18n/messages not found above " + str(here))
+    raise FileNotFoundError("infra/shared/i18n/messages not found above " + str(here))
 
 
 def _flatten(tree: dict, prefix: str = "") -> dict[str, str]:

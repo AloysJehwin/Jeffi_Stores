@@ -4,9 +4,9 @@ Status (2026-11-15):
 - **Phase 0 done locally:** one layout per surface, via migration
   `admin-service/database/migrations/2026-11-15_homepage_layout_per_surface.sql`.
 - **Phase 1 done locally**, behind the per-store `site_builder_enabled` setting, which is off by default:
-  - `packages/site-blocks`
+  - `infra/shared/site-blocks`
   - the site builder tables
-  - `packages/store-core/src/lib/site/` (store, legacy import, blocks)
+  - `infra/shared/store-core/src/lib/site/` (store, legacy import, blocks)
   - `/api/admin/site-builder/*`
   - the theme injected in `RootLayout`
   - brand colours on CSS variables
@@ -108,7 +108,7 @@ Status (2026-11-15):
   - **Responsive sweep:** `npm run sweep:responsive`, Playwright against the dev server.
     - It checks every pack's pages at 320–1920 px for overflow, clipped text, tap targets and images without
       dimensions, using throwaway drafts with preview tokens.
-    - The CI job "Responsive sweep (advisory)" is non-blocking. Files are in `tests/responsive/`.
+    - The CI job "Responsive sweep (advisory)" is non-blocking. Files are in `infra/tests/responsive/`.
   - Dropping the old homepage tables and the Homepage builder is **on hold**: the owner chose to keep both tabs.
 - **AI Site Studio (built locally, uncommitted):**
   - The AI writes the whole site as React (TSX) that the store interprets and never executes.
@@ -145,7 +145,7 @@ version of a new store's site during onboarding.
 - Every page except home and the in-listing sections is hard-coded React: product page, cart, account, about, contact,
   login and the business portal pages.
 - Header nav and footer are hard-coded (`Header.tsx`, `Footer.tsx`), and there is no announcement bar.
-- Colors and fonts are compiled in (`packages/design-tokens`), the same for every store. Per store we only have name,
+- Colors and fonts are compiled in (`infra/shared/design-tokens`), the same for every store. Per store we only have name,
   logo, favicon and meta text.
 
 **AI pieces we already have**
@@ -204,7 +204,7 @@ version of a new store's site during onboarding.
   - Columns: id, original key, a crop per surface (focal point plus a crop rect per aspect), alt text.
   - Provenance: upload, product, or AI with model, prompt, seed and cost, so AI images are labeled.
 - **`site_drafts`**: a named draft covering any set of pages, groups and theme (the editor's working copy), with the
-  author and a base version for merge. It replaces `homepage_draft_branches` and reuses `packages/draft-locks`, presence
+  author and a base version for merge. It replaces `homepage_draft_branches` and reuses `infra/shared/draft-locks`, presence
   and the three-way merge.
 - **`site_versions`**: the last 20 published snapshots per page, for one-click rollback.
 
@@ -225,7 +225,7 @@ version of a new store's site during onboarding.
   idempotent migration plus a controller fan-out run for tenants.
 - Apply to the local DB only. Production goes through `release-db.sh`.
 
-### 3.2 Block registry: one schema, five consumers (`packages/site-blocks`, new)
+### 3.2 Block registry: one schema, five consumers (`infra/shared/site-blocks`, new)
 
 Each block is one definition:
 ```
@@ -345,7 +345,7 @@ blank canvas.
   - "Apply a site pack" to the whole site.
   - "Save as my template" to reuse a page the owner built.
   - All three write to the draft, with a confirm before replacing anything; nothing goes live until publish.
-- **Storage:** built-in templates ship as JSON in the repo (`packages/site-blocks/templates/`), validated against the
+- **Storage:** built-in templates ship as JSON in the repo (`infra/shared/site-blocks/templates/`), validated against the
   block registry in CI. Owner templates are saved in a `site_templates` table in the tenant DB.
 - **AI:** the site agent starts from the best-matching site pack and template, then adapts the copy, images and block
   choices to the brief. The templates double as the agent's reference library ("past experience").
@@ -494,7 +494,7 @@ Each phase ships behind the `site_builder` flag and keeps the existing tests gre
 | Phase | What ships | Size |
 |---|---|---|
 | **0. Bug fix now** | Split shared section rows into one row per surface. A migration copies each row to every surface where `config.surfaces` is on, then drops `config.surfaces`. The editor edits one surface at a time, and "Copy to other surfaces" is explicit. Fixes the aspect-ratio bleed on today's homepage before the builder lands. | S |
-| **1. Foundation** | `packages/site-blocks` (registry, schemas, the 32 existing types as blocks, template format); `site_pages`, `site_theme`, `site_assets`, `site_drafts`, `site_versions`, `site_templates`; draft/publish/rollback; web `PageRenderer`; theme CSS variables; data migration from `homepage_sections` / `hero_slides`; flag. | L |
+| **1. Foundation** | `infra/shared/site-blocks` (registry, schemas, the 32 existing types as blocks, template format); `site_pages`, `site_theme`, `site_assets`, `site_drafts`, `site_versions`, `site_templates`; draft/publish/rollback; web `PageRenderer`; theme CSS variables; data migration from `homepage_sections` / `hero_slides`; flag. | L |
 | **2. Editor** | Site Builder admin: canvas selection, schema forms, library, columns, layouts, undo, copy-from, publish/schedule, locks, presence, template picker and "save as my template". Rename in nav. | L |
 | **3. Every page** | Built-in templates and site packs for every page × layout across the archetypes; page-core blocks plus page layouts for the product page, listing, cart, checkout (side panel), account, login, about, contact, support, returns, legal, custom pages, and the new search and order-tracking pages; header/footer/announcement groups; all business portal pages with business blocks. | XL |
 | **4. App home** | Native block map from the same registry, runtime theme, `/api/home` doc payload, old-build fallback. | M |

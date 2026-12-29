@@ -9,7 +9,7 @@ import { CORRECTIONS_WEEK_SQL } from './allowance'
 // The AI Site Studio (site_studio_sessions): the onboarding "Your site" step writes the store's (one per owner), the
 // preview reads it and the build_site provisioning step installs it; the Showcase builder writes one per site
 // (product 'showcase', site_id), published with that site. JSON columns hold the pipeline's own types
-// (packages/store-core/src/lib/site/studio); this module only stores them.
+// (infra/shared/store-core/src/lib/site/studio); this module only stores them.
 
 export type { StudioProduct }
 export type StudioStatus = 'brief' | 'plan' | 'direction' | 'building' | 'ready' | 'failed'

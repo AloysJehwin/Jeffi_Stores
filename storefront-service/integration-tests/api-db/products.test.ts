@@ -5,8 +5,8 @@
 // admin-gated PATCH (401/403/400/200 + row), buy-now-quote resolve, affinity validation,
 // listing model, ILIKE search. Opt-in via API_DB=1.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // The /products/search route awaits embed() (AI gateway) for a semantic pass before responding; there is no
 // gateway in the test env, so stub rag.embed to throw fast — semanticSearch() swallows it and returns [],

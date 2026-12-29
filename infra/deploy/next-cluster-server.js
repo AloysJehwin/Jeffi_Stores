@@ -1,4 +1,4 @@
-// Entry for each Next app's image (deploy/next-app.Dockerfile copies it beside the app's standalone server.js).
+// Entry for each Next app's image (infra/deploy/next-app.Dockerfile copies it beside the app's standalone server.js).
 //
 // Shutdown: Next's own SIGTERM handler stops accepting connections, lets requests and after() work finish, then
 // exits. It never fails readiness, has no deadline and closes no pools; installDrain adds those. Next's handler
@@ -15,7 +15,7 @@ function graceMs(env = process.env) {
   return env.SHUTDOWN_GRACE_MS && Number.isFinite(n) && n >= 0 ? n : 20_000
 }
 
-// The state packages/tenancy/src/lifecycle.ts keeps: keep the shape in step.
+// The state infra/shared/tenancy/src/lifecycle.ts keeps: keep the shape in step.
 function lifecycle() {
   return (globalThis[Symbol.for('jeffi.lifecycle')] ??= { draining: false, stop: [], close: [], work: 0, tracked: false })
 }

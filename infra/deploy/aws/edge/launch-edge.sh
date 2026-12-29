@@ -2,7 +2,7 @@
 # The AWS tenant edge (plan §6a): one always-on t4g.small in the stores' VPC that runs the edge Traefik for every store
 # host. Launches it with edge-node-user-data.sh (joins the Azure core over Tailscale), gives it a security group open
 # on 80/443 (and Tailscale's UDP port), and an Elastic IP: the address store DNS points at (route53-plan.sh) and the
-# provisioning ConfigMap's CLUSTER_INGRESS_IP (deploy/k8s/overlays/azure/patches/provisioning.yaml).
+# provisioning ConfigMap's CLUSTER_INGRESS_IP (infra/deploy/k8s/overlays/azure/patches/provisioning.yaml).
 # Dry run by default: prints the plan and asks EC2 to validate the launch (--dry-run, nothing starts). --apply launches.
 #   eip <instance-id> [--apply]   allocate (or reuse the jeffi-tenant-edge one) and associate the Elastic IP only
 # Needs K8S_SERVER_URL (https://<core Tailscale IP>:6443), and SUBNET_ID / NODE_SG (the store nodes' subnet and
@@ -11,8 +11,8 @@
 # into the user-data, which unsets them after use and never traces; the instance profile needs no secrets access. They
 # stay readable to the instance (IMDS user-data) and to ec2:DescribeInstanceAttribute, as on controller-launched store
 # nodes. --instance-secrets keeps the old behaviour: the node reads jeffi/production/k3s from Secrets Manager itself.
-# Usage: K8S_SERVER_URL=https://100.x.y.z:6443 bash deploy/aws/edge/launch-edge.sh [--apply] [--instance-secrets]
-#        bash deploy/aws/edge/launch-edge.sh eip i-0123456789abcdef0 [--apply]
+# Usage: K8S_SERVER_URL=https://100.x.y.z:6443 bash infra/deploy/aws/edge/launch-edge.sh [--apply] [--instance-secrets]
+#        bash infra/deploy/aws/edge/launch-edge.sh eip i-0123456789abcdef0 [--apply]
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 export AWS_REGION=${AWS_REGION:-us-east-1}
@@ -23,7 +23,7 @@ APPLY=false INSTANCE_SECRETS=false
 for a in "$@"; do case $a in --apply) APPLY=true ;; --instance-secrets) INSTANCE_SECRETS=true ;; esac; done
 
 # The k3s token and Tailscale key (one JSON secret: K3S_TOKEN, TS_AUTHKEY), from the store SECRETS_BACKEND picks, as in
-# packages/store-core/src/lib/secrets: `aws` (default, Secrets Manager) or `keyvault` (name jeffi/production/k3s is
+# infra/shared/store-core/src/lib/secrets: `aws` (default, Secrets Manager) or `keyvault` (name jeffi/production/k3s is
 # jeffi-production-k3s there; vault AZURE_KEY_VAULT_NAME, default jeffi-prod-kv, or AZURE_KEY_VAULT_URL).
 JOIN_SECRET_ID=${K8S_JOIN_SECRET_ID:-jeffi/production/k3s}
 secrets_backend() {

@@ -1,6 +1,6 @@
 import type { LibrarySkill } from './library'
 
-// Small lead agents built from modules (docs/plans/PLATFORM_AGENTS.md; the modules are in ./modules). Each is a front
+// Small lead agents built from modules (infra/docs/plans/PLATFORM_AGENTS.md; the modules are in ./modules). Each is a front
 // matter block, a short goal and a list of modules: the modules supply the steps, the rules and the tools. State travels
 // on the contact, so one agent picks up where another stopped. "Showcase offer (modular)" is the playbook that matches the
 // default showcase-offer flow; the default skill itself is untouched.

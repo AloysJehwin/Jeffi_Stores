@@ -4,7 +4,7 @@ import { advanceRedemption, syncAutopaySetup, syncAutopaySubscription, type Stor
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 /**
- * PhonePe Autopay webhook events (docs/PAYMENTS_UPI.md, "PhonePe Autopay"). The dispatcher has already
+ * PhonePe Autopay webhook events (infra/docs/PAYMENTS_UPI.md, "PhonePe Autopay"). The dispatcher has already
  * checked the Authorization header and is inside the store's DB context. As with checkout events the
  * body's state is never trusted: every event re-reads the order / mandate from PhonePe.
  */

@@ -213,7 +213,7 @@ export interface CreateTenantInput {
 
 export type CreateTenantResult = { ok: true; tenantId: string; slug: string } | { ok: false; error: string }
 
-// Names live's edge sends elsewhere (deploy/k8s/platform/49-test-store.yaml). Not in RESERVED_LABELS: there it is a store.
+// Names live's edge sends elsewhere (infra/deploy/k8s/platform/49-test-store.yaml). Not in RESERVED_LABELS: there it is a store.
 const HELD_SLUGS = new Set(['teststore', 'controller-teststore'])
 
 /**

@@ -1,10 +1,10 @@
 # Phase D: rehearsal tooling
 
-Plan: [`docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md`](../../../docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md), Phase D. Both scripts are a dry run unless given `--apply`. Nothing here has been run.
+Plan: [`infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md`](../../../docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md), Phase D. Both scripts are a dry run unless given `--apply`. Nothing here has been run.
 
 | File | What it does |
 |---|---|
-| `common.sh` | Sourced by both. Loads `deploy/k8s/db/lib.sh` with `JEFFI_CLOUD=azure`; adds `--apply`, per-step timings and the safe-mode database helpers. |
+| `common.sh` | Sourced by both. Loads `infra/deploy/k8s/db/lib.sh` with `JEFFI_CLOUD=azure`; adds `--apply`, per-step timings and the safe-mode database helpers. |
 | `restore-dump.sh` | Dumps prod RDS `jeffi_stores` (`pg_dump -Fc`, over the core's SSH/SSM tunnel, IAM token) into `~/Documents/db-backups/rehearsal-<stamp>/`, restores it into the Azure Postgres as `app_user` (`--no-owner --no-acl`; extensions and schema grant as the admin), then runs the safe-mode scrub. |
 | `rehearse.sh` | Brings the platform up on the Azure core, verifies safe mode, smoke-tests it, creates and deletes a throwaway store, writes the timing report. |
 | `safe-mode.sql`, `safe-mode-check.sql` | The database half of safe mode (scrub, and a violation count). |
@@ -31,7 +31,7 @@ The rehearsal runs the whole platform on a copy of production data, with no live
 | `SHOWCASE_CUSTOM_DESIGN` | `off` | the paid custom Showcase design is not offered and makes nothing (`lib/showcase-custom/switch.ts`) |
 | `REHEARSAL_SAFE_MODE` | `true` | a marker |
 
-The code reads these as `=== 'true'`, so the value is `true`, not `1`. The grep over `packages/store-core`, `messaging-service`, `controller-service` and the other apps found no other `*_DISABLED`, dry-run or kill-switch variable. **There is no env switch** for push notifications, Google Ads uploads, Razorpay calls, Delhivery, Flipkart/Myntra/AJIO, or voice and outreach calls. They are covered by the CronJobs, the database scrub and the credential blanking below, not by a flag.
+The code reads these as `=== 'true'`, so the value is `true`, not `1`. The grep over `infra/shared/store-core`, `messaging-service`, `controller-service` and the other apps found no other `*_DISABLED`, dry-run or kill-switch variable. **There is no env switch** for push notifications, Google Ads uploads, Razorpay calls, Delhivery, Flipkart/Myntra/AJIO, or voice and outreach calls. They are covered by the CronJobs, the database scrub and the credential blanking below, not by a flag.
 
 **CronJobs:** every CronJob is rendered `suspend: true` and the run fails if one is not (`verify_cronjobs`). Scheduling is gated by `IN_PROCESS_CRON=false` (the in-app loop) and by the cron runner, which the run parks at 0 and checks; there is no `CRON_DISABLED`. With the crons off, the provisioning worker is off too, so the store round trip advances its one tenant through `/api/internal/provisioning/advance`. `ecr-refresh` is suspended as well: the script runs it once from the CronJob, and the pull secret expires after about 12 hours.
 
@@ -74,7 +74,7 @@ Stores' own databases are on AWS and are not part of this copy, so there is no p
 
 ## Prerequisites
 
-1. The self-hosted Postgres pod `flagship-postgres-0` running on the core (`pg-disk.sh --apply`, `postgres.yaml` applied) and `deploy/azure/pg-init.sh --apply` done. The scripts reach it through `kubectl port-forward` on local port `AZ_PG_PORT` (15433, apart from the RDS tunnel's 15432).
+1. The self-hosted Postgres pod `flagship-postgres-0` running on the core (`pg-disk.sh --apply`, `postgres.yaml` applied) and `infra/deploy/azure/pg-init.sh --apply` done. The scripts reach it through `kubectl port-forward` on local port `AZ_PG_PORT` (15433, apart from the RDS tunnel's 15432).
 2. Kubeconfig at `~/.kube/jeffi-azure.yaml`; IRSA (README step 7) and the overlay values (step 8) done. `CLUSTER_INGRESS_IP` is a REPLACE_ME until the AWS edge exists: pass `--ingress-ip <ip>` for the rehearsal.
 3. `az login`, AWS credentials, Tailscale up (the Azure kubeconfig's API address; no subnet route needed). `jq` installed.
 4. For `--restore` or `restore-dump.sh`: docker running, and the core's SSH key or `session-manager-plugin`.
@@ -83,10 +83,10 @@ Stores' own databases are on AWS and are not part of this copy, so there is no p
 ## Order
 
 ```bash
-bash deploy/azure/rehearsal/restore-dump.sh                  # dry run
-bash deploy/azure/rehearsal/restore-dump.sh --apply          # dump + restore + scrub (--reset on a second run)
-bash deploy/azure/rehearsal/rehearse.sh --ingress-ip <ip>    # dry run: checks and the render preview
-bash deploy/azure/rehearsal/rehearse.sh --apply --restore --admin-cookie-file ~/admin.cookie --ingress-ip <ip>
+bash infra/deploy/azure/rehearsal/restore-dump.sh                  # dry run
+bash infra/deploy/azure/rehearsal/restore-dump.sh --apply          # dump + restore + scrub (--reset on a second run)
+bash infra/deploy/azure/rehearsal/rehearse.sh --ingress-ip <ip>    # dry run: checks and the render preview
+bash infra/deploy/azure/rehearsal/rehearse.sh --apply --restore --admin-cookie-file ~/admin.cookie --ingress-ip <ip>
 ```
 
 `restore-dump.sh` flags: `--target-db` (default `jeffi_stores`), `--dump FILE`, `--dump-only`, `--reset`, `--jobs N`, `--scrub-only`.

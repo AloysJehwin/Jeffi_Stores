@@ -7,10 +7,10 @@ A hotfix takes one fix live in about 15 minutes, without the main-merge release.
 | `production` branch | What is live. Hotfixes branch from it and merge into it; it moves to each release that goes out. |
 | `hotfix/<app>/<slug>` | One fix for one app, PR'd into `production`, squash-merged. |
 | `HOTFIX.yml` | At the repo root of a hotfix branch: the app and where it runs. Never reaches main. |
-| [`.github/workflows/hotfix.yml`](../.github/workflows/hotfix.yml) | PR: Gate + Sanity. Merge: Plan → Image → Deploy (approval) → Back-merge. Dispatch: deploy or rollback by hand. |
-| [`.github/workflows/production-branch.yml`](../.github/workflows/production-branch.yml) | After a release succeeds, moves `production` to it. |
-| [`deploy/k8s/hotfix/`](../deploy/k8s/hotfix) | The scripts. Each one's header says what it does. |
-| [hotfix PR template](../.github/PULL_REQUEST_TEMPLATE/hotfix.md) | What broke, the fix, target, local checks, rollback. |
+| [`.github/workflows/hotfix.yml`](../../.github/workflows/hotfix.yml) | PR: Gate + Sanity. Merge: Plan → Image → Deploy (approval) → Back-merge. Dispatch: deploy or rollback by hand. |
+| [`.github/workflows/production-branch.yml`](../../.github/workflows/production-branch.yml) | After a release succeeds, moves `production` to it. |
+| [`infra/deploy/k8s/hotfix/`](../deploy/k8s/hotfix) | The scripts. Each one's header says what it does. |
+| [hotfix PR template](../../.github/PULL_REQUEST_TEMPLATE/hotfix.md) | What broke, the fix, target, local checks, rollback. |
 
 Normal work still goes to `feat/feature-release`, then to main. Use a hotfix only when something live is broken and the release can't wait.
 
@@ -83,11 +83,11 @@ Each hotfix branch changes `HOTFIX.yml`, and the Gate requires it. A merged comm
 1. **Start, locally.**
 
    ```bash
-   bash deploy/k8s/hotfix/start.sh <app> <slug> [--pick <sha>] [--stores a,b] [--no-flagship] [--db …] --reason "…"
+   bash infra/deploy/k8s/hotfix/start.sh <app> <slug> [--pick <sha>] [--stores a,b] [--no-flagship] [--db …] --reason "…"
    ```
 
    It branches from `origin/production`, cherry-picks the fix with `-x`, and commits `HOTFIX.yml`. It warns when the app's live image is not what `production` says.
-2. **Every test, locally.** `bash deploy/k8s/hotfix/checks.sh --pr` runs what ci.yml runs for that app, short of the Next build and the browser specs. That covers conventions, lint, type check, unit, integration, `test:db`, the route and component ratchets, and store-core's checks when the change reaches it.
+2. **Every test, locally.** `bash infra/deploy/k8s/hotfix/checks.sh --pr` runs what ci.yml runs for that app, short of the Next build and the browser specs. That covers conventions, lint, type check, unit, integration, `test:db`, the route and component ratchets, and store-core's checks when the change reaches it.
    - The script needs a clean tree.
    - It pushes, then opens the PR or updates its **Local checks** section: each command ticked, plus `Tested at: <sha>`.
    - You tick "I tried the fix locally" yourself.
@@ -122,7 +122,7 @@ Deploys queue per app. A newer pending deploy for the same app replaces an older
 ## Approval and the database
 
 - **Approval.** The approval is the existing `production` environment, the same reviewer as releases. The AWS deploy role and the Azure federated credential trust that environment, so a hotfix gets the release's own identities and nothing new.
-- **No schema change by default.** A hotfix changes no schema unless `HOTFIX.yml` says `db: flagship|tenants|both`. Then the Deploy job runs `deploy/k8s/db/release-db.sh` (schema, then migrations) before the rollout, exactly as the release's DB stage does. Nothing else touches a database, and never the live database by hand.
+- **No schema change by default.** A hotfix changes no schema unless `HOTFIX.yml` says `db: flagship|tenants|both`. Then the Deploy job runs `infra/deploy/k8s/db/release-db.sh` (schema, then migrations) before the rollout, exactly as the release's DB stage does. Nothing else touches a database, and never the live database by hand.
 - **The Gate enforces it.** It fails a PR that changes `*/database/` files with `db: none`.
 
 ## Rollback
@@ -176,7 +176,7 @@ After a deploy, `backmerge.sh` opens one PR into main per hotfix that main does 
 2. **AWS build role.** Re-run the trust setup so the build role trusts `refs/heads/production` (`RELEASE_REFS` now lists it):
 
    ```bash
-   bash deploy/k8s/bootstrap/github-oidc.sh
+   bash infra/deploy/k8s/bootstrap/github-oidc.sh
    ```
 
    The deploy role and the Azure federated credential trust the environment, so they need nothing.
@@ -193,7 +193,7 @@ After a deploy, `backmerge.sh` opens one PR into main per hotfix that main does 
 5. **Create `production`** at the commit that is live. All apps run `local-646d90f9`, from release `3992ed17` (#681). Release `c2c44f66` (#682) stopped before its approval. Either run `production-branch.yml` by dispatch with `commit: 3992ed17…` and `dry_run: false`, or from a Mac:
 
    ```bash
-   bash deploy/k8s/hotfix/sync-production.sh 3992ed1709032cf56e4c6762fcac3de6a0f58fe1
+   bash infra/deploy/k8s/hotfix/sync-production.sh 3992ed1709032cf56e4c6762fcac3de6a0f58fe1
    ```
 6. **Ruleset on `production` (recommended).** Require a PR and squash merges only, with bypass for admins and the token's user, so the sync can push.
 
@@ -211,14 +211,14 @@ Until this pipeline reaches main through a release, put its commit on `productio
 1. **Start.**
 
    ```bash
-   bash deploy/k8s/hotfix/start.sh controller ecom-apps-grid --pick 57f09a030 --reason "ecom home page crashes on an app group with no tile"
+   bash infra/deploy/k8s/hotfix/start.sh controller ecom-apps-grid --pick 57f09a030 --reason "ecom home page crashes on an app group with no tile"
    ```
 
    - It branches `hotfix/controller/ecom-apps-grid` from `origin/production` (`3992ed17`).
    - It cherry-picks the fix with `-x`.
    - It commits `HOTFIX.yml` (`app: controller`, `cluster: azure`, `flagship: true`, `stores: none`, `db: none`) as `chore(hotfix): target controller`.
    - Live check: the controller's image tag `local-646d90f9` is in `production`'s history, so there is no warning.
-2. **Local checks.** `bash deploy/k8s/hotfix/checks.sh --pr` runs:
+2. **Local checks.** `bash infra/deploy/k8s/hotfix/checks.sh --pr` runs:
    - `check:conventions --base origin/production`
    - `next lint controller-service --dir src`
    - `tsc -p controller-service/tsconfig.typecheck.json`

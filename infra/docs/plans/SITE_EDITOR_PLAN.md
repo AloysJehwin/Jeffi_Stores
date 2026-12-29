@@ -19,7 +19,7 @@ AI-generated pages must be editable with it.
 - Spike: `components/visitor/site/editor/SiteEditorBridge.tsx`, loaded lazily by `SiteEditorGate` with a preview token.
   Messages are `site-editor:*` (see the file). Components (`<Link>`, parts) carry no `data-e` yet.
 - Tests: `tests/lib/site-code-roundtrip.test.ts` (225 template sections), `site-code-classes`, `site-editor-imports`,
-  `packages/site-blocks/tests/design.test.ts`.
+  `infra/shared/site-blocks/tests/design.test.ts`.
 - Contract for phase 2: the visual editor saves a section's tree with `source` empty; source-level editors
   (`literals.ts`, the AI) write `source`, which wins and rebuilds the tree.
 
@@ -146,7 +146,7 @@ AI-generated pages must be editable with it.
 1. LCP. Converted pictures use the Image part (`convert.ts` `pic`), so the first one in the page's LCP section loads
    eagerly at high priority, as the classic blocks' do; a banner's phone picture comes first (a lazy picture hidden by
    CSS never loads), and each has a `sizes` hint. `site-convert.test.ts` checks it.
-2. Responsive sweep and load budgets (`tests/responsive`). The sweep adds the editor's page (`editor-pack.ts`, built
+2. Responsive sweep and load budgets (`infra/tests/responsive`). The sweep adds the editor's page (`editor-pack.ts`, built
    through the editor's own operations: free layers on Desktop and Tablet and the badge on Phone, panel styles per
    breakpoint, every convertible kind converted; `SWEEP_PACKS=editor` alone). The audit flags a free layer past its
    section's side (an error below 768px, a warning wider) or foot. Each page is held to CLS 0.1 / 0.25 and LCP
@@ -158,12 +158,12 @@ AI-generated pages must be editable with it.
    double-click types in place and reports a `text` operation, a free layer gets handles and reports its drag in %, a
    phone placement stays on screen, and a live page has no bridge, no `data-e` and no editing mode. The editor
    (`admin-service/ui-tests/site-editor`): the draft opens in the visual editor, a typed change autosaves to the draft
-   and undoes, a classic block opens its fields and converts, "Classic editor" and back. `tests/site-editor/seed.ts`
+   and undoes, a classic block opens its fields and converts, "Classic editor" and back. `infra/tests/site-editor/seed.ts`
    seeds a test DB only (flag, draft, admin session, the first pages if none) and undoes it all. CI: the advisory
    `site-editor-e2e` job (storefront and admin behind the dev router).
 
 4. The AI end to end (`admin-service/ui-tests/site-editor/ai.spec.ts`), against a stand-in gateway
-   (`tests/site-editor/ai-mock.ts`, port 8098; start the apps with `AI_GATEWAY_URL=http://localhost:8098`, as the CI job
+   (`infra/tests/site-editor/ai-mock.ts`, port 8098; start the apps with `AI_GATEWAY_URL=http://localhost:8098`, as the CI job
    does): the real routes, prompts, compiler and billing run, only the model's words are fixed. Covers phase 4's flows.
 
 **Phase 7 (canvas tools, slides, rich text), 2026-11-27.** From [site-builder-canvas-editor-research.md](site-builder-canvas-editor-research.md): keep this editor, add the Canva-style tools on top, adopt only small MIT parts.
@@ -174,7 +174,7 @@ AI-generated pages must be editable with it.
 5. Rich text: double-click on a paragraph-like element mounts Tiptap (MIT, already installed) in place, loaded on the first rich edit only; bold, italic, underline, strike, line breaks and links (safe hrefs only). Plain words still report a `text` op; formatted ones a `node` op with the element's new children.
 
 **Verified (2026-11-24), locally in headless Chromium.** The storefront and admin as dev servers (webpack) behind the dev
-router on `jeffi_test` (`tests/site-editor/seed.ts` up and down; never the real-data DB), started and stopped in one
+router on `jeffi_test` (`infra/tests/site-editor/seed.ts` up and down; never the real-data DB), started and stopped in one
 locked session each. The laptop AI gateway (:8090) was down (its token had expired), so no real AI call was made; the
 AI ran through the stand-in gateway.
 - Phase 4: Change with AI on the hero's heading: the prompt names the selection (`data-e`) and carries `EDITOR_RULES`,
@@ -210,12 +210,12 @@ flagship's `site_settings` row (one switch for all Showcase owners), since their
 ## What exists
 
 - **Page documents.** `PageDoc` (blocks by id plus their order), one per audience × surface × page
-  (`packages/site-blocks/src/doc.ts`, `layouts.ts`).
+  (`infra/shared/site-blocks/src/doc.ts`, `layouts.ts`).
   - Store sites: drafts in `site_drafts`, published to `site_pages`, 20 versions in `site_versions`, three-way merge per
     block (`merge.ts`); tables in `admin-service/database/tables/site-builder.sql`.
   - Showcase: draft in `site_studio_sessions.pages`, published to `showcase_sites.page`
     (`controller-service/src/lib/showcase-builder/publish.ts`).
-- **Four kinds of content** (`packages/store-core/src/lib/site/blocks.ts`): 32 legacy homepage sections, content and
+- **Four kinds of content** (`infra/shared/store-core/src/lib/site/blocks.ts`): 32 legacy homepage sections, content and
   `composed` blocks, locked page-core blocks, and `code_section`. The AI studio, the ready-made themes
   (`lib/site/themes/templates/*.json`) and every Showcase use `code_section` only.
 - **Code sections.** The AI writes TSX. Babel compiles it to a safe JSON AST (`lib/site/code/ast.ts`, `compile.ts`).
@@ -258,7 +258,7 @@ flagship's `site_settings` row (one switch for all Showcase owners), since their
 | Konva / Fabric | MIT | Draws to canvas bitmap | No: output isn't HTML, so no SEO |
 
 **Recommendation: build the shell, adopt the small pieces.** The editor lives in
-`packages/store-core/src/components/site-editor/`, with host adapters for admin and Showcase (save, preview URL,
+`infra/shared/store-core/src/components/site-editor/`, with host adapters for admin and Showcase (save, preview URL,
 uploads). It adds Tiptap, react-moveable, dnd-kit and Tailwind 3's browser build with the shared preset (editor-only,
 loaded on demand, so new classes style instantly; the server compile stays the authority). Storefront and showcase
 pages import none of it.
@@ -278,7 +278,7 @@ pause, a soft refresh reconciles with the server render, replacing today's full 
   `recompileCodeSections` in `lib/site/store.ts` does today). The compile gains an ids mode: `data-e` back to node ids,
   `.map` over literal lists unrolled into explicit nodes (each card editable), consts inlined. Class names built from
   expressions stay read-only.
-- **Edits are typed operations** in a new `packages/site-blocks/src/design.ts`: set text, set classes per breakpoint,
+- **Edits are typed operations** in a new `infra/shared/site-blocks/src/design.ts`: set text, set classes per breakpoint,
   set attribute, insert, move, duplicate, remove, wrap. Each returns its inverse (undo/redo, grouped per gesture).
   Autosave stays debounced.
 - **Style panel:** a new `code/classes.ts` maps a fixed set of utilities to panel properties per breakpoint (type,
@@ -286,7 +286,7 @@ pause, a soft refresh reconciles with the server render, replacing today's full 
 - **Data-bound text:** product data isn't edited inline (links to the catalogue). Showcase services, reviews and FAQs
   (`code/parts/showcase.tsx`) write to `showcase_sites.content`.
 - **Migration:** v1 sections upgrade to v2 on load and save as v2 on the next save; published v1 pages keep rendering.
-  Theme templates are regenerated with `scripts/site-themes`. `rich_text`, `image_text`, `image_banner`, `faq`,
+  Theme templates are regenerated with `infra/scripts/site-themes`. `rich_text`, `image_text`, `image_banner`, `faq`,
   `contact_details` and `composed` get rule-based converters. The 32 legacy sections and page-core blocks stay
   **classic blocks** (move and delete as units, edited with the existing `BlockInspector`). Required parts
   (`PaymentStep`, `AddToCart`…) are locked nodes, enforced by `checkPageParts`.

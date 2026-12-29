@@ -250,8 +250,8 @@ Regular restore drills ensure backups are valid and the team is practiced before
 
 | Frequency | Activity | Owner | Record |
 |-----------|----------|-------|--------|
-| Monthly | Restore latest RDS snapshot to a temporary instance; verify row counts in `orders`, `products`, `inventory`. Destroy the temporary instance after verification. | Database Admin | Drill log in `docs/ops/drill-log.md` |
-| Quarterly | Full DR drill: restore DB snapshot + re-deploy app to staging; run smoke tests end-to-end. | Engineering Lead | Drill log in `docs/ops/drill-log.md` |
+| Monthly | Restore latest RDS snapshot to a temporary instance; verify row counts in `orders`, `products`, `inventory`. Destroy the temporary instance after verification. | Database Admin | Drill log in `infra/docs/ops/drill-log.md` |
+| Quarterly | Full DR drill: restore DB snapshot + re-deploy app to staging; run smoke tests end-to-end. | Engineering Lead | Drill log in `infra/docs/ops/drill-log.md` |
 | After each RDS backup retention change | Verify retention period in RDS console matches policy (minimum 7 days). | DevOps | — |
 | After each major deployment | Confirm automated backups are still enabled and the latest snapshot timestamp is recent. | Engineering Lead | — |
 
@@ -268,4 +268,4 @@ Regular restore drills ensure backups are valid and the team is practiced before
    ```
 5. Confirm the latest order timestamp matches expectations (within the RPO window).
 6. Delete the `jeffi-dr-drill-<YYYY-MM>` instance.
-7. Record the drill result (pass/fail, any anomalies) in `docs/ops/drill-log.md`.
+7. Record the drill result (pass/fail, any anomalies) in `infra/docs/ops/drill-log.md`.

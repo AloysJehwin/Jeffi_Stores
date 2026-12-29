@@ -6,7 +6,7 @@ import { startRun } from '../workflows/runs'
 import type { WorkflowGraph } from '../workflows/types'
 import { findTenant, upsertOwnerContact } from './contacts'
 
-// Platform events for store-owner workflows (docs/plans/PLATFORM_AGENTS.md). The cron (outreach-triggers) calls
+// Platform events for store-owner workflows (infra/docs/plans/PLATFORM_AGENTS.md). The cron (outreach-triggers) calls
 // startOwnerEventRuns: for every active workflow whose trigger.event is one of these, it finds the
 // stores the event is true for and starts a run for each store's owner. The event is a condition that stays true, so
 // a run is only started when the workflow has not already run for that store and event within the event's cooldown;

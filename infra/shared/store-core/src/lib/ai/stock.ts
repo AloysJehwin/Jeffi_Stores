@@ -1,4 +1,4 @@
-// Stock photos first, AI generation second (docs/plans/STOCK_IMAGES.md). A short keyword search goes to the gateway's
+// Stock photos first, AI generation second (infra/docs/plans/STOCK_IMAGES.md). A short keyword search goes to the gateway's
 // /v1/images/stock (Pexels, then Pixabay); one hit is picked and copied into the store's bucket under a stable key
 // (stock/<provider>-<id>), so a rebuild reuses the file. Free: no preauthorize/settle. Only when stock finds nothing
 // does pictureFor fall back to generateImage, which bills as before.

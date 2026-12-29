@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Development credentials from the controller, put into one command's environment: nothing is written to the repo or
-// a .env file, and no value is printed. The sign-in token lives in the OS keychain. docs/TEAM_DEV_CREDENTIALS.md.
+// a .env file, and no value is printed. The sign-in token lives in the OS keychain. infra/docs/TEAM_DEV_CREDENTIALS.md.
 //
-//   node scripts/team-env.mjs login
-//   node scripts/team-env.mjs run [--set messaging] -- <command>
+//   node infra/scripts/team-env.mjs login
+//   node infra/scripts/team-env.mjs run [--set messaging] -- <command>
 import { spawn, spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, realpathSync, unlinkSync } from 'node:fs'
@@ -13,9 +13,9 @@ import os from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const SERVICE = 'jeffi-team-env'
-const SIGN_IN = 'node scripts/team-env.mjs login'
+const SIGN_IN = 'node infra/scripts/team-env.mjs login'
 
 // Mirrors DEV_SETS in controller-service/src/lib/team-access/dev-credentials/sets.ts.
 export const SETS = {
@@ -274,7 +274,7 @@ async function fromController(ctx, sets) {
 
 // The old way in, for whoever already has AWS access: same secrets, still never written down.
 async function fromAws(sets) {
-  const { loadSecretEnv } = await import('../packages/store-core/src/lib/secrets/index.mjs')
+  const { loadSecretEnv } = await import('../shared/store-core/src/lib/secrets/index.mjs')
   const out = { sets: {}, warnings: ['Read with your AWS sign-in: credentials added in the controller are not included.'], who: 'your AWS sign-in' }
   for (const set of sets) {
     try {
@@ -382,7 +382,7 @@ function clean(flags) {
     if (flags.yes) unlinkSync(file)
     say(`${flags.yes ? 'Deleted' : 'Found'} ${relative(REPO_ROOT, file)}`)
   }
-  if (!flags.yes) say('Move anything you added by hand into .env.local.overrides, then: node scripts/team-env.mjs clean --yes')
+  if (!flags.yes) say('Move anything you added by hand into .env.local.overrides, then: node infra/scripts/team-env.mjs clean --yes')
   return 0
 }
 
@@ -407,7 +407,7 @@ async function run(ctx, flags, command) {
   if (kept.length) say(`Kept from your shell: ${kept.join(', ')}`)
   if (refused.length) say(`Not passed on: ${refused.join(', ')}`)
   if (flags.names) say(names.join(' '))
-  if (staleEnvFiles().length) say('A .env.local from the old loader is still on disk. See: node scripts/team-env.mjs clean')
+  if (staleEnvFiles().length) say('A .env.local from the old loader is still on disk. See: node infra/scripts/team-env.mjs clean')
   return exec(command, env)
 }
 
@@ -418,7 +418,7 @@ export async function main(argv) {
     return 0
   }
   if (command === 'clean') return clean(flags)
-  if (!['login', 'run', 'status', 'logout'].includes(command)) throw new Fail(`Unknown command "${command}". Try: node scripts/team-env.mjs help`)
+  if (!['login', 'run', 'status', 'logout'].includes(command)) throw new Fail(`Unknown command "${command}". Try: node infra/scripts/team-env.mjs help`)
   const ctx = { ...origins(flags), noBrowser: flags.noBrowser }
   ctx.store = tokenStore(ctx.api)
 

@@ -356,7 +356,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
   if (!draft) throw new Error('Draft not found')
   const draftId = draft.id
 
-  // Three-way merge against the newest live (docs/plans/MULTI_DRAFT_PLAN.md): fields this draft
+  // Three-way merge against the newest live (infra/docs/plans/MULTI_DRAFT_PLAN.md): fields this draft
   // never touched keep what others published since; overlaps throw DraftConflictError.
   const poolDb: DraftDb = { query: (t, p) => query(t, p) }
   const [liveSnap, liveRevision] = await Promise.all([liveProductSnapshot(poolDb, productId), currentRevision(poolDb, 'product', productId)])

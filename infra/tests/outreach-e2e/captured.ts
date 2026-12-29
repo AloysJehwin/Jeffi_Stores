@@ -1,6 +1,6 @@
 // Prints what WhatsApp capture mode recorded for a contact, through the controller's own reader
 // (readCapturedWhatsApp). Run under tsx by helpers.ts; jeffi_test only.
-//   tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/outreach-e2e/captured.ts <contactId>
+//   tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/outreach-e2e/captured.ts <contactId>
 import { loadLocalEnv } from '../responsive/env'
 
 async function main(): Promise<void> {

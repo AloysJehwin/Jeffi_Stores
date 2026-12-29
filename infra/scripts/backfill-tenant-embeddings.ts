@@ -2,9 +2,9 @@
 // One-time (or ad-hoc) per-tenant product embedding backfill into each tenant's OWN DB.
 // The embed_sync cron keeps them fresh after this; use this to seed existing tenants.
 //
-//   npx tsx scripts/backfill-tenant-embeddings.ts --tenant <slug>   # one tenant
-//   npx tsx scripts/backfill-tenant-embeddings.ts --all             # every active tenant
-//   npx tsx scripts/backfill-tenant-embeddings.ts --flagship        # the platform store (no tenant ctx)
+//   npx tsx infra/scripts/backfill-tenant-embeddings.ts --tenant <slug>   # one tenant
+//   npx tsx infra/scripts/backfill-tenant-embeddings.ts --all             # every active tenant
+//   npx tsx infra/scripts/backfill-tenant-embeddings.ts --flagship        # the platform store (no tenant ctx)
 //   add --force to re-embed everything regardless of content hash / embedding model
 //
 // Reads products from, and writes embeddings into, the tenant's own database (via db.ts tenant pool).

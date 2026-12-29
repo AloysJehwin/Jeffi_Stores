@@ -5,15 +5,15 @@
 // gets its own #c= link with no registration. lib/admin/search/components.ts turns the index into search entries.
 // Where no kit component reaches, mark the element by hand: data-anchor="section" (or "field") with
 // data-anchor-label={t('key')} (and data-anchor-hint for extra search words).
-//   node scripts/component-anchors.mjs          regenerate the indexes
-//   node scripts/component-anchors.mjs --check  exit 1 when a committed index is stale
+//   node infra/scripts/component-anchors.mjs          regenerate the indexes
+//   node infra/scripts/component-anchors.mjs --check  exit 1 when a committed index is stale
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const CORE = 'packages/store-core/src'
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const CORE = 'infra/shared/store-core/src'
 const KIT = `${CORE}/components/admin/kit`
 
 // file -> export -> [label prop, kind, hint prop]. Each of these marks itself with data-anchor (components/admin/anchors).
@@ -63,7 +63,7 @@ const relOf = file => path.relative(rootDir, file).split(path.sep).join('/')
 
 // English catalogs, flattened: 'admin.core.siteControls.orders.title' -> text.
 function loadEnglish() {
-  const dir = abs('packages/i18n/messages/en')
+  const dir = abs('infra/shared/i18n/messages/en')
   const out = new Map()
   const namespaces = []
   const flat = (prefix, node) => {
@@ -545,7 +545,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
   }
   if (stale.length) {
-    console.error(`${stale.join(', ')} stale: run \`node scripts/component-anchors.mjs\` and commit it.`)
+    console.error(`${stale.join(', ')} stale: run \`node infra/scripts/component-anchors.mjs\` and commit it.`)
     process.exit(1)
   }
   if (process.argv.includes('--check')) console.log('component anchors are up to date')

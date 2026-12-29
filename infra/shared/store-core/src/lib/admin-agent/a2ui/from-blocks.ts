@@ -888,7 +888,7 @@ const ANSWERABLE = new Set(['form', 'checklist', 'quantities', 'date_range', 'ch
 
 /**
  * Turns blocks into what the chat draws: runs of blocks become one A2UI surface each, the quotation
- * resolver stays a block (see docs/adr/0003-admin-agent.md), surfaces already built pass through.
+ * resolver stays a block (see infra/docs/adr/0003-admin-agent.md), surfaces already built pass through.
  * `id` names the surfaces, so converting the same stored blocks again gives the same messages.
  */
 export function toDisplayBlocks(blocks: unknown[], origin: SurfaceOrigin, id?: string): DisplayBlock[] {

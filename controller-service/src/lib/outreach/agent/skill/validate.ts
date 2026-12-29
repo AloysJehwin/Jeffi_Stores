@@ -74,7 +74,7 @@ function eventSupplies(event: TriggerEvent, i: SkillMeta['inputs'][string]): boo
   }
 }
 
-/** Rules for task agents (docs/plans/OUTREACH_AGENTS.md §2): inputs, trigger, outcomes, tools against references. */
+/** Rules for task agents (infra/docs/plans/OUTREACH_AGENTS.md §2): inputs, trigger, outcomes, tools against references. */
 function taskAgentIssues(meta: SkillMeta, issues: SkillIssue[]): void {
   const entries = Object.entries(meta.inputs)
   const contacts = entries.filter(([, i]) => i.role === 'contact')

@@ -10,7 +10,7 @@
 #                        log in to RDS as app_user (schema diff, migrations), invalidate CloudFront, and run one
 #                        SSM command on the core to release the Razer LLM service (razer-release.sh).
 # Idempotent; --dry-run prints the policies and what build-secret.sh would write. Then set the secrets it prints.
-# Usage: bash deploy/k8s/bootstrap/github-oidc.sh [--dry-run]
+# Usage: bash infra/deploy/k8s/bootstrap/github-oidc.sh [--dry-run]
 source "$(dirname "$0")/../db/lib.sh"
 GH_REPO=${GH_REPO:-AloysJehwin/Jeffi_Stores}
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)

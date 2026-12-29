@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { errorText, type Query } from './db'
 
-// Inbound webhooks, once per provider event id (table webhook_inbox, docs/plans/infra/ASYNC_RELIABILITY.md).
+// Inbound webhooks, once per provider event id (table webhook_inbox, infra/docs/plans/infra/ASYNC_RELIABILITY.md).
 // Off unless WEBHOOK_INBOX=1. A database problem never blocks a webhook: the handler runs as without it.
 
 export interface WebhookEvent {

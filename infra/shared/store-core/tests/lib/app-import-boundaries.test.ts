@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 // Tests are held to the same rule: a test that needs another app's code belongs in that app.
 // ESLint enforces this on src; this also covers tests and integration-tests, which next lint skips.
 
-const ROOT = join(__dirname, '..', '..', '..', '..')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..')
 const APPS = ['controller', 'storefront', 'admin', 'business', 'showcase'] as const
 const SPEC_RE = /(['"`])@(controller|storefront|admin|business|showcase)\/[^'"`]*\1/g
 
@@ -25,7 +25,7 @@ function walk(dir: string): string[] {
 }
 
 const trees: { owner: (typeof APPS)[number] | 'store-core'; dirs: string[] }[] = [
-  { owner: 'store-core', dirs: ['packages/store-core/src', 'packages/store-core/tests', 'packages/store-core/integration-tests'] },
+  { owner: 'store-core', dirs: ['infra/shared/store-core/src', 'infra/shared/store-core/tests', 'infra/shared/store-core/integration-tests'] },
   ...APPS.map(a => ({ owner: a, dirs: [`${a}-service/src`, `${a}-service/tests`, `${a}-service/integration-tests`] })),
 ]
 
@@ -57,11 +57,11 @@ describe('server rendering', () => {
   const text = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
 
   it('takes only components from browser files where a page renders on the server', () => {
-    const files = new Set(['packages/store-core/src', ...APPS.map(a => `${a}-service/src`)].flatMap(d => walk(join(ROOT, d))).map(f => relative(ROOT, f)))
+    const files = new Set(['infra/shared/store-core/src', ...APPS.map(a => `${a}-service/src`)].flatMap(d => walk(join(ROOT, d))).map(f => relative(ROOT, f)))
     const pick = (base: string) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map(e => base + e).find(f => files.has(f)) ?? null
     const resolve = (from: string, spec: string) => {
       if (spec.startsWith('.')) return pick(join(from, '..', spec))
-      if (spec.startsWith('@/')) return pick(`packages/store-core/src/${spec.slice(2)}`) ?? pick(`${from.split('/')[0]}/src/${spec.slice(2)}`)
+      if (spec.startsWith('@/')) return pick(`infra/shared/store-core/src/${spec.slice(2)}`) ?? pick(`${from.split('/')[0]}/src/${spec.slice(2)}`)
       const alias = Object.keys(ALIAS).find(a => spec.startsWith(a))
       return alias ? pick(ALIAS[alias] + spec.slice(alias.length)) : null
     }

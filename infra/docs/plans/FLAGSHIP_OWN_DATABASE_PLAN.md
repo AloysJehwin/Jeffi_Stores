@@ -3,7 +3,7 @@
 Plan, 29 Dec 2026. Nothing here is built.
 
 **Founder, 29 Dec: not now.** Jeffi Stores stays on the core and in the one database (layout A). Only the managed
-Postgres move goes ahead, then the core goes to 16 GB (`deploy/azure/postgres/README.md`, "The 16 GB core"). The
+Postgres move goes ahead, then the core goes to 16 GB (`infra/deploy/azure/postgres/README.md`, "The 16 GB core"). The
 plan is kept for later: the layout (B, C, D or E below), the four points under "To decide" and when stay open.
 
 ## Why
@@ -15,20 +15,20 @@ tenant set.
 
 ## Today
 
-- `packages/tenancy/src/db.ts:7`: a query uses `platformPool()` (`DATABASE_URL`, the main database) in platform
+- `infra/shared/tenancy/src/db.ts:7`: a query uses `platformPool()` (`DATABASE_URL`, the main database) in platform
   scope, else `tenantPool(tenant)`, built from the store's `tenant_infra` row. store-core does the same in
-  `getPool()` (`packages/store-core/src/lib/shared/db.ts:175-183`): no store context, the default pool.
-- `packages/tenancy/src/registry.ts:14`: `toCtx()` gives `kind = 'flagship'` no store context; `pools.ts`: "The
+  `getPool()` (`infra/shared/store-core/src/lib/shared/db.ts:175-183`): no store context, the default pool.
+- `infra/shared/tenancy/src/registry.ts:14`: `toCtx()` gives `kind = 'flagship'` no store context; `pools.ts`: "The
   platform store has no tenant_infra". store-core's lookups take `t.kind = 'store'` only
-  (`packages/store-core/src/lib/tenant-registry/host-resolution.ts:127,215`).
+  (`infra/shared/store-core/src/lib/tenant-registry/host-resolution.ts:127,215`).
 - The root domain and the reserved labels (`admin`, `business`, `www`, `invoice`, …) give no slug
-  (`host-resolution.ts:63,74`, `packages/tenancy/src/hosts.ts:20,25`), so Jeffi Stores' own hosts run in platform
+  (`host-resolution.ts:63,74`, `infra/shared/tenancy/src/hosts.ts:20,25`), so Jeffi Stores' own hosts run in platform
   scope.
 
 So platform scope means two things at once: the platform itself (controller, outreach, billing, overviews) and the
 Jeffi Stores store. The split separates them.
 
-Schema sets (`scripts/db-files.mjs`), counted from the `CREATE TABLE` statements on 29 Dec: tenant set 374 tables,
+Schema sets (`infra/scripts/db-files.mjs`), counted from the `CREATE TABLE` statements on 29 Dec: tenant set 374 tables,
 platform-only 69, control plane 97. The main database has all three; a store's database has the tenant set.
 
 ## The switch is one row
@@ -54,12 +54,12 @@ naming it (`runAsPlatform`, `ctx ? runWithTenantContext(ctx, fn) : fn()`, host a
 | Payments (4) | store-core `payments/webhook-tenant.ts:71-73,127,133`, `payments/upi/service.ts:72`, `payments/upi/webhook.ts:52,123`, `payments/razorpay-events/settlements.ts:31` | `flagshipScope()` carries Jeffi Stores' context instead of none. The UPI marker `cp` stands for wallet top-ups (main database) and Jeffi Stores' orders alike: give the orders a marker of their own, and keep `cp` and an empty marker working for payments started before the switch. Settlements: see "To decide". |
 | Messaging (6) | messaging `src/pools.ts:8`, `src/templates-v2.ts:8-12,108,138`, `src/wa-library.ts:155`, `src/wa-approval.ts:301-303`, `scripts/backfill-legacy-wa-to-v2.ts:37-38`, `scripts/wa-brand-token.ts:78-79` | The flagship id owns both the standard library and Jeffi Stores' own templates. The controller's master (the `standards` claim, `server.ts:274`) keeps the main database; Jeffi Stores' admin gets its own database as the tenant pool and the main one as the platform pool, as any store does. |
 | Inbound messages and mail (7) | controller `lib/messaging/inbound-number.ts:19`, `lib/messaging/meta-webhook.ts:47-49`, `webhooks/twilio/route.ts:52-56`, `webhooks/aws-messaging/route.ts:51-53,112-130`, `webhooks/ses-inbound/route.ts:86-91`, `lib/admin-agent/whatsapp.ts:78,106`; document `src/lib/reply-context.ts:46` | Today a message to any of the flagship's numbers runs with no context. Split by number and audience: the platform's numbers (ecom, Team, outreach) stay platform scope, the shoppers' number goes to Jeffi Stores. |
-| Cron (4) | `deploy/k8s-cron.mjs:7`, controller `cron/fanout/route.ts:64`, `lib/cron/targets.ts:12`; admin `admin/cron/trigger/route.ts:66-71` | Every CronJob calls with `Host: jeffistores.in`, and the 31 platform-only jobs run on the root host. Once the root is Jeffi Stores they would run in its context: send them with the controller's host. The admin's buttons for platform jobs move to the controller. Store jobs already reach Jeffi Stores first through the root host and keep doing so. |
+| Cron (4) | `infra/deploy/k8s-cron.mjs:7`, controller `cron/fanout/route.ts:64`, `lib/cron/targets.ts:12`; admin `admin/cron/trigger/route.ts:66-71` | Every CronJob calls with `Host: jeffistores.in`, and the 31 platform-only jobs run on the root host. Once the root is Jeffi Stores they would run in its context: send them with the controller's host. The admin's buttons for platform jobs move to the controller. Store jobs already reach Jeffi Stores first through the root host and keep doing so. |
 | Single places (11) | controller `lib/tenant-migrations.ts:72`, `internal/tenants/[id]/reseed-settings/route.ts:48`, `lib/outreach/agent/store/context.ts:8-12`, `internal/import/worker/route.ts:39-42,97-99`, `lib/auth/cert-mobile.ts:32-34`; admin `data-source/google/disconnect/route.ts:43`, `data-source/google/reconcile/route.ts:118`, `cron/publish-social-posts/route.ts:23-32`; document `src/shim.ts:18-29`, `src/tenant/public.tsx:40-41,62`; mobile `src/server.ts:28-32` | The schema and migration fan-out and the settings reseed select `kind = 'store'`: add Jeffi Stores. The outreach shop (`withFlagshipStore`), the import worker, the Google data source, social posts and documents run Jeffi Stores' work with no context: give it its context. The mobile server reads `gallery_images`, `site_settings` and `users` straight from `DATABASE_URL`: read them through Jeffi Stores' pool. |
 | Dead branches (7) | store-core `enquiries/receive.ts:99`, `marketplace/ebay/webhook.ts:45`, `marketplace/push-handler.ts:179`, `shipping/providers/shiprocket-webhook.ts:97-101`, `shipping/providers/generic/webhook.ts:91-95`, `replies/context.ts:62-63`; controller `webhooks/twilio/status/route.ts:59-61` | Right by themselves once the hosts and lookups accept Jeffi Stores; the "no context" branch goes. |
 
 **May stay: the other 304 lines that name the flagship.** They are account properties, not a choice of database
-(`docs/plans/FLAGSHIP_AS_TENANT_PLAN.md`):
+(`infra/docs/plans/FLAGSHIP_AS_TENANT_PLAN.md`):
 
 - guards that keep provisioning, teardown, suspension, DNS, compute and plan changes away from it;
 - billing: the unlimited wallet, billed like any store;
@@ -100,35 +100,35 @@ writes the rows; the copy checks every rule against row counts.
 - **Release:** `release-db.sh --tenants` fans out to the stores `controller-service/src/lib/tenant-migrations.ts:72`
   selects (above): with Jeffi Stores added, its database gets the tenant set like any store. `--flagship` stays as
   it is for the main database.
-- **Backups:** the 4-hourly job dumps one database (`deploy/k8s/overlays/azure/postgres.yaml:241`; after the managed
+- **Backups:** the 4-hourly job dumps one database (`infra/deploy/k8s/overlays/azure/postgres.yaml:241`; after the managed
   move it dumps the managed server): add Jeffi Stores' database. On the managed server Azure's own backups cover every
   database on it.
 - **Files:** Jeffi Stores' `tenant_infra.s3_bucket` names today's bucket. With no tenant the code uses the default
-  bucket (`packages/store-core/src/lib/shared/s3.ts:30-37`); another name would lose every file key.
+  bucket (`infra/shared/store-core/src/lib/shared/s3.ts:30-37`); another name would lose every file key.
 - **Connections:** pool sizes stay (`DB_POOL_MAX`, 15 by default; the control-plane pool 3). Jeffi Stores' requests
   move from the platform pool to a store pool on the same server, so the count moves rather than grows. Even if each
   of the 11 pods that serve Jeffi Stores (storefront, admin, business and controller 2 each; documents, messaging and
   mobile 1 each) opened a full second pool, 165 on top of today's peak of about 315 stays well under the managed
   server's 844.
 - **Database login:** with `iam_auth` false a store's pool signs in as `tenant_infra.rds_user` with the password at
-  `db_secret_ref` (`packages/tenancy/src/pools.ts:146`): a role of its own that owns only the new database, its
+  `db_secret_ref` (`infra/shared/tenancy/src/pools.ts:146`): a role of its own that owns only the new database, its
   secret `jeffi/tenant-db/platform` (Key Vault: `jeffi-tenant-db-platform`) put in Key Vault and AWS Secrets Manager
   at once.
 - **Certificates:** Jeffi Stores' pool checks the managed server's certificate against the Azure roots
   (`azure-db-roots`), as the platform pool does: `TENANT_DB_SSL` and `TENANT_DB_SSL_CA` on the services that serve
   it, with a bundle that the other stores' databases pass too.
 - **Closed while moving:** a store that is `migrating` gets no context (`toCtx()`), and store-core's `getPool()`
-  (`packages/store-core/src/lib/shared/db.ts:169`) answers such a store's requests with a 503
+  (`infra/shared/store-core/src/lib/shared/db.ts:169`) answers such a store's requests with a 503
   (`TenantUnavailableError`), never the platform database. Jeffi Stores' hosts must take that path like any store's,
   or orders placed during the copy land in the old rows. The same for platform work done for Jeffi Stores (support
   inbox, outreach shop, documents, cron jobs): it waits or fails, never writes to the platform pool.
-- **Tests:** the static scope audits and route ratchets (`docs/CODE_STYLE.md`) need Jeffi Stores in tenant scope.
+- **Tests:** the static scope audits and route ratchets (`infra/docs/CODE_STYLE.md`) need Jeffi Stores in tenant scope.
 
 ## The move
 
 `moveDatabase()` in `controller-service/src/lib/provisioning/compute-reconcile.ts` can't run for Jeffi Stores: the
 server-side guards keep compute changes away from the flagship, and its targets are AWS ones (a dedicated RDS, a
-store server, a shared host). The move is a script beside `deploy/azure/pg-managed/` with the same steps
+store server, a shared host). The move is a script beside `infra/deploy/azure/pg-managed/` with the same steps
 (`instance_state = 'migrating'`, a 90 s drain for the 60 s store cache, copy, switch `tenant_infra`, restart). The
 copy takes the tenant-set tables only and splits the shared ones.
 
@@ -149,11 +149,11 @@ copy takes the tenant-set tables only and splits the shared ones.
 8. **After 14 days:** delete Jeffi Stores' rows from the main database. Until then they are the way back.
 
 Jeffi Stores is closed for about 10 to 15 minutes; nothing else stops. For scale: the Azure move's rehearsal dumped the
-whole database (165 MB) in 31 s and restored it in 322 s (`deploy/azure/rehearsal/README.md`), and the store tables
+whole database (165 MB) in 31 s and restored it in 322 s (`infra/deploy/azure/rehearsal/README.md`), and the store tables
 are most of it.
 
 **Way back:** before reopening, delete the row: Jeffi Stores is on the platform pool again and nothing is lost. After
-reopening, copy the rows written since back first (as `deploy/azure/pg-managed/back.sh` does for the managed move),
+reopening, copy the rows written since back first (as `infra/deploy/azure/pg-managed/back.sh` does for the managed move),
 give the write rights back, then delete the row.
 
 ## Layouts and cost
@@ -176,14 +176,14 @@ edge. B becomes C later by the same move with another endpoint.
 
 The founder's idea (29 Dec): Jeffi Stores as a tenant on Azure with a server and a managed database of its own, so the
 core keeps only the platform (the controller with the ecom portal, which are one app:
-`packages/store-core/src/lib/service-routing.ts:9`) and shrinks. Measured and priced on 29 Dec; nothing built.
+`infra/shared/store-core/src/lib/service-routing.ts:9`) and shrinks. Measured and priced on 29 Dec; nothing built.
 
 **Azure provisioning today.**
-- Built: the core, its network, Key Vault and backups (`deploy/azure/`); the managed Postgres, ready to create
-  (`deploy/azure/postgres/`); one k3s cluster across both clouds, AWS nodes joining the Azure core over Tailscale
-  (`packages/store-core/src/lib/k8s/node-user-data.ts`); in the controller, `tenants.cloud` (only Jeffi Stores' row
+- Built: the core, its network, Key Vault and backups (`infra/deploy/azure/`); the managed Postgres, ready to create
+  (`infra/deploy/azure/postgres/`); one k3s cluster across both clouds, AWS nodes joining the Azure core over Tailscale
+  (`infra/shared/store-core/src/lib/k8s/node-user-data.ts`); in the controller, `tenants.cloud` (only Jeffi Stores' row
   says `azure`), the Infrastructure page's nodes and Azure costs, and Azure team access.
-- Not built (Track D of `docs/plans/CONTROLLER_PANEL_PLAN.md`, phase 5): the provisioning engine has an AWS provider
+- Not built (Track D of `infra/docs/plans/CONTROLLER_PANEL_PLAN.md`, phase 5): the provisioning engine has an AWS provider
   (EC2, EBS, S3, RDS, Route 53) and a stub only (`controller-service/src/lib/provisioning/index.ts`), `compute_prices`
   holds AWS prices only, and a node's join reads its token from AWS Secrets Manager.
 - The controller never provisions Jeffi Stores (`kind = 'flagship'`), so its server is built like the core, with Bicep
@@ -218,7 +218,7 @@ peaks, 1.53 vCPU requested.
   us in Central India, and `B2pls_v2` (4 GiB, burstable) is too tight for a release.
 - Labelled like a store's own server (`jeffi.io/role=dedicated`, `jeffi.io/tenant=platform`, the same taint).
 - It joins as an agent over Tailscale, so the AWS edge reaches its pods too.
-- It has its own public IP and Traefik (as the AWS edge has, `deploy/k8s/edge/traefik-edge.yaml`) for Jeffi Stores'
+- It has its own public IP and Traefik (as the AWS edge has, `infra/deploy/k8s/edge/traefik-edge.yaml`) for Jeffi Stores'
   hosts, plus a CoreDNS and a Redis of its own. The shop then keeps selling while the core restarts or is resized.
   While the core is down it can't be rescheduled, and calls to the platform (AI, messages) wait.
 
@@ -246,7 +246,7 @@ today's core with the managed database. C doubles the database bill for isolatio
 node also pulls the images from ECR: a little more AWS traffic, a few hundred rupees a month at most.
 
 **What it takes:** no application code while the shop's pods stay unpinned (they serve by host, as today).
-- A Bicep module for the server (from `deploy/azure/modules/core-vm.bicep`) and cloud-init that joins k3s as an agent.
+- A Bicep module for the server (from `infra/deploy/azure/modules/core-vm.bicep`) and cloud-init that joins k3s as an agent.
   The join token comes from Key Vault through the server's managed identity (the AWS join reads Secrets Manager).
 - In the Azure overlay, the shop's three Deployments move to the new node, with Traefik, CoreDNS and Redis there.
   In Route 53, `admin`, `business` and `origin` (CloudFront's origin for the root and `www`) point to its IP.
@@ -291,7 +291,7 @@ day; D adds 3 to 5 days.
 
 ## Order
 
-1. The managed Postgres move (`deploy/azure/postgres/README.md`), one change at a time.
+1. The managed Postgres move (`infra/deploy/azure/postgres/README.md`), one change at a time.
 2. For E: Jeffi Stores' server and the shop's move once the switch has settled, then the core to `D4ps_v6`.
 3. The four decisions above.
 4. The code change, released dark, after the folder move of the 28 Dec round, so the same files aren't worked on

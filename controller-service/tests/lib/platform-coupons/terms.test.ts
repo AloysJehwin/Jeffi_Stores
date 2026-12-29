@@ -5,8 +5,8 @@ vi.mock('server-only', () => ({}))
 import { benefitWords, designOffInr, firstPeriod, planOffPaise } from '@controller/lib/platform-coupons/terms'
 import { cleanCouponCode, COUPON_CODE, type CouponBenefit, type PlatformCoupon } from '@controller/lib/platform-coupons/types'
 import { whyNot, type CouponOwner } from '@controller/lib/platform-coupons/claims'
-import portal from '../../../../packages/i18n/messages/en/controller.ecom.json'
-import consoleTexts from '../../../../packages/i18n/messages/en/controller.console.json'
+import portal from '../../../../infra/shared/i18n/messages/en/controller.ecom.json'
+import consoleTexts from '../../../../infra/shared/i18n/messages/en/controller.console.json'
 
 const design = (percentOff: number, d: 'ai' | 'theme' | 'any' = 'ai'): CouponBenefit => ({ kind: 'design', design: d, percentOff })
 const plan = (o: Partial<Extract<CouponBenefit, { kind: 'plan' }>>): CouponBenefit => ({ kind: 'plan', percentOff: null, amountOffInr: null, months: 1, plans: null, ...o })

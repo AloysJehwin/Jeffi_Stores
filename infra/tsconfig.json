@@ -19,14 +19,14 @@
       }
     ],
     "paths": {
-      "@/*": ["./packages/store-core/src/*"],
-      "@controller/*": ["./controller-service/src/*"],
-      "@storefront/*": ["./storefront-service/src/*"],
-      "@admin/*": ["./admin-service/src/*"],
-      "@business/*": ["./business-service/src/*"],
-      "@showcase/*": ["./showcase-service/src/*"]
+      "@/*": ["./shared/store-core/src/*"],
+      "@controller/*": ["../controller-service/src/*"],
+      "@storefront/*": ["../storefront-service/src/*"],
+      "@admin/*": ["../admin-service/src/*"],
+      "@business/*": ["../business-service/src/*"],
+      "@showcase/*": ["../showcase-service/src/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "next-env.d.ts"],
-  "exclude": ["node_modules", "ai-platform", "packages/api-contracts", "packages/bulk", "packages/cli", "packages/design-tokens", "packages/draft-locks", "packages/gst", "packages/list-filters", "packages/mail-shell", "packages/pricing", "packages/push", "packages/resilience", "packages/telemetry", "packages/service-auth", "packages/tenancy", "packages/wallet", "messaging-service", "document-service", "public-api-service", "mobile-service"]
+  "include": ["../**/*.ts", "../**/*.tsx", "../next-env.d.ts"],
+  "exclude": ["../node_modules", "../ai-gateway-service", "shared/api-contracts", "shared/bulk", "shared/cli", "shared/design-tokens", "shared/draft-locks", "shared/gst", "shared/list-filters", "shared/mail-shell", "shared/pricing", "shared/push", "shared/resilience", "shared/telemetry", "shared/service-auth", "shared/tenancy", "shared/wallet", "../messaging-service", "../document-service", "../public-api-service", "../mobile-service"]
 }

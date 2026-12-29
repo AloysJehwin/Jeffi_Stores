@@ -90,7 +90,7 @@
 <li><code>lib/track.ts</code>, <code>lib/geo.ts</code>, <code>lib/seo.ts</code>, <code>lib/links.ts</code>, <code>lib/share-image.tsx</code>.</li>
 </ul>
 <h3>Lifecycle and billing</h3>
-<p>The site's lifecycle lives in <code>packages/store-core/src/lib/showcase/store.ts</code> and the controller. A site is a <code>draft</code> until its first publish, then <code>live</code>, and can be <code>paused</code> by the owner or for non-payment. Hosting is free for <code>SHOWCASE_TRIAL_DAYS</code> from the first publish, then it is a <code>showcase_site</code> line on the workspace's subscription. The controller's billing sweep pauses a site whose trial ended unpaid, and a later charge brings it back (<code>controller-service/src/lib/showcase/billing.ts</code>).</p>
+<p>The site's lifecycle lives in <code>infra/shared/store-core/src/lib/showcase/store.ts</code> and the controller. A site is a <code>draft</code> until its first publish, then <code>live</code>, and can be <code>paused</code> by the owner or for non-payment. Hosting is free for <code>SHOWCASE_TRIAL_DAYS</code> from the first publish, then it is a <code>showcase_site</code> line on the workspace's subscription. The controller's billing sweep pauses a site whose trial ended unpaid, and a later charge brings it back (<code>controller-service/src/lib/showcase/billing.ts</code>).</p>
 <h3>Background work</h3>
 <p>The app runs no crons (<code>IN_PROCESS_CRON=false</code>). Owner emails are sent after the response, with Next.js <code>after()</code>, so a slow mail never holds up the visitor. The outbox relay starts at boot, as in every store-core app, and does work only when <code>EVENT_OUTBOX=1</code>.</p>
 <p>Admin scopes do not apply here: the service has no signed-in users. Owners manage their sites in the console.</p>
@@ -193,12 +193,12 @@ sequenceDiagram
 <ul>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/showcase-service/src">showcase-service/src</a>: pages, API routes and library</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/showcase-service/database/platform-only">showcase-service/database/platform-only</a>: the showcase tables</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/showcase/store.ts">packages/store-core/src/lib/showcase/store.ts</a>: site rows, lifecycle and leads</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/showcase/domain.ts">packages/store-core/src/lib/showcase/domain.ts</a>: own domains</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/showcase/store.ts">infra/shared/store-core/src/lib/showcase/store.ts</a>: site rows, lifecycle and leads</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/showcase/domain.ts">infra/shared/store-core/src/lib/showcase/domain.ts</a>: own domains</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/showcase-builder/publish.ts">controller-service/src/lib/showcase-builder/publish.ts</a>: publishing</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/showcase/billing.ts">controller-service/src/lib/showcase/billing.ts</a>: trial and hosting billing</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/domains/showcase-routes.ts">controller-service/src/lib/domains/showcase-routes.ts</a>: routes and certificates for own domains</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-showcase-service.yaml">deploy/k8s/platform/48-showcase-service.yaml</a>: deployment and the <code>site-*</code> route</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/48-showcase-service.yaml">infra/deploy/k8s/platform/48-showcase-service.yaml</a>: deployment and the <code>site-*</code> route</li>
 </ul>
 </section>
 </main>

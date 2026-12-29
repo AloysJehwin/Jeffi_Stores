@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Shrink-only ratchet: no new Tailwind class that names left or right (ml-, right-, text-left …), so that a page also
-// reads right to left. scripts/rtl-allowlist/<area>.txt holds `<path> <count>`, maybe followed by `# why they stay`: the
+// reads right to left. infra/scripts/rtl-allowlist/<area>.txt holds `<path> <count>`, maybe followed by `# why they stay`: the
 // classes a file still has. More than that fails, and so does a count that is too high: --prune lowers it and keeps the
 // reason. --init writes the lists from scratch.
 import { execFileSync } from 'node:child_process'
@@ -8,9 +8,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const LIST_DIR = 'scripts/rtl-allowlist'
-const CORE = 'packages/store-core/src/'
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+export const LIST_DIR = 'infra/scripts/rtl-allowlist'
+const CORE = 'infra/shared/store-core/src/'
 export const AREAS = Object.freeze({
   visitor: [`${CORE}components/visitor/`],
   site: [`${CORE}lib/site/`],

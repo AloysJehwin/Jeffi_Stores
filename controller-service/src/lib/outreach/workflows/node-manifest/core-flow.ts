@@ -1,4 +1,4 @@
-// n8n flow nodes for the items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Executors: items/nodes/flow.ts.
+// n8n flow nodes for the items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md). Executors: items/nodes/flow.ts.
 
 import { FORM_FIELDS } from './core-triggers'
 import type { FieldSpec, NodeSpec } from './types'

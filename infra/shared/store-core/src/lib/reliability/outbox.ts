@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 import { backoffMs } from './backoff'
 import { errorText, type Query } from './db'
 
-// Transactional outbox (table event_outbox, docs/plans/infra/ASYNC_RELIABILITY.md). Rows are written in the
+// Transactional outbox (table event_outbox, infra/docs/plans/infra/ASYNC_RELIABILITY.md). Rows are written in the
 // caller's transaction and drained with SKIP LOCKED, so any number of replicas can drain at once. At least once:
 // handlers must be safe to repeat. Off unless EVENT_OUTBOX=1.
 

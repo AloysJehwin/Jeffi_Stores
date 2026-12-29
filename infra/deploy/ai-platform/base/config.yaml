@@ -78,7 +78,7 @@ data:
 # ANTHROPIC_API_KEY: local dev only (production uses workload identity). Leave empty in clusters.
 # AZURE_*: Azure OpenAI endpoint/key/api version/deployment names and AZURE_SPEECH_KEY/REGION; AI_EMBED_PROVIDER (razer|azure).
 #   AZURE_OPENAI_<X>_DEPLOYMENTS: more deployments a store may pick (comma list; the singular one stays the default).
-#   Empty = azure skipped. See ai-platform/README.md.
+#   Empty = azure skipped. See ai-gateway-service/README.md.
 # SARVAM_API_KEY: Sarvam speech to text and text to speech. Empty = sarvam skipped.
 # AI_GATEWAY_TOKEN: bearer token every /v1 call must carry ("new,old" during a rotation). Empty = no auth.
 apiVersion: v1

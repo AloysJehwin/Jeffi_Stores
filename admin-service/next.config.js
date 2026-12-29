@@ -1,13 +1,13 @@
-const { baseConfig, withI18n } = require('../packages/store-core/next.base')
+const { baseConfig, withI18n } = require('../infra/shared/store-core/next.base')
 
 module.exports = withI18n({
   ...baseConfig({ app: 'admin' }),
   outputFileTracingIncludes: {
     '/api/admin/orders/[id]/shipping-label': ['../node_modules/pdfkit/js/data/**/*'],
     // The standard Export renders PDFs with PDFKit and Noto Sans (₹).
-    '/api/admin/export/[key]': ['../node_modules/pdfkit/js/data/**/*', '../packages/store-core/assets/fonts/NotoSans-Regular.ttf', '../packages/store-core/assets/fonts/NotoSans-Bold.ttf'],
+    '/api/admin/export/[key]': ['../node_modules/pdfkit/js/data/**/*', '../infra/shared/store-core/assets/fonts/NotoSans-Regular.ttf', '../infra/shared/store-core/assets/fonts/NotoSans-Bold.ttf'],
     // whoami reports the CLI manifest's hash.
-    '/api/admin/cli/whoami': ['../packages/cli/manifest/admin-api.json'],
+    '/api/admin/cli/whoami': ['../infra/shared/cli/manifest/admin-api.json'],
     // The assistant's file reader: pdfjs loads its worker, fonts and cmaps by path at run time.
     '/api/admin/agent/**': [
       '../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',

@@ -1,4 +1,4 @@
-// oss/workspace/promote.mjs against throwaway repositories and a stand-in for the GitHub API (no network):
+// infra/oss/workspace/promote.mjs against throwaway repositories and a stand-in for the GitHub API (no network):
 // a later merged contribution joins the open promotion; conflicts, simultaneous runs, merges and closes meanwhile.
 //   node --test oss/tests/promote.test.mjs
 import assert from 'node:assert/strict'
@@ -10,7 +10,7 @@ import path from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const UP = 'AloysJehwin/Jeffi_Stores'
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'promote-test-'))
 fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Test\n\temail = test@example.com\n[commit]\n\tgpgsign = false\n[tag]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n')
@@ -36,7 +36,7 @@ async function world(t) {
   const seed = path.join(dir, 'seed')
   fs.mkdirSync(seed)
   sh(seed, 'init', '-q')
-  commit(seed, { 'admin-service/src/a.ts': lines('a'), 'admin-service/src/b.ts': lines('b'), 'packages/store-core/src/c.ts': lines('c'), 'README.md': 'up\n' }, 'chore: start')
+  commit(seed, { 'admin-service/src/a.ts': lines('a'), 'admin-service/src/b.ts': lines('b'), 'infra/shared/store-core/src/c.ts': lines('c'), 'README.md': 'up\n' }, 'chore: start')
   const bare = path.join(dir, 'up.git')
   sh(dir, 'clone', '-q', '--bare', seed, bare)
   const org = (name, files) => {
@@ -49,8 +49,8 @@ async function world(t) {
   const admin = org('admin-service', { 'src/a.ts': lines('a'), 'src/b.ts': lines('b') })
   const core = org('store-core', { 'src/c.ts': lines('c') })
   fs.mkdirSync(path.join(dir, 'ws/oss'), { recursive: true })
-  fs.copyFileSync(path.join(ROOT, 'oss/workspace/promote.mjs'), path.join(dir, 'ws/oss/promote.mjs'))
-  fs.copyFileSync(path.join(ROOT, 'oss/repos.json'), path.join(dir, 'ws/oss/repos.json'))
+  fs.copyFileSync(path.join(ROOT, 'infra/oss/workspace/promote.mjs'), path.join(dir, 'ws/oss/promote.mjs'))
+  fs.copyFileSync(path.join(ROOT, 'infra/oss/repos.json'), path.join(dir, 'ws/oss/repos.json'))
   const api = await fakeGitHub(bare)
   t.after(() => api.close())
   return { dir, bare, admin, core, api, monos: 0 }
@@ -141,7 +141,7 @@ async function fakeGitHub(bare) {
 function promote(w, { repo = 'admin-service', sha, pr, settle = 0, hook }) {
   const mono = path.join(w.dir, `mono-${++w.monos}`)
   sh(w.dir, 'clone', '-q', '--depth', '1', '--no-checkout', '--branch', 'main', `file://${w.bare}`, mono)
-  sh(mono, 'sparse-checkout', 'set', '--cone', repo === 'store-core' ? 'packages/store-core' : repo)
+  sh(mono, 'sparse-checkout', 'set', '--cone', repo === 'store-core' ? 'infra/shared/store-core' : repo)
   sh(mono, 'checkout', '-q', 'main')
   if (hook) {
     w.api.actions.set(hook.name, hook.run)

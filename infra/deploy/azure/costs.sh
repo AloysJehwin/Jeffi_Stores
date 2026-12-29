@@ -3,7 +3,7 @@
 # the built-in role "Cost Management Reader" on the subscription, so it can read costs and nothing else.
 # COSTS_AZURE_CLIENT_ID defaults to the team-access app; COSTS_AZURE_SUBSCRIPTION_ID to the current az subscription.
 # Dry run by default; --apply creates the assignment (idempotent: skipped when it exists).
-# Usage: bash deploy/azure/costs.sh [--apply]
+# Usage: bash infra/deploy/azure/costs.sh [--apply]
 set -euo pipefail
 ROLE="Cost Management Reader"
 CLIENT_ID=${COSTS_AZURE_CLIENT_ID:-159f3238-5b53-4bfc-89ad-571ff6c704a7}

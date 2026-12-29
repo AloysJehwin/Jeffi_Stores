@@ -1,7 +1,7 @@
 import { clampDeg } from '@/lib/site/code/free'
 import { guidesFor, snapMove, snapResize, type Box, type Handle } from '@/lib/site/code/snap'
 
-// Move and resize handles for a free layer on the editor's canvas (docs/plans/SITE_EDITOR_PLAN.md phase 3), built on
+// Move and resize handles for a free layer on the editor's canvas (infra/docs/plans/SITE_EDITOR_PLAN.md phase 3), built on
 // pointer events. Positions are % of the layer's frame (its offsetParent); edges snap to the frame's edges, centre and
 // fractions and to the other boxes in the frame (lib/site/code/snap.ts), with guides drawn while they hold. The drag
 // shows through inline styles; the editor writes the classes and the reload after the save draws them for real.

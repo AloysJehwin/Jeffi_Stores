@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Fills missing translations through the platform AI gateway (AI_GATEWAY_URL + AI_GATEWAY_TOKEN) on one pinned model,
-// stopping at a reply from any other. Each key it writes is listed in packages/i18n/review/<locale>.json until a person
+// stopping at a reply from any other. Each key it writes is listed in infra/shared/i18n/review/<locale>.json until a person
 // has read it. Each distinct English string goes once per locale, under a short id, with the places that show it: the
 // reply may give one place another word ("Share" the button, "Share" the percentage). Indian languages get the India
-// prompt, the rest a region-neutral one, and packages/i18n/glossary/<code>.json fixes how terms read (its "$style", the
+// prompt, the rest a region-neutral one, and infra/shared/i18n/glossary/<code>.json fixes how terms read (its "$style", the
 // form of address, goes into every prompt). A language from
 // outside India is translated from a store abroad's English: the catalogs with the overlay (messages/en/intl) over them.
-// Usage: node scripts/i18n-translate.mjs --model <id> [--provider <slug>] [--locales ta,hi] [--namespaces common,admin.*]
+// Usage: node infra/scripts/i18n-translate.mjs --model <id> [--provider <slug>] [--locales ta,hi] [--namespaces common,admin.*]
 //          [--new-only] [--parallel 6] [--dry-run [--price-in 2] [--price-out 10]]
 // Locales: live and beta when omitted, a hidden one only by name. --new-only skips the baseline's keys; --parallel
 // takes 1 to 8. --dry-run prints characters, batches and a rough cost (USD per million tokens) per language and calls
@@ -23,13 +23,13 @@ import {
   treeLike, withOverlay, writeBaseline, writeCatalog,
 } from './lib/i18n-catalogs.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const BATCH = 40
 const BATCH_CHARS = 2400
 const PARALLEL = 6
-// USD per million tokens in / out: the gateway's default text row (ai-platform/gateway/src/pricing.ts).
+// USD per million tokens in / out: the gateway's default text row (ai-gateway-service/gateway/src/pricing.ts).
 const PRICE = { in: 2, out: 10 }
-const reviewPath = locale => path.join(ROOT, 'packages/i18n/review', `${locale}.json`)
+const reviewPath = locale => path.join(ROOT, 'infra/shared/i18n/review', `${locale}.json`)
 const same = (a, b) => a.size === b.size && [...a].every(x => b.has(x))
 const count = map => [...map.values()].reduce((n, set) => n + set.size, 0)
 const chars = batch => batch.reduce((n, string) => n + string.text.length, 0)
@@ -79,10 +79,10 @@ export function systemPrompt(language, locale, { region = 'IN', terms = [], styl
   return lines.join('\n')
 }
 
-/** packages/i18n/glossary/<code>.json as [term, rendering, sense] entries; none without the file. The sense, from
+/** infra/shared/i18n/glossary/<code>.json as [term, rendering, sense] entries; none without the file. The sense, from
  *  senses.json, is what the rendering is for when the English word has a second meaning. */
 export function readGlossary(root, locale) {
-  const dir = path.join(root, 'packages/i18n/glossary')
+  const dir = path.join(root, 'infra/shared/i18n/glossary')
   const file = path.join(dir, `${locale}.json`)
   if (!fs.existsSync(file)) return []
   const terms = JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -101,7 +101,7 @@ export function readGlossary(root, locale) {
 
 /** The glossary's "$style": how the language addresses the reader, for every batch. Empty without one. */
 export function readStyle(root, locale) {
-  const file = path.join(root, 'packages/i18n/glossary', `${locale}.json`)
+  const file = path.join(root, 'infra/shared/i18n/glossary', `${locale}.json`)
   return fs.existsSync(file) ? String(JSON.parse(fs.readFileSync(file, 'utf8'))?.$style ?? '').trim() : ''
 }
 
@@ -304,7 +304,7 @@ async function main() {
   const price = { in: Number(option('--price-in')?.[0] ?? PRICE.in), out: Number(option('--price-out')?.[0] ?? PRICE.out) }
   const all = supportedLocales(ROOT).filter(l => l.code !== SOURCE_LOCALE)
   const named = option('--locales') ?? option('--locale')
-  for (const code of named ?? []) if (!all.some(l => l.code === code)) throw new Error(`"${code}" is not a locale in packages/i18n/src/config.ts`)
+  for (const code of named ?? []) if (!all.some(l => l.code === code)) throw new Error(`"${code}" is not a locale in infra/shared/i18n/src/config.ts`)
   const locales = all.filter(l => (named ? named.includes(l.code) : l.status !== 'hidden'))
   const english = new Map(pickNamespaces(option('--namespaces') ?? option('--namespace')).map(n => [n, readCatalog(ROOT, SOURCE_LOCALE, n)]))
   const neutral = new Map([...english].map(([n, tree]) => [n, withOverlay(tree, readOverlay(ROOT, n))]))

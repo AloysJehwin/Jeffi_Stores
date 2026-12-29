@@ -1,5 +1,5 @@
 // k8s CronJob entrypoint: call one cron route on the in-cluster app, then record the run so
-// /api/admin/cron/status keeps working. Usage: node deploy/k8s-cron.mjs <jobId> <METHOD> <path>
+// /api/admin/cron/status keeps working. Usage: node infra/deploy/k8s-cron.mjs <jobId> <METHOD> <path>
 const [jobId, method, path] = process.argv.slice(2)
 // Runs are recorded on the controller; CRON_TARGET points a one-off call at another app (the CronJobs don't set it).
 const controller = 'http://jeffi-stores-controller-service.jeffi.svc.cluster.local:3000'
@@ -27,7 +27,7 @@ if (!jobId || !method || !path || !process.env.CRON_SECRET) {
 // connection can be dropped; retry connection errors (not HTTP errors) up to 10 times with
 // 1.5s/3s/4.5s/6s... backoff (capped at 6s per wait, ~45s cumulative) to outlast cold-start.
 // The fan-out endpoint reads the jobId from the POST body (one CronJob drives all tenants for a job).
-// CRON_BODY (JSON) is for one-off release calls (deploy/k8s/db/lib.sh in_cluster).
+// CRON_BODY (JSON) is for one-off release calls (infra/deploy/k8s/db/lib.sh in_cluster).
 const callBody = process.env.CRON_BODY || (path === '/api/cron/fanout' ? JSON.stringify({ jobId }) : undefined)
 const callHeaders = callBody ? { ...headers, 'Content-Type': 'application/json' } : headers
 

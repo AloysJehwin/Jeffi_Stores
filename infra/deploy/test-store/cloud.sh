@@ -3,7 +3,7 @@
 # box's role), the box's public signing key on that CDN, and the Azure group (azure.bicep: vault, identity). Then
 # hand the names to the box. No secret passes through here. Needs `aws login`, `az login` and SSH to the box, with
 # setup.sh already run there (it makes the signing key). Dry run by default: shows both changes, applies nothing.
-# Usage: bash deploy/test-store/cloud.sh [--apply]      RAZER_HOST (default razer-gpu), ROOT_DOMAIN, DNS_ZONE_ID
+# Usage: bash infra/deploy/test-store/cloud.sh [--apply]      RAZER_HOST (default razer-gpu), ROOT_DOMAIN, DNS_ZONE_ID
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 NAME=jeffi-test-store

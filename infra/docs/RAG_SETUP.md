@@ -161,7 +161,7 @@ curl http://100.110.153.68:11434/api/tags
 
 ## Backfill Script
 
-Path: `scripts/embed-everything.mjs`
+Path: `infra/scripts/embed-everything.mjs`
 
 Vectors come from the AI gateway (`/v1/embed`, like every app call), never from Ollama directly: set `AI_GATEWAY_URL` and `AI_GATEWAY_TOKEN`. Each row stores the gateway's `embedding_model`, and a row from another model is re-embedded.
 
@@ -169,7 +169,7 @@ Vectors come from the AI gateway (`/v1/embed`, like every app call), never from 
 
 ```bash
 cd /Users/I578432/Documents/GitHub-Personal/Jeffi_Storess_Site
-AI_GATEWAY_URL=... AI_GATEWAY_TOKEN=... RDS_MASTER_PASSWORD='...' node scripts/embed-everything.mjs
+AI_GATEWAY_URL=... AI_GATEWAY_TOKEN=... RDS_MASTER_PASSWORD='...' node infra/scripts/embed-everything.mjs
 ```
 
 Either env var works:
@@ -195,7 +195,7 @@ This means you can safely re-run the script after a `pg_dump` refresh — only c
 | Concurrency   | TBD     | Parallel embed calls to Ollama                 |
 | Batch size    | TBD     | Rows fetched from Postgres per batch           |
 
-> TBD values: open `scripts/embed-everything.mjs` and confirm the constants — they were tuned to keep the RTX 4080 saturated without OOM.
+> TBD values: open `infra/scripts/embed-everything.mjs` and confirm the constants — they were tuned to keep the RTX 4080 saturated without OOM.
 
 ### Tables embedded
 
@@ -355,7 +355,7 @@ curl -s http://100.110.153.68:11434/api/embeddings \
 # -> 768
 
 # Re-run the backfill (idempotent)
-RDS_MASTER_PASSWORD='...' node scripts/embed-everything.mjs
+RDS_MASTER_PASSWORD='...' node infra/scripts/embed-everything.mjs
 
 # SSH into the Razer
 ssh aloys@100.110.153.68

@@ -28,7 +28,7 @@ import { hasLocked, insertPlace, litProp, nodeWords, newNode, newSectionTree, pa
 import StylePanel, { BREAKPOINT_NAME } from './StylePanel'
 import { addCredit, adoptSaved, canRedo, canUndo, createEditor, currentTrees, docToSave, editDoc, editSection, endGestures, liveTree, redo, undo, type EditorState, type Shown } from './state'
 
-// The visual site editor (docs/plans/SITE_EDITOR_PLAN.md, phase 2): the real page on a canvas (an iframe with a
+// The visual site editor (infra/docs/plans/SITE_EDITOR_PLAN.md, phase 2): the real page on a canvas (an iframe with a
 // preview token, where components/visitor/site/editor/SiteEditorBridge selects and edits in place), the page's
 // sections on the left, the selected element on the right. Every change is a design operation recorded in one
 // history (state.ts) and autosaved through the host; the server compiles what it saves, so the canvas reloads only

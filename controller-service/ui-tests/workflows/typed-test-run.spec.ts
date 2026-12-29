@@ -1,9 +1,9 @@
 // Browser UI test: the Test panel of a workflow asks for the trigger's declared inputs (typed fields), nothing about a store,
 // and a dry run on a typed row shows its values on the call step. Also keeps the form controls on the 32px control height.
-//   UI_APP=controller npx playwright test -c playwright.ui.config.ts controller-service/ui-tests/workflows
+//   UI_APP=controller npx playwright test -c infra/playwright.ui.config.ts controller-service/ui-tests/workflows
 import { test, expect, type Page } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
-import { storageStatePath } from '../../../tests/ui-kit/session'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
+import { storageStatePath } from '../../../infra/tests/ui-kit/session'
 
 test.use({ storageState: storageStatePath('controller') })
 

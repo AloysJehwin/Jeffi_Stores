@@ -60,7 +60,7 @@ export function controlPlanePool(): Pool {
   if (cpGlobal.__cpPool) return cpGlobal.__cpPool
   let url = process.env.CONTROL_PLANE_DATABASE_URL || ''
   const iam = process.env.CONTROL_PLANE_IAM_AUTH === 'true'
-  // Control-plane tables live in the unified app DB (docs/MICROSERVICES.md); no separate DB.
+  // Control-plane tables live in the unified app DB (infra/docs/MICROSERVICES.md); no separate DB.
   if (!url && !iam && process.env.DATABASE_URL) url = process.env.DATABASE_URL
   if (!url && !iam) {
     throw new Error('Control-plane DB not configured: set CONTROL_PLANE_DATABASE_URL (or CONTROL_PLANE_IAM_AUTH=true).')

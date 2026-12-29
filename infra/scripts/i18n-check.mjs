@@ -4,11 +4,11 @@
 // other missing translations (beta and hidden locales, and the baseline's; the app shows English), unused keys and
 // hard-coded text in files that already translate. The overlay (messages/en/intl, a store abroad's English) may hold
 // only keys English has, with the same placeholders and tags, and none of the Indian terms (lib/i18n-catalogs.mjs).
-// The baseline (scripts/i18n-check-baseline.json) holds the gaps live locales had before readiness flags, so only new
+// The baseline (infra/scripts/i18n-check-baseline.json) holds the gaps live locales had before readiness flags, so only new
 // keys must be complete. It only shrinks: --prune-baseline drops what is translated or gone; --init-baseline writes
 // it only when there is none.
 // A beta locale's gaps are one warning per locale; --coverage prints how complete each locale is, shopper texts and all.
-// Usage: node scripts/i18n-check.mjs [--strict | --prune-baseline | --init-baseline | --coverage]
+// Usage: node infra/scripts/i18n-check.mjs [--strict | --prune-baseline | --init-baseline | --coverage]
 //   (npm run i18n:check; --strict fails on every missing translation, in any locale, baseline or not)
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -20,8 +20,8 @@ import {
   readBaseline, readCatalog, readOverlay, shrinkBaseline, supportedLocales, writeBaseline,
 } from './lib/i18n-catalogs.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCES = /^(?:packages\/[a-z0-9-]+\/src|[a-z0-9-]+-service\/src|mobile-service\/client\/(?:app|src))\/.*\.[jt]sx?$/
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const SOURCES = /^(?:infra\/shared\/[a-z0-9-]+\/src|[a-z0-9-]+-service\/src|mobile-service\/client\/(?:app|src))\/.*\.[jt]sx?$/
 const NOT_SOURCE = /(?:^|\/)(?:tests?|integration-tests|ui-tests|__tests__|__mocks__)\/|\.(?:test|spec)\.[jt]sx?$/
 const same = (a, b) => a.size === b.size && [...a].every(x => b.has(x))
 const list = set => [...set].join(', ') || 'none'
@@ -40,13 +40,13 @@ export function checkCatalogs(root, { strict = false } = {}) {
   const betaGaps = new Map()
   // Once one entry names its status every entry must, or a live locale would go unchecked.
   if (locales.some(l => l.status)) {
-    for (const l of locales.filter(l => !l.status)) errors.push(`packages/i18n/src/config.ts: "${l.code}" has no status; write it right after english, on the same line`)
+    for (const l of locales.filter(l => !l.status)) errors.push(`infra/shared/i18n/src/config.ts: "${l.code}" has no status; write it right after english, on the same line`)
   }
   const baseline = readBaseline(root)
   const gaps = new Map()
   const dir = path.join(root, MESSAGES)
   const folders = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => fs.statSync(path.join(dir, f)).isDirectory()) : []
-  for (const folder of folders) if (!known.includes(folder)) errors.push(`${MESSAGES}/${folder}: not a locale in packages/i18n/src/config.ts`)
+  for (const folder of folders) if (!known.includes(folder)) errors.push(`${MESSAGES}/${folder}: not a locale in infra/shared/i18n/src/config.ts`)
 
   const load = (locale, namespace) => {
     const file = catalogPath(locale, namespace)
@@ -152,9 +152,9 @@ export function checkCatalogs(root, { strict = false } = {}) {
       if (listed.length) warnings.push(`${file}: ${listed.length} untranslated (${sample(listed, 3)})`)
     }
   }
-  for (const [locale, [n, total]] of betaGaps) warnings.push(`${MESSAGES}/${locale}: beta, ${n} of ${total} texts untranslated (node scripts/i18n-check.mjs --coverage)`)
+  for (const [locale, [n, total]] of betaGaps) warnings.push(`${MESSAGES}/${locale}: beta, ${n} of ${total} texts untranslated (node infra/scripts/i18n-check.mjs --coverage)`)
   const stale = [...baseline].reduce((n, [namespace, listed]) => n + [...listed].filter(key => !gaps.get(namespace)?.has(key)).length, 0)
-  if (stale && !strict) warnings.push(`${BASELINE}: ${stale} key(s) no live locale lacks any more: node scripts/i18n-check.mjs --prune-baseline`)
+  if (stale && !strict) warnings.push(`${BASELINE}: ${stale} key(s) no live locale lacks any more: node infra/scripts/i18n-check.mjs --prune-baseline`)
   return { errors, warnings, keys, namespaces: [...english.keys()], gaps }
 }
 
@@ -251,13 +251,13 @@ export function checkUsage(keys, { used, prefixes, hardcoded }) {
   return { errors, warnings }
 }
 
-/** Machine translations nobody has read yet (scripts/i18n-translate.mjs). */
+/** Machine translations nobody has read yet (infra/scripts/i18n-translate.mjs). */
 export function pendingReview(root) {
-  const dir = path.join(root, 'packages/i18n/review')
+  const dir = path.join(root, 'infra/shared/i18n/review')
   if (!fs.existsSync(dir)) return []
   return fs.readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(file => {
     const count = Object.keys(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))).length
-    return count ? [`packages/i18n/review/${file}: ${count} machine translation(s) to read`] : []
+    return count ? [`infra/shared/i18n/review/${file}: ${count} machine translation(s) to read`] : []
   })
 }
 

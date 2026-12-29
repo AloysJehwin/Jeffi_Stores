@@ -14,10 +14,10 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
 - **Postgres: self-hosted on the core** (founder, 2026-11-27). Flexible Server B2s returned `SkuNotAvailable` in every zone, and Microsoft declined zonal access in Central India (request 2611260030001583, declined 2026-11-27, closed 2026-12-03).
   - Applied 2026-11-27: data disk `jeffi-prod-pg-data` (P6 64 GB) attached at LUN 0 and mounted at `/var/lib/jeffi-pg` by the `jeffi-pg-volume` agent; storage account `jeffiprodpgbackup` (container `pg-backups`, 30-day lifecycle, 7-day soft delete); identity `jeffi-prod-pg-backup` (client id in `azure.env`).
   - Started 2026-11-27: namespace `jeffi` (only what Postgres needs; no platform release has reached Azure yet), the `flagship-postgres` pod (PostgreSQL 16.16), `pg-init.sh --apply` (app_user, the four extensions, the six Key Vault service secrets pointed at `flagship-postgres.jeffi.svc.cluster.local`), and a manual backup run uploaded to `flagship/2026/11/27/`.
-  - **Prepared 2026-12-25, not applied: the move to a managed server** (founder's request), Azure Database for PostgreSQL flexible server `jeffi-prod-pg`, General Purpose `Standard_D2ds_v5` by default. The server has its own template (`deploy/azure/postgres/`, no longer in `foundation.bicep`); every client picks the database by one switch (`FLAGSHIP_DB`, else Key Vault `flagship-db-target`, else `pod`); `deploy/azure/pg-managed/` rehearses the move, switches by dump and restore (about 15 minutes without shops) and goes back. Waiting on the founder's yes on price (about $192 a month with storage, against about $72 planned for B2s in November) and window, and on Microsoft's answer to region access request 2612250030000624 (filed 2026-12-25, in review). Runbook: [`deploy/azure/postgres/README.md`](../../deploy/azure/postgres/README.md).
+  - **Prepared 2026-12-25, not applied: the move to a managed server** (founder's request), Azure Database for PostgreSQL flexible server `jeffi-prod-pg`, General Purpose `Standard_D2ds_v5` by default. The server has its own template (`infra/deploy/azure/postgres/`, no longer in `foundation.bicep`); every client picks the database by one switch (`FLAGSHIP_DB`, else Key Vault `flagship-db-target`, else `pod`); `infra/deploy/azure/pg-managed/` rehearses the move, switches by dump and restore (about 15 minutes without shops) and goes back. Waiting on the founder's yes on price (about $192 a month with storage, against about $72 planned for B2s in November) and window, and on Microsoft's answer to region access request 2612250030000624 (filed 2026-12-25, in review). Runbook: [`infra/deploy/azure/postgres/README.md`](../../deploy/azure/postgres/README.md).
     - **2026-12-25, 11:38:** a real create of `Standard_B2s` (Burstable, PostgreSQL 16, 64 GB, private subnet and zone) was refused with `SkuNotAvailable`; Azure removed it, nothing is left. Validate, what-if and the capability list (all eight Burstable sizes, no restriction) had passed it; Microsoft's region table lists no Burstable for Central India, only Intel v3 to v6 and AMD v5/v6. So the plan is General Purpose `Standard_D2ds_v5` (never tried yet), with tier, size and storage as parameters, no zone and no high availability. Region access request 2612250030000624 (Central India) went to Microsoft at 12:08; at 13:23 an engineer wrote that it is in review with their internal team. November's 2611260030001583 asked for zonal access, was declined on 27 Nov and closed on 3 Dec. Nothing is created until the founder says yes to the price.
 - **Phase D rehearsal, 2026-11-27: passed** (safe mode on, `--skip-store`, tag `local-8f114ce0`; report `~/Documents/db-backups/rehearsal-2026-11-27.log`).
-  - **Database:** prod `jeffi_stores` dumped in **31 s** (165 MB, 376 tables with data) from a pod on the AWS tenant edge, which sits in the VPC next to RDS, and restored into `flagship-postgres` in **322 s** (`pg_restore` exit 0, no errors; 863 MB). The scripted route, `restore-dump.sh` over the SSM port-forward, stalled twice (at 57 MB and 10 MB), so Phase E needs the in-cluster copy (see `deploy/azure/rehearsal/README.md`, If the SSM tunnel stalls). Then `release-db.sh --cloud=azure` in **104 s** (diff applied, control-plane seed, no pending migrations).
+  - **Database:** prod `jeffi_stores` dumped in **31 s** (165 MB, 376 tables with data) from a pod on the AWS tenant edge, which sits in the VPC next to RDS, and restored into `flagship-postgres` in **322 s** (`pg_restore` exit 0, no errors; 863 MB). The scripted route, `restore-dump.sh` over the SSM port-forward, stalled twice (at 57 MB and 10 MB), so Phase E needs the in-cluster copy (see `infra/deploy/azure/rehearsal/README.md`, If the SSM tunnel stalls). Then `release-db.sh --cloud=azure` in **104 s** (diff applied, control-plane seed, no pending migrations).
   - **Safe mode:** the scrub skipped 6 queued WhatsApp messages and revoked 4 integration credentials and 3 social accounts: 0 violations, re-checked before the platform. Vault `jeffi-reh-kv` holds only allowlisted keys (provider credentials dropped from all 7 secrets). All 64 CronJobs are suspended, and all 17 running app pods carry the switches (flagship-postgres exempt). No denied credential is in the vault or any Secret.
   - **Platform:** apply 35 s, rollout 86 s, and the wildcard certificate issued by DNS-01 (a temporary Route 53 TXT record, approved by the founder). Smoke returned 200 for controller, storefront, admin, business, public-api, mobile, showcase and ai-gateway through 52.172.147.62.
   - **Fixed on the way:**
@@ -48,8 +48,8 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
   - `launch-edge.sh` reads the k3s token and Tailscale key at launch, through `SECRETS_BACKEND` aws|keyvault, and writes them into the edge user-data. `--instance-secrets` keeps the old instance read.
   - The default store-node user-data turns tracing off (`set +x`) before the secrets are read, so they no longer reach the EC2 console log.
 - **Phase D/E tooling (2026-11-26):**
-  - `deploy/azure/rehearsal/` covers restore, safe mode and the rehearsal vault (`jeffi-reh-kv`, allowlisted keys only), and runs the smoke and store round trip against production hostnames by IP.
-  - `deploy/azure/cutover/` is the cutover driver plus rollback. Existing AWS store nodes re-join the Azure-led cluster in place: their Postgres stays on the node's EBS, and the nodes read the join secret from Secrets Manager themselves.
+  - `infra/deploy/azure/rehearsal/` covers restore, safe mode and the rehearsal vault (`jeffi-reh-kv`, allowlisted keys only), and runs the smoke and store round trip against production hostnames by IP.
+  - `infra/deploy/azure/cutover/` is the cutover driver plus rollback. Existing AWS store nodes re-join the Azure-led cluster in place: their Postgres stays on the node's EBS, and the nodes read the join secret from Secrets Manager themselves.
 - **AWS side, applied 2026-11-26:**
   - OIDC issuer stack `jeffi-oidc-issuer` (us-east-1): bucket `jeffi-oidc-issuer-708835965056`, CloudFront `E1TL2LMMTV4YOW`. https://oidc.jeffistores.in serves the discovery document and JWKS (key `Z_CKyUqx…`).
   - IRSA: the OIDC provider plus roles `jeffi-irsa-{app,controller,cert-manager,ecr-pull}`.
@@ -91,20 +91,20 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
         - Nothing here has run against a live cluster; the stubbed checks and `actionlint` passed.
 - **Still to do:** a reliable dump path for Phase E (the in-cluster copy from the AWS edge; the SSM tunnel stalls), the store round trip (`rehearse.sh` without `--skip-store`, needs an admin cookie), the open audit items above, and the Anthropic clean-up after #646's production release.
 
-**Ready to apply.** Everything below is written and checked, and none of it is applied. The runbook, in order, is in [`deploy/azure/README.md`](../../deploy/azure/README.md).
-- **Landing zone** (`deploy/azure/*.bicep`, `apply.sh`):
+**Ready to apply.** Everything below is written and checked, and none of it is applied. The runbook, in order, is in [`infra/deploy/azure/README.md`](../../deploy/azure/README.md).
+- **Landing zone** (`infra/deploy/azure/*.bicep`, `apply.sh`):
   - resource group `jeffi-prod-cin`, VNet and NSG (80/443 public; the k3s API, SSH and Postgres only over Tailscale), static IP;
   - the E4ps_v6 core with cloud-init (Tailscale subnet router, k3s server with flannel on `tailscale0`, issuer `https://oidc.jeffistores.in`);
-  - self-hosted Postgres 16 on the core: a 64 GB data disk, a backup storage account and identity (the managed Flexible Server has its own template since 2026-12-25, `deploy/azure/postgres/`);
+  - self-hosted Postgres 16 on the core: a 64 GB data disk, a backup storage account and identity (the managed Flexible Server has its own template since 2026-12-25, `infra/deploy/azure/postgres/`);
   - Key Vault (RBAC) and the identities: GitHub deploy, plus cluster apps and controller through the k3s issuer.
 - **Self-hosted IRSA:**
-  - issuer site `deploy/aws/oidc-issuer.yaml` (S3 behind CloudFront; validated by CloudFormation);
+  - issuer site `infra/deploy/aws/oidc-issuer.yaml` (S3 behind CloudFront; validated by CloudFormation);
   - `irsa/publish-oidc.sh` and `irsa/aws-roles.sh`, which create one role per service account: app, controller (with store provisioning), cert-manager, ecr-pull;
-  - the pod side in `deploy/k8s/overlays/azure`, used only when `JEFFI_CLOUD=azure`. The AWS manifests render byte-identical.
+  - the pod side in `infra/deploy/k8s/overlays/azure`, used only when `JEFFI_CLOUD=azure`. The AWS manifests render byte-identical.
 - **Secrets:**
   - `kv-sync.sh` copies `jeffi/*` to Key Vault under dash names, dry run by default, values never printed;
-  - `deploy/load-secrets.mjs` reads Key Vault when `SECRETS_BACKEND=keyvault`, through the one secrets library (`packages/store-core/src/lib/secrets/index.mjs`, `loadSecretEnv`), which both Dockerfiles copy to its repo path. The old `deploy/secrets-backend.mjs` shim is gone. On AWS the loader prints and loads exactly as before (an end-to-end test against a local Secrets Manager pins its lines), and a test keeps `kv-sync.sh`'s names equal to the library's.
-- **AWS tenant edge** (`deploy/aws/edge`, `deploy/k8s/edge`): a Traefik DaemonSet on `jeffi.io/edge=true`, the launch and Elastic IP script, and a Route 53 plan with a saved rollback.
+  - `infra/deploy/load-secrets.mjs` reads Key Vault when `SECRETS_BACKEND=keyvault`, through the one secrets library (`infra/shared/store-core/src/lib/secrets/index.mjs`, `loadSecretEnv`), which both Dockerfiles copy to its repo path. The old `deploy/secrets-backend.mjs` shim is gone. On AWS the loader prints and loads exactly as before (an end-to-end test against a local Secrets Manager pins its lines), and a test keeps `kv-sync.sh`'s names equal to the library's.
+- **AWS tenant edge** (`infra/deploy/aws/edge`, `infra/deploy/k8s/edge`): a Traefik DaemonSet on `jeffi.io/edge=true`, the launch and Elastic IP script, and a Route 53 plan with a saved rollback.
 - **CI:**
   - `db-azure`, `deploy-prep-azure` and `release-azure` reach Azure over Tailscale;
   - `release-db.sh --cloud=azure` talks to Postgres through a `kubectl port-forward` (k8s API only), with the password from Key Vault in a temporary PGPASSFILE; with `FLAGSHIP_DB=managed` it connects to the managed server straight over the tailnet;
@@ -134,12 +134,12 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
   - `TENANT_NODE_CIDRS=100.64.0.0/10` lets Tailscale node addresses through each store's NetworkPolicy.
 - **Store node cloud-init** (`node-user-data.ts`): with `K8S_NODES_OVER_TAILSCALE=true`, `tailscale up --accept-routes` and k3s `--flannel-iface tailscale0 --node-ip <Tailscale IP>`. With the controller on Key Vault, it reads `jeffi/production/k3s` (`jeffi-production-k3s`) through the secrets library at each launch and writes the k3s token and Tailscale key into the user-data, untraced; the node no longer calls Secrets Manager.
 - **voice-service** reads `SM_SECRET_ID` from Secrets Manager or Key Vault (REST, workload identity or IMDS) by `SECRETS_BACKEND`, env first (`voice_service/secret_store.py`).
-- **public-api on the edge** (`deploy/k8s/edge/shared-services.yaml`): a copy for `public-{slug}` hosts on `jeffi.io/edge=true`, with the edge's own Redis, routed by an IngressRoute labelled `jeffi.io/edge-only` that the core's Traefik skips. mobile has no store host today (only `mobile.jeffistores.in`, a platform host), so its edge copy is parked at 0 replicas.
+- **public-api on the edge** (`infra/deploy/k8s/edge/shared-services.yaml`): a copy for `public-{slug}` hosts on `jeffi.io/edge=true`, with the edge's own Redis, routed by an IngressRoute labelled `jeffi.io/edge-only` that the core's Traefik skips. mobile has no store host today (only `mobile.jeffistores.in`, a platform host), so its edge copy is parked at 0 replicas.
 
 **Still open.**
-- **Edge node join** (`deploy/aws/edge/edge-node-user-data.sh`) still reads `jeffi/production/k3s` from Secrets Manager through its instance profile. Fine while Secrets Manager stays (until the cutover settles); before deleting it, have `launch-edge.sh` write the token in as the controller does.
+- **Edge node join** (`infra/deploy/aws/edge/edge-node-user-data.sh`) still reads `jeffi/production/k3s` from Secrets Manager through its instance profile. Fine while Secrets Manager stays (until the cutover settles); before deleting it, have `launch-edge.sh` write the token in as the controller does.
 - **Join secrets in user-data** are readable by anything on the node that reaches IMDS (pods too, at hop limit 2), the same reach the node's instance profile gives today. A short-lived k3s bootstrap token per launch would narrow it.
-- **Bicep compile.** The templates were not compiled here, because the Bicep CLI isn't installed and `az bicep install` downloads it. Run that and `az bicep build --file deploy/azure/main.bicep` before the first `apply.sh`.
+- **Bicep compile.** The templates were not compiled here, because the Bicep CLI isn't installed and `az bicep install` downloads it. Run that and `az bicep build --file infra/deploy/azure/main.bicep` before the first `apply.sh`.
 
 ## 0. Decisions so far (founder, 2026-11-25)
 
@@ -171,7 +171,7 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
 ## 1. What exists today (from the code)
 
 **AI**
-- **Editable categories:** text, image and video. Settings → Providers sets the platform default; Ecom → Configuration holds per-store overrides; only the flagship administrator can change either. The order lives in `platform_provider_settings`, resolved by `packages/store-core/src/lib/providers/policy.ts`.
+- **Editable categories:** text, image and video. Settings → Providers sets the platform default; Ecom → Configuration holds per-store overrides; only the flagship administrator can change either. The order lives in `platform_provider_settings`, resolved by `infra/shared/store-core/src/lib/providers/policy.ts`.
 - **Text:** anthropic, then razer (Ollama).
 - **Image:** razer, google, replicate.
 - **Video:** google, replicate.
@@ -227,7 +227,7 @@ Runs now on the current AWS cluster and doesn't wait for the move.
 - **Anthropic federation:** the gateway now gets its identity token from our cluster's issuer, not Razer's k3s. That needs a new federation rule in the Anthropic console (founder), the same kind of step as `wif-voice`.
 - The release moves from `razer-release.sh` to the normal platform rollout. The Razer box keeps a small script for its host services.
 
-**A2. Azure provider in the gateway** (`ai-platform/gateway/src/providers/azure.ts`)
+**A2. Azure provider in the gateway** (`ai-gateway-service/gateway/src/providers/azure.ts`)
 - **Text / chat / stream / vision:** Azure OpenAI chat deployments (the GPT family available to our resource).
 - **Image:** `gpt-image` deployment, as a `MediaProvider.generateImage`.
 - **Embeddings:** `text-embedding-3-small` with `dimensions: 768`, so it fits the current columns. Vectors from two different models can't be mixed, so embeddings become a **single selected provider** rather than an order. Switching re-embeds everything once (`embed_sync`). See decision D2.
@@ -295,7 +295,7 @@ Runs now on the current AWS cluster and doesn't wait for the move.
 **Secrets**
 - One secrets interface, with Secrets Manager and Key Vault behind it.
 - It covers:
-  - `deploy/load-secrets.mjs` (boot);
+  - `infra/deploy/load-secrets.mjs` (boot);
   - `lib/shared/db-secret.ts` (`tenant-db-*` create, read and delete);
   - node cloud-init (k3s token, Tailscale key);
   - `store-secret.sh` and `ensure-release-secrets.sh`;
@@ -328,7 +328,7 @@ Runs now on the current AWS cluster and doesn't wait for the move.
 
 **Releases**
 - CI reaches the cluster over Tailscale (`TS_OAUTH_*`), not SSM.
-- The `deploy/k8s/db` scripts connect over the tunnel with a password.
+- The `infra/deploy/k8s/db` scripts connect over the tunnel with a password.
 - `00-backup.sh` takes a pg_dump to S3; on Azure the CronJob's blob dumps cover the flagship.
 - A GitHub federated credential is added on Azure for the few Azure-side steps. A trimmed AWS deploy role keeps ECR push, Secrets Manager and CloudFront invalidation.
 
@@ -480,7 +480,7 @@ Instead of an Elastic IP and Traefik on every store node, run one small always-o
 **How they work today**
 - Each store's product vectors live in **that store's own database**: the `embeddings` table, `vector(768)`, keyed by `source_table` and `source_id`, with a `content_hash`.
 - The `embed_sync` cron runs every 30 minutes for stores with the AI storefront feature. It embeds only new or changed products, detected by content hash.
-- `scripts/backfill-tenant-embeddings.ts --all` seeds existing stores.
+- `infra/scripts/backfill-tenant-embeddings.ts --all` seeds existing stores.
 - Embeddings go through the gateway's `/v1/embed`, today Ollama `nomic-embed-text` on the Razer box. Each call is metered to the store as `embed` usage.
 - Customer-agent product search, admin catalog search and the admin agent read these vectors.
 

@@ -1,4 +1,4 @@
--- controller-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from scripts/db-files.mjs.
+-- controller-service: platform-only indexes (flagship DB only, never a store tenant's). Load order comes from infra/scripts/db-files.mjs.
 
 CREATE INDEX IF NOT EXISTS idx_platform_invoices_tenant ON public.platform_invoices (tenant_id, created_at DESC);
 

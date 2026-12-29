@@ -1,5 +1,5 @@
 // Engine of check-store-money.mjs and check-store-time.mjs: no new rupee or India-time literal in store code, which
-// formats through the store's region, and no @jeffi/i18n formatter called without a zone or currency. Allowlists, one per sweep area: scripts/store-locale-allowlist/<area>.txt, lines
+// formats through the store's region, and no @jeffi/i18n formatter called without a zone or currency. Allowlists, one per sweep area: infra/scripts/store-locale-allowlist/<area>.txt, lines
 // `<path> <money|time|money time>  # reason` (india-only.txt needs the reason). A new offender, a stale line (its file
 // fixed or gone: delete it, or --prune) or a bad line fails. Tests, SQL (its India defaults are deliberate) and the
 // platform folders below are not scanned.
@@ -8,8 +8,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-export const ALLOWLIST_DIR = 'scripts/store-locale-allowlist'
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+export const ALLOWLIST_DIR = 'infra/scripts/store-locale-allowlist'
 export const AREAS = Object.freeze([
   'storefront', 'themes', 'business', 'store-logic', 'documents', 'messaging', 'shipping', 'legal', 'admin-commerce',
   'admin-money', 'admin-shared', 'ecom', 'controller', 'ai', 'integrations', 'mobile', 'india-only', 'other',
@@ -25,22 +25,22 @@ const NOT_STORE_CODE = [
   // Static files and vendored bundles.
   /(?:^|\/)public\//,
   // Root configs, repo tooling, deploy scripts and the AI and voice platform.
-  /^[^/]+$/,
-  /^(?:scripts|deploy|oss|docs|architecture|ai-platform|voice-service|graphify-out|vendor)\//,
+  /^(?:infra\/)?[^/]+$/,
+  /^(?:infra\/(?:scripts|deploy|oss|docs|architecture|vendor)|ai-gateway-service|ocr-service|translate-service|picture-service|voice-service|graphify-out)\//,
 ]
 // Platform folders, where rupees and Indian time are right.
 export const PLATFORM = [
   // The locale core: India's country row, and India as the formatters' default.
-  /^packages\/i18n\/src\//,
+  /^infra\/shared\/i18n\/src\//,
   // Platform billing: plans, wallet top-ups, platform invoices, AI and messaging prices are charged in rupees.
-  /^packages\/pricing\//,
-  /^packages\/store-core\/src\/lib\/billing\//,
+  /^infra\/shared\/pricing\//,
+  /^infra\/shared\/store-core\/src\/lib\/billing\//,
   /^controller-service\/src\/lib\/(?:billing|payments)\//,
   /^controller-service\/src\/app\/api\/\(ecom\)\/ecom\/wallet\/topup\//,
   /^admin-service\/src\/app\/api\/\(admin\)\/admin\/financial\/wallet\/topup\//,
   // The platform's own AI sales calls to Indian businesses (India-only for now): Indian calling hours, rupee plan prices.
   /^controller-service\/src\/.*outreach/i,
-  /^packages\/store-core\/src\/lib\/filters\/entities\/outreach-contacts\.ts$/,
+  /^infra\/shared\/store-core\/src\/lib\/filters\/entities\/outreach-contacts\.ts$/,
 ]
 
 // First match per line wins, so a line is reported once.

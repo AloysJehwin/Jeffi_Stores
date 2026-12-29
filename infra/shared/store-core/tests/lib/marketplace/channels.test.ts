@@ -18,9 +18,9 @@ import { STEPS } from '@/lib/setup-guide/registry'
 import { RESOLVERS } from '@/lib/setup-guide/status'
 
 // Every place that must know a sales channel knows every channel of the description.
-const root = path.resolve(__dirname, '../../../../..')
+const root = path.resolve(__dirname, '../../../../../..')
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8')
-const en = JSON.parse(read('packages/i18n/messages/en/admin.marketing.json'))
+const en = JSON.parse(read('infra/shared/i18n/messages/en/admin.marketing.json'))
 const plans = read('controller-service/database/seeds/seed-plans.sql')
 // document-service does not import store-core: its copies of the list.
 const guard = read('document-service/src/lib/marketplace-guard.ts')
@@ -68,7 +68,7 @@ describe('the sales channel description', () => {
   })
 
   it('names no single marketplace on the Finance cards, whose sums hold every one', () => {
-    const { periodSub, receivableSub, note } = JSON.parse(read('packages/i18n/messages/en/admin.commerce.json')).financial.marketplace
+    const { periodSub, receivableSub, note } = JSON.parse(read('infra/shared/i18n/messages/en/admin.commerce.json')).financial.marketplace
     for (const c of marketplaceSpecs()) expect(`${periodSub} ${receivableSub} ${note}`).not.toContain(c.name.split(' ')[0])
     expect(`${periodSub} ${receivableSub}`).not.toContain('Amazon')
   })

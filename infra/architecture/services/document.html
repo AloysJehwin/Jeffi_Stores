@@ -12,7 +12,7 @@
 </div>
 <p>Who calls it:</p>
 <ul>
-<li><strong>The store admin and business apps.</strong> Their <code>/api/admin/invoices</code>, <code>/quotations</code> and <code>/inventory/po</code> routes keep their URLs, sign the admin in, and forward the call here with the admin's identity in a service token (<code>packages/store-core/src/lib/documents/proxy.ts</code>).</li>
+<li><strong>The store admin and business apps.</strong> Their <code>/api/admin/invoices</code>, <code>/quotations</code> and <code>/inventory/po</code> routes keep their URLs, sign the admin in, and forward the call here with the admin's identity in a service token (<code>infra/shared/store-core/src/lib/documents/proxy.ts</code>).</li>
 <li><strong>Order flows</strong> in the store apps, to draft, number and generate an order's invoice.</li>
 <li><strong>The public API</strong>, for API customers' documents (<a href="../services/public-api.html">Public API</a>).</li>
 <li><strong>Customers and suppliers</strong>, who open the public document links.</li>
@@ -177,10 +177,10 @@ sequenceDiagram
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/document-service/src/storage.ts">document-service/src/storage.ts</a></li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/document-service/src/designs">document-service/src/designs/</a></li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/document-service/src/tenant/public.tsx">document-service/src/tenant/public.tsx</a>, public pages</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/documents/proxy.ts">packages/store-core/src/lib/documents/proxy.ts</a>, the store app proxy</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/tenancy/src/s3.ts">packages/tenancy/src/s3.ts</a>, the store bucket</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/documents/proxy.ts">infra/shared/store-core/src/lib/documents/proxy.ts</a>, the store app proxy</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/tenancy/src/s3.ts">infra/shared/tenancy/src/s3.ts</a>, the store bucket</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/document-service/database">document-service/database/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/46-document-service.yaml">deploy/k8s/platform/46-document-service.yaml</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/46-document-service.yaml">infra/deploy/k8s/platform/46-document-service.yaml</a></li>
 </ul>
 </section>
 </main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

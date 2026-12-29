@@ -1,4 +1,4 @@
-import '../../../packages/store-core/tests/helpers/demo-channel'
+import '../../../infra/shared/store-core/tests/helpers/demo-channel'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const state = vi.hoisted(() => ({
@@ -11,11 +11,11 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/auth/admin-auth', async importOriginal => {
-  await import('../../../packages/store-core/tests/helpers/demo-channel')
+  await import('../../../infra/shared/store-core/tests/helpers/demo-channel')
   return { ...(await importOriginal<object>()), getAdminSession: async () => state.session }
 })
 vi.mock('@/lib/tenant-registry', async importOriginal => {
-  await import('../../../packages/store-core/tests/helpers/demo-channel')
+  await import('../../../infra/shared/store-core/tests/helpers/demo-channel')
   return { ...(await importOriginal<object>()), listIntegrationCredentials: async () => state.connected.map((provider, i) => ({ id: `c${i}`, provider, status: 'connected' })) }
 })
 vi.mock('@/lib/integrations/owner', async importOriginal => ({ ...(await importOriginal<object>()), credentialOwnerId: async () => 't1' }))
@@ -27,7 +27,7 @@ vi.mock('@/lib/google-ads/notify', async importOriginal => ({
   },
 }))
 vi.mock('@/lib/marketplace/channel-offers', async importOriginal => {
-  await import('../../../packages/store-core/tests/helpers/demo-channel')
+  await import('../../../infra/shared/store-core/tests/helpers/demo-channel')
   const real = await importOriginal<typeof import('@/lib/marketplace/channel-offers')>()
   return { ...real, channelOffers: async (india: boolean, connected?: Set<string>) => (state.noOffers ? [] : real.channelOffers(india, connected)) }
 })

@@ -22,10 +22,10 @@ export const hostsOf = slug => ({ storefront: slug, admin: `admin-${slug}`, busi
 export const HOSTS = hostsOf(SLUG)
 export const MAILPIT = 'http://127.0.0.1:13025'
 export const OWNER = 'owner@example.com'
-export const RUNNER = 'runner@example.com' // the runner's own made-up member (deploy/test-store/settings.ts TEAM)
+export const RUNNER = 'runner@example.com' // the runner's own made-up member (infra/deploy/test-store/settings.ts TEAM)
 export const PLAYWRIGHT = '1.65.1'
 export const GRAPHIFY = { version: '0.8.41', dir: `${TOOLS}/graphify` } // PyPI graphifyy, as on the laptop
-// Runner commands find the pinned graphify first (scripts/graphify.mjs runs `graphify` and reads its Python).
+// Runner commands find the pinned graphify first (infra/scripts/graphify.mjs runs `graphify` and reads its Python).
 process.env.PATH = `${GRAPHIFY.dir}/bin:${process.env.PATH}`
 export const PREVIEW_IDLE_MIN = 30
 // One memory budget for everything the runner starts. The founder's jobs, k3s and the test store hold about 15 GB of

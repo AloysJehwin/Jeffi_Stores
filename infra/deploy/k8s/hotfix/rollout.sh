@@ -87,7 +87,7 @@ carried() { # each target's live image is in the tag's history
     live=$(image_of "$t" | sed 's#.*:##')
     [ "$live" != "$TAG" ] || continue
     if git -C "$REPO" merge-base --is-ancestor "${live#local-}" "$want" 2>/dev/null; then continue; fi
-    echo "${GITHUB_ACTIONS:+::error::}$t runs $live, which ${TAG#local-} does not carry: rolling it would undo that change. Sync production to the release first (docs/HOTFIX.md, Drift)." >&2
+    echo "${GITHUB_ACTIONS:+::error::}$t runs $live, which ${TAG#local-} does not carry: rolling it would undo that change. Sync production to the release first (infra/docs/HOTFIX.md, Drift)." >&2
     bad=1
   done
   return $bad
@@ -110,7 +110,7 @@ roll() {
 smoke() { # flagship|tenants; smoke.sh has no voice check, so its rollout is its test
   [ "$APP" != voice ] || return 0
   local only=''; [ "$1" = flagship ] || [ "$STORES" = all ] || only=$STORES
-  SMOKE_SLUGS=$only SMOKE_CRONS=warn bash "$REPO/deploy/k8s/bootstrap/smoke.sh" "${TAG#local-}" "$APP" "$1"
+  SMOKE_SLUGS=$only SMOKE_CRONS=warn bash "$REPO/infra/deploy/k8s/bootstrap/smoke.sh" "${TAG#local-}" "$APP" "$1"
 }
 
 if [ -n "$FLAG_TARGET" ]; then

@@ -4,7 +4,7 @@
 # before thaw): Key Vault back, the pod writable, thaw. After thaw, the managed data is copied back under a second
 # freeze (into jeffi_stores_back, compared, swapped in; the pod's pre-switch database kept as jeffi_stores_presw_<id>);
 # LOSE_WRITES=1 skips that copy and loses the writes made since thaw (typed). Dry run by default.
-# Usage: bash deploy/azure/pg-managed/back.sh [--apply] [--from <step> | --step <step>] [--list]
+# Usage: bash infra/deploy/azure/pg-managed/back.sh [--apply] [--from <step> | --step <step>] [--list]
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 STEPS=(status pod freeze writable copy-back point-back thaw smoke finish)

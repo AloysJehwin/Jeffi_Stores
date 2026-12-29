@@ -1,13 +1,13 @@
 # Shared by rehearse.sh, switch.sh and back.sh (sourced, never run directly): settings, the step driver, logging,
-# the freeze. The copy pod's helpers are in copy.sh. deploy/azure/postgres/README.md (The move) has the sequence.
+# the freeze. The copy pod's helpers are in copy.sh. infra/deploy/azure/postgres/README.md (The move) has the sequence.
 set -euo pipefail
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
-HERE=$REPO/deploy/azure/pg-managed
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
+HERE=$REPO/infra/deploy/azure/pg-managed
 SELF=$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd)/$(basename "${BASH_SOURCE[1]}")
 NAME=$(basename "$SELF" .sh)
-BOOT=$REPO/deploy/k8s/bootstrap
-DBLIB=$REPO/deploy/k8s/db/lib.sh
-source "$REPO/deploy/k8s/db/target.sh"
+BOOT=$REPO/infra/deploy/k8s/bootstrap
+DBLIB=$REPO/infra/deploy/k8s/db/lib.sh
+source "$REPO/infra/deploy/k8s/db/target.sh"
 # Always this cluster's kubeconfig: the default context is another cluster.
 export KUBECONFIG=${AZ_KUBECONFIG:-$HOME/.kube/jeffi-azure.yaml} JEFFI_CLOUD=azure
 AZ_RG=${AZ_RG:-jeffi-prod-cin}
@@ -50,15 +50,15 @@ lib_run() {
 kv_value() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$1" --query value -o tsv; }
 kv_has() { az keyvault secret list --vault-name "$AZ_KEY_VAULT" --query "[?name=='$1'].name" -o tsv | grep -qx "$1"; }
 kv_target() { az keyvault secret show --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --query value -o tsv 2>/dev/null || echo pod; }
-kv_set_target() { # <pod|managed>: not a secret, just the switch every script reads (deploy/k8s/db/target.sh)
+kv_set_target() { # <pod|managed>: not a secret, just the switch every script reads (infra/deploy/k8s/db/target.sh)
   az keyvault secret set --vault-name "$AZ_KEY_VAULT" --name "$FLAGSHIP_DB_SECRET" --value "$1" \
     --content-type text/plain --tags set-by="pg-managed/$NAME" run="$RUN_ID" -o none
   echo "   $FLAGSHIP_DB_SECRET=$1"
 }
 # The services' URLs in Key Vault for a target (kv-sync.sh --azure-db); AZ_PG_HOST unset so the target decides.
 kv_sync_db() { # <pod|managed>
-  if $APPLY; then env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/deploy/azure/kv-sync.sh" --azure-db --apply
-  else env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/deploy/azure/kv-sync.sh" --azure-db; fi
+  if $APPLY; then env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/infra/deploy/azure/kv-sync.sh" --azure-db --apply
+  else env -u AZ_PG_HOST FLAGSHIP_DB="$1" bash "$REPO/infra/deploy/azure/kv-sync.sh" --azure-db; fi
 }
 server_state() { az postgres flexible-server show -g "$AZ_RG" -n "$PG_SERVER" --query state -o tsv 2>/dev/null || true; }
 image_of() { kget deploy "$1" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true; }
@@ -66,7 +66,7 @@ image_of() { kget deploy "$1" -o jsonpath='{.spec.template.spec.containers[0].im
 # kv-sync.sh --azure-db rewrites: one it misses would keep the pod's address.
 secret_ids_missed() {
   local all have id
-  have=$(sed -n 's/^AZ_DB_SECRETS="\(.*\)"$/\1/p' "$REPO/deploy/azure/kv-sync.sh")
+  have=$(sed -n 's/^AZ_DB_SECRETS="\(.*\)"$/\1/p' "$REPO/infra/deploy/azure/kv-sync.sh")
   all=$(kget deploy -o jsonpath='{range .items[*]}{range .spec.template.spec.containers[*].env[?(@.name=="SM_SECRET_ID")]}{.value}{"\n"}{end}{end}' | sort -u)
   for id in $all; do
     id=$(printf %s "$id" | tr -c 'A-Za-z0-9-' '-')
@@ -187,7 +187,7 @@ preflight_common() {
   kget ns jeffi -o name >/dev/null || die "the cluster does not answer (KUBECONFIG=$KUBECONFIG; on the tailnet?)"
   st=$(server_state)
   echo "   managed server $PG_SERVER: ${st:-not found}"
-  [ "$st" = Ready ] || die "$PG_SERVER is not Ready: create it first (deploy/azure/postgres/apply.sh --apply)"
+  [ "$st" = Ready ] || die "$PG_SERVER is not Ready: create it first (infra/deploy/azure/postgres/apply.sh --apply)"
   az postgres flexible-server show -g "$AZ_RG" -n "$PG_SERVER" -o tsv \
     --query "join(' ', ['PostgreSQL', version, sku.name, to_string(storage.storageSizeGb), 'GiB, maintenance day', to_string(maintenanceWindow.dayOfWeek), to_string(maintenanceWindow.startHour), 'UTC'])" | sed 's/^/   /'
   ext=$(az postgres flexible-server parameter show -g "$AZ_RG" -s "$PG_SERVER" -n azure.extensions --query value -o tsv)
@@ -221,7 +221,7 @@ pod_checks() {
   allowed=",$(pod_q managed postgres 'SHOW azure.extensions' | tr -d ' ' | tr 'A-Z' 'a-z'),"
   ext=$(pod_q pod jeffi_stores "SELECT string_agg(extname || ' ' || extversion, ', ' ORDER BY extname) FROM pg_extension WHERE extname <> 'plpgsql'")
   for e in $(pod_q pod jeffi_stores "SELECT extname FROM pg_extension WHERE extname <> 'plpgsql' ORDER BY 1"); do
-    case $allowed in *",$e,"*) ;; *) die "extension $e is used on the pod but not allowed on the managed server (database/extensions.sql, deploy/azure/postgres)" ;; esac
+    case $allowed in *",$e,"*) ;; *) die "extension $e is used on the pod but not allowed on the managed server (admin-service/database/extensions.sql, infra/deploy/azure/postgres)" ;; esac
   done
   echo "   extensions on the pod: $ext"
   size=$(pod_q pod postgres "SELECT pg_database_size('jeffi_stores')")
@@ -243,7 +243,7 @@ reach_from_store_nodes() {
   nodes=$(echo "$nodes" | tr ' ' '\n' | grep . | sort -u | tr '\n' ' ' | sed 's/ $//' || true)
   [ -n "$nodes" ] || { echo "   no store pod running: nothing to check"; return 0; }
   if dry "would check $MANAGED_HOST:5432 (DNS, route, TLS verify-full) from $nodes"; then return 0; fi
-  ca=$(sed 's/^/            /' "$REPO/deploy/k8s/overlays/azure/azure-db-roots.crt")
+  ca=$(sed 's/^/            /' "$REPO/infra/deploy/k8s/overlays/azure/azure-db-roots.crt")
   for node in $nodes; do
     i=$((i + 1))
     kc delete pod "pg-managed-reach-$i" --ignore-not-found --wait=true >/dev/null 2>&1 || true
@@ -275,7 +275,7 @@ YAML
     done
     out=$(kc logs "pg-managed-reach-$i" 2>/dev/null | tail -1)
     if [ "$phase" = Succeeded ]; then echo "   $node: $out"
-    else echo "   $node: FAILED ${out:-no answer} (tailnet route and rule: deploy/azure/postgres/README.md, Reaching the server)" >&2; bad=1; fi
+    else echo "   $node: FAILED ${out:-no answer} (tailnet route and rule: infra/deploy/azure/postgres/README.md, Reaching the server)" >&2; bad=1; fi
     kc delete pod "pg-managed-reach-$i" --ignore-not-found --wait=false >/dev/null 2>&1 || true
   done
   return $bad

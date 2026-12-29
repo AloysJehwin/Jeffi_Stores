@@ -7,7 +7,7 @@
 # the tenant role (instance profile jeffi-tenant-node-profile, created here) so the core role never lands on them; the
 # tenant role reads jeffi/production/k3s to join the cluster. Then set K8S_TENANT_NODE_IAM_PROFILE (provisioning
 # ConfigMap). Idempotent.
-# Usage: bash deploy/k8s/bootstrap/service-secrets-iam.sh [--dry-run]
+# Usage: bash infra/deploy/k8s/bootstrap/service-secrets-iam.sh [--dry-run]
 set -euo pipefail
 grant() {
   local ROLE=$1 POLICY=$2 EXTRA=${3:-} DOC

@@ -9,7 +9,7 @@ _Last updated: 2026-09-24_
 > **Status: plan only. Nothing here is provisioned or implemented.** This document records the
 > agreed direction for moving the application onto a Kubernetes cluster that we run ourselves
 > (k3s on our own EC2 nodes), with a dashboard for ingress and egress traffic. A managed control
-> plane (EKS) is explicitly out of scope. `docs/SAAS_MULTITENANT_STATUS.md` remains the
+> plane (EKS) is explicitly out of scope. `infra/docs/SAAS_MULTITENANT_STATUS.md` remains the
 > authoritative description of the tenant provisioning engine that this plan has to carry over.
 
 ---
@@ -19,7 +19,7 @@ _Last updated: 2026-09-24_
 | Layer | Current implementation |
 |---|---|
 | Compute | One flagship EC2 (Graviton, `t4g.small`, us-east-1) with an Elastic IP. Docker Compose on the box: nginx (TLS + admin mTLS), Redis, and the Next.js app in blue and green slots. |
-| Deploy | CI builds a `linux/arm64` image to GHCR, SSHes into the box and runs `deploy/blue-green-deploy.sh` (pull, start idle slot, probe `/api/health`, swap nginx upstream, stop old slot). The same script is fanned out to tenant instances over SSM. |
+| Deploy | CI builds a `linux/arm64` image to GHCR, SSHes into the box and runs `infra/deploy/blue-green-deploy.sh` (pull, start idle slot, probe `/api/health`, swap nginx upstream, stop old slot). The same script is fanned out to tenant instances over SSM. |
 | Edge | CloudFront in front of the storefront with an HTTP origin on the EIP. `admin.`, `business.` and tenant hosts resolve straight to the EIP; nginx does mTLS (`ssl_verify_client on` for the platform admin, `optional_no_ca` for tenant admin hosts with the app verifying against the tenant CA). |
 | Data | RDS Postgres 16 (`jeffi-stores-db`, `db.t4g.small`) holds the platform DB and `jeffi_control_plane`. The provisioning engine creates a private `db.t4g.micro` per tenant, an S3 bucket per tenant and explicit Route53 records per tenant host. |
 | Secrets | Loaded at container boot from Secrets Manager `jeffi/production` through the instance profile. Platform CA, RDS bundle and the Google service account live on local disk under `certs/`. |

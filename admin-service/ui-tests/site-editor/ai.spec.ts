@@ -1,11 +1,11 @@
-// The visual editor's AI end to end (docs/plans/SITE_EDITOR_PLAN.md phase 4) in the admin Site Builder: "Change with
+// The visual editor's AI end to end (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4) in the admin Site Builder: "Change with
 // AI" on a selection, the cheap element actions, the page check's fixes and "Check screen sizes", and "Design this page
-// again" with "Keep my words". The AI is tests/site-editor/ai-mock.ts, so the real routes, prompts and compiler run
+// again" with "Keep my words". The AI is infra/tests/site-editor/ai-mock.ts, so the real routes, prompts and compiler run
 // without Claude; start the apps with AI_GATEWAY_URL=http://localhost:8098 (the CI job does).
-//   SITE_EDITOR_E2E=1 UI_BASE_URL=http://localhost:3000 npx playwright test --config playwright.ui.config.ts admin-service/ui-tests/site-editor/ai.spec.ts
+//   SITE_EDITOR_E2E=1 UI_BASE_URL=http://localhost:3000 npx playwright test --config infra/playwright.ui.config.ts admin-service/ui-tests/site-editor/ai.spec.ts
 import { test, expect, type Page } from '@playwright/test'
-import { AI_MOCK_PORT, MOCK, startAiMock, type MockCall } from '../../../tests/site-editor/ai-mock'
-import { E2E_ON, E2E_SKIP, HERO_HEADING, canvasReady, draftHome, expectOneText, expectSaved, single, adminPage, openEditor, seedDown, seedUp, type Seeded } from '../../../tests/site-editor/e2e'
+import { AI_MOCK_PORT, MOCK, startAiMock, type MockCall } from '../../../infra/tests/site-editor/ai-mock'
+import { E2E_ON, E2E_SKIP, HERO_HEADING, canvasReady, draftHome, expectOneText, expectSaved, single, adminPage, openEditor, seedDown, seedUp, type Seeded } from '../../../infra/tests/site-editor/e2e'
 
 test.describe('visual editor AI (UI)', () => {
   test.skip(!E2E_ON, E2E_SKIP)

@@ -9,11 +9,11 @@ import { describe, expect, it } from 'vitest'
 
 // The repo root is process.cwd(), as in the other tests that read source files.
 const ROOT = process.cwd()
-const CORE = 'packages/store-core/src/'
+const CORE = 'infra/shared/store-core/src/'
 const KIT = `${CORE}components/admin/kit/`
 // The apps' files are read as text here, never imported (app-import-boundaries.test.ts).
 const APPS = ['admin', 'business', 'controller']
-const ALIAS: Record<string, string> = { '@/': CORE, '@jeffi/list-filters/': 'packages/list-filters/src/', ...Object.fromEntries(APPS.map(a => [`@${a}/`, `${a}-service/src/`])) }
+const ALIAS: Record<string, string> = { '@/': CORE, '@jeffi/list-filters/': 'infra/shared/list-filters/src/', ...Object.fromEntries(APPS.map(a => [`@${a}/`, `${a}-service/src/`])) }
 const PAGES = ['admin-service/src/app/(admin)/admin', 'business-service/src/app', 'controller-service/src/app/(controller)', 'controller-service/src/app/(ecom)']
 
 /** Periods that stand elsewhere on purpose. */

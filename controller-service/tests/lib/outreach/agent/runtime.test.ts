@@ -613,7 +613,7 @@ describe('runAgentTurn: follow_up', () => {
   })
 })
 
-// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): the lead row is Sri Ganesh Sweets with its
+// The live case (contact 67c26ef7, infra/docs/plans/SHOWCASE_INPUT_PARITY.md §1): the lead row is Sri Ganesh Sweets with its
 // Google listing; a workflow call about "Apple Store" quoted that listing's 4.6 stars from 312 reviews.
 describe('a call about another business than the lead row', () => {
   const job = (facts: Record<string, unknown>) => ({ id: 'j1', context: { facts } }) as any

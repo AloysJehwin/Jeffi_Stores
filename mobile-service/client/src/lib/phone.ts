@@ -1,4 +1,4 @@
-// Phone numbers in any country. Mirrors packages/store-core/src/lib/shared/phone.ts and the number handling of its
+// Phone numbers in any country. Mirrors infra/shared/store-core/src/lib/shared/phone.ts and the number handling of its
 // components/shared/PhoneInput.tsx (the app cannot import store-core's @/ paths). An Indian store keeps today's 10
 // digits; anywhere else a number is E.164, and one without '+' or '00' is national to the store's country.
 import { COUNTRIES, countryInfo, INDIA_REGION } from '@jeffi/i18n'

@@ -293,7 +293,7 @@ ses:
     recipients: verified_only  # Can only send to verified email addresses
   # To move to production: AWS Console > SES > Account dashboard > Request production access
   # NOTE: Also verify sender email noreply@jeffistores.in once domain is verified
-  receiving:  # customer replies (reply+<store>.<token>@reply.jeffistores.in) — deploy/k8s/bootstrap/ses-inbound.sh
+  receiving:  # customer replies (reply+<store>.<token>@reply.jeffistores.in) — infra/deploy/k8s/bootstrap/ses-inbound.sh
     domain: reply.jeffistores.in
     mx: 10 inbound-smtp.us-east-1.amazonaws.com
     rule: customer-replies  # in the active receipt rule set (jeffi-inbound if none)
@@ -303,7 +303,7 @@ ses:
 # -----------------------------------------------------------------------------
 # Scheduling - Auto Start/Stop (Cost Optimization)
 # -----------------------------------------------------------------------------
-# Managed by: deploy/scheduler-setup.sh
+# Managed by: infra/deploy/scheduler-setup.sh
 # EventBridge Scheduler (not Lambda) — directly invokes EC2/RDS APIs
 # -----------------------------------------------------------------------------
 scheduling:
@@ -329,13 +329,13 @@ scheduling:
       cron: "cron(0 22 * * ? *)"   # 10:00 PM IST
       target: jeffi-stores-db
   operating_hours: "10:45 AM - 10:00 PM IST (11.25 hours/day)"
-  management_script: deploy/scheduler-setup.sh
+  management_script: infra/deploy/scheduler-setup.sh
 
 # -----------------------------------------------------------------------------
 # Docker Services (on EC2)
 # -----------------------------------------------------------------------------
 docker:
-  compose_file: docker-compose.prod.yml
+  compose_file: infra/compose/docker-compose.prod.yml
   services:
     app:
       image: jeffi-stores (local build)

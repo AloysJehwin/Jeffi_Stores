@@ -2,11 +2,11 @@
 // Dependency audit gate (the CI "Security" job): `npm audit` on every lockfile fails on any advisory, of any severity,
 // that .github/audit-allowlist.json doesn't list, and on allowlist entries past their review date.
 // Fix a finding with `npm audit fix` in that folder, a version bump, or an `overrides` pin. Allowlist only what can't be
-// fixed yet, with the reason. Run it locally before pushing: `node scripts/audit-gate.mjs`.
+// fixed yet, with the reason. Run it locally before pushing: `node infra/scripts/audit-gate.mjs`.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
-const PROJECTS = ['.', 'ai-platform', 'mobile-service/client']
+const PROJECTS = ['.', 'ai-gateway-service', 'mobile-service/client']
 const allowlist = JSON.parse(readFileSync(process.env.AUDIT_ALLOWLIST || '.github/audit-allowlist.json', 'utf8')).advisories
 const today = new Date().toISOString().slice(0, 10)
 let failed = false

@@ -1,6 +1,6 @@
 # Jeffi Stores
 
-| <img src="storefront-service/src/app/icon.png" alt="Jeffi Stores" width="72" height="72"> | <img src="docs/assets/jeffi-controller.svg" alt="Jeffi Controller" width="72" height="72"> | <img src="docs/assets/jeffi-commerce.svg" alt="Jeffi Commerce" width="72" height="72"> |
+| <img src="storefront-service/src/app/icon.png" alt="Jeffi Stores" width="72" height="72"> | <img src="infra/docs/assets/jeffi-controller.svg" alt="Jeffi Controller" width="72" height="72"> | <img src="infra/docs/assets/jeffi-commerce.svg" alt="Jeffi Commerce" width="72" height="72"> |
 | :---: | :---: | :---: |
 | Jeffi Stores | Jeffi Controller | Jeffi Commerce |
 
@@ -13,10 +13,10 @@ npm run setup               # checks the machine, installs packages, prepares a 
 npm run dev:profile admin   # storefront on :3000, admin at admin.localhost:3000
 ```
 
-- [Local development](docs/LOCAL_DEVELOPMENT.md) — fast clone, setup, run profiles, troubleshooting
-- [Project overview](docs/PROJECT_OVERVIEW.md) — stack, layout, local setup, deployment, environment variables
-- [Multi-tenant status](docs/SAAS_MULTITENANT_STATUS.md) — authoritative status for tenants and provisioning
-- [Releasing](docs/RELEASING.md)
+- [Local development](infra/docs/LOCAL_DEVELOPMENT.md) — fast clone, setup, run profiles, troubleshooting
+- [Project overview](infra/docs/PROJECT_OVERVIEW.md) — stack, layout, local setup, deployment, environment variables
+- [Multi-tenant status](infra/docs/SAAS_MULTITENANT_STATUS.md) — authoritative status for tenants and provisioning
+- [Releasing](infra/docs/RELEASING.md)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 ## License

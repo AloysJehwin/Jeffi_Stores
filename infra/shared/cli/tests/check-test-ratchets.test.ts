@@ -5,8 +5,8 @@ import path from 'path'
 import { spawnSync } from 'child_process'
 
 const repo = process.cwd()
-const COMPONENT = path.join(repo, 'scripts/check-component-tests.mjs')
-const ROUTE = path.join(repo, 'scripts/check-route-tests.mjs')
+const COMPONENT = path.join(repo, 'infra/scripts/check-component-tests.mjs')
+const ROUTE = path.join(repo, 'infra/scripts/check-route-tests.mjs')
 
 let root: string
 const put = (rel: string, body = '') => {
@@ -19,9 +19,9 @@ const run = (script: string, ...args: string[]) => {
   return { code: r.status, out: `${r.stdout}${r.stderr}` }
 }
 const allowlist = (name: string, files: string[]) =>
-  put(`scripts/${name}`, JSON.stringify({ owners: { x: files } }))
+  put(`infra/scripts/${name}`, JSON.stringify({ owners: { x: files } }))
 const readList = (name: string): string[] =>
-  Object.values(JSON.parse(fs.readFileSync(path.join(root, 'scripts', name), 'utf8')).owners).flat() as string[]
+  Object.values(JSON.parse(fs.readFileSync(path.join(root, 'infra/scripts', name), 'utf8')).owners).flat() as string[]
 
 const COMP = 'export function Widget() { return <div /> }\n'
 
@@ -34,13 +34,13 @@ describe('check-component-tests', () => {
   const LIST = 'component-tests-allowlist.json'
 
   it('lists only real components and skips barrels, stories, hooks and constants', () => {
-    put('packages/store-core/src/components/ui/Button.tsx', COMP)
-    put('packages/store-core/src/components/ui/index.ts', "export { Button } from './Button'\n")
-    put('packages/store-core/src/components/ui/index.tsx', "export * from './Button'\n")
-    put('packages/store-core/src/components/ui/Button.stories.tsx', COMP)
-    put('packages/store-core/src/components/ui/consts.tsx', "export const LABELS = ['a']\nexport type Props = {}\n")
-    put('packages/store-core/src/components/ui/useThing.tsx', 'export function useThing() { return 1 }\n')
-    put('packages/store-core/src/components/ui/Page.tsx', 'export default function () { return null }\n')
+    put('infra/shared/store-core/src/components/ui/Button.tsx', COMP)
+    put('infra/shared/store-core/src/components/ui/index.ts', "export { Button } from './Button'\n")
+    put('infra/shared/store-core/src/components/ui/index.tsx', "export * from './Button'\n")
+    put('infra/shared/store-core/src/components/ui/Button.stories.tsx', COMP)
+    put('infra/shared/store-core/src/components/ui/consts.tsx', "export const LABELS = ['a']\nexport type Props = {}\n")
+    put('infra/shared/store-core/src/components/ui/useThing.tsx', 'export function useThing() { return 1 }\n')
+    put('infra/shared/store-core/src/components/ui/Page.tsx', 'export default function () { return null }\n')
     put('admin-service/src/components/Nav.tsx', 'export const Nav = () => null\n')
     put('admin-service/src/app/x/XClient.tsx', 'export default function XClient() { return null }\n')
     put('admin-service/src/app/x/page.tsx', 'export default function Page() { return null }\n')
@@ -48,46 +48,46 @@ describe('check-component-tests', () => {
     expect(readList(LIST).sort()).toEqual([
       'admin-service/src/app/x/XClient.tsx',
       'admin-service/src/components/Nav.tsx',
-      'packages/store-core/src/components/ui/Button.tsx',
-      'packages/store-core/src/components/ui/Page.tsx',
+      'infra/shared/store-core/src/components/ui/Button.tsx',
+      'infra/shared/store-core/src/components/ui/Page.tsx',
     ])
   })
 
   it('passes when every untested component is allowlisted', () => {
-    put('packages/store-core/src/components/Card.tsx', COMP)
-    allowlist(LIST, ['packages/store-core/src/components/Card.tsx'])
+    put('infra/shared/store-core/src/components/Card.tsx', COMP)
+    allowlist(LIST, ['infra/shared/store-core/src/components/Card.tsx'])
     expect(run(COMPONENT).code).toBe(0)
   })
 
   it('fails on a new untested component', () => {
-    put('packages/store-core/src/components/Card.tsx', COMP)
+    put('infra/shared/store-core/src/components/Card.tsx', COMP)
     allowlist(LIST, [])
     const r = run(COMPONENT)
     expect(r.code).toBe(1)
-    expect(r.out).toContain('packages/store-core/src/components/Card.tsx')
-    expect(r.out).toContain('not in scripts/component-tests-allowlist.json')
+    expect(r.out).toContain('infra/shared/store-core/src/components/Card.tsx')
+    expect(r.out).toContain('not in infra/scripts/component-tests-allowlist.json')
   })
 
   it('fails on an allowlisted component that now has a test, with the remove message', () => {
-    put('packages/store-core/src/components/Card.tsx', COMP)
-    put('packages/store-core/tests/components/Card.test.tsx', "import { Widget } from '@/components/Card'\n")
-    allowlist(LIST, ['packages/store-core/src/components/Card.tsx'])
+    put('infra/shared/store-core/src/components/Card.tsx', COMP)
+    put('infra/shared/store-core/tests/components/Card.test.tsx', "import { Widget } from '@/components/Card'\n")
+    allowlist(LIST, ['infra/shared/store-core/src/components/Card.tsx'])
     const r = run(COMPONENT)
     expect(r.code).toBe(1)
-    expect(r.out).toContain('remove them from scripts/component-tests-allowlist.json')
+    expect(r.out).toContain('remove them from infra/scripts/component-tests-allowlist.json')
   })
 
   it('fails on an allowlisted component that no longer exists', () => {
-    allowlist(LIST, ['packages/store-core/src/components/Gone.tsx'])
+    allowlist(LIST, ['infra/shared/store-core/src/components/Gone.tsx'])
     const r = run(COMPONENT)
     expect(r.code).toBe(1)
     expect(r.out).toContain('no longer exist')
   })
 
   it('resolves @/, @<app>/ and relative imports, follows barrels, and ignores path tails', () => {
-    put('packages/store-core/src/components/A.tsx', COMP)
-    put('packages/store-core/src/components/B/index.tsx', "export { B } from './B'\n")
-    put('packages/store-core/src/components/B/B.tsx', 'export function B() { return null }\n')
+    put('infra/shared/store-core/src/components/A.tsx', COMP)
+    put('infra/shared/store-core/src/components/B/index.tsx', "export { B } from './B'\n")
+    put('infra/shared/store-core/src/components/B/B.tsx', 'export function B() { return null }\n')
     put('storefront-service/src/components/C.tsx', COMP)
     put('storefront-service/src/components/D.tsx', COMP)
     put('storefront-service/src/components/E.tsx', COMP)
@@ -107,9 +107,9 @@ describe('check-component-tests', () => {
   })
 
   it('does not count a component that a test only mocks, but counts real imports of every form', () => {
-    for (const n of ['M1', 'M2', 'M3', 'I1', 'I2', 'I3', 'I4', 'I5']) put(`packages/store-core/src/components/${n}.tsx`, COMP)
+    for (const n of ['M1', 'M2', 'M3', 'I1', 'I2', 'I3', 'I4', 'I5']) put(`infra/shared/store-core/src/components/${n}.tsx`, COMP)
     put(
-      'packages/store-core/tests/mocks.test.tsx',
+      'infra/shared/store-core/tests/mocks.test.tsx',
       [
         "vi.mock('@/components/M1', () => ({}))",
         "vi.doMock('@/components/M2', () => ({}))",
@@ -122,17 +122,17 @@ describe('check-component-tests', () => {
       ].join('\n'),
     )
     expect(run(COMPONENT, '--init').code).toBe(0)
-    expect(readList(LIST)).toEqual(['M1', 'M2', 'M3'].map((n) => `packages/store-core/src/components/${n}.tsx`))
+    expect(readList(LIST)).toEqual(['M1', 'M2', 'M3'].map((n) => `infra/shared/store-core/src/components/${n}.tsx`))
   })
 
   it('--init refuses to overwrite and --prune only drops fixed entries', () => {
-    put('packages/store-core/src/components/A.tsx', COMP)
-    put('packages/store-core/src/components/B.tsx', COMP)
-    put('packages/store-core/tests/B.test.tsx', "import '@/components/B'\n")
-    allowlist(LIST, ['packages/store-core/src/components/A.tsx', 'packages/store-core/src/components/B.tsx', 'packages/store-core/src/components/Z.tsx'])
+    put('infra/shared/store-core/src/components/A.tsx', COMP)
+    put('infra/shared/store-core/src/components/B.tsx', COMP)
+    put('infra/shared/store-core/tests/B.test.tsx', "import '@/components/B'\n")
+    allowlist(LIST, ['infra/shared/store-core/src/components/A.tsx', 'infra/shared/store-core/src/components/B.tsx', 'infra/shared/store-core/src/components/Z.tsx'])
     expect(run(COMPONENT, '--init').code).toBe(1)
     expect(run(COMPONENT, '--prune').code).toBe(0)
-    expect(readList(LIST)).toEqual(['packages/store-core/src/components/A.tsx'])
+    expect(readList(LIST)).toEqual(['infra/shared/store-core/src/components/A.tsx'])
   })
 })
 
@@ -174,7 +174,7 @@ describe('check-route-tests', () => {
     allowlist(LIST, ['admin-service/src/app/api/(admin)/a/route.ts', 'admin-service/src/app/api/(admin)/b/route.ts'])
     const r = run(ROUTE)
     expect(r.code).toBe(1)
-    expect(r.out).toContain('remove them from scripts/route-tests-allowlist.json')
+    expect(r.out).toContain('remove them from infra/scripts/route-tests-allowlist.json')
     expect(run(ROUTE, '--prune').code).toBe(0)
     expect(readList(LIST)).toEqual([])
     expect(run(ROUTE).code).toBe(0)

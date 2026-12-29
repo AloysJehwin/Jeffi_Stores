@@ -26,7 +26,7 @@ import { advanceVpa, markCancelled, markProcessing, observationSuggestions, queu
 import { handlePhonePeCallback } from './webhook'
 
 /**
- * HTTP handlers for UPI payments (docs/plans/UPI_UPG_V2.md §4). Each service's route authenticates
+ * HTTP handlers for UPI payments (infra/docs/plans/UPI_UPG_V2.md §4). Each service's route authenticates
  * and passes who is asking; everything else lives here. Customer routes work on the store's intents;
  * the admin and owner wallet routes on the platform's, which live in the flagship DB.
  */

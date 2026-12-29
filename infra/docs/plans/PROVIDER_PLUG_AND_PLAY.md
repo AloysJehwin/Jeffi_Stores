@@ -1,6 +1,6 @@
 # Plug and play providers
 
-Status: proposal, 2026-12-19. Nothing here is built. The registry as it is today: `docs/PROVIDER_REGISTRY.md`.
+Status: proposal, 2026-12-19. Nothing here is built. The registry as it is today: `infra/docs/PROVIDER_REGISTRY.md`.
 
 ## The idea
 
@@ -79,7 +79,7 @@ already works this way (`lib/team-access/dev-credentials`). Services also need t
 
 ### Phase 0: found while studying this
 
-1. The gateway drops `maxTokensParam` when it loads a provider (`ai-platform/gateway/src/registry.ts`, `parseAdapterConfig`),
+1. The gateway drops `maxTokensParam` when it loads a provider (`ai-gateway-service/gateway/src/registry.ts`, `parseAdapterConfig`),
    so OpenAI models that need `max_completion_tokens` would fail even with the setting saved.
 2. A provider with no price row is charged at the dearest price in the list, or at nothing when there is none
    (`store-core/src/lib/ai/billing.ts`, `unitPrice`). A price should be required before go-live.

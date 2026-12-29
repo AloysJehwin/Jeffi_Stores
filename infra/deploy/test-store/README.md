@@ -2,7 +2,7 @@
 
 One Enterprise store (`teststore`) with its own controller, on the Razer box, so a change is tried there and not on live.
 Docker Compose runs the same images' code, settings, routes and database steps as live; only the hosts, buckets, vault and
-keys differ. Design and limits: [`docs/plans/RAZER_TEST_STORE.md`](../../docs/plans/RAZER_TEST_STORE.md).
+keys differ. Design and limits: [`infra/docs/plans/RAZER_TEST_STORE.md`](../../docs/plans/RAZER_TEST_STORE.md).
 A second, German store (`teststore-de`, EUR, Europe/Berlin) shares its platform and is up only while it is tested ([below](#the-store-abroad)).
 
 | File | What it is |
@@ -22,7 +22,7 @@ by the main pipeline beside AWS and Azure.
 
 ## Set up
 1. Copy this folder to the box and run `sudo bash setup.sh` there.
-2. On a Mac: `bash deploy/test-store/cloud.sh` shows the changes, `--apply` makes them.
+2. On a Mac: `bash infra/deploy/test-store/cloud.sh` shows the changes, `--apply` makes them.
 3. On the box: `test-store release <full commit>`.
 4. For the pipeline: `setup.sh --deploy-key <file.pub>`, the secrets `TEST_STORE_HOST` (`user@tailnet-name`), `TEST_STORE_SSH_KEY` and
    `TEST_STORE_KNOWN_HOST` in the `test-store` environment (only `main` and `feat/feature-release` may use it: start a manual
@@ -55,7 +55,7 @@ sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/
 memory. A release does not touch it; run `up` again to move it on.
 
 - Its storefront, admin and business portal are `teststore-de`, `admin-teststore-de` and `teststore-de.business`, on the box only: live's
-  edge passes on none of them. The runner opens them there (`scripts/razer/run.mjs shots … --abroad`).
+  edge passes on none of them. The runner opens them there (`infra/scripts/razer/run.mjs shots … --abroad`).
 - Its owner is `owner-de@example.com`; the team owns it too. It starts with no order, so staff can still change its country and
   currency on the controller's store page, to try a third one. The first order, invoice or payment locks both.
 - `test-store certificate abroad` gives its owner's certificate, `test-store logs storefront-abroad` a service's output.
@@ -64,12 +64,12 @@ memory. A release does not touch it; run `up` again to move it on.
 
 ## Address
 Live's edge passes `teststore.jeffistores.in` and its sister hosts to the box over Tailscale
-(`deploy/k8s/platform/49-test-store.yaml`), and the tailnet lets `tag:server-prod` reach it on 13000. The box is on this address since
+(`infra/deploy/k8s/platform/49-test-store.yaml`), and the tailnet lets `tag:server-prod` reach it on 13000. The box is on this address since
 2026-12-20, so the `*.localhost` addresses above no longer open; the mailbox does. What moves a box there:
 
 1. On the box, from a copy of this folder: `sudo bash setup.sh --public jeffistores.in`, then `sudo test-store release <commit>`.
    The apps are built for one address, so this builds them again.
-2. On a Mac: `ROOT_DOMAIN=jeffistores.in bash deploy/test-store/cloud.sh --apply`, so its pages may upload to the test buckets.
+2. On a Mac: `ROOT_DOMAIN=jeffistores.in bash infra/deploy/test-store/cloud.sh --apply`, so its pages may upload to the test buckets.
 3. The owner's certificate, to import into the browser. The password is printed on the terminal:
 
 ```bash

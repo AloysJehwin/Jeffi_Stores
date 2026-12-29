@@ -30,7 +30,7 @@ def mint_wif_token(keys: Keys, max_age_s: float = 1800) -> str:
         return f"WIF token is {age / 60:.0f} min old"
     node = shutil.which("node", path=os.pathsep.join([str(Path.home() / ".nvm/versions/node/v24.5.0/bin"), os.environ.get("PATH", "")]))
     if not node or not WIF_MINT.exists():
-        return "could not mint a WIF token (node or ai-platform/scripts/local-wif-token.mjs missing)"
+        return "could not mint a WIF token (node or ai-gateway-service/scripts/local-wif-token.mjs missing)"
     r = subprocess.run([node, str(WIF_MINT), "mint"], cwd=str(ROOT), capture_output=True, timeout=30)
     return "minted a fresh WIF token (valid 1h)" if r.returncode == 0 else f"WIF mint failed (exit {r.returncode})"
 
@@ -63,7 +63,7 @@ async def claude_preflight(keys: Keys) -> tuple[bool, str]:
         return False, f"Claude refused the request (400): {type(e).__name__}"
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
         return False, (f"Claude auth failed ({e.status_code}) through WIF: mint a fresh token "
-                       "(node ai-platform/scripts/local-wif-token.mjs mint) and check the WIF variables")
+                       "(node ai-gateway-service/scripts/local-wif-token.mjs mint) and check the WIF variables")
     except Exception as e:  # noqa: BLE001
         return False, f"Claude unreachable: {type(e).__name__}"
 

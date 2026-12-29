@@ -1,4 +1,4 @@
-// The visual editor's page for the responsive sweep (docs/plans/SITE_EDITOR_PLAN.md phase 6): what owners make with
+// The visual editor's page for the responsive sweep (infra/docs/plans/SITE_EDITOR_PLAN.md phase 6): what owners make with
 // it, built through the editor's own operations, so its renders face the same audits as the packs. A hero with free
 // layers (placed on Desktop and Tablet, the badge on Phone too) and breakpoint styles from the style panel, then one
 // block of each convertible kind converted. Pictures are the storefront's own (/images), so CI loads them.

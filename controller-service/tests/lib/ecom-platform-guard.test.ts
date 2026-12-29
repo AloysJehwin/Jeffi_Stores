@@ -56,7 +56,7 @@ describe('ecom admin routes guard themselves', () => {
   it('requireInfrastructure checks the controller member session, scope and step-up itself', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/infrastructure/access.ts'), 'utf8')
     expect(src).toMatch(/requireController\(/)
-    const gate = fs.readFileSync(path.join(process.cwd(), 'packages/store-core/src/lib/controller-auth/gate.ts'), 'utf8')
+    const gate = fs.readFileSync(path.join(process.cwd(), 'infra/shared/store-core/src/lib/controller-auth/gate.ts'), 'utf8')
     expect(gate).toMatch(/controllerStepUpVerdict\(/)
   })
 })

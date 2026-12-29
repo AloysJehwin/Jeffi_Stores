@@ -55,7 +55,7 @@ export function recommendScore(kind: string | null | undefined, channel: Channel
   return 0
 }
 
-/** Library templates a built-in campaign kind links to by default (see scripts/import-campaign-templates.ts). */
+/** Library templates a built-in campaign kind links to by default (see infra/scripts/import-campaign-templates.ts). */
 export function defaultCampaignSlugs(kind: string): { email: string | null; sms: string | null } {
   return {
     email: kind === 'review_request' ? null : `campaign/${kind}`, // review_request keeps its AMP renderer

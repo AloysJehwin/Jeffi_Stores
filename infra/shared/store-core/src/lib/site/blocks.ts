@@ -356,7 +356,7 @@ export const CORE_BLOCKS = [
 
 // ── Code sections: a section the AI wrote as TSX (lib/site/code), recompiled on every save, interpreted on render ──
 
-/** The engaging pages (docs/AI_SITE_STUDIO_PLAN.md section 2), store and business, and the site's product card. */
+/** The engaging pages (infra/docs/AI_SITE_STUDIO_PLAN.md section 2), store and business, and the site's product card. */
 export const CODE_SECTION_PAGES: PageKey[] = ['home', 'products', 'category', 'brand', 'search', 'product', 'cart', 'checkout', 'header', 'footer', 'announcement', 'about', 'contact', 'catalog', 'quotes', 'card', 'categories', 'brands', 'showcase',
   // The working pages (studio/utility.ts), each designed around its core part (code/parts/utility.tsx).
   'login', 'signup', 'account', 'track', 'wishlist', 'compare', 'legal', 'returns', 'support', 'not_found']

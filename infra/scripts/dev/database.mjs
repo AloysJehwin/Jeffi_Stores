@@ -1,4 +1,4 @@
-// Local Postgres steps for scripts/onboarding.mjs, all through psql. Callers refuse non-local URLs first.
+// Local Postgres steps for infra/scripts/onboarding.mjs, all through psql. Callers refuse non-local URLs first.
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { at, capture } from './env.mjs'

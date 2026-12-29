@@ -68,7 +68,7 @@
 <tr><td>Extra links</td><td><code>STOREFRONT_URL</code> and <code>CONTROLLER_URL</code> point at the platform's pods</td><td><code>STOREFRONT_URL</code> points at <code>{slug}-storefront-service</code></td></tr>
 </tbody>
 </table>
-<p>The image is built from <code>deploy/next-app.Dockerfile</code> with <code>APP=admin-service</code>. Its build output is served under <code>/_admin</code>, so its pages can share any host. Locally: <code>npm run dev:app:admin</code> on port 3011, behind the dev router on 3000. Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+<p>The image is built from <code>infra/deploy/next-app.Dockerfile</code> with <code>APP=admin-service</code>. Its build output is served under <code>/_admin</code>, so its pages can share any host. Locally: <code>npm run dev:app:admin</code> on port 3011, behind the dev router on 3000. Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
 </section>
 
 <section id="inside">
@@ -83,7 +83,7 @@
 </ul>
 <p>The routing table sends <code>/api/admin/*</code> here on every host, except <code>/api/admin/ecom/*</code>, which is the controller's.</p>
 <h3 id="scopes">Admin scopes</h3>
-<p>Scopes are defined once in <code>packages/store-core/src/lib/auth/scopes.ts</code>. There are 121, in groups: Dashboard, Catalogue, Orders, Sales, Fulfilment, Marketing, Finance, AI, Business, Settings, and Ecom Store. The 7 Ecom Store scopes are marked <code>platformOnly</code> and mean nothing in a store.</p>
+<p>Scopes are defined once in <code>infra/shared/store-core/src/lib/auth/scopes.ts</code>. There are 121, in groups: Dashboard, Catalogue, Orders, Sales, Fulfilment, Marketing, Finance, AI, Business, Settings, and Ecom Store. The 7 Ecom Store scopes are marked <code>platformOnly</code> and mean nothing in a store.</p>
 <ul>
 <li>Every route and server action checks its caller, usually <code>requireAdminScope(request, 'products:write')</code>. A handler that changes data needs a <code>:write</code> scope. The <code>[admin-scope]</code> convention check and <code>admin-write-scope-audit.test.ts</code> enforce this.</li>
 <li>A <code>:write</code> scope implies its <code>:read</code>.</li>
@@ -92,16 +92,16 @@
 <li>Middleware also maps each admin page to its scope (<code>getScopeForPath</code>) and sends a read-only member away from add and edit forms.</li>
 </ul>
 <h3>Sign-in</h3>
-<p>Sign-in has layers (<code>docs/ADMIN_SIGN_IN_SECURITY.md</code>): the client certificate first, then an identity step (email code, Google or a passkey), then a second factor where the policy asks for one (passkey, authenticator app, text or WhatsApp code, email code, recovery code). Sensitive changes ask for a fresh step-up. The session is bound to the certificate's CN. The sign-in policy is one platform-wide row in <code>admin_auth_policy</code>, edited in the controller.</p>
+<p>Sign-in has layers (<code>infra/docs/ADMIN_SIGN_IN_SECURITY.md</code>): the client certificate first, then an identity step (email code, Google or a passkey), then a second factor where the policy asks for one (passkey, authenticator app, text or WhatsApp code, email code, recovery code). Sensitive changes ask for a fresh step-up. The session is bound to the certificate's CN. The sign-in policy is one platform-wide row in <code>admin_auth_policy</code>, edited in the controller.</p>
 <h3>Background work</h3>
 <p>The admin service is where a store's scheduled jobs run. No pod runs a timer for them (<code>IN_PROCESS_CRON=false</code>). Instead:</p>
 <ol>
-<li>A Kubernetes CronJob, generated from the job table by <code>deploy/k8s/gen-cronjobs.ts</code>, runs <code>deploy/k8s-cron.mjs</code>.</li>
+<li>A Kubernetes CronJob, generated from the job table by <code>infra/deploy/k8s/gen-cronjobs.ts</code>, runs <code>infra/deploy/k8s-cron.mjs</code>.</li>
 <li>For a store job it calls the controller's <code>/api/cron/fanout</code>.</li>
 <li>The fan-out calls the flagship's admin service and the <code>{slug}-admin-service</code> of every active store whose plan includes the job's feature (<code>CRON_STORE_BASE</code>). Each call sends the store's host and <code>Authorization: Bearer</code> with <code>CRON_SECRET</code>.</li>
 <li>The run is recorded through the controller's <code>/api/internal/cron-record</code>, which feeds the cron status page.</li>
 </ol>
-<p>The job table is <code>packages/store-core/src/lib/shared/cron-jobs.ts</code>. The store jobs are:</p>
+<p>The job table is <code>infra/shared/store-core/src/lib/shared/cron-jobs.ts</code>. The store jobs are:</p>
 <table>
 <thead><tr><th>Area</th><th>Jobs and how often</th><th>Plan feature</th></tr></thead>
 <tbody>
@@ -177,7 +177,7 @@ flowchart LR
 <tr><td>Google and Meta</td><td>Google Ads, Merchant Center, Google Workspace (Docs, Sheets, Drive), Meta Ads, the Conversions API and Instagram and Facebook posts.</td></tr>
 <tr><td>Delhivery</td><td>Pickups, waybills, labels and status sync.</td></tr>
 <tr><td>Razorpay and UPI</td><td>Settlements, refunds and sweeps for missed payment events.</td></tr>
-<tr><td>Push</td><td>App push notifications through FCM HTTP v1 (<code>packages/push</code>).</td></tr>
+<tr><td>Push</td><td>App push notifications through FCM HTTP v1 (<code>infra/shared/push</code>).</td></tr>
 <tr><td>S3 and CloudFront</td><td>Product media, the Drive file store and exports.</td></tr>
 </tbody>
 </table>
@@ -243,13 +243,13 @@ sequenceDiagram
 <ul>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/admin-service/src/app">admin-service/src/app</a>: pages, <code>/api/admin</code> and cron routes</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/admin-service/database">admin-service/database</a>: owned tables, <code>platform-only/</code> and migrations</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/auth/scopes.ts">packages/store-core/src/lib/auth/scopes.ts</a>: scopes and roles</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/auth/auth-sessions.ts">packages/store-core/src/lib/auth/auth-sessions.ts</a>: sessions and the plan intersection</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/cron-jobs.ts">packages/store-core/src/lib/shared/cron-jobs.ts</a>: the job table</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/gen-cronjobs.ts">deploy/k8s/gen-cronjobs.ts</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s-cron.mjs">deploy/k8s-cron.mjs</a>: CronJobs</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/ADMIN_SIGN_IN_SECURITY.md">docs/ADMIN_SIGN_IN_SECURITY.md</a>: sign-in layers and factors</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/CODE_STYLE.md">docs/CODE_STYLE.md</a>: the admin route rules</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-store-services.yaml">deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/auth/scopes.ts">infra/shared/store-core/src/lib/auth/scopes.ts</a>: scopes and roles</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/auth/auth-sessions.ts">infra/shared/store-core/src/lib/auth/auth-sessions.ts</a>: sessions and the plan intersection</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/shared/cron-jobs.ts">infra/shared/store-core/src/lib/shared/cron-jobs.ts</a>: the job table</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/gen-cronjobs.ts">infra/deploy/k8s/gen-cronjobs.ts</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s-cron.mjs">infra/deploy/k8s-cron.mjs</a>: CronJobs</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/docs/ADMIN_SIGN_IN_SECURITY.md">infra/docs/ADMIN_SIGN_IN_SECURITY.md</a>: sign-in layers and factors</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/docs/CODE_STYLE.md">infra/docs/CODE_STYLE.md</a>: the admin route rules</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/40-store-services.yaml">infra/deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
 </ul>
 </section>
 </main>

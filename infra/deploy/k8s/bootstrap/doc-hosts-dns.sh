@@ -1,7 +1,7 @@
 #!/bin/bash
 # Point invoice., quotation. and purchaseorder.jeffistores.in at the cluster (Traefik routes them to
 # jeffi-stores-document-service). Shows the current records; --apply replaces them with an A record and
-# writes a rollback change batch. Usage: bash deploy/k8s/bootstrap/doc-hosts-dns.sh [--apply]
+# writes a rollback change batch. Usage: bash infra/deploy/k8s/bootstrap/doc-hosts-dns.sh [--apply]
 set -euo pipefail
 DOMAIN=jeffistores.in
 IP=${CLUSTER_IP:-32.196.38.130}

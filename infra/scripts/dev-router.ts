@@ -1,9 +1,9 @@
 // Local stand-in for the ingress: one port (3000) in front of the Next dev servers, routing by host and
-// path with the table the apps gate on (packages/store-core/src/lib/service-routing.ts). Run by
+// path with the table the apps gate on (infra/shared/store-core/src/lib/service-routing.ts). Run by
 // `npm run dev`; `*.localhost:3000` URLs work as before. WebSockets (HMR) are piped through too.
 import http from 'node:http'
 import net from 'node:net'
-import { ASSET_PREFIX, routeFor, type AppName } from '../packages/store-core/src/lib/service-routing'
+import { ASSET_PREFIX, routeFor, type AppName } from '../shared/store-core/src/lib/service-routing'
 
 export const DEV_PORTS: Record<AppName, number> = { storefront: 3010, admin: 3011, business: 3012, controller: 3013 }
 const PORT = Number(process.env.DEV_ROUTER_PORT || 3000)

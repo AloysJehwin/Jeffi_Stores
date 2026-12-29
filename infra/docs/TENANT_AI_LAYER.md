@@ -32,7 +32,7 @@ Two stores exist; the tenant's OWN DB is the source of truth:
 - `embeddings.tenant_id` + `UNIQUE(tenant_id, source_table, source_id)` lets the same source id
   exist once per tenant and makes platform rows explicit (`NULL`).
 
-Backfill: `scripts/embed-everything.mjs --tenant <uuid>` stamps `tenant_id` (vectors from the AI gateway). Loading an existing tenant's catalog into its own DB is an ops run of these scripts.
+Backfill: `infra/scripts/embed-everything.mjs --tenant <uuid>` stamps `tenant_id` (vectors from the AI gateway). Loading an existing tenant's catalog into its own DB is an ops run of these scripts.
 
 ### 3. Storefront AI lines
 - There is no in-browser model. The product pitch, cart insight, checkout recap and order note come from the

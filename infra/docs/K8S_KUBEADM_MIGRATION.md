@@ -1,7 +1,7 @@
 # Moving from k3s to upstream Kubernetes (kubeadm)
 
 _Written 2026-10-08. Status: **plan only — do when a trigger below is hit.** Current platform: see
-[`K8S_MIGRATION_PLAN.md`](K8S_MIGRATION_PLAN.md) and [`deploy/k8s/README.md`](../deploy/k8s/README.md)._
+[`K8S_MIGRATION_PLAN.md`](K8S_MIGRATION_PLAN.md) and [`infra/deploy/k8s/README.md`](../deploy/k8s/README.md)._
 
 k3s is certified Kubernetes, so the workloads (Deployments, Services, HPAs, NetworkPolicies, Traefik
 IngressRoutes, cert-manager Certificates) move unchanged. What changes is **how the cluster is
@@ -38,11 +38,11 @@ Not a reason: "k3s isn't real Kubernetes". It passes the same conformance tests.
 |---|---|
 | `controller-service/src/lib/k8s/node-user-data.ts` | Replace the k3s install with: install containerd + kubelet/kubeadm (pinned version), then `kubeadm join <api>:6443 --token … --discovery-token-ca-cert-hash …` with a `JoinConfiguration` carrying `nodeRegistration.kubeletExtraArgs.node-labels` and `taints` (same labels and taints as today). Keep Tailscale. |
 | `controller-service/src/lib/k8s/tenant-compute.ts` | Before `launchNode`, mint a short-lived bootstrap token through the API (a `bootstrap-token-<id>` Secret in `kube-system`, TTL ~1 h) and pass it in user-data. RBAC: allow the flagship SA to create those Secrets in `kube-system` only. |
-| `deploy/k8s/bootstrap/core-node.sh`, `launch-core.sh` | Become `control-plane.sh` (kubeadm init/join `--control-plane`, 3 nodes behind an internal NLB or keepalived VIP) and `ingress-node.sh`. |
-| `deploy/k8s/platform/10-traefik.yaml`, `20-cert-manager.yaml`, `50-observability.yaml` | Convert `HelmChart`/`HelmChartConfig` to Helm values files and install with helm. |
-| `deploy/k8s/platform/41-redis.yaml` (+ Coroot storage) | `storageClassName: gp3`. |
-| `deploy/k8s/bootstrap/rollout.sh`, `.github/workflows/ci.yml` | Add `helm upgrade` for the platform charts. Comments/names say k3s. Kubeconfig points at the new API endpoint. |
-| `deploy/k8s/README.md`, `docs/SAAS_MULTITENANT_STATUS.md` | Runbook rewrite. |
+| `infra/deploy/k8s/bootstrap/core-node.sh`, `launch-core.sh` | Become `control-plane.sh` (kubeadm init/join `--control-plane`, 3 nodes behind an internal NLB or keepalived VIP) and `ingress-node.sh`. |
+| `infra/deploy/k8s/platform/10-traefik.yaml`, `20-cert-manager.yaml`, `50-observability.yaml` | Convert `HelmChart`/`HelmChartConfig` to Helm values files and install with helm. |
+| `infra/deploy/k8s/platform/41-redis.yaml` (+ Coroot storage) | `storageClassName: gp3`. |
+| `infra/deploy/k8s/bootstrap/rollout.sh`, `.github/workflows/ci.yml` | Add `helm upgrade` for the platform charts. Comments/names say k3s. Kubeconfig points at the new API endpoint. |
+| `infra/deploy/k8s/README.md`, `infra/docs/SAAS_MULTITENANT_STATUS.md` | Runbook rewrite. |
 
 **Unchanged:** `tenant-workload.ts` rendering, CronJobs, flagship Deployment, mTLS edge, OpenTelemetry, IAM, ECR, DNS.
 
@@ -68,8 +68,8 @@ Tenant nodes (pool-basic, dedicated) cost the same as today. Needs an EC2 vCPU q
 ## Migration (blue/green — the old cluster stays live until cutover)
 
 1. **Build the new cluster beside the old one.** 3 control-plane nodes, Cilium, metrics-server, EBS CSI, Traefik, cert-manager, Coroot, Headlamp. Verify with `kubectl get nodes`, Cilium connectivity tests and a test pod.
-2. **Secrets and config.** Re-run `deploy/k8s/bootstrap/secrets.sh` against the new kubeconfig and copy the `provisioning` ConfigMap (new API URL, SGs, AMI).
-3. **Platform.** Apply `deploy/k8s/platform` with the new storage class and Helm-based charts. Wait for the wildcard cert. Run the flagship with **CronJobs suspended**.
+2. **Secrets and config.** Re-run `infra/deploy/k8s/bootstrap/secrets.sh` against the new kubeconfig and copy the `provisioning` ConfigMap (new API URL, SGs, AMI).
+3. **Platform.** Apply `infra/deploy/k8s/platform` with the new storage class and Helm-based charts. Wait for the wildcard cert. Run the flagship with **CronJobs suspended**.
 4. **Verify via `curl --resolve`** against the new ingress IP: storefront, `admin.` mTLS, `admin-{slug}`, vault, `/api/ready`, AI over Tailscale, traces in Coroot. Run the k6 shopper test (`scripts`/scratch `shoppers.js`).
 5. **Tenants.** For each tenant namespace, re-render on the new cluster (`applyTenantWorkload`) and launch its node there. Tenant data is in RDS/S3, not the cluster, so moving a tenant is just reschedule + DNS (the wildcard already covers it).
 6. **Cutover.**

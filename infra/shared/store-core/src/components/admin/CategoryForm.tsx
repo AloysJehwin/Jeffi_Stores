@@ -797,7 +797,7 @@ export default function CategoryForm({
         )}
       </LockedFieldset>
 
-      {/* Form Actions — shared editor bottom bar. See docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
+      {/* Form Actions — shared editor bottom bar. See infra/docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
       <FormFooter
         sticky
         lock={lock}

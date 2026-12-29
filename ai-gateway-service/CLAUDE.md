@@ -2,7 +2,7 @@
 
 AI gateway and SDK. See `README.md`.
 
-House rules: `docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
+House rules: `infra/docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
 
 - Provider calls belong here (and in voice-service); everything else goes through the gateway.
 

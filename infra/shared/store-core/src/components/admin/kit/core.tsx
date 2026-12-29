@@ -197,7 +197,7 @@ function usePhone() {
 }
 
 /** Renders its children on the enclosing host's tab line; inline when there is no host. Phones keep them in place, the
- * tools line under the tabs (docs/MOBILE_UI.md): server-rendered, so the page doesn't jump when it arrives. A host with
+ * tools line under the tabs (infra/docs/MOBILE_UI.md): server-rendered, so the page doesn't jump when it arrives. A host with
  * `keepLine` has that line free under its tabs, and they go there. */
 export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   const ctx = useContext(TabSlotCtx)
@@ -476,7 +476,7 @@ function unmarkItem(el: HTMLElement, m: Marked) {
   m.box.removeAttribute('data-fold-box')
 }
 
-/** Phones (docs/MOBILE_UI.md): two or more actions fold behind "…", a menu whose rows show each action's icon and name;
+/** Phones (infra/docs/MOBILE_UI.md): two or more actions fold behind "…", a menu whose rows show each action's icon and name;
  * a single one shows as it is, unless it is marked data-fold-always. The children stay mounted where they are (a Share
  * popover keeps its button): the menu is their own box, restyled by globals.css. Before the script runs, CSS folds a
  * panel with two children (or a data-fold-always one), so the server's first paint already has the final height. From md

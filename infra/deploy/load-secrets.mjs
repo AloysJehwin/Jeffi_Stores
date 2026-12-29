@@ -5,24 +5,24 @@
  * PROD (container, NODE_ENV=production or SM_ENV=production): fetches the secret and writes its values into
  * process.env, then (SPAWN_APP=1) starts the app in that environment.
  *
- * DEV: nothing is fetched or written. scripts/team-env.mjs puts the development credentials into the command's
- * environment (docs/TEAM_DEV_CREDENTIALS.md); no .env file is made.
+ * DEV: nothing is fetched or written. infra/scripts/team-env.mjs puts the development credentials into the command's
+ * environment (infra/docs/TEAM_DEV_CREDENTIALS.md); no .env file is made.
  *
  * SM_SECRET_ID names the secret (default jeffi/production). Values already in process.env are never overwritten.
  *
- * Reads through the one secrets library (packages/store-core/src/lib/secrets/index.mjs, which both
+ * Reads through the one secrets library (infra/shared/store-core/src/lib/secrets/index.mjs, which both
  * Dockerfiles copy to the same path): SECRETS_BACKEND=keyvault reads the same secret from Azure Key Vault
  * under its dash name (jeffi/production -> jeffi-production). SECRETS_BACKEND=env fetches nothing: the
  * pod's environment already holds the secret (a store pod's Kubernetes Secret, copied by the controller).
  */
 
-import { loadSecretEnv, secretsBackend, keyVaultName, isSecretError } from '../packages/store-core/src/lib/secrets/index.mjs'
+import { loadSecretEnv, secretsBackend, keyVaultName, isSecretError } from '../shared/store-core/src/lib/secrets/index.mjs'
 import { existsSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(__dirname, '..')
+const REPO_ROOT = resolve(__dirname, '../..')
 
 const isProduction = process.env.NODE_ENV === 'production' || process.env.SM_ENV === 'production'
 let SECRET_ID = process.env.SM_SECRET_ID || 'jeffi/production'
@@ -93,11 +93,11 @@ function devMode() {
   if (FALLBACK) return process.stderr.write('[load-secrets] No development credentials — continuing (ALLOW_ENV_FALLBACK=true)\n')
   // A file the old loader wrote still works until its owner moves to team-env; it is never refreshed.
   if (existsSync(resolve(process.env.ENV_OUT_DIR ? resolve(process.env.ENV_OUT_DIR) : REPO_ROOT, '.env.local'))) {
-    return process.stderr.write('[load-secrets] Using the existing .env.local, which is no longer refreshed. To move to team credentials: node scripts/team-env.mjs run -- <command>\n')
+    return process.stderr.write('[load-secrets] Using the existing .env.local, which is no longer refreshed. To move to team credentials: node infra/scripts/team-env.mjs run -- <command>\n')
   }
   process.stderr.write(
     '[load-secrets] Development credentials are no longer written to .env.local. Start with:\n' +
-      '  node scripts/team-env.mjs run -- <command>\n'
+      '  node infra/scripts/team-env.mjs run -- <command>\n'
   )
   process.exit(1)
 }

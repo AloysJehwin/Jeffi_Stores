@@ -141,7 +141,7 @@ function PeriodControls({
   const choices = presets ? inline : [...all, ...PERIOD_PRESETS.map(p => p.id)]
   return (
     <TabActionsPortal>
-      {/* Phones: the tools line, the period at its start and the page's tools at its end (docs/MOBILE_UI.md). */}
+      {/* Phones: the tools line, the period at its start and the page's tools at its end (infra/docs/MOBILE_UI.md). */}
       <div data-tour={tour} className="flex items-center justify-end gap-1.5 max-md:w-full">
         {!compact && (
           <SegmentedControl

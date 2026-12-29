@@ -19,7 +19,7 @@ const GROUPS = {
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const srcLink = s => {
   const [file, rest] = s.includes('#') ? s.split('#') : s.split('~')
-  const rel = path.relative(path.join(HERE, 'content'), path.join(HERE, '../..', file))
+  const rel = path.relative(path.join(HERE, 'content'), path.join(HERE, '../../..', file))
   return `[${file.split('/').pop()}](${encodeURI(rel)})${rest ? ` \`${s.includes('#') ? rest : `"${rest}"`}\`` : ''}`
 }
 

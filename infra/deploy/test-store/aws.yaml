@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  The test store's AWS side (deploy/test-store/README.md): its own buckets and CDN, and the one role the Razer box
+  The test store's AWS side (infra/deploy/test-store/README.md): its own buckets and CDN, and the one role the Razer box
   takes. No access keys: the box signs short-lived tokens with a key that never leaves it, and the CDN serves that
   key's public half (/.well-known/openid-configuration, /openid/v1/jwks). Nothing of production's is named here.
-  Deploy in us-east-1 with deploy/test-store/cloud.sh; deleting the stack (buckets emptied first) removes it all.
+  Deploy in us-east-1 with infra/deploy/test-store/cloud.sh; deleting the stack (buckets emptied first) removes it all.
 
 Parameters:
   Name:

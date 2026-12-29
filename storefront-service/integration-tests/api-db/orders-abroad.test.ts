@@ -5,8 +5,8 @@
 // withdrawals. Each store is a tenant whose database is jeffi_test; the settings changed here are put back at the end.
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 
 interface Mail {

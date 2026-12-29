@@ -19,7 +19,7 @@ vi.mock('next/font/google', () => {
 
 import { scriptFontCss } from '@/app-shell/script-fonts'
 
-const ROOT = join(__dirname, '..', '..', '..', '..')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..')
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8')
 
 describe('an Arabic page', () => {
@@ -27,19 +27,19 @@ describe('an Arabic page', () => {
     expect(scriptFontCss('ar')).toContain("--font-script:'Noto Sans Arabic'")
     expect(scriptFontCss('hi')).toContain("--font-script:'Noto Sans Devanagari'")
     for (const locale of ['en', 'de', 'fr', 'es', 'pt', 'id']) expect(scriptFontCss(locale)).toBeNull()
-    const source = read('packages/store-core/src/app-shell/script-fonts.ts')
+    const source = read('infra/shared/store-core/src/app-shell/script-fonts.ts')
     expect(source).toMatch(/Noto_Sans_Arabic\(\{ subsets: \['arabic'\], display: 'swap', preload: false/)
   })
 
   it('turns tracking and italics off, over themes and inline styles', () => {
-    const css = read('packages/store-core/src/styles/globals.css')
+    const css = read('infra/shared/store-core/src/styles/globals.css')
     const rule = css.slice(css.indexOf(":root[lang='ar'], :root[lang='ar'] *"))
     expect(rule).toMatch(/^[^}]*letter-spacing: normal !important;/)
     expect(rule).toMatch(/^[^}]*font-style: normal !important;/)
   })
 
   it("gives a designed section's texts and the words of its links their own direction and keeps the page's alignment, under any class", () => {
-    const css = read('packages/store-core/src/styles/globals.css')
+    const css = read('infra/shared/store-core/src/styles/globals.css')
     const at = css.indexOf("[dir='rtl'] [data-code-section]")
     expect(at).toBeGreaterThan(-1)
     const rule = css.slice(css.lastIndexOf('\n', at), css.indexOf('}', at))
@@ -57,9 +57,9 @@ describe('an Arabic page', () => {
 
 describe("a store's own field and card style", () => {
   it('reaches every corner its markup rounds, from either reading direction', () => {
-    const css = read('packages/store-core/src/styles/globals.css')
+    const css = read('infra/shared/store-core/src/styles/globals.css')
     const rules = new Set([...css.matchAll(/\.(ui-[a-z]+):where\(\.([^)]+?)\)/g)].map(m => `${m[1]} ${m[2].replace(/\\/g, '')}`))
-    const files = execFileSync('git', ['ls-files', 'packages/store-core/src/components/**/*.tsx', 'storefront-service/src/**/*.tsx', 'business-service/src/**/*.tsx'], { cwd: ROOT, encoding: 'utf8' })
+    const files = execFileSync('git', ['ls-files', 'infra/shared/store-core/src/components/**/*.tsx', 'storefront-service/src/**/*.tsx', 'business-service/src/**/*.tsx'], { cwd: ROOT, encoding: 'utf8' })
     const plain = new Set<string>()
     for (const file of files.trim().split('\n'))
       for (const [, cls] of read(file).matchAll(/["'`]([^"'`\n]*\bui-(?:card|input|btn|badge|media|raised|addon)\b[^"'`\n]*)["'`]/g)) {
@@ -75,7 +75,7 @@ describe("a store's own field and card style", () => {
 // Browsers centre a <th> whose parent has the initial text-align, which `start` is and `left` was not.
 describe('a message on a phone', () => {
   it("stands above an open sheet's buttons in the admin, two lines of them or one", () => {
-    const css = read('packages/store-core/src/styles/globals.css')
+    const css = read('infra/shared/store-core/src/styles/globals.css')
     const phone = css.slice(css.indexOf('/* Full-width toasts, kept above a sticky form footer. */'))
     expect(phone).toMatch(/body:has\(\.admin-shell\):has\(\[role='dialog'\] \.dialog-footer\) \[data-toast\] \{\s*margin-bottom: calc\(6\.5rem/)
     expect(phone).toMatch(/body:has\(\.admin-shell\):has\(\[role='dialog'\] \.dialog-footer > :only-child\) \[data-toast\] \{\s*margin-bottom: calc\(4rem/)
@@ -85,7 +85,7 @@ describe('a message on a phone', () => {
 
 describe('a table whose row says text-start', () => {
   it('keeps its headings over their columns, with a rule any class on a heading beats', () => {
-    const css = read('packages/store-core/src/styles/globals.css')
+    const css = read('infra/shared/store-core/src/styles/globals.css')
     const rule = css.match(/\n(.*\bth\b.*)\{ text-align: inherit; \}/)?.[1]
     expect(rule?.trim()).toBe(':where(.text-start, .text-left) :is(th, caption)')
   })

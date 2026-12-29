@@ -1,4 +1,4 @@
-// UPI intents (docs/plans/UPI_UPG_V2.md §2, §4): a PhonePe redirect, or UPG — a queued, timed pay-to-UPI-ID session.
+// UPI intents (infra/docs/plans/UPI_UPG_V2.md §2, §4): a PhonePe redirect, or UPG — a queued, timed pay-to-UPI-ID session.
 
 export type UpiPurpose = 'order_draft' | 'order'
 export type UpiMode = 'phonepe' | 'upg'

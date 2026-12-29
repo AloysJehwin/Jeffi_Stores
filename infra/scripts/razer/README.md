@@ -9,12 +9,12 @@ The box only sees what is on GitHub: push your branch first. Give the branch by 
 (it warns when this copy has commits GitHub hasn't).
 
 ```bash
-node scripts/razer/run.mjs sync claude/my-branch
-node scripts/razer/run.mjs check . --tsc admin --unit admin-service/src/lib/foo.test.ts --conventions --i18n
-node scripts/razer/run.mjs run . -- npx vitest run packages/gst
-node scripts/razer/run.mjs shots --app storefront --paths /,/products,/cart --out ./shots
-node scripts/razer/run.mjs preview . --app storefront
-node scripts/razer/run.mjs shots --app storefront --paths /products --base preview:claude/my-branch --out ./after
+node infra/scripts/razer/run.mjs sync claude/my-branch
+node infra/scripts/razer/run.mjs check . --tsc admin --unit admin-service/src/lib/foo.test.ts --conventions --i18n
+node infra/scripts/razer/run.mjs run . -- npx vitest run infra/shared/gst
+node infra/scripts/razer/run.mjs shots --app storefront --paths /,/products,/cart --out ./shots
+node infra/scripts/razer/run.mjs preview . --app storefront
+node infra/scripts/razer/run.mjs shots --app storefront --paths /products --base preview:claude/my-branch --out ./after
 ```
 
 ## Commands
@@ -37,12 +37,12 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 |---|---|
 | `--tsc <apps\|all>` | `tsc` per app: controller, storefront, admin, business, showcase, store-core, messaging, documents, public-api, mobile, ai-gateway, mobile-app, cli |
 | `--lint <apps\|all>` | the lint matrix: the apps above (not mobile-app, cli) plus api-manifest, api-test-mirror |
-| `--unit <files>` | `vitest run` on those files or folders (comma-separated), each under the config that includes it: `integration-tests/` under `vitest.integration.config.ts`, `integration-tests/api-db/` under `vitest.db.config.ts` (with a fresh `jeffi_test`). No test run is a failure. |
+| `--unit <files>` | `vitest run` on those files or folders (comma-separated), each under the config that includes it: `integration-tests/` under `infra/vitest.integration.config.ts`, `integration-tests/api-db/` under `infra/vitest.db.config.ts` (with a fresh `jeffi_test`). No test run is a failure. |
 | `--unit-project <names>` | vitest projects (`admin`, `gst`, …); messaging, documents, public-api, mobile, ai-gateway run their own suites |
 | `--unit-all` | every root vitest project |
 | `--integration [apps]` | `--rtl` and `--db` together |
-| `--rtl [apps]` | `vitest.integration.config.ts` (RTL, happy-dom) |
-| `--db [apps]` | `vitest.db.config.ts` (API tests on a real Postgres) |
+| `--rtl [apps]` | `infra/vitest.integration.config.ts` (RTL, happy-dom) |
+| `--db [apps]` | `infra/vitest.db.config.ts` (API tests on a real Postgres) |
 | `--conventions`, `--i18n`, `--ratchets` | `check-conventions.mjs`, `i18n-check.mjs`, the test-ratchet job |
 | `--ci` | all of the above but mobile-app and ai-gateway (long) |
 
@@ -87,11 +87,11 @@ recorded pages, one per kind unless `:n` says more, added to `--paths`.
   shopper's own).
 
 ```bash
-node scripts/razer/run.mjs shots --app admin --paths '/orders?tab=list,/quotations?tab=list' --widths 1280 --out <dir>/lists
-node scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#orders:2,quotations:1' --widths 375,768 --out <dir>/details
+node infra/scripts/razer/run.mjs shots --app admin --paths '/orders?tab=list,/quotations?tab=list' --widths 1280 --out <dir>/lists
+node infra/scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#orders:2,quotations:1' --widths 375,768 --out <dir>/details
 ```
 
-Each test-store release seeds made-up data for `runner@example.com` (`deploy/test-store/runner-data.ts`; only what is
+Each test-store release seeds made-up data for `runner@example.com` (`infra/deploy/test-store/runner-data.ts`; only what is
 missing, nothing is sent): as a shopper, ORD-TEST-RUNNER-1…4 (pending COD, shipped, delivered, cancelled); as the
 business buyer, ORD-TEST-BUYER-1 (confirmed) and -2 (delivered); and quotation QT/TEST/RUNNER/1 from request
 RFQ-TEST-RUNNER-1. The admin lists record their ids (`/orders?tab=list`, `/quotations?tab=list` at 1280), and so do
@@ -142,7 +142,7 @@ RFQ-TEST-RUNNER-1. The admin lists record their ids (`/orders?tab=list`, `/quota
 - Everything the runner starts has `oom_score_adj` 1000.
 - A branch's copy is synced only when no job runs in it, and the other way round.
 - The real-DB tests insist on a database named `jeffi_test`, so `--db` runs take turns. Each run gets it fresh from a
-  template of the branch's schema (`scripts/db-files.mjs` order, then `seed-test-db.sql`), built once per schema.
+  template of the branch's schema (`infra/scripts/db-files.mjs` order, then `seed-test-db.sql`), built once per schema.
 - Stopping the laptop's command (Ctrl-C, a tool timeout) stops the job on the box, except a background job.
 - **Previews.** Stop yours when done (`--stop`). One with no screenshots for 10 minutes (admin, controller) or 30 (others) stops by itself, and a `sync`
   that has to run `npm ci` stops the branch's previews first.
@@ -157,14 +157,14 @@ live's edge adds, the owner's client certificate among them for the admin and co
 box, and the certificate never enters the browser. It is read with `sudo test-store certificate`; only its public part
 is kept, in `/data/jeffi-runs/secret` (mode 700), never printed or copied off the box.
 
-Sign-in is as `runner@example.com`, a made-up member of the test store (`deploy/test-store/settings.ts` `TEAM`): a store
+Sign-in is as `runner@example.com`, a made-up member of the test store (`infra/deploy/test-store/settings.ts` `TEAM`): a store
 admin, a controller owner, an approved business buyer and a shopper. Admin and controller use their own forms, business
 and storefront their sign-in pages' calls; the email code comes from the box's mailbox (mailpit, 127.0.0.1:13025). A
 second factor is a TOTP whose secret stays in `/data/jeffi-runs/secret`; the runner enrols one only on
 `runner@example.com`, never on a real account. A passkey prompt is cancelled so the form offers its other ways. The
 signed-in session is kept there too and reused until it expires. The deployed controller also wants a client
 certificate registered to the member: the test store registers a made-up one for the runner's account at each release
-(`deploy/test-store/provision.ts`, `runnerCertificate`), and the pictures' edge presents it. So the finished build can be
+(`infra/deploy/test-store/provision.ts`, `runnerCertificate`), and the pictures' edge presents it. So the finished build can be
 shot without a preview: `--app controller`, and `--app portal` for the owners' site, which goes straight to the
 deployed controller. A preview (`--base preview:<branch>`) is for a branch that is not on the test store.
 
@@ -173,7 +173,7 @@ deployed controller. A preview (`--base preview:<branch>`) is for a branch that 
 `preview <branch> --app <app>` runs `next dev` (Turbopack) of that branch's copy, from a fresh `.next` each start, in a
 `node:22` container on the test
 store's Docker network, on a free `127.0.0.1` port. It starts the way the store's own container does: with the env file
-that container uses (read on the box by path, never printed or copied) and through `deploy/load-secrets.mjs`, which
+that container uses (read on the box by path, never printed or copied) and through `infra/deploy/load-secrets.mjs`, which
 fetches the same vault secrets with the store's identity, so it reads and writes the test store's made-up data like the
 real app. `NODE_ENV` is development and in-process cron is off. It never takes the real container's network names, so
 the store's own traffic keeps going to the release.
@@ -216,7 +216,7 @@ copy resets them, so carry them back in the same command, graphify's own output 
 archive:
 
 ```bash
-node scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && npm run --silent graphify -- pack admin store-core' > /tmp/maps.tar
+node infra/scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && npm run --silent graphify -- pack admin store-core' > /tmp/maps.tar
 npm run graphify -- unpack /tmp/maps.tar
 ```
 

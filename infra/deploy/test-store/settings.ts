@@ -31,13 +31,13 @@ const OUT = need('OUT')
 const PLAN = 'enterprise'
 const PRESET = PRESETS.large.spec // the plan's smallest size on live
 const CA = '/run/test-store/ca.pem'
-const REPO = path.join(__dirname, '../..')
+const REPO = path.join(__dirname, '../../..')
 const url = (host: string) => `${SCHEME}://${host}`
 // The platform's own controller, beside the store's admin. Its owners are the store's and the team's (provision.ts).
 const CONTROLLER_HOST = `controller-${SLUG}.${ROOT}`
 const OWNER_EMAIL = process.env.OWNER_EMAIL || 'owner@example.com'
 // The team's own sign-in here, beside the made-up owner: an owner of the store, and the controller's administrator.
-// runner@example.com is the Razer runner's made-up member (scripts/razer), also an approved business buyer (provision.ts).
+// runner@example.com is the Razer runner's made-up member (infra/scripts/razer), also an approved business buyer (provision.ts).
 // The first is the one the owner's certificate signs in to the controller.
 const TEAM = ['admin@jeffistores.in', 'runner@example.com']
 
@@ -47,7 +47,7 @@ const cloud = {
 // Code that finds one of these unset falls back to production's, so nothing starts without the test ones.
 for (const [k, v] of Object.entries({ ...cloud, role: cloud.role.split(':role/')[1] ?? '', cdn: '' }))
   if (k !== 'cdn' && !v.startsWith('jeffi-test-')) throw new Error(`${k} "${v}" is not the test store's`)
-// On its public address live's edge holds the TLS and passes on the visitor's client certificate (deploy/k8s/platform/
+// On its public address live's edge holds the TLS and passes on the visitor's client certificate (infra/deploy/k8s/platform/
 // 49-test-store.yaml). On localhost the owner's certificate stands in for it (provision.ts).
 const PUBLIC = SCHEME === 'https'
 
@@ -75,7 +75,7 @@ async function secretBlobs(): Promise<{ redis: string; app: string }> {
   const pick = (keys: string[]) => Object.fromEntries(keys.filter(k => platform[k]).map(k => [k, platform[k]]))
   const shared = pick(['DATABASE_URL', 'SERVICE_AUTH_SECRET', 'SOCIAL_TOKEN_ENC_KEY', 'SHORT_LINK_SECRET'])
   // The store's pods get the platform's keys less those only the controller reads, as store-secret.sh does for live.
-  const excluded = fs.readFileSync(path.join(REPO, 'deploy/k8s/bootstrap/store-secret-exclude.txt'), 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+  const excluded = fs.readFileSync(path.join(REPO, 'infra/deploy/k8s/bootstrap/store-secret-exclude.txt'), 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
   const platformOnly = (k: string) => excluded.some(x => (x.endsWith('*') ? k.startsWith(x.slice(0, -1)) : k === x))
   const blobs: Record<string, Env> = {
     'jeffi/production': platform,
@@ -136,7 +136,7 @@ const testEnv = (service: string, slug = SLUG): Env => ({
 })
 
 const manifests = (file: string) =>
-  parseAllDocuments(fs.readFileSync(path.join(REPO, 'deploy/k8s/platform', file), 'utf8')).map(d => d.toJS() as any).filter(Boolean)
+  parseAllDocuments(fs.readFileSync(path.join(REPO, 'infra/deploy/k8s/platform', file), 'utf8')).map(d => d.toJS() as any).filter(Boolean)
 const container = (o: any) => o.spec.template.spec.containers[0]
 
 /** Live's IngressRoutes and jeffi-edge middlewares as a Traefik file-provider config. */
@@ -167,7 +167,7 @@ function edgeConfig(objs: K8sObject[]) {
   return { http: { routers, services, middlewares, serversTransports: { backend: transport.spec } } }
 }
 
-/** The routes live gives controller.<root> (deploy/k8s/gen-routes.ts), on the box's controller host. */
+/** The routes live gives controller.<root> (infra/deploy/k8s/gen-routes.ts), on the box's controller host. */
 function controllerRoutes(): K8sObject {
   const app = (name: string) => ({ name, port: 3000 })
   const routes = trafficRoutes({

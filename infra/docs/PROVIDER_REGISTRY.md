@@ -28,7 +28,7 @@ stores and the pod with the existing script, which writes AWS Secrets Manager an
 gateway:
 
 ```bash
-scripts/set-gateway-key.sh PROVIDER_OPENROUTER_API_KEY
+infra/scripts/set-gateway-key.sh PROVIDER_OPENROUTER_API_KEY
 ```
 
 The registry shows each referenced name as set or missing (the gateway reports presence, never values).
@@ -168,7 +168,7 @@ Kind `places`, one coded row: `google_places` (Google Places API (New) Text Sear
 businesses. `credentials.api_key` names the env var (default `GOOGLE_PLACES_API_KEY`; only that name or a `PROVIDER_*`
 one is accepted). Switching the row off stops new searches; Test runs an ids-only search, which Google does not bill.
 Nothing can be added to this kind: scraping or other listing vendors are not a lead source (see
-`docs/plans/OUTREACH_AGENTS.md`, Lead sources).
+`infra/docs/plans/OUTREACH_AGENTS.md`, Lead sources).
 
 Not in the registry: payments (checkout, refunds and Route differ per gateway, and a generic HTTP payment adapter
 would be unsafe), maps, OCR, translation and voice (one coded vendor each, behind the AI gateway or the store's own

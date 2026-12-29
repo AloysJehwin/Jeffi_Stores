@@ -312,7 +312,7 @@ const tokenCache = new Map<string, { row: AdminTokenRow | null; at: number }>()
 const TOKEN_TTL_MS = 5_000
 
 // public-api can't import store-core: keep these liveness conditions identical to resolveApiToken
-// (packages/store-core/src/lib/auth/api-tokens.ts). The store re-checks the token id anyway (isApiTokenLive).
+// (infra/shared/store-core/src/lib/auth/api-tokens.ts). The store re-checks the token id anyway (isApiTokenLive).
 export function tokenLookup(q: Query) {
   return async (plain: string): Promise<AdminTokenRow | null> => {
     if (!TOKEN_RE.test(plain)) return null

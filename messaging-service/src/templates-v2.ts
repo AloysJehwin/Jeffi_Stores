@@ -3,7 +3,7 @@ import { tokenKeys, withStoreCurrency } from './render.js'
 
 // Three-level model: template_family → template → template_variant → template_version.
 // Pool is injected by the caller (control-plane pool today, per-tenant pool tomorrow — see
-// packages/tenancy/pools.ts tenantPool()). tenant_id scopes rows until each tenant moves to its own DB.
+// infra/shared/tenancy/pools.ts tenantPool()). tenant_id scopes rows until each tenant moves to its own DB.
 //
 // Standard templates: store-space rows under PLATFORM_TENANT_ID (flagship_only = false) live in the flagship
 // (control-plane) DB and are read-only for every store; only the controller's master edits them. A store's own

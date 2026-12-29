@@ -185,7 +185,7 @@ beforeEach(async () => {
   h.createClaimToken.mockResolvedValue({ token: 'claim-tok', expiresAt: '2026-12-08T00:00:00.000Z', url: 'https://ecom.jeffistores.in/claim/claim-tok' })
 })
 
-// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): a lead row for a sweet shop, a call about
+// The live case (contact 67c26ef7, infra/docs/plans/SHOWCASE_INPUT_PARITY.md §1): a lead row for a sweet shop, a call about
 // "Apple Store" where the owner said refurbished phones in Whitefield (7 Dec), then, the site claimed, a call asking for
 // a redesign as a sweet shop (9 Dec).
 describe('what the caller says wins over the run’s inputs', () => {

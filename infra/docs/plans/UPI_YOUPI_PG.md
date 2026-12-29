@@ -1,10 +1,10 @@
 # YouPI-PG as Jeffi's UPI gateway: requirements
 
-Research note, 2026-11-24. Sources: YouPI-PG `main` at `405327c` (2026-11-01), https://github.com/youpi-pg/YouPI-PG, read but never run; our `packages/store-core/src/lib/payments/upi/*`, `docs/PAYMENTS_UPI.md`, `docs/plans/UPI_UPG_V2.md`. Nothing in the repo was changed.
+Research note, 2026-11-24. Sources: YouPI-PG `main` at `405327c` (2026-11-01), https://github.com/youpi-pg/YouPI-PG, read but never run; our `infra/shared/store-core/src/lib/payments/upi/*`, `infra/docs/PAYMENTS_UPI.md`, `infra/docs/plans/UPI_UPG_V2.md`. Nothing in the repo was changed.
 
 ## Bottom line
 
-- **We already run YouPI-PG's design.** Our UPG provider is a port of YouPI-PG's lifecycle: one payer per UPI ID, FIFO queue, 5-minute pay window, 30-second check, UTR fallback (`docs/plans/UPI_UPG_V2.md` §2). We did not take the code at the time because it had no license and needed a phone or Google's restricted Gmail scope (same doc, line 8). Both reasons still hold.
+- **We already run YouPI-PG's design.** Our UPG provider is a port of YouPI-PG's lifecycle: one payer per UPI ID, FIFO queue, 5-minute pay window, 30-second check, UTR fallback (`infra/docs/plans/UPI_UPG_V2.md` §2). We did not take the code at the time because it had no license and needed a phone or Google's restricted Gmail scope (same doc, line 8). Both reasons still hold.
 - **It cannot replace PhonePe.** PhonePe gives us a PSP-confirmed status API, refunds, Autopay mandates and unlimited concurrent payers. YouPI-PG has none of these. It can only replace UPG, which already does the same job with stronger email authentication.
 - **No license.** The README links to a `LICENSE` file that is not in the repo. GitHub reports no license, and the root `package.json` says `"license": "Commercial"`. Without a grant we have no right to deploy or modify the code.
 - **The authors say it is not production-ready.** README: "Research Project — Experimental Use Only", with at most 20 payments a day per receiving account. `SECURITY_AUDIT.md`: "NOT APPROVED FOR REAL-MONEY PRODUCTION".
@@ -44,7 +44,7 @@ The fraud filter is a keyword regex (`/attack/i`, `/exploit/i`). The only runtim
 
 ### Legal and compliance
 - **Collecting for tenants makes us a payment aggregator.** If tenants' customers paid into a Jeffi account and we passed the money on, we would need RBI authorisation as a PA under the PSS Act 2007 (March 2020 PA/PG guidelines, since consolidated): about ₹15 cr net worth at application (₹25 cr by year 3), an escrow account at a scheduled bank, merchant due diligence and settlement rules. Operating without it is an offence, and YouPI's README forbids pooling or collecting for unrelated merchants.
-- **Each tenant using its own VPA (today's model) keeps us a technology provider:** "A store's UPI money always goes straight to the store" (`docs/PAYMENTS_UPI.md`). YouPI fits only with one receiving account per tenant. Flagship sales and wallet top-ups are our own receipts.
+- **Each tenant using its own VPA (today's model) keeps us a technology provider:** "A store's UPI money always goes straight to the store" (`infra/docs/PAYMENTS_UPI.md`). YouPI fits only with one receiving account per tenant. Flagship sales and wallet top-ups are our own receipts.
 - **GST is unchanged.** Since we never hold tenant money, CGST s.52 TCS does not arise from the gateway choice. Get a CA to confirm 194-O/TCS for the SaaS model generally.
 - **KYC:** PhonePe KYCs each merchant. With YouPI only the tenant's bank does, so our own KYB approval becomes the only gate.
 - **Third-party terms:** WhatsApp OTP through an unofficial client breaches WhatsApp's terms (we already have official WhatsApp through AWS). Reading other people's Gmail needs the restricted `gmail.readonly` scope, which requires Google verification and a yearly CASA assessment.
@@ -104,7 +104,7 @@ Do not adopt YouPI-PG as code or as a service. It duplicates UPG with weaker ema
 **Recommended path: improve UPG with YouPI's ideas (no YouPI code).**
 1. **Statement reconciliation, about 3–4 days.** Owners upload a bank statement CSV. Its rows become trusted `upi_bank_observations`, auto-match `awaiting_confirmation` intents by UTR and amount, and fill `suggestions` on the confirmations page.
 2. **Optional second observer, about 1.5–2 weeks.** An in-house Android notification listener (or an Expo module in `mobile-service/client`) posts HMAC-signed, device-bound credits into `insertObservation`. It is for banks whose emails lag. Needs a privacy review.
-3. **Docs and controls, about 1 day.** State in `docs/PAYMENTS_UPI.md` that UPG requires a merchant VPA on a current account, and add a daily-volume warning.
+3. **Docs and controls, about 1 day.** State in `infra/docs/PAYMENTS_UPI.md` that UPG requires a merchant VPA on a current account, and add a daily-volume warning.
 
 **If YouPI must be evaluated anyway (gated):**
 - **Phase 0, about 1 week of calendar time.** A written license from the maintainers, a legal opinion and bank confirmation. Stop if any is missing.

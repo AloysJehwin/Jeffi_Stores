@@ -1,5 +1,5 @@
 --
--- Incidents in Support (controller-service/src/lib/owner-support/incidents, docs/CONTROLLER_SUPPORT.md): one problem
+-- Incidents in Support (controller-service/src/lib/owner-support/incidents, infra/docs/CONTROLLER_SUPPORT.md): one problem
 -- that many owners report. A report points at the conversation it came from; the timeline holds every change, the
 -- team's notes and files, the fix notice and what owners add from the portal.
 --

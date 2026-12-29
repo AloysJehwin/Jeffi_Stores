@@ -1,5 +1,5 @@
 // Outreach workflows: n8n-style graphs of typed nodes. Shared by the engine, the API and the canvas, so this file and
-// node-manifest.ts import nothing at runtime. Design: docs/plans/OUTREACH_WORKFLOWS.md.
+// node-manifest.ts import nothing at runtime. Design: infra/docs/plans/OUTREACH_WORKFLOWS.md.
 
 import type { StickyNote } from './portable'
 
@@ -26,7 +26,7 @@ export const OPEN_RUN_STATUSES: readonly WorkflowRunStatus[] = ['running', 'wait
 export const STEP_STATUSES = ['ok', 'error', 'waiting', 'blocked', 'skipped'] as const
 export type WorkflowStepStatus = (typeof STEP_STATUSES)[number]
 
-/** Re-runs a node that took an error exit or failed, after a pause that can grow (docs/plans/WORKFLOWS_UPGRADE.md). */
+/** Re-runs a node that took an error exit or failed, after a pause that can grow (infra/docs/plans/WORKFLOWS_UPGRADE.md). */
 export interface NodeRetry {
   /** Attempts in all, the first included: 2 to 10. */
   maxAttempts: number
@@ -131,7 +131,7 @@ export interface WorkflowGraph {
   edges: WorkflowEdge[]
   /** Sticky notes on the canvas (WP3.3); never run, never part of `nodes`. */
   notes?: StickyNote[]
-  /** Builders (docs/plans/WORKFLOW_BUILDER_NODES.md): boxes around nodes that make one thing. Layout only; never run. */
+  /** Builders (infra/docs/plans/WORKFLOW_BUILDER_NODES.md): boxes around nodes that make one thing. Layout only; never run. */
   groups?: NodeGroup[]
 }
 

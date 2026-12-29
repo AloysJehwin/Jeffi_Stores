@@ -46,11 +46,11 @@ rows, and from `tenant_id` elsewhere. Rows with none, or the flagship's NIL id, 
 
 | Piece | Where |
 | --- | --- |
-| Fields (client-safe), source and actor-type labels | `packages/store-core/src/lib/filters/fields/platform-audit.ts` |
-| Source adapters (one per table: list SQL, detail SQL, id parsing) | `packages/store-core/src/lib/platform-audit/sources.ts` |
-| The timeline (`UNION ALL` of the enabled adapters) | `packages/store-core/src/lib/filters/entities/platform-audit.ts` |
-| Access check | `packages/store-core/src/lib/platform-audit/access.ts` |
-| Export definition | `packages/store-core/src/lib/export/definitions/platform.ts` |
+| Fields (client-safe), source and actor-type labels | `infra/shared/store-core/src/lib/filters/fields/platform-audit.ts` |
+| Source adapters (one per table: list SQL, detail SQL, id parsing) | `infra/shared/store-core/src/lib/platform-audit/sources.ts` |
+| The timeline (`UNION ALL` of the enabled adapters) | `infra/shared/store-core/src/lib/filters/entities/platform-audit.ts` |
+| Access check | `infra/shared/store-core/src/lib/platform-audit/access.ts` |
+| Export definition | `infra/shared/store-core/src/lib/export/definitions/platform.ts` |
 | Page queries (first page + count, later pages, one event) | `controller-service/src/lib/audit/queries.ts` |
 | Page, loaders (server actions), components | `controller-service/src/app/(controller)/controller/audit/` |
 
@@ -93,7 +93,7 @@ Nothing else in the feature imports `controller-access` or reads the session.
 
 ## Tests
 
-- Unit: `packages/store-core/tests/lib/filters/platform-audit.test.ts`, `.../platform-audit/{sources,access}.test.ts`,
+- Unit: `infra/shared/store-core/tests/lib/filters/platform-audit.test.ts`, `.../platform-audit/{sources,access}.test.ts`,
   `.../export/platform-export.test.ts`, `controller-service/tests/lib/audit/queries.test.ts`.
 - UI: `controller-service/integration-tests/ui/audit/` (timeline, period, page and loaders).
 - Real Postgres: `controller-service/integration-tests/api-db/platform-audit.test.ts` (`npm run test:db`) seeds one

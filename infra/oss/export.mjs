@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Exports Jeffi_Stores to the Jeffi-ERP org: one repo per service (oss/repos.json) plus the org's .github repo.
+// Exports Jeffi_Stores to the Jeffi-ERP org: one repo per service (infra/oss/repos.json) plus the org's .github repo.
 //
-//   node oss/export.mjs --init [--upstream <rev>] [--only a,b]   first import: one snapshot commit per empty repo
-//   node oss/export.mjs [--upstream <rev>] [--only a,b] [--dry-run]   apply what changed since each repo's last export
+//   node infra/oss/export.mjs --init [--upstream <rev>] [--only a,b]   first import: one snapshot commit per empty repo
+//   node infra/oss/export.mjs [--upstream <rev>] [--only a,b] [--dry-run]   apply what changed since each repo's last export
 //
 // Env: GH_TOKEN (push to the org repos, open issues), OSS_BOT_NAME / OSS_BOT_EMAIL (commit identity in CI).
 // Every export commit carries "Upstream-Commit: <sha>": the org repos' merge pipeline skips those commits, and the
 // next export diffs from that sha. Changes apply 3-way, so contributions merged in the org but not yet promoted
-// survive; a conflict stops that repo and opens an issue there. Files under oss/templates and oss/workspace,
-// docs/CODE_STYLE.md and each repo's graph are "managed": rewritten on every export (the org's PR gate refuses
+// survive; a conflict stops that repo and opens an issue there. Files under infra/oss/templates and infra/oss/workspace,
+// infra/docs/CODE_STYLE.md and each repo's graph are "managed": rewritten on every export (the org's PR gate refuses
 // changes to them). Every changed file is scanned
-// with trufflehog before anything is pushed; findings not listed in oss/secret-scan-allow.txt stop that repo.
+// with trufflehog before anything is pushed; findings not listed in infra/oss/secret-scan-allow.txt stop that repo.
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -90,7 +90,7 @@ function gets(r, file) {
   return file.startsWith(`${r.path}/`) && !covered(file.slice(r.path.length + 1), [...(r.exclude ?? []), ...managedOf(r)])
 }
 
-// Each service repo gets its unit's code map (branch code-maps, scripts/graphify.mjs), cut again so that it names
+// Each service repo gets its unit's code map (branch code-maps, infra/scripts/graphify.mjs), cut again so that it names
 // only files that exist at U1 and that some repo publishes: a stale or private entry never leaves. undefined: the
 // maps can't be read, and the repo keeps the map it has.
 const MAPS = process.env.OSS_CODE_MAPS || 'refs/remotes/origin/code-maps'
@@ -133,7 +133,7 @@ function render(text, r) {
   return text.replace(/%%(\w+)%%/g, (m, k) => (k in vars ? vars[k] : m))
 }
 
-// Managed files for a repo: path → contents. Rendered from this checkout's oss/ (the same commit in CI).
+// Managed files for a repo: path → contents. Rendered from this checkout's infra/oss/ (the same commit in CI).
 function managedFiles(r, dir) {
   const files = new Map()
   if (r.name === ORG_REPO) {
@@ -142,8 +142,8 @@ function managedFiles(r, dir) {
     return files
   }
   files.set('LICENSE', monoGit(['show', `${U1}:LICENSE`], { binary: true }))
-  const style = run('git', ['show', `${U1}:docs/CODE_STYLE.md`], { allowFail: true })
-  if (style.status === 0) files.set('docs/CODE_STYLE.md', style.stdout)
+  const style = run('git', ['show', `${U1}:infra/docs/CODE_STYLE.md`], { allowFail: true })
+  if (style.status === 0) files.set('infra/docs/CODE_STYLE.md', style.stdout)
   let graph = serviceGraph(r)
   if (graph === undefined && dir && fs.existsSync(path.join(dir, 'graphify-out/graph.json'))) graph = fs.readFileSync(path.join(dir, 'graphify-out/graph.json'))
   if (graph) files.set('graphify-out/graph.json', graph)
@@ -160,7 +160,7 @@ function managedFiles(r, dir) {
     files.set('CLAUDE.md', render(fs.readFileSync(path.join(here, 'templates', 'workspace', 'CLAUDE.md'), 'utf8'), r))
   }
   const list = [...files.keys(), '.github/managed-files.txt'].sort()
-  files.set('.github/managed-files.txt', `# Written by the export from ${manifest.upstream.repo}; edits are overwritten. Change them there (oss/).\n${list.join('\n')}\n`)
+  files.set('.github/managed-files.txt', `# Written by the export from ${manifest.upstream.repo}; edits are overwritten. Change them there (infra/oss/).\n${list.join('\n')}\n`)
   return files
 }
 
@@ -287,13 +287,13 @@ async function exportRepo(r, workdir) {
     orgGit(dir, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
     snapshot(r, dir)
     writeManaged(dir, r)
-    // --force: Jeffi_Stores tracks some files its own .gitignore matches (scripts/*), and they must come along.
+    // --force: Jeffi_Stores tracks some files its own .gitignore matches (infra/scripts/*), and they must come along.
     orgGit(dir, ['add', '-A', '--force'])
     message = [
       `chore: import from ${manifest.upstream.repo}@${U1s}`,
       '',
       r.name === ORG_REPO
-        ? `Org community files, exported from ${manifest.upstream.repo} (oss/templates/org).`
+        ? `Org community files, exported from ${manifest.upstream.repo} (infra/oss/templates/org).`
         : `Snapshot of ${r.path ? `${r.path}/` : 'the workspace root files'} at ${manifest.upstream.repo}@${U1s}, without its history.`,
       '',
       `Upstream-Commit: ${U1}`,

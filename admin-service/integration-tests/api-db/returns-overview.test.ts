@@ -3,8 +3,8 @@
 // DB-backed (jeffi_test): Returns > Overview names the declarations of withdrawal still open first under "Needs attention",
 // with the store's day the oldest came in and a link to its tab; handled ones don't count, and replacements have none.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 type Handler = (req: any) => Promise<Response>
 

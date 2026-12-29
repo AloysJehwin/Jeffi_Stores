@@ -68,7 +68,7 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
   )
 }
 
-/** Standard page padding and block spacing: on phones a 16px edge and one 16px gap (docs/MOBILE_UI.md). */
+/** Standard page padding and block spacing: on phones a 16px edge and one 16px gap (infra/docs/MOBILE_UI.md). */
 // Bottom room for the assistant's floating button (--dock-offset), so the last row (a pager) scrolls clear of it.
 export function PageBody({ children }: { children: ReactNode }) {
   return <div className="p-4 md:p-6 md:pb-[calc(1.5rem+var(--dock-offset,0px))] space-y-5 max-md:space-y-4">{children}</div>

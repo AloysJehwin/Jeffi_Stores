@@ -3,8 +3,8 @@
 // DB-backed (jeffi_test): the list of shops from the open map on real tables. Only the map's answer is made up.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import { area, shop, town } from '../../tests/lib/outreach/shops/map-fixture'
 
 const h = vi.hoisted(() => ({ ask: vi.fn() }))

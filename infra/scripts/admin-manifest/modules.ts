@@ -3,11 +3,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
 
-export const ROOT = path.resolve(__dirname, '../..')
+export const ROOT = path.resolve(__dirname, '../../..')
 export const SP_NAMES = new Set(['sp', 'searchParams', 'qs'])
 
 const ALIASES: [string, string][] = [
-  ['@/', 'packages/store-core/src/'],
+  ['@/', 'infra/shared/store-core/src/'],
   ['@controller/', 'controller-service/src/'],
   ['@admin/', 'admin-service/src/'],
   ['@storefront/', 'storefront-service/src/'],
@@ -40,7 +40,7 @@ export function resolveSpec(spec: string, fromFile: string): string | null {
   else {
     for (const [a, to] of ALIASES) if (spec.startsWith(a)) base = path.join(ROOT, to, spec.slice(a.length))
     const pkg = /^@jeffi\/([^/]+)(\/.*)?$/.exec(spec)
-    if (!base && pkg) base = path.join(ROOT, 'packages', pkg[1], pkg[2] ? pkg[2].slice(1) : 'src/index')
+    if (!base && pkg) base = path.join(ROOT, 'infra/shared', pkg[1], pkg[2] ? pkg[2].slice(1) : 'src/index')
   }
   if (!base) return null
   for (const c of [base + '.ts', base + '.tsx', path.join(base, 'index.ts'), path.join(base, 'index.tsx'), base]) {

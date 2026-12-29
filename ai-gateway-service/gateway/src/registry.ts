@@ -1,6 +1,6 @@
 // The provider registry as the gateway sees it: rows from the control-plane DB (provider_registry, kind 'ai'), kept in
 // memory and refreshed on a timer. Empty (no pool, no table, no rows) it changes nothing: every accessor then answers
-// as if the registry did not exist. See docs/PROVIDER_REGISTRY.md.
+// as if the registry did not exist. See infra/docs/PROVIDER_REGISTRY.md.
 
 import type { ModelOption } from '../../sdk/types'
 import { setRegistryPrices, type RegistryPriceRow } from './pricing'

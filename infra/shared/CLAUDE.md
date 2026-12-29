@@ -2,7 +2,7 @@
 
 Shared TypeScript packages: tenancy, service auth, pricing, GST, wallet, push, bulk jobs, the CLI and more. `store-core/` has its own code map and notes.
 
-House rules: `docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
+House rules: `infra/docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
 
 ## Code map
 

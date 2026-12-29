@@ -1,4 +1,4 @@
-# Managed from %%upstream%% (oss/templates); changes here are overwritten by the next export.
+# Managed from %%upstream%% (infra/oss/templates); changes here are overwritten by the next export.
 #
 # A merge to main runs Pre-build (lint, type check), then Build (tests, production build), then stops at
 # "Approval · promote to Jeffi_Stores" (the `promote` environment; only maintainers can approve). After approval

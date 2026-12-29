@@ -67,7 +67,7 @@ provider. That out-of-memory error also left half the picture model on the card:
 ## 2. Models, in this order
 
 1. Release the gateway. Every razer text and picture call then runs `RAZER_MODEL` (`gemma4:12b`, in
-   `ai-platform/gateway/src/config.ts`), whatever the hint, the request or a store's saved choice names. Calls send
+   `ai-gateway-service/gateway/src/config.ts`), whatever the hint, the request or a store's saved choice names. Calls send
    `think: false`: a warm reply takes about 0.4 s, loading the model after five idle minutes about 7 s (the health
    check allows 60 s).
 2. The live gateway's start log: a line `... no longer read: razer runs gemma4:12b` names old per-hint settings still
@@ -99,8 +99,8 @@ Search vectors (`nomic-embed-text`) stay unless the founder moves them to Azure:
 1. The gateway lists an Azure embeddings deployment (`/v1/providers`).
 2. Choose Azure for embeddings in the controller's provider settings, and set `AI_EMBED_PROVIDER=azure` in the
    gateway's secret in both clouds (the answer cache follows it).
-3. Re-embed every store (`npx tsx scripts/backfill-tenant-embeddings.ts --all --force`, then `--flagship --force`)
-   and the platform index on the box (`EMBED_PROVIDER=azure node scripts/embed-everything.mjs`, with its
+3. Re-embed every store (`npx tsx infra/scripts/backfill-tenant-embeddings.ts --all --force`, then `--flagship --force`)
+   and the platform index on the box (`EMBED_PROVIDER=azure node infra/scripts/embed-everything.mjs`, with its
    `RAZER_PG_*` settings).
 4. Only then `ollama rm nomic-embed-text`.
 
@@ -122,7 +122,7 @@ into partition 3:
 No reinstall, no USB stick, one restart (two with `finish`). Until step 3 the old system stays as it was, and it
 starts again by itself if the new one doesn't come up.
 
-`ai-platform/deploy/overlays/razer/host/root-move.sh` does it in phases: `check`, `copy`, `switch`, `verify`,
+`infra/deploy/ai-platform/overlays/razer/host/root-move.sh` does it in phases: `check`, `copy`, `switch`, `verify`,
 `finish`, `grow`, and `undo`, the way back. It finds the partitions and UUIDs itself, checks before it changes
 anything, and asks for a typed word before each step that changes the disk or the boot.
 

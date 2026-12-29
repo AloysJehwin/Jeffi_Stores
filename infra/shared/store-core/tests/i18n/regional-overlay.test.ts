@@ -1,4 +1,4 @@
-// A store abroad reads the neutral overlay (packages/i18n/messages/en/intl) in every store app and in its mails;
+// A store abroad reads the neutral overlay (infra/shared/i18n/messages/en/intl) in every store app and in its mails;
 // an Indian store reads the catalogs exactly as before.
 import fs from 'node:fs'
 import path from 'node:path'

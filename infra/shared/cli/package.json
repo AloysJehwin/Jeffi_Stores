@@ -7,7 +7,7 @@
   "files": ["dist"],
   "engines": { "node": ">=20" },
   "license": "AGPL-3.0-only",
-  "repository": { "type": "git", "url": "git+https://github.com/AloysJehwin/Jeffi_Stores.git", "directory": "packages/cli" },
+  "repository": { "type": "git", "url": "git+https://github.com/AloysJehwin/Jeffi_Stores.git", "directory": "infra/shared/cli" },
   "publishConfig": { "access": "public" },
   "scripts": {
     "build": "node build.mjs",

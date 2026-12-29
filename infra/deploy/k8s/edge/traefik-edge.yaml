@@ -1,11 +1,11 @@
 # The AWS tenant edge (plan §6a, decision D4): a second Traefik on nodes labelled jeffi.io/edge=true (one t4g.small in
-# the stores' VPC with an Elastic IP, deploy/aws/edge). Store hosts and custom domains resolve to it, so a shopper's
+# the stores' VPC with an Elastic IP, infra/deploy/aws/edge). Store hosts and custom domains resolve to it, so a shopper's
 # request stays inside AWS: edge -> the store's node -> its pods. The flagship and platform hosts resolve to the Azure
 # core, whose bundled Traefik (platform/10-traefik.yaml) keeps serving them. Both read the same IngressRoutes,
 # TLSStore and certificates, so a store's routes need nothing new.
 # hostPort rather than hostNetwork: the pod keeps its kube-system pod address, which every store's NetworkPolicy
 # already admits (a host-network pod's traffic leaves from the node address over flannel and is refused). ServiceLB
-# runs only on the core (svccontroller.k3s.cattle.io/enablelb, deploy/azure/cloud-init/core.sh), so 80/443 are free.
+# runs only on the core (svccontroller.k3s.cattle.io/enablelb, infra/deploy/azure/cloud-init/core.sh), so 80/443 are free.
 # The edge never writes Ingress status (no ingressEndpoint), leaving that to the core's Traefik.
 # No proxy or CDN sits in front of it and hostPort keeps the client's address, so no X-Forwarded-* header is
 # believed: rate limits and the apps see the address that connected. Middlewares, the ServersTransport and the

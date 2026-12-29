@@ -2,7 +2,7 @@
 > ⚠️ **SUPERSEDED (2026-08-18) — the "no code written yet" line below is NO LONGER TRUE.**
 > The multi-tenant foundation and provisioning engine are **built and committed** on
 > `feat/multitenant-foundation` (PR #425). For current state, read
-> **`docs/SAAS_MULTITENANT_STATUS.md`**. Keep this file for design rationale and locked
+> **`infra/docs/SAAS_MULTITENANT_STATUS.md`**. Keep this file for design rationale and locked
 > decisions only.
 
 > Status: **Design / decisions locked (round 1).** No code written yet. Grounded in a full codebase survey (Aug 2026).
@@ -35,7 +35,7 @@ The app is a **single-tenant monolith**. Everything below is verified in code, n
 | Store config | Single store: name, logo, GST, address, **single warehouse** (origin pin, pickup name, seller addr) — all scalar values in `site_settings` k/v via `getBusinessValues()`. | `src/lib/site-controls.ts` |
 | Shipping | Delhivery via raw REST (no SDK). **One warehouse, one API key.** COD lifecycle `cod_pending→cod_collected→paid` per order. Quoted-vs-actual charge reconciliation **already built** (`delhivery_extra_charge`, `delhivery_billed_amount`). Return address hardcoded to Raipur/Chhattisgarh. | `src/lib/delhivery.ts`, `src/app/api/admin/orders/[id]/create-shipment/route.ts`, `src/app/api/admin/delhivery/sync-statuses/route.ts` |
 | Payments | **Razorpay only**, one merchant account. Order→verify(HMAC)→webhook(HMAC) flow with idempotent double-commit guard (`pending_payment_intents`). Full refunds only. RazorpayX used for **outbound supplier A/P** (not marketplace). **No Stripe, no subscriptions/mandates.** | `src/lib/razorpay.ts`, `src/app/api/razorpay/*`, `src/app/api/webhooks/razorpay/route.ts`, `database/payments.sql` |
-| Infra | **One EC2** (t4g.micro) blue/green on the same host, one Docker nginx proxying all subdomains to one `app_backend`. **No ALB, no autoscaling.** One RDS PG16, one public S3 bucket (`jeffi-stores-bucket`, prefix-namespaced). Dual mTLS for admin (nginx CA **and** API-GW v2 truststore). EventBridge starts/stops EC2+RDS daily (not 24/7). | `deploy/*`, `src/lib/s3.ts`, `deploy/aws/aws-infrastructure.yaml` |
+| Infra | **One EC2** (t4g.micro) blue/green on the same host, one Docker nginx proxying all subdomains to one `app_backend`. **No ALB, no autoscaling.** One RDS PG16, one public S3 bucket (`jeffi-stores-bucket`, prefix-namespaced). Dual mTLS for admin (nginx CA **and** API-GW v2 truststore). EventBridge starts/stops EC2+RDS daily (not 24/7). | `infra/deploy/*`, `src/lib/s3.ts`, `infra/deploy/aws/aws-infrastructure.yaml` |
 | Admin UI | `src/app/admin/` (40 sections). Nav array defined **inline in `src/app/admin/layout.tsx` L38–78**, filtered by `hasScope`. Icons in `AdminSidebarNav.tsx`. | `src/app/admin/layout.tsx`, `src/components/admin/AdminSidebarNav.tsx` |
 
 **The single most important architectural fact:** the codebase has **zero tenant dimension**. Multi-tenancy is greenfield. With RDS-per-tenant, we get to *avoid* rewriting all 438 DB call sites with `WHERE tenant_id = ?` — the tenant boundary becomes **which database connection you hold**, not a column on every query. That is the biggest reason RDS-per-tenant is actually pragmatic here despite its cost.
@@ -346,4 +346,4 @@ Each phase is shippable and de-risks the next. I'd gate Phase 0 on the two spike
 
 ---
 
-*Grounding: this plan is derived from a full survey of `middleware.ts`, `auth-sessions.ts`, `scopes.ts`, `db.ts`, `site-controls.ts`, `delhivery.ts`, the Delhivery/shipping routes, `razorpay.ts` + payment routes, `database/*.sql` (~127 tables, zero tenant columns), the `deploy/` infra, and the `admin/` UI. Every "today" claim is code-verified.*
+*Grounding: this plan is derived from a full survey of `middleware.ts`, `auth-sessions.ts`, `scopes.ts`, `db.ts`, `site-controls.ts`, `delhivery.ts`, the Delhivery/shipping routes, `razorpay.ts` + payment routes, `database/*.sql` (~127 tables, zero tenant columns), the `infra/deploy/` infra, and the `admin/` UI. Every "today" claim is code-verified.*

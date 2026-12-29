@@ -432,7 +432,7 @@ RDS `deletion_protection: false` — database can be dropped with a single API c
 Service scheduled to stop at 22:00 IST daily — 13 hours/day intentionally unavailable.
 
 **Recommendations:**
-1. Define RTO target (e.g. <30 min) and RPO target (e.g. <24h data loss) in `docs/ops/rto-rpo.md`
+1. Define RTO target (e.g. <30 min) and RPO target (e.g. <24h data loss) in `infra/docs/ops/rto-rpo.md`
 2. Enable RDS deletion protection immediately: `aws rds modify-db-instance --db-instance-identifier jeffi-stores-db --deletion-protection`
 3. Enable RDS Multi-AZ for <2-minute automated failover
 4. Document the deliberate scheduled-downtime decision as an ADR (cost/availability tradeoff)
@@ -454,7 +454,7 @@ Additional risks:
 1. Enable S3 versioning on `jeffi-stores-bucket` — zero-cost, do today
 2. Enable RDS deletion protection — do today
 3. Re-file SES production access request (previous case was denied)
-4. Write `docs/ops/disaster-recovery.md`: RDS restore procedure, EC2 rebuild, Redis data loss policy, S3 versioned restore
+4. Write `infra/docs/ops/disaster-recovery.md`: RDS restore procedure, EC2 rebuild, Redis data loss policy, S3 versioned restore
 5. Schedule `scripts/backup-live-db.sh` as EC2 cron with output to a separate S3 bucket, document retention (30 days)
 6. Add CloudWatch alarm on EC2 status checks and RDS `FreeStorageSpace`
 
@@ -507,7 +507,7 @@ Strong points: wishlist button has `aria-label`, share button has `aria-label`, 
 - E-invoice/E-way Bill deferred/blocked status
 - Rate limiting exempt for admin paths
 
-**Architecture diagrams:** None found. `deploy/aws/aws-infrastructure.yaml` contains traffic flow comments and partially compensates.
+**Architecture diagrams:** None found. `infra/deploy/aws/aws-infrastructure.yaml` contains traffic flow comments and partially compensates.
 
 **Recommendations:**
 1. Update ADR-0002 and ADR-0003 status from "Proposed" to "Accepted"
@@ -545,7 +545,7 @@ Strong points: wishlist button has `aria-label`, share button has `aria-label`, 
 | 19 | P2 | Delete `createSessionToken` dead code | 5 min | Accidental reuse risk |
 | 20 | P3 | Enable RDS Multi-AZ | 30 min config | 20–40 min RDS failure window |
 | 21 | P3 | Add coupon validation inside transaction with FOR UPDATE | 1 hr | Limit-bypass race |
-| 22 | P3 | Write `docs/ops/disaster-recovery.md` | 2 hr | No recovery procedure |
+| 22 | P3 | Write `infra/docs/ops/disaster-recovery.md` | 2 hr | No recovery procedure |
 | 23 | P3 | Add `.github/pull_request_template.md` and `CODEOWNERS` | 30 min | Ungated merges |
 | 24 | P3 | Add `revalidate = 120` to homepage, `revalidate = 60` to product pages | 1 hr | DB connection pressure |
 | 25 | P4 | Fix ARIA labels on cart quantity buttons and per-item actions | 2 hr | Accessibility |

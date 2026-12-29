@@ -461,12 +461,12 @@ describe('code sections: the interpreter re-checks the AST', () => {
 })
 
 describe('code sections: every class they draw is styled', () => {
-  const ROOT = path.resolve(__dirname, '../../../..')
+  const ROOT = path.resolve(__dirname, '../../../../..')
   // The parts' own default classes come from the app's stylesheet: the studio preview lost the Carousel's md: width.
   it.each(['controller-service', 'storefront-service', 'business-service', 'showcase-service'])('%s scans the code parts', async app => {
     const { content } = (await import(path.join(ROOT, app, 'tailwind.config.ts'))).default as { content: string[] }
     expect(content).toEqual(
-      expect.arrayContaining([path.join(ROOT, 'packages/store-core/src/components/**/*.{js,ts,jsx,tsx,mdx}'), path.join(ROOT, 'packages/store-core/src/lib/site/code/**/*.{ts,tsx}')])
+      expect.arrayContaining([path.join(ROOT, 'infra/shared/store-core/src/components/**/*.{js,ts,jsx,tsx,mdx}'), path.join(ROOT, 'infra/shared/store-core/src/lib/site/code/**/*.{ts,tsx}')])
     )
   })
 

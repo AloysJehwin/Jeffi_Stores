@@ -1,24 +1,24 @@
-// Reading and writing packages/i18n catalogs for the i18n scripts.
+// Reading and writing infra/shared/i18n catalogs for the i18n scripts.
 import fs from 'node:fs'
 import path from 'node:path'
 
-export const MESSAGES = 'packages/i18n/messages'
+export const MESSAGES = 'infra/shared/i18n/messages'
 export const SOURCE_LOCALE = 'en'
 export const NAMESPACE_RE = /^[a-z][a-zA-Z0-9-]*(\.[a-z][a-zA-Z0-9-]*)*$/
-/** Keys a live locale may still lack: the gaps from before the check. It only shrinks (scripts/i18n-check.mjs). */
-export const BASELINE = 'scripts/i18n-check-baseline.json'
+/** Keys a live locale may still lack: the gaps from before the check. It only shrinks (infra/scripts/i18n-check.mjs). */
+export const BASELINE = 'infra/scripts/i18n-check-baseline.json'
 
-/** LOCALE_INFO in packages/i18n/src/config.ts: code, native label, English name, Intl tag (null where the entry has
+/** LOCALE_INFO in infra/shared/i18n/src/config.ts: code, native label, English name, Intl tag (null where the entry has
  *  none) and status (null where the entry names none). */
 export function supportedLocales(root) {
-  const source = fs.readFileSync(path.join(root, 'packages/i18n/src/config.ts'), 'utf8')
+  const source = fs.readFileSync(path.join(root, 'infra/shared/i18n/src/config.ts'), 'utf8')
   const block = /LOCALE_INFO = \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? ''
   return [...block.matchAll(/^\s+([a-z]{2,3}): \{ label: '([^']*)', english: '([^']*)'(?:, status: '(live|beta|hidden)')?(.*)$/gm)]
     .map(m => ({ code: m[1], label: m[2], english: m[3], intl: /intl: '([^']*)'/.exec(m[5])?.[1] ?? null, status: m[4] ?? null }))
 }
 
 /** What a shopper reads: the storefront, checkout, account, mails, documents and the app. A beta language is
- *  translated these first (scripts/i18n-check.mjs --coverage). */
+ *  translated these first (infra/scripts/i18n-check.mjs --coverage). */
 export const SHOPPER_NAMESPACES = ['storefront', 'storefront.chrome', 'checkout', 'account', 'common', 'ui', 'auth', 'email', 'documents', 'mobile']
 
 /** The baseline as Map(namespace => Set(key)); empty without the file. */
@@ -96,7 +96,7 @@ export function treeLike(english, values, prefix = '') {
   return out
 }
 
-/** A store abroad's English (packages/i18n/src/messages.ts withOverlay): only the keys that read differently outside
+/** A store abroad's English (infra/shared/i18n/src/messages.ts withOverlay): only the keys that read differently outside
  *  India, one file per namespace. */
 export const OVERLAY = `${MESSAGES}/${SOURCE_LOCALE}/intl`
 

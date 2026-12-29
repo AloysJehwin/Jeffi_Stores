@@ -1,18 +1,18 @@
 #!/bin/bash
 # Self-hosted IRSA, AWS side: the IAM OIDC provider for the k3s issuer and one role per service account, assumed
 # with AssumeRoleWithWebIdentity from a projected token (audience sts.amazonaws.com). The pods get AWS_ROLE_ARN and
-# AWS_WEB_IDENTITY_TOKEN_FILE from deploy/k8s/overlays/azure, and every SDK's default chain picks them up.
+# AWS_WEB_IDENTITY_TOKEN_FILE from infra/deploy/k8s/overlays/azure, and every SDK's default chain picks them up.
 #   jeffi-irsa-app          jeffi:jeffi-app (storefront, admin, business, messaging, documents, public-api, mobile,
 #                           showcase): S3, End User Messaging (policies/app.json)
 #   jeffi-irsa-controller   jeffi:jeffi-stores-controller-service: the same, the fleet config, WhatsApp templates
-#                           and dev credentials (policies/controller.json), domain purchase (deploy/aws/domain-purchase-iam-policy.json)
+#                           and dev credentials (policies/controller.json), domain purchase (infra/deploy/aws/domain-purchase-iam-policy.json)
 #                           and store provisioning on EC2/RDS, the managed policy jeffi-tenant-provisioning
-#                           (= deploy/aws/tenant-provisioner-iam-policy.json)
+#                           (= infra/deploy/aws/tenant-provisioner-iam-policy.json)
 #   jeffi-irsa-cert-manager cert-manager:cert-manager: Route 53 DNS-01 in the jeffistores.in zone
 #   jeffi-irsa-ecr-pull     jeffi:ecr-refresh: the regcred pull secret
 # Run after publish-oidc.sh (the provider fetches the discovery document). Dry run by default (prints the trust
 # and permission policies); --apply creates or updates. Idempotent.
-# Usage: bash deploy/azure/irsa/aws-roles.sh [--apply]
+# Usage: bash infra/deploy/azure/irsa/aws-roles.sh [--apply]
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 ISSUER=${OIDC_ISSUER:-https://oidc.jeffistores.in}
@@ -30,7 +30,7 @@ trust() { # <namespace> <service account>
  "Condition":{"StringEquals":{"$HOST:aud":"sts.amazonaws.com","$HOST:sub":"system:serviceaccount:$1:$2"}}}]}
 JSON
 }
-# policies/<name>.json, else the AWS-side file deploy/aws/<name>-iam-policy.json (one copy, shared with the IAM user).
+# policies/<name>.json, else the AWS-side file infra/deploy/aws/<name>-iam-policy.json (one copy, shared with the IAM user).
 policy() {
   local f=$DIR/policies/$1.json; [ -f "$f" ] || f=$DIR/../../aws/$1-iam-policy.json
   sed -e "s/__ACCOUNT__/$ACCOUNT/g" -e "s/__ZONE__/$ZONE/g" "$f"

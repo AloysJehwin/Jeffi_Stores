@@ -2,7 +2,7 @@
 //
 // How the engine behaves when things go wrong around a node: loops, graphs that no longer match the manifest, contacts
 // that change mid-run, a worker that dies, two events for one run. The tests marked `it.fails` describe a gap in engine.ts
-// that is written up in docs/plans/WORKFLOW_NODES_AUDIT.md; once the fix there is applied, delete the `.fails`.
+// that is written up in infra/docs/plans/WORKFLOW_NODES_AUDIT.md; once the fix there is applied, delete the `.fails`.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { addRunTo, edge, line, makePool, newDb, node, stepLog, type FakeDb } from './engine-harness'
 
@@ -342,7 +342,7 @@ describe('an executor that breaks its contract', () => {
   })
 })
 
-// ---- runtime core: fencing, heartbeat, abort, poison runs, context caps, subjects, onError (docs/plans/WORKFLOWS_N8N_PARITY.md WP1.1) ----
+// ---- runtime core: fencing, heartbeat, abort, poison runs, context caps, subjects, onError (infra/docs/plans/WORKFLOWS_N8N_PARITY.md WP1.1) ----
 
 describe('fencing: one advancer per run', () => {
   it('an advancer that lost its lease writes nothing; the one that holds it finishes the run', async () => {

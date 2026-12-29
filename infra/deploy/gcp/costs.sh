@@ -5,7 +5,7 @@
 # The billing export itself (Billing > Billing export > BigQuery export, standard usage cost) is turned on in the console.
 # COSTS_GCP_PROJECT defaults to the gcloud project; COSTS_GCP_BILLING_DATASET is `project.dataset` of the export.
 # Dry run by default (prints what it would do); --apply creates or updates. Idempotent.
-# Usage: COSTS_GCP_BILLING_DATASET=proj.dataset bash deploy/gcp/costs.sh [--apply]
+# Usage: COSTS_GCP_BILLING_DATASET=proj.dataset bash infra/deploy/gcp/costs.sh [--apply]
 set -euo pipefail
 ISSUER=${OIDC_ISSUER_URL:-https://oidc.jeffistores.in}
 SA_SUBJECT=${CONTROLLER_SA:-system:serviceaccount:jeffi:jeffi-stores-controller-service}
@@ -70,7 +70,7 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$PROJECT" --
 echo "workloadIdentityUser: granted"
 
 echo
-echo "Settings for the controller (scripts/team-access-secret.sh COSTS_GCP_...=...):"
+echo "Settings for the controller (infra/scripts/team-access-secret.sh COSTS_GCP_...=...):"
 echo "  COSTS_GCP_BILLING_TABLE=$DATASET.gcp_billing_export_v1_<ACCOUNT>   (the export table's real name)"
 echo "  COSTS_GCP_WIF_AUDIENCE=$AUDIENCE"
 echo "  COSTS_GCP_SERVICE_ACCOUNT=$SA"

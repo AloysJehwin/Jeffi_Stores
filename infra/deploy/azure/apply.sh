@@ -3,8 +3,8 @@
 # restrictions) and `what-if` only, nothing created. --core adds the k3s core VM (second pass, after kv-sync.sh).
 # The Postgres admin password (the self-hosted pod's superuser) is generated on the first pass and read back from Key
 # Vault afterwards; it goes through a 0600 parameters file, never argv or the terminal.
-# The self-hosted Postgres disk and backup resources are always deployed; the managed server is deploy/azure/postgres.
-# Usage: bash deploy/azure/apply.sh [--core] [--apply]
+# The self-hosted Postgres disk and backup resources are always deployed; the managed server is infra/deploy/azure/postgres.
+# Usage: bash infra/deploy/azure/apply.sh [--core] [--apply]
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}

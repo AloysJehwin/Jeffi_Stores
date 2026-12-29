@@ -1,4 +1,4 @@
-// Everyday lead agents beside the Showcase ones (docs/plans/WORKFLOWS_PLATFORM.md section 3). Same format and rules as
+// Everyday lead agents beside the Showcase ones (infra/docs/plans/WORKFLOWS_PLATFORM.md section 3). Same format and rules as
 // builtin.ts: Markdown only, no backticks, tools from the catalog on channels they run on. Lead agents have no inputs
 // (the contact is the lead). The shopper agents that used to live here are parked in shopper-library.ts.
 

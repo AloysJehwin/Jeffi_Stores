@@ -1,4 +1,4 @@
--- controller-service: indexes (control-plane set). Load order comes from scripts/db-files.mjs.
+-- controller-service: indexes (control-plane set). Load order comes from infra/scripts/db-files.mjs.
 
 -- ── Indexes (beyond PK/UNIQUE-backed) ──
 CREATE INDEX IF NOT EXISTS idx_tenants_plan_id ON public.tenants USING btree (plan_id);

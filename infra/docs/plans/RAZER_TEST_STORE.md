@@ -1,6 +1,6 @@
 # Test store on the Razer box
 
-**Status:** approved and built 2026-12-20 (`deploy/test-store/`, its README has the commands). The deploy key and the Tailscale
+**Status:** approved and built 2026-12-20 (`infra/deploy/test-store/`, its README has the commands). The deploy key and the Tailscale
 rule are in place; the repository variable `TEST_STORE` switches the pipeline on.
 
 **Goal:** one permanent Enterprise store (storefront, admin, business portal, messaging, documents) on the Razer box, set up by
@@ -27,7 +27,7 @@ that wait, only the newest is released. Run by hand, the workflow takes any comm
 
 | Topic | Choice | Why |
 |---|---|---|
-| Separation | The box has its own platform database and its own controller. | Store apps read the platform database directly (`packages/store-core/src/lib/tenant-registry/shared.ts`). Sharing live's would open it to a home network, and the live controller would include the store in crons, billing and rollouts. |
+| Separation | The box has its own platform database and its own controller. | Store apps read the platform database directly (`infra/shared/store-core/src/lib/tenant-registry/shared.ts`). Sharing live's would open it to a home network, and the live controller would include the store in crons, billing and rollouts. |
 | Runtime | Docker Compose, on settings taken from live's own store renderer, controller manifest and edge rules at the commit being released. | The box's Kubernetes serves live's OCR and AI pictures and has run out of disk before. A setting or route added for live still arrives here; a new kind of service stops the release until `compose.yml` has it. |
 | Databases | Two Postgres containers on the box, with TLS: the platform's and the store's own. | As on live, where each store has its own. |
 | Cloud access | A dedicated AWS role and Azure identity, taken with one-hour tokens the box signs. They reach two test buckets, a test CDN and a test vault, and nothing of live's. | Founder's choice. No long-lived cloud key on the box. |
@@ -53,7 +53,7 @@ that wait, only the newest is released. Run by hand, the workflow takes any comm
 ## A store abroad (2026-12-24)
 The same platform also holds a German store, `teststore-de` (EUR, Europe/Berlin), for changes that only stores outside India
 show. It has its own database, Redis and services, and is up only while it is tested, because the box is short of memory
-(`deploy/test-store/README.md`, The store abroad).
+(`infra/deploy/test-store/README.md`, The store abroad).
 
 ## What it does not show
 - Creating a store's servers on AWS or Azure, and live's Kubernetes rollout itself.
@@ -70,7 +70,7 @@ show. It has its own database, Redis and services, and is up only while it is te
 
 ## Same as a provisioned store (founder, 2026-12-20)
 The store comes out as the provisioning engine (`controller-service/src/lib/provisioning/`) leaves a new Enterprise tenant.
-`deploy/test-store/provision.ts` queues a job in the box's registry and the engine's own step runner works through it, once;
+`infra/deploy/test-store/provision.ts` queues a job in the box's registry and the engine's own step runner works through it, once;
 a job that failed goes on from its step at the next release.
 
 | Engine step | Test store |
@@ -86,7 +86,7 @@ a job that failed goes on from its step at the next release.
 | `activate`, `connect_crons`, `build_site` | The engine's: the "store is live" email, the jobs' ping, the default pre-built site. |
 
 **Address.** A new store needs no DNS change: `*.jeffistores.in` and its certificate reach live's edge. So live's edge has routes
-for the test store's hosts only (`deploy/k8s/platform/49-test-store.yaml`), which pass over Tailscale to the box. The box
+for the test store's hosts only (`infra/deploy/k8s/platform/49-test-store.yaml`), which pass over Tailscale to the box. The box
 believes the client certificate that edge passes on, so its port is open to live's servers alone. A release of `main` brings the
 routes; the box then moves with `setup.sh --public jeffistores.in` and a release. With the box off, only these hosts fail. No
 new store can take the name (`createTenant`).

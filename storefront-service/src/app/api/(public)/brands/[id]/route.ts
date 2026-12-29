@@ -8,7 +8,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
 import { BRAND } from '@/lib/i18n/content/entities/catalog'
 
-// The brand page's public profile (docs/BRAND_CATEGORY_PLAN.md §3.1) for the app; an admin GET keeps SELECT *.
+// The brand page's public profile (infra/docs/BRAND_CATEGORY_PLAN.md §3.1) for the app; an admin GET keeps SELECT *.
 const PUBLIC_BRAND_COLUMNS = [
   'id', 'name', 'slug', 'description', 'website', 'logo_url', 'logo_dark_url', 'logo_square_url',
   'tagline', 'story', 'brand_type', 'banner_desktop_url', 'banner_mobile_url', 'brand_color',

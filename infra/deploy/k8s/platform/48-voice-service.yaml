@@ -15,7 +15,7 @@ kind: ConfigMap
 metadata: { name: voice-wif-minter, namespace: jeffi }
 data:
   minter.mjs: |
-    // Modelled on ai-platform/scripts/local-wif-token.mjs: signs a 1 h RS256 JWT and rewrites it every 30 min.
+    // Modelled on ai-gateway-service/scripts/local-wif-token.mjs: signs a 1 h RS256 JWT and rewrites it every 30 min.
     import { createPrivateKey, sign } from 'node:crypto'
     import { readFileSync, renameSync, writeFileSync } from 'node:fs'
     const KEY = process.env.WIF_KEY_FILE || '/keys/wif-issuer.pem'

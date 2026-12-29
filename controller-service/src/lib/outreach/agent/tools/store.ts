@@ -5,7 +5,7 @@ import type { ToolContext, ToolDef, ToolResult } from '../types'
 import { ALL, refusal, s, str } from './common'
 import { sendSms } from './messaging'
 
-// Flagship-store tools (docs/plans/OUTREACH_AGENTS.md §4). Each wraps agent/store/* inside the flagship context and
+// Flagship-store tools (infra/docs/plans/OUTREACH_AGENTS.md §4). Each wraps agent/store/* inside the flagship context and
 // touches only the job's own entities: its order, checkout and product references (re-read live and re-checked against
 // the contact's phone) or the contact's own orders. Sends go through the gates in store/messaging.ts and are recorded in
 // outreach_messages. Nothing here cancels an order or moves money. The store layer is imported on use: it pulls in

@@ -1,7 +1,7 @@
 # Admin sign-in security
 
 How admins sign in to a store's admin panel (`admin.<root>`, `admin-<slug>.<root>`, `admin.<store domain>`) and how each admin
-picks their own factors. The platform controller (`controller.<root>`) has its own identity: `docs/CONTROLLER_TEAM_ACCESS.md`.
+picks their own factors. The platform controller (`controller.<root>`) has its own identity: `infra/docs/CONTROLLER_TEAM_ACCESS.md`.
 
 ## Layers
 
@@ -58,7 +58,7 @@ it:
   code counts as a fresh step-up.
 
 One policy for every store's admins. The controller has its own sign-in with a fixed floor (passkey or
-authenticator every sign-in, a fresh step-up within 15 min for any write): `docs/CONTROLLER_TEAM_ACCESS.md`.
+authenticator every sign-in, a fresh step-up within 15 min for any write): `infra/docs/CONTROLLER_TEAM_ACCESS.md`.
 
 A policy change that leaves an admin with nothing allowed asks them to prove a factor they already have, then set up
 an allowed one, before the session is issued; it never lets a fresh enrolment stand in for an existing factor. Only an
@@ -119,7 +119,7 @@ app.
 
 The controller no longer uses this sign-in. It has its own identity (`controller_users`), passkeys, authenticator,
 recovery codes, sessions (`controller_sid`, `controller_sessions`), onboarding and audit, with no link to `admins`:
-see `docs/CONTROLLER_TEAM_ACCESS.md`. Its passkeys use the controller host as relying party, so `relyingPartyFor`
+see `infra/docs/CONTROLLER_TEAM_ACCESS.md`. Its passkeys use the controller host as relying party, so `relyingPartyFor`
 returns null there and no admin passkey ceremony runs on that host. Its floor matches this page's strictest settings: a
 passkey or authenticator code at every sign-in, and a fresh one (15 min) before any change.
 
@@ -135,7 +135,7 @@ passkey or authenticator code at every sign-in, and a fresh one (15 min) before 
 
 ## Code
 
-- `packages/store-core/src/lib/auth/factors.ts`: the rules (pure, shared with the UI)
+- `infra/shared/store-core/src/lib/auth/factors.ts`: the rules (pure, shared with the UI)
 - `admin-factors.ts` (state, policy, codes, lockout, audit), `passkeys.ts` (WebAuthn via `@simplewebauthn/server`),
   `admin-login.ts` (sign-in steps), `account-security.ts` (signed-in changes, step-up, reset),
   `admin-session-auth.ts`

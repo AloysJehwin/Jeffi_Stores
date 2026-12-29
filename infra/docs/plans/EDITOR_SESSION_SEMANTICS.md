@@ -51,7 +51,7 @@ Discard at any step deletes the draft regardless of snapshot.
 
 ## Draft locks: one editor per draft
 
-A draft belongs to one admin at a time. The lock is a row in `draft_locks`, keyed by `(resource_type, resource_id)`; the shared logic is `packages/draft-locks` (`@jeffi/draft-locks`), wrapped by `controller-service/src/lib/admin/draft-locks.ts` and `document-service/src/lib/draft-locks.ts`. Lockable types and their write scopes are the package registry (`DRAFT_RESOURCES`): products, brands, categories, coupons, review forms, suppliers, offers, campaigns, homepage, mailer messages, invoices, quotations, purchase orders, new POs and PO receipts.
+A draft belongs to one admin at a time. The lock is a row in `draft_locks`, keyed by `(resource_type, resource_id)`; the shared logic is `infra/shared/draft-locks` (`@jeffi/draft-locks`), wrapped by `controller-service/src/lib/admin/draft-locks.ts` and `document-service/src/lib/draft-locks.ts`. Lockable types and their write scopes are the package registry (`DRAFT_RESOURCES`): products, brands, categories, coupons, review forms, suppliers, offers, campaigns, homepage, mailer messages, invoices, quotations, purchase orders, new POs and PO receipts.
 
 ### Ownership
 

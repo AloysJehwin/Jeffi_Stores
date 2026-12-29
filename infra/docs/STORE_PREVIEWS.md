@@ -3,7 +3,7 @@
 A shop sees its own store before it signs up or pays: its name, its colours and a few products in a ready-made design,
 on a link nobody can guess. Making one costs nothing: no AI, only our designs, example products and free library photos.
 
-**Making a preview contacts nobody.** Whoever sends the link asks `docs/SHOP_CONTACT_RULES.md` first.
+**Making a preview contacts nobody.** Whoever sends the link asks `infra/docs/SHOP_CONTACT_RULES.md` first.
 
 ## Make one
 

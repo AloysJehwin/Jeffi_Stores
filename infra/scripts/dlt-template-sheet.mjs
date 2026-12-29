@@ -1,7 +1,7 @@
 // Prints a CSV of every SMS template in the seed catalog, ready to review before anything is registered on the
 // Airtel DLT portal: slug, category, header, header_note, DLT body ({{var}} and {var} become {#var#}, links {#url#}), cta_domains, length, encoding, segments.
 //
-//   node scripts/dlt-template-sheet.mjs > docs/DLT_SMS_TEMPLATES.csv     (Node 22.18+ / 24, strips the TS types)
+//   node infra/scripts/dlt-template-sheet.mjs > infra/docs/DLT_SMS_TEMPLATES.csv     (Node 22.18+ / 24, strips the TS types)
 //
 // Length is the DLT body as printed: each {#var#} counts 7 characters and, in GSM-7, its braces cost 2 septets each.
 // That is a conservative estimate; the real text is shorter or longer by what each variable is filled with.
@@ -92,6 +92,6 @@ export function toCsv(rows) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const here = dirname(fileURLToPath(import.meta.url))
-  const { CATALOG } = await import(pathToFileURL(resolve(here, '../messaging-service/seed/catalog.ts')).href)
+  const { CATALOG } = await import(pathToFileURL(resolve(here, '../../messaging-service/seed/catalog.ts')).href)
   process.stdout.write(toCsv(rowsFor(CATALOG)))
 }

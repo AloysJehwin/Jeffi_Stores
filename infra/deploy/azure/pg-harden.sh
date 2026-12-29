@@ -1,18 +1,18 @@
 #!/bin/bash
-# Bring the running flagship Postgres up to deploy/k8s/overlays/azure/postgres.yaml without a restart (the
+# Bring the running flagship Postgres up to infra/deploy/k8s/overlays/azure/postgres.yaml without a restart (the
 # StatefulSet is OnDelete): 1. the databases' CA and the flagship's certificate (db-tls.yaml); 2. tls-init's own
 # script, read from the manifest, run in the pod: the certificate and pg_hba.conf (scram, the socket too) onto the
 # data disk; 3. connection and DDL logging (ALTER SYSTEM); 4. a reload and checks (no hba errors, the certificate
 # verifies against the CA, the socket wants a password). Idempotent; dry run without --apply.
 # Clients can verify only after this: then switch DB_SSL to verify with DB_SSL_CA (flagship-postgres-tls's ca.crt) in
 # patches/*-identity.yaml, TENANT_PLATFORM_DB_SSL in patches/provisioning.yaml, and the backup to verify-full.
-# Usage: JEFFI_CLOUD=azure bash deploy/azure/pg-harden.sh [--apply]
+# Usage: JEFFI_CLOUD=azure bash infra/deploy/azure/pg-harden.sh [--apply]
 export JEFFI_CLOUD=azure
 APPLY=false; for a in "$@"; do [ "$a" = --apply ] && APPLY=true; done
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../k8s/db/lib.sh"
 db_target
-[ "$FLAGSHIP_DB" = pod ] || { echo "pg-harden.sh is for the pod; the managed server's TLS and logging are server parameters (deploy/azure/postgres/server.bicep)" >&2; exit 2; }
+[ "$FLAGSHIP_DB" = pod ] || { echo "pg-harden.sh is for the pod; the managed server's TLS and logging are server parameters (infra/deploy/azure/postgres/server.bicep)" >&2; exit 2; }
 NS=$AZ_PG_NAMESPACE POD=flagship-postgres-0 OVERLAY=$HERE/../k8s/overlays/azure
 k() { kubectl -n "$NS" "$@"; }
 

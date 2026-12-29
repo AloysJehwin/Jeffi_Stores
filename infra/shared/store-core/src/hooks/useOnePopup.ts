@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 
-// One pop-up at a time (docs/MOBILE_UI.md): a menu or popover that opens closes the others; a dialog or sheet that opens
+// One pop-up at a time (infra/docs/MOBILE_UI.md): a menu or popover that opens closes the others; a dialog or sheet that opens
 // closes them too, but is never closed by another. What it sits in stays: a list of a field in a pop-up's form, a
 // select in a dialog.
 export interface OnePopup {

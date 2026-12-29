@@ -11,8 +11,8 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./deploy/active-upstream.conf:/etc/nginx/conf.d/upstream.conf:ro
-      - ./deploy/nginx-servers.conf:/etc/nginx/conf.d/servers.conf:ro
+      - ./infra/deploy/active-upstream.conf:/etc/nginx/conf.d/upstream.conf:ro
+      - ./infra/deploy/nginx-servers.conf:/etc/nginx/conf.d/servers.conf:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - ./certbot-webroot:/var/www/certbot:ro
       - ./certs:/etc/nginx/certs:ro

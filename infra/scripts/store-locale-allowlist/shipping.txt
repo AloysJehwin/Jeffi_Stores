@@ -1,6 +1,6 @@
 # Store-locale allowlist, shipping: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
-# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/shipping/courier-edd.ts time
-packages/store-core/src/lib/shipping/delivery-speed.ts time
+infra/shared/store-core/src/lib/shipping/courier-edd.ts time
+infra/shared/store-core/src/lib/shipping/delivery-speed.ts time

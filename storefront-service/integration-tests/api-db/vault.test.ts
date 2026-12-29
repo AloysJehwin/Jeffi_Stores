@@ -13,8 +13,8 @@
 //   /api/vault/pdf-worker, /api/vault/local/[...path] — filesystem/local-storage, no Postgres.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 // Session cookie value → the token_hash stored on auth_sessions (sha256 hex). pgcrypto's digest()
 // is not installed in jeffi_test, so hash in JS rather than in SQL.

@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Meta Ads (Facebook and Instagram) console (lib/meta-ads): the connected ad account mirrored per

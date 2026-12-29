@@ -1,9 +1,9 @@
 #!/bin/bash
-# The whole go-live (docs/GO_LIVE_RUNBOOK.md) in one run. With the site up: preflight, build + push the images,
+# The whole go-live (infra/docs/GO_LIVE_RUNBOOK.md) in one run. With the site up: preflight, build + push the images,
 # rehearse the DB steps on a fresh dump. Then one confirmation and the window: freeze, backup, core resize,
 # schema, control-plane merge, secrets, release, seeds, document-host DNS, pool capacity, verify, unfreeze.
 # Stops at the first failure (site still frozen) and prints how to resume or roll back.
-# Usage: bash deploy/k8s/go-live.sh [--dry-run] [--skip-rehearsal] [--from <step>]
+# Usage: bash infra/deploy/k8s/go-live.sh [--dry-run] [--skip-rehearsal] [--from <step>]
 #   --dry-run  read-only previews of every step (no build, no writes)
 [ -n "${OUT_DIR:-}" ] || OUT_DIR=$HOME/Documents/db-backups/go-live-$(date +%Y%m%d-%H%M)
 source "$(dirname "$0")/db/lib.sh"
@@ -12,13 +12,13 @@ while [ $# -gt 0 ]; do case $1 in --from) FROM=${2:?step}; shift ;; --skip-rehea
 case $FROM in [1-9]|1[0-2]) ;; *) echo "--from takes 1-12" >&2; exit 1 ;; esac
 export STAMP OUT_DIR
 CORE_TYPE=${CORE_TYPE:-r7g.medium}
-DB=$REPO/deploy/k8s/db; BOOT=$REPO/deploy/k8s/bootstrap
+DB=$REPO/infra/deploy/k8s/db; BOOT=$REPO/infra/deploy/k8s/bootstrap
 mkdir -p "$OUT_DIR"; exec > >(tee -a "$OUT_DIR/go-live.log") 2>&1
 flag() { if $DRY_RUN; then echo --dry-run; else echo --yes; fi; }
 would() { echo "(dry run) would: $*"; }
 
 preflight() {
-  [ -z "$(git -C "$REPO" status --porcelain -- controller-service messaging-service document-service public-api-service packages deploy database admin-service/database storefront-service/database business-service/database scripts/db-files.mjs package.json package-lock.json vendor)" ] ||
+  [ -z "$(git -C "$REPO" status --porcelain -- controller-service messaging-service document-service public-api-service infra/shared infra/deploy admin-service/database storefront-service/database business-service/database infra/scripts/db-files.mjs package.json package-lock.json infra/vendor)" ] ||
     { echo "Uncommitted changes: commit first." >&2; return 1; }
   echo "commit $(git -C "$REPO" rev-parse --short HEAD), AWS $(aws sts get-caller-identity --query Arn --output text)"
   [ -f "$SSH_KEY" ] || { echo "Missing $SSH_KEY" >&2; return 1; }
@@ -26,7 +26,7 @@ preflight() {
   k8s_tunnel; kubectl get nodes
   tunnel; psql_app jeffi_stores -Atc "SELECT 'jeffi_stores reachable as ' || current_user"
   [ "$FROM" -gt 4 ] || psql_master jeffi_stores -Atc "SELECT 'master login works (' || current_user || ')'" ||
-    { echo "RDS rejects the master password stored in jeffi/production; reset it first (docs/GO_LIVE_RUNBOOK.md, The day before)." >&2; return 1; }
+    { echo "RDS rejects the master password stored in jeffi/production; reset it first (infra/docs/GO_LIVE_RUNBOOK.md, The day before)." >&2; return 1; }
   echo "EventBridge schedules (none may stop RDS or the core node in the next two hours):"
   aws scheduler list-schedules --query 'Schedules[].[Name,State]' --output text 2>/dev/null || echo "  (could not list)"
 }
@@ -86,13 +86,13 @@ s12() { if $DRY_RUN; then would "freeze.sh off"; else bash "$BOOT/freeze.sh" off
 TITLES=("" "Freeze writes" "Backup" "Core node → $CORE_TYPE" "Schema" "Control-plane merge" "Secrets and bucket"
   "Release" "Seeds" "Document-host DNS" "Pool capacity" "Verify" "Unfreeze")
 HINTS=(""
-  "Nothing has changed. bash deploy/k8s/bootstrap/freeze.sh off brings the site back."
-  "Nothing has changed in the DB. bash deploy/k8s/bootstrap/freeze.sh off brings the site back."
+  "Nothing has changed. bash infra/deploy/k8s/bootstrap/freeze.sh off brings the site back."
+  "Nothing has changed in the DB. bash infra/deploy/k8s/bootstrap/freeze.sh off brings the site back."
   "The DB is untouched. Resuming this step starts a stopped core (within the vCPU limit); or start it and unfreeze."
   "The diff runs in one transaction, so nothing applied if it failed there; manual.sql is idempotent."
   "The row copy is one transaction. If the tables exist but the copy failed, drop them from jeffi_stores first."
   "bash $OUT_DIR/secrets-rollback.sh restores the previous secret versions."
-  "See docs/GO_LIVE_RUNBOOK.md, Rollback, step 7."
+  "See infra/docs/GO_LIVE_RUNBOOK.md, Rollback, step 7."
   "The site is up; this only seeds templates."
   "Rollback: the change batch in $OUT_DIR/rollback.json."
   "The site is up."
@@ -104,7 +104,7 @@ trap 'rc=$?; if [ $rc -ne 0 ] && $PRE; then
   echo "Stopped before the window: nothing in production changed. Fix it and re-run (pushed images are reused)." >&2
 elif [ $rc -ne 0 ] && [ $CUR -gt 0 ]; then
   echo "Step $CUR (${TITLES[$CUR]}) failed. ${HINTS[$CUR]}" >&2
-  echo "Fix it, then resume: OUT_DIR=$OUT_DIR bash deploy/k8s/go-live.sh --from $CUR" >&2; fi; run_exit_hooks' EXIT
+  echo "Fix it, then resume: OUT_DIR=$OUT_DIR bash infra/deploy/k8s/go-live.sh --from $CUR" >&2; fi; run_exit_hooks' EXIT
 
 say "Preflight"
 preflight

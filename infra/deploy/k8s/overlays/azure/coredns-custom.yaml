@@ -1,4 +1,4 @@
-# For the managed flexible server (deploy/azure/postgres): its name, jeffi-prod-pg.postgres.database.azure.com, resolves
+# For the managed flexible server (infra/deploy/azure/postgres): its name, jeffi-prod-pg.postgres.database.azure.com, resolves
 # to its private address only through Azure DNS, reached from the core directly and from the AWS nodes over the core's
 # Tailscale route to 168.63.129.16 (nodes run tailscale --accept-routes). Unused while the flagship is the pod.
 # k3s's CoreDNS imports every *.server key of this ConfigMap.

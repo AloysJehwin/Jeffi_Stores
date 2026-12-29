@@ -19,7 +19,7 @@ Asked on 2026-12-12 as one batch. Four features, built in rounds of at most two 
 ## 1. Shipping providers and Shiprocket
 
 - **Provider layer.**
-  - `packages/store-core/src/lib/shipping/providers/` holds a `DeliveryProvider` interface (`types.ts`), with `delhivery.ts` wrapping today's code, a new `shiprocket.ts`, and `index.ts` to pick the provider.
+  - `infra/shared/store-core/src/lib/shipping/providers/` holds a `DeliveryProvider` interface (`types.ts`), with `delhivery.ts` wrapping today's code, a new `shiprocket.ts`, and `index.ts` to pick the provider.
   - Every admin, storefront and cron caller goes through it; no raw carrier URLs remain in routes.
 - **Features each provider must cover:**
   - serviceability;
@@ -140,7 +140,7 @@ Asked on 2026-12-12 as one batch. Four features, built in rounds of at most two 
   - Each member connects Google: `openid email`, `calendar.events`, `gmail.send` (sensitive scopes, not restricted, so no CASA assessment).
   - A meeting becomes a Calendar event with a Meet link, and Google sends the invites. The Meetings tab lists the member's upcoming events.
   - "Email this" sends a message or channel summary through the member's Gmail.
-  - Shared Google code lives in `packages/store-core/src/lib/google/` (calendar, gmail, oauth). The workflow nodes keep their own copy for now.
+  - Shared Google code lives in `infra/shared/store-core/src/lib/google/` (calendar, gmail, oauth). The workflow nodes keep their own copy for now.
 - **Notifications.**
   - Admin: the bell (`admin_notifications`, category `team`).
   - Controller: an in-app unread badge.

@@ -43,7 +43,7 @@ function makeRequest(id: string, body?: unknown) {
 }
 
 // NOTE: TOKEN = process.env.DELHIVERY_API_KEY is captured as a module-level const
-// at import time. The vitest environment has DELHIVERY_API_KEY set (via vitest.config.ts
+// at import time. The vitest environment has DELHIVERY_API_KEY set (via infra/vitest.config.ts
 // or beforeEach below), so TOKEN is truthy and the 503 branch is NOT reachable in tests.
 // We test all other branches instead.
 

@@ -3,9 +3,9 @@ import { surges } from '@/lib/compute/validate'
 import type { K8sObject } from './client'
 
 // The production baseline of a store's pods (tenant-workload.ts renders them). The platform's manifests carry the
-// same: docs/plans/infra/K8S_WORKLOADS.md.
+// same: infra/docs/plans/infra/K8S_WORKLOADS.md.
 
-/** Defined in deploy/k8s/platform/00-namespaces.yaml, which a release applies before any store. */
+/** Defined in infra/deploy/k8s/platform/00-namespaces.yaml, which a release applies before any store. */
 export const TENANT_PRIORITY_CLASS = 'jeffi-tenant'
 
 /** Telemetry settings, copied into the namespace by tenant-compute.ts; absent changes nothing. */

@@ -18,7 +18,7 @@ import {
 
 // Transactional: it reports a change to the customer's own points balance, so like an order-status
 // email it is not subject to the marketing opt-out.
-// The reference for a message in the recipient's language (docs/plans/I18N.md, Sending messages).
+// The reference for a message in the recipient's language (infra/docs/plans/I18N.md, Sending messages).
 export async function sendReferralRewardEmail(userId: string, points: number) {
   const user = await queryOne<{ email: string; first_name: string | null; preferred_locale: string | null }>(
     `SELECT email, first_name, preferred_locale FROM users WHERE id = $1 AND is_active = TRUE AND is_guest = FALSE`,

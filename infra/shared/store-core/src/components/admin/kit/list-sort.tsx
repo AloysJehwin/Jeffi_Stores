@@ -89,7 +89,7 @@ export function SortArrow({ state, busy }: { state: SortDir | null; busy?: boole
 
 /** A card list has no column titles to click: the same sort as a dropdown plus a direction button, below md (`wide`: at
  * every width, for a list without titles). With `count` it is the list's first line: the row count at the start, the sort
- * at the end (docs/MOBILE_UI.md). */
+ * at the end (infra/docs/MOBILE_UI.md). */
 export function SortBar({
   cols,
   sort,

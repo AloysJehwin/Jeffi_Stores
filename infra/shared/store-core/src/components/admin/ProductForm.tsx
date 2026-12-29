@@ -6879,7 +6879,7 @@ export default function ProductForm({
 
         </LockedFieldset>
 
-        {/* Form Actions — shared editor bottom bar. See docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
+        {/* Form Actions — shared editor bottom bar. See infra/docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
         <div className={trActive ? undefined : 'contents'} hidden={trActive}>
         <FormFooter
           sticky

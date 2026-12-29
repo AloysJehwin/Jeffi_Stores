@@ -6,10 +6,10 @@
 # Values are never printed: plain settings as KEY=VALUE arguments, a secret by hidden prompt (KEY) or from a file
 # (KEY --file <path>, e.g. the GitHub App's .pem; stored single-line with \n escapes everywhere).
 #
-#   scripts/team-access-secret.sh TEAM_AWS_ROLE_ARN=arn:aws:iam::...:role/jeffi-team-access TEAM_AWS_CONSOLE_URL=https://...
-#   scripts/team-access-secret.sh TEAM_TAILSCALE_API_KEY
-#   scripts/team-access-secret.sh TEAM_GITHUB_PRIVATE_KEY --file ~/Downloads/jeffi-team-access.private-key.pem
-#   scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY        (hidden prompt)
+#   infra/scripts/team-access-secret.sh TEAM_AWS_ROLE_ARN=arn:aws:iam::...:role/jeffi-team-access TEAM_AWS_CONSOLE_URL=https://...
+#   infra/scripts/team-access-secret.sh TEAM_TAILSCALE_API_KEY
+#   infra/scripts/team-access-secret.sh TEAM_GITHUB_PRIVATE_KEY --file ~/Downloads/jeffi-team-access.private-key.pem
+#   infra/scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY        (hidden prompt)
 #   flags: --only prod|local   --dry-run (names and targets only)
 # The controller pod reads its secret at startup: restart it after a prod change (printed at the end).
 set -euo pipefail
@@ -51,13 +51,13 @@ if $DRY; then echo "would set $KEYS in:$($PROD && echo " $SM_ID (Secrets Manager
 if $PROD; then
   # Through the two sanctioned writers (set-secret.sh, kv-sync.sh --patch), one key at a time, each value single-line
   # (\n escaped; the connectors unescape) because --patch reads one line.
-  REPO=$(cd "$(dirname "$0")/.." && pwd)
+  REPO=$(cd "$(dirname "$0")/../.." && pwd)
   python3 -I -c 'import json,os,sys
 for k, v in json.load(open(sys.argv[1])).items(): open(os.path.join(sys.argv[2], k), "w").write(v.replace("\n", "\\n"))' "$TMP/new.json" "$TMP"
   for k in ${KEYS//,/ }; do
-    out=$(bash "$REPO/scripts/set-secret.sh" "$k" --file "$TMP/$k" --only production --yes --no-restart 2>&1) || { printf '%s\n' "$out" | tail -3 >&2; exit 1; }
+    out=$(bash "$REPO/infra/scripts/set-secret.sh" "$k" --file "$TMP/$k" --only production --yes --no-restart 2>&1) || { printf '%s\n' "$out" | tail -3 >&2; exit 1; }
     printf '%s\n' "$out" | grep -E "written|already set|Rollback" || true
-    out=$({ cat "$TMP/$k"; echo; } | AZ_KEY_VAULT=$KV bash "$REPO/deploy/azure/kv-sync.sh" --patch "$KV_NAME" "$k" --apply 2>&1) || { printf '%s\n' "$out" | tail -3 >&2; exit 1; }
+    out=$({ cat "$TMP/$k"; echo; } | AZ_KEY_VAULT=$KV bash "$REPO/infra/deploy/azure/kv-sync.sh" --patch "$KV_NAME" "$k" --apply 2>&1) || { printf '%s\n' "$out" | tail -3 >&2; exit 1; }
     printf '%s\n' "$out" | grep -E "written" || true
     rm -f "$TMP/$k"
   done

@@ -1,11 +1,11 @@
-// Shopper agents, parked. They left the controller's catalog and templates (docs/plans/PLATFORM_AGENTS.md) and are
+// Shopper agents, parked. They left the controller's catalog and templates (infra/docs/plans/PLATFORM_AGENTS.md) and are
 // kept here for the admin panel, which will run them per store. Not in BUILTIN_SKILLS: the skills screen and API do
 // not list them. Installed skill rows in the DB still resolve, and a run whose ref names one of these slugs still loads
 // its text through store.ts builtinSkill. Same format and rules as builtin.ts and library.ts.
 
 import type { LibrarySkill } from './library'
 
-// Task agents for the flagship store (docs/plans/OUTREACH_AGENTS.md). Plain files on purpose: copy one, change the
+// Task agents for the flagship store (infra/docs/plans/OUTREACH_AGENTS.md). Plain files on purpose: copy one, change the
 // text, upload it. Their store tools come from agent/tools/store.ts; the runtime fills {{order.*}} and {{inputs.*}}.
 
 const POST_ORDER_REVIEW = `---

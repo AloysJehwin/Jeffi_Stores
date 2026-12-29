@@ -1,4 +1,4 @@
-// node --test scripts/check-rtl-classes.test.mjs
+// node --test infra/scripts/check-rtl-classes.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { areaOf, compare, countIn, parseList, parseReasons, physicalClasses } from './check-rtl-classes.mjs'
@@ -30,8 +30,8 @@ test('a pair with two sizes, or on two breakpoints, is not a mirror', () => {
 })
 
 test('sorts files into areas and leaves tests out', () => {
-  assert.equal(areaOf('packages/store-core/src/components/visitor/slides/Slides.tsx'), 'visitor')
-  assert.equal(areaOf('packages/store-core/src/components/ui/Select.tsx'), 'shared')
+  assert.equal(areaOf('infra/shared/store-core/src/components/visitor/slides/Slides.tsx'), 'visitor')
+  assert.equal(areaOf('infra/shared/store-core/src/components/ui/Select.tsx'), 'shared')
   assert.equal(areaOf('admin-service/src/app/page.tsx'), 'admin')
   assert.equal(areaOf('admin-service/integration-tests/ui/a.test.tsx'), null)
   assert.equal(areaOf('mobile-service/client/app/index.tsx'), null)

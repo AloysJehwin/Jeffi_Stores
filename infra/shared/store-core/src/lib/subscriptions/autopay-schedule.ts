@@ -1,4 +1,4 @@
-// PhonePe Autopay scheduling rules (pure; no server imports). docs/PAYMENTS_UPI.md, "PhonePe Autopay".
+// PhonePe Autopay scheduling rules (pure; no server imports). infra/docs/PAYMENTS_UPI.md, "PhonePe Autopay".
 
 import { INTERVAL_SPEC, isSubscriptionInterval, type SubscriptionInterval } from './intervals'
 

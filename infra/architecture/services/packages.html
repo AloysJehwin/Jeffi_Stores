@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shared packages · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html" aria-current="page">Shared packages</a></nav></header><main class="page">
 <h1>Shared packages</h1>
-<p class="lede">The libraries under <code>packages/</code> that more than one service uses: tenancy, service auth, the wallet, pricing, translations, resilience, telemetry and more. They are workspace packages in the monorepo, built into each service's image. None of them runs on its own. This page covers every package except store-core, which has <a href="../services/store-core.html">its own page</a>.</p>
+<p class="lede">The libraries under <code>infra/shared/</code> that more than one service uses: tenancy, service auth, the wallet, pricing, translations, resilience, telemetry and more. They are workspace packages in the monorepo, built into each service's image. None of them runs on its own. This page covers every package except store-core, which has <a href="../services/store-core.html">its own page</a>.</p>
 
 <section id="what">
 <h2>What they do and who uses them</h2>
@@ -24,7 +24,7 @@
 <tr><td><code>@jeffi/gst</code></td><td>Indian GST state codes.</td><td>documents, store-core</td></tr>
 <tr><td><code>@jeffi/site-blocks</code></td><td>The page document model for the site builder: blocks, slots, layouts, themes and templates. One definition per block drives validation, the editor's form, the AI's tool schema and the renderers. Editing operations are a separate entry, so pages that only render never load them.</td><td>controller, storefront, admin, showcase, store-core</td></tr>
 <tr><td><code>@jeffi/design-tokens</code></td><td>The storefront's colours and design tokens, the single source for the web's Tailwind setup and the mobile app's theme. Plain CommonJS, so both can load it without a build step.</td><td>store-core, and the mobile app's Tailwind config</td></tr>
-<tr><td><code>@jeffi_erp/cli</code></td><td>The <code>jeffi</code> command line for the admin and platform APIs. Its commands come from a manifest of the admin API (<code>packages/cli/manifest</code>), regenerated when routes change.</td><td>Developers and store admins, through the <a href="../services/public-api.html">public API</a>'s <code>/v1/admin</code></td></tr>
+<tr><td><code>@jeffi_erp/cli</code></td><td>The <code>jeffi</code> command line for the admin and platform APIs. Its commands come from a manifest of the admin API (<code>infra/shared/cli/manifest</code>), regenerated when routes change.</td><td>Developers and store admins, through the <a href="../services/public-api.html">public API</a>'s <code>/v1/admin</code></td></tr>
 </tbody>
 </table>
 <p><code>packages/graphify-out/</code> holds the fetched code map of this unit (gitignored), not a package.</p>
@@ -167,17 +167,17 @@ sequenceDiagram
 <section id="source">
 <h2>Source map</h2>
 <ul>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages">packages/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/tenancy/src">packages/tenancy/src/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/service-auth/src/index.ts">packages/service-auth/src/index.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/wallet/src/index.ts">packages/wallet/src/index.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/pricing/src/index.ts">packages/pricing/src/index.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/api-contracts/src/index.ts">packages/api-contracts/src/index.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/bulk/src/index.ts">packages/bulk/src/index.ts</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/i18n">packages/i18n/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/site-blocks/src">packages/site-blocks/src/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/telemetry/src">packages/telemetry/src/</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/packages/cli">packages/cli/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/infra/shared">infra/shared/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/infra/shared/tenancy/src">infra/shared/tenancy/src/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/service-auth/src/index.ts">infra/shared/service-auth/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/wallet/src/index.ts">infra/shared/wallet/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/pricing/src/index.ts">infra/shared/pricing/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/api-contracts/src/index.ts">infra/shared/api-contracts/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/bulk/src/index.ts">infra/shared/bulk/src/index.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/infra/shared/i18n">infra/shared/i18n/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/infra/shared/site-blocks/src">infra/shared/site-blocks/src/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/infra/shared/telemetry/src">infra/shared/telemetry/src/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/infra/shared/cli">infra/shared/cli/</a></li>
 </ul>
 </section>
 </main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

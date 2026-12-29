@@ -4,7 +4,7 @@ import { classOps, effectiveValue, readClasses, setOwn } from './classes'
 import { freeAt, placeFree } from './free'
 import { DESIGN_WIDTH, isSlide, pxText, pxToCqw, setCqwFont, textPx } from './slide'
 
-// The critique on code sections' trees (docs/plans/SITE_EDITOR_PLAN.md phase 4), without a browser: words too pale
+// The critique on code sections' trees (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4), without a browser: words too pale
 // for what is behind them, words too long for their slot, pictures with no description, headings out of order, and
 // free layers that run off a phone's screen, and, in a slide, layers past the frame and words sized in px. Pure, so the editor runs it on the page it holds and the server's
 // critique (lib/site/critique.ts) reads the same; fixes come back as design operations, or as an AI rewrite to ask for.

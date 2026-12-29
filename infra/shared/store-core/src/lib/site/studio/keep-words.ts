@@ -1,7 +1,7 @@
 import type { CodeNode, PageDoc } from '@jeffi/site-blocks'
 import { visitTree } from '../code/ids'
 
-// "Keep my words" (docs/plans/SITE_EDITOR_PLAN.md phase 4): when a page the owner changed by hand is designed again,
+// "Keep my words" (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4): when a page the owner changed by hand is designed again,
 // the words they wrote go to the AI with the brief (StudioBrief.keepWords), to be reused where they fit.
 
 const MAX_WORDS = 40

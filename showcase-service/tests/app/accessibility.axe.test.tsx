@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { expectNoViolations } from '../../../packages/store-core/integration-tests/helpers/axe'
+import { expectNoViolations } from '../../../infra/shared/store-core/integration-tests/helpers/axe'
 
 import AccessibilityStatement from '@/components/visitor/AccessibilityStatement'
 

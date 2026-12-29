@@ -18,7 +18,7 @@ runs:
         # SSM names each tunnel session <role session name>-<id>, and the deploy role may close only
         # GitHubActions-* (github-oidc.sh, OwnSessions). lib.sh closes them when a stage's script exits.
         role-session-name: GitHubActions
-    # scripts/db-files.mjs (the schema/migration manifest) runs in the DB stages; builtins only, no npm ci.
+    # infra/scripts/db-files.mjs (the schema/migration manifest) runs in the DB stages; builtins only, no npm ci.
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with: { node-version: 20 }
     - name: Tools and kubeconfig
@@ -38,4 +38,4 @@ runs:
         chmod 600 ~/.kube/jeffi-k3s.yaml
     - name: Release tag
       shell: bash
-      run: echo "TAG=$(bash deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_ENV" # needs the full history (fetch-depth 0)
+      run: echo "TAG=$(bash infra/deploy/k8s/bootstrap/image-tag.sh)" >> "$GITHUB_ENV" # needs the full history (fetch-depth 0)

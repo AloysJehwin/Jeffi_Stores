@@ -4,8 +4,8 @@
 // coupon, owners take it (lib/platform-coupons/claims.ts), and what may still change then.
 import crypto from 'crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
 
 const BASE = '/api/controller/marketing/coupons'

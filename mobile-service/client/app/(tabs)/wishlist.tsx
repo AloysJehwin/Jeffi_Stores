@@ -21,7 +21,7 @@ import {
 import TaxNote from '../../src/components/TaxNote'
 import PackNote from '../../src/components/product/PackNote'
 import { cardPrice } from '../../src/lib/pack'
-import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
 
 // Mirror of controller-service app/(storefront)/wishlist/page.tsx at the mobile breakpoint.
 

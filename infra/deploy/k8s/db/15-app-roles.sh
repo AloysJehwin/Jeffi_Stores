@@ -3,15 +3,15 @@
 # (rows only: SELECT/INSERT/UPDATE/DELETE, no DDL; new tables app_user creates get the same grants) and the NOLOGIN
 # jeffi_scenario_reader (SELECT on the campaign-scenario allowlist, scenario-tables.json). release-db.sh runs it after
 # the schema steps, so every release refreshes the grants. On Azure, jeffi_app's password is set from the Key Vault
-# secret pg-jeffi-app-password when it exists (created once by deploy/azure/pg-app-role.sh: the CI identity only reads
+# secret pg-jeffi-app-password when it exists (created once by infra/deploy/azure/pg-app-role.sh: the CI identity only reads
 # the vault); until then the role cannot log in and the services keep app_user. Idempotent.
-# Usage: bash deploy/k8s/db/15-app-roles.sh [--dry-run] [--yes]
+# Usage: bash infra/deploy/k8s/db/15-app-roles.sh [--dry-run] [--yes]
 source "$(dirname "$0")/lib.sh"
 refuse_if_aws_retired
 mkdir -p "$OUT_DIR"
 tunnel
 
-LIST=$REPO/packages/store-core/src/lib/campaigns/scenario-tables.json
+LIST=$REPO/infra/shared/store-core/src/lib/campaigns/scenario-tables.json
 [ -s "$LIST" ] || { echo "$LIST is missing or empty" >&2; exit 1; }
 TABLES=$(python3 -I -c 'import json, re, sys
 t = json.load(open(sys.argv[1]))
@@ -46,7 +46,7 @@ if $DRY_RUN; then
 fi
 confirm "Create or refresh jeffi_app and jeffi_scenario_reader and their grants?"
 
-psql_master jeffi_stores -1 -q -v migrator=app_user -v tables="$TABLES" -f "$REPO/deploy/k8s/db/app-roles.sql"
+psql_master jeffi_stores -1 -q -v migrator=app_user -v tables="$TABLES" -f "$REPO/infra/deploy/k8s/db/app-roles.sql"
 echo "app-roles.sql applied"
 
 if [ "$CLOUD" = azure ] && ! $REHEARSAL; then
@@ -57,7 +57,7 @@ if [ "$CLOUD" = azure ] && ! $REHEARSAL; then
     role_password jeffi_app "$d/pw"
     echo "jeffi_app's password set from pg-jeffi-app-password"
   else
-    echo "pg-jeffi-app-password is not in $AZ_KEY_VAULT: jeffi_app has no password yet, so it can't log in and the services keep app_user (deploy/azure/pg-app-role.sh)"
+    echo "pg-jeffi-app-password is not in $AZ_KEY_VAULT: jeffi_app has no password yet, so it can't log in and the services keep app_user (infra/deploy/azure/pg-app-role.sh)"
   fi
 fi
 

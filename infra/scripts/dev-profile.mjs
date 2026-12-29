@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `npm run dev:profile <name>`: the router plus only the apps you need, with a memory cap per app.
-// Guide: docs/LOCAL_DEVELOPMENT.md.
+// Guide: infra/docs/LOCAL_DEVELOPMENT.md.
 import os from 'node:os'
 import {
   APPS, ENV_FILE, OFFLINE_MARK, OVERRIDES_FILE, PROFILES, SERVICES, TEAM_ENV,
@@ -113,7 +113,7 @@ async function main() {
     // Each service has its own secret set. 'app' goes last so the apps keep their own values where keys repeat.
     const sets = [...picked.services, 'app'].join(',')
     const from = mode === 'aws' ? ['--from', 'aws'] : []
-    const ok = stream(process.execPath, [TEAM_ENV, 'run', ...from, '--set', sets, '--', process.execPath, 'scripts/dev-profile.mjs', ...argv, '--inner'])
+    const ok = stream(process.execPath, [TEAM_ENV, 'run', ...from, '--set', sets, '--', process.execPath, 'infra/scripts/dev-profile.mjs', ...argv, '--inner'])
     process.exit(ok ? 0 : 1)
   }
   if ((mode === 'offline' || mode === 'keep') && !readText(ENV_FILE)) fail('there is no .env.local. Run: npm run setup -- --creds offline')

@@ -4,7 +4,7 @@ import type { OutreachContact } from '../types'
 import { pendingTaskCount } from './runs'
 import type { AgentLimits, ToolDef } from './types'
 
-// Enforcement that no skill can switch off (docs/plans/OUTREACH_AGENT_SKILLS.md §4). Quota helpers return a refusal
+// Enforcement that no skill can switch off (infra/docs/plans/OUTREACH_AGENT_SKILLS.md §4). Quota helpers return a refusal
 // code, or null when the action may go ahead.
 
 const IST_MS = 330 * 60_000

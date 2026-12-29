@@ -1,5 +1,5 @@
 // Google product taxonomy (Merchant Center google_product_category). Server only: the snapshot is ~0.5 MB.
-// Refresh with `node scripts/refresh-google-taxonomy.mjs`.
+// Refresh with `node infra/scripts/refresh-google-taxonomy.mjs`.
 import data from './google-taxonomy.json'
 import { aiEnrich } from '@/lib/ai/enrich-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'

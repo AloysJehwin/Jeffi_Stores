@@ -14,8 +14,8 @@ import { entityOrderBy } from '@/lib/queries/shared'
 import { isListKey, listColumnsInitial, saveListColumns } from '@/lib/admin/list-columns'
 import { query, queryMany } from '@/lib/shared/db'
 
-const root = path.resolve(__dirname, '../../../../..')
-const MESSAGES = path.join(root, 'packages/i18n/messages')
+const root = path.resolve(__dirname, '../../../../../..')
+const MESSAGES = path.join(root, 'infra/shared/i18n/messages')
 const labelsOf = (locale: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(MESSAGES, locale, 'admin.kit.json'), 'utf8')).listTools.columns.label
 const OWN_LISTS = ['orders', 'products', 'customers', 'coupons', 'brands', 'categories', 'suppliers', 'business_customers', 'business_rfqs', 'enquiries', 'messaging', 'review_forms', 'subscriptions', 'wallet', 'amazon.listings', 'quotations', 'purchase-orders', 'cash_sale', 'packing_slips', 'pickups', 'returns', 'replacements', 'reviews', 'logs.email', 'logs.sms', 'logs.whatsapp', 'audit']
 // Every extra column of a list, also those that take a scope of their own.
@@ -37,7 +37,7 @@ describe('the extra columns of the admin lists', () => {
       fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => (d.isDirectory() ? walk(path.join(dir, d.name)) : d.name.endsWith('.tsx') ? [path.join(dir, d.name)] : []))
     const missing: string[] = []
     const seen = new Set<string>()
-    for (const f of [...walk(path.join(root, 'admin-service/src/app')), ...walk(path.join(root, 'packages/store-core/src/components'))]) {
+    for (const f of [...walk(path.join(root, 'admin-service/src/app')), ...walk(path.join(root, 'infra/shared/store-core/src/components'))]) {
       const src = fs.readFileSync(f, 'utf8')
       // A card list holds the person's columns as its cards' details.
       for (const [, key] of src.matchAll(/use\w*Details\(\{ list: '([^']+)'/g)) seen.add(key)

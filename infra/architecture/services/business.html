@@ -51,7 +51,7 @@
 <tr><td><code>/business/*</code> on any store host</td><td>The same pages under the store's site</td></tr>
 </tbody>
 </table>
-<p>The portal is sold from the Pro plan up. On other plans no business pod runs, and the store's ingress sends business paths to its storefront, which answers them with 404 (<code>hasBusinessPortal</code> in <code>packages/store-core/src/lib/compute/spec.ts</code>).</p>
+<p>The portal is sold from the Pro plan up. On other plans no business pod runs, and the store's ingress sends business paths to its storefront, which answers them with 404 (<code>hasBusinessPortal</code> in <code>infra/shared/store-core/src/lib/compute/spec.ts</code>).</p>
 </section>
 
 <section id="runs">
@@ -67,7 +67,7 @@
 <tr><td>Probes</td><td colspan="2"><code>/api/health</code> (startup and liveness) and <code>/api/ready</code> (readiness), sent with <code>Host: localhost</code></td></tr>
 </tbody>
 </table>
-<p>The image is built from <code>deploy/next-app.Dockerfile</code> with <code>APP=business-service</code>. Its build output is served under <code>/_business</code>. Locally: <code>npm run dev:app:business</code> on port 3012, behind the dev router on 3000. Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+<p>The image is built from <code>infra/deploy/next-app.Dockerfile</code> with <code>APP=business-service</code>. Its build output is served under <code>/_business</code>. Locally: <code>npm run dev:app:business</code> on port 3012, behind the dev router on 3000. Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
 </section>
 
 <section id="inside">
@@ -211,9 +211,9 @@ sequenceDiagram
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/business-service/database">business-service/database</a>: RFQ tables and trigger</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/src/app/api/(public)/business">storefront-service/src/app/api/(public)/business</a>: the portal's API</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/admin-service/src/app/api/(admin)/admin/business">admin-service/src/app/api/(admin)/admin/business</a>: approvals, discounts and RFQ replies</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/compute/spec.ts">packages/store-core/src/lib/compute/spec.ts</a>: which plans run the portal</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">packages/store-core/src/lib/service-routing.ts</a>: host and path routing</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-store-services.yaml">deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/compute/spec.ts">infra/shared/store-core/src/lib/compute/spec.ts</a>: which plans run the portal</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/service-routing.ts">infra/shared/store-core/src/lib/service-routing.ts</a>: host and path routing</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/40-store-services.yaml">infra/deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
 </ul>
 </section>
 </main>

@@ -1,4 +1,4 @@
-// node --test scripts/check-service-routes.test.mjs
+// node --test infra/scripts/check-service-routes.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -61,7 +61,7 @@ test('check fails on an allowlist entry for an unknown service', () => {
 })
 
 test('the repository passes its own route check (allowlist is shrink-only)', () => {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-  const out = execFileSync(process.execPath, [path.join(root, 'scripts/check-service-routes.mjs')], { encoding: 'utf8' })
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+  const out = execFileSync(process.execPath, [path.join(root, 'infra/scripts/check-service-routes.mjs')], { encoding: 'utf8' })
   assert.match(out, /Fastify service routes are referenced/)
 })

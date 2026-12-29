@@ -175,7 +175,7 @@ for it, and register the stop with `onStop`. A claimed send not yet started is q
   queued until that changes. Its Twilio status webhook has no inbox.
 - A bulk item that was `unknown` after a restart is reported by `@jeffi/bulk` as failed, though it may have gone.
 - The public API's batch route passes no dedupe key, so a batch re-run after a crash can send again.
-- `packages/store-core/src/instrumentation.ts`: `onStop(startOutboxRelay(trackWork))` so leftovers drain right after
+- `infra/shared/store-core/src/instrumentation.ts`: `onStop(startOutboxRelay(trackWork))` so leftovers drain right after
   a restart (without it, the relay starts with the first webhook or order the pod handles). A pod serving several stores only
   picks up one store's leftovers after that store's next payment webhook or order.
 - Failed Meta/Twilio webhooks were already acknowledged, so nothing redelivers them; their rows keep the payload for

@@ -5,7 +5,7 @@ import { withBreakpoint, type DesignOp } from '@jeffi/site-blocks/design'
 import { boxIn, createHandles } from './handles'
 import type { RichSession } from './rich-text'
 
-// The visual editor's side of the Site Builder canvas (docs/plans/SITE_EDITOR_PLAN.md), successor to
+// The visual editor's side of the Site Builder canvas (infra/docs/plans/SITE_EDITOR_PLAN.md), successor to
 // SitePreviewBridge. Dormant until the editor (components/site-editor) sends `site-editor:mode`; then a click selects
 // the element under it by its `data-e` node id (or the block, outside code sections), a double click edits an element
 // whose words are written out (`data-e-text`, never data) in place, and the editor's operations that the page can show

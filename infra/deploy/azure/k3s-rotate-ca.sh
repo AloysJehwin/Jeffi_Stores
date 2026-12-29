@@ -6,7 +6,7 @@
 #   --stage      generate the new CA set in /opt/k3s-rotate on the core (the live tls/ is not touched)
 #   --rotate     k3s certificate rotate-ca --force on that set, restart k3s, print the manual steps. Type-to-confirm.
 # Runs on the core through az vm run-command (no Tailscale or kubeconfig needed).
-# Usage: bash deploy/azure/k3s-rotate-ca.sh [--stage|--rotate]
+# Usage: bash infra/deploy/azure/k3s-rotate-ca.sh [--stage|--rotate]
 set -euo pipefail
 RG=${AZ_RG:-jeffi-prod-cin} VM=${AZ_CORE_VM:-jeffi-prod-core} STAGE=/opt/k3s-rotate
 K3S_REF=${K3S_REF:-v1.37.2+k3s1} # the cluster's version: the generator script from the same release

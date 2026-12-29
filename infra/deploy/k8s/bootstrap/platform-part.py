@@ -24,7 +24,7 @@ def part_of(o):
     md = o["metadata"]
     if (md.get("labels") or {}).get("jeffi.io/routes") == "platform":
         return "routes"
-    # A service's copy on the AWS tenant edge (deploy/k8s/edge) rolls with it.
+    # A service's copy on the AWS tenant edge (infra/deploy/k8s/edge) rolls with it.
     name = md["name"].removesuffix("-edge")
     if name in NAMES:
         return NAMES[name]

@@ -1,21 +1,21 @@
-// Builds packages/cli/manifest/admin-api.json from the admin route handlers (TypeScript compiler API).
-//   npx tsx scripts/gen-admin-manifest.ts           write the manifest
-//   npx tsx scripts/gen-admin-manifest.ts --check   fail when the committed manifest is stale
+// Builds infra/shared/cli/manifest/admin-api.json from the admin route handlers (TypeScript compiler API).
+//   npx tsx infra/scripts/gen-admin-manifest.ts           write the manifest
+//   npx tsx infra/scripts/gen-admin-manifest.ts --check   fail when the committed manifest is stale
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import ts from 'typescript'
-import { ALL_SCOPE_KEYS, getScopeForPath } from '../packages/store-core/src/lib/auth/scopes'
-import { assignCommandNames, type HostClass, type NamingRoute } from '../packages/cli/src/naming'
-import type { JsonSchema, Manifest, ManifestRoute, Overrides, QueryParam } from '../packages/cli/src/manifest-types'
+import { ALL_SCOPE_KEYS, getScopeForPath } from '../shared/store-core/src/lib/auth/scopes'
+import { assignCommandNames, type HostClass, type NamingRoute } from '../shared/cli/src/naming'
+import type { JsonSchema, Manifest, ManifestRoute, Overrides, QueryParam } from '../shared/cli/src/manifest-types'
 import { type Mod, ROOT, findExport, literalValue, loadMod, resolveSpec, unwrap } from './admin-manifest/modules'
 import { conv, looksZod } from './admin-manifest/zod'
 import { emitShape, hasContent, inferRequest } from './admin-manifest/infer'
 import { generatedSummary } from './admin-manifest/summary'
 import { declarationSchema } from './admin-manifest/types'
 
-const MANIFEST_PATH = path.join(ROOT, 'packages/cli/manifest/admin-api.json')
-const OVERRIDES_PATH = path.join(ROOT, 'packages/cli/manifest/overrides.json')
+const MANIFEST_PATH = path.join(ROOT, 'infra/shared/cli/manifest/admin-api.json')
+const OVERRIDES_PATH = path.join(ROOT, 'infra/shared/cli/manifest/overrides.json')
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 
 interface Source {
@@ -434,7 +434,7 @@ function main() {
   if (check) {
     const current = fs.existsSync(MANIFEST_PATH) ? fs.readFileSync(MANIFEST_PATH, 'utf8') : ''
     if (!fs.existsSync(OVERRIDES_PATH)) {
-      console.error('\npackages/cli/manifest/overrides.json is missing; run npm run cli:manifest')
+      console.error('\ninfra/shared/cli/manifest/overrides.json is missing; run npm run cli:manifest')
       process.exit(1)
     }
     if (current !== text) {
@@ -449,7 +449,7 @@ function main() {
       } catch {
         detail = 'the committed file is missing or not JSON'
       }
-      console.error(`\npackages/cli/manifest/admin-api.json is stale; run npm run cli:manifest and commit it.${detail ? `\n  ${detail}` : ''}`)
+      console.error(`\ninfra/shared/cli/manifest/admin-api.json is stale; run npm run cli:manifest and commit it.${detail ? `\n  ${detail}` : ''}`)
       process.exit(1)
     }
     console.log('\nThe admin API manifest is up to date.')

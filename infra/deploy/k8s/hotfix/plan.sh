@@ -1,5 +1,5 @@
 #!/bin/bash
-# What a run of hotfix.yml rolls (docs/HOTFIX.md), as job outputs and the run summary the approver reads:
+# What a run of hotfix.yml rolls (infra/docs/HOTFIX.md), as job outputs and the run summary the approver reads:
 #   push      the hotfix just squash-merged into production: its commit's HOTFIX.yml (a revert: the reverted
 #             hotfix's target, rolled at the reverted code). A push that is not one such commit (production moved
 #             to a release, a tooling change) rolls nothing.
@@ -9,7 +9,7 @@
 # db tag images (JSON) dry_run pr.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-source deploy/k8s/hotfix/lib.sh
+source infra/deploy/k8s/hotfix/lib.sh
 OUT=${GITHUB_OUTPUT:-/dev/stdout}
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/stdout}
 SHA=$(git rev-parse HEAD)
@@ -47,7 +47,7 @@ else
   [ "$MODE" != rollback ] || [ "$HF_DB" = none ] || die "a rollback undoes no database change: db must be none"
 fi
 
-TAG=$(bash deploy/k8s/bootstrap/image-tag.sh)
+TAG=$(bash infra/deploy/k8s/bootstrap/image-tag.sh)
 IMAGES='[]'
 if [ "$MODE" = deploy ]; then
   IMAGES="[\"$HF_APP\"]"

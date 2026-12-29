@@ -10,7 +10,7 @@
 #                            may only manage users under /jeffi/team/, only with the boundary, only in those groups
 #                            and read CloudTrail event history (cloudtrail:LookupEvents) for the members' activity
 # Dry run by default (prints what it would do); --apply creates or updates. Idempotent.
-# Usage: bash deploy/aws/team-access/apply.sh [--apply]
+# Usage: bash infra/deploy/aws/team-access/apply.sh [--apply]
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 export AWS_REGION=${AWS_REGION:-us-east-1}
@@ -36,7 +36,7 @@ TEAM_GROUPS=(
 
 echo "== team access in account $ACCOUNT"
 aws iam get-open-id-connect-provider --open-id-connect-provider-arn "arn:aws:iam::$ACCOUNT:oidc-provider/$ISSUER_HOST" >/dev/null ||
-  { echo "the $ISSUER_HOST OIDC provider is missing: run deploy/azure/irsa/aws-roles.sh --apply first" >&2; exit 1; }
+  { echo "the $ISSUER_HOST OIDC provider is missing: run infra/deploy/azure/irsa/aws-roles.sh --apply first" >&2; exit 1; }
 if ! $APPLY; then
   for p in "${POLICIES[@]}"; do IFS='|' read -r name file <<<"$p"; echo "-- policy $name"; doc "$file"; done
   for g in "${TEAM_GROUPS[@]}"; do IFS='|' read -r name arns <<<"$g"; echo "-- group $name: $arns"; done

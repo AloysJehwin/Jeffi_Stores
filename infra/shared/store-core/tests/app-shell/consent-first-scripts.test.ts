@@ -5,8 +5,8 @@ import { join } from 'node:path'
 // Guard: a store in Europe draws no Google script on the server (next/script writes a preload link to Google into
 // the HTML); ConsentScript adds each one after the visitor's choice. Every other store keeps next/script as it was.
 
-const ROOT = join(__dirname, '..', '..', '..', '..')
-const layout = readFileSync(join(ROOT, 'packages/store-core/src/app-shell/RootLayout.tsx'), 'utf8')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..')
+const layout = readFileSync(join(ROOT, 'infra/shared/store-core/src/app-shell/RootLayout.tsx'), 'utf8')
 const count = (re: RegExp) => layout.match(re)?.length ?? 0
 
 describe('Google scripts in RootLayout', () => {

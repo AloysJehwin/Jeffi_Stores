@@ -15,7 +15,7 @@ import {
 import { project, threeWayMerge, type ArrayKeys, type Content, type MergeConflict, type Resolution } from './draft-merge'
 import { adminName, currentRevision, lastTouch, recordRevision, revisionsSince } from './entity-revisions'
 
-// Several drafts per entity (docs/plans/MULTI_DRAFT_PLAN.md). A draft row is a branch: its own id
+// Several drafts per entity (infra/docs/plans/MULTI_DRAFT_PLAN.md). A draft row is a branch: its own id
 // (the lock key), author, the live content it started from (base) and that revision. Publish is a
 // three-way merge against the newest live; overlapping edits come back as a 409 to resolve.
 

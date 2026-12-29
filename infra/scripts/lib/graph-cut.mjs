@@ -2,21 +2,21 @@
 // (scripts, deploy, docs, tests, root files). A unit's map holds its own nodes, every relation written in its files,
 // and the far end of a relation into another unit as a stub node (external: true), which is how "who uses X" is
 // answered across units without a common map. The maps are built from one whole-repo extraction that is thrown away
-// (scripts/graphify.mjs build). No dependencies: scripts/graphify.mjs, scripts/check-conventions.mjs and
-// oss/export.mjs use it.
+// (infra/scripts/graphify.mjs build). No dependencies: infra/scripts/graphify.mjs, infra/scripts/check-conventions.mjs and
+// infra/oss/export.mjs use it.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// Most specific first. `packages` is every shared package except store-core (the same split as the Jeffi-ERP repos).
-export const SHARED_UNITS = ['packages/store-core', 'packages', 'ai-platform']
+// Most specific first. `infra/shared` is every shared package except store-core (the same split as the Jeffi-ERP repos).
+export const SHARED_UNITS = ['infra/shared/store-core', 'infra/shared']
 export const CATCH_ALL = 'infra'
 // The whole-repo extraction and graphify's AST cache (gitignored); never published.
 export const BUILD_DIR = '.graphify-build'
 export const MAP_DIR = 'graphify-out'
 
 const SERVICE = /^([a-z0-9][a-z0-9-]*-service)\//
-const ALIASES = { 'store-core': 'packages/store-core', documents: 'document-service', document: 'document-service' }
+const ALIASES = { 'store-core': 'infra/shared/store-core', packages: 'infra/shared', shared: 'infra/shared', 'ai-platform': 'ai-gateway-service', documents: 'document-service', document: 'document-service' }
 
 // A node with no file (a concept from the docs) belongs to the catch-all, so some map keeps it.
 export function unitOf(file = '') {
@@ -46,7 +46,7 @@ const LOCAL_ID = /^(users|home|private_tmp|tmp)_[a-z0-9_]*?(jeffi_?stor|claude_w
 export const scrubId = id => (LOCAL_ID.test(id) ? `ref_${createHash('sha1').update(id).digest('hex').slice(0, 16)}` : id)
 
 // Cached extractions can carry the absolute path of another checkout of this repo.
-export const repoPath = file => (file?.startsWith('/') ? file.replace(/^.*?\/(?=([a-z0-9-]+-service|ai-platform|packages|infra|tests|scripts)\/)/, '') : file)
+export const repoPath = file => (file?.startsWith('/') ? file.replace(/^.*?\/(?=([a-z0-9-]+-service|infra)\/)/, '') : file)
 
 // A published map leaves out what graphify fills in by itself: norm_label, the default weight and confidence_score,
 // and a link's source_file when its source node has the same.

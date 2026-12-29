@@ -61,7 +61,7 @@ export async function runnerOrders(pool: Pool, email: string) {
         `INSERT INTO orders (order_number, user_id, customer_email, customer_name, status, payment_status, payment_mode, subtotal, tax_amount,
            shipping_amount, total_amount, taxable_amount, cgst_amount, sgst_amount, is_igst, buyer_gstin, shipping_method, admin_notes,
            shipping_address_snapshot, billing_address_snapshot)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, false, $15, 'Standard', 'Made-up order for testing (deploy/test-store/provision.ts)', $16, $16)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, false, $15, 'Standard', 'Made-up order for testing (infra/deploy/test-store/provision.ts)', $16, $16)
          ON CONFLICT (order_number) DO NOTHING RETURNING id`,
         [o.n, o.business ? ids.business : ids.shop, email, who.name, state.status, state.payment_status, paidBy, sum('total'), sum('totalTax'),
           shipping, total, sum('taxableAmount'), sum('cgst'), sum('sgst'), o.business ? BUYER.gstin : null, JSON.stringify(who.address)]

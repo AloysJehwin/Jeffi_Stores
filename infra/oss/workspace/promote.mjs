@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns a commit merged into a Jeffi ERP repo into a pull request on Jeffi_Stores. Runs in the merge pipeline's
-// approval job, after a maintainer approves. Managed from Jeffi_Stores (oss/workspace/).
+// approval job, after a maintainer approves. Managed from Jeffi_Stores (infra/oss/workspace/).
 //
 //   node oss/promote.mjs --repo <name> --sha <merged sha> --src <org checkout, depth 2> --mono <Jeffi_Stores checkout> [--pr <n>]
 //

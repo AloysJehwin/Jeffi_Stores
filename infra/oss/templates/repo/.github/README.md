@@ -1,4 +1,4 @@
-<!-- Managed from %%upstream%% (oss/templates); edits here are overwritten by the next export. -->
+<!-- Managed from %%upstream%% (infra/oss/templates); edits here are overwritten by the next export. -->
 <p align="center"><a href="https://github.com/%%org%%"><img src="https://raw.githubusercontent.com/%%org%%/.github/main/assets/jeffi-erp-logo.svg" width="64" alt="Jeffi ERP"></a></p>
 
 # %%repo%%
@@ -24,7 +24,7 @@ npm run setup -- --creds offline       # clones every Jeffi ERP repo, then the d
 3. When both pass, a maintainer squash-merges it. The merge runs pre-build and build, then waits for a maintainer to approve the promotion.
 4. After approval the change is opened as a pull request on [%%upstream%%](https://github.com/%%upstream%%) and ships with a later release. While an earlier change from this repo is still open there, it joins that pull request as its own commit, author kept, and the review starts again. The export from that release brings it back here.
 
-`.github/`, `LICENSE`, `docs/CODE_STYLE.md` and the code map in `graphify-out/` (and `oss/` and `CLAUDE.md` in workspace) come from %%upstream%%, and Guard rejects pull requests that change them. Open an issue for those instead.
+`.github/`, `LICENSE`, `infra/docs/CODE_STYLE.md` and the code map in `graphify-out/` (and `oss/` and `CLAUDE.md` in workspace) come from %%upstream%%, and Guard rejects pull requests that change them. Open an issue for those instead.
 
 ## Checks
 

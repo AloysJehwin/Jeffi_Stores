@@ -6,15 +6,15 @@ not clipped by the scroll pane it was opened from.
 
 ## The shared piece
 
-- `packages/store-core/src/lib/shared/anchor.ts`: placement math (`placeFloating`: side + alignment, flip to the side
+- `infra/shared/store-core/src/lib/shared/anchor.ts`: placement math (`placeFloating`: side + alignment, flip to the side
   with more room, shift inside an 8px viewport margin), the fixed-position origin under a transformed ancestor, and the
   "trigger scrolled out of its pane" test.
-- `packages/store-core/src/hooks/useAnchoredPosition.ts`: `useAnchoredPosition(open, anchor, opts)` keeps a
+- `infra/shared/store-core/src/hooks/useAnchoredPosition.ts`: `useAnchoredPosition(open, anchor, opts)` keeps a
   `position: fixed` element placed (scroll in any pane, resize, visual viewport, size changes), and hides it while the
   trigger is scrolled out of view. `usePopoverDismiss(open, onDismiss, anchor)`: outside press and Escape; "inside"
   follows the React tree, so a nested popup in its own portal counts as inside its parent, and Escape closes the
   innermost one only. A touch that turns into a scroll does not dismiss.
-- `packages/store-core/src/components/ui/Popover.tsx`: `<Popover open anchor={triggerRef} placement="bottom-end"
+- `infra/shared/store-core/src/components/ui/Popover.tsx`: `<Popover open anchor={triggerRef} placement="bottom-end"
   onDismiss={close} className="…">`. Portals to `portalRoot()` (the ecom scope or `body`) at z-index 9999, carries
   `data-popover` and `data-side`; `sameWidth` for selects and typeaheads, `fit` to cap the height to the room,
   `portal={false}` to stay in place, `as="ul"` for listboxes.

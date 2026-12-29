@@ -1,5 +1,5 @@
 // No 'use client': PageHeader (server) and DetailHeader (client) share these.
-// Phones (docs/MOBILE_UI.md): the back link on a line of its own, then one line of icon, title and at most two
+// Phones (infra/docs/MOBILE_UI.md): the back link on a line of its own, then one line of icon, title and at most two
 // buttons of the control height (the main action and "…"), all centred on the title's first line (2px + a 28px line = the
 // middle of a 32px button).
 

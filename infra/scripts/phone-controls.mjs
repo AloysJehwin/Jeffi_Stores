@@ -1,34 +1,34 @@
 #!/usr/bin/env node
-// Raw controls onto the one control size (docs/MOBILE_UI.md): buttons, button-like links and fields with a height,
+// Raw controls onto the one control size (infra/docs/MOBILE_UI.md): buttons, button-like links and fields with a height,
 // padding or square of their own get the phone size beside it, so nothing moves from 768 px up (32 px ones become the
 // shared -control size). What it can't decide it lists for a person.
-//   node scripts/phone-controls.mjs [--write] [--json] [--quiet] [<file or folder>...]
-//   node scripts/phone-controls.mjs --check | --prune   the ratchet against LIST
+//   node infra/scripts/phone-controls.mjs [--write] [--json] [--quiet] [<file or folder>...]
+//   node infra/scripts/phone-controls.mjs --check | --prune   the ratchet against LIST
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-// What each file may still have (`{ "<path>": n }`). It only goes down: --prune lowers it, scripts/check-conventions.mjs
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+// What each file may still have (`{ "<path>": n }`). It only goes down: --prune lowers it, infra/scripts/check-conventions.mjs
 // fails a change that adds one.
-export const LIST = 'scripts/phone-controls-allowlist.json'
-export const ROOTS = ['admin-service/src', 'business-service/src', 'controller-service/src', 'storefront-service/src', 'packages/store-core/src/components', 'packages/store-core/src/app-shell']
+export const LIST = 'infra/scripts/phone-controls-allowlist.json'
+export const ROOTS = ['admin-service/src', 'business-service/src', 'controller-service/src', 'storefront-service/src', 'infra/shared/store-core/src/components', 'infra/shared/store-core/src/app-shell']
 export const SKIP = [
   /\.(test|spec|stories)\.tsx?$/, /\/(__tests__|integration-tests|ui-tests)\//,
   // Other sessions' files, and the store's own site design, which keeps its look.
-  /^packages\/store-core\/src\/components\/admin\/kit\/card-slot\.tsx?$/,
+  /^infra\/shared\/store-core\/src\/components\/admin\/kit\/card-slot\.tsx?$/,
   /\/lib\/dashboards\//,
   /^controller-service\/src\/app\/\(ecom\)\/ecom\/onboard\/showcase\/_builder\/PictureDialog\.tsx$/,
-  /^packages\/store-core\/src\/components\/visitor\/(site|home|slides|brand)\//,
+  /^infra\/shared\/store-core\/src\/components\/visitor\/(site|home|slides|brand)\//,
   /^storefront-service\/src\/app\/\(marketing\)\//,
   // A canvas you zoom: its nodes keep their size.
   /^controller-service\/src\/components\/outreach\/workflows\/canvas\//,
 ]
 // Functions of a file that are someone else's: the rest of the file is changed, these are left alone.
-const PROTECTED = [[/^packages\/store-core\/src\/components\/admin\/kit\/core\.tsx$/, ['Kpi', 'KpiGrid']], [/^packages\/store-core\/src\/components\/admin\/kit\/charts\.tsx$/, ['ChartCard']]]
+const PROTECTED = [[/^infra\/shared\/store-core\/src\/components\/admin\/kit\/core\.tsx$/, ['Kpi', 'KpiGrid']], [/^infra\/shared\/store-core\/src\/components\/admin\/kit\/charts\.tsx$/, ['ChartCard']]]
 // A person decided this control's size: `// phone-controls: keep (why)` on its line or just above it.
 const KEEP = /phone-controls: keep/
-const ALIASES = [['@admin/', 'admin-service/src/'], ['@controller/', 'controller-service/src/'], ['@business/', 'business-service/src/'], ['@storefront/', 'storefront-service/src/'], ['@/', 'packages/store-core/src/']]
+const ALIASES = [['@admin/', 'admin-service/src/'], ['@controller/', 'controller-service/src/'], ['@business/', 'business-service/src/'], ['@storefront/', 'storefront-service/src/'], ['@/', 'infra/shared/store-core/src/']]
 
 const CONTROL = /^(button|a|Link|LocaleLink|PdfLink|motion\.(button|a))$/
 const FIELD = /^(input|select)$/
@@ -469,7 +469,7 @@ export function main(argv = process.argv.slice(2)) {
     const loose = files(ROOTS.map(r => path.join(ROOT, r))).flatMap(f => looseAreas(fs.readFileSync(path.join(ROOT, f), 'utf8')).map(l => `${f}:${l}`))
     for (const at of loose) console.error(`${at}: hit-44 without a position (add relative): its area covers what lies around it`)
     const over = [...now].filter(([f, n]) => n > (list.get(f) ?? 0))
-    for (const [f, n] of over) console.error(`${f}: ${n} raw control(s), ${list.get(f) ?? 0} allowed (node scripts/phone-controls.mjs ${f})`)
+    for (const [f, n] of over) console.error(`${f}: ${n} raw control(s), ${list.get(f) ?? 0} allowed (node infra/scripts/phone-controls.mjs ${f})`)
     const lower = new Map([...list].map(([f, n]) => [f, Math.min(n, now.get(f) ?? 0)]).filter(([, n]) => n > 0))
     const stale = [...list].filter(([f, n]) => (lower.get(f) ?? 0) < n)
     if (argv.includes('--prune')) { if (stale.length) writeList(lower); console.log(`${LIST}: ${stale.length} lowered`) }

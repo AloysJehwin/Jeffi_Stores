@@ -16,16 +16,16 @@ are the store owner's.
 
 | Piece | Where |
 | --- | --- |
-| The page | `admin-service/src/app/(admin)/admin/whatsapp`, `packages/store-core/src/components/admin/whatsapp/app/**` (shell, list, thread, composer, info pane) |
-| API | `admin-service/.../api/(admin)/admin/whatsapp/**` (thin routes) over `packages/store-core/src/lib/whatsapp/**` and the shared chat bodies in `lib/support/inbox/api/**` (Support's routes use the same bodies) |
+| The page | `admin-service/src/app/(admin)/admin/whatsapp`, `infra/shared/store-core/src/components/admin/whatsapp/app/**` (shell, list, thread, composer, info pane) |
+| API | `admin-service/.../api/(admin)/admin/whatsapp/**` (thin routes) over `infra/shared/store-core/src/lib/whatsapp/**` and the shared chat bodies in `lib/support/inbox/api/**` (Support's routes use the same bodies) |
 | Link / unlink, AI settings | `lib/messaging/meta-connect.ts`, `app/{LinkPanel,SettingsDrawer,useEmbeddedSignup}` |
 | Timers and reminders | `lib/whatsapp/{timers,reminders}.ts`, swept every minute per store by `/api/cron/support-away-notify` |
-| Graph API client | `packages/store-core/src/lib/messaging/meta-graph.ts` (app), `messaging-service/src/providers/meta.ts` (templates, template sends) |
+| Graph API client | `infra/shared/store-core/src/lib/messaging/meta-graph.ts` (app), `messaging-service/src/providers/meta.ts` (templates, template sends) |
 | The store's number | control-plane `tenant_messaging_senders` row, provider `meta`, audience `customer`; the business token is encrypted in `config_enc`, the Cloud API ids sit in `meta` for webhook routing |
 | Webhook | `controller-service/src/app/api/(public)/webhooks/meta-whatsapp/route.ts` → `controller-service/src/lib/messaging/meta-webhook.ts`, routed by `phone_number_id` (messages) or WABA id (templates) to the store |
 | Chats | `support_sessions` with `channel = 'whatsapp'` and `wa_provider = 'meta'` (+ `pinned_at`, `archived_at`, `labels`, `ai_enabled`, `ai_timer_*`, `ai_reply_due_at`, `remind_*`), `support_messages` (`origin`: `phone` = sent from the WhatsApp Business app, `history` = imported, `auto` = AI on a timer; `reply_to_id`, `reactions`), media in the store's private Drive |
 | Templates | the store's own WABA; per-store state in `wa_meta_templates`, submitted and synced by `messaging-service/src/wa-meta.ts` |
-| AI | `packages/store-core/src/lib/support/wa-ai/**`, results in `support_ai_insights`; every call through the AI gateway |
+| AI | `infra/shared/store-core/src/lib/support/wa-ai/**`, results in `support_ai_insights`; every call through the AI gateway |
 
 Media never goes to the public bucket or CDN: inbound media is downloaded from Graph into the store's Drive (private
 vault bucket, signed reads), and outbound documents are uploaded to Meta from there.
@@ -71,7 +71,7 @@ personal login. Until they are done, the WhatsApp page says "not set up yet" and
 | `META_GRAPH_VERSION` | all | optional, default `v27.0` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_TOKEN`, `META_WHATSAPP_WABA_ID` | app, messaging-service | optional: a platform-owned Cloud API number for Providers › WhatsApp = Meta |
 
-Set them with `scripts/set-secret.sh <KEY>` (into `jeffi/production`, which `jeffi/store` is rebuilt from; add
+Set them with `infra/scripts/set-secret.sh <KEY>` (into `jeffi/production`, which `jeffi/store` is rebuilt from; add
 `--also messaging` for `META_APP_ID` and the `META_WHATSAPP_*` keys), then restart the controller, the store pods and
 messaging-service. Locally they go in each service's `.env.local.overrides`.
 

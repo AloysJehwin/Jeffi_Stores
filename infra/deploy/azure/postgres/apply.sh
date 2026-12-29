@@ -10,9 +10,9 @@
 # a region, removed with retire.sh: the release scripts and the switch know only <prefix>-pg (k8s/db/target.sh).
 # Usage: [PG_SIZE=Standard_D2ds_v5] [PG_STORAGE_GB=64] [PG_BACKUP_DAYS=14] [PG_GEO_BACKUP=true]
 #   [PG_ALERT_EMAILS=a@x,b@y] [PG_LOCATION=uaenorth PG_VNET_CIDR=10.61.0.0/16] [PG_SERVER_NAME=jeffi-prod-pg]
-#   bash deploy/azure/postgres/apply.sh [--rotate-admin] [--apply]
-#   bash deploy/azure/postgres/apply.sh --tier|--connections <size>   (its tier, its max_connections; no Azure call)
-#   bash deploy/azure/postgres/apply.sh --subnet <range> [core ranges]   (the postgres subnet of a VNet abroad)
+#   bash infra/deploy/azure/postgres/apply.sh [--rotate-admin] [--apply]
+#   bash infra/deploy/azure/postgres/apply.sh --tier|--connections <size>   (its tier, its max_connections; no Azure call)
+#   bash infra/deploy/azure/postgres/apply.sh --subnet <range> [core ranges]   (the postgres subnet of a VNet abroad)
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
@@ -93,7 +93,7 @@ if $ROTATE && [ "$SERVER" != "$PREFIX-pg" ]; then die "--rotate-admin is for $PR
 
 az account set --subscription "$SUBSCRIPTION"
 say "Subscription: $(az account show --query '{name:name,id:id,user:user.name}' -o tsv)"
-CORE_LOCATION=$(az group show -n "$RG" --query location -o tsv 2>/dev/null) || die "resource group $RG not found (deploy/azure/apply.sh makes it)"
+CORE_LOCATION=$(az group show -n "$RG" --query location -o tsv 2>/dev/null) || die "resource group $RG not found (infra/deploy/azure/apply.sh makes it)"
 LOCATION=${PG_LOCATION:-$CORE_LOCATION}
 REMOTE_CIDR= PG_SUBNET= RVNET=
 if [ "$LOCATION" != "$CORE_LOCATION" ]; then
@@ -233,6 +233,6 @@ if $ROTATE; then
   fi
   exit 0
 fi
-if [ "$SERVER" != "$PREFIX-pg" ]; then echo "Next: what the probe was for, then bash deploy/azure/postgres/retire.sh with PG_SERVER_NAME=$SERVER"
-elif [ -n "$RVNET" ]; then echo "Next: bash deploy/azure/postgres/route.sh --add $PG_SUBNET, the tailnet rules (README, Another region now), then bash deploy/azure/pg-managed/rehearse.sh"
-else echo "Next: bash deploy/azure/pg-managed/rehearse.sh (deploy/azure/postgres/README.md)"; fi
+if [ "$SERVER" != "$PREFIX-pg" ]; then echo "Next: what the probe was for, then bash infra/deploy/azure/postgres/retire.sh with PG_SERVER_NAME=$SERVER"
+elif [ -n "$RVNET" ]; then echo "Next: bash infra/deploy/azure/postgres/route.sh --add $PG_SUBNET, the tailnet rules (README, Another region now), then bash infra/deploy/azure/pg-managed/rehearse.sh"
+else echo "Next: bash infra/deploy/azure/pg-managed/rehearse.sh (infra/deploy/azure/postgres/README.md)"; fi

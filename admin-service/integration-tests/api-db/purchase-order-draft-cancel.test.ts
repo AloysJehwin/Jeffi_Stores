@@ -4,8 +4,8 @@
 // opens, so an order that was empty then leaves nothing; one with content goes back to it.
 import crypto from 'crypto'
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('cancelling a new purchase order (real DB)', () => {
   let OPEN: (req: any) => Promise<Response>

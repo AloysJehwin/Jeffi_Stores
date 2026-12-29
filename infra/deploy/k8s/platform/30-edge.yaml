@@ -3,7 +3,7 @@
 # Secrets platform-ca (ca.crt) and client-ca-bundle (ca.crt) are created by bootstrap/secrets.sh
 # and client-ca-bundle is patched by the app (mtls-fleet) when a tenant CA is issued.
 # TLS 1.2 or newer, forward-secret AEAD suites only; HTTP/2 is Traefik's default. Route classes, budgets and
-# thresholds: docs/plans/infra/EDGE_AND_NETWORK.md.
+# thresholds: infra/docs/plans/infra/EDGE_AND_NETWORK.md.
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata: { name: default, namespace: jeffi-edge }
@@ -283,11 +283,11 @@ spec:
     stsIncludeSubdomains: true
     stsPreload: true
 ---
-# NOT attached to any chain. A CloudFront-only allow list (the list 10-traefik.yaml trusts; deploy/aws/edge/
+# NOT attached to any chain. A CloudFront-only allow list (the list 10-traefik.yaml trusts; infra/deploy/aws/edge/
 # cloudfront-ranges.sh check compares it with AWS's), kept for later. It tests the connection's own address, so it may
 # go first in the -cf class chains only after the core Traefik's access log shows real CloudFront source addresses:
 # behind k3s ServiceLB, which masquerades to a pod address, it would 403 CloudFront itself. The origin lock in force is
-# the app's X-Jeffi-Edge check (EDGE_ORIGIN_ENFORCE; deploy/aws/edge/README.md).
+# the app's X-Jeffi-Edge check (EDGE_ORIGIN_ENFORCE; infra/deploy/aws/edge/README.md).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: cf-only, namespace: jeffi-edge }

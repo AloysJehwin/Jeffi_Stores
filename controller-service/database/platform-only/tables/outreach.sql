@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_events (
     created_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
--- Outreach agent (docs/plans/OUTREACH_AGENT_SKILLS.md): skills are Markdown playbooks uploaded per store (tenant_id
+-- Outreach agent (infra/docs/plans/OUTREACH_AGENT_SKILLS.md): skills are Markdown playbooks uploaded per store (tenant_id
 -- NULL = the flagship), versioned; a run pins one skill version for a contact across calls and WhatsApp; tasks are
 -- the scheduled wake-ups (a follow-up call or a WhatsApp turn) that carry a run over days.
 
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_agent_tasks (
     done_at timestamp with time zone
 );
 
--- Task-agent jobs (docs/plans/OUTREACH_AGENTS.md): one task for one person (a review call for one order, one Showcase
+-- Task-agent jobs (infra/docs/plans/OUTREACH_AGENTS.md): one task for one person (a review call for one order, one Showcase
 -- lead), with the inputs the agent declared, validated; source_ref dedupes per agent (one job per order).
 CREATE TABLE IF NOT EXISTS public.outreach_jobs (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,

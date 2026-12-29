@@ -4,7 +4,7 @@ import { appFromHost } from '@/lib/tenant-registry/host-resolution'
 import { isCustomAdminHost, isControllerHost } from '@/lib/tenancy/admin-host'
 
 // Which Next app answers a request. One ordered table (ROUTES) is the request gate (each app 404s what
-// isn't its own), the local dev router (scripts/dev-router.ts) and, through lib/k8s/traefik-routes.ts,
+// isn't its own), the local dev router (infra/scripts/dev-router.ts) and, through lib/k8s/traefik-routes.ts,
 // the ingress: the platform's routes and the ones the tenant renderer writes.
 //   controller  control plane: ecom console, certificate portal, platform admin pages, provisioning, platform crons
 //   storefront  the store's site, every store /api route (admin and business UIs call them on their own host),
@@ -79,7 +79,7 @@ export const ROUTES: readonly RouteRule[] = [
   { hosts: 'any', paths: under('/api/cron'), app: 'controller' },
   // The controller's own sign-in API, on its host only.
   { hosts: 'platform-controller', paths: under('/api/controller'), app: 'controller' },
-  // The terminal's sign-in and dev credentials (scripts/team-env.mjs), on certificate.<root>: no client certificate there.
+  // The terminal's sign-in and dev credentials (infra/scripts/team-env.mjs), on certificate.<root>: no client certificate there.
   { hosts: 'console', paths: under('/api/dev-cli'), app: 'controller' },
   { hosts: 'any', paths: [{ prefix: '/api/' }], app: 'storefront' },
   { hosts: 'any', paths: [{ exact: '/manifest.webmanifest' }, ...under(...STATIC_PREFIXES), { pattern: STATIC_FILE_RE }], app: 'storefront' },

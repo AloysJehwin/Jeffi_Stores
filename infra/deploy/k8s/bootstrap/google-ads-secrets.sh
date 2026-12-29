@@ -3,12 +3,12 @@
 # production (jeffi/production in Secrets Manager; only these keys change, everything else is kept).
 # Values come from flags or the environment, else a hidden prompt. Nothing is printed back.
 #
-#   bash deploy/k8s/bootstrap/google-ads-secrets.sh [--token T] [--mcc 1234567890] [--customer 1234567890]
+#   bash infra/deploy/k8s/bootstrap/google-ads-secrets.sh [--token T] [--mcc 1234567890] [--customer 1234567890]
 #                                                  [--manager-refresh-token R] [--local-only | --prod-only]
 # Env equivalents: GOOGLE_ADS_DEVELOPER_TOKEN, GOOGLE_ADS_LOGIN_CUSTOMER_ID, GOOGLE_ADS_CUSTOMER_ID,
 # GOOGLE_ADS_MANAGER_REFRESH_TOKEN. Production pods pick the values up on their next rollout.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
+cd "$(dirname "$0")/../../../.."
 
 TOKEN=${GOOGLE_ADS_DEVELOPER_TOKEN:-}; MCC=${GOOGLE_ADS_LOGIN_CUSTOMER_ID:-}; CID=${GOOGLE_ADS_CUSTOMER_ID:-}
 REFRESH=${GOOGLE_ADS_MANAGER_REFRESH_TOKEN:-}; LOCAL=true; PROD=true; SECRET_ID=${SECRET_ID:-jeffi/production}

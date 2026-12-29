@@ -1,8 +1,8 @@
 -- jeffi_app: the services' login. Rows only (SELECT/INSERT/UPDATE/DELETE on every table, the sequences); no schema
 -- changes: no CREATE on public, owns nothing. jeffi_scenario_reader: SELECT on exactly the campaign-scenario allowlist
--- (packages/store-core/src/lib/campaigns/scenario-tables.json); jeffi_app switches to it for that SQL.
+-- (infra/shared/store-core/src/lib/campaigns/scenario-tables.json); jeffi_app switches to it for that SQL.
 -- Run as the master (15-app-roles.sh, after the schema steps): a superuser, or the managed server's admin, which is
--- not one (deploy/azure/postgres/README.md); idempotent. psql variables:
+-- not one (infra/deploy/azure/postgres/README.md); idempotent. psql variables:
 --   migrator  the login that creates tables (app_user in production); its new tables get jeffi_app's grants
 --   tables    the allowlist as a text[] literal, e.g. {users,orders}
 SELECT 'CREATE ROLE jeffi_app LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jeffi_app') \gexec

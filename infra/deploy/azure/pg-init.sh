@@ -1,6 +1,6 @@
 #!/bin/bash
 # One-time: prepare the self-hosted Azure flagship database (the flagship-postgres pod on the core, after apply.sh,
-# pg-disk.sh and deploy/k8s/overlays/azure/postgres.yaml). From a machine that reaches the k8s API:
+# pg-disk.sh and infra/deploy/k8s/overlays/azure/postgres.yaml). From a machine that reaches the k8s API:
 #   1. the k8s Secret flagship-postgres in jeffi (username jeffiadmin, password pg-admin-password, database jeffi_stores),
 #      which the pod reads once, at initdb: it must exist before the pod's first start;
 #   2. wait for flagship-postgres-0 to be Ready;
@@ -8,12 +8,12 @@
 #      Vault (pg-app-password, never printed), ownership of jeffi_stores, and the four extensions.
 # Then restore the flagship dump as app_user (README, Phase D) and run release-db.sh --cloud=azure. Idempotent; dry
 # run without --apply.
-# Usage: JEFFI_CLOUD=azure bash deploy/azure/pg-init.sh [--apply]
+# Usage: JEFFI_CLOUD=azure bash infra/deploy/azure/pg-init.sh [--apply]
 export JEFFI_CLOUD=azure
 APPLY=false; for a in "$@"; do [ "$a" = --apply ] && APPLY=true; done
 source "$(dirname "$0")/../k8s/db/lib.sh"
 db_target
-[ "$FLAGSHIP_DB" = pod ] || { echo "pg-init.sh sets up the pod; the managed server gets its roles and database from deploy/azure/pg-managed (deploy/azure/postgres/README.md)" >&2; exit 2; }
+[ "$FLAGSHIP_DB" = pod ] || { echo "pg-init.sh sets up the pod; the managed server gets its roles and database from infra/deploy/azure/pg-managed (infra/deploy/azure/postgres/README.md)" >&2; exit 2; }
 NS=$AZ_PG_NAMESPACE POD=flagship-postgres-0
 
 say "k8s Secret flagship-postgres in $NS"
@@ -33,7 +33,7 @@ fi
 
 say "Pod $POD"
 if ! kubectl -n "$NS" get pod "$POD" >/dev/null 2>&1; then
-  echo "$POD does not exist: the StatefulSet isn't applied yet. The release applies it, or: kubectl apply -f deploy/k8s/overlays/azure/postgres.yaml" >&2
+  echo "$POD does not exist: the StatefulSet isn't applied yet. The release applies it, or: kubectl apply -f infra/deploy/k8s/overlays/azure/postgres.yaml" >&2
   $APPLY && exit 1
   echo "Dry run: nothing changed (--apply)."; exit 0
 fi
@@ -77,4 +77,4 @@ unset PGPASSFILE; az_pgpass # re-read, now with app_user's password
 psql_app jeffi_stores -Atc "select current_user, (select string_agg(extname, ',' order by extname) from pg_extension)"
 # Every service secret in the vault now logs in as app_user here instead of RDS IAM (values never printed).
 AZ_KEY_VAULT=$AZ_KEY_VAULT AZ_PG_HOST=$AZ_PG_HOST bash "$(dirname "$0")/kv-sync.sh" --azure-db --apply
-say "Done. Next: restore the flagship dump as app_user, then: bash deploy/k8s/db/release-db.sh --cloud=azure --dry-run"
+say "Done. Next: restore the flagship dump as app_user, then: bash infra/deploy/k8s/db/release-db.sh --cloud=azure --dry-run"

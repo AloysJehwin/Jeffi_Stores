@@ -70,6 +70,6 @@ export default async function globalTeardown() {
     const text = writeSummary()
     if (text) process.stdout.write('\n' + text + '\n')
   } finally {
-    runTsx('tests/responsive/cleanup.ts')
+    runTsx('infra/tests/responsive/cleanup.ts')
   }
 }

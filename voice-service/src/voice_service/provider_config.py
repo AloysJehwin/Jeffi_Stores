@@ -151,7 +151,7 @@ def _s(v: Any) -> str:
 
 
 def merge(remote: dict[str, Any] | None, env: Settings) -> VoiceConfig:
-    """Reads the controller's getVoiceConfigView() shape (packages/store-core/src/lib/providers/voice-config.ts), field by
+    """Reads the controller's getVoiceConfigView() shape (infra/shared/store-core/src/lib/providers/voice-config.ts), field by
     field: the controller's value when non-empty, else the env var. Credentials are env only. `sources` records which one each field used."""
     r = remote or {}
     sources: dict[str, str] = {}

@@ -45,7 +45,7 @@ transaction, and no saga. Services share the database but each table group has e
 |---|---|---|---|---|
 | 7 | **payments** | Razorpay orders, verify, payment links, refunds; both Razorpay webhooks; RazorpayX payables webhook; Route transfers, wallet, settlements | `lib/payments/*`, `api/razorpay/*`, `api/webhooks/razorpay[/tenant]`, `admin/financial/payables/webhook`, `cron/{reconcile-settlements,retry-reversals,wallet-drift}`; SaaS subscription billing (`razorpay-subscriptions`) | storefront, business, admin (refunds, links), platform (SaaS billing) |
 | 8 | **notifications** | Email (SES), WhatsApp + SMS (Twilio), templates, mail/message logs, OTP delivery, mailer + campaign dispatch, Twilio inbound webhook | `lib/email/*`, `shared/{whatsapp,sms,notify}.ts`, `campaigns/whatsapp-dispatch.ts`, `cron/dispatch-mailer`, `webhooks/twilio` | every service (fire-and-forget via queue) |
-| 9 | **ai** | Already separate (`ai-platform/gateway` on the Razer): chat, embed, vision/OCR, caches | unchanged | storefront, admin, business |
+| 9 | **ai** | Already separate (`ai-gateway-service/gateway` on the Razer): chat, embed, vision/OCR, caches | unchanged | storefront, admin, business |
 | 10 | **sync-worker** | Scheduled and admin-triggered outbound syncs: Google Merchant, Amazon SP-API, Sheets import, Meta social posts, Delhivery status sync | `lib/{merchant,amazon,import,social}`, `internal/import/worker`, `admin/merchant/*sync`, `cron/publish-social-posts`, `admin/delhivery/sync-statuses` | admin (enqueue), crons |
 
 **Kept as shared packages, not services** (they are in-request logic every surface needs, and a network hop would
@@ -68,11 +68,11 @@ npm workspaces (Turborepo for cached builds). One repo, one CI, many images.
 
 ```
 apps/
-  storefront/  admin/  business/  docs/  vault/  platform/      Next.js apps (own middleware, own routes)
+  storefront/  admin/  business/  infra/docs/  vault/  platform/      Next.js apps (own middleware, own routes)
 services/
   payments/  notifications/  sync-worker/                        Node (Fastify) services
-  ai-gateway/                                                    moved from ai-platform/ (unchanged)
-packages/
+  ai-gateway/                                                    moved from ai-gateway-service/ (unchanged)
+infra/shared/
   core/        db (getPool, tenant pools), tenant-context, redis, s3, logger, otel, rate-limit, cache-bus
   tenancy/     host resolution, tenant-registry, mTLS/CA, custom domains
   auth/        sessions, JWT, OTP verify, scopes, session binding, plan-gate
@@ -222,7 +222,7 @@ Names/locations differ from the proposal above; this addendum is authoritative f
 | `services/notifications` (internal) | **`messaging-service/`** (top-level) | SES email, Twilio SMS/WhatsApp. Reachable externally **through the gateway** with an API key, and internally from the monolith with `internal=true` claims (priced like any send, margin included). |
 | `apps/docs` renderer (`/render`) | **`document-service/`** (top-level) | pdfkit renderer for invoice/quotation/receipt/packing-slip/label/PO, 5 layouts, server-side GST split, per-tenant numbering, S3 + token viewer. |
 | — | **`public-api-service/`** (top-level) | `public.jeffistores.in`. Bearer API keys (sha256 in control-plane `api_keys`), scopes + `tenants.service_types` gating, per-key rate limit, Redis idempotency, HMAC proxy to the two services, OpenAPI at `/docs`. |
-| `packages/clients` etc. | **`packages/{api-contracts,service-auth,pricing,wallet,gst}`** | zod contracts drive validation + OpenAPI; HMAC token has `{service, tenantId, tenantSlug, apiKeyId?, internal?, exp}`. |
+| `packages/clients` etc. | **`infra/shared/{api-contracts,service-auth,pricing,wallet,gst}`** | zod contracts drive validation + OpenAPI; HMAC token has `{service, tenantId, tenantSlug, apiKeyId?, internal?, exp}`. |
 
 - **Billing**: prepaid tenant wallet (`tenant_wallets` / `wallet_ledger`, control plane). Public price = provider cost × 1.4 (`PUBLIC_MARGIN`), SMS/WhatsApp trued-up from the Twilio status callback. Category `document` added.
 - **Service types**: `tenants.service_types text[]` (`store | messaging | documents`). `plans.product = 'services'` (slug `services`, tier 0, ₹0) for API-only workspaces, which are created `active` straight from onboarding with **no provisioning**; `reconcileOrphanedTenants` ignores them. Adding a store later upgrades the **same tenant row** (onboarding wizard in upgrade mode, `tenants.store_request`), so the wallet is shared by construction.

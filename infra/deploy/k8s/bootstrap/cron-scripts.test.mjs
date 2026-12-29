@@ -1,6 +1,6 @@
 // Whatever a freeze, a release or a switch by hand does, exactly one side starts the scheduled jobs: the cron runner or
 // the CronJobs. The real scripts against a kubectl whose cluster is a folder.
-// Run: node --test deploy/k8s/bootstrap/cron-scripts.test.mjs
+// Run: node --test infra/deploy/k8s/bootstrap/cron-scripts.test.mjs
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

@@ -4,7 +4,7 @@ import { resilientFetch } from '@jeffi/resilience'
 
 /**
  * PhonePe Autopay (PG v2, Standard Checkout flavour): mandate setup on the hosted page, then for each
- * renewal a pre-debit notification and, 24 h later, the debit. docs/PAYMENTS_UPI.md, "PhonePe Autopay".
+ * renewal a pre-debit notification and, 24 h later, the debit. infra/docs/PAYMENTS_UPI.md, "PhonePe Autopay".
  * PhonePe has no merchant pause API: pausing is the customer's, in their UPI app.
  */
 
@@ -243,7 +243,7 @@ export type AutopayCreds = PhonePeClientCreds & { merchantId?: string }
 
 /**
  * The PhonePe account a store's subscriptions bill through, or null when its UPI provider is not PhonePe
- * (docs/plans/UPI_UPG_V2.md §1, §6). Kill switches are not applied: existing mandates keep renewing.
+ * (infra/docs/plans/UPI_UPG_V2.md §1, §6). Kill switches are not applied: existing mandates keep renewing.
  */
 export async function autopayCreds(tenantId: string | null | undefined): Promise<AutopayCreds | null> {
   const choice = await resolveUpiProvider(tenantId ?? null)

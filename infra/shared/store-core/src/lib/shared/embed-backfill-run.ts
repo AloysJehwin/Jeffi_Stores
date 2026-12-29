@@ -1,4 +1,4 @@
-// One store's embedding backfill with per-store progress, shared by scripts/backfill-tenant-embeddings.ts.
+// One store's embedding backfill with per-store progress, shared by infra/scripts/backfill-tenant-embeddings.ts.
 import { runWithTenantContext, type TenantContext } from '@/lib/tenancy/tenant-context'
 import { backfillProductEmbeddings, type BackfillResult } from '@/lib/shared/embed-products'
 

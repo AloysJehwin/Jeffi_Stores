@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prepare the Razer box for the test store, or take new copies of the fixed files (compose.yml, test-store.sh,
-# identity.mjs). Run on the box as root from a copy of deploy/test-store; safe to run again: keys and passwords are
+# identity.mjs). Run on the box as root from a copy of infra/deploy/test-store; safe to run again: keys and passwords are
 # made once. It touches Docker only (k3s and what it serves are left alone) and refuses to move Docker's storage when
 # Docker already holds something.
 #   sudo bash setup.sh [--deploy-key <file.pub>]     the pipeline's public key, bound to `test-store --ssh`

@@ -393,7 +393,7 @@ async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
   return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: waBodyVars ? fillSlots(rendered, waBodyVars) : rendered, kept, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
 }
 
-// The SMS & WhatsApp add-on (docs/plans/UPI_AND_MESSAGING_ADDON.md §2.3): a tenant's channel stays locked until
+// The SMS & WhatsApp add-on (infra/docs/plans/UPI_AND_MESSAGING_ADDON.md §2.3): a tenant's channel stays locked until
 // its add-on tier covers the channel ('addon') and the platform has assigned it a sender row ('number'). One
 // control-plane query, cached 30 s. Every tenant, Jeffi Stores included, is read from its own row; a tenant with
 // no row, or a lookup that fails, is locked. A tier with no end date doesn't lapse. API customers ('api') answer

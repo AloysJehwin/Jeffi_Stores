@@ -4,10 +4,10 @@ Machine translation sidecar behind the AI gateway's /v1/translate: IndicTrans2 d
 CTranslate2, for English and the 22 scheduled Indian languages. Other languages need MADLAD-400 (Apache-2.0):
 point MADLAD_DIR at a CTranslate2 conversion of it. The Dockerfile here serves this on :8870.
 
-Install:  pip install -r ai-platform/translate/requirements.txt
-          pip install --no-deps -r ai-platform/translate/requirements-nodeps.txt
-Fetch:    HF_TOKEN=... python ai-platform/translate/translate_service.py --fetch    (models into MT_MODELS_DIR)
-Run:      python ai-platform/translate/translate_service.py                         (PORT, default 8870)
+Install:  pip install -r translate-service/requirements.txt
+          pip install --no-deps -r translate-service/requirements-nodeps.txt
+Fetch:    HF_TOKEN=... python translate-service/translate_service.py --fetch    (models into MT_MODELS_DIR)
+Run:      python translate-service/translate_service.py                         (PORT, default 8870)
 
 The checkpoints are gated on Hugging Face: the token's account must have accepted the terms of ai4bharat/BPCC.
 

@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — customer activity log + health. Both scope-gated reads;
 // activity reads customer_activity_log (seeded row shows up), health recompute writes customer_health.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 describe.skipIf(!API_DB_ENABLED)('admin customers/[id] activity + health API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')

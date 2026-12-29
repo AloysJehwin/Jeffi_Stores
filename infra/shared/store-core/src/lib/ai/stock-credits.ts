@@ -1,4 +1,4 @@
-// Credits for stock photos (Pexels, Pixabay; docs/plans/STOCK_IMAGES.md). Pure, so the site renderers, the Showcase
+// Credits for stock photos (Pexels, Pixabay; infra/docs/plans/STOCK_IMAGES.md). Pure, so the site renderers, the Showcase
 // content cleaner and the server helpers read one shape.
 
 export type StockSource = 'pexels' | 'pixabay'

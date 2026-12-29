@@ -3,7 +3,7 @@
 > ⚠️ **SUPERSEDED (2026-08-18).** The status line below ("no code / no live AWS yet") is
 > **out of date** — the engine is built (12-step state machine, real AWS provider, live-tested
 > end-to-end) on `feat/multitenant-foundation` (PR #425). Current state:
-> **`docs/SAAS_MULTITENANT_STATUS.md`**. Design rationale below is still valid; the
+> **`infra/docs/SAAS_MULTITENANT_STATUS.md`**. Design rationale below is still valid; the
 > "Build order" and "Open decisions" sections are historical.
 
 > Status: **Design for review. No code / no live AWS yet.** Grounded in live infra IDs + AWS-SDK research (Aug 2026).
@@ -128,4 +128,4 @@ Auto-migrating N tenant DBs on every schema change is **O(N) work per deploy** a
 
 ---
 
-*Grounded in: `deploy/aws/aws-infrastructure.yaml` (RDS/VPC/SG/zone/cert IDs), `deploy/schema-diff.sh`, `src/lib/s3.ts`, `src/lib/db.ts` `buildTenantPool`, `src/lib/tenant-registry.ts`, `database/control-plane/schema.sql`, and AWS SDK v3 (`@aws-sdk/client-rds`, `-s3`, `-route-53`, `-acm`) research. Live IDs should be re-verified via `aws` CLI before hardcoding.*
+*Grounded in: `infra/deploy/aws/aws-infrastructure.yaml` (RDS/VPC/SG/zone/cert IDs), `infra/deploy/schema-diff.sh`, `src/lib/s3.ts`, `src/lib/db.ts` `buildTenantPool`, `src/lib/tenant-registry.ts`, `database/control-plane/schema.sql`, and AWS SDK v3 (`@aws-sdk/client-rds`, `-s3`, `-route-53`, `-acm`) research. Live IDs should be re-verified via `aws` CLI before hardcoding.*

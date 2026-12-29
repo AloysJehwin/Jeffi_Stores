@@ -39,7 +39,7 @@
 <dt>What it is</dt>
 <dd>A SaaS for businesses in India. Owners sign up at <code>ecom.jeffistores.in</code>, pass KYC and get a running store. The platform team runs everything from one control plane.</dd>
 <dt>Code</dt>
-<dd>One monorepo. Five Next.js 15 apps share their code through <code>packages/store-core</code>. Four Node services use Fastify. The AI gateway is a plain Node service, and the voice service is Python.</dd>
+<dd>One monorepo. Five Next.js 15 apps share their code through <code>infra/shared/store-core</code>. Four Node services use Fastify. The AI gateway is a plain Node service, and the voice service is Python.</dd>
 <dt>Runtime</dt>
 <dd>One k3s Kubernetes cluster that spans two clouds. Its server and the platform services run on an Arm VM in Azure Central India. Store servers and a small ingress node run in AWS us-east-1. All nodes join over Tailscale.</dd>
 <dt>Data</dt>
@@ -47,7 +47,7 @@
 <dt>Delivery</dt>
 <dd>GitHub Actions runs the checks and builds arm64 images into Amazon ECR. After one human approval it applies the database changes, then rolls each service.</dd>
 <dt>Status</dt>
-<dd>The authoritative record of the multi-tenant work is <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/SAAS_MULTITENANT_STATUS.md"><code>docs/SAAS_MULTITENANT_STATUS.md</code></a>. Anything on these pages that is planned rather than built says so.</dd>
+<dd>The authoritative record of the multi-tenant work is <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/docs/SAAS_MULTITENANT_STATUS.md"><code>infra/docs/SAAS_MULTITENANT_STATUS.md</code></a>. Anything on these pages that is planned rather than built says so.</dd>
 </dl>
 </section>
 
@@ -117,7 +117,7 @@ flowchart LR
 
 <section id="entry">
 <h2>How requests get in</h2>
-<p>DNS lives in Amazon Route 53. The store hosts share one wildcard record, <code>*.jeffistores.in</code>, plus <code>*.business.jeffistores.in</code>. Platform hosts have their own records. The table shows where each kind of host pointed when it was last checked (2026-12-04, recorded in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/plans/GRPC_EDGE_RESEARCH.md"><code>docs/plans/GRPC_EDGE_RESEARCH.md</code></a>).</p>
+<p>DNS lives in Amazon Route 53. The store hosts share one wildcard record, <code>*.jeffistores.in</code>, plus <code>*.business.jeffistores.in</code>. Platform hosts have their own records. The table shows where each kind of host pointed when it was last checked (2026-12-04, recorded in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/docs/plans/GRPC_EDGE_RESEARCH.md"><code>infra/docs/plans/GRPC_EDGE_RESEARCH.md</code></a>).</p>
 <table>
 <thead><tr><th>Hosts</th><th>DNS points at</th><th>What sits in front</th></tr></thead>
 <tbody>
@@ -129,7 +129,7 @@ flowchart LR
 </tbody>
 </table>
 <p>Traefik is the only ingress. It terminates TLS with a Let's Encrypt wildcard certificate that cert-manager renews through Route 53 DNS challenges. Admin hosts use mutual TLS: the platform admin host refuses a connection without a valid client certificate, and a store's admin host asks for one and lets the app refuse. Every route belongs to a class (static, page, admin, auth, webhook and others) that sets its rate limit, in-flight cap, circuit breaker and retry policy. Traefik then balances round-robin across the pods that report ready.</p>
-<p>Which app answers a request is decided by one table, <code>ROUTES</code> in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts"><code>service-routing.ts</code></a>. The ingress routes, each app's middleware and the local development router are all generated from it, so they cannot drift apart. The <a href="platform/infrastructure.html#ingress">Infrastructure</a> page has the details, including which parts had not yet reached the live cluster.</p>
+<p>Which app answers a request is decided by one table, <code>ROUTES</code> in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/service-routing.ts"><code>service-routing.ts</code></a>. The ingress routes, each app's middleware and the local development router are all generated from it, so they cannot drift apart. The <a href="platform/infrastructure.html#ingress">Infrastructure</a> page has the details, including which parts had not yet reached the live cluster.</p>
 </section>
 
 <section id="kubernetes">
@@ -166,7 +166,7 @@ flowchart LR
 </table>
 
 <h3>The control plane</h3>
-<p>controller-service is the control plane. It serves the owner console at <code>ecom.</code>, the controller panel at <code>controller.</code>, the certificate portal and the platform's webhooks. It also owns provisioning. When a store is approved, the controller writes a provisioning job. A worker then builds the store's AWS servers, database, bucket and Kubernetes namespace one step at a time. The controller renders each store's namespace from code (<a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/k8s/tenant-workload.ts"><code>tenant-workload.ts</code></a>), so tenant namespaces are not kept in git. On each release, the controller re-applies every store at the new images.</p>
+<p>controller-service is the control plane. It serves the owner console at <code>ecom.</code>, the controller panel at <code>controller.</code>, the certificate portal and the platform's webhooks. It also owns provisioning. When a store is approved, the controller writes a provisioning job. A worker then builds the store's AWS servers, database, bucket and Kubernetes namespace one step at a time. The controller renders each store's namespace from code (<a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/k8s/tenant-workload.ts"><code>tenant-workload.ts</code></a>), so tenant namespaces are not kept in git. On each release, the controller re-applies every store at the new images.</p>
 <p>Scheduled work runs as one Kubernetes CronJob per entry in <code>CRON_JOBS</code>. A job that applies to stores calls the controller's fan-out route. The controller then runs the job for the flagship and for every active store whose plan includes it, on that store's own admin pod.</p>
 
 <h3>Tenancy in one minute</h3>
@@ -174,7 +174,7 @@ flowchart LR
 <li>A request arrives with a host such as <code>acme.jeffistores.in</code>.</li>
 <li>Middleware resolves the host to a tenant through the control-plane tables, with a short cache, and rejects a session that belongs to another tenant.</li>
 <li>The database layer sends the request's queries to that store's own database. Control-plane reads such as plans, settings and templates go to the flagship database.</li>
-<li>Calls from the apps to messaging and documents carry a short-lived HMAC token (<code>packages/service-auth</code>) whose <code>tenantId</code> claim tells the callee which store it is acting for.</li>
+<li>Calls from the apps to messaging and documents carry a short-lived HMAC token (<code>infra/shared/service-auth</code>) whose <code>tenantId</code> claim tells the callee which store it is acting for.</li>
 </ol>
 </section>
 
@@ -190,7 +190,7 @@ flowchart LR
 <tr><td>Database backups</td><td>Dumps of the flagship and of each store database</td><td>Azure Blob storage for the flagship (every 4 hours); S3 dumps and EBS snapshots for store databases (daily); RDS automated backups where RDS is used</td></tr>
 </tbody>
 </table>
-<p>Each table belongs to one service, and its DDL lives in that service's <code>database/</code> folder. <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/scripts/db-files.mjs"><code>scripts/db-files.mjs</code></a> is the manifest. It finds every folder and sets the load order for the platform, tenant and control-plane sets. Releases apply an additive schema diff, then run migrations, which are kept for destructive or data changes only. The same manifest drives the release scripts, CI and the controller's fan-out to every store database.</p>
+<p>Each table belongs to one service, and its DDL lives in that service's <code>database/</code> folder. <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/scripts/db-files.mjs"><code>infra/scripts/db-files.mjs</code></a> is the manifest. It finds every folder and sets the load order for the platform, tenant and control-plane sets. Releases apply an additive schema diff, then run migrations, which are kept for destructive or data changes only. The same manifest drives the release scripts, CI and the controller's fan-out to every store database.</p>
 <p class="callout note">Developers use one local database, <code>jeffi_production_ready</code>, for every service. The older per-service databases (<code>jeffi_control_plane</code>, <code>jeffi_messaging</code>, <code>jeffi_documents</code>) are deprecated. Splitting messaging and documents into databases of their own is a later step and is not built.</p>
 </section>
 

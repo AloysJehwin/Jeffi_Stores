@@ -1,6 +1,6 @@
 # Dev credentials: local secrets from the controller
 
-A developer signs their terminal in to the controller; `scripts/team-env.mjs` fetches the credentials their role
+A developer signs their terminal in to the controller; `infra/scripts/team-env.mjs` fetches the credentials their role
 gets and starts a command with them in its environment. No value is written to the repo or a `.env` file, printed, or
 shown in the controller. The controller lists names only.
 
@@ -13,17 +13,17 @@ sends can name another secret, so production secrets are out of reach.
 ## Commands
 
 ```bash
-node scripts/team-env.mjs login
+node infra/scripts/team-env.mjs login
 ```
 
 ```bash
-node scripts/team-env.mjs run -- npm run dev:storefront
+node infra/scripts/team-env.mjs run -- npm run dev:storefront
 ```
 
 A service with its own set, from its folder:
 
 ```bash
-node ../scripts/team-env.mjs run --set messaging -- node --import tsx --watch src/server.ts
+node ../infra/scripts/team-env.mjs run --set messaging -- node --import tsx --watch src/server.ts
 ```
 
 | Command | What it does |
@@ -62,7 +62,7 @@ In order of precedence:
 `PATH`, `HOME`, `NODE_ENV`, `NODE_OPTIONS`, `LD_*`, `DYLD_*` and the like are never taken from a bundle. A command
 started by `team-env` (it sets `JEFFI_TEAM_ENV`) can run `team-env` again without a second fetch.
 
-`deploy/load-secrets.mjs` no longer fetches or writes anything in development: without `team-env` it stops and says
+`infra/deploy/load-secrets.mjs` no longer fetches or writes anything in development: without `team-env` it stops and says
 how to start (`ALLOW_ENV_FALLBACK=true` carries on with no credentials). Production is unchanged.
 
 ## Signing a terminal in
@@ -102,11 +102,11 @@ The next `run` gets the change; a running process keeps what it started with.
 An added value is stored at `jeffi/dev/<set>/<NAME>` in AWS Secrets Manager and `jeffi-dev-<set>-<NAME>` (underscores
 as dashes) in Azure Key Vault. Both writes must succeed, so a controller without Key Vault cannot add. A delete is
 recoverable (7 days in Secrets Manager, the vault's soft-delete period in Key Vault). Platform secrets are edited where
-they always were (`scripts/set-secret.sh`); this page can only override one.
+they always were (`infra/scripts/set-secret.sh`); this page can only override one.
 
 ## Revoking
 
-- **Your own terminal:** `node scripts/team-env.mjs logout`.
+- **Your own terminal:** `node infra/scripts/team-env.mjs logout`.
 - **Any terminal:** Dev credentials page, Signed-in terminals, sign out (anyone's needs Team & access write).
 - **A person:** suspending, removing, revoking their certificate or their access expiring signs out all their
   terminals; the reconcile loop catches anything missed.
@@ -124,10 +124,10 @@ Tables (names and sign-ins only): `controller-service/database/platform-only/tab
 ## Switching it on
 
 1. Release (applies the tables and the host rule for `/api/dev-cli`).
-2. `bash deploy/azure/irsa/aws-roles.sh --apply`: lets the controller read the five dev secrets and manage `jeffi/dev/*`.
+2. `bash infra/deploy/azure/irsa/aws-roles.sh --apply`: lets the controller read the five dev secrets and manage `jeffi/dev/*`.
 3. Check the controller can write Azure Key Vault (set, delete, recover) and that the dev secrets are copied there:
-   `bash deploy/azure/kv-sync.sh --include-local --apply`.
-4. `bash scripts/team-access-secret.sh TEAM_DEV_CREDENTIALS=on --only prod`, then restart the controller.
+   `bash infra/deploy/azure/kv-sync.sh --include-local --apply`.
+4. `bash infra/scripts/team-access-secret.sh TEAM_DEV_CREDENTIALS=on --only prod`, then restart the controller.
 5. Once everyone uses it, consider taking the `jeffi-developers` group's read of `jeffi/*local` away; until then
    `--from aws` still works and a revoked member who keeps AWS access can still read those secrets.
 

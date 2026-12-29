@@ -24,7 +24,7 @@ async function loadFonts() {
     const faces = await document.fonts.load(spec, text)
     if (!faces.length) missing.push(spec)
   }
-  if (missing.length) throw new Error(`fonts did not load (npm install in scripts/social-videos?): ${missing.join('; ')}`)
+  if (missing.length) throw new Error(`fonts did not load (npm install in infra/scripts/social-videos?): ${missing.join('; ')}`)
 }
 
 window.__setup = async spec => {

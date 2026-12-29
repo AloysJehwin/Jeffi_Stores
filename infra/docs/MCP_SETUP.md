@@ -1,6 +1,6 @@
 # MCP Server Setup
 
-The Jeffi Stores MCP server (`scripts/mcp-server.mjs`) exposes 11 read-only business tools to any MCP-compatible client (Claude Desktop, Cursor, the future admin agent).
+The Jeffi Stores MCP server (`infra/scripts/mcp-server.mjs`) exposes 11 read-only business tools to any MCP-compatible client (Claude Desktop, Cursor, the future admin agent).
 
 See [ADR-0002](adr/0002-mcp-server.md) for the design rationale.
 
@@ -95,7 +95,7 @@ If you don't want to hit prod, run locally with everything pointed at the Razer'
 
 ```bash
 RDS_MASTER_PASSWORD="$(grep RDS_MASTER_PASSWORD .env.local | cut -d= -f2-)" \
-node scripts/mcp-server.mjs
+node infra/scripts/mcp-server.mjs
 ```
 
 When `DATABASE_URL` is unset and `RDS_IAM_AUTH` is not `true`, the app pool falls back to the same connection as the rag pool. So both vector search and data queries hit the Razer's nightly snapshot. Useful for offline / testing.
@@ -112,7 +112,7 @@ On EC2 the log lives at `/home/ec2-user/.cache/jeffi-mcp/calls.log`. Useful for 
 
 ## Adding a new tool
 
-Edit `scripts/mcp-server.mjs`. Each tool is an object in the `TOOLS` array:
+Edit `infra/scripts/mcp-server.mjs`. Each tool is an object in the `TOOLS` array:
 
 ```js
 {
@@ -138,7 +138,7 @@ Edit `scripts/mcp-server.mjs`. Each tool is an object in the `TOOLS` array:
 After editing the script:
 
 ```bash
-scp -i ~/.ssh/jeffi-stores-key.pem scripts/mcp-server.mjs [email protected]:/opt/jeffi-mcp/server.mjs
+scp -i ~/.ssh/jeffi-stores-key.pem infra/scripts/mcp-server.mjs [email protected]:/opt/jeffi-mcp/server.mjs
 ```
 
 (Or `npm run build` and let CI deploy it via the normal flow once we wire that up.)

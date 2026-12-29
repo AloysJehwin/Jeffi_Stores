@@ -6,7 +6,7 @@ import ApproveClient from './ApproveClient'
 
 export const dynamic = 'force-dynamic'
 
-// scripts/team-env.mjs login opens this page. Any signed-in member; the code is typed here, never taken from the URL.
+// infra/scripts/team-env.mjs login opens this page. Any signed-in member; the code is typed here, never taken from the URL.
 export default function ApproveTerminalPage() {
   const t = useTranslations('controller.console')
   return (

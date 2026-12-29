@@ -2,7 +2,7 @@ import { getTranslations } from '../i18n'
 import { money } from './format'
 import { cardPrice } from './pack'
 import { currentRegion } from '../stores/regionStore'
-import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+import type { SoldPack } from '../../../../infra/shared/api-contracts/src/sold-as'
 
 /** One spoken label for a product tile: "Drill, ₹1,499.00, MRP ₹1,999.00, 25% off, In stock" ("Was …" outside India). */
 export function productLabel(p: {

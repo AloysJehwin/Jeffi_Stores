@@ -4,7 +4,7 @@ import { DraftConflictError } from '@/lib/admin/draft-branches'
 import { project, threeWayMerge, type Content, type MergeConflict, type Resolution } from '@/lib/admin/draft-merge'
 import { lastTouch, revisionsSince } from '@/lib/admin/entity-revisions'
 
-// Product drafts merge like other drafts (docs/plans/MULTI_DRAFT_PLAN.md) with two differences:
+// Product drafts merge like other drafts (infra/docs/plans/MULTI_DRAFT_PLAN.md) with two differences:
 // the draft is a snapshot of several tables, so each related set (variants, images, …) merges as
 // one value; and only fields the draft carries take part, so columns the form never edits
 // (ratings, counters) cannot raise conflicts.

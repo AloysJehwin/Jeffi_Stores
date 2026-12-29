@@ -5,10 +5,10 @@ import { join, relative } from 'node:path'
 // orders.awb_number means a Delhivery shipment the store booked. Marketplace tracking lives in
 // marketplace_shipments, so no marketplace code path may read or write awb_number.
 
-const ROOT = join(__dirname, '..', '..', '..', '..', '..')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..', '..')
 const DIRS = [
-  'packages/store-core/src/lib/marketplace',
-  'packages/store-core/src/components/admin/marketplace',
+  'infra/shared/store-core/src/lib/marketplace',
+  'infra/shared/store-core/src/components/admin/marketplace',
   'admin-service/src/app/api/(admin)/admin/myntra',
   'admin-service/src/app/api/(admin)/admin/ajio',
   'storefront-service/src/app/api/(public)/webhooks/myntra',

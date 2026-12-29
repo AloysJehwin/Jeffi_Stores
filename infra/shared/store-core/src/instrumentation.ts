@@ -21,7 +21,7 @@ export async function onRequestError(
   }
 }
 
-// The pools the app caches on globalThis, and Redis. deploy/next-cluster-server.js runs this once requests have finished.
+// The pools the app caches on globalThis, and Redis. infra/deploy/next-cluster-server.js runs this once requests have finished.
 async function closeConnections() {
   type Pool = { end: () => Promise<unknown> }
   const g = globalThis as unknown as { __appPool?: Pool | null; __cpPool?: Pool; __tenantPools?: Map<string, Pool> }
@@ -38,7 +38,7 @@ export async function register() {
     const { drainNextStart } = await import('@jeffi/tenancy/src/node-shutdown')
     drainNextStart()
   }
-  // Tracing, metrics and JSON logs (docs/plans/infra/OBSERVABILITY.md); a no-op without an OTLP endpoint.
+  // Tracing, metrics and JSON logs (infra/docs/plans/infra/OBSERVABILITY.md); a no-op without an OTLP endpoint.
   // The imports sit in a positive block because only that lets the edge build drop them.
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     try {

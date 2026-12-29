@@ -49,7 +49,7 @@ import { isListingKey, listingBetweenDoc } from './listing'
 // every page keeps rendering from the homepage tables.
 
 const FLAG_KEY = 'site_builder_enabled'
-/** The visual site editor (docs/plans/SITE_EDITOR_PLAN.md), switched on per store while it rolls out. */
+/** The visual site editor (infra/docs/plans/SITE_EDITOR_PLAN.md), switched on per store while it rolls out. */
 const EDITOR_FLAG_KEY = 'site_editor_enabled'
 const TTL_MS = 15_000
 const KEEP_VERSIONS = 20

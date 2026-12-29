@@ -1,5 +1,5 @@
 // The stores' half of upgrade-check.sh: one store's database through the fan-out's own code, twice as in two releases.
-// Usage: DATABASE_URL=postgresql://... npx tsx deploy/k8s/db/upgrade-store.ts
+// Usage: DATABASE_URL=postgresql://... npx tsx infra/deploy/k8s/db/upgrade-store.ts
 import pg from 'pg'
 import { applyMigrationFiles, applySchemaToTenant } from '@controller/lib/tenant-migrations'
 import { buildTenantSchemaSql, desiredTableColumns } from '@controller/lib/tenant-migrations-schema'

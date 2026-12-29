@@ -35,7 +35,7 @@ import {
 } from './autopay-schedule'
 import { SubscriptionError, type SubscriptionRow } from './types'
 
-// Customer subscriptions billed through PhonePe Autopay (docs/plans/UPI_UPG_V2.md §6): sign-up, the
+// Customer subscriptions billed through PhonePe Autopay (infra/docs/plans/UPI_UPG_V2.md §6): sign-up, the
 // renewal run and the state changes. Every caller is already inside the store's DB context.
 
 const CONSENT_VERSION = 'v1'

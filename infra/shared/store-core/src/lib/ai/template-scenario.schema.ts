@@ -1,5 +1,5 @@
 // Request/response schemas for /api/admin/ai/template-scenario.
-// Button and placeholder shapes mirror packages/api-contracts/src/index.ts (WaButton / TemplateBlocks)
+// Button and placeholder shapes mirror infra/shared/api-contracts/src/index.ts (WaButton / TemplateBlocks)
 // so an admin can hand the fill straight to the template upsert without reshaping.
 import { z } from 'zod'
 
@@ -33,7 +33,7 @@ export const TemplateScenarioRequest = z.object({
 })
 export type TemplateScenarioRequest = z.infer<typeof TemplateScenarioRequest>
 
-// Matches the WaButton shape in packages/api-contracts/src/index.ts (quick_reply/url/phone + label + value).
+// Matches the WaButton shape in infra/shared/api-contracts/src/index.ts (quick_reply/url/phone + label + value).
 export const TemplateFillButton = z.object({
   type: z.enum(['quick_reply', 'url', 'phone']),
   label: z.string().min(1).max(25),

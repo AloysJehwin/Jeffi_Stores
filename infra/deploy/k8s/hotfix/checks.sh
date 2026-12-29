@@ -1,14 +1,14 @@
 #!/bin/bash
-# The local checks a hotfix PR attests (docs/HOTFIX.md): what ci.yml runs for the app, short of the Next build and
+# The local checks a hotfix PR attests (infra/docs/HOTFIX.md): what ci.yml runs for the app, short of the Next build and
 # browser specs, on the committed tree; then the PR's "Local checks" section, which the Gate requires.
-# Usage: bash deploy/k8s/hotfix/checks.sh [<app>] [--list] [--sanity] [--pr]
+# Usage: bash infra/deploy/k8s/hotfix/checks.sh [<app>] [--list] [--sanity] [--pr]
 #   <app> default: the branch's. --list: print the commands only. --sanity: lint and type check (CI's Sanity job).
 #   --pr: once they pass, push and open the PR into production, or update its Local checks section.
 # Needs the root npm ci (ai-platform's for ai-gateway, voice-service's requirements for voice) and the local
-# jeffi_test database for test:db (docs/LOCAL_DEVELOPMENT.md).
+# jeffi_test database for test:db (infra/docs/LOCAL_DEVELOPMENT.md).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-source deploy/k8s/hotfix/lib.sh
+source infra/deploy/k8s/hotfix/lib.sh
 APP='' LIST=false SANITY=false PR=false
 for a in "$@"; do case $a in
   --list) LIST=true ;; --sanity) SANITY=true ;; --pr) PR=true ;;
@@ -21,7 +21,7 @@ BASE=${HOTFIX_BASE:-origin/production}
 core=''; git rev-parse -q --verify "$BASE" >/dev/null && core=$(hf_core "$BASE")
 
 CMDS=()
-while IFS= read -r c; do CMDS+=("$c"); done < <(if $SANITY; then hf_sanity "$APP"; [ -z "$core" ] || echo "npx tsc --noEmit -p packages/store-core/tsconfig.typecheck.json"
+while IFS= read -r c; do CMDS+=("$c"); done < <(if $SANITY; then hf_sanity "$APP"; [ -z "$core" ] || echo "npx tsc --noEmit -p infra/shared/store-core/tsconfig.typecheck.json"
   else hf_commands "$APP" "$core"; fi)
 if $LIST; then printf '%s\n' "${CMDS[@]}"; exit 0; fi
 $SANITY || git diff --quiet HEAD -- || { echo "Commit first: the checks attest a commit, and the tree has changes." >&2; exit 1; }
@@ -36,7 +36,7 @@ SHA=$(git rev-parse HEAD)
 section() {
   echo "## Local checks (required)"
   echo
-  echo "\`bash deploy/k8s/hotfix/checks.sh $APP\` passed on a clean tree:"
+  echo "\`bash infra/deploy/k8s/hotfix/checks.sh $APP\` passed on a clean tree:"
   echo
   for c in "${CMDS[@]}"; do echo "- [x] \`$c\`"; done
   echo "- [ ] I tried the fix locally (the page or route it changes) and it works"

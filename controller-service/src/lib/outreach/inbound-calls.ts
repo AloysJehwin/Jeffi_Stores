@@ -12,7 +12,7 @@ import type { OutreachContact, OutreachLanguage } from './types'
 import type { CallLink } from './workflows/call-log'
 import { upsertRecipient } from './workflows/recipient'
 
-// Inbound phone calls (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md, "Inbound calls and workflow routing"). voice-service asks
+// Inbound phone calls (infra/docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md, "Inbound calls and workflow routing"). voice-service asks
 // here when a call comes in; a workflow binds it with a call.answer node within BIND_WAIT_MS, else the caller hears a
 // sorry line in their language (LINES.missed) and staff get a bell to call back.
 

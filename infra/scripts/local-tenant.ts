@@ -3,7 +3,7 @@
 // the local control plane and activated. No AWS. Mirrors a real tenant's schema via the same
 // buildTenantSchemaSql() the provisioner uses.
 //
-//   npx tsx scripts/local-tenant.ts <slug> [--plan basic|growth|pro|enterprise] [--own-delhivery] [--own-razorpay] [--drop]
+//   npx tsx infra/scripts/local-tenant.ts <slug> [--plan basic|growth|pro|enterprise] [--own-delhivery] [--own-razorpay] [--drop]
 //
 // Then open (with `npm run dev` running):
 //   http://<slug>.localhost:3000           storefront
@@ -26,7 +26,7 @@ const has = (name: string) => process.argv.includes(`--${name}`)
 
 const slug = process.argv[2]
 if (!slug || slug.startsWith('--')) {
-  console.error('Usage: npx tsx scripts/local-tenant.ts <slug> [--plan basic] [--own-delhivery] [--own-razorpay] [--drop]')
+  console.error('Usage: npx tsx infra/scripts/local-tenant.ts <slug> [--plan basic] [--own-delhivery] [--own-razorpay] [--drop]')
   process.exit(1)
 }
 if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) {
@@ -48,7 +48,7 @@ const host = u.hostname
 const port = Number(u.port || '5432')
 const plan = arg('plan') || 'basic'
 const tenantDb = `jeffi_tenant_${slug.replace(/-/g, '_')}`
-// Control-plane tables live in the app database (docs/MICROSERVICES.md).
+// Control-plane tables live in the app database (infra/docs/MICROSERVICES.md).
 const controlDb = decodeURIComponent(new URL(process.env.CONTROL_PLANE_DATABASE_URL || base).pathname.slice(1))
 
 const connect = (database: string) =>
@@ -115,7 +115,7 @@ async function main() {
   console.log(`  http://admin-${slug}.localhost:3000`)
   console.log(`  http://invoice-${slug}.localhost:3000`)
   console.log(`\nNo admin user exists yet in the tenant DB. Create one:`)
-  console.log(`  npx tsx scripts/local-tenant-admin.ts ${slug} <email>`)
+  console.log(`  npx tsx infra/scripts/local-tenant-admin.ts ${slug} <email>`)
 }
 
 function quoteIdent(id: string) {

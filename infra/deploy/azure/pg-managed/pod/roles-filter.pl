@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # The pod's roles (pg_dumpall --roles-only --no-role-passwords on stdin) made fit for the managed server's admin, who
-# is no superuser (deploy/azure/postgres/README.md, Roles without superuser). Usage: roles-filter.pl <admin> <file>
+# is no superuser (infra/deploy/azure/postgres/README.md, Roles without superuser). Usage: roles-filter.pl <admin> <file>
 #   stdout  what must work there: CREATE ROLE (skipped when the role exists), ALTER ROLE without the attributes only a
 #           superuser may name (SUPERUSER, REPLICATION, BYPASSRLS), memberships without GRANTED BY (the admin's own
 #           come from creating the roles and run.sh's grants instead: it may not grant itself ADMIN)

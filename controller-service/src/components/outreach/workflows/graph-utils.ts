@@ -353,7 +353,7 @@ export function freePort(graph: WorkflowGraph, id: string): string | null {
   return nodePorts(n).find(p => !graph.edges.some(e => isMainEdge(e) && e.from === id && e.fromPort === p)) ?? null
 }
 
-// ---- sub-nodes: agents and tools that attach to a parent (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md) ----
+// ---- sub-nodes: agents and tools that attach to a parent (infra/docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md) ----
 
 export type SubKind = Exclude<EdgeKind, 'main'>
 export const SUB_PREFIX = 'sub:'
@@ -390,7 +390,7 @@ export function isSubCard(node: Pick<WorkflowNode, 'id' | 'type' | 'config'>, ed
 export const SUB_HEIGHT = 56
 export const cardHeight = (n: Pick<WorkflowNode, 'id' | 'type' | 'config'>, edges: readonly WorkflowEdge[] = []) => (isSubCard(n, edges) ? SUB_HEIGHT : nodeHeight(nodePorts(n).length)) + (slotsOf(n.type).length ? 20 : 0)
 
-// ---- builders (docs/plans/WORKFLOW_BUILDER_NODES.md): one box around their nodes ----
+// ---- builders (infra/docs/plans/WORKFLOW_BUILDER_NODES.md): one box around their nodes ----
 
 export const GROUP_PREFIX = 'group:'
 export const GROUP_PAD = 16

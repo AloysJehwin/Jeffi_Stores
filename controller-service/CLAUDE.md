@@ -2,7 +2,7 @@
 
 Platform control plane (Next.js): tenants, provisioning, plans, billing and the ecom portal.
 
-House rules: `docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
+House rules: `infra/docs/CODE_STYLE.md` at the repository root; `npm run check:conventions` before committing.
 
 - Every admin route and server action here checks the caller; changes need a `:write` scope.
 - Control-plane tables live in `database/control-plane/`.

@@ -8,7 +8,7 @@ import { componentEntries, placeFromIndex, rowsForCountry, type AnchorRow } from
 import { buildAdminSearchIndex, type SearchIndexOptions } from './registry'
 import type { AdminSearchEntry } from './types'
 
-// The component level of the admin search: generated anchors (scripts/component-anchors.mjs) on the pages and tabs
+// The component level of the admin search: generated anchors (infra/scripts/component-anchors.mjs) on the pages and tabs
 // this admin's index already holds, so a component follows its page's scope and plan gates. Served by
 // /api/admin/search/anchors on demand: too many entries to send with every layout render.
 

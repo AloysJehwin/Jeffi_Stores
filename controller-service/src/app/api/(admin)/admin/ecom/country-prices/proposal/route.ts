@@ -4,7 +4,7 @@ import { countryPricesGate } from '@controller/lib/region/country-prices-access'
 
 export const dynamic = 'force-dynamic'
 
-// Drafts from the proposal (packages/pricing PROPOSED_SETS) for the countries that have no prices yet. Nothing is in force
+// Drafts from the proposal (infra/shared/pricing PROPOSED_SETS) for the countries that have no prices yet. Nothing is in force
 // before each is confirmed.
 export async function POST(request: NextRequest) {
   const caller = await countryPricesGate(request, 'write')

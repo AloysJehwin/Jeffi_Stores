@@ -1,10 +1,10 @@
 # Shared by cutover.sh and rollback.sh (sourced, never run directly). See README.md.
 set -euo pipefail
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
 SELF=$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd)/$(basename "${BASH_SOURCE[1]}")
-BOOT=$REPO/deploy/k8s/bootstrap
-DBLIB=$REPO/deploy/k8s/db/lib.sh
-R53=$REPO/deploy/aws/edge/route53-plan.sh
+BOOT=$REPO/infra/deploy/k8s/bootstrap
+DBLIB=$REPO/infra/deploy/k8s/db/lib.sh
+R53=$REPO/infra/deploy/aws/edge/route53-plan.sh
 BACKUPS=${BACKUPS_DIR:-$HOME/Documents/db-backups}
 # Fixed once per window: export CUTOVER_DATE at T-0 so a run that crosses midnight keeps one folder and log.
 DATE=${CUTOVER_DATE:-$(date +%Y%m%d)}

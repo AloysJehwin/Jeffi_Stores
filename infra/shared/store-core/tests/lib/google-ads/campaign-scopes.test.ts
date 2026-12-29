@@ -6,7 +6,7 @@ import { canUseAi } from '@/lib/auth/ai-scope'
 import { COMPARISON_ROWS } from '@/lib/tenant-registry/owners'
 import { MANAGE_SCOPE } from '@/lib/google-ads/manage-route'
 
-const seed = readFileSync(join(__dirname, '../../../../../controller-service/database/seeds/seed-plans.sql'), 'utf8')
+const seed = readFileSync(join(__dirname, '../../../../../../controller-service/database/seeds/seed-plans.sql'), 'utf8')
 // Lives at the workspace root, outside this repo; absent when store-core is checked out on its own (CI).
 const matrixPath = join(__dirname, '../../../../../docs/PLAN_FEATURE_MATRIX.md')
 const matrix = existsSync(matrixPath) ? readFileSync(matrixPath, 'utf8') : null

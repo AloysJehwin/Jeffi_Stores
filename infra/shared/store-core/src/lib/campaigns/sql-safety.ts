@@ -14,7 +14,7 @@ export interface SqlValidationFail {
 
 export type SqlValidation = SqlValidationOk | SqlValidationFail
 
-// deploy/k8s/db/app-roles.sql grants jeffi_scenario_reader SELECT on exactly this list
+// infra/deploy/k8s/db/app-roles.sql grants jeffi_scenario_reader SELECT on exactly this list
 const ALLOWED_TABLES = new Set<string>(SCENARIO_TABLES)
 
 /**

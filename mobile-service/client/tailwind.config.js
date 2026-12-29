@@ -1,8 +1,8 @@
 // Same palette and semantic classes as the web (controller-service/tailwind.config.ts): both read
-// packages/design-tokens, so the app never carries its own copy of a colour. Semantic colours are CSS
+// infra/shared/design-tokens, so the app never carries its own copy of a colour. Semantic colours are CSS
 // variables (NativeWind resolves var() at runtime), the same values the site sets on :root / .dark.
 const plugin = require('tailwindcss/plugin')
-const tokens = require('../../packages/design-tokens')
+const tokens = require('../../infra/shared/design-tokens')
 
 // Brand scales read `--c-<name>-<shade>` channels ("R G B"): a store's Site Builder theme sets them at runtime
 // (app/_layout.tsx), and the design tokens are the defaults below. <alpha-value> keeps `/NN` modifiers working.

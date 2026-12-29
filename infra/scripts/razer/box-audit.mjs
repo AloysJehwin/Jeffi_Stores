@@ -1,5 +1,5 @@
-// The phone audit (docs/MOBILE_UI.md): what one page looks like at phone width, measured in the page. shots --audit
-// keeps it per page; scripts/mobile-audit.mjs reads it and says what breaks the guide.
+// The phone audit (infra/docs/MOBILE_UI.md): what one page looks like at phone width, measured in the page. shots --audit
+// keeps it per page; infra/scripts/mobile-audit.mjs reads it and says what breaks the guide.
 
 /** Runs inside the page, so it uses nothing from outside. Facts only: the rules are the reader's. */
 export function phoneFacts() {

@@ -11,7 +11,7 @@ import { effectiveValue, readClasses, type PanelProp } from '@/lib/site/code/cla
 // The style panel: a fixed set of properties read from the element's classes at the breakpoint being edited
 // (lib/site/code/classes.ts). A value set at a narrower breakpoint shows as inherited; changing it writes this
 // breakpoint's class and keeps the wider breakpoints as they were. Colours are the theme's plus any hex; fonts are the
-// theme's pair (docs/plans/SITE_EDITOR_PLAN.md decisions 5 and 6, recommended defaults until decided).
+// theme's pair (infra/docs/plans/SITE_EDITOR_PLAN.md decisions 5 and 6, recommended defaults until decided).
 
 export const BREAKPOINT_NAME: Record<Breakpoint, string> = { base: 'Phone', sm: 'Large phone', md: 'Tablet', lg: 'Desktop', xl: 'Wide', '2xl': 'Widest' }
 

@@ -1,4 +1,4 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 -- Admin sign-in factors: passkeys, each admin's chosen order and how each session signed in. The sign-in policy is
 -- the platform's (platform-only/tables/auth-policy.sql).
 -- TOTP stays on admins (mfa_secret_enc) and recovery codes in admin_mfa_recovery_codes.

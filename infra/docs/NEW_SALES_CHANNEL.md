@@ -2,12 +2,12 @@
 
 A marketplace the store sells on (eBay, JioMart, …) is one description, one adapter and its texts. Menus, scopes,
 plans, pages, routes, the webhook, the sync job, alerts, locks, filters, exports and dashboards read the description;
-`packages/store-core/tests/lib/marketplace/channels.test.ts` walks the list and fails where a place does not know a
+`infra/shared/store-core/tests/lib/marketplace/channels.test.ts` walks the list and fails where a place does not know a
 channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; every new channel uses the shared ones.
 
 ## Files, in this order
 
-1. **Description**: an entry in `BUILT_IN` of `packages/store-core/src/lib/marketplace/channels.ts`.
+1. **Description**: an entry in `BUILT_IN` of `infra/shared/store-core/src/lib/marketplace/channels.ts`.
    - `id`: small letters and `_`, 2 to 16 characters (`CHANNEL_ID`; the marketplace channel columns are
      `varchar(16)` and their format checks take nothing else). It is also the order source and names the credentials row, so it never changes.
    - `name`, `orderPrefix` (three letters, unique), `provider` (`<id>_seller`), `countries` (`'IN'` = Indian stores
@@ -16,7 +16,7 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
      `orders` (`'push'`, `'poll'`), `tabs` (start from Flipkart's; `conversions` only with a product standard), `plans` (`['pro', 'enterprise']`), `mark` (the
      logo: letters on a colour; the repository holds no logo files), optional `orderUrl` (`…{orderId}…`) and `images`
      (photo rules).
-2. **Adapter**: a folder of its own, `packages/store-core/src/lib/marketplace/<id>/`, with a `MarketplaceAdapter`
+2. **Adapter**: a folder of its own, `infra/shared/store-core/src/lib/marketplace/<id>/`, with a `MarketplaceAdapter`
    (`adapter.ts`). Add its kit
    (the settings fields and the adapter factory) to `KITS` in `lib/marketplace/registry.ts`. Its API addresses go in
    `DEFAULTS` of `lib/marketplace/endpoints.ts`, or it starts from the neutral ones (push token header `x-push-token`).
@@ -35,8 +35,8 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
    - the three scope texts `admin.core.scopes.<camelId>Read|Write|OrdersWrite` (label, description).
 4. **Plans**: `('pro', '<id>:read')` … for `<id>:read`, `<id>:write`, `<id>_orders:write` in
    `controller-service/database/seeds/seed-plans.sql`, both lists, like Flipkart's.
-5. **Generated files**: the sync job is in `CRON_JOBS` by itself; `deploy/cron-jobs.json`,
-   `deploy/k8s/platform/cronjobs.yaml` and `49-routes.yaml` are rendered from it (`deploy/k8s/gen-cronjobs.ts`, `gen-routes.ts`). The k8s tests fail until they
+5. **Generated files**: the sync job is in `CRON_JOBS` by itself; `infra/deploy/cron-jobs.json`,
+   `infra/deploy/k8s/platform/cronjobs.yaml` and `49-routes.yaml` are rendered from it (`infra/deploy/k8s/gen-cronjobs.ts`, `gen-routes.ts`). The k8s tests fail until they
    are rendered again. The CLI manifest lists route files, so a new channel changes nothing there.
 6. **Copies outside the description**: document-service does not import store-core; add the channel to `NAMES` in
    `document-service/src/lib/marketplace-guard.ts` and the list in `document-service/src/lib/invoice-stock.ts`.
@@ -65,11 +65,11 @@ A channel not offered in the store's country, or unknown, is a 404 on every shar
 
 ## Testing with a fake server
 
-- `packages/store-core/tests/helpers/demo-channel.ts` registers made-up channels with `registerSalesChannel` (`demo`
+- `infra/shared/store-core/tests/helpers/demo-channel.ts` registers made-up channels with `registerSalesChannel` (`demo`
   sells everywhere, `demo_in` in India only). Import it first in a test file, so modules that read the description at
   load (scopes, jobs, menus) know them. A mock factory that loads the real module (`importOriginal`) may run before the
   file's own imports: import the helper at the start of that factory too.
-- `packages/store-core/tests/helpers/demo-market.ts` is a fake seller API on `127.0.0.1` (tests may only talk to this
+- `infra/shared/store-core/tests/helpers/demo-market.ts` is a fake seller API on `127.0.0.1` (tests may only talk to this
   computer) and a demo adapter that uses the whole contract; `registerDemoKit(server)` gives `demo` its kit.
 - `admin-service/integration-tests/api-db/demo-channel-e2e.test.ts` goes through the shared routes against the
   database: connect, list, stock, prices, an order by push and one by poll, stock taken, label and manifest, the

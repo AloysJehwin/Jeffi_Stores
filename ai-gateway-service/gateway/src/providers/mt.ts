@@ -2,7 +2,7 @@ import { CONFIG } from '../config'
 import type { TranslateRequest, TranslateResponse } from '../../../sdk/types'
 import { BackendProbe, httpCheck } from '../razer-health'
 
-// Machine translation sidecar (ai-platform/translate: IndicTrans2) behind /v1/translate. Free to the store: no usage
+// Machine translation sidecar (translate-service: IndicTrans2) behind /v1/translate. Free to the store: no usage
 // or price comes back, so there is nothing to meter, and no model provider is ever a fallback.
 
 export const TRANSLATE_MAX_SEGMENTS = 64

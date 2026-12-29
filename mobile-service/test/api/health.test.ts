@@ -45,7 +45,7 @@ describe('unknown routes', () => {
   })
 
   it("says it in the app's language, keeping the code", async () => {
-    const ta = (await import('../../../packages/i18n/messages/ta/mobile.json')).default as { server: { notFound: string } }
+    const ta = (await import('../../../infra/shared/i18n/messages/ta/mobile.json')).default as { server: { notFound: string } }
     const res = await (await boot()).inject({ method: 'GET', url: '/v1/nope', headers: { 'accept-language': 'ta' } })
     expect(res.statusCode).toBe(404)
     expect(res.json()).toEqual({ error: 'not_found', message: ta.server.notFound })

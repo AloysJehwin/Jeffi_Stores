@@ -1,6 +1,6 @@
 # Site edge: caching, WAF, origin lock
 
-Runbook for `docs/plans/EDGE_CDN_RATE_LIMITING.md` on the site distribution (`E1M6ZFCWXAMF26`: jeffistores.in, www,
+Runbook for `infra/docs/plans/EDGE_CDN_RATE_LIMITING.md` on the site distribution (`E1M6ZFCWXAMF26`: jeffistores.in, www,
 forms). Only the `cdn` job (below) touches it from CI; the founder runs `site-cdn.sh` with an AWS login (and `az login`
 for `stage`).
 
@@ -13,12 +13,12 @@ for `stage`).
 | `../cloudfront-www-to-apex.js` | The viewer-request function: www redirect, and it deletes the viewer's `X-Forwarded-Host`. `stage` publishes it. |
 | `cloudfront-ranges.sh` | `check` / `print`: AWS's `CLOUDFRONT_ORIGIN_FACING` prefixes against the manifests. |
 
-Origin side: `deploy/k8s/gen-routes.ts` (the CloudFront hosts on `-cf` chains), `platform/30-edge.yaml` (`cf-only`,
+Origin side: `infra/deploy/k8s/gen-routes.ts` (the CloudFront hosts on `-cf` chains), `platform/30-edge.yaml` (`cf-only`,
 defined but not attached), `platform/40-store-services.yaml` (`EDGE_PAGE_CACHE`, `EDGE_ORIGIN_ENFORCE`).
 
 ## Rollout order
 
-Each step undoes on its own. Run `bash deploy/aws/edge/site-cdn.sh plan` first at any point.
+Each step undoes on its own. Run `bash infra/deploy/aws/edge/site-cdn.sh plan` first at any point.
 
 1. **Release with the flags off** (`EDGE_PAGE_CACHE=0`, `EDGE_ORIGIN_ENFORCE=0`). Traefik now keys its rate limits on
    the viewer address for apex, www and forms; nothing else changes at the edge.
@@ -49,7 +49,7 @@ by the old version.
 ## Rollback
 
 ```bash
-bash deploy/aws/edge/site-cdn.sh rollback
+bash infra/deploy/aws/edge/site-cdn.sh rollback
 ```
 
 Default behaviour back to CachingDisabled, `/_next/image*` removed, rate and common rules to Count. The two AWS
@@ -100,7 +100,7 @@ this distribution; an IP list cannot (it admits every CloudFront customer). Two 
 - **A secret rotation is a window of 403s while enforcing** (see below).
 
 **`cf-only` (Traefik allow list) is defined in `30-edge.yaml` and attached to nothing.** It tests the connection's own
-address. k3s ServiceLB very likely masquerades that address to a pod's (`docs/plans/infra/EDGE_AND_NETWORK.md` expects
+address. k3s ServiceLB very likely masquerades that address to a pod's (`infra/docs/plans/infra/EDGE_AND_NETWORK.md` expects
 it, the check was never done), so on `websecure` it would 403 CloudFront itself. It may go first in the `class-*-cf`
 chains only after the core Traefik's access log shows real CloudFront source addresses: the first field of a log line
 for a request through CloudFront must be a CloudFront address, not `10.42.x.x`. (The live pod ran without an access log
@@ -119,8 +119,8 @@ The ranges: the manifests hold 184 prefixes (the whole CloudFront set, the same 
 forwarded headers); AWS's origin-facing subset is about 50. Wider is safe, narrower can lock CloudFront out.
 
 ```bash
-bash deploy/aws/edge/cloudfront-ranges.sh check   # exits 1 if an AWS origin-facing prefix is missing from a list
-bash deploy/aws/edge/cloudfront-ranges.sh print   # the merged origin-facing prefixes as a flow list, to tighten a manifest
+bash infra/deploy/aws/edge/cloudfront-ranges.sh check   # exits 1 if an AWS origin-facing prefix is missing from a list
+bash infra/deploy/aws/edge/cloudfront-ranges.sh print   # the merged origin-facing prefixes as a flow list, to tighten a manifest
 ```
 
 Run `check` after AWS announces a range change and before a release that touches the edge. A prefix missing from the

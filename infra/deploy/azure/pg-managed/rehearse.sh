@@ -5,7 +5,7 @@
 # (KEEP=1 keeps it, scrubbed by rehearsal/safe-mode.sql); client checks the path release scripts take from this
 # machine (FLAGSHIP_DB=managed over the tailnet), reach the path from every store node. A pass of copy is what
 # switch.sh asks for. Dry run by default.
-# Usage: bash deploy/azure/pg-managed/rehearse.sh [--apply] [--from <step> | --step <step>] [--list]
+# Usage: bash infra/deploy/azure/pg-managed/rehearse.sh [--apply] [--from <step> | --step <step>] [--list]
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 STEPS=(preflight pod copy cleanup client reach)
@@ -44,7 +44,7 @@ step_cleanup() {
   if [ -n "$c" ]; then
     case $c in "pg-managed: rehearsal "*) ;; *) die "$DB on the managed server is not a rehearsal copy ($c): left alone" ;; esac
     if [ "${KEEP:-0}" = 1 ]; then
-      pod_sql managed "$DB" < "$REPO/deploy/azure/rehearsal/safe-mode.sql" 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE: +//; s/^/   /'
+      pod_sql managed "$DB" < "$REPO/infra/deploy/azure/rehearsal/safe-mode.sql" 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE: +//; s/^/   /'
       echo "   $DB kept and scrubbed; this step without KEEP=1 drops it"
     else
       pod_q managed postgres "DROP DATABASE \"$DB\" WITH (FORCE)"

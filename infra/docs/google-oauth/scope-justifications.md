@@ -84,6 +84,6 @@ Reply on the "[Action Needed] OAuth Verification Request Acknowledgement" thread
 
 Before sending:
 
-- The review account reaches the pages in `REVIEW_PAGES` (`packages/store-core/src/lib/auth/admin-review.ts`): social posts, Meta and Google Ads, Merchant Center, data source, WhatsApp, Drive and the product editor. On the Team page, tick Drive (view and edit) for review@ too, or a review session gets no Drive access.
+- The review account reaches the pages in `REVIEW_PAGES` (`infra/shared/store-core/src/lib/auth/admin-review.ts`): social posts, Meta and Google Ads, Merchant Center, data source, WhatsApp, Drive and the product editor. On the Team page, tick Drive (view and edit) for review@ too, or a review session gets no Drive access.
 - In Drive, a review session sees only the folders and files it made. Its Google sign-in is kept in its own slot (`google_workspace_review`), so it never uses or replaces the store's linked account, and its Docs links carry a `review:` prefix. Product saves stay refused, so "Pull" fills the form but the reviewer can't save it.
 - Fill the placeholders yourself; the code and any certificate password never go in this file.

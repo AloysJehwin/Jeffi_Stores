@@ -1,4 +1,4 @@
-// What store content is translated, field by field (docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
+// What store content is translated, field by field (infra/docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
 import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import { CATALOG_ENTITIES } from './entities/catalog'

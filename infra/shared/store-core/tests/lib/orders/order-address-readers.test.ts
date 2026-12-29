@@ -6,7 +6,7 @@ import { join, relative } from 'node:path'
 // afterwards. SQL about an order therefore reads orderAddressSql or orderAddressJoinSql (@jeffi/gst), which take the copy
 // kept on the order first, and never joins the address book itself.
 
-const ROOT = join(__dirname, '..', '..', '..', '..', '..')
+const ROOT = join(__dirname, '..', '..', '..', '..', '..', '..')
 
 const LIVE_ROW = [
   // JOIN addresses a ON a.id = o.shipping_address_id
@@ -18,8 +18,8 @@ const LIVE_ROW = [
 /** Still joining it, and why. Take a file off when it changes; put none on. */
 const KNOWN: Record<string, string> = {
   'storefront-service/src/app/api/(public)/user/data-export/route.ts': 'the copy first, and only a row of the shopper asking',
-  'packages/store-core/src/lib/catalog/homepage-extras.ts': 'counts the towns delivered to',
-  'packages/gst/src/order-address.ts': 'the shared reading and writing itself',
+  'infra/shared/store-core/src/lib/catalog/homepage-extras.ts': 'counts the towns delivered to',
+  'infra/shared/gst/src/order-address.ts': 'the shared reading and writing itself',
 }
 
 function walk(dir: string): string[] {
@@ -43,7 +43,7 @@ describe('the address an order was placed with', () => {
   })
 
   it('is never read from the address book by SQL of its own', () => {
-    const files = [...sources(ROOT, /-service$/), ...sources(join(ROOT, 'packages'), /./)]
+    const files = [...sources(ROOT, /-service$/), ...sources(join(ROOT, 'infra/shared'), /./)]
     expect(files.length).toBeGreaterThan(100)
     const hits = files.filter(f => {
       const src = readFileSync(f, 'utf8')

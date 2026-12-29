@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
-// Brand page blocks for the profile columns (docs/BRAND_CATEGORY_PLAN.md §3.1). Server components;
+// Brand page blocks for the profile columns (infra/docs/BRAND_CATEGORY_PLAN.md §3.1). Server components;
 // every block renders nothing when its fields are empty. Text is plain (no HTML injection).
 
 export type BrandProfile = {

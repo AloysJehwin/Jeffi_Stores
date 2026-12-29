@@ -5,7 +5,7 @@ import type { StudioBrief } from '../studio/types'
 import { INK, THEME_PALETTES, themeStyle, type ThemeStyleId } from './catalog'
 
 // Template mode: the studio's own section writer (studio/generate.ts) writing a ready-made theme instead of one
-// store's site. scripts/site-themes/generate-templates.ts runs it inside runTemplateMode; generate.ts adds
+// store's site. infra/scripts/site-themes/generate-templates.ts runs it inside runTemplateMode; generate.ts adds
 // templateRules() to the system prompts and templateLint() to the repair loop, and both are empty outside it, so the
 // owner's own generations never see them.
 

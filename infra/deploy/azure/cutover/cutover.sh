@@ -1,8 +1,8 @@
 #!/bin/bash
-# Phase E cutover driver (docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md): platform core from AWS to Azure, stores stay on AWS.
+# Phase E cutover driver (infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md): platform core from AWS to Azure, stores stay on AWS.
 # Steps, in order: preflight freeze final-dump-restore identity stores-rejoin dns cloudfront smoke azure-live unfreeze.
 # Dry run by default (reads only); --apply acts, with a typed confirmation before each irreversible step.
-#   EDGE_IP=<AWS tenant edge EIP> AZURE_IP=52.172.147.62 bash deploy/azure/cutover/cutover.sh [--apply]
+#   EDGE_IP=<AWS tenant edge EIP> AZURE_IP=52.172.147.62 bash infra/deploy/azure/cutover/cutover.sh [--apply]
 #   ... --step <name>    one step        ... --from <name>   that step and everything after it       --list
 #   ... --step stores-rejoin --only <slug|pool>   one store's nodes first, as the canary
 # Inputs (env): EDGE_IP, AZURE_IP (required); CUTOVER_DATE (export once at T-0); CUTOVER_SHA (image sha deployed on
@@ -242,7 +242,7 @@ json.dump({"apiVersion": "v1", "kind": "List", "items": keep}, open(sys.argv[1],
   if [ -s "$GH_VARS_BEFORE" ]; then echo "   kept the earlier $GH_VARS_BEFORE"
   else for v in "${GH_VARS[@]}"; do printf '%s=%s\n' "$v" "$(gh_var "$v")"; done > "$GH_VARS_BEFORE"; echo "   saved $GH_VARS_BEFORE (rollback.sh restores it)"; fi
   KUBECONFIG=$AZ_KUBECONFIG kubectl apply -f "$objs"
-  for v in messaging-service document-service; do KUBECONFIG=$AZ_KUBECONFIG kubectl -n jeffi rollout status "deploy/jeffi-stores-$v" --timeout=600s; done
+  for v in messaging-service document-service; do KUBECONFIG=$AZ_KUBECONFIG kubectl -n jeffi rollout status "infra/deploy/jeffi-stores-$v" --timeout=600s; done
   for v in messaging documents; do JEFFI_CLOUD=azure KUBECONFIG=$AZ_KUBECONFIG bash "$BOOT/smoke.sh" "$sha" "$v" flagship; done
   say "GitHub variables"
   gh_var_set FLAGSHIP_CLOUD azure

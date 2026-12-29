@@ -32,7 +32,7 @@ The founder's asks (2026-11-29):
 ## Where things stand (mapped 2026-11-29)
 
 - **Orders:**
-  - Marketplace orders are already rows in `orders` (`source = amazon|flipkart|myntra|ajio`, `payment_mode = 'marketplace'`), written by `upsertMarketplaceOrder` (`packages/store-core/src/lib/marketplace/upsert.ts`). All orders already lists them with a Source badge.
+  - Marketplace orders are already rows in `orders` (`source = amazon|flipkart|myntra|ajio`, `payment_mode = 'marketplace'`), written by `upsertMarketplaceOrder` (`infra/shared/store-core/src/lib/marketplace/upsert.ts`). All orders already lists them with a Source badge.
   - Gaps:
     - Our order number *is* the marketplace id (`AMZ-<id>`, `orderNumberFor`, upsert.ts:37), and `orders` has no external id column.
     - The Orders → Marketplace tab is a second queue (`MarketplaceOrdersPanel` → `OrdersQueue`).
@@ -50,11 +50,11 @@ The founder's asks (2026-11-29):
   - the platform setup guide;
   - Team offering platform scopes off-tenant (`assignableScopeKeys` → `ALL_SCOPE_KEYS`).
 - **Flagship:** special-cased everywhere. It is the NIL id `00000000-…` with no tenant context, it has no `tenants` row and no `tenant_infra`, its slug `platform` is reserved, and the numbers route hard-codes slug `jeffi`.
-- **Provisioning:** AWS only (`lib/provisioning/aws-provider.ts`: EC2, EBS, S3, RDS). Azure exists only as infra scripts (`deploy/azure/`) and as a secrets backend.
+- **Provisioning:** AWS only (`lib/provisioning/aws-provider.ts`: EC2, EBS, S3, RDS). Azure exists only as infra scripts (`infra/deploy/azure/`) and as a secrets backend.
 - **Team and access:**
   - No app code grants AWS or Azure access. The only grant on record is the hand-made IAM group `jeffi-developers` (2026-11-27).
   - There is no owner support tool: owners' WhatsApp to the ecom number lands in the flagship's customer support inbox (`wa_audience='ecom'`).
-- **Open source:** `oss/repos.json` exports `controller-service` (and store-core, which holds platform UI and libs) to the public Jeffi-ERP org.
+- **Open source:** `infra/oss/repos.json` exports `controller-service` (and store-core, which holds platform UI and libs) to the public Jeffi-ERP org.
 
 ## Track A: one orders list (Phase 1)
 
@@ -136,7 +136,7 @@ The founder's asks (2026-11-29):
 
 Status 2026-11-29: coded (local, not released). The controller has its own identity, onboarding, profile, sessions and
 audit (no link to store admins), role-scoped access, invites, offboarding and the grant workflow; AWS is implemented on
-the IAM SDK, Azure/GitHub/Tailscale report not configured. See `docs/CONTROLLER_TEAM_ACCESS.md`. Roles are
+the IAM SDK, Azure/GitHub/Tailscale report not configured. See `infra/docs/CONTROLLER_TEAM_ACCESS.md`. Roles are
 administrator, manager, developer, finance, support, viewer (the "owner/admin" pair below became administrator/manager).
 
 - **Members:** `platform_members` (email, role `owner|admin|developer|support|finance|viewer`, status, invited_by, expires_at), with controller scopes per role. Invite by email; sign-in is the admin login plus a platform client certificate.

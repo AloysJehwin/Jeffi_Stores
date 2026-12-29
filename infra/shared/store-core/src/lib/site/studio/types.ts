@@ -1,7 +1,7 @@
 import type { PageDoc, PageKey, SiteAudience, ThemeStyle, ThemeTokens } from '@jeffi/site-blocks'
 import type { StoreSocials } from '@/lib/catalog/store-socials'
 
-// AI Site Studio types (docs/AI_SITE_STUDIO_PLAN.md 4.5). Everything here is plain JSON, so a session row can hold it.
+// AI Site Studio types (infra/docs/AI_SITE_STUDIO_PLAN.md 4.5). Everything here is plain JSON, so a session row can hold it.
 
 /** How customers reach the store (onboarding Store step). The site shows them through <Store>, never typed into copy. */
 export interface StudioContact {

@@ -108,7 +108,7 @@ function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.Bui
 
 const codeOf = (e: unknown) => (e instanceof build.OutreachBuildError ? e.code : errText(e))
 
-/** The alias of the whole build for graphs saved before the steps: one call that does every step (docs/plans/WORKFLOW_BUILDER_NODES.md §7). Starts the preview from the node's business details (else what is on the contact) and waits for the build to end. */
+/** The alias of the whole build for graphs saved before the steps: one call that does every step (infra/docs/plans/WORKFLOW_BUILDER_NODES.md §7). Starts the preview from the node's business details (else what is on the contact) and waits for the build to end. */
 export const showcaseBuild: NodeExecutor = {
   async execute(ctx) {
     const actor = `workflow:${ctx.workflow.id}`

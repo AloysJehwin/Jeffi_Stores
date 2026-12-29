@@ -22,9 +22,9 @@ package/folder that:
   model-call internals (keep public function names as SDK re-exports to bound the diff).
 - LLM cache = added to the gateway (new requirement).
 
-## Package layout — `ai-platform/` at repo root
+## Package layout — `ai-gateway-service/` at repo root
 ```
-ai-platform/
+ai-gateway-service/
   README.md                      # architecture + run/migrate runbook
   sdk/                           # TypeScript client the Next.js app imports (@/ai-platform)
     index.ts                     # aiChat(), embed(), vision(), health() — same signatures as today
@@ -43,7 +43,7 @@ ai-platform/
     src/models.ts                # modelHint -> model name map (was inline in ai-client)
     Dockerfile
     package.json
-  deploy/                        # k8s (kubeadm) manifests — the cloud target too
+  infra/deploy/                        # k8s (kubeadm) manifests — the cloud target too
     namespace.yaml
     ollama.deploy.yaml + svc     # GPU requests, PVC for model weights, readiness on /api/tags
     paddleocr.deploy.yaml + svc
@@ -53,8 +53,8 @@ ai-platform/
     gpu-device-plugin.yaml       # NVIDIA k8s device plugin
     configmap.yaml + secret.example.yaml
     helmless-kustomization.yaml  # base + overlays: overlay/razer, overlay/cloud
-  scripts/
-    migrate-embeddings.mjs       # replaces scripts/embed-everything.mjs (points at gateway/embed)
+  infra/scripts/
+    migrate-embeddings.mjs       # replaces infra/scripts/embed-everything.mjs (points at gateway/embed)
 ```
 
 ## LLM cache layer (new)
@@ -80,10 +80,10 @@ Ollama deployment; true paged-KV reuse is a later vLLM swap, noted in README, no
 - k8s keeps Ollama always-up (Deployment + readiness + GPU); the queue covers the seconds of restart.
 
 ## App integration (full swap)
-- tsconfig currently maps only `@/* -> ./src/*`. Add a path `@ai-platform/* -> ./ai-platform/*` (and the
+- tsconfig currently maps only `@/* -> ./src/*`. Add a path `@ai-platform/* -> ./ai-gateway-service/*` (and the
   matching jest/vitest alias) so the app imports `@ai-platform/sdk`. Alternative if we want zero tsconfig
   change: place the SDK at `src/ai-platform/sdk` (import `@/ai-platform/sdk`) and keep infra at root
-  `ai-platform/deploy`. Decide at build start; plan assumes the `@ai-platform/*` alias.
+  `infra/deploy/ai-platform`. Decide at build start; plan assumes the `@ai-platform/*` alias.
 - New import alias `@ai-platform/sdk` -> the SDK.
 - Rewrite the 11 consumers (agent/chat, ai-fill-form, ai-enrich-field, ai-generate-email, campaigns/generate,
   campaigns/scenarios/generate, catalog-enrichment/*, customer-agent/chat, reviews/generate, ai-recap,
@@ -92,13 +92,13 @@ Ollama deployment; true paged-KV reuse is a later vLLM swap, noted in README, no
 - Keep `src/lib/ai-client.ts` as a 3-line re-export shim of the SDK during transition to avoid a giant diff,
   then delete once green. rag.ts embed() + vision() likewise call the SDK.
 - Env: app now needs only `AI_GATEWAY_URL` (+ AI_PROVIDER kept for the openai escape hatch). OLLAMA_*/RAG_*
-  model+host env moves into the gateway's ConfigMap/Secret. Update deploy/load-secrets.mjs mapping + the
+  model+host env moves into the gateway's ConfigMap/Secret. Update infra/deploy/load-secrets.mjs mapping + the
   jeffi/production secret keys (documented, not auto-applied to live).
 - On-device Tier 2 (browser ONNX/Gemma) is untouched — it never hit Tier 1.
 
 ## Cloud portability
 - Nothing app-side knows the host/model — only `AI_GATEWAY_URL`. Moving to cloud = deploy the same
-  `deploy/` base with the `overlay/cloud` kustomize overlay (managed Redis/pgvector, cloud GPU node pool,
+  `infra/deploy/` base with the `overlay/cloud` kustomize overlay (managed Redis/pgvector, cloud GPU node pool,
   cloud ingress) and repoint `AI_GATEWAY_URL`. No app redeploy needed beyond the URL.
 
 ## Verification (local, when asked)

@@ -3,7 +3,7 @@
 As of 2026-11-24. Bracketed tags such as [P2] point to the sources at the end.
 
 **Status: built** (Pixabay now, Pexels once its key arrives). Gateway `POST /v1/images/stock`
-(`ai-platform/gateway/src/stock.ts`, `providers/pexels.ts`, `providers/pixabay.ts`); app `lib/ai/stock.ts`
+(`ai-gateway-service/gateway/src/stock.ts`, `providers/pexels.ts`, `providers/pixabay.ts`); app `lib/ai/stock.ts`
 (`pictureFor`, wired into `showcasePictures`, `addPictures`, `fillImages`); credits in `lib/ai/stock-credits.ts`, drawn
 by `components/visitor/site/PhotoCredits.tsx` under the store footer (`lib/site/photo-credits.ts`) and the Showcase
 page. Keys (since 2026-12-04): platform secrets `PEXELS_API_KEY` and `PIXABAY_API_KEY`, read by the gateway (`ai-gateway-secret.sh`); the controller (Providers > Stock images) asks the gateway which are set (`GET /v1/providers`) and has it test them (`POST /v1/images/stock/test`, uncached). Until Pexels (or Pixabay full access) is on,
@@ -11,7 +11,7 @@ hero slots (1600 px) fall back to AI, since Pixabay's standard files stop at 128
 
 ## Where images come from today
 
-All three image fills call `generateImage()` (`packages/store-core/src/lib/ai/media.ts`). It preauthorizes billing, calls the gateway's `/v1/images/generate` (razer → google → replicate, `IMAGE_PROVIDER_ORDER` in `ai-platform/gateway/src/media.ts`), copies the bytes into the store's S3 bucket (`uploadGalleryImage`) and, unless `skipGallery` is set, writes a `gallery_images` row with `source='ai'`.
+All three image fills call `generateImage()` (`infra/shared/store-core/src/lib/ai/media.ts`). It preauthorizes billing, calls the gateway's `/v1/images/generate` (razer → google → replicate, `IMAGE_PROVIDER_ORDER` in `ai-gateway-service/gateway/src/media.ts`), copies the bytes into the store's S3 bucket (`uploadGalleryImage`) and, unless `skipGallery` is set, writes a `gallery_images` row with `source='ai'`.
 
 | Call site | Fills | Text available there |
 |---|---|---|

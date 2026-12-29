@@ -23,7 +23,7 @@ still fall through. That is the same as `models: { <that provider>: model }`. On
 old meaning (the Razer box's vision model).
 
 Images and video already took `provider`: it used to be tried first and then fall through. It now runs that provider
-alone, like every other kind. Store media calls (`packages/store-core/src/lib/ai/media.ts`, `opts.provider`) that relied
+alone, like every other kind. Store media calls (`infra/shared/store-core/src/lib/ai/media.ts`, `opts.provider`) that relied
 on the fallthrough now get that provider's error.
 
 The checks run in this order, before any provider is called:
@@ -36,7 +36,7 @@ The checks run in this order, before any provider is called:
 | `metered: true` (the caller bills the call to a store wallet) and no active `ai_price_list` row for the provider and model (an exact row or the provider's `*` row; `razer` also matches `ollama` rows) | `409 model_unpriced` |
 
 The answer body is `{ error, code }`. The SDK throws `AiGatewayError` with `status` and `code`; the store client's
-`aiRefusalCode(err)` reads the code. The store client (`packages/store-core/src/lib/shared/ai-client.ts`) sends
+`aiRefusalCode(err)` reads the code. The store client (`infra/shared/store-core/src/lib/shared/ai-client.ts`) sends
 `metered: true` whenever it holds the call on the wallet and a provider or model was chosen.
 
 `GET /v1/providers/active?capability=<cap>&providers=a,b&metered=1` lists what a UI or a workflow can offer: providers
@@ -289,19 +289,19 @@ Neither figure has been measured; check them on a test call.
 - **Unit tests.** Gateway, SDK and voice-service tests all run against fakes: a fake Google Live server and a fake
   gateway.
   ```bash
-  npm --prefix ai-platform test
+  npm --prefix ai-gateway-service test
   ```
   ```bash
   python -m pytest voice-service
   ```
 - **Gateway against itself.** Run the gateway with `AI_LIVE_UPSTREAM_URL` pointed at a fake Live server: any
-  WebSocket server that answers `setupComplete` and echoes audio, e.g. `ai-platform/gateway/test/fake-live.ts` (port
+  WebSocket server that answers `setupComplete` and echoes audio, e.g. `ai-gateway-service/gateway/test/fake-live.ts` (port
   9300, or `PORT`).
   ```bash
-  npx tsx ai-platform/gateway/test/fake-live.ts
+  npx tsx ai-gateway-service/gateway/test/fake-live.ts
   ```
   ```bash
-  AI_LIVE_UPSTREAM_URL=ws://127.0.0.1:9300/ws GOOGLE_AI_API_KEY=test AI_GATEWAY_TOKEN=dev npm --prefix ai-platform/gateway run dev
+  AI_LIVE_UPSTREAM_URL=ws://127.0.0.1:9300/ws GOOGLE_AI_API_KEY=test AI_GATEWAY_TOKEN=dev npm --prefix ai-gateway-service/gateway run dev
   ```
   Then connect with any WebSocket client, sending the header `Authorization: Bearer dev`, to
   `ws://localhost:8080/v1/ws/live?provider=google&model=gemini-live-1` and send `start`.

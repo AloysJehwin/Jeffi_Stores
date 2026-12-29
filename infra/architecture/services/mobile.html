@@ -52,7 +52,7 @@
 <dt>Copies</dt><dd>HorizontalPodAutoscaler from 1 to 2 (targets 350m CPU and 220Mi)</dd>
 <dt>Resources</dt><dd>Requests 25m CPU and 128Mi; limits 500m and 256Mi; <code>NODE_OPTIONS=--max-old-space-size=192</code></dd>
 <dt>Probes</dt><dd><code>/healthz</code> (startup, liveness) and <code>/readyz</code> (readiness: database and Redis)</dd>
-<dt>Image</dt><dd><code>deploy/services.Dockerfile</code>, target <code>mobile</code> (shared with messaging, documents and public-api)</dd>
+<dt>Image</dt><dd><code>infra/deploy/services.Dockerfile</code>, target <code>mobile</code> (shared with messaging, documents and public-api)</dd>
 <dt>Locally</dt><dd><code>npm --prefix mobile-service run dev</code> (port 3103); the app points at it with <code>EXPO_PUBLIC_API_URL</code></dd>
 </dl>
 <h3>The app</h3>
@@ -103,7 +103,7 @@
 
 <section id="data">
 <h2>Data it owns</h2>
-<p>None. <code>mobile-service</code> has no <code>database/</code> folder. It reads <code>site_settings</code> and <code>gallery_images</code> and reads and writes <code>users.preferred_locale</code> in the flagship database (tables owned by the storefront and admin services), through a pool of at most 5 connections (<code>mainPool</code> from <code>packages/tenancy</code>). Everything else goes through the storefront.</p>
+<p>None. <code>mobile-service</code> has no <code>database/</code> folder. It reads <code>site_settings</code> and <code>gallery_images</code> and reads and writes <code>users.preferred_locale</code> in the flagship database (tables owned by the storefront and admin services), through a pool of at most 5 connections (<code>mainPool</code> from <code>infra/shared/tenancy</code>). Everything else goes through the storefront.</p>
 </section>
 
 <section id="talks">
@@ -129,7 +129,7 @@ flowchart LR
 <tbody>
 <tr><td>Storefront</td><td>All <code>/api</code> calls: products, cart, checkout, Razorpay and UPI, orders, account, business portal and RFQs.</td></tr>
 <tr><td>Flagship database</td><td>Config and the person's language only.</td></tr>
-<tr><td>Admin service</td><td>Sends app push notifications through FCM (<code>packages/push</code>) to the devices the app registered.</td></tr>
+<tr><td>Admin service</td><td>Sends app push notifications through FCM (<code>infra/shared/push</code>) to the devices the app registered.</td></tr>
 <tr><td>EAS (Expo)</td><td>Builds the signed app bundle and serves over-the-air updates.</td></tr>
 <tr><td>Google Play</td><td>Distribution. Builds go to the internal track first.</td></tr>
 </tbody>
@@ -202,8 +202,8 @@ sequenceDiagram
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/mobile-service/client/src/api/client.ts">mobile-service/client/src/api/client.ts</a>: the app's API client and token storage</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/mobile-service/client/eas.json">mobile-service/client/eas.json</a>: EAS build profiles</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/.github/workflows/ci.yml">.github/workflows/ci.yml</a>: the <code>mobile-android</code> job</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-mobile-service.yaml">deploy/k8s/platform/48-mobile-service.yaml</a>: deployment and route</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/services.Dockerfile">deploy/services.Dockerfile</a>: the image</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/48-mobile-service.yaml">infra/deploy/k8s/platform/48-mobile-service.yaml</a>: deployment and route</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/services.Dockerfile">infra/deploy/services.Dockerfile</a>: the image</li>
 </ul>
 </section>
 </main>

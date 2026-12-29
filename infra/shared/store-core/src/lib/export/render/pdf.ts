@@ -17,7 +17,7 @@ import { alignOf, columnGroups, generatedAtText, makeTotals, taxIdLabel, totalsL
 const PDFDocument = eval('require')('pdfkit')
 
 const M = 36
-const FONT_DIRS = ['packages/store-core/assets/fonts', '../packages/store-core/assets/fonts', '../../packages/store-core/assets/fonts']
+const FONT_DIRS = ['infra/shared/store-core/assets/fonts', '../infra/shared/store-core/assets/fonts', '../../infra/shared/store-core/assets/fonts']
 const INK = '#0f172a'
 const MUTED = '#64748b'
 const HEAD_BG = '#1e293b'

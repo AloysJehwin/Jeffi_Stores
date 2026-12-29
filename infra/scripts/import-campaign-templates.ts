@@ -1,9 +1,9 @@
 /* eslint-disable no-console */
 // Pull every template that lives inside campaigns / the mailer into the messaging-templates library.
 //
-//   npx tsx scripts/import-campaign-templates.ts --generate   # standards → messaging-service/seed/campaign-catalog.json
+//   npx tsx infra/scripts/import-campaign-templates.ts --generate   # standards → messaging-service/seed/campaign-catalog.json
 //   (then: cd messaging-service && npm run seed:catalog)       # seeds them for the platform tenant
-//   npx tsx scripts/import-campaign-templates.ts --tenants    # each tenant's edited campaigns → its own copies
+//   npx tsx infra/scripts/import-campaign-templates.ts --tenants    # each tenant's edited campaigns → its own copies
 //
 // Standards: every built-in campaign kind's email (code default, else the flagship's stored row) and SMS
 // line → campaign/<kind>; layout starter bodies → starter/<layout>; mailer templates → messaging/<key>.

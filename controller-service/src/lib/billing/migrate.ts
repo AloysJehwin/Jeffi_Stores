@@ -4,7 +4,7 @@ import { creditWallet, type WalletCategory } from '@/lib/payments/wallet'
 import { applyChange, currentSubscription, isPaying, quote, type ChangeResult, type Payer, type Quote } from './subscription'
 import { listLines, type BillingLine, type LineKind } from './lines'
 
-// Existing customers switch now (docs/plans/SUBSCRIPTION_BILLING_PLAN.md section 3). Wallet-paid add-ons and sites
+// Existing customers switch now (infra/docs/plans/SUBSCRIPTION_BILLING_PLAN.md section 3). Wallet-paid add-ons and sites
 // carry legacy_wallet lines (2026-12-01_billing_backfill.sql) that keep working until their grace_until; subscribing
 // brings them onto the subscription, and the unused part of each wallet-paid month is credited back to the wallet.
 

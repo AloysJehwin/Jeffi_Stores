@@ -1,4 +1,4 @@
-// node --test scripts/mobile-audit.test.mjs
+// node --test infra/scripts/mobile-audit.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyExceptions, audit, compare, exitCode, findings, nextLimits, overLimits, parseExceptions, topRows } from './mobile-audit.mjs'

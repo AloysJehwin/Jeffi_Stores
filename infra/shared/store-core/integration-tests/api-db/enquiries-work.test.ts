@@ -22,23 +22,23 @@ vi.mock('@jeffi/tenancy', async orig => {
     withTransaction: async (fn: any) => (await db()).withTransaction(fn),
   }
 })
-vi.mock('../../../../document-service/src/lib/site-controls', async orig => {
-  const real = await orig<typeof import('../../../../document-service/src/lib/site-controls')>()
+vi.mock('../../../../../document-service/src/lib/site-controls', async orig => {
+  const real = await orig<typeof import('../../../../../document-service/src/lib/site-controls')>()
   return { ...real, getFeatureFlags: async () => ({ ...(await real.getFeatureFlags()), gstEnabled: true, ...h.stock }) }
 })
-vi.mock('../../../../document-service/src/lib/mail', () => ({ sendQuotationFinalizedEmail: vi.fn(async () => {}), sendInvoiceFinalizedEmail: vi.fn(async () => {}) }))
-vi.mock('../../../../document-service/src/lib/customer-links', () => ({ documentUrl: async () => 'https://store.test/doc', orderUrlById: async () => 'https://store.test/order', invoiceUrlForOrder: async () => 'https://store.test/invoice' }))
+vi.mock('../../../../../document-service/src/lib/mail', () => ({ sendQuotationFinalizedEmail: vi.fn(async () => {}), sendInvoiceFinalizedEmail: vi.fn(async () => {}) }))
+vi.mock('../../../../../document-service/src/lib/customer-links', () => ({ documentUrl: async () => 'https://store.test/doc', orderUrlById: async () => 'https://store.test/order', invoiceUrlForOrder: async () => 'https://store.test/invoice' }))
 // The admin's call to the document service, answered by its own handler.
 vi.mock('@/lib/documents/proxy', () => ({
   docServiceFetch: async (path: string, claims: any, init: any) => {
     if (path !== '/admin/quotations' || init?.method !== 'POST') throw new Error(`not expected: ${path}`)
-    const { POST } = await import('../../../../document-service/src/admin/quotations/list')
+    const { POST } = await import('../../../../../document-service/src/admin/quotations/list')
     return POST(await doc(init.body, claims))
   },
 }))
 
 async function doc(body: unknown, claims: Record<string, unknown> = { adminId: FIXTURES.adminId, role: 'super_admin', scopes: ['quotations:write', 'invoices:write', 'inventory:read'] }) {
-  const { NextRequest } = await import('../../../../document-service/src/next')
+  const { NextRequest } = await import('../../../../../document-service/src/next')
   const req = new NextRequest('http://documents.test/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   req.claims = { service: 'platform', internal: true, tenantId: 't', ...claims } as any
   return req
@@ -83,11 +83,11 @@ describe.skipIf(!API_DB_ENABLED)('working on enquiries (real DB)', () => {
   const bells = (type: string) => db.queryMany<any>(`SELECT title, link, recipient_admin_id, entity_id FROM admin_notifications WHERE type = $1 ORDER BY created_at`, [type])
 
   const publish = async (quotationId: string) => {
-    const { PATCH } = await import('../../../../document-service/src/admin/quotations/item')
+    const { PATCH } = await import('../../../../../document-service/src/admin/quotations/item')
     return PATCH(await doc({ status: 'final' }), { params: Promise.resolve({ id: quotationId }) })
   }
   const convert = async (quotationId: string, body: Record<string, unknown> = {}) => {
-    const { POST } = await import('../../../../document-service/src/admin/quotations/convert-to-invoice')
+    const { POST } = await import('../../../../../document-service/src/admin/quotations/convert-to-invoice')
     return POST(await doc({ paymentMode: 'credit', ...body }), { params: Promise.resolve({ id: quotationId }) })
   }
 
@@ -190,7 +190,7 @@ describe.skipIf(!API_DB_ENABLED)('working on enquiries (real DB)', () => {
     expect((await convert(made.quotationId)).status).toBeLessThan(300)
     expect((await row(id)).status).toBe('quoted')
     h.stock.inventoryValidationEnabled = false
-    const { POST } = await import('../../../../document-service/src/admin/invoices/finalize')
+    const { POST } = await import('../../../../../document-service/src/admin/invoices/finalize')
     const order = (await db.queryOne<any>(`SELECT converted_order_id AS id FROM quotations WHERE id = $1`, [made.quotationId])).id
     const res = await POST(await doc({}), { params: Promise.resolve({ id: order }) })
     expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)

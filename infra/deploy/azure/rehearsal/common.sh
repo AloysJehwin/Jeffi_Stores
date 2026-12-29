@@ -1,4 +1,4 @@
-# Shared by restore-dump.sh and rehearse.sh (sourced). Pulls in the release scripts' helpers (deploy/k8s/db/lib.sh):
+# Shared by restore-dump.sh and rehearse.sh (sourced). Pulls in the release scripts' helpers (infra/deploy/k8s/db/lib.sh):
 # JEFFI_CLOUD handling, Key Vault, the Azure Postgres address, on_exit, confirm, say. The caller sets JEFFI_CLOUD first.
 # Dry run by default: APPLY is true only with --apply. --yes skips the prompts (lib.sh).
 APPLY=false; for a in "$@"; do [ "$a" = --apply ] && APPLY=true; done

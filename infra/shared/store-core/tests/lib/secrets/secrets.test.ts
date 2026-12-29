@@ -571,7 +571,7 @@ describe('loadSecretEnv (boot loader entry)', () => {
     await expect(m.loadSecretEnv('jeffi/production', kv.opts())).resolves.toEqual({ id: 'jeffi/production', backend: 'keyvault', values: { JWT_SECRET: 'kv' }, size: 1 })
   })
 
-  // deploy/ isn't in the store-core mirror.
+  // infra/deploy/ isn't in the store-core mirror.
   const kvSync = path.resolve(__dirname, '../../../../../deploy/azure/kv-sync.sh')
   it.skipIf(!fs.existsSync(kvSync))('kv-sync.sh names Key Vault copies the same way', async () => {
     const { execFileSync } = await import('node:child_process')

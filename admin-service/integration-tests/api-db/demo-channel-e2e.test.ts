@@ -4,21 +4,21 @@
 // tests/helpers) against a fake seller API, through the shared routes. Connect, list, stock and prices, an order by
 // push and one by poll, both take stock, one ships with the channel's label and one with the store's courier, both
 // are delivered, one comes back, and the payout lands on both.
-import '../../../packages/store-core/tests/helpers/demo-channel'
+import '../../../infra/shared/store-core/tests/helpers/demo-channel'
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { apiRequest, endPool, makeAdminSession } from '../../../packages/store-core/integration-tests/db/helpers'
-import { DEMO_APP, registerDemoKit, startDemoServer, type DemoOrder, type DemoServer } from '../../../packages/store-core/tests/helpers/demo-market'
+import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { apiRequest, endPool, makeAdminSession } from '../../../infra/shared/store-core/integration-tests/db/helpers'
+import { DEMO_APP, registerDemoKit, startDemoServer, type DemoOrder, type DemoServer } from '../../../infra/shared/store-core/tests/helpers/demo-market'
 
 const m = vi.hoisted(() => ({ later: [] as (() => Promise<unknown>)[] }))
 // A stand-in may be built before this file's imports run: it registers the channel before loading what reads it.
 vi.mock('@/lib/auth/plan-gate', async importOriginal => {
-  await import('../../../packages/store-core/tests/helpers/demo-channel')
+  await import('../../../infra/shared/store-core/tests/helpers/demo-channel')
   return { ...(await importOriginal<object>()), currentTenantPlanGate: async () => ({ allowed: true, plan: 'pro', upgradeRequired: null }) }
 })
 // The stock push an order event sets off runs in the background; the test pushes when it wants to.
 vi.mock('@/lib/marketplace/stock', async importOriginal => {
-  await import('../../../packages/store-core/tests/helpers/demo-channel')
+  await import('../../../infra/shared/store-core/tests/helpers/demo-channel')
   return { ...(await importOriginal<object>()), pushStockAfterOrderEvent: vi.fn() }
 })
 vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<object>()), after: (job: () => Promise<unknown>) => void m.later.push(job) }))

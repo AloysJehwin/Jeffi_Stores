@@ -5,7 +5,7 @@ Status: approved to start (2026-12-02). Follows `PLATFORM_AGENTS.md` (shopper ag
 
 ## Shape
 
-- **Shared core** in `packages/store-core/src/lib/workflows/` (`core/`): types, node manifest, graph, template,
+- **Shared core** in `infra/shared/store-core/src/lib/workflows/` (`core/`): types, node manifest, graph, template,
   validate, engine, runs, executions, store, and the host-neutral node executors. Not a separate package: the engine
   needs store-core's `@/` modules (ai-client, db, admin-notify), and store-core may not import `@controller`.
 - **Hosts** inject everything app-specific (`core/host.ts`): `scope`, `db`, `subjects` (load, scope, reach, upsert,
@@ -66,7 +66,7 @@ Status: approved to start (2026-12-02). Follows `PLATFORM_AGENTS.md` (shopper ag
 - Nav group **Automations** (after Marketing): Workflows (`workflows:read`), Shopper agents (`shopper_agents:read`).
 - Pages under `admin-service/src/app/(admin)/admin/automations/`; API under `/api/admin/workflows/**` with exactly the
   controller's shapes, so the shared UI only switches its API base.
-- Canvas, inspector, runs, executions and skill editor components move to `packages/store-core/src/components/
+- Canvas, inspector, runs, executions and skill editor components move to `infra/shared/store-core/src/components/
   workflows/` behind a `WorkflowUiProvider` (scope, API and page base, write scope, audiences, settings slots).
 - Template gallery: the shopper templates leave the controller, plus abandoned checkout with coupon, payment-failed
   recovery, back in stock, birthday, win-back, low stock to purchase order, WhatsApp help desk, delivery check.

@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   The k3s cluster's service-account issuer as a public OIDC discovery endpoint (self-hosted IRSA,
-  docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md): a private S3 bucket behind CloudFront (origin access control) at
-  https://oidc.jeffistores.in. deploy/azure/irsa/publish-oidc.sh uploads .well-known/openid-configuration and
-  openid/v1/jwks; AWS STS (deploy/azure/irsa/aws-roles.sh) and Entra federated credentials trust the issuer.
+  infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md): a private S3 bucket behind CloudFront (origin access control) at
+  https://oidc.jeffistores.in. infra/deploy/azure/irsa/publish-oidc.sh uploads .well-known/openid-configuration and
+  openid/v1/jwks; AWS STS (infra/deploy/azure/irsa/aws-roles.sh) and Entra federated credentials trust the issuer.
   Deploy in us-east-1 (CloudFront certificates live there).
 
 Parameters:

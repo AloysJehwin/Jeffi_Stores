@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Applies the Jeffi-ERP org's settings with the gh CLI (your login). Safe to re-run; each step is idempotent.
 //
-//   node oss/configure.mjs create      create the org repos that don't exist yet (public)
-//   node oss/configure.mjs repos       descriptions, topics, merge settings, labels, Actions policy
-//   node oss/configure.mjs team        the maintainers team, with Maintain on every repo (needs gh scope admin:org)
-//   node oss/configure.mjs org         org profile and member privileges (needs gh scope admin:org)
-//   node oss/configure.mjs protect     rulesets, the promote environment, security features (public repos on GitHub Free)
-//   node oss/configure.mjs monorepo    the oss-export environment on Jeffi_Stores (main only)
-//   node oss/configure.mjs public      make every org repo public (irreversible in practice: forks and clones stay)
-//   node oss/configure.mjs pause|resume  turn the rulesets off and on (only to push managed files before the export app exists)
-//   node oss/configure.mjs show        print what is configured
+//   node infra/oss/configure.mjs create      create the org repos that don't exist yet (public)
+//   node infra/oss/configure.mjs repos       descriptions, topics, merge settings, labels, Actions policy
+//   node infra/oss/configure.mjs team        the maintainers team, with Maintain on every repo (needs gh scope admin:org)
+//   node infra/oss/configure.mjs org         org profile and member privileges (needs gh scope admin:org)
+//   node infra/oss/configure.mjs protect     rulesets, the promote environment, security features (public repos on GitHub Free)
+//   node infra/oss/configure.mjs monorepo    the oss-export environment on Jeffi_Stores (main only)
+//   node infra/oss/configure.mjs public      make every org repo public (irreversible in practice: forks and clones stay)
+//   node infra/oss/configure.mjs pause|resume  turn the rulesets off and on (only to push managed files before the export app exists)
+//   node infra/oss/configure.mjs show        print what is configured
 //
-// App IDs come from repos.json "apps" (fill them in after creating the GitHub Apps; see oss/README.md).
+// App IDs come from repos.json "apps" (fill them in after creating the GitHub Apps; see infra/oss/README.md).
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'

@@ -1,4 +1,4 @@
--- controller-service: constraints (control-plane set). Load order comes from scripts/db-files.mjs.
+-- controller-service: constraints (control-plane set). Load order comes from infra/scripts/db-files.mjs.
 
 -- ── Constraints ──
 ALTER TABLE ONLY public.plans          ADD CONSTRAINT plans_pkey PRIMARY KEY (id);

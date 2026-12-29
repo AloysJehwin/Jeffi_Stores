@@ -3,7 +3,7 @@
 > ⚠️ **PARTIALLY OUT OF DATE — corrected 2026-08-18.** Work continued after this was written:
 > everything below was **committed and pushed**, five more commits landed, and the test tenant was
 > torn down. Corrections are inline below, marked **[UPDATE 08-18]**.
-> **Authoritative current status: [`docs/SAAS_MULTITENANT_STATUS.md`](./SAAS_MULTITENANT_STATUS.md).**
+> **Authoritative current status: [`infra/docs/SAAS_MULTITENANT_STATUS.md`](./SAAS_MULTITENANT_STATUS.md).**
 
 ## What Was Being Worked On
 Converting the single-tenant Jeffi Stores e-commerce platform into a multi-tenant SaaS
@@ -52,7 +52,7 @@ fan-out, COD settlement, and a real AWS provisioning provider. Next up (NOT star
 
 > **[UPDATE 08-18]** All four items below are DONE. The *current* next steps are (1) merge PR #425
 > and (2) **schedule the cron worker — it is scheduled nowhere today**, so enqueued jobs never
-> advance. See `docs/SAAS_MULTITENANT_STATUS.md` for the live pending list.
+> advance. See `infra/docs/SAAS_MULTITENANT_STATUS.md` for the live pending list.
 
 1. **Live AWS provisioning test** — ✅ DONE (2026-08-17). Real `db.t4g.micro` (`jeffi-tenant-test`,
    pg 16.13, IAM auth, encrypted) provisioned in ~9 min via `AwsProvisioningProvider` from a local
@@ -118,10 +118,10 @@ Live-test + deprovision/backup/restore plan: `/Users/I578432/.claude/plans/cheek
 - Backups = pg_dump `.sql.gz` in `jeffi-stores-bucket/tenant-backups/{slug}/`
 - Restore = auto-detect on re-onboard
 - Route linked accounts need LIVE keys (fail silently in test — approve route continues)
-- Full per-plan matrix: `docs/PLAN_FEATURE_MATRIX.md` (+ .docx on Desktop) — KEEP UPDATED
+- Full per-plan matrix: `infra/docs/PLAN_FEATURE_MATRIX.md` (+ .docx on Desktop) — KEEP UPDATED
 
 ## Important File Paths
-- `docs/PLAN_FEATURE_MATRIX.md` — authoritative plan/feature matrix
+- `infra/docs/PLAN_FEATURE_MATRIX.md` — authoritative plan/feature matrix
 - `controller-service/src/lib/provisioning/{aws-provider,stub-provider,steps,provider,index}.ts`
 - `controller-service/database/control-plane/`
 - `controller-service/src/lib/{razorpay-route,razorpay-subscriptions,bank-verify,plan-gate,ecom-emails,tenant-admin-provision,tenant-migrations}.ts`
@@ -131,6 +131,6 @@ Live-test + deprovision/backup/restore plan: `/Users/I578432/.claude/plans/cheek
 - `provision/route.ts` (admin override) + all owner flows route through `triggerProvisioning()`: inline-drives
   for stub; for AWS enqueues + kicks the self re-invoke loop (`/api/internal/provisioning/advance`) that
   advances it. Data-plane steps only work in-VPC (see finding).
-- Live-test driver was a throwaway under `scripts/` (removed). RDS reachability = VPC-only.
+- Live-test driver was a throwaway under `infra/scripts/` (removed). RDS reachability = VPC-only.
 - graphify graph doesn't index SQL/tenant-registry/middleware — direct reads needed there.
 - Clear ecom data to restart: TRUNCATE owner_tenants/tenant_bank_accounts/provisioning_jobs/tenant_transactions/settlement_ledger/tenant_migration_runs/onboarding_drafts/tenant_kyc CASCADE; DELETE FROM tenants; DELETE FROM owners; + DELETE owner sessions from app DB.

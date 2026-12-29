@@ -4,7 +4,7 @@
 # and verify.sql against it. Nothing touches RDS. Roles mirror RDS: the container's superuser stands in for rdsadmin,
 # postgres is a CREATEROLE master that owns the databases, app_user a separate login, and the dumps keep their owners
 # and grants, so each step runs as the same user, with the same rights, as in production.
-# Usage: bash deploy/k8s/db/rehearse.sh <backup-dir from 00-backup.sh>
+# Usage: bash infra/deploy/k8s/db/rehearse.sh <backup-dir from 00-backup.sh>
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 BK=$(cd "${1:?backup dir}" && pwd)

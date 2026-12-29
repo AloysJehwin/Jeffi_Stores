@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 
-// Browser side of a UPI payment (docs/plans/UPI_AND_MESSAGING_ADDON.md §1.5–1.6). `start` creates the
-// intent; PhonePe mode leaves for the hosted page, UPG mode (docs/plans/UPI_UPG_V2.md) for our own
+// Browser side of a UPI payment (infra/docs/plans/UPI_AND_MESSAGING_ADDON.md §1.5–1.6). `start` creates the
+// intent; PhonePe mode leaves for the hosted page, UPG mode (infra/docs/plans/UPI_UPG_V2.md) for our own
 // checkout page /pay/upi/[id]; both pages poll the intent until it settles.
 
 export type UpiPurpose = 'order_draft' | 'order' | 'order_adjustment' | 'variant_change' | 'wallet_topup' | 'ecom_wallet_topup'
@@ -62,7 +62,7 @@ export interface UpiIntentView {
   returnTo?: string | null
   amountPaise?: number
   provider?: 'phonepe' | 'upg'
-  // UPG sessions (GET …/[id], docs/plans/UPI_UPG_V2.md §4)
+  // UPG sessions (GET …/[id], infra/docs/plans/UPI_UPG_V2.md §4)
   queuePosition?: number | null
   payExpiresAt?: string | null
   verifyExpiresAt?: string | null

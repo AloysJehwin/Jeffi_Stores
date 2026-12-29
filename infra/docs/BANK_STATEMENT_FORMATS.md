@@ -6,7 +6,7 @@ Every name, account number, UPI ID and reference below is a placeholder (`<NAME>
 
 ## 1. Purpose and where the code lives
 
-Everything is in `packages/store-core/src/lib/finance/bank-statements/`, server only (`index.ts` imports `server-only`).
+Everything is in `infra/shared/store-core/src/lib/finance/bank-statements/`, server only (`index.ts` imports `server-only`).
 
 | File | What it does |
 |---|---|
@@ -60,7 +60,7 @@ A format is `sig(id, ...labels)`. Every label must be in the header. Labels are 
 - Guard `names` when another bank's name contains it: `bank of india` must not match Union, State or Central Bank of India.
 - Add a new IFSC prefix to `BANK_SEGMENT` in `brands.ts`, so a bank code in a narration is not read as the counterparty.
 
-`packages/store-core/tests/lib/finance/bank-statements/tabular.test.ts` builds a synthetic CSV for every signature in `BANKS`: a preamble with an account number, IFSC `<prefix>0001234` and a period, the header, then a Razorpay NEFT credit and a Shiprocket UPI debit. It checks the bank, format, masking, period, balances, channel, UTR and brand. A preset with no signature is checked through the generic reader, and `detect.test.ts` checks every IFSC prefix. Anything unusual (credit before debit, one amount column with Dr/Cr, a text "Excel", a two-row header, newest first, cut narrations) gets a hand fixture in `tabular.test.ts` under `bank exports`, or in `pdf.test.ts` for a PDF. Fixtures are made up; never paste a real statement.
+`infra/shared/store-core/tests/lib/finance/bank-statements/tabular.test.ts` builds a synthetic CSV for every signature in `BANKS`: a preamble with an account number, IFSC `<prefix>0001234` and a period, the header, then a Razorpay NEFT credit and a Shiprocket UPI debit. It checks the bank, format, masking, period, balances, channel, UTR and brand. A preset with no signature is checked through the generic reader, and `detect.test.ts` checks every IFSC prefix. Anything unusual (credit before debit, one amount column with Dr/Cr, a text "Excel", a two-row header, newest first, cut narrations) gets a hand fixture in `tabular.test.ts` under `bank exports`, or in `pdf.test.ts` for a PDF. Fixtures are made up; never paste a real statement.
 
 ## 2. How a file is read
 

@@ -3,7 +3,7 @@ import { INTENT_COLS, normIntent, storeDb, type UpiDb, type UpiIntent } from './
 import { LATE_ALERT_MS, upgPaySeconds, upgVerifySeconds, type UpgSlot } from './upg-logic'
 
 /**
- * UPG sessions and bank observations in SQL (docs/plans/UPI_UPG_V2.md §2–3). Each step is one
+ * UPG sessions and bank observations in SQL (infra/docs/plans/UPI_UPG_V2.md §2–3). Each step is one
  * statement; the partial unique index on (receiving_vpa) WHERE active|processing makes promotion
  * atomic — a racing promotion loses on the index and is a no-op.
  */

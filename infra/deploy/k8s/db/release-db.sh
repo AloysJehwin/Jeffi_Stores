@@ -10,8 +10,8 @@
 #                (local-<image sha of HEAD>; CI's Images stage or release.sh --build-only pushes it first).
 # Neither target: both, the flagship first. Neither --schema nor --migrations: both, schema first.
 # --dry-run shows the SQL (flagship) or validates the Job (tenants) and applies nothing; --yes skips the prompts (CI).
-# Usage: bash deploy/k8s/db/release-db.sh [--flagship] [--tenants] [--schema] [--migrations] [--dry-run] [--yes] [--cloud=aws|azure]
-# --cloud=aws (default) or --cloud=azure: the cluster and flagship database (docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md).
+# Usage: bash infra/deploy/k8s/db/release-db.sh [--flagship] [--tenants] [--schema] [--migrations] [--dry-run] [--yes] [--cloud=aws|azure]
+# --cloud=aws (default) or --cloud=azure: the cluster and flagship database (infra/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md).
 # Azure: the self-hosted flagship Postgres pod through a kubectl port-forward, app_user's password from Key Vault
 # (lib.sh). --tenants there needs FLAGSHIP_CLOUD=azure: until the cutover the stores and the controller that reaches
 # their databases are in the AWS cluster. After it (FLAGSHIP_CLOUD=azure) the AWS side is refused.
@@ -42,33 +42,33 @@ if [ "$CLOUD" = azure ] && $SCHEMA && ! $REHEARSAL; then
   say "What the release's programs read is in the cluster or comes with it"
   k8s_tunnel
   kubectl -n jeffi get configmap,secret -o go-template='{{range .items}}{{.kind}} {{.metadata.name}}{{range $k, $v := .data}} {{$k}}{{end}}{{"\n"}}{{end}}' > "$OUT_DIR/there.txt"
-  platform_manifests "local-$(image_sha)" | kubectl create --dry-run=client -f - -o json | python3 -I "$REPO/deploy/k8s/bootstrap/release-refs.py" "$OUT_DIR/there.txt"
+  platform_manifests "local-$(image_sha)" | kubectl create --dry-run=client -f - -o json | python3 -I "$REPO/infra/deploy/k8s/bootstrap/release-refs.py" "$OUT_DIR/there.txt"
 fi
 
 if $FLAGSHIP; then
   tunnel
   if $SCHEMA; then
-    bash "$REPO/deploy/k8s/db/10-platform-schema.sh" ${pass[@]+"${pass[@]}"}
+    bash "$REPO/infra/deploy/k8s/db/10-platform-schema.sh" ${pass[@]+"${pass[@]}"}
     say "Control-plane schema diff for jeffi_stores"
     schema_diff jeffi_stores --set=control-plane --dry-run
     if ! $DRY_RUN; then
       confirm "Apply the control-plane diff above and re-seed the plans?"
       schema_diff jeffi_stores --set=control-plane
     fi
-    bash "$REPO/deploy/k8s/db/12-manual.sh" ${pass[@]+"${pass[@]}"}
-    bash "$REPO/deploy/k8s/db/15-app-roles.sh" ${pass[@]+"${pass[@]}"}
+    bash "$REPO/infra/deploy/k8s/db/12-manual.sh" ${pass[@]+"${pass[@]}"}
+    bash "$REPO/infra/deploy/k8s/db/15-app-roles.sh" ${pass[@]+"${pass[@]}"}
   fi
   if $MIGRATIONS; then
     say "File migrations on jeffi_stores (every <service>/database/migrations and platform-only/migrations)"
     flag=(); $DRY_RUN && flag=(--dry-run)
     if $REHEARSAL; then
-      RDS_HOST='' DATABASE_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/jeffi_stores" bash "$REPO/deploy/run-migrations.sh"
+      RDS_HOST='' DATABASE_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/jeffi_stores" bash "$REPO/infra/deploy/run-migrations.sh"
     elif [ "$CLOUD" = azure ]; then # password from PGPASSFILE
       RDS_HOST='' PGSSLMODE=$AZ_PG_SSLMODE DATABASE_URL="$(az_url app_user jeffi_stores)" \
-        bash "$REPO/deploy/run-migrations.sh" ${flag[@]+"${flag[@]}"}
+        bash "$REPO/infra/deploy/run-migrations.sh" ${flag[@]+"${flag[@]}"}
     else
       RDS_HOST=$RDS_HOST RDS_PORT=5432 RDS_CONNECT_HOST=127.0.0.1 RDS_CONNECT_PORT=$PORT RDS_USER=app_user RDS_DB=jeffi_stores \
-        bash "$REPO/deploy/run-migrations.sh" ${flag[@]+"${flag[@]}"}
+        bash "$REPO/infra/deploy/run-migrations.sh" ${flag[@]+"${flag[@]}"}
     fi
   fi
 fi
@@ -76,6 +76,6 @@ fi
 if $TENANTS; then
   half=(); $SCHEMA && ! $MIGRATIONS && half=(--schema); $MIGRATIONS && ! $SCHEMA && half=(--migrations)
   $DRY_RUN || confirm "Apply the tenant schema set and tenant migrations to every store's database?"
-  bash "$REPO/deploy/k8s/db/40-tenant-fanout.sh" "$(image_sha)" ${half[@]+"${half[@]}"} ${pass[@]+"${pass[@]}"}
+  bash "$REPO/infra/deploy/k8s/db/40-tenant-fanout.sh" "$(image_sha)" ${half[@]+"${half[@]}"} ${pass[@]+"${pass[@]}"}
 fi
 say "Done. SQL and logs: $OUT_DIR"

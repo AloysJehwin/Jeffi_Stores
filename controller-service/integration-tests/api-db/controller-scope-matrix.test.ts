@@ -14,8 +14,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 import { ALL_SCOPES, CONTROLLER_AREAS, CONTROLLER_ROLES, apiArea, isReadMethod, lockedScopes, scopeFor, type ControllerArea, type ControllerScope } from '@/lib/controller-auth/roles'
 
 const API_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/app/api')

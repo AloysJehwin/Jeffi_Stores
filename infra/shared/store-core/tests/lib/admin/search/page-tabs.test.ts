@@ -6,7 +6,7 @@ import { PAGE_TABS } from '@/lib/admin/search/page-tabs'
 // The repo root is process.cwd(), as in the other tests that read source files.
 const root = process.cwd()
 const ADMIN_ROUTES = join(root, 'admin-service/src/app/(admin)/admin')
-const SHARED = [join(root, 'packages/store-core/src/components/admin'), join(root, 'packages/store-core/src/lib')]
+const SHARED = [join(root, 'infra/shared/store-core/src/components/admin'), join(root, 'infra/shared/store-core/src/lib')]
 
 const cache = new Map<string, string>()
 function sources(dir: string): string {

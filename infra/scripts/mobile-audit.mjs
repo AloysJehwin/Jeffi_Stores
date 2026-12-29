@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // The phone standard (one button size, one page structure below 768 px), read off what `shots --audit` measured
-// (scripts/razer/box-audit.mjs). Says per page what breaks which rule, with the control's text and place, and totals per
-// rule. A ratchet: scripts/mobile-audit-exceptions.json holds the findings that stay (`accepted`: a rule, a reason, and
+// (infra/scripts/razer/box-audit.mjs). Says per page what breaks which rule, with the control's text and place, and totals per
+// rule. A ratchet: infra/scripts/mobile-audit-exceptions.json holds the findings that stay (`accepted`: a rule, a reason, and
 // regexes on the finding's path, text, at, detail and, for a gap, the block above) and a limit per rule the totals may not pass; --update lowers the
 // limits, never raises them. --compare says what moved between two runs, for "nothing changes from 768 px up".
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const EXCEPTIONS = 'scripts/mobile-audit-exceptions.json'
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+export const EXCEPTIONS = 'infra/scripts/mobile-audit-exceptions.json'
 export const RULES = Object.freeze(['height', 'tap', 'cut', 'row', 'edge', 'gap', 'radius', 'pad', 'nested', 'text', 'field-text', 'header-buttons', 'header-centre', 'header-icon', 'search', 'overflow', 'top', 'top-rows', 'note'])
 
 const PHONE = 768 // the standard holds below this width
@@ -299,8 +299,8 @@ const place = at => (at && at.length > 60 ? `…${at.slice(-59)}` : at)
 // A file as the reader can follow it: relative while inside the working folder.
 const shown = file => { const rel = path.relative(process.cwd(), file); return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : file }
 const example = f => `${f.text ? `"${f.text}"` : '(no text)'} (${f.detail})${f.at ? ` at ${place(f.at)}` : ''}`
-const USAGE = `usage: node scripts/mobile-audit.mjs <shots.json>... [--json] [--rule <id>[,<id>]] [--exceptions <file>] [--update] [--quiet]
-       node scripts/mobile-audit.mjs --compare <before.json> <after.json> [--json]
+const USAGE = `usage: node infra/scripts/mobile-audit.mjs <shots.json>... [--json] [--rule <id>[,<id>]] [--exceptions <file>] [--update] [--quiet]
+       node infra/scripts/mobile-audit.mjs --compare <before.json> <after.json> [--json]
 rules: ${RULES.join(', ')}`
 
 function report(r, { quiet, name }) {

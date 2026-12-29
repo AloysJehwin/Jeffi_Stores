@@ -4,7 +4,7 @@
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 STORES_ONLY=${STORES_ONLY:-}
 export AWS_REGION=${AWS_REGION:-us-east-1}
-AZ_PROVISIONING=$REPO/deploy/k8s/overlays/azure/patches/provisioning.yaml
+AZ_PROVISIONING=$REPO/infra/deploy/k8s/overlays/azure/patches/provisioning.yaml
 
 nodes_json() { # the manifest of the nodes as the source cluster knew them; a dry run before the first apply keeps it in scratch
   if $APPLY || [ -s "$RUN_DIR/stores-nodes.json" ]; then echo "$RUN_DIR/stores-nodes.json"; else echo "$SCRATCH/stores-nodes.json"; fi

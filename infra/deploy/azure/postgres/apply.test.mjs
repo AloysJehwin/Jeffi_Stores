@@ -1,6 +1,6 @@
 // The size -> tier rule: apply.sh --tier and server.bicep both read tiers.json; the Azure roots the clients trust;
 // max_connections by size; a dry run of apply.sh only reads (a fake az), and --apply stops on a size Azure refuses.
-// Run: node --test deploy/azure/postgres/apply.test.mjs
+// Run: node --test infra/deploy/azure/postgres/apply.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -334,7 +334,7 @@ test('core-resize.sh: half the core is refused while the load of today is on it,
     const later = core({ FAKE_METRICS: lighter, FAKE_PODS: podsLighter }, ['Standard_E2ps_v6'])
     assert.equal(later.err, null, later.out)
     assert.match(later.out, /requests of the pods on it: 1400m CPU, 6430 MiB/)
-    assert.match(later.out, /fits\n.*way back: bash deploy\/azure\/core-resize\.sh Standard_E4ps_v6 --apply/)
+    assert.match(later.out, /fits\n.*way back: bash infra\/deploy\/azure\/core-resize\.sh Standard_E4ps_v6 --apply/)
     assert.match(later.out, /Dry run: nothing changed/)
     assert.doesNotMatch(later.out, /restricted/)
     const empty = path.join(tmp, 'pods-none.json')

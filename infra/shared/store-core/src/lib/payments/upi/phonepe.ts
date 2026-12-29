@@ -3,7 +3,7 @@ import { resilientFetch } from '@jeffi/resilience'
 
 /**
  * PhonePe PG v2 (Standard Checkout) client: OAuth token per client id, create / status / refund, and
- * the webhook Authorization check. docs/plans/UPI_AND_MESSAGING_ADDON.md §1.1 is the contract.
+ * the webhook Authorization check. infra/docs/plans/UPI_AND_MESSAGING_ADDON.md §1.1 is the contract.
  */
 
 export type PhonePeEnv = 'sandbox' | 'production'

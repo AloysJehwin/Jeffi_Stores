@@ -6,7 +6,7 @@
 # The service keeps a deleted server's backups for five days (createMode ReviveDropped,
 # learn.microsoft.com/azure/postgresql/backup-restore/how-to-restore-deleted-server), nothing after. Dry run by
 # default; --apply asks for the server's name, typed. A run whose server is gone already only removes what is left:
-# give PG_LOCATION then, to find its VNet. Usage: [PG_SERVER_NAME=jeffi-prod-pg] bash deploy/azure/postgres/retire.sh [--apply]
+# give PG_LOCATION then, to find its VNet. Usage: [PG_SERVER_NAME=jeffi-prod-pg] bash infra/deploy/azure/postgres/retire.sh [--apply]
 set -euo pipefail
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
 RG=${AZ_RG:-jeffi-prod-cin}
@@ -44,7 +44,7 @@ if [ "$SERVER" = "$PREFIX-pg" ] && [ -n "$ID" ]; then
   fi
   target=$(printf '%s' "$target" | tr -d '[:space:]')
   echo "  flagship-db-target: $target"
-  [ "$target" = pod ] || die "the services use $SERVER ($target): bash deploy/azure/pg-managed/back.sh first"
+  [ "$target" = pod ] || die "the services use $SERVER ($target): bash infra/deploy/azure/pg-managed/back.sh first"
 fi
 
 RVNET=
@@ -81,7 +81,7 @@ for r in $RULES; do echo "  alert rule $r"; n=$((n + 1)); done
 if [ -n "$RVNET" ]; then
   echo "  peering $PREFIX-vnet/to-$RVNET, the DNS link $RVNET, VNet $RVNET"; n=$((n + 1))
   space=$(az network vnet show -g "$RG" -n "$RVNET" --query "subnets[?name=='postgres'].addressPrefix | [0]" -o tsv 2>/dev/null || true)
-  [ -z "$space" ] || echo "  (then: bash deploy/azure/postgres/route.sh --remove $space, and the tailnet rules for it)"
+  [ -z "$space" ] || echo "  (then: bash infra/deploy/azure/postgres/route.sh --remove $space, and the tailnet rules for it)"
 fi
 [ "$n" -gt 0 ] || { echo "  nothing: $SERVER and its network are gone"; exit 0; }
 if ! $APPLY; then echo "Dry run: nothing removed. Re-run with --apply."; exit 0; fi

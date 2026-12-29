@@ -18,7 +18,7 @@ import { isRunning, readBuild, withContact, writeExtra } from './state'
 // as said on the call, so the contact, the brief, the site and the messages agree; one it cannot prove is only logged.
 // What the call did not collect (who it is for, the feel, a tagline, an about, what each offering is) it infers, kept
 // apart as inferred (extra.inferred, for this brief only) and never a fact: nothing with a number, price, rating, review,
-// year, phone, address or boast survives. docs/plans/SHOWCASE_INPUT_PARITY.md. The years the owner says the business
+// year, phone, address or boast survives. infra/docs/plans/SHOWCASE_INPUT_PARITY.md. The years the owner says the business
 // has run, proven by their own words, stand over the start form's (extra.saidFacts, as said on the call).
 
 const BUDGET_INR = 5

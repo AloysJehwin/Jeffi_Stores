@@ -1,4 +1,4 @@
--- document-service: constraints. Load order comes from scripts/db-files.mjs.
+-- document-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: cash_sale_items cash_sale_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -

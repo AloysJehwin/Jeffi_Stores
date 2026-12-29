@@ -1,5 +1,5 @@
 // What must never reach a log line or an exported span: credentials, tokens, cookies, emails and phone numbers.
-// Pure. Rules are listed in docs/plans/infra/OBSERVABILITY.md.
+// Pure. Rules are listed in infra/docs/plans/infra/OBSERVABILITY.md.
 
 export const REDACTED = '[redacted]'
 

@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
 
-const root = path.resolve(__dirname, '../../../..')
+const root = path.resolve(__dirname, '../../../../..')
 const MIGRATION = fs.readFileSync(path.join(root, 'admin-service/database/migrations/2026-12-26_channel_checks_by_format.sql'), 'utf8')
 // Every table whose channel column listed the channels by name.
 const TABLES = [...MIGRATION.matchAll(/ALTER TABLE public\.(\w+) DROP CONSTRAINT IF EXISTS \1_channel_check;/g)].map(m => m[1])

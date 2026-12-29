@@ -3,8 +3,8 @@
 # both), freeze (apps, workers, CronJobs and stores stopped), read-only (the pod refuses writes, no session left),
 # copy (pg_dump of the pod into jeffi_stores on the managed server, compared exactly), point (Key Vault: the target,
 # the services' URLs; the backup follows), thaw (writes land on the managed server from here on), smoke, finish.
-# Dry run by default; each step can be re-run (--from). back.sh goes back. Runbook: deploy/azure/postgres/README.md.
-# Usage: bash deploy/azure/pg-managed/switch.sh [--apply] [--from <step> | --step <step>] [--list]
+# Dry run by default; each step can be re-run (--from). back.sh goes back. Runbook: infra/deploy/azure/postgres/README.md.
+# Usage: bash infra/deploy/azure/pg-managed/switch.sh [--apply] [--from <step> | --step <step>] [--list]
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 STEPS=(preflight pod freeze read-only copy point thaw smoke finish)
@@ -153,7 +153,7 @@ step_finish() {
   {
     echo "switch $RUN_ID: writes stopped $(state frozen_at), back $(state thawed_at), on $MANAGED_HOST"
     echo "back.sh is lossless only before thaw ($(state thaw_started_at)); since then it copies the managed data back under a second freeze"
-    echo "the pod stays read-only and untouched until the retire step (deploy/azure/postgres/README.md, Afterwards)"
+    echo "the pod stays read-only and untouched until the retire step (infra/deploy/azure/postgres/README.md, Afterwards)"
   } | tee "$RUN_DIR/summary.txt" | sed 's/^/   /'
 }
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Does <target> carry every hotfix on production (docs/HOTFIX.md, Drift)? ci.yml runs it after a release's approval,
+# Does <target> carry every hotfix on production (infra/docs/HOTFIX.md, Drift)? ci.yml runs it after a release's approval,
 # so a release cannot undo a live hotfix that never reached main; backmerge.sh and sync-production.sh use --list.
 # The hotfixes are production's first-parent commits back to the last one <target> contains or the last sync. One is
 # carried when a <target> commit names it in a `Hotfix-Of: <sha>` trailer (a back-merge PR), when <target>'s tree
@@ -9,7 +9,7 @@
 # Exit 1 with the hotfixes <target> lacks; --list prints their SHAs, oldest first, and exits 0.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-source deploy/k8s/hotfix/lib.sh
+source infra/deploy/k8s/hotfix/lib.sh
 LIST=false
 [ "${1:-}" != --list ] || { LIST=true; shift; }
 TARGET=$(git rev-parse --verify "${1:?target}^{commit}")
@@ -64,7 +64,7 @@ if [ ${#missing[@]} -eq 0 ]; then echo "${1} carries every hotfix on $PROD_REF (
   echo "${GITHUB_ACTIONS:+::error::}${1} lacks ${#missing[@]} hotfix(es) that are live from $PROD_REF; releasing it would undo them:"
   for c in "${missing[@]}"; do echo "  $(git log -1 --format='%h %s' "$c")"; done
   echo "Merge their back-merge PRs (label hotfix-backmerge) into main first, or carry each by hand with a commit whose"
-  echo "message has 'Hotfix-Of: <full sha>' (docs/HOTFIX.md, Drift)."
+  echo "message has 'Hotfix-Of: <full sha>' (infra/docs/HOTFIX.md, Drift)."
 } >&2
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || {
   echo "## Hotfixes not on this release"; echo

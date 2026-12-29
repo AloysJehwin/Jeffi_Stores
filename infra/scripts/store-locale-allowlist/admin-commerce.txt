@@ -1,6 +1,6 @@
 # Store-locale allowlist, admin commerce: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
-# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
 
 admin-service/src/app/(admin)/admin/delhivery/DelhiveryPageClient.tsx money time  # India-only: Delhivery
 admin-service/src/app/(admin)/admin/delhivery/_components/EligibleOrdersMobileList.tsx money time  # India-only: Delhivery

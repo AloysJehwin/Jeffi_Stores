@@ -15,12 +15,12 @@ Status (2026-12-13, read in the portal):
 - **Not submitted yet (6 link templates):** #3, #4, #5, #8, #10 and #11. The CTA `https://img.jeffistores.in/JEFFIS/` (ID 1014402476096683233) has been active since 2026-11-30, so they can go in now, with it as the URL variable. Until then these slugs have no DLT ID, so carriers will reject them on the AWS route.
 - **Can't be registered on JEFFIS:** #12 cart/abandoned and #13 restock (Service Explicit).
 - **No consent templates and no voice headers or templates** are registered.
-- **PE-TM chains** (AWS needs all four for the sender-ID registration, see `docs/MESSAGING_NUMBERS.md`):
+- **PE-TM chains** (AWS needs all four for the sender-ID registration, see `infra/docs/MESSAGING_NUMBERS.md`):
   - Exotel: active, chain ID 1015990191261637184.
   - Sinch and Karix: waiting on our Approve click.
   - Infobip and Route Ledger: with the TM since 24 Nov.
 
-Every SMS the platform sends comes from these 15 catalog slugs (`messaging-service/seed/catalog.ts`, sent through `packages/store-core/src/lib/shared/sms.ts`). There are no other inline SMS bodies.
+Every SMS the platform sends comes from these 15 catalog slugs (`messaging-service/seed/catalog.ts`, sent through `infra/shared/store-core/src/lib/shared/sms.ts`). There are no other inline SMS bodies.
 
 ## Rules these follow
 
@@ -76,6 +76,6 @@ Each of those had 4 to 5 variables. Everything else is reworded only to add "You
 
 ## After approval
 
-- **Template IDs and bodies:** set them in `seed/catalog.ts` (`dltTemplateId`, with the body exactly the approved text). After each rollout, `seed-catalog.ts` (`deploy/k8s/db/50-seeds.sh`) brings a stored SMS up to it when its body or DLT ID differs.
+- **Template IDs and bodies:** set them in `seed/catalog.ts` (`dltTemplateId`, with the body exactly the approved text). After each rollout, `seed-catalog.ts` (`infra/deploy/k8s/db/50-seeds.sh`) brings a stored SMS up to it when its body or DLT ID differs.
 - **India sends on AWS** carry the template's DLT ID. A promotional one with no promotional header is skipped. A campaign SMS (`sms.ts`) with no DLT ID is skipped too; a messaging-service send with no DLT ID still goes out with a warning, and carriers will reject it.
-- **AWS route:** sends go through AWS from ap-south-1 with the PE ID and the template ID (`aws-provider.ts` `indiaDltParams`). That needs the AWS sender-ID registration approved first; see the four TM chains in `docs/MESSAGING_NUMBERS.md` and the AWS notes.
+- **AWS route:** sends go through AWS from ap-south-1 with the PE ID and the template ID (`aws-provider.ts` `indiaDltParams`). That needs the AWS sender-ID registration approved first; see the four TM chains in `infra/docs/MESSAGING_NUMBERS.md` and the AWS notes.

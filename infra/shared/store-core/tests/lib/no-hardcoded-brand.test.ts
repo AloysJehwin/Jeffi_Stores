@@ -13,8 +13,8 @@ import { join, relative, sep } from 'node:path'
 //     platform infra/creds, carrier/CA identity) — ALLOW_FILES
 // Adding a tenant-facing file here instead of fixing the leak defeats the guard — don't.
 
-const ROOT = join(__dirname, '..', '..', '..', '..')
-const SRCS = ['controller-service/src', 'storefront-service/src', 'admin-service/src', 'business-service/src', 'packages/store-core/src'].map(d => join(ROOT, d))
+const ROOT = join(__dirname, '..', '..', '..', '..', '..')
+const SRCS = ['controller-service/src', 'storefront-service/src', 'admin-service/src', 'business-service/src', 'infra/shared/store-core/src'].map(d => join(ROOT, d))
 
 // Matches the platform brand as a literal word, not substrings like "jeffistores.in" domains
 // (those are covered by host/env config, not brand strings) — we match "Jeffi" followed by a
@@ -28,47 +28,47 @@ const LOCATION_RE = /\b(Chhattisgarh|Raipur)\b/
 // Only enforced on prompt + ops surfaces where a tenant store acts; platform-entity references
 // (legal docs, Amazon LMPC contact, pincode reference tables, GST-code hints) live elsewhere.
 const LOCATION_SCOPE_PREFIXES = [
-  'packages/store-core/src/lib/admin-agent/',
+  'infra/shared/store-core/src/lib/admin-agent/',
   'admin-service/src/app/api/(admin)/',
   'storefront-service/src/app/api/(public)/',
 ]
 const LOCATION_ALLOW_FILES = new Set<string>([
-  'packages/store-core/src/lib/admin-agent/tools/sales.ts', // description now neutral + default via storeOrigin(); keeps the word only in a comment
+  'infra/shared/store-core/src/lib/admin-agent/tools/sales.ts', // description now neutral + default via storeOrigin(); keeps the word only in a comment
   'storefront-service/src/app/api/(public)/orders/[id]/invoice/route.ts', // reads business_state (tenant), no literal
 ])
 
 // Platform-only surfaces: Jeffi branding here is correct.
 const ALLOW_PREFIXES = [
   'controller-service/src/', // the control plane: the ecom portal and console, platform admin, provisioning; no store runs it
-  'packages/store-core/src/lib/controller-auth/', // controller.<root> identity: sign-in, onboarding, invitations; no store uses it
-  'packages/store-core/src/lib/billing/', // Jeffi's own invoices/top-ups billed to tenants
+  'infra/shared/store-core/src/lib/controller-auth/', // controller.<root> identity: sign-in, onboarding, invitations; no store uses it
+  'infra/shared/store-core/src/lib/billing/', // Jeffi's own invoices/top-ups billed to tenants
   'storefront-service/src/app/(marketing)/',
   'storefront-service/src/app/(portal)/',
-  'packages/store-core/src/lib/provisioning/',
-  'packages/store-core/src/lib/legals/',
-  'packages/store-core/src/lib/amazon/',
-  'packages/store-core/src/lib/merchant/',
-  'packages/store-core/src/lib/social/',
-  'packages/store-core/src/lib/payments/',
-  'packages/store-core/src/lib/tenancy/certificates.ts',
-  'packages/store-core/src/lib/tenancy/tenant-ca.ts',
-  'packages/store-core/src/lib/tenant-registry/social.ts',
-  'packages/store-core/src/lib/integrations/resolve.ts',
-  'packages/store-core/src/lib/shared/ecom-emails.ts',
+  'infra/shared/store-core/src/lib/provisioning/',
+  'infra/shared/store-core/src/lib/legals/',
+  'infra/shared/store-core/src/lib/amazon/',
+  'infra/shared/store-core/src/lib/merchant/',
+  'infra/shared/store-core/src/lib/social/',
+  'infra/shared/store-core/src/lib/payments/',
+  'infra/shared/store-core/src/lib/tenancy/certificates.ts',
+  'infra/shared/store-core/src/lib/tenancy/tenant-ca.ts',
+  'infra/shared/store-core/src/lib/tenant-registry/social.ts',
+  'infra/shared/store-core/src/lib/integrations/resolve.ts',
+  'infra/shared/store-core/src/lib/shared/ecom-emails.ts',
 ]
 
 // Specific files allowed to name the platform entity.
 const ALLOW_FILES = new Set<string>([
-  'packages/store-core/src/lib/catalog/brand.ts', // defines platformBrandName() — the platform default lives here
-  'packages/store-core/src/lib/catalog/site-controls.ts', // DEFAULTS block (tenant-overridable platform defaults)
-  'packages/store-core/src/lib/auth/mfa.ts', // PLATFORM_ISSUER fallback (used only when no tenant brand resolves)
-  'packages/store-core/src/lib/shared/mail-audit.ts', // literal only appears in a comment (default now tenant-resolved)
-  'packages/store-core/src/lib/email/certificates.ts', // ecom/platform-admin cert mail; tenant branch already uses tenant.storeName
+  'infra/shared/store-core/src/lib/catalog/brand.ts', // defines platformBrandName() — the platform default lives here
+  'infra/shared/store-core/src/lib/catalog/site-controls.ts', // DEFAULTS block (tenant-overridable platform defaults)
+  'infra/shared/store-core/src/lib/auth/mfa.ts', // PLATFORM_ISSUER fallback (used only when no tenant brand resolves)
+  'infra/shared/store-core/src/lib/shared/mail-audit.ts', // literal only appears in a comment (default now tenant-resolved)
+  'infra/shared/store-core/src/lib/email/certificates.ts', // ecom/platform-admin cert mail; tenant branch already uses tenant.storeName
   'admin-service/src/app/api/(admin)/admin/access-request/route.ts', // operator alert to the platform admin
   'admin-service/src/app/api/(admin)/admin/users/route.ts', // last-resort fallback for a null tenant (platform)
-  'packages/store-core/src/components/admin/AdminSupportChat.tsx', // operator-side chat label, not customer-facing
-  'packages/store-core/src/components/admin/ExtensionTokenCard.tsx', // "Jeffi Gallery Uploader" — product proper noun
-  'packages/store-core/src/components/visitor/SupportChat.tsx', // widget mounts on platform (marketing/business) hosts
+  'infra/shared/store-core/src/components/admin/AdminSupportChat.tsx', // operator-side chat label, not customer-facing
+  'infra/shared/store-core/src/components/admin/ExtensionTokenCard.tsx', // "Jeffi Gallery Uploader" — product proper noun
+  'infra/shared/store-core/src/components/visitor/SupportChat.tsx', // widget mounts on platform (marketing/business) hosts
 ])
 
 function isAllowed(rel: string): boolean {

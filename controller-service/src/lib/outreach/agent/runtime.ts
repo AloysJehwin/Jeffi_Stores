@@ -35,7 +35,7 @@ import { shopperConsent } from './store/consent'
 import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolContext, ToolMeta } from './types'
 import { fallbackLine, OPT_OUT_CONFIRMATION, transcript } from './wa-lines'
 
-// The outreach agent's runtime (docs/plans/OUTREACH_AGENT_SKILLS.md §3): which skill a contact runs, the voice session
+// The outreach agent's runtime (infra/docs/plans/OUTREACH_AGENT_SKILLS.md §3): which skill a contact runs, the voice session
 // from it, the WhatsApp / follow-up turn loop on the gateway model, the scheduler for the agent's own tasks, and the
 // first-touch plan the dialler asks for. inbound.ts, call-events.ts and the cron call in here; this file never
 // imports them (worker.ts reaches it through a dynamic import).

@@ -2,7 +2,7 @@
 
 Status (2026-11-18): **built locally, uncommitted.** Every part (A–F below) is done and checked at route and unit
 level against the local database with scripted model replies. Not yet seen in a browser, and no real AI generation
-yet: the AI gateway wasn't reachable during the build. Read docs/SITE_BUILDER_PLAN.md first: the Studio builds on
+yet: the AI gateway wasn't reachable during the build. Read infra/docs/SITE_BUILDER_PLAN.md first: the Studio builds on
 Site Builder (page documents, blocks, theme, drafts, publish).
 
 **Where the build differs from the contract below:**
@@ -101,7 +101,7 @@ accordion, marquee, reveal, countdown, add to cart, variant picker…), never fr
 
 ## 4. Module contract (every part builds against this)
 
-### 4.1 Code engine: `packages/store-core/src/lib/site/code/`
+### 4.1 Code engine: `infra/shared/store-core/src/lib/site/code/`
 ```ts
 // compile.ts
 export interface CompiledSection { ast: CodeNode; classes: string[]; css: string; components: string[] }
@@ -119,7 +119,7 @@ export type CodeValue =
   | { k: 'path'; root: string; path: string[] }                                           // p.price.formatted
   | { k: 'tpl'; parts: (string | CodeValue)[] }
   | { k: 'not' | 'bool'; v: CodeValue } | { k: 'eq'; a: CodeValue; b: CodeValue } | { k: 'cond'; test: CodeValue; then: CodeValue; else: CodeValue }
-// css.ts — Tailwind v3 + the shared preset (packages/store-core/tailwind.preset.ts); preflight off; every rule scoped
+// css.ts — Tailwind v3 + the shared preset (infra/shared/store-core/tailwind.preset.ts); preflight off; every rule scoped
 export function compileSectionCss(classes: string[], scope: string): Promise<string>
 // library.ts — the component library the AI may use
 export interface CodeComponentDef {
@@ -139,7 +139,7 @@ The library's own index imports the part modules: `parts/common.tsx` (engine), `
 `parts/listing.tsx`, `parts/cart.tsx`, `parts/checkout.tsx` and `parts/chrome.tsx`. Each one calls
 `defineCodeComponent` at module load.
 
-### 4.2 Rendering: `packages/store-core/src/components/visitor/site/code/`
+### 4.2 Rendering: `infra/shared/store-core/src/components/visitor/site/code/`
 - `CodeSection.tsx` is a server component: `<CodeSection section={CompiledSection} />`. It interprets the AST, runs
   data components through `siteData()`, renders library components, and puts `<style>` with the section's CSS
   inside a `data-code-section="<id>"` wrapper.
@@ -148,7 +148,7 @@ The library's own index imports the part modules: `parts/common.tsx` (engine), `
   `lib/site/blocks.ts`, allowed on every engaging page, and rendered by `ContentBlock` and `SectionRenderer` as
   `<CodeSection>`.
 
-### 4.3 Data source: `packages/store-core/src/lib/site/data/`
+### 4.3 Data source: `infra/shared/store-core/src/lib/site/data/`
 ```ts
 export interface SiteData {
   products(q: ProductQuery): Promise<ProductView[]>; product(slug: string): Promise<ProductDetailView | null>
@@ -182,7 +182,7 @@ Each part reuses the existing component and its client state; it does not re-imp
 - **Common** (engine): `Products`, `Categories`, `Brands`, `Reviews`, `Offers`, `Store`, `ProductCard`, `Image`,
   `Link`, `Icon`, `Carousel`, `Tabs`/`Tab`, `Accordion`/`AccordionItem`, `Marquee`, `Reveal`, `Countdown`.
 
-### 4.5 Generation pipeline: `packages/store-core/src/lib/site/studio/`
+### 4.5 Generation pipeline: `infra/shared/store-core/src/lib/site/studio/`
 ```ts
 brief(answers): Promise<StudioBrief>
 plan(brief, audiences): Promise<StudioPlan>                 // engaging pages with section intents; non-engaging list
@@ -206,7 +206,7 @@ Compiled ASTs are never trusted from storage or a client. `recompileCodeSections
 the allowlist (defence in depth).
 
 ### 4.5b Theming the non-engaging pages
-`ThemeTokens` (packages/site-blocks/src/theme.ts) gains style tokens: `buttonShape`, `cardStyle` (flat, outlined,
+`ThemeTokens` (infra/shared/site-blocks/src/theme.ts) gains style tokens: `buttonShape`, `cardStyle` (flat, outlined,
 shadow), `inputStyle`, `headingCase` (normal, upper), `headingTracking` and `shadow`. `themeCssVars` emits them as
 CSS variables. The shared visitor UI primitives used by the account, orders, transactions, profile, auth and legal
 pages read those variables, so the chosen direction carries over with no AI per page. Directions (4.5) set these
@@ -277,7 +277,7 @@ tokens.
 | C. Cart + checkout + chrome parts | `lib/site/code/parts/{cart,checkout,chrome}.tsx`, `components/visitor/site/code/parts/{cart,checkout,chrome}/**`, refactors of cart/checkout/header/footer components, `storefront-service` cart/checkout pages |
 | D. Pipeline + install | `lib/site/studio/**`, `admin-service/src/app/api/(internal)/cron/site-build/route.ts`, `lib/site/onboarding-build.ts` |
 | E. Studio UI + storage + gift + install | `controller-service/**` studio files, control-plane table, `controller-service/src/lib/provisioning/steps.ts` (`build_site`), the onboarding wizard |
-| F. Non-engaging theming | `packages/site-blocks/src/theme.ts`, the shared visitor UI primitives, and the account/orders/transactions/profile/auth/legal pages' styling |
+| F. Non-engaging theming | `infra/shared/site-blocks/src/theme.ts`, the shared visitor UI primitives, and the account/orders/transactions/profile/auth/legal pages' styling |
 | A also owns | `lib/site/store.ts` (only the `recompileCodeSections` call in `saveDraftPage`) |
 | Coordinator | package.json/package-lock.json, docs, the Site Builder editor (code section inspector, later), integration, final checks |
 

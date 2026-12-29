@@ -9,7 +9,7 @@ import { matchObservation } from './settle'
 import { insertObservation } from './upg'
 
 /**
- * The UPG observer (docs/plans/UPI_UPG_V2.md §3): a bank credit-alert email forwarded to the
+ * The UPG observer (infra/docs/plans/UPI_UPG_V2.md §3): a bank credit-alert email forwarded to the
  * merchant's upi+<slug>.<token> address. Runs in the merchant's context (the store's, or none for the
  * platform). Only mail a bank provably sent completes a payment; the rest is kept for staff.
  */

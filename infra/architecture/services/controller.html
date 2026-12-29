@@ -21,7 +21,7 @@
 <li><strong>Providers</strong>, on webhooks: Razorpay, Twilio, Meta, AWS messaging and SES.</li>
 <li><strong>The voice service</strong>, which fetches call sessions and reports call events.</li>
 </ul>
-<p class="callout"><code>docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of the multi-tenant work. It marks several parts described here as built but not yet deployed when it was written: the per-service pods, the tenant schema set, configurable compute and bought domains. This page describes the code.</p>
+<p class="callout"><code>infra/docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of the multi-tenant work. It marks several parts described here as built but not yet deployed when it was written: the per-service pods, the tenant schema set, configurable compute and bought domains. This page describes the code.</p>
 </section>
 
 <section id="runs">
@@ -36,7 +36,7 @@
 <dt>Kubernetes rights</dt><dd>Its service account may call the Kubernetes API (<code>43-provisioner-rbac.yaml</code>), because provisioning creates each store's namespace and pods.</dd>
 <dt>Scheduled jobs</dt><dd>The pods never schedule work themselves (<code>IN_PROCESS_CRON=false</code>). Generated CronJobs in <code>jeffi</code> run a small script from the controller image that calls a controller route.</dd>
 </dl>
-<p>Which requests reach it is decided by one table, <code>ROUTES</code> in <code>packages/store-core/src/lib/service-routing.ts</code>. The ingress, each app's request gate and the local dev router all follow it.</p>
+<p>Which requests reach it is decided by one table, <code>ROUTES</code> in <code>infra/shared/store-core/src/lib/service-routing.ts</code>. The ingress, each app's request gate and the local dev router all follow it.</p>
 <table>
 <thead><tr><th>Host or path</th><th>What it serves</th></tr></thead>
 <tbody>
@@ -109,11 +109,11 @@ flowchart LR
 <tr><td><code>control-plane</code></td><td>The flagship database only</td><td>Each <code>&lt;service&gt;/database/control-plane/</code>.</td></tr>
 </tbody>
 </table>
-<p><code>scripts/db-files.mjs</code> is the manifest the release scripts and CI read. <code>controller-service/src/lib/db-files.ts</code> is the same logic inside the controller image, and a test (<code>tests/lib/db-files.test.ts</code>) keeps the two equal. A file in the right folder is picked up without being listed anywhere.</p>
+<p><code>infra/scripts/db-files.mjs</code> is the manifest the release scripts and CI read. <code>controller-service/src/lib/db-files.ts</code> is the same logic inside the controller image, and a test (<code>tests/lib/db-files.test.ts</code>) keeps the two equal. A file in the right folder is picked up without being listed anywhere.</p>
 <figure class="diagram">
 <pre class="mermaid">
 flowchart TB
-  M["scripts/db-files.mjs and lib/db-files.ts"] --> PS["platform set"]
+  M["infra/scripts/db-files.mjs and lib/db-files.ts"] --> PS["platform set"]
   M --> TS["tenant set"]
   M --> CP["control-plane set"]
   PS --> F[("flagship database")]
@@ -128,7 +128,7 @@ flowchart TB
 </figure>
 <ul>
 <li><strong>New store.</strong> <code>load_schema</code> loads the tenant set into the fresh database. A fresh store holds no rows.</li>
-<li><strong>Release.</strong> After approval, the pipeline runs <code>deploy/k8s/db/release-db.sh --tenants</code> in a one-off Job from the release's controller image. It calls <code>/api/internal/migrations/fanout</code> (the schema) and <code>/files-fanout</code> (tenant migrations) for every store, before any service rolls. A store already recorded for that git commit is skipped.</li>
+<li><strong>Release.</strong> After approval, the pipeline runs <code>infra/deploy/k8s/db/release-db.sh --tenants</code> in a one-off Job from the release's controller image. It calls <code>/api/internal/migrations/fanout</code> (the schema) and <code>/files-fanout</code> (tenant migrations) for every store, before any service rolls. A store already recorded for that git commit is skipped.</li>
 <li><strong>Inventory.</strong> <code>/api/internal/migrations/report</code> lists, per store, tables outside the tenant set and missing tenant tables, in a read-only transaction.</li>
 <li><strong>Migrations</strong> are only for destructive or data changes. A store never runs <code>platform-only/migrations</code>. A held drop of old platform tables from store databases sits in <code>migrations/held/</code>, which is never loaded.</li>
 </ul>
@@ -137,14 +137,14 @@ flowchart TB
 <ul>
 <li><strong>Plans.</strong> Basic, Grow (slug <code>growth</code>), Pro and Enterprise (<code>database/seeds/seed-plans.sql</code>). A store's monthly price is its plan fee plus its servers at cloud cost with the plan's margin, plus GST on the servers (<code>lib/compute/pricing.ts</code>).</li>
 <li><strong>Payment per store.</strong> At approval the platform administrator picks Mandatory or Optional (<code>tenants.payment_required</code>). Mandatory creates a Razorpay subscription and starts the store on its first charge. Optional starts the build at once.</li>
-<li><strong>Subscription lines.</strong> <code>lib/billing/lines.ts</code> bills a workspace for its lines (store plan, Showcase sites, the messaging add-on, ad-free) on one Razorpay subscription (<code>billing_subscriptions</code>, <code>billing_lines</code>, <code>billing_charges</code>). The design is in <code>docs/plans/SUBSCRIPTION_BILLING_PLAN.md</code>.</li>
+<li><strong>Subscription lines.</strong> <code>lib/billing/lines.ts</code> bills a workspace for its lines (store plan, Showcase sites, the messaging add-on, ad-free) on one Razorpay subscription (<code>billing_subscriptions</code>, <code>billing_lines</code>, <code>billing_charges</code>). The design is in <code>infra/docs/plans/SUBSCRIPTION_BILLING_PLAN.md</code>.</li>
 <li><strong>Wallet.</strong> Each tenant has a prepaid balance (<code>tenant_wallets</code>) and a ledger (<code>wallet_ledger</code>). Owners top up through Razorpay. Messages, documents, AI, shipping and domains are debited per use. Every debit carries an external reference that is unique per tenant, so a retry never charges twice. The flagship is billed like any store, from an unlimited wallet that never blocks but still records.</li>
 <li><strong>AI holds.</strong> A paid AI generation holds its cap on the wallet first (<code>ai_wallet_holds</code>). The <code>ai_hold_sweep</code> cron settles holds whose process died.</li>
 <li><strong>Order payouts.</strong> Razorpay Route linked accounts split store orders. Settlements are kept in <code>settlement_ledger</code> and <code>linked_account_settlements</code>.</li>
 </ul>
 
 <h3>Team access</h3>
-<p>The controller has its own identity, separate from store admins (<code>docs/CONTROLLER_TEAM_ACCESS.md</code>).</p>
+<p>The controller has its own identity, separate from store admins (<code>infra/docs/CONTROLLER_TEAM_ACCESS.md</code>).</p>
 <ul>
 <li><strong>Sign-in.</strong> The platform client certificate at the edge, then an email code or a passkey, then a second factor every time. Any change needs a fresh passkey or authenticator confirmation within 15 minutes.</li>
 <li><strong>Roles.</strong> administrator, manager, developer, finance, support and viewer. An administrator can edit a role's preset (<code>controller_role_scopes</code>).</li>
@@ -154,7 +154,7 @@ flowchart TB
 </ul>
 
 <h3>The controller panel</h3>
-<p>Pages under <code>app/(controller)/controller/</code>: Overview, Stores, Approvals, Billing, Pricing, Providers, Numbers, Store status, Instances, Infrastructure, Domains, Google Ads, Outreach, Workflows, Templates, Support, Team, Audit, Platform apps, CLI, Settings and Profile. The Overview reads only control-plane tables through <code>controlPlanePool()</code> (<code>docs/CONTROLLER_OVERVIEW.md</code>). Changes are audited in <code>controller_audit_log</code>.</p>
+<p>Pages under <code>app/(controller)/controller/</code>: Overview, Stores, Approvals, Billing, Pricing, Providers, Numbers, Store status, Instances, Infrastructure, Domains, Google Ads, Outreach, Workflows, Templates, Support, Team, Audit, Platform apps, CLI, Settings and Profile. The Overview reads only control-plane tables through <code>controlPlanePool()</code> (<code>infra/docs/CONTROLLER_OVERVIEW.md</code>). Changes are audited in <code>controller_audit_log</code>.</p>
 </section>
 
 <section id="data">
@@ -258,14 +258,14 @@ sequenceDiagram
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/provisioning/pipeline.ts">controller-service/src/lib/provisioning/pipeline.ts</a>, the pipeline</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/provisioning/steps.ts">controller-service/src/lib/provisioning/steps.ts</a>, the steps and rollback</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/provisioning/trigger.ts">controller-service/src/lib/provisioning/trigger.ts</a>, the entry point</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/scripts/db-files.mjs">scripts/db-files.mjs</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/db-files.ts">controller-service/src/lib/db-files.ts</a>, the schema manifest</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/scripts/db-files.mjs">infra/scripts/db-files.mjs</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/db-files.ts">controller-service/src/lib/db-files.ts</a>, the schema manifest</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/tenant-migrations.ts">controller-service/src/lib/tenant-migrations.ts</a>, the fan-out</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/src/lib/billing">controller-service/src/lib/billing/</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/payments/wallet.ts">packages/store-core/src/lib/payments/wallet.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/src/lib/billing">controller-service/src/lib/billing/</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/payments/wallet.ts">infra/shared/store-core/src/lib/payments/wallet.ts</a></li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/src/lib/team-access">controller-service/src/lib/team-access/</a></li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/database">controller-service/database/</a>, the tables</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-controller-service.yaml">deploy/k8s/platform/40-controller-service.yaml</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/cronjobs.yaml">cronjobs.yaml</a></li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">packages/store-core/src/lib/service-routing.ts</a>, the routing table</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/SAAS_MULTITENANT_STATUS.md">docs/SAAS_MULTITENANT_STATUS.md</a>, <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/CONTROLLER_TEAM_ACCESS.md">docs/CONTROLLER_TEAM_ACCESS.md</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/40-controller-service.yaml">infra/deploy/k8s/platform/40-controller-service.yaml</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/cronjobs.yaml">cronjobs.yaml</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/service-routing.ts">infra/shared/store-core/src/lib/service-routing.ts</a>, the routing table</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/docs/SAAS_MULTITENANT_STATUS.md">infra/docs/SAAS_MULTITENANT_STATUS.md</a>, <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/docs/CONTROLLER_TEAM_ACCESS.md">infra/docs/CONTROLLER_TEAM_ACCESS.md</a></li>
 </ul>
 </section>
 </main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

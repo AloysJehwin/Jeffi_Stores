@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 PaddleOCR (PP-OCRv5) HTTP sidecar behind the AI gateway's /v1/ocr and /v1/vision. The Dockerfile here serves it
-on :8866; locally run `python ai-platform/paddleocr/ocr_service.py` (Python 3.11+).
+on :8866; locally run `python ocr-service/ocr_service.py` (Python 3.11+).
 
-Install:  pip install -r ai-platform/paddleocr/requirements.txt
-Run:      python ai-platform/paddleocr/ocr_service.py              (PORT, default 8866)
-Warm up:  python ai-platform/paddleocr/ocr_service.py --warmup     (fetches the models, reads sample.png)
+Install:  pip install -r ocr-service/requirements.txt
+Run:      python ocr-service/ocr_service.py              (PORT, default 8866)
+Warm up:  python ocr-service/ocr_service.py --warmup     (fetches the models, reads sample.png)
 
 Endpoints:
   GET  /health   -> {"ok": true, "model": "PP-OCRv5", "ready": <model loaded>}; 503 once loading the model failed.

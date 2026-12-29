@@ -1,6 +1,6 @@
 // App media client: images and short video through the ai-platform gateway, charged through
 // lib/ai/billing (preauthorize before, settle with the gateway's usage after) and persisted
-// to the store's S3 bucket (gateway URLs are temporary). Contract: docs/plans/AI_MEDIA_PLATFORM_PLAN.md.
+// to the store's S3 bucket (gateway URLs are temporary). Contract: infra/docs/plans/AI_MEDIA_PLATFORM_PLAN.md.
 import { getAiRouting, getProviderPolicy } from '@/lib/providers/policy'
 import { preauthorize, settle, billedTenantId, AiWalletError, type UsageUnits } from './billing'
 import { aiGatewayUrl, aiGatewayHeaders } from '@/lib/shared/ai-client'

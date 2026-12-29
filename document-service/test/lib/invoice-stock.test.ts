@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// On a database: packages/store-core/integration-tests/api-db/ship-from-confirmed.test.ts and stock-correction.test.ts.
+// On a database: infra/shared/store-core/integration-tests/api-db/ship-from-confirmed.test.ts and stock-correction.test.ts.
 
 const flags = vi.hoisted(() => ({ inventoryValidationEnabled: true }))
 vi.mock('../../src/lib/site-controls', () => ({ getFeatureFlags: vi.fn(async () => ({ ...flags })) }))

@@ -1,4 +1,4 @@
--- controller-service: tables. Load order comes from scripts/db-files.mjs.
+-- controller-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: delhivery_pickup_locations; Type: TABLE; Schema: public; Owner: -

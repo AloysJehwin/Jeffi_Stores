@@ -40,7 +40,7 @@ export interface CategoryFaq {
   answer: string
 }
 
-/** GET /api/categories?slug=: the category page's profile (docs/BRAND_CATEGORY_PLAN.md §3.2) with its FAQs. */
+/** GET /api/categories?slug=: the category page's profile (infra/docs/BRAND_CATEGORY_PLAN.md §3.2) with its FAQs. */
 export interface CategoryProfile extends Category {
   hero_image_desktop?: string | null
   hero_image_mobile?: string | null
@@ -62,7 +62,7 @@ export interface Brand {
 
 export type BrandSocialLinks = Partial<Record<'instagram' | 'youtube' | 'facebook' | 'linkedin' | 'x', string | null>>
 
-/** GET /api/brands/{slug}: the brand page's public profile (docs/BRAND_CATEGORY_PLAN.md §3.1). */
+/** GET /api/brands/{slug}: the brand page's public profile (infra/docs/BRAND_CATEGORY_PLAN.md §3.1). */
 export interface BrandProfile extends Brand {
   description?: string | null
   website?: string | null

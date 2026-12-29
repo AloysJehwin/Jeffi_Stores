@@ -1,4 +1,4 @@
-// Which storefront pages CloudFront may keep (docs/plans/EDGE_CDN_RATE_LIMITING.md, section A). An allow list on
+// Which storefront pages CloudFront may keep (infra/docs/plans/EDGE_CDN_RATE_LIMITING.md, section A). An allow list on
 // purpose: anything not named here, or any request that looks personal or odd, keeps Next's private no-store.
 import type { NextRequest, NextResponse } from 'next/server'
 import { LOCALE_COOKIE, matchLocale } from '@jeffi/i18n'

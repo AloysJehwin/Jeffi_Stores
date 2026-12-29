@@ -11,7 +11,7 @@ ADR-0007 picked Delhivery as the only carrier and rejected Shiprocket as an aggr
 
 ## Decision
 
-- One interface, `DeliveryProvider` (`packages/store-core/src/lib/shipping/providers/types.ts`), with `delhivery.ts` wrapping the existing calls and `shiprocket.ts` as a client of `https://apiv2.shiprocket.in/v1/external`. Callers go through `getProvider(id)`, `providerForOrder(order)` (from `orders.shipping_provider`), `defaultProvider()` and `enabledProviders()`.
+- One interface, `DeliveryProvider` (`infra/shared/store-core/src/lib/shipping/providers/types.ts`), with `delhivery.ts` wrapping the existing calls and `shiprocket.ts` as a client of `https://apiv2.shiprocket.in/v1/external`. Callers go through `getProvider(id)`, `providerForOrder(order)` (from `orders.shipping_provider`), `defaultProvider()` and `enabledProviders()`.
 - The store default is `site_settings.default_shipping_provider` (fallback `delhivery`); an explicit `provider` in a create-shipment request wins. Shiprocket picks the courier by `site_settings.shiprocket_courier_rule` (`recommended`, `cheapest`, `fastest`, `pinned:<id>`).
 - Credentials follow the Delhivery pattern. Own account: `tenant_integration_credentials` provider `shiprocket` (`{email,password}`) when `tenants.own_shiprocket` is true; platform account: env `SHIPROCKET_EMAIL` / `SHIPROCKET_PASSWORD`. Only the store owner changes this, from the ecom portal. Platform-account shipments are wallet billed, own-account ones are not.
 - Each order records its carrier: `shipping_provider`, `provider_order_id`, `provider_shipment_id`, `courier_name`, `package_count`. Existing orders default to `delhivery`, so nothing is migrated.

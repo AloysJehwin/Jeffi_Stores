@@ -4,7 +4,7 @@ import { storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { chat } from './ai'
 import type { Language } from './languages'
 
-// The visual editor's cheap element actions (docs/plans/SITE_EDITOR_PLAN.md phase 4): they return values, not code.
+// The visual editor's cheap element actions (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4): they return values, not code.
 // Words rewritten, shortened or translated; a picture for an image slot's shape, a stock photo first (credited) and
 // a generated one when none fits. The caller decides who pays (the store's AI wallet, a Showcase's daily help).
 

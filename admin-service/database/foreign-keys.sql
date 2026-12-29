@@ -1,4 +1,4 @@
--- admin-service: foreign-keys. Load order comes from scripts/db-files.mjs.
+-- admin-service: foreign-keys. Load order comes from infra/scripts/db-files.mjs.
 
 ALTER TABLE ONLY public.auth_session_keys
     ADD CONSTRAINT auth_session_keys_session_id_fkey

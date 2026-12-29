@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { BUILD_DIR, MAP_DIR, compactGraph, cutGraph, listUnits, mapFile, mergeGraphs, ownsUnit, resolveUnit, restoreSources, serializeGraph, unitsOf, usesOf } from './lib/graph-cut.mjs'
 import { changedFiles, defaultBase, tryGit } from './lib/changes.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 process.chdir(ROOT)
 const REMOTE = process.env.CODE_MAPS_REMOTE || 'origin'
 const BRANCH = process.env.CODE_MAPS_BRANCH || 'code-maps'
@@ -135,7 +135,7 @@ function extract() {
   }
   if (!python) fail("cannot find graphify's Python: is the graphify CLI on PATH? (or set GRAPHIFY_PYTHON)")
   const [command, ...args] = python
-  const res = spawnSync(command, [...args, 'scripts/lib/graphify-run.py', 'update', '.', '--force'], { stdio: 'inherit', env: { ...process.env, GRAPHIFY_OUT: build, GRAPHIFY_NO_BACKUP: '1' } })
+  const res = spawnSync(command, [...args, 'infra/scripts/lib/graphify-run.py', 'update', '.', '--force'], { stdio: 'inherit', env: { ...process.env, GRAPHIFY_OUT: build, GRAPHIFY_NO_BACKUP: '1' } })
   return !res.error && res.status === 0
 }
 

@@ -6,28 +6,28 @@ import path from 'node:path'
 // Showcase pages never reaches the visual editor's modules. The canvas bridge loads through next/dynamic (an
 // `import()` this walk leaves out), and only with a preview token and the editor flag on.
 
-const ROOT = path.resolve(__dirname, '../../../..')
+const ROOT = path.resolve(__dirname, '../../../../..')
 const APPS = ['storefront-service/src', 'showcase-service/src', 'business-service/src']
 const EDITOR = [
-  'packages/site-blocks/src/design.ts',
-  'packages/store-core/src/lib/site/code/classes.ts',
-  'packages/store-core/src/lib/site/code/arrange.ts',
-  'packages/store-core/src/lib/site/code/free.ts',
-  'packages/store-core/src/lib/site/code/snap.ts',
-  'packages/store-core/src/lib/site/code/tree-critique.ts',
-  'packages/store-core/src/lib/site/studio/selection.ts',
-  'packages/store-core/src/lib/site/studio/element-ai.ts',
-  'packages/store-core/src/components/visitor/site/editor/SiteEditorBridge.tsx',
-  'packages/store-core/src/components/visitor/site/editor/handles.ts',
+  'infra/shared/site-blocks/src/design.ts',
+  'infra/shared/store-core/src/lib/site/code/classes.ts',
+  'infra/shared/store-core/src/lib/site/code/arrange.ts',
+  'infra/shared/store-core/src/lib/site/code/free.ts',
+  'infra/shared/store-core/src/lib/site/code/snap.ts',
+  'infra/shared/store-core/src/lib/site/code/tree-critique.ts',
+  'infra/shared/store-core/src/lib/site/studio/selection.ts',
+  'infra/shared/store-core/src/lib/site/studio/element-ai.ts',
+  'infra/shared/store-core/src/components/visitor/site/editor/SiteEditorBridge.tsx',
+  'infra/shared/store-core/src/components/visitor/site/editor/handles.ts',
 ]
 // The editor's shell, its panels and host plumbing (admin, Showcase).
-const SHELL = 'packages/store-core/src/components/site-editor/'
+const SHELL = 'infra/shared/store-core/src/components/site-editor/'
 // App aliases are built from their names: a quoted '@<app>/' literal here would trip app-import-boundaries.
 const ALIAS: [string, string][] = [
-  ['@/', 'packages/store-core/src/'],
+  ['@/', 'infra/shared/store-core/src/'],
   ...['storefront', 'showcase', 'business'].map((app): [string, string] => ['@' + app + '/', `${app}-service/src/`]),
 ]
-const PKG: Record<string, string> = { '@jeffi/site-blocks': 'packages/site-blocks/src/index.ts', '@jeffi/site-blocks/design': 'packages/site-blocks/src/design.ts' }
+const PKG: Record<string, string> = { '@jeffi/site-blocks': 'infra/shared/site-blocks/src/index.ts', '@jeffi/site-blocks/design': 'infra/shared/site-blocks/src/design.ts' }
 const EXT = ['', '.ts', '.tsx', '.js', '.mjs', '/index.ts', '/index.tsx', '/index.js']
 // Static imports and re-exports at the start of a statement; `import type` and `import()` are left out.
 const IMPORT = /(?:^|[;\n])\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s*)?['"]([^'"\n]+)['"]/g
@@ -78,10 +78,10 @@ describe('the visual editor stays off live pages', () => {
 
   it('walks the pages’ imports (the renderer and the gate are reached)', () => {
     for (const f of [
-      'packages/store-core/src/components/visitor/site/SitePage.tsx',
-      'packages/store-core/src/components/visitor/site/code/interpret.tsx',
-      'packages/store-core/src/components/visitor/site/editor/SiteEditorLazy.tsx',
-      'packages/site-blocks/src/code.ts',
+      'infra/shared/store-core/src/components/visitor/site/SitePage.tsx',
+      'infra/shared/store-core/src/components/visitor/site/code/interpret.tsx',
+      'infra/shared/store-core/src/components/visitor/site/editor/SiteEditorLazy.tsx',
+      'infra/shared/site-blocks/src/code.ts',
     ])
       expect(seen.has(f), f).toBe(true)
   })

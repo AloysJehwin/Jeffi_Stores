@@ -10,7 +10,7 @@ import { runQuery } from './stores'
 
 export { buildQuery, type WidgetContext }
 
-/** Steps a chart has on a phone at most: a 343 px card gives each about 5 px (docs/MOBILE_UI.md, "no more than fit"). */
+/** Steps a chart has on a phone at most: a 343 px card gives each about 5 px (infra/docs/MOBILE_UI.md, "no more than fit"). */
 export const PHONE_STEPS = 50
 const PHONE = '(max-width: 767.98px)'
 

@@ -1,9 +1,9 @@
 // Browser UI tests for the controller panel: the tenants overview and list on controller.localhost. The session comes
-// from tests/ui-kit/global-setup.ts (controller_sid, a controller session for an administrator listed in CONTROLLER_OWNER_EMAILS).
-//   UI_APP=controller npx playwright test -c playwright.ui.config.ts controller-service/ui-tests/ecom
+// from infra/tests/ui-kit/global-setup.ts (controller_sid, a controller session for an administrator listed in CONTROLLER_OWNER_EMAILS).
+//   UI_APP=controller npx playwright test -c infra/playwright.ui.config.ts controller-service/ui-tests/ecom
 import { test, expect, type Page } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
-import { storageStatePath } from '../../../tests/ui-kit/session'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
+import { storageStatePath } from '../../../infra/tests/ui-kit/session'
 
 test.use({ storageState: storageStatePath('controller') })
 

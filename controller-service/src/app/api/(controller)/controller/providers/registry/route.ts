@@ -8,7 +8,7 @@ import { afterWrite } from '@controller/lib/provider-registry/audit'
 
 export const dynamic = 'force-dynamic'
 
-// The provider registry (docs/PROVIDER_REGISTRY.md): every provider per kind, coded or added here. Rows name the env
+// The provider registry (infra/docs/PROVIDER_REGISTRY.md): every provider per kind, coded or added here. Rows name the env
 // var each key is read from; no key is accepted, stored or returned.
 
 export async function GET(req: NextRequest) {

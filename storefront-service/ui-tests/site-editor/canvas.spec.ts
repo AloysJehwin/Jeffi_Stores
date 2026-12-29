@@ -1,9 +1,9 @@
-// The visual editor's canvas end to end (docs/plans/SITE_EDITOR_PLAN.md phase 6): the storefront renders a seeded
+// The visual editor's canvas end to end (infra/docs/plans/SITE_EDITOR_PLAN.md phase 6): the storefront renders a seeded
 // draft with a preview token inside a frame, as the editor shows it, and the canvas bridge answers the editor's
 // messages (components/visitor/site/editor/SiteEditorBridge.tsx). A live page carries none of it.
-//   SITE_EDITOR_E2E=1 npx playwright test --config playwright.ui.config.ts storefront-service/ui-tests/site-editor
+//   SITE_EDITOR_E2E=1 npx playwright test --config infra/playwright.ui.config.ts storefront-service/ui-tests/site-editor
 import { test, expect, type Page } from '@playwright/test'
-import { E2E_ON, E2E_SKIP, HERO_HEADING, LOG_SCRIPT, STORE_BASE, clearMessages, nextMessage, seedDown, seedUp, type Seeded } from '../../../tests/site-editor/e2e'
+import { E2E_ON, E2E_SKIP, HERO_HEADING, LOG_SCRIPT, STORE_BASE, clearMessages, nextMessage, seedDown, seedUp, type Seeded } from '../../../infra/tests/site-editor/e2e'
 
 test.describe('site editor canvas (UI)', () => {
   test.skip(!E2E_ON, E2E_SKIP)

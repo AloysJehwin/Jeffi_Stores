@@ -11,7 +11,7 @@ The rule for each kind of endpoint:
   - Each charge is one ledger row.
 - **Controller** (the team's workspace): never charged to a wallet. A spending route needs a controller area scope (`:write`) or platform admin, bounded inputs, and a rate limit. Stores and anonymous callers must not reach it.
 
-The audit started from the AI gateway client (`lib/shared/ai-client.ts`), the AI billing code (`lib/ai/billing.ts`) and the wallets (`@jeffi/wallet`, `lib/payments/wallet.ts`). From there it followed every caller to its routes. `scripts/check-ai-routing.mjs` confirms no code calls a provider outside the gateway.
+The audit started from the AI gateway client (`lib/shared/ai-client.ts`), the AI billing code (`lib/ai/billing.ts`) and the wallets (`@jeffi/wallet`, `lib/payments/wallet.ts`). From there it followed every caller to its routes. `infra/scripts/check-ai-routing.mjs` confirms no code calls a provider outside the gateway.
 
 ## How a charge works
 
@@ -78,7 +78,7 @@ Marketing sends are blocked when the balance can't cover them (`messagingGateAll
    - A stream that falls back to a plain call swaps its hold for the plain call's.
    - A zero estimate (sub-paisa) charges the real price at settle, forced, since the call was served.
 
-   `recordUsage` and `ensureWalletCanPay` are gone. A real-DB test (`packages/store-core/integration-tests/api-db/ai-wallet-hold.test.ts`) fires 5 concurrent holds at a wallet that covers 2: exactly 2 pass and 3 get a 402, the balance never goes below the floor, and settle and release are idempotent.
+   `recordUsage` and `ensureWalletCanPay` are gone. A real-DB test (`infra/shared/store-core/integration-tests/api-db/ai-wallet-hold.test.ts`) fires 5 concurrent holds at a wallet that covers 2: exactly 2 pass and 3 get a 402, the balance never goes below the floor, and settle and release are idempotent.
 2. **Email charged below the floor.** `debitEmailCost` ignored a refused debit, so mail sent while the wallet was short was free. It now passes `allowNegative`, like SMS and WhatsApp (the mail is already out); the low balance then stops marketing sends.
 3. **WhatsApp inbox PDF OCR billed**, under `wa_inbox_vision` (the inbox's reading feature). Before, `aiOcr` had no feature, so the read was free.
 4. **Storefront AI input bounds.** The anonymous `ai-*` routes took names, brands and categories of any length into a prompt billed to the store. Now:

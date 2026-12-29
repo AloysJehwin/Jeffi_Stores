@@ -6,7 +6,7 @@ vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn(), query
 vi.mock('@/lib/shared/after-response', () => ({ afterResponse: vi.fn() }))
 vi.mock('@admin/app/api/(admin)/admin/controls/jobs', () => ({ runTick: vi.fn() }))
 
-import core from '../../../../../../../packages/i18n/messages/en/admin.core.json'
+import core from '../../../../../../../infra/shared/i18n/messages/en/admin.core.json'
 import { GET } from '@admin/app/api/(admin)/admin/controls/jobs/[id]/route'
 import { runTick } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { authenticateAdmin } from '@/lib/auth/jwt'

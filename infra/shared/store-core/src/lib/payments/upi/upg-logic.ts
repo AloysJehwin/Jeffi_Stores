@@ -1,5 +1,5 @@
 /**
- * UPG session rules (docs/plans/UPI_UPG_V2.md §2), pure so they can be tested: one payer per UPI ID,
+ * UPG session rules (infra/docs/plans/UPI_UPG_V2.md §2), pure so they can be tested: one payer per UPI ID,
  * FIFO queue, server-side timers, and which intent a bank alert pays. The SQL in upg.ts mirrors these.
  */
 

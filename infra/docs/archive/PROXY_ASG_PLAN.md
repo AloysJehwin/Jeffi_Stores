@@ -4,7 +4,7 @@
 > stands), but the doc's blocking prerequisite — *"`/api/health` returns ok unconditionally"* — is
 > **already fixed**: health is now split into liveness (`/api/health`) and readiness
 > (`/api/ready`, which checks DB + Redis and is what the ALB/blue-green gate should poll).
-> Multi-tenant current state: **`docs/SAAS_MULTITENANT_STATUS.md`**.
+> Multi-tenant current state: **`infra/docs/SAAS_MULTITENANT_STATUS.md`**.
 
 > Status: **Design for review. NOT executed.** Grounded in live infra facts (Aug 2026) + AWS-doc research.
 > Hard requirement (owner): **container-level blue/green zero-downtime deploy MUST be preserved.**
@@ -109,7 +109,7 @@ Today everything is coupled to **one hand-provisioned box**: deploy SSHes to a f
 
 4. **Launch Template + instance profile.** Pin golden AMI, `t4g.small`, arm64, subnets/SG, instance profile granting: `secretsmanager:GetSecretValue` on `jeffi/production` + a new `jeffi/ghcr-token`; `s3:GetObject` on a config bucket (Google JSON / certs if kept); and `AmazonSSMManagedInstanceCore`. Tag instances `app=jeffi-stores, role=web` for SSM targeting.
 
-5. **User-data (self-provision on boot):** (a) fetch GHCR token from SM → `docker login ghcr.io`; (b) fetch Google JSON / certs from S3 (or skip if TLS→ALB); (c) app reads `SM_SECRET_ID=jeffi/production` at runtime via instance role (no on-disk .env — and note the in-progress PR #423 fix makes secret→app env propagation correct); (d) `docker compose -f docker-compose.infra.yml up -d` (redis; nginx only if kept), bring up one app slot, write `active_slot`; (e) log user-data to CloudWatch. Idempotent.
+5. **User-data (self-provision on boot):** (a) fetch GHCR token from SM → `docker login ghcr.io`; (b) fetch Google JSON / certs from S3 (or skip if TLS→ALB); (c) app reads `SM_SECRET_ID=jeffi/production` at runtime via instance role (no on-disk .env — and note the in-progress PR #423 fix makes secret→app env propagation correct); (d) `docker compose -f infra/compose/docker-compose.infra.yml up -d` (redis; nginx only if kept), bring up one app slot, write `active_slot`; (e) log user-data to CloudWatch. Idempotent.
 
 6. **Create ASG + attach existing target group.** ASG min 1 / max 3 from the Launch Template. Attach **target group `jeffi-stores-tg`** (not the ALB directly). Enable **ELB health checks** so the ASG replaces ALB-unhealthy instances. Health-check grace ~300s (user-data + GHCR pull + app start on t4g.small); tune down after measuring. Remove the current static manual target — registration becomes automatic.
 
@@ -117,7 +117,7 @@ Today everything is coupled to **one hand-provisioned box**: deploy SSHes to a f
    ```
    aws ssm send-command --document-name AWS-RunShellScript \
      --targets Key=tag:app,Values=jeffi-stores \
-     --parameters commands='cd /opt/jeffi-stores && bash deploy/blue-green-deploy.sh'
+     --parameters commands='cd /opt/jeffi-stores && bash infra/deploy/blue-green-deploy.sh'
    ```
    Runs the **same `blue-green-deploy.sh`** (pull `:latest`, swap on-box slot) on **every** ASG instance at once → preserves container-level blue/green zero-downtime, now N hosts. Poll invocation status; fail the deploy if any instance fails. Prefer GitHub OIDC role over long-lived AWS keys.
 
@@ -151,4 +151,4 @@ Each step is independently reversible. Do them one at a time, verifying the stor
 
 ---
 
-*Grounded in: live AWS describe calls (RDS/EC2/ALB/SG/subnets), the CI workflow + `blue-green-deploy.sh` + `docker-compose.green.yml`, and AWS-doc research on RDS Proxy IAM auth + ASG-with-blue/green. Cost figures at ~₹88/USD.*
+*Grounded in: live AWS describe calls (RDS/EC2/ALB/SG/subnets), the CI workflow + `blue-green-deploy.sh` + `infra/compose/docker-compose.green.yml`, and AWS-doc research on RDS Proxy IAM auth + ASG-with-blue/green. Cost figures at ~₹88/USD.*

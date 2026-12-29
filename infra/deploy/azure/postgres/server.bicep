@@ -1,6 +1,6 @@
 // The managed flagship Postgres (Azure Database for PostgreSQL flexible server): the server in the VNet's delegated
 // subnet and private DNS zone, its day-one settings and a delete lock. Only main.bicep beside it uses this module;
-// the database itself is created by the move scripts (deploy/azure/pg-managed), with the pod's owner and collation.
+// the database itself is created by the move scripts (infra/deploy/azure/pg-managed), with the pod's owner and collation.
 param name string
 param location string
 param tags object = {}
@@ -35,7 +35,7 @@ var tier = loadJsonContent('tiers.json')[substring(size, 0, 10)]
 // (859 at 8 GiB, 1718 at 16 GiB); log_connections and log_disconnections are on by default, as on the pod.
 var settings = [
   {
-    name: 'azure.extensions' // CREATE EXTENSION works only for these: database/extensions.sql
+    name: 'azure.extensions' // CREATE EXTENSION works only for these: admin-service/database/extensions.sql
     value: join(extensions, ',')
   }
   {

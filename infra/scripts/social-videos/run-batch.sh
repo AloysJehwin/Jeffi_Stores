@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Render entry point for the render box (never the laptop): install, check the content, render, write the manifest.
-#   scripts/social-videos/run-batch.sh --batch 1
-#   scripts/social-videos/run-batch.sh --all --skip-existing --jobs 4
-#   scripts/social-videos/run-batch.sh --batch 1 --smoke        stills only, to look before a full render
-# Any argument goes to render.mjs. Output lands in scripts/social-videos/out/ (gitignored).
+#   infra/scripts/social-videos/run-batch.sh --batch 1
+#   infra/scripts/social-videos/run-batch.sh --all --skip-existing --jobs 4
+#   infra/scripts/social-videos/run-batch.sh --batch 1 --smoke        stills only, to look before a full render
+# Any argument goes to render.mjs. Output lands in infra/scripts/social-videos/out/ (gitignored).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,8 +15,8 @@ node -e 'process.exit(+process.versions.node.split(".")[0] >= 20 ? 0 : 1)' || { 
 
 # Playwright comes from the repo root (@playwright/test). It uses the system Chrome when there is one, else its own Chromium.
 if ! command -v google-chrome >/dev/null && ! command -v google-chrome-stable >/dev/null; then
-  node -e "const r=require('module').createRequire(require('path').resolve('../../package.json'));let p;try{p=r('playwright')}catch{p=r('@playwright/test')};require('fs').accessSync(p.chromium.executablePath())" 2>/dev/null \
-    || (cd ../.. && npx playwright install chromium)
+  node -e "const r=require('module').createRequire(require('path').resolve('../../../package.json'));let p;try{p=r('playwright')}catch{p=r('@playwright/test')};require('fs').accessSync(p.chromium.executablePath())" 2>/dev/null \
+    || (cd ../../.. && npx playwright install chromium)
 fi
 
 node build-icons.mjs

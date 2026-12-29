@@ -1,6 +1,6 @@
 import type { AgentChannel } from '../../types'
 
-/** One job in a conversation (docs/plans/PLATFORM_AGENTS.md): what to say per channel, the tools it may use, the facts it reads, what it records and when it is done. */
+/** One job in a conversation (infra/docs/plans/PLATFORM_AGENTS.md): what to say per channel, the tools it may use, the facts it reads, what it records and when it is done. */
 export interface AgentModule {
   /** The name a skill lists in `modules:` (lowercase letters, digits, underscores). */
   name: string

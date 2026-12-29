@@ -1,5 +1,5 @@
 # Ingress in the jeffi namespace is denied unless a policy allows it; each caller below is one that exists (the
-# matrix: docs/plans/infra/EDGE_AND_NETWORK.md). k3s enforces these with its built-in kube-router controller.
+# matrix: infra/docs/plans/infra/EDGE_AND_NETWORK.md). k3s enforces these with its built-in kube-router controller.
 # Egress is open: DNS, the internet and calls out are unrestricted. Elsewhere: ai-gateway-from-stores
 # (48-ai-gateway-service.yaml) and, on Azure, flagship-postgres-from-stores (Postgres from this namespace and stores).
 # A new in-cluster caller needs a line here. The allow-* names sort before the policies that narrow, so an apply

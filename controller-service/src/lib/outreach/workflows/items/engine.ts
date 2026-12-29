@@ -1,4 +1,4 @@
-// The items engine (docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): n8n's v1 order. A node runs once per arrival with all its
+// The items engine (infra/docs/plans/WORKFLOWS_N8N_FULL_PARITY.md): n8n's v1 order. A node runs once per arrival with all its
 // input items; its children go to the front of the stack so one branch finishes before the next starts. Nodes with several
 // inputs wait for all of them; when nothing else can run they run with what they have. Pure: runs, waits and storage come
 // from EngineDeps, so the same code serves test runs in the editor and durable runs.

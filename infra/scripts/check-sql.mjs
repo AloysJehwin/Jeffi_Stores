@@ -3,9 +3,9 @@
 // (EXPLAIN), never run: a mocked query notices neither a column that doesn't exist, nor a parameter used as two types, nor
 // an ON CONFLICT that no unique index matches.
 //
-//   DATABASE_URL=postgresql://localhost:5432/jeffi_test node scripts/check-sql.mjs [--list]
+//   DATABASE_URL=postgresql://localhost:5432/jeffi_test node infra/scripts/check-sql.mjs [--list]
 //
-// The database needs the current schema (scripts/setup-test-db.sh). Of a statement put together at run time only the known
+// The database needs the current schema (infra/scripts/setup-test-db.sh). Of a statement put together at run time only the known
 // parts are looked at: parameters used as two types, columns written that don't exist, an ON CONFLICT without its index, a
 // filter glued to the word before it.
 // --list names those statements.
@@ -21,12 +21,12 @@ const SQL = /^\s*(?:--[^\n]*\n\s*)*(?:INSERT\s+INTO|UPDATE\s+[\w."]+|SELECT\b|DE
 
 // file: why Postgres can't know it here
 const KNOWN = {
-  'controller-service/src/lib/infrastructure/db-logins.ts': 'db_login_sessions() comes with the roles (deploy/k8s/db/app-roles.sql)',
+  'controller-service/src/lib/infrastructure/db-logins.ts': 'db_login_sessions() comes with the roles (infra/deploy/k8s/db/app-roles.sql)',
   'messaging-service/src/templates.ts': 'message_templates exists only in databases older than templates v2',
 }
 
 const root = process.cwd()
-const files = execFileSync('git', ['ls-files', ':(glob)*-service/src/**/*.ts', ':(glob)*-service/src/**/*.tsx', ':(glob)packages/*/src/**/*.ts', ':(glob)packages/*/src/**/*.tsx'], { maxBuffer: 1e8 })
+const files = execFileSync('git', ['ls-files', ':(glob)*-service/src/**/*.ts', ':(glob)*-service/src/**/*.tsx', ':(glob)infra/shared/*/src/**/*.ts', ':(glob)infra/shared/*/src/**/*.tsx'], { maxBuffer: 1e8 })
   .toString()
   .split('\n')
   .filter(f => f && !KNOWN[f] && existsSync(f))
@@ -58,11 +58,11 @@ function scope(f) {
 
 function fileOf(from, spec) {
   const at = spec.startsWith('@/')
-    ? [`packages/store-core/src/${spec.slice(2)}`, `${from.split('/')[0]}/src/${spec.slice(2)}`]
+    ? [`infra/shared/store-core/src/${spec.slice(2)}`, `${from.split('/')[0]}/src/${spec.slice(2)}`]
     : spec.startsWith('@controller/')
       ? [`controller-service/src/${spec.slice(12)}`]
       : spec.startsWith('@jeffi/')
-        ? [`packages/${spec.slice(7)}`, `packages/${spec.slice(7)}/src/index`]
+        ? [`infra/shared/${spec.slice(7)}`, `infra/shared/${spec.slice(7)}/src/index`]
         : spec.startsWith('.')
           ? [path.posix.join(path.posix.dirname(from), spec.replace(/\.js$/, ''))]
           : []

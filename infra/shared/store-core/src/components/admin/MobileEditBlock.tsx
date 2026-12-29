@@ -11,7 +11,7 @@ interface MobileEditBlockProps {
   message?: ReactNode
 }
 
-/** A whole page that is not offered below md. Phones keep the page order (docs/MOBILE_UI.md): the header line with the
+/** A whole page that is not offered below md. Phones keep the page order (infra/docs/MOBILE_UI.md): the header line with the
  * page's icon and the notice's title, then the notice. */
 export default function MobileEditBlock({ children, message }: MobileEditBlockProps) {
   const t = useTranslations('admin.kit')

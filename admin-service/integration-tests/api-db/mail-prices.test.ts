@@ -5,8 +5,8 @@
 // Each case runs in a transaction that is rolled back; no mail leaves.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 const tx = vi.hoisted(() => ({ client: null as PoolClient | null, mails: [] as Array<{ to: string; html: string; text?: string }> }))
 vi.mock('@/lib/shared/db', async importOriginal => {

@@ -3,8 +3,8 @@
 # to the Secrets Manager secret jeffi/npm (created if missing) and, with --github, to the repo secret NPM_TOKEN the
 # cli-release workflow publishes with. jeffi/npm matches none of the patterns the pod and CI roles may read, and the
 # token goes into no app secret (jeffi/production, jeffi/local, ...): nothing running needs it, only publishing does.
-# Publish from a Mac: bash packages/cli/publish.sh. Prints no token.
-# Usage: bash deploy/k8s/bootstrap/npm-token.sh [--github] [--dry-run] [--yes]
+# Publish from a Mac: bash infra/shared/cli/publish.sh. Prints no token.
+# Usage: bash infra/deploy/k8s/bootstrap/npm-token.sh [--github] [--dry-run] [--yes]
 source "$(dirname "$0")/../db/lib.sh"
 GITHUB=false
 for a in "$@"; do case $a in
@@ -58,7 +58,7 @@ if $EXISTS; then
   echo "aws secretsmanager update-secret-version-stage --secret-id $SECRET --version-stage AWSCURRENT --move-to-version-id $OLD --remove-from-version-id $NEW" > "$OUT_DIR/npm-token-rollback.sh"
   echo "  $SECRET updated (rollback: bash $OUT_DIR/npm-token-rollback.sh)"
 else
-  aws secretsmanager create-secret --name "$SECRET" --description "npm publish token for @jeffi_erp/cli (deploy/k8s/bootstrap/npm-token.sh)" \
+  aws secretsmanager create-secret --name "$SECRET" --description "npm publish token for @jeffi_erp/cli (infra/deploy/k8s/bootstrap/npm-token.sh)" \
     --secret-string "file://$TMP/new.json" >/dev/null
   echo "  $SECRET created"
 fi
@@ -67,4 +67,4 @@ if $GITHUB; then
   echo "  GitHub NPM_TOKEN set"
 fi
 echo
-echo "Done. A cli-v<version> tag publishes from GitHub; bash packages/cli/publish.sh publishes from this Mac."
+echo "Done. A cli-v<version> tag publishes from GitHub; bash infra/shared/cli/publish.sh publishes from this Mac."

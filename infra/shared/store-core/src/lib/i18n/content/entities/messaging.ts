@@ -1,4 +1,4 @@
-// Store-written message copy: automated campaigns and Mailer broadcasts (docs/plans/DYNAMIC_CONTENT_I18N.md).
+// Store-written message copy: automated campaigns and Mailer broadcasts (infra/docs/plans/DYNAMIC_CONTENT_I18N.md).
 // Sent in each recipient's language; library templates have their own per-language copies and are not here.
 import type { ContentEntity, ContentField, FieldKind } from '../registry'
 import type { LocalizeSpec } from '../overlay'

@@ -38,7 +38,7 @@ spec:
             - { name: RDS_IAM_AUTH, value: 'false' }
             - { name: CONTROL_PLANE_IAM_AUTH, value: 'false' }
             # The flagship's certificate is checked against the databases' CA (db-tls.yaml) and Azure's roots
-            # (azure-db-roots.crt, for the managed server once switched: deploy/azure/postgres); both public. The
+            # (azure-db-roots.crt, for the managed server once switched: infra/deploy/azure/postgres); both public. The
             # parts come first: $(VAR) only expands variables defined above it.
             - { name: DB_SSL, value: verify }
             - name: DB_SSL_CA_CLUSTER

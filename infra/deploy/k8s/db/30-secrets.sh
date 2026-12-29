@@ -3,7 +3,7 @@
 # Only the keys below change, a masked diff is shown first, and the previous versions stay restorable
 # (rollback commands go to $OUT_DIR/secrets-rollback.sh). In-cluster URLs, DB_IAM_AUTH and PUBLIC_BASE_URL
 # come from the manifests, not from here.
-# Usage: bash deploy/k8s/db/30-secrets.sh [--dry-run] [--yes]
+# Usage: bash infra/deploy/k8s/db/30-secrets.sh [--dry-run] [--yes]
 source "$(dirname "$0")/lib.sh"
 mkdir -p "$OUT_DIR"
 BUCKET=${DOCUMENTS_BUCKET:-jeffi-stores-documents}

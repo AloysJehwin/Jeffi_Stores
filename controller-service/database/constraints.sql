@@ -1,4 +1,4 @@
--- controller-service: constraints. Load order comes from scripts/db-files.mjs.
+-- controller-service: constraints. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: admin_agent_actions admin_agent_actions_pkey; Type: CONSTRAINT; Schema: public; Owner: -

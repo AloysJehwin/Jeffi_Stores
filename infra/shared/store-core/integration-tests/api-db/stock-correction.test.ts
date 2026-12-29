@@ -13,13 +13,13 @@ vi.mock('@/lib/catalog/site-controls', async orig => {
   return { ...real, getFeatureFlags: async () => ({ ...(await real.getFeatureFlags()), ...flags }) }
 })
 // The document service keeps its own copy of the helper; both run every case.
-vi.mock('../../../../document-service/src/lib/site-controls', async orig => ({
-  ...(await orig<typeof import('../../../../document-service/src/lib/site-controls')>()),
+vi.mock('../../../../../document-service/src/lib/site-controls', async orig => ({
+  ...(await orig<typeof import('../../../../../document-service/src/lib/site-controls')>()),
   getFeatureFlags: async () => ({ ...flags }),
 }))
 const COPIES = {
   'store-core': () => import('@/lib/orders/stock-correction'),
-  'document-service': () => import('../../../../document-service/src/lib/stock-correction'),
+  'document-service': () => import('../../../../../document-service/src/lib/stock-correction'),
 }
 
 describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)', () => {
@@ -306,7 +306,7 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
   })
 
   it('lets a correction draft count what its invoice still holds, and a plain draft only what is on hand (document service)', async () => {
-    const { availableToInvoice } = await import('../../../../document-service/src/lib/invoice-stock')
+    const { availableToInvoice } = await import('../../../../../document-service/src/lib/invoice-stock')
     const p = await product(40)
     const id = await order([{ p, n: 3 }])
     await deduct.deductOrderStock(id)

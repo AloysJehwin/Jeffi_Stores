@@ -68,7 +68,7 @@ nothing it was not told to. With the flag off, behaviour is exactly as it is tod
 `max-age=0` keeps browsers asking every time; they ask the edge, not us. A price or stock change is visible within
 about 60 s; checkout re-prices on the server, so a stale page cannot change what is charged.
 
-### B. CloudFront (as code: `deploy/aws/edge/site-cdn.sh`)
+### B. CloudFront (as code: `infra/deploy/aws/edge/site-cdn.sh`)
 
 - Cache policy `jeffi-site-pages`: TTL min 0 / default 0 / max 86400, so the origin's `s-maxage` rules. Key: `Host`
   and `CloudFront-Is-Mobile-Viewer`; the session and locale cookies (signed-in visitors get their own key, and the
@@ -112,7 +112,7 @@ those headers are not affected. mobile-service is the exception: it proxies the 
 mobile distribution's secret. An IP allow list alone would not be enough: it admits every CloudFront customer,
 including an attacker's own distribution.
 
-A Traefik `cf-only` allow list (CloudFront ranges, checked by `deploy/aws/edge/cloudfront-ranges.sh`) is defined but not
+A Traefik `cf-only` allow list (CloudFront ranges, checked by `infra/deploy/aws/edge/cloudfront-ranges.sh`) is defined but not
 in any chain. It may go in only after a Traefik access log shows real CloudFront source addresses: if k3s ServiceLB
 masquerades the source, the list would block the whole site.
 

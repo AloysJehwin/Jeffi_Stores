@@ -1,17 +1,17 @@
 # Observability: traces, metrics, logs
 
-One setup, `packages/telemetry` (`@jeffi/telemetry`), used by the five Next apps and the four Node services.
+One setup, `infra/shared/telemetry` (`@jeffi/telemetry`), used by the five Next apps and the four Node services.
 Nothing is patched or exported unless an OTLP endpoint is configured.
 
 | Piece | Where |
 |---|---|
-| Next apps | `packages/store-core/src/instrumentation.ts` (`register`, `onRequestError`), re-exported by each app |
+| Next apps | `infra/shared/store-core/src/instrumentation.ts` (`register`, `onRequestError`), re-exported by each app |
 | Node services | first line of `src/server.ts`: `import '@jeffi/telemetry/register'` |
-| Config and metrics collector | `deploy/k8s/platform/50-observability.yaml` |
-| Coroot's settings and alert rules | `deploy/k8s/platform/51-monitoring.yaml` |
+| Config and metrics collector | `infra/deploy/k8s/platform/50-observability.yaml` |
+| Coroot's settings and alert rules | `infra/deploy/k8s/platform/51-monitoring.yaml` |
 
-Not instrumented: `ai-platform/gateway` (its image does not copy `packages/`), `voice-service` (Python), the
-mobile app, the cron runner (`deploy/cron-runner.mjs`; the runs it starts are traced in the controller).
+Not instrumented: `ai-gateway-service/gateway` (its image does not copy `infra/shared/`), `voice-service` (Python), the
+mobile app, the cron runner (`infra/deploy/cron-runner.mjs`; the runs it starts are traced in the controller).
 
 ## What is traced
 

@@ -1,4 +1,4 @@
--- storefront-service: functions. Load order comes from scripts/db-files.mjs.
+-- storefront-service: functions. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: increment_product_views(); Type: FUNCTION; Schema: public; Owner: -

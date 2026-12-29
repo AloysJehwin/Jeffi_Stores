@@ -1,6 +1,6 @@
 # Store-locale allowlist, admin money: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
-# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+# <path> <money|time|money time>  # reason (infra/scripts/lib/store-locale.mjs)
 
 admin-service/src/app/(admin)/admin/_insights/stats.ts money  # rupee fallback for callers that pass no formatter: India and the invoice pages
 admin-service/src/app/(admin)/admin/audit/AdminAuditClient.tsx money  # India branch kept byte for byte; abroad uses the store's formatters

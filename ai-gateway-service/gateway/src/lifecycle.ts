@@ -1,5 +1,5 @@
 // What the open health endpoints may say, and the drain. The gateway builds on its own, so it can't use
-// packages/tenancy's lifecycle.
+// infra/shared/tenancy's lifecycle.
 
 export const state = { draining: false }
 

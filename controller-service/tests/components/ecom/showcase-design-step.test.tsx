@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { DesignChoice, DesignSectionState, ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
 import type { WordKey } from '@/lib/showcase/words'
-import { readerLocale } from '../../../../packages/store-core/tests/helpers/next-intl'
+import { readerLocale } from '../../../../infra/shared/store-core/tests/helpers/next-intl'
 
 // A Showcase's design step: the page at once, designs tried on it before one is used, sections changed one at a time,
 // words as fields or clicked in the preview. Only "Write it for me" and "Say what to change" use AI. Behind another

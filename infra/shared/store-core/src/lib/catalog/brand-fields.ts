@@ -1,4 +1,4 @@
-// Brand profile columns (docs/BRAND_CATEGORY_PLAN.md §3.1). Client-safe.
+// Brand profile columns (infra/docs/BRAND_CATEGORY_PLAN.md §3.1). Client-safe.
 import type { FieldSpec } from './entity-fields'
 import { ENUMS } from '@/lib/import/enums'
 

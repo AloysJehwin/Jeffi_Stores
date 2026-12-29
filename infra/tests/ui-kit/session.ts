@@ -1,7 +1,7 @@
 // Mints signed-in sessions for the browser UI tests with the apps' own session engine (createSession), on a test DB
 // only, and writes a Playwright storage-state file per app. global-setup.ts runs this under tsx:
-//   npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/ui-kit/session.ts <admin|controller|business>
-// admin: admin_sid for the seeded store owner (scripts/seed-test-db.sql). controller: that admin session on localhost
+//   npx tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/ui-kit/session.ts <admin|controller|business>
+// admin: admin_sid for the seeded store owner (infra/scripts/seed-test-db.sql). controller: that admin session on localhost
 // plus a controller session (controller_sid) on controller.localhost for an active controller administrator
 // (controller_users, created here if missing; the controller never takes admin sessions). business: business_sid for the
 // seeded approved business account.
@@ -13,7 +13,7 @@ export const SESSION_APPS = ['admin', 'controller', 'business'] as const
 export type SessionApp = (typeof SESSION_APPS)[number]
 
 /** Where the app's storage state lives; specs use test.use({ storageState: storageStatePath('admin') }). */
-export const storageStatePath = (app: SessionApp) => path.join('tests', 'ui-output', `${app}-state.json`)
+export const storageStatePath = (app: SessionApp) => path.join('infra', 'tests', 'ui-output', `${app}-state.json`)
 
 const BUSINESS_EMAIL = 'uitest-business@jeffi.test'
 const CONTROLLER_EMAIL = 'uitest-controller@jeffi.test'
@@ -34,12 +34,12 @@ async function mint(app: SessionApp): Promise<{ name: string; value: string; con
       `SELECT u.id FROM users u JOIN business_profiles b ON b.user_id = u.id WHERE u.email = $1 AND u.user_type = 'business' AND b.approval_status = 'approved'`,
       [BUSINESS_EMAIL]
     )
-    if (!u) throw new Error('no approved business account in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
+    if (!u) throw new Error('no approved business account in the DB (seed jeffi_test with infra/scripts/seed-test-db.sql)')
     const { sid } = await createSession({ principalType: 'business', principalId: u.id, ttlSeconds: TTL_S, approvalStatus: 'approved', scopes: [] })
     return { name: 'business_sid', value: sid }
   }
   const admin = await queryOne<{ id: string; role: string }>(`SELECT id, role FROM admins WHERE is_active = true AND role = 'super_admin' ORDER BY created_at LIMIT 1`)
-  if (!admin) throw new Error('no active store owner (super_admin) in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
+  if (!admin) throw new Error('no active store owner (super_admin) in the DB (seed jeffi_test with infra/scripts/seed-test-db.sql)')
   const { sid } = await createSession({ principalType: 'admin', principalId: admin.id, ttlSeconds: TTL_S, role: admin.role, scopes: ['*'] })
   if (app !== 'controller') return { name: 'admin_sid', value: sid }
   // The controller has its own identity: an onboarded administrator in controller_users, with its own session.
@@ -73,7 +73,7 @@ export async function writeStorageState(app: SessionApp): Promise<string> {
   return file
 }
 
-if (process.argv[1]?.endsWith('tests/ui-kit/session.ts')) {
+if (process.argv[1]?.endsWith('infra/tests/ui-kit/session.ts')) {
   loadLocalEnv()
   const app = process.argv[2] as SessionApp
   if (!SESSION_APPS.includes(app)) {

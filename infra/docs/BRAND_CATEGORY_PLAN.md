@@ -35,10 +35,10 @@ is either per product or missing.
 
 ### Admin
 
-- **Brand form** (`packages/store-core/src/components/admin/BrandForm.tsx`): name, slug, website, logo URL, description
+- **Brand form** (`infra/shared/store-core/src/components/admin/BrandForm.tsx`): name, slug, website, logo URL, description
   (AI enrich), active, return / replacement policy. Ten fields. Writes go through `brands/add/actions.ts`,
   `brands/[id]/edit/actions.ts`, `api/(admin)/admin/brands/[id]/route.ts` (PUT; cascades `is_active` to products) and
-  the draft whitelist `CONTENT_COLS` in `packages/store-core/src/lib/catalog/brand-draft.ts`.
+  the draft whitelist `CONTENT_COLS` in `infra/shared/store-core/src/lib/catalog/brand-draft.ts`.
 - **Category form** (`CategoryForm.tsx`): name, icon (AI suggested), image URL, parent, display order, SKU prefix,
   Google category (a `GoogleTaxonomyPicker` with AI auto-match is in progress, uncommitted), description (AI enrich),
   active, policy override inherited from the parent. The parent picker lists **top-level categories only**, so the
@@ -76,11 +76,11 @@ is either per product or missing.
 | B2B (`lib/catalog/business-discount.ts`, `business-service/.../products/page.tsx`) | `business_discounts` by exact category; category tree and brand filters | No parent inheritance, no brand discounts |
 | Analytics (`lib/queries/dashboard.ts`, `queries/analytics.ts`, inventory overview) | Revenue, counts and stock value grouped by brand or category **name** | Group by name breaks on rename; no margin by category |
 | Mobile (`mobile-service/client/src/api/brands.ts`, `categories.ts`, `app/brands/*`, `app/category/*`) | Storefront `/api/brands` (`id, name, slug`) and `/api/categories` | Every new field needs the storefront route and `src/types/index.ts` extended |
-| Public API, `packages/api-contracts` | Nothing | No brand or category endpoint or type |
+| Public API, `infra/shared/api-contracts` | Nothing | No brand or category endpoint or type |
 
 Side notes for cleanup: `storefront-service/src/app/api/(public)/brands/route.ts` has an admin-scoped `POST` that
-inserts brands outside the draft flow; `docs/amazon-brand-approval-followup.md` points at
-`controller-service/src/lib/amazon/mapper.ts`, which now lives in `packages/store-core/src/lib/amazon/mapper.ts`.
+inserts brands outside the draft flow; `infra/docs/amazon-brand-approval-followup.md` points at
+`controller-service/src/lib/amazon/mapper.ts`, which now lives in `infra/shared/store-core/src/lib/amazon/mapper.ts`.
 
 ---
 
@@ -93,7 +93,7 @@ Short version of the research; sources at the end.
   logo, the product categories the brand sells in, and a photo of the product or pack showing the brand. Only the
   trademark owner enrols; agents are added as users. Registry unlocks the brand store page, A+ content, brand analytics
   and protection against other sellers creating listings under the brand. Brand gating also works per category: our
-  own TVS push is blocked by exactly this (`docs/amazon-brand-approval-followup.md`, error 5461).
+  own TVS push is blocked by exactly this (`infra/docs/amazon-brand-approval-followup.md`, error 5461).
 - *Flipkart* brand approval asks for a trademark certificate **or** a brand authorization letter on the owner's
   letterhead (resellers add supplier invoices), plus logo and product images with MRP; some categories ask for extra
   licences (FSSAI for food).
@@ -352,7 +352,7 @@ issuer and expiry on `brand_documents`. The admin still confirms before the badg
 | **Checkout and fulfilment** | – | `min_buyer_age` gate, `requires_licence` (B2B only or blocked), `restricted_states` in serviceability, `cod_allowed`, `ships_by_air` for courier choice | checkout routes, serviceability, shipping |
 | **Returns** | Brand rule in the one resolver, `return_policy_note` | Category rule, `non_returnable_reason` | `lib/catalog/return-policy.ts` (the only resolver; the product page calls it too) |
 | **Mobile app** | Same brand page content and logos | Facets from the schema, category hero, breadcrumbs | `mobile-service/client/src/api/*`, `src/types/index.ts`, `app/brands/*`, `app/category/*`; the storefront `/api/brands`, `/api/categories`, `/api/products/listing` routes it calls |
-| **Public API** | `GET /v1/brands`, `/v1/brands/{slug}` | `GET /v1/categories` (tree), `/v1/categories/{id}/attributes` (schema, so integrators can build valid products) | `public-api-service`, types in `packages/api-contracts` |
+| **Public API** | `GET /v1/brands`, `/v1/brands/{slug}` | `GET /v1/categories` (tree), `/v1/categories/{id}/attributes` (schema, so integrators can build valid products) | `public-api-service`, types in `infra/shared/api-contracts` |
 | **Analytics and B2B** | Revenue, margin and returns by brand id; private-label share | Revenue and margin against `target_margin_pct`; returns by category; `business_discounts` inherit to child categories | `lib/queries/dashboard.ts`, `queries/analytics.ts`, `business-discount.ts` |
 | **AI** | Brand fields drafted or suggested through the review queue (§3.4); `story`, `aliases`, `legal_name` feed product enrichment as context | Category fields drafted or suggested (§3.4); proposed attribute sets; product attribute values filled against the schema (valid options only); title from the template | `lib/catalog/enrichment.ts` (generalised to entities), catalog-enrichment page (Brands, Categories tabs), `admin-agent/actions/catalog.ts` (add update actions, go through drafts) |
 | **Procurement** | `default_supplier_id`, `default_lead_time_days` for purchase orders and reorder suggestions | `reorder_interval_days` (finally editable) | purchasing prefill, `campaigns/reorder-intervals.ts` |
@@ -361,7 +361,7 @@ issuer and expiry on `brand_documents`. The admin still confirms before the badg
 
 ## 5. Resolution rules
 
-One resolver, `resolveEffectiveProduct()` in `packages/store-core/src/lib/catalog/`, used by the storefront, invoices,
+One resolver, `resolveEffectiveProduct()` in `infra/shared/store-core/src/lib/catalog/`, used by the storefront, invoices,
 feeds, the public API and the mobile API, so the rule is written once. Order: **variant → product → brand → category
 (nearest ancestor that sets it) → store default.**
 
@@ -471,7 +471,7 @@ The Amazon-style core. Biggest phase; start once Phase 1's resolver exists.
 
 1. `category_channel_mappings` and `brands.channel_names`. Move the Amazon `CATEGORY_PRODUCT_TYPE` dictionary into
    rows; `attribute_map` builds the SP-API attributes, which unblocks the SCREWS push in
-   `docs/amazon-brand-approval-followup.md` (`thread_size`, `head_style`, `drive_system` come from the schema).
+   `infra/docs/amazon-brand-approval-followup.md` (`thread_size`, `head_style`, `drive_system` come from the schema).
 2. Google category and `product_type` read from the mapping; category-specific GMC attributes (size, colour, age
    group) from the schema; Ajio / Myntra / ONDC codes in the marketplace export.
 3. `brand_categories` as a push pre-check (no Amazon push for a brand not approved in that category).
@@ -492,7 +492,7 @@ The Amazon-style core. Biggest phase; start once Phase 1's resolver exists.
 
 ### Phase 5: reach and polish
 
-1. Public API `v1/brands`, `v1/categories`, `v1/categories/{id}/attributes`, with types in `packages/api-contracts`.
+1. Public API `v1/brands`, `v1/categories`, `v1/categories/{id}/attributes`, with types in `infra/shared/api-contracts`.
 2. `size_charts`, `product_browse_categories` (extra navigation homes), `brand_service_centres`, header mega-menu.
 3. Analytics by brand and category id (revenue, margin against target, returns); `business_discounts` inherit to
    child categories and gain brand discounts.

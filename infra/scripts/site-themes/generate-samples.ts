@@ -1,12 +1,12 @@
 /* eslint-disable no-console */
 // The sample catalogues ready-made themes preview with, one per onboarding selling category
-// (packages/store-core/src/lib/site/themes/samples/<slug>.json, SampleCatalog shape): categories, brands, products
+// (infra/shared/store-core/src/lib/site/themes/samples/<slug>.json, SampleCatalog shape): categories, brands, products
 // with prices, reviews and offers from the studio's own sampleCatalog (the cheap text model), then six product photos
 // from the gateway's cheapest image quality (`draft`, kept out of every gallery). The store part is left empty: a
 // theme fills it with the owner's own details.
 //
-//   npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/generate-samples.ts --dry-run
-//   npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/generate-samples.ts --budget=300
+//   npx tsx --tsconfig infra/scripts/site-themes/tsconfig.json infra/scripts/site-themes/generate-samples.ts --dry-run
+//   npx tsx --tsconfig infra/scripts/site-themes/tsconfig.json infra/scripts/site-themes/generate-samples.ts --budget=300
 //
 //   --category="Pet Supplies",Automotive   only these categories (default: all fourteen)
 //   --images=6                             photos per category (default 6, up to 24 so a whole catalogue fits; 0 for text only)

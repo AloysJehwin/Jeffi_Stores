@@ -1,4 +1,4 @@
-// node --test scripts/check-adjustable-cards.test.mjs
+// node --test infra/scripts/check-adjustable-cards.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { analyse, compare, exportsOf, importsOf, inScope, parseAllowlist, scan } from './check-adjustable-cards.mjs'
@@ -195,8 +195,8 @@ test('the allowlist names a component or a whole file, with its reason', () => {
 test('checks the admin, the store-core admin components and the console, not tests or the areas themselves', () => {
   assert.equal(inScope(`${A}/orders/page.tsx`), true)
   assert.equal(inScope('controller-service/src/app/(controller)/controller/page.tsx'), true)
-  assert.equal(inScope('packages/store-core/src/components/admin/kit/core.tsx'), true)
-  assert.equal(inScope('packages/store-core/src/components/admin/widgets/WidgetArea.tsx'), false)
+  assert.equal(inScope('infra/shared/store-core/src/components/admin/kit/core.tsx'), true)
+  assert.equal(inScope('infra/shared/store-core/src/components/admin/widgets/WidgetArea.tsx'), false)
   assert.equal(inScope(`${A}/orders/page.test.tsx`), false)
   assert.equal(inScope('controller-service/src/app/(ecom)/ecom/apps/_demos/DashboardDemo.tsx'), false)
   assert.equal(inScope('storefront-service/src/app/page.tsx'), false)

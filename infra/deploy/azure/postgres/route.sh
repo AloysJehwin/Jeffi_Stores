@@ -5,7 +5,7 @@
 # core's routes through az vm run-command; every other route stays as it is. Not kept by a rebuilt core (cloud-init
 # advertises its own subnet only): run --add again after one. Without --apply it only reads the routes (a command on
 # the core that changes nothing); --apply asks for the word routes, typed.
-# Usage: bash deploy/azure/postgres/route.sh [--add <cidr> | --remove <cidr>] [--apply]
+# Usage: bash infra/deploy/azure/postgres/route.sh [--add <cidr> | --remove <cidr>] [--apply]
 set -euo pipefail
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
 RG=${AZ_RG:-jeffi-prod-cin}
@@ -54,7 +54,7 @@ if [ "$new" = "$now" ]; then echo "nothing to $OP: $CIDR is $([ "$OP" = add ] &&
 [ -n "$new" ] || die "that would leave the core advertising nothing"
 echo "after --$OP $CIDR: $new"
 if [ "$OP" = add ]; then
-  echo "the tailnet accepts it by itself only with an autoApprovers entry (deploy/tailscale/azure-acl-snippet.hujson), else in the admin console; the rules for $CIDR:5432 are in README, Another region now"
+  echo "the tailnet accepts it by itself only with an autoApprovers entry (infra/deploy/tailscale/azure-acl-snippet.hujson), else in the admin console; the rules for $CIDR:5432 are in README, Another region now"
 fi
 if ! $APPLY; then echo "Dry run: the routes are unchanged. Re-run with --apply."; exit 0; fi
 [ -t 0 ] || die "needs a terminal for the typed confirmation"

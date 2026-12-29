@@ -10,7 +10,7 @@ import { UpiMark } from './PaymentSections'
 import { isValidUtr } from './UpiManualDialog'
 import { clearPendingUpi, readPendingUpi, type UpiIntentStatus, type UpiIntentView, type UpiPurpose } from './useUpiPayment'
 
-// Our own UPI checkout page (docs/plans/UPI_UPG_V2.md §5): queue → 5:00 pay window (QR / app buttons)
+// Our own UPI checkout page (infra/docs/plans/UPI_UPG_V2.md §5): queue → 5:00 pay window (QR / app buttons)
 // → 30 s bank check → done, with the UTR fallback when no bank alert shows up. Polls the intent.
 
 const POLL_MS = 2000

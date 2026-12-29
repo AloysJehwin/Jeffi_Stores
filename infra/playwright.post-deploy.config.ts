@@ -1,6 +1,6 @@
-// Read-only browser smoke against the LIVE deploy (docs/plans/PER_SERVICE_TESTS_PLAN.md section 6): anonymous
+// Read-only browser smoke against the LIVE deploy (infra/docs/plans/PER_SERVICE_TESTS_PLAN.md section 6): anonymous
 // pages and login pages only, no logins, no writes. Run from a Release job after smoke.sh:
-//   LIVE_URL=https://jeffistores.in npx playwright test -c playwright.post-deploy.config.ts tests/post-deploy/storefront.spec.ts
+//   LIVE_URL=https://jeffistores.in npx playwright test -c infra/playwright.post-deploy.config.ts infra/tests/post-deploy/storefront.spec.ts
 // Optional env: RELEASE_SHA (health commit must equal it), STORE_URL (a tenant store host), ADMIN_URL,
 // SHOWCASE_URL, MESSAGING_URL, DOCUMENTS_URL, PUBLIC_API_URL, MOBILE_URL, AI_GATEWAY_URL.
 import { defineConfig, devices } from '@playwright/test'

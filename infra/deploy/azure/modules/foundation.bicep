@@ -1,6 +1,6 @@
 // Network, the flagship Postgres disk and backup store, Key Vault and the identities that read it (the GitHub deploy
 // job, and the cluster's service accounts through the k3s OIDC issuer). Postgres runs as a pod on the core; the
-// managed server is deploy/azure/postgres, a template of its own in the postgres subnet and DNS zone made here.
+// managed server is infra/deploy/azure/postgres, a template of its own in the postgres subnet and DNS zone made here.
 param location string
 param prefix string
 param keyVaultName string
@@ -428,7 +428,7 @@ resource pgBackupBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' =
   }
 }
 
-// The operator reads the backups to restore one (deploy/azure/README.md, Backups and restore).
+// The operator reads the backups to restore one (infra/deploy/azure/README.md, Backups and restore).
 resource operatorBackupRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(operatorPrincipalId)) {
   scope: pgBackupContainer
   name: guid(pgBackupContainer.id, operatorPrincipalId, roles.storageBlobDataReader)

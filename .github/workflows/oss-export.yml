@@ -1,6 +1,6 @@
 name: OSS export
 
-# Every push to main exports the services it changed to their repos in the Jeffi-ERP org (oss/README.md).
+# Every push to main exports the services it changed to their repos in the Jeffi-ERP org (infra/oss/README.md).
 # Each org repo gets one commit with an "Upstream-Commit:" trailer; the org's merge pipeline skips those commits.
 # Changes apply 3-way over contributions merged there but not yet promoted; a conflict opens an issue in that repo
 # and fails this run. Every changed file is scanned with trufflehog first, and a finding stops that repo.
@@ -39,7 +39,7 @@ jobs:
           APP_ID: ${{ vars.OSS_EXPORT_APP_ID }}
         run: |
           if [ -n "$APP_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::notice::The export app isn't set up yet (oss/README.md, steps 3 and 5), so nothing was exported."; fi
+          else echo "::notice::The export app isn't set up yet (infra/oss/README.md, steps 3 and 5), so nothing was exported."; fi
       - if: steps.ready.outputs.ok
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -83,4 +83,4 @@ jobs:
           OSS_BOT_EMAIL: ${{ steps.bot.outputs.email }}
           ONLY: ${{ inputs.only }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: node oss/export.mjs --upstream "$GITHUB_SHA" --only "$ONLY" $DRY_RUN
+        run: node infra/oss/export.mjs --upstream "$GITHUB_SHA" --only "$ONLY" $DRY_RUN

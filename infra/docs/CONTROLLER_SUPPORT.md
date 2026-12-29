@@ -1,6 +1,6 @@
 # Controller Support: the inbox, Help chat and Tenant 360
 
-Status: built 2026-11-29 (Track F of `docs/plans/CONTROLLER_PANEL_PLAN.md`); one inbox for owners and Team WhatsApp since 2026-12-25.
+Status: built 2026-11-29 (Track F of `infra/docs/plans/CONTROLLER_PANEL_PLAN.md`); one inbox for owners and Team WhatsApp since 2026-12-25.
 
 The platform team answers store owners from **controller.&lt;root&gt;/support**, and looks at any store as a whole from **/support/tenants/&lt;id&gt;** (Tenant 360). Owners write from the ecom WhatsApp number, by email, or from a **Help** button in the ecom dashboard; leads write to the Team WhatsApp number.
 

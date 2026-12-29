@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import type { KnownBrief } from '../prompt'
 import type { ContactStatus, OutreachCall, OutreachContact, OutreachLanguage } from '../types'
 
-// Shared contracts of the outreach agent (docs/plans/OUTREACH_AGENT_SKILLS.md): the tool catalog, the skill file and
+// Shared contracts of the outreach agent (infra/docs/plans/OUTREACH_AGENT_SKILLS.md): the tool catalog, the skill file and
 // the runtime code against these types only.
 
 export const CHANNELS = ['voice', 'whatsapp', 'follow_up'] as const
@@ -216,7 +216,7 @@ export interface CallSpeech {
   tts?: { provider?: string; voice?: string; language?: string; model?: string; speed?: number }
 }
 
-/** Speech to speech over the AI gateway (docs/plans/AI_GATEWAY_REALTIME.md §3); no provider or model: voice-service's default. */
+/** Speech to speech over the AI gateway (infra/docs/plans/AI_GATEWAY_REALTIME.md §3); no provider or model: voice-service's default. */
 export interface VoiceEngine {
   kind: 'gemini_live'
   provider?: string
@@ -320,7 +320,7 @@ export interface LlmToolSchema {
   quiet?: boolean
 }
 
-// Task agents (docs/plans/OUTREACH_AGENTS.md): a skill that declares inputs and a trigger runs as jobs.
+// Task agents (infra/docs/plans/OUTREACH_AGENTS.md): a skill that declares inputs and a trigger runs as jobs.
 
 /** promotional adds DND and the marketing opt-out; transactional keeps opt-out, suppression and the calling window. */
 export const PURPOSES = ['transactional', 'promotional'] as const

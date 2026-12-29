@@ -1,4 +1,4 @@
-# `graphify update`, corrected in three places. scripts/graphify.mjs runs it with graphify's own Python.
+# `graphify update`, corrected in three places. infra/scripts/graphify.mjs runs it with graphify's own Python.
 # - all source is graphed: also under names like build output or secrets, and where .gitignore re-includes it
 #   with `!`. Gitignored files never are.
 # - ids and paths are repo-relative, so every checkout gives the same graph
@@ -36,7 +36,7 @@ def relative(path):
 
 # A Jeffi-ERP workspace has one repository per folder, hidden from the outer one (oss/assemble.mjs).
 def checkouts():
-    folders = ['ai-platform', 'packages', 'packages/store-core', *(p.name for p in ROOT.glob('*-service'))]
+    folders = ['infra/shared', 'infra/shared/store-core', *(p.name for p in ROOT.glob('*-service'))]
     return ['', *(f'{f}/' for f in folders if (ROOT / f / '.git').exists())]
 
 

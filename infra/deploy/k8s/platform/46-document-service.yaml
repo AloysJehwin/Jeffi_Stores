@@ -53,7 +53,7 @@ spec:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
             # Images up to local-0012293f lack the tsconfig base; without it tsx renders JSX as React.createElement.
-            - { name: tsconfig, mountPath: /app/tsconfig.services.json, subPath: tsconfig.services.json, readOnly: true }
+            - { name: tsconfig, mountPath: /app/infra/tsconfig.services.json, subPath: tsconfig.services.json, readOnly: true }
       volumes:
         - name: certs
           configMap: { name: rds-ca }

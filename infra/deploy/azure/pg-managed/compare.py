@@ -167,7 +167,7 @@ def check_run(d, r, managed):
     weak = lines(d + '/non-scram.txt') or []
     if weak:
         r.warn('login roles whose password is not SCRAM: copied as they are; rotate them on the pod first if the '
-               'target accepts only SCRAM (deploy/azure/pg-rotate.sh)', weak)
+               'target accepts only SCRAM (infra/deploy/azure/pg-rotate.sh)', weak)
     for f, what in (('roles-optional.log', 'role settings or predefined-role grants'),
                     ('db-settings.log', 'database settings')):
         failed = [l for l in lines(d + '/' + f) or [] if l.startswith('FAILED')]

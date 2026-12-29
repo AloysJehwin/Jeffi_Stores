@@ -1,6 +1,6 @@
 # Glossaries
 
-`<code>.json` fixes how `scripts/i18n-translate.mjs` renders terms in one language: a flat JSON object from an English
+`<code>.json` fixes how `infra/scripts/i18n-translate.mjs` renders terms in one language: a flat JSON object from an English
 term to its rendering. Give a term its own text to keep it in English:
 
 ```json
@@ -22,5 +22,5 @@ prompt for that language. Terms are rendered "inflected as the sentence needs", 
 its form.
 
 Check what a run would send and cost, without calling anything:
-`node scripts/i18n-translate.mjs --dry-run --locales de --namespaces storefront,checkout` (characters, batches and a rough
+`node infra/scripts/i18n-translate.mjs --dry-run --locales de --namespaces storefront,checkout` (characters, batches and a rough
 price per language; languages from outside India are translated from a store abroad's English, `messages/en/intl`).

@@ -183,6 +183,6 @@ def markdown(meta: dict[str, Any], kn: dict[str, Any], results: list[ScenarioRes
                      f"tools {[t['tool'] for t in c['tools']]}, latencies [{lat_s}], greeting {_fmt(m.get('time_to_first_greeting_s'))}, "
                      f"cost Rs {cost.get('total_inr', 0):.2f}" + (f", notes: {'; '.join(c['notes'])}" if c["notes"] else ""))
     L.append("")
-    L.append("How to read this: docs/OUTREACH_E2E.md. Audio (stereo: left caller, right bot), the stub controller's "
+    L.append("How to read this: infra/docs/OUTREACH_E2E.md. Audio (stereo: left caller, right bot), the stub controller's "
              "request log and voice-service's log are next to this file.")
     return "\n".join(L) + "\n"

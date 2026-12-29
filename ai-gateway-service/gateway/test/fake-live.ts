@@ -1,5 +1,5 @@
 // A fake of Google's Live API for tests and the local smoke test (no key, no cost):
-//   npx tsx ai-platform/gateway/test/fake-live.ts        (listens on :9300; AI_LIVE_UPSTREAM_URL=ws://localhost:9300)
+//   npx tsx ai-gateway-service/gateway/test/fake-live.ts        (listens on :9300; AI_LIVE_UPSTREAM_URL=ws://localhost:9300)
 // It answers setup with setupComplete and a resumption handle, echoes audio back as the model's speech with usage,
 // answers text with a transcript, and records every message it got.
 

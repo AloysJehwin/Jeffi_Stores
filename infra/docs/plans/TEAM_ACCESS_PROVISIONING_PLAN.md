@@ -2,7 +2,7 @@
 
 Status: **approved by the founder 2026-12-02.** Built in dry run: the reconcile loop, the Access and Activity tabs, the
 root-repo target, the certificate rotation and the nav groups. Real grants wait for the credentials and the founder
-switching each system to Live. Builds on Track E (`docs/CONTROLLER_TEAM_ACCESS.md`).
+switching each system to Live. Builds on Track E (`infra/docs/CONTROLLER_TEAM_ACCESS.md`).
 
 ## Goal
 
@@ -126,12 +126,12 @@ Each grant row keeps its state; the panel rolls them up per member × system:
 | `TEAM_GITHUB_REPO_APP_ID`, `TEAM_GITHUB_REPO_PRIVATE_KEY`, `TEAM_GITHUB_ROOT_REPO` (app `jeffi-repo-access`) | **new; the founder creates the app and key** | root repo collaborators + its activity |
 | `TEAM_AZURE_*` (app `jeffi-team-access`, federated, no secret) | yes | guests + role assignments |
 | Azure: `Monitoring Reader` for the `jeffi-team-access` service principal on `jeffi-prod-cin` | **new role assignment** | reading the Activity Log |
-| Azure: `TEAM_AZURE_ROLES=Reader@jeffi-prod-cin,Monitoring Reader@jeffi-prod-cin` + `deploy/azure/team-access.sh --apply` | **update** | lets the RBAC-admin condition assign Monitoring Reader |
+| Azure: `TEAM_AZURE_ROLES=Reader@jeffi-prod-cin,Monitoring Reader@jeffi-prod-cin` + `infra/deploy/azure/team-access.sh --apply` | **update** | lets the RBAC-admin condition assign Monitoring Reader |
 | `TEAM_AWS_*` (role `jeffi-team-access`, web identity) | yes | IAM users + groups |
-| AWS: `cloudtrail:LookupEvents` added to `deploy/aws/team-access/role-policy.json` + `apply.sh --apply` | **update** | reading CloudTrail event history |
+| AWS: `cloudtrail:LookupEvents` added to `infra/deploy/aws/team-access/role-policy.json` + `apply.sh --apply` | **update** | reading CloudTrail event history |
 
 All settings go to `jeffi/production` (Secrets Manager) **and** `jeffi-production` (Key Vault) through
-`scripts/team-access-secret.sh`, never `jeffi/local`; `store-secret-exclude.txt` already keeps `TEAM_*` out of the
+`infra/scripts/team-access-secret.sh`, never `jeffi/local`; `store-secret-exclude.txt` already keeps `TEAM_*` out of the
 store bundle. Values are never printed.
 
 ## Activity

@@ -16,7 +16,7 @@ Supersedes Track C of [`CONTROLLER_PANEL_PLAN.md`](CONTROLLER_PANEL_PLAN.md).
   Jeffi Stores: the NIL id `00000000-0000-0000-0000-000000000000`, slug `platform` (already reserved, so no host
   resolves to it), plan Enterprise, `kind='flagship'`, `cloud='azure'`, `payment_required=false`,
   `messaging_addon='both'`, plus its wallet with `unlimited=true`. A CHECK ties `kind='flagship'` to the NIL id.
-- **Unlimited wallet.** `tenant_wallets.unlimited`. Both wallet libraries (`packages/wallet`, store-core
+- **Unlimited wallet.** `tenant_wallets.unlimited`. Both wallet libraries (`infra/shared/wallet`, store-core
   `lib/payments/wallet.ts`) treat an unlimited wallet's floor as −∞: no charge is ever refused, but every debit is
   still written to `wallet_ledger` and still moves `balance`, so spend reads the same as any store's.
 - **No exemptions in the wallet.** Both libraries lost their flagship early returns and `isFlagshipTenant` is gone.

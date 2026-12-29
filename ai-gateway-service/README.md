@@ -22,7 +22,7 @@ app (Next.js)  ──HTTP──▶  ai-gateway (k8s Deployment, 2+ replicas)
   the gateway and waits for the result; callers stay synchronous.
 - **gateway/** — the always-on service. Two-tier cache in front of a durable queue in front of the
   providers. All host/model/provider knowledge lives here (moved out of the app).
-- **deploy/** — kustomize: `base` + `overlays/razer` (k3s, single GPU box) + `overlays/cloud`
+- **`infra/deploy/ai-platform/`** — kustomize: `base` + `overlays/razer` (k3s, single GPU box) + `overlays/cloud`
   (managed Redis/pgvector, cloud GPU pool). This directory IS the cloud migration.
 
 ## Never-lost
@@ -59,7 +59,7 @@ the `ollama` user over `/usr/share/ollama/.ollama`, so models are reused and `<h
 keep working. There is no registry: images are built on the box straight into k3s containerd and
 run with `imagePullPolicy: Never`.
 
-Build and roll out (from `ai-platform/` in an up-to-date checkout on the box; `host/ai-gateway-release.sh` does
+Build and roll out (from the root of an up-to-date checkout on the box; `host/ai-gateway-release.sh` does
 the same, `gateway <sha>` for the gateway alone). The tag never changes (`:latest`, `imagePullPolicy: Never`), so a
 `rollout restart` is what picks up a new build. A build drops the pin, and an unpinned image whose pod is down is
 deleted by image GC once the disk passes 85%, leaving `ErrImageNeverPull` until the next build:
@@ -67,15 +67,15 @@ deleted by image GC once the disk passes 85%, leaving `ErrImageNeverPull` until 
 ```
 pgrep buildkitd || sudo /opt/buildkit/bin/buildkitd --oci-worker=false --containerd-worker=true \
   --containerd-worker-addr=/run/k3s/containerd/containerd.sock --containerd-worker-namespace=k8s.io &
-sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=gateway \
-  --output type=image,name=docker.io/jeffi/ai-gateway:latest,unpack=true
-sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=paddleocr \
-  --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true
-sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=translate \
-  --secret id=hf_token,src=/etc/jeffi/hf_token --output type=image,name=docker.io/jeffi/translate:latest,unpack=true
+(cd ai-gateway-service && sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=gateway \
+  --output type=image,name=docker.io/jeffi/ai-gateway:latest,unpack=true)
+(cd ocr-service && sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=. \
+  --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true)
+(cd translate-service && sudo /opt/buildkit/bin/buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=. \
+  --secret id=hf_token,src=/etc/jeffi/hf_token --output type=image,name=docker.io/jeffi/translate:latest,unpack=true)
 for i in $(sudo ctr -n k8s.io images ls -q | grep '^docker\.io/jeffi/'); do  # kubelet image GC skips pinned images
   sudo ctr -n k8s.io images label "$i" io.cri-containerd.pinned=pinned; done
-kubectl apply -k deploy/overlays/razer                     # ConfigMap + manifests
+kubectl apply -k infra/deploy/ai-platform/overlays/razer                     # ConfigMap + manifests
 kubectl -n ai-platform rollout restart deploy/ai-gateway deploy/paddleocr   # new images + new ConfigMap values
 kubectl -n ai-platform rollout status deploy/ai-gateway
 kubectl -n ai-platform rollout status deploy/paddleocr     # ready = PP-OCRv5 loaded
@@ -185,7 +185,7 @@ deploy/overlays/razer/host/install-guard.sh
 
 ## Images and video
 
-Routes (contract in `docs/plans/AI_MEDIA_PLATFORM_PLAN.md`; SDK: `generateImage`, `generateVideo`, `videoJob`):
+Routes (contract in `infra/docs/plans/AI_MEDIA_PLATFORM_PLAN.md`; SDK: `generateImage`, `generateVideo`, `videoJob`):
 
 - `POST /v1/images/generate` runs through the durable queue (one attempt; the router itself falls through
   providers). Order from `AI_IMAGE_PROVIDERS` (default `razer,google,replicate,azure`); unconfigured providers are
@@ -201,7 +201,7 @@ Routes (contract in `docs/plans/AI_MEDIA_PLATFORM_PLAN.md`; SDK: `generateImage`
   width, height, alt, photographer, photographerUrl, pageUrl}], provider}`; no key, no hits or failures answer 200 with
   `results: []`. Hits are cached 24 h in Redis per provider, query and orientation. Pixabay: photos only, safe search,
   AI-tagged hits dropped, `largeImageURL` only (1280 px; larger needs Pixabay's approval). The app copies the file to
-  its own bucket (never hotlinks) and credits it (docs/plans/STOCK_IMAGES.md).
+  its own bucket (never hotlinks) and credits it (infra/docs/plans/STOCK_IMAGES.md).
 - `POST /v1/enrich` is chat for AI enrichment (`modelHint: 'enrich'`, feature `enrichment`), refused with 403 `enrichment_off` unless the store's `tenant_ai_enrichment` switch is on (`cacheNamespace` = tenant id, `platform` = flagship; fails closed). Registry models with the `enrich` capability serve it in priority order; with none, the store's text order. A `call` row in `ai_price_list` (text) prices one call (`usage.units`), else tokens. `/v1/chat` and `/v1/chat/stream` answer 400 `use_enrich_endpoint` for enrichment.
 - `GET /v1/files/:id` serves generated bytes for `AI_FILES_TTL_SECONDS` (1 h). URLs are relative unless
   `AI_PUBLIC_URL` is set (the SDK resolves relative ones). The app must copy them to its own storage.
@@ -273,7 +273,7 @@ provider has no deployment for) checks nothing: the provider is skipped as uncon
 ### Chosen provider and model
 
 Every request kind (chat, stream, enrich, vision, embed, images, video, transcribe, speak, translate) also takes
-`provider` and `model` (`docs/plans/AI_GATEWAY_REALTIME.md` §1). With `provider` the request runs on that provider
+`provider` and `model` (`infra/docs/plans/AI_GATEWAY_REALTIME.md` §1). With `provider` the request runs on that provider
 alone, no fallthrough (images and video included, where it used to be tried first). `model` alone goes on the first
 provider in the order that lists it. Refusals, checked before any provider is called, answer `{ error, code }`:
 `400 bad_request`, `409 provider_inactive` (unknown, switched off, not configured, backend down, or outside the request's
@@ -303,7 +303,7 @@ Tests: `npm test` (vitest, all network mocked).
 Same bearer token as HTTP, checked at the handshake with the provider/model choice above; the tenant context goes in
 the query (`provider`, `model`, `providers`, `metered=1`, `namespace`, `budgetInr`). A refused handshake is a plain HTTP
 answer with `{ error, code }` (401, 404, 400/409 as above, 503 `draining` / `session_limit` / `not_configured`). Full
-contract: `docs/plans/AI_GATEWAY_REALTIME.md` §2; the SDK has `openLiveSession()` and `openChatSession()`.
+contract: `infra/docs/plans/AI_GATEWAY_REALTIME.md` §2; the SDK has `openLiveSession()` and `openChatSession()`.
 
 - `/v1/ws/chat`: `{type:'chat', id, request}` (an `AiChatRequest`), streamed back as `text` / `tool_call`, then `done`
   or `error` with `status` and `code`; `cancel` (499), `close`. At most `AI_WS_CHAT_CONCURRENCY` (4) at once (429 `busy`).

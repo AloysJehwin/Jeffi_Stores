@@ -1,7 +1,7 @@
 """A test copy of the showcase-offer call: persona, greeting, system prompt, tools and the controller's scripted
 tool replies. It follows plan §0/§2 (persona rule, recording notice, one question at a time, no false success, STOP
 honoured at once). The real prompt lives in controller-service/src/lib/outreach (prompt.ts, agent/skill/render.ts) and
-the fixed lines in packages/i18n/messages/<locale>/voice.json; keep this copy close to them so live runs test something
+the fixed lines in infra/shared/i18n/messages/<locale>/voice.json; keep this copy close to them so live runs test something
 representative.
 """
 

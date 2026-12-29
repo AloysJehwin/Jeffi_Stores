@@ -1,6 +1,6 @@
 // The platform's scheduler: one process starts every job of cron-jobs.json at its time and records the run. It took
-// over from one CronJob per job (21,000 pods a day). Deployment: deploy/k8s/platform/45-cron-runner.yaml; back to the
-// CronJobs: deploy/k8s/bootstrap/cron-mode.sh.
+// over from one CronJob per job (21,000 pods a day). Deployment: infra/deploy/k8s/platform/45-cron-runner.yaml; back to the
+// CronJobs: infra/deploy/k8s/bootstrap/cron-mode.sh.
 //   - schedules are read in IST; each job has its own second inside the minute, so a full hour is not 51 calls at once
 //   - during a release two runners overlap: every start is claimed in Redis (without it, each minds its own starts)
 //   - a start missed while no runner was up, or lost with one, is made up once the records show that nobody did it

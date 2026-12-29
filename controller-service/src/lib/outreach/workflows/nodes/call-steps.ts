@@ -4,7 +4,7 @@ import type { NodeContext, NodeExecutor } from './types'
 import { callTrace } from './voice'
 import { inCallingHours } from './wait'
 
-// Small call steps (docs/plans/WORKFLOW_ASYNC_TOOLS_AND_CALL_EVENTS.md): a branch that runs while the call goes on, the
+// Small call steps (infra/docs/plans/WORKFLOW_ASYNC_TOOLS_AND_CALL_EVENTS.md): a branch that runs while the call goes on, the
 // call-back wait before the next call, and the last call's facts for a call in another run.
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')

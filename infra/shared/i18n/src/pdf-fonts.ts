@@ -1,5 +1,5 @@
 // Noto Sans for the Indian scripts and Arabic, for every service that draws PDFs. The files are not in the repository:
-// put them in packages/store-core/assets/fonts (or document-service/fonts), name a folder in DOCUMENT_FONTS_DIR, or
+// put them in infra/shared/store-core/assets/fonts (or document-service/fonts), name a folder in DOCUMENT_FONTS_DIR, or
 // fetch them from DOCUMENT_FONTS_URL. Use the Google Fonts static builds, which also carry Latin and ₹.
 import { existsSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
@@ -84,7 +84,7 @@ const abroad = (locale?: string) => !!locale && isLocale(locale) && locale !== '
 
 // Relative to the working directory: a service's own folder locally, the repository root in some images.
 const FONT_DIRS = [
-  'packages/store-core/assets/fonts', '../packages/store-core/assets/fonts', '../../packages/store-core/assets/fonts',
+  'infra/shared/store-core/assets/fonts', '../infra/shared/store-core/assets/fonts', '../../infra/shared/store-core/assets/fonts',
   'fonts', 'document-service/fonts', '../document-service/fonts',
 ]
 

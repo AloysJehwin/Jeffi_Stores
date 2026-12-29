@@ -4,16 +4,16 @@
 // follows each card up to its page, through the variable or helper holding it and every use of its component, until it
 // meets a <WidgetArea> or <ListCards>. An area's child that draws two cards or more is reported too (a fragment's
 // children are the area's own).
-// Allowlist: scripts/adjustable-cards-allowlist.txt, `<path> <Component|*> # why`.
-//   node scripts/check-adjustable-cards.mjs [--all: allowlisted findings too] [--prune: drop stale allowlist lines]
+// Allowlist: infra/scripts/adjustable-cards-allowlist.txt, `<path> <Component|*> # why`.
+//   node infra/scripts/check-adjustable-cards.mjs [--all: allowlisted findings too] [--prune: drop stale allowlist lines]
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const ALLOWLIST = 'scripts/adjustable-cards-allowlist.txt'
-const CORE = 'packages/store-core/src'
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+export const ALLOWLIST = 'infra/scripts/adjustable-cards-allowlist.txt'
+const CORE = 'infra/shared/store-core/src'
 export const ROOTS = ['admin-service/src/', `${CORE}/components/admin/`, 'controller-service/src/']
 // The areas' own machinery, and the ecom site's pictures of the admin.
 const SKIP = [new RegExp(`^${CORE}/components/admin/widgets/`), /\/_demos?\//]

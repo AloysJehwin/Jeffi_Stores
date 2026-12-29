@@ -97,7 +97,7 @@ export async function verifyRazorpayKeys(keyId: string, keySecret: string): Prom
   }
 }
 
-/** PhonePe PG v2 OAuth host per environment (docs/plans/UPI_AND_MESSAGING_ADDON.md §1.1). */
+/** PhonePe PG v2 OAuth host per environment (infra/docs/plans/UPI_AND_MESSAGING_ADDON.md §1.1). */
 import { PHONEPE_AUTH_BASE } from '@/lib/payments/upi/phonepe'
 export { PHONEPE_AUTH_BASE }
 

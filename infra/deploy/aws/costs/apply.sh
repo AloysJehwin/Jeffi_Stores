@@ -4,7 +4,7 @@
 #                       may only read Cost Explorer (ce:GetCostAndUsage, GetDimensionValues, GetTags; role-policy.json)
 #   cost allocation tag the tenant tag (default jeffi-tenant, which store servers and database volumes already carry) activated, so Cost Explorer can split the bill by store
 # Dry run by default (prints what it would do); --apply creates or updates. Idempotent.
-# Usage: bash deploy/aws/costs/apply.sh [--apply]
+# Usage: bash infra/deploy/aws/costs/apply.sh [--apply]
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 export AWS_REGION=${AWS_REGION:-us-east-1}
@@ -24,7 +24,7 @@ JSON
 
 echo "== cost reader in account $ACCOUNT"
 aws iam get-open-id-connect-provider --open-id-connect-provider-arn "arn:aws:iam::$ACCOUNT:oidc-provider/$ISSUER_HOST" >/dev/null ||
-  { echo "the $ISSUER_HOST OIDC provider is missing: run deploy/azure/irsa/aws-roles.sh --apply first" >&2; exit 1; }
+  { echo "the $ISSUER_HOST OIDC provider is missing: run infra/deploy/azure/irsa/aws-roles.sh --apply first" >&2; exit 1; }
 if ! $APPLY; then
   echo "-- role $ROLE, trust:"; trust; echo "   inline $ROLE:"; cat "$DIR/role-policy.json"
   echo "-- cost allocation tag $TAG: activate"
@@ -50,4 +50,4 @@ else
   echo "warning: could not activate the cost allocation tag $TAG: ${errs:-unknown error}. Re-run this script once a store resource carries the tag." >&2
 fi
 echo
-echo "Store it: scripts/team-access-secret.sh COSTS_AWS_ROLE_ARN=arn:aws:iam::$ACCOUNT:role/$ROLE   (then restart the controller)"
+echo "Store it: infra/scripts/team-access-secret.sh COSTS_AWS_ROLE_ARN=arn:aws:iam::$ACCOUNT:role/$ROLE   (then restart the controller)"

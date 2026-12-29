@@ -15,7 +15,7 @@ PR merged to main
 
 If nothing release-worthy landed, no tag is made.
 
-A hotfix (`docs/HOTFIX.md`) goes live from the `production` branch without a release and tags nothing; its back-merge PR into main bumps the version like any `fix:`.
+A hotfix (`infra/docs/HOTFIX.md`) goes live from the `production` branch without a release and tags nothing; its back-merge PR into main bumps the version like any `fix:`.
 
 ## What sets the version
 
@@ -60,7 +60,7 @@ To re-run the release for the current `main`: Actions → Release → Run workfl
 
 ## Notes
 
-- The release notes live on the GitHub Release. `CHANGELOG.md` holds history up to v1.2.0 and is
+- The release notes live on the GitHub Release. `infra/CHANGELOG.md` holds history up to v1.2.0 and is
   no longer updated.
 - The tag is the version. The root `package.json` `version` is what the apps report
   (`NEXT_PUBLIC_APP_VERSION`: the health probe, traces, `jeffi whoami`). Releases don't bump it;

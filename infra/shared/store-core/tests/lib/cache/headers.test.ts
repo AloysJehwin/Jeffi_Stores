@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const { cacheHeaders, SESSION_COOKIES, PUBLIC_PAGES } = require('../../../next.cache-headers')
 const { pathToRegexp } = require('next/dist/compiled/path-to-regexp')
-const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url))
+const ROOT = fileURLToPath(new URL('../../../../../../', import.meta.url))
 
 type Rule = { source: string; missing?: Array<{ type: string; key?: string }>; headers: Array<{ key: string; value: string }> }
 const matching = (rules: Rule[], url: string) => rules.filter(r => pathToRegexp(r.source, []).test(url))

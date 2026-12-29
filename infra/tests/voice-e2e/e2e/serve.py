@@ -1,8 +1,8 @@
 """`run.py serve`: voice-service plus the simulated phone network, pointed at a real (local) controller, for the
-outreach flow test (tests/outreach-e2e). Every call the controller places is answered by a simulated owner who goes
+outreach flow test (infra/tests/outreach-e2e). Every call the controller places is answered by a simulated owner who goes
 through the English happy path. Prints one JSON line when ready, then runs until interrupted.
 
-  python tests/voice-e2e/run.py serve --controller-url http://localhost:3013 [--port 8095] [--live-keys]
+  python infra/tests/voice-e2e/run.py serve --controller-url http://localhost:3013 [--port 8095] [--live-keys]
 
 The controller must use the same SERVICE_AUTH_SECRET (read from the env, else the repo's .env.local files; never
 printed) and reach voice-service at http://127.0.0.1:<port>.

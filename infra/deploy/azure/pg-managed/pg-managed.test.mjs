@@ -1,6 +1,6 @@
 // The move's own logic, with no cluster or server: the roles filter, the dump counter, the compare's verdicts, and
 // dry runs of rehearse.sh, switch.sh and back.sh against fake az, kubectl and gh that must change nothing.
-// Run: node --test deploy/azure/pg-managed/pg-managed.test.mjs
+// Run: node --test infra/deploy/azure/pg-managed/pg-managed.test.mjs
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

@@ -3,21 +3,21 @@
 # Values are never printed: you're prompted for them hidden, or point at a file (multi-line JSON such as a
 # Firebase service account is read from the file and stored compacted).
 #
-#   scripts/set-secret.sh                                  # asks for the key name and value
-#   scripts/set-secret.sh FCM_SERVICE_ACCOUNT_JSON         # asks for the value
-#   scripts/set-secret.sh FCM_SERVICE_ACCOUNT_JSON --file ~/Downloads/jeffi-stores-215e5-firebase-adminsdk.json
+#   infra/scripts/set-secret.sh                                  # asks for the key name and value
+#   infra/scripts/set-secret.sh FCM_SERVICE_ACCOUNT_JSON         # asks for the value
+#   infra/scripts/set-secret.sh FCM_SERVICE_ACCOUNT_JSON --file ~/Downloads/jeffi-stores-215e5-firebase-adminsdk.json
 #   flags: --also messaging,documents   extra service secrets   --only production,local   skip the defaults
 #          --dry-run   show the plan, write nothing           --yes   no confirmation   --no-restart
 #
 # Where keys live (pods read their secret at startup, so a change needs a restart):
 #   jeffi/production            controller; the source of jeffi/store
 #   jeffi/store                 storefront, admin, business (flagship + every tenant), rebuilt from production by
-#                               deploy/k8s/bootstrap/store-secret.sh (control-plane-only keys left out)
+#                               infra/deploy/k8s/bootstrap/store-secret.sh (control-plane-only keys left out)
 #   jeffi/production/build      image build args: the NEXT_PUBLIC_* keys of production, rebuilt by build-secret.sh
 #   jeffi/<svc>/production      messaging, documents, public-api, mobile services
-#   jeffi/local                 local dev (deploy/load-secrets.mjs); developers can read it, so never WORKFLOW_SECRET_*
+#   jeffi/local                 local dev (infra/deploy/load-secrets.mjs); developers can read it, so never WORKFLOW_SECRET_*
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 umask 077
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
@@ -126,7 +126,7 @@ fi
 EXCLUDED=$(K="$KEY" python3 -I -c '
 import os
 k = os.environ["K"]
-pats = [l.strip() for l in open("deploy/k8s/bootstrap/store-secret-exclude.txt") if l.strip() and not l.startswith("#")]
+pats = [l.strip() for l in open("infra/deploy/k8s/bootstrap/store-secret-exclude.txt") if l.strip() and not l.startswith("#")]
 print("yes" if any(k.startswith(p[:-1]) if p.endswith("*") else k == p for p in pats) else "no")')
 
 echo
@@ -186,12 +186,12 @@ for id in "${TARGETS[@]}"; do
   case $(get_state "$id") in unset|differs) put "$id" ;; esac
 done
 if [[ " ${TARGETS[*]} " == *" jeffi/store "* ]] && [ "$EXCLUDED" = no ]; then
-  out=$(bash deploy/k8s/bootstrap/store-secret.sh 2>&1) || { echo "$out" >&2; exit 1; }
+  out=$(bash infra/deploy/k8s/bootstrap/store-secret.sh 2>&1) || { echo "$out" >&2; exit 1; }
   echo "  $(echo "$out" | tail -1)"
   [[ "$out" == *unchanged* ]] || CHANGED+=(jeffi/store)
 fi
 if [[ " ${TARGETS[*]} " == *" jeffi/production/build "* ]]; then
-  out=$(bash deploy/k8s/bootstrap/build-secret.sh 2>&1) || { echo "$out" >&2; exit 1; }
+  out=$(bash infra/deploy/k8s/bootstrap/build-secret.sh 2>&1) || { echo "$out" >&2; exit 1; }
   echo "  $(echo "$out" | tail -1)"
   [[ "$out" == *unchanged* ]] || { CHANGED+=(jeffi/production/build); echo "  NEXT_PUBLIC_* values are baked into the images: they ship with the next release's image build."; }
 fi
@@ -215,16 +215,16 @@ echo "Pods to restart (every namespace): jeffi.io/service in ($LIST)"
 [ "$RESTART" = no ] && { echo "Skipped (--no-restart). Later: kubectl rollout restart deploy -A -l 'jeffi.io/service in ($LIST)'"; exit 0; }
 if ! $YES; then a=$(ask 'Restart them now? (needs the cluster tunnel) [y/N]: '); [[ "$a" =~ ^[Yy] ]] || { echo "Not restarted. The new value applies on the next release or restart."; exit 0; }; fi
 # shellcheck source=/dev/null
-( source deploy/k8s/db/lib.sh --yes
+( source infra/deploy/k8s/db/lib.sh --yes
   k8s_tunnel
   kubectl get deploy -A -l "jeffi.io/service in ($LIST)" -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}' |
     while read -r ns name; do
       [ -n "$name" ] || continue
-      kubectl -n "$ns" rollout restart deploy/"$name" >/dev/null && echo "  restarting $ns/$name"
+      kubectl -n "$ns" rollout restart infra/deploy/"$name" >/dev/null && echo "  restarting $ns/$name"
     done
   kubectl get deploy -A -l "jeffi.io/service in ($LIST)" -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name}{"\n"}{end}' |
     while read -r ns name; do
       [ -n "$name" ] || continue
-      kubectl -n "$ns" rollout status deploy/"$name" --timeout=300s >/dev/null && echo "  ready     $ns/$name" || echo "  NOT READY $ns/$name (check: kubectl -n $ns get pods)"
+      kubectl -n "$ns" rollout status infra/deploy/"$name" --timeout=300s >/dev/null && echo "  ready     $ns/$name" || echo "  NOT READY $ns/$name (check: kubectl -n $ns get pods)"
     done )
 echo "Done."

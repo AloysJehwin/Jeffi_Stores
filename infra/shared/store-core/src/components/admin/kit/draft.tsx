@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
 // Single draft/edit-session banner. Renders exactly one row at a time; the three states are
-// mutually exclusive. Amber tone, rounded-xl, matches card edges. See docs/plans/ADMIN_LAYOUT_STANDARD.md.
+// mutually exclusive. Amber tone, rounded-xl, matches card edges. See infra/docs/plans/ADMIN_LAYOUT_STANDARD.md.
 
 export type DraftNoticeState = 'live' | 'draft' | 'draft-with-local'
 

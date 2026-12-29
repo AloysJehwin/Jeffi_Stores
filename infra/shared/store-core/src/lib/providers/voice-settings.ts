@@ -23,7 +23,7 @@ export const SARVAM_STT_MODELS = ['saaras:v4', 'saaras:v3'] as const
 /** What the settings offer. bulbul:v2 is retired: a saved one still loads, and voice-service speaks it with v3. */
 export const SARVAM_TTS_MODELS = ['bulbul:v4-flash', 'bulbul:v3'] as const
 
-/** The Haiku ID the AI gateway uses (ai-platform/gateway/src/config.ts). */
+/** The Haiku ID the AI gateway uses (ai-gateway-service/gateway/src/config.ts). */
 export const DEFAULT_VOICE_LLM = 'claude-haiku-5-5'
 /**
  * Each Bulbul model's speakers for a conversation (voice-service/src/voice_service/speech.py keeps the same). A v4 speaker

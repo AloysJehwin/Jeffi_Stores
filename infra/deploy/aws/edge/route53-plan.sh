@@ -11,7 +11,7 @@
 # that from the provisioning ConfigMap.
 # STORES_IP overrides where the store wildcards go: while every store is served by the platform's shared services
 # (no store nodes of its own), they live on the Azure core, so STORES_IP=$AZURE_IP.
-# Usage: EDGE_IP=<edge EIP> AZURE_IP=<core public IP> bash deploy/aws/edge/route53-plan.sh [--lower-ttl] [--apply]
+# Usage: EDGE_IP=<edge EIP> AZURE_IP=<core public IP> bash infra/deploy/aws/edge/route53-plan.sh [--lower-ttl] [--apply]
 set -euo pipefail
 ZONE=${HOSTED_ZONE_ID:-Z08094881XKVZ9XSGBKG1}
 DOMAIN=jeffistores.in

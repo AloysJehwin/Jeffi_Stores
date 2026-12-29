@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  /* :root, .dark and .light-scope colour variables come from packages/design-tokens via tailwind.config.ts
+  /* :root, .dark and .light-scope colour variables come from infra/shared/design-tokens via tailwind.config.ts
      (addBase), so the mobile app and the web share one palette. */
 
   /* White label text on the solid amber and green brand fills fails WCAG AA
@@ -120,7 +120,7 @@
 }
 
 /* ── Control size tiers ───────────────────────────────────────────────────
-   One control size (docs/MOBILE_UI.md): --control-h, 32px on phones and computers alike (tailwind.preset.ts).
+   One control size (infra/docs/MOBILE_UI.md): --control-h, 32px on phones and computers alike (tailwind.preset.ts).
    Every button, field, select trigger and tab reads it; controls side by side share it.
 
    Heights are PINNED, not left to padding. With border-box, a pinned height is
@@ -445,7 +445,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
     ):not(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl) {
     font-size: 16px;
   }
-  /* No text under 11px (docs/MOBILE_UI.md) in the admin, the controller, the owner portal and the business portal: the
+  /* No text under 11px (infra/docs/MOBILE_UI.md) in the admin, the controller, the owner portal and the business portal: the
      9 and 10px sizes read as 11. One with a phone size of its own keeps it, and so does a store's own site design shown
      inside an app (data-site-design). */
   body:has(.admin-shell, .ecom-scope, [data-business])
@@ -589,7 +589,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 
 /* Theme style hooks for the pages that take the theme instead of an AI design (account, orders, sign-in/up, legal,
    business portal). Each hook reads a --ui-* variable that a Site Builder theme sets only when it has that style token
-   (styleCssVars in packages/site-blocks theme.ts); unset, it falls back to the utility it is keyed on, so the page
+   (styleCssVars in infra/shared/site-blocks theme.ts); unset, it falls back to the utility it is keyed on, so the page
    looks as built. Plain CSS after the utilities with :where(), so hover/focus/dark variants still win.
    Tag only elements whose matching utilities have no sm:/md:/lg: variants. */
 .ui-card:where(.rounded-md) { border-radius: var(--ui-card-radius, 0.375rem); }
@@ -647,7 +647,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 @media (max-width: 639.98px) {
   .ui-card:where(.border-transparent) { border-color: var(--ui-card-border, transparent); }
 }
-/* The shapes the first set left out (docs/THEME_CONTRACT.md): pill and 2xl fields (the search bar), small and 2xl/3xl
+/* The shapes the first set left out (infra/docs/THEME_CONTRACT.md): pill and 2xl fields (the search bar), small and 2xl/3xl
    corners on buttons, cards and popovers, and the shadow a field or a popover panel carries. */
 .ui-input:where(.rounded) { border-radius: var(--ui-input-radius, 0.25rem); }
 .ui-input:where(.rounded-2xl) { border-radius: var(--ui-input-radius, 1rem); }
@@ -701,7 +701,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .table-stack td:empty { display: none; }
 }
 
-/* The phone structure (docs/MOBILE_UI.md). An action row (ActionCorner, kit/core.tsx) holds its actions in a panel that
+/* The phone structure (infra/docs/MOBILE_UI.md). An action row (ActionCorner, kit/core.tsx) holds its actions in a panel that
    is display:contents, so from md up nothing changes; an empty row takes no room at any width. */
 .action-corner > [data-fold-panel] {
   display: contents;

@@ -1,4 +1,4 @@
-<!-- A hotfix into production (docs/HOTFIX.md). Title: type(scope): subject, e.g. fix(ecom): … -->
+<!-- A hotfix into production (infra/docs/HOTFIX.md). Title: type(scope): subject, e.g. fix(ecom): … -->
 
 ## What broke
 
@@ -14,7 +14,7 @@
 
 ## Local checks (required)
 
-<!-- Replaced by `bash deploy/k8s/hotfix/checks.sh --pr`, or paste what `checks.sh` prints. The Gate fails without every
+<!-- Replaced by `bash infra/deploy/k8s/hotfix/checks.sh --pr`, or paste what `checks.sh` prints. The Gate fails without every
 command ticked, with any box unticked, or when "Tested at:" is not this PR's head commit. -->
 
 ## Rollback

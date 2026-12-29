@@ -1,6 +1,6 @@
 #!/bin/bash
 # The cutover's final data copy, run inside the cluster: the SSM tunnel stalled twice in the rehearsal, a pod on the AWS
-# tenant edge did not (deploy/azure/rehearsal/README.md, "If the SSM tunnel stalls"). Steps:
+# tenant edge did not (infra/deploy/azure/rehearsal/README.md, "If the SSM tunnel stalls"). Steps:
 #   1. reset the Azure jeffi_stores: drop schema public, recreate it for app_user, the four extensions as the admin
 #   2. a one-off postgres:16-alpine pod in jeffi, pinned to the edge (inside the VPC, next to RDS)
 #   3. a 0600 PGPASSFILE written into the pod over stdin (RDS IAM token + app_user's Key Vault password; never in argv,

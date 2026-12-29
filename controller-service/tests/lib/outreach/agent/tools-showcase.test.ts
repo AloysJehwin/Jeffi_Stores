@@ -272,7 +272,7 @@ describe('publishSite twice', () => {
   })
 })
 
-// The live case (contact 67c26ef7, docs/plans/SHOWCASE_INPUT_PARITY.md §1): a workflow call opened "Is this Apple Store?"
+// The live case (contact 67c26ef7, infra/docs/plans/SHOWCASE_INPUT_PARITY.md §1): a workflow call opened "Is this Apple Store?"
 // on a lead row for Sri Ganesh Sweets; the owner gave details, the link never went, and the row kept the other name.
 describe('a call about another business than the lead row', () => {
   const job = { id: 'j1', context: { facts: { business_name: 'Apple Store', google_rating: 4.6 } } }

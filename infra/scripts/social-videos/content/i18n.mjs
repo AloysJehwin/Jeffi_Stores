@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const cache = new Map()
 
 export function readJson(rel) {
@@ -17,12 +17,12 @@ export function pick(obj, dotted) {
 }
 
 export function msg(locale, file, key) {
-  return pick(readJson(`packages/i18n/messages/${locale}/${file}`), key)
+  return pick(readJson(`infra/shared/i18n/messages/${locale}/${file}`), key)
 }
 
-// The languages, in the order packages/i18n/src/config.ts lists them.
+// The languages, in the order infra/shared/i18n/src/config.ts lists them.
 export function locales() {
-  const src = fs.readFileSync(path.join(REPO, 'packages/i18n/src/config.ts'), 'utf8')
+  const src = fs.readFileSync(path.join(REPO, 'infra/shared/i18n/src/config.ts'), 'utf8')
   const out = []
   for (const m of src.matchAll(/^\s+(\w\w): \{ label: '([^']+)', english: '([^']+)'/gm)) out.push({ code: m[1], label: m[2], english: m[3] })
   return out
@@ -36,7 +36,7 @@ const kebab = s => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Za-z])(
 export function appGroups() {
   const src = fs.readFileSync(path.join(REPO, 'controller-service/src/app/(ecom)/ecom/apps.ts'), 'utf8')
   const body = src.slice(src.indexOf('export const APP_GROUPS'), src.indexOf('export type ResolvedApp'))
-  const ecom = readJson('packages/i18n/messages/en/controller.ecom.json')
+  const ecom = readJson('infra/shared/i18n/messages/en/controller.ecom.json')
   const groups = []
   for (const block of body.split(/group: '/).slice(1)) {
     const key = block.slice(0, block.indexOf("'"))

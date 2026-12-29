@@ -1,4 +1,4 @@
-// AI Site Studio pipeline (docs/AI_SITE_STUDIO_PLAN.md 4.5): answers → brief → plan → directions → sample catalogue →
+// AI Site Studio pipeline (infra/docs/AI_SITE_STUDIO_PLAN.md 4.5): answers → brief → plan → directions → sample catalogue →
 // pages written section by section as code sections → installed into the store after provisioning.
 
 export * from './types'

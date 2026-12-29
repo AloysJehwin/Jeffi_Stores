@@ -1,4 +1,4 @@
-<!-- Example: a no-key run of python3 tests/voice-e2e/run.py on a Mac, 2026-11-25, after the voice-service resilience fixes, committed for reference (audio and logs are not). How to read it: docs/OUTREACH_E2E.md. -->
+<!-- Example: a no-key run of python3 infra/tests/voice-e2e/run.py on a Mac, 2026-11-25, after the voice-service resilience fixes, committed for reference (audio and logs are not). How to read it: infra/docs/OUTREACH_E2E.md. -->
 
 # Voice E2E report, 2026-11-25 01:32:11
 
@@ -341,4 +341,4 @@ After a crash, the next process reports the orphaned call once (error, restart).
 - PASS: the restarted process reported the orphan
 - call `e2e-fault_crash-0-b39fa6`: 27.27s, closed by bot, terminal ['error:restart'], tools [], latencies [0.69, 0.65], greeting 0.49s, cost Rs 0.45
 
-How to read this: docs/OUTREACH_E2E.md. Audio (stereo: left caller, right bot), the stub controller's request log and voice-service's log are next to this file.
+How to read this: infra/docs/OUTREACH_E2E.md. Audio (stereo: left caller, right bot), the stub controller's request log and voice-service's log are next to this file.

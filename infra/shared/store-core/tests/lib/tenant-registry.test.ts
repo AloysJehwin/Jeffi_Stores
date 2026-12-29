@@ -48,7 +48,7 @@ describe('slugFromHost', () => {
   })
 
   // Local tenants: *.localhost is an alternate platform root so a tenant store can be reached
-  // locally exactly like its prod subdomain (scripts/local-tenant.ts). Reserved/apex stay platform.
+  // locally exactly like its prod subdomain (infra/scripts/local-tenant.ts). Reserved/apex stay platform.
   it('resolves {slug}.localhost (and its app subdomains) to the tenant slug', () => {
     expect(slugFromHost('testco.localhost:3000')).toEqual({ slug: 'testco', isCustomDomain: false })
     expect(slugFromHost('admin-testco.localhost')).toEqual({ slug: 'testco', isCustomDomain: false })

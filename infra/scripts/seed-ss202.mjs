@@ -1,6 +1,6 @@
 /**
  * Seed SS 202 fastener products into the live DB.
- * Run on EC2: node scripts/seed-ss202.mjs
+ * Run on EC2: node infra/scripts/seed-ss202.mjs
  *
  * Prerequisites on EC2:
  *   npm install pg   (or already present in node_modules)

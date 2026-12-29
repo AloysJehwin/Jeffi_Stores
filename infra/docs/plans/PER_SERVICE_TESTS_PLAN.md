@@ -10,7 +10,7 @@ The live storefront went blank because a full-screen overlay (PR #636's fly-to-c
 |---|---|
 | Component and RTL tests (`vitest`, happy-dom) | No global CSS, no SSR/hydration, no painting. |
 | Playwright `storefront-service/ui-tests/home` | Asserts status < 400, `body` visible, a title. `toBeVisible` ignores occlusion. |
-| Release smoke (`deploy/k8s/bootstrap/smoke.sh`) | Checks pod health and the commit SHA only. |
+| Release smoke (`infra/deploy/k8s/bootstrap/smoke.sh`) | Checks pod health and the commit SHA only. |
 
 Goal: every service and app gets its own UI and API tests, run in its own CI job, and a "can a person see the page" check runs in CI and again after deploy.
 
@@ -20,9 +20,9 @@ Goal: every service and app gets its own UI and API tests, run in its own CI job
 
 Counts are test files (`*.test.ts(x)` / `*.spec.ts`), not cases.
 
-| Service / package | Unit (`tests/`) | Component UI (RTL, `integration-tests/ui`) | Browser UI (Playwright) | API route tests (`tests/api`) | DB-backed API (`integration-tests/api-db`) |
+| Service / package | Unit (`infra/tests/`) | Component UI (RTL, `integration-tests/ui`) | Browser UI (Playwright) | API route tests (`tests/api`) | DB-backed API (`integration-tests/api-db`) |
 |---|---|---|---|---|---|
-| packages/store-core (shared UI + handlers) | 570 | 131 | 0 | 5 | 0 |
+| infra/shared/store-core (shared UI + handlers) | 570 | 131 | 0 | 5 | 0 |
 | controller-service | 81 | 40 | 0 | 31 | 9 |
 | storefront-service | 129 | 0 | 3 specs (4 tests) | 121 | 20 |
 | admin-service | 332 | 1 | 0 | 316 | 25 |
@@ -37,11 +37,11 @@ Counts are test files (`*.test.ts(x)` / `*.spec.ts`), not cases.
 | ai-platform PaddleOCR (Python) | 0 | n/a | n/a | 0 | 0 |
 | 12 logic packages, cli, site-blocks | tested, each gated at 80 | n/a | n/a | n/a | n/a |
 
-Also: a responsive sweep (`playwright.config.ts`, advisory, storefront + business only, 501 s on the last green run).
+Also: a responsive sweep (`infra/playwright.config.ts`, advisory, storefront + business only, 501 s on the last green run).
 
 ### 2.2 Components
 
-Heuristic: a component counts as tested when some test file under `tests/` or `integration-tests/` imports it by path (can overcount slightly because of path-tail matching).
+Heuristic: a component counts as tested when some test file under `infra/tests/` or `integration-tests/` imports it by path (can overcount slightly because of path-tail matching).
 
 | Owner | Components (`src/components/**` + `*Client.tsx`) | Referenced by any test | By an RTL test | Untested |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ Heuristic: a route counts as covered when a test imports its `route.ts` path.
 | showcase-service | 4 | 2 | 0 | 2 |
 | **Total** | **1,067** | **565 (53%)** | **170** | **502** |
 
-Fastify services have roughly 15 (messaging), 6 (document), 20 (public-api), 3 (mobile) literal routes; they have unit tests but no route inventory or per-route check. `scripts/check-api-test-mirror.mjs` only checks that route tests point at a real route, not that every route has one.
+Fastify services have roughly 15 (messaging), 6 (document), 20 (public-api), 3 (mobile) literal routes; they have unit tests but no route inventory or per-route check. `infra/scripts/check-api-test-mirror.mjs` only checks that route tests point at a real route, not that every route has one.
 
 ### 2.4 Component ownership (import-graph, same walk as `site-editor-imports.test.ts`)
 
@@ -96,7 +96,7 @@ So 223 components have a single owner, 296 are shared, 11 look orphaned (candida
 - NOT per service: **Integration (RTL) tests** = one job running all apps (135 s); **API tests (real DB)** = one job, one Postgres (109 s); **UI tests (real browser)** = one job that rebuilds only the storefront (216 s) and runs 3 specs; Responsive sweep (501 s, advisory, not in the gate).
 - No path filters: every PR runs everything. The gate (`Checks passed`) lists jobs by name.
 - Slowest: Build admin 451 s, Unit admin 217 s, UI tests 216 s, Unit store-core 202 s.
-- Coverage gates (`vitest.config.ts`): one glob for all five Next apps (lines 28, branches 21, functions 12), store-core 46/36/36, global floor 36/27/23; 12 packages at 80.
+- Coverage gates (`infra/vitest.config.ts`): one glob for all five Next apps (lines 28, branches 21, functions 12), store-core 46/36/36, global floor 36/27/23; 12 packages at 80.
 - Release: per-service `Release · <svc>` job runs `smoke.sh` (health + SHA + status code, no rendering).
 - Runner cost: the repo is public, so standard and arm runners are free to the owner (verify in the account's billing page). Minute figures below are for scale; a private-repo equivalent is about $0.008 per x64 minute.
 
@@ -106,12 +106,12 @@ Principle: three questions per service, each answered by a test in that service'
 
 | Question | Tool | Where it lives |
 |---|---|---|
-| Does each component behave? | RTL / happy-dom | store-core components: `packages/store-core/integration-tests/ui/<area>/`. App-owned components: `<app>-service/integration-tests/ui/` (existing glob, no move). |
-| Does a person see a working page in a real browser? | Playwright on the app's own production build | `<app>-service/ui-tests/<area>/*.spec.ts` plus shared helper `tests/ui-kit/visible.ts` |
+| Does each component behave? | RTL / happy-dom | store-core components: `infra/shared/store-core/integration-tests/ui/<area>/`. App-owned components: `<app>-service/integration-tests/ui/` (existing glob, no move). |
+| Does a person see a working page in a real browser? | Playwright on the app's own production build | `<app>-service/ui-tests/<area>/*.spec.ts` plus shared helper `infra/tests/ui-kit/visible.ts` |
 | Does each route/endpoint answer correctly? | vitest, handler called directly | `<app>-service/tests/api/` (mocked) and `<app>-service/integration-tests/api-db/` (real `jeffi_test`) |
-| Does the live deploy render? | Playwright against the live URL | `tests/post-deploy/<service>.spec.ts` |
+| Does the live deploy render? | Playwright against the live URL | `infra/tests/post-deploy/<service>.spec.ts` |
 
-### 3.1 The "visible to a person" check (`tests/ui-kit/visible.ts`)
+### 3.1 The "visible to a person" check (`infra/tests/ui-kit/visible.ts`)
 
 `expectPageVisible(page)` runs after load and after interactions that mount overlays (add to cart, open cart, open and close dialogs, route change). It fails if any of these hold:
 
@@ -144,11 +144,11 @@ Proof it works: revert `cf436b09a` locally and confirm the new storefront spec f
 
 ### 3.3 Config changes (design only)
 
-- `playwright.ui.config.ts`: take `UI_APP=<storefront|admin|controller|business|showcase>`; derive `testDir`, `baseURL` and port from it (the `DEV_PORTS` in `scripts/dev-router.ts`: 3010 storefront, 3011 admin, 3012 business, 3013 controller; showcase 3014). `globalSetup` mints the app's test session when needed. Unset `UI_APP` keeps today's behaviour (all specs, storefront base URL).
-- `vitest.integration.config.ts` and `vitest.db.config.ts`: add one project per app (as `vitest.config.ts` already does) so a job runs `--project admin`. Keep globs and aliases as they are.
-- `vitest.config.ts` coverage: replace the single five-app glob with one glob per service (business at 0 until it has tests), ratcheting up only.
-- `scripts/component-owners.mjs`: the import-graph walk above, writing `scripts/component-owners.json` (component to owning apps). Used by CI and by a ratchet check.
-- `scripts/check-component-tests.mjs` and `scripts/check-route-tests.mjs`: fail when a component or route has no test and is not in a shrink-only allowlist (starts with the 445 and 502 above). This is the enforcement for "all components".
+- `infra/playwright.ui.config.ts`: take `UI_APP=<storefront|admin|controller|business|showcase>`; derive `testDir`, `baseURL` and port from it (the `DEV_PORTS` in `infra/scripts/dev-router.ts`: 3010 storefront, 3011 admin, 3012 business, 3013 controller; showcase 3014). `globalSetup` mints the app's test session when needed. Unset `UI_APP` keeps today's behaviour (all specs, storefront base URL).
+- `infra/vitest.integration.config.ts` and `infra/vitest.db.config.ts`: add one project per app (as `infra/vitest.config.ts` already does) so a job runs `--project admin`. Keep globs and aliases as they are.
+- `infra/vitest.config.ts` coverage: replace the single five-app glob with one glob per service (business at 0 until it has tests), ratcheting up only.
+- `infra/scripts/component-owners.mjs`: the import-graph walk above, writing `infra/scripts/component-owners.json` (component to owning apps). Used by CI and by a ratchet check.
+- `infra/scripts/check-component-tests.mjs` and `infra/scripts/check-route-tests.mjs`: fail when a component or route has no test and is not in a shrink-only allowlist (starts with the 445 and 502 above). This is the enforcement for "all components".
 
 ## 4. Shared store-core components: test once or per service?
 
@@ -182,9 +182,9 @@ changes ─┬─> Lint / Type check (matrix, affected apps)          ┐
          └─> Service API · <fastify svc> (inject + inventory)   ┘
 ```
 
-- **`changes` job** (extends `init`): `node scripts/affected.mjs <base> <head>` prints a JSON matrix. Rules: files under `<app>-service/` mark that app; `packages/store-core/**` marks only the apps that reach the changed files (owners manifest); other `packages/*` mark their dependents (from `package.json` deps); root configs (`vitest*`, `playwright*`, `ci.yml`, `package-lock.json`, `scripts/db-files.mjs`, `tsconfig*`) mark everything; any `database/` file marks the API jobs of the owning service plus all that load the schema. **Pushes to main and `workflow_dispatch` always run everything.** A nightly `schedule` also runs everything (with the responsive sweep).
+- **`changes` job** (extends `init`): `node infra/scripts/affected.mjs <base> <head>` prints a JSON matrix. Rules: files under `<app>-service/` mark that app; `infra/shared/store-core/**` marks only the apps that reach the changed files (owners manifest); other `infra/shared/*` mark their dependents (from `package.json` deps); root configs (`vitest*`, `playwright*`, `ci.yml`, `package-lock.json`, `infra/scripts/db-files.mjs`, `tsconfig*`) mark everything; any `database/` file marks the API jobs of the owning service plus all that load the schema. **Pushes to main and `workflow_dispatch` always run everything.** A nightly `schedule` also runs everything (with the responsive sweep).
 - **Per-service job set**: each Next app gets Lint, Type, Unit, Components, API (real DB) and Build + browser as separate matrix cards, so a red card names the service and the kind. Fastify services keep Lint, Type, Unit, Build (image) and gain Service API.
-- **Build + browser** replaces both `Build · <next app>` and `UI tests (real browser)`: after `next build` the job starts `next start` against a Postgres service container seeded by `scripts/seed-test-db.sql` and runs `UI_APP=<app> npm run test:ui`. This removes the separate storefront rebuild (216 s) instead of repeating it for five apps.
+- **Build + browser** replaces both `Build · <next app>` and `UI tests (real browser)`: after `next build` the job starts `next start` against a Postgres service container seeded by `infra/scripts/seed-test-db.sql` and runs `UI_APP=<app> npm run test:ui`. This removes the separate storefront rebuild (216 s) instead of repeating it for five apps.
 - **Gate**: `Checks passed` uses `needs: [all]` with `if: always()` and passes when no needed job is `failure` or `cancelled` (a `skipped` job for an unaffected app is fine). The job name stays `Checks passed` so branch protection and the release approval are untouched.
 
 ### 5.2 Cost and time (estimates from the measured run)
@@ -219,7 +219,7 @@ Tests use only the throwaway values already in `ci.yml` (`test-jwt-secret...`, `
 
 ## 6. Post-deploy browser smoke per service
 
-New step inside each `Release · AWS · <service>` job, after the existing `smoke.sh`: `LIVE_URL=<public host> npx playwright test tests/post-deploy/<service>.spec.ts`.
+New step inside each `Release · AWS · <service>` job, after the existing `smoke.sh`: `LIVE_URL=<public host> npx playwright test infra/tests/post-deploy/<service>.spec.ts`.
 
 | Service | Live URL | Checks |
 |---|---|---|
@@ -238,10 +238,10 @@ Each phase is a separate PR and lands alone.
 
 | Phase | Scope | Effort | Risk | Done when |
 |---|---|---|---|---|
-| 0. Visible-page check | `tests/ui-kit/visible.ts`; use it in the 3 storefront specs; add an add-to-cart spec that asserts visibility after the fly-to-cart animation | 0.5 to 1 day | Low (test-only) | Reverting `cf436b09a` locally fails the storefront browser job; green on current main |
-| 1. Per-service CI matrix for existing tests | `scripts/affected.mjs`; vitest `--project` per app for integration and db configs; split Integration and API tests by app; gate rewritten to skip-tolerant; no new tests | 1.5 to 2 days | Medium (gate semantics, required-check name, affected rules being too narrow) | A business-only PR runs only business and shared jobs; main still runs everything; wrong-narrow guard: nightly full run is green for a week |
+| 0. Visible-page check | `infra/tests/ui-kit/visible.ts`; use it in the 3 storefront specs; add an add-to-cart spec that asserts visibility after the fly-to-cart animation | 0.5 to 1 day | Low (test-only) | Reverting `cf436b09a` locally fails the storefront browser job; green on current main |
+| 1. Per-service CI matrix for existing tests | `infra/scripts/affected.mjs`; vitest `--project` per app for integration and db configs; split Integration and API tests by app; gate rewritten to skip-tolerant; no new tests | 1.5 to 2 days | Medium (gate semantics, required-check name, affected rules being too narrow) | A business-only PR runs only business and shared jobs; main still runs everything; wrong-narrow guard: nightly full run is green for a week |
 | 2. Browser tier for every Next app | Parameterised Playwright config, per-app ports, session-minting global-setup, one smoke spec per app (landing/login plus visible check), moved into the build job, storefront rebuild job removed | 3 to 4 days | Medium (session minting, Postgres per job, admin memory and build time of 451 s, flakiness) | Five apps each have a green browser job in the gate; storefront UI job gone; retry budget under 2 percent flakes over 20 runs |
-| 3. Post-deploy smoke | `tests/post-deploy/*.spec.ts`, Release job step, advisory for a week, then enforced | 1 to 2 days | Medium (live-data variance, false alarms) | A release job fails on a deliberately blank page in a dry run; clean on 5 consecutive real releases |
+| 3. Post-deploy smoke | `infra/tests/post-deploy/*.spec.ts`, Release job step, advisory for a week, then enforced | 1 to 2 days | Medium (live-data variance, false alarms) | A release job fails on a deliberately blank page in a dry run; clean on 5 consecutive real releases |
 | 4. Fastify and non-Next API tests | `inject` tests per route for messaging, documents, public-api, mobile; OpenAPI contract test; route inventory check; PaddleOCR pytest; drop `--passWithNoTests` | 4 to 5 days | Low | Every Fastify route has a test; inventory check in CI |
 | 5a. Components: storefront visitor | About 104 untested `visitor` components plus 9 app components, behind a shrink-only allowlist and `check-component-tests` | about 6 to 8 agent-days | Low (tests only) | Allowlist for `visitor` and storefront is empty |
 | 5b. Components: controller and shared admin/controller | 39 controller plus the shared kit components | about 5 to 6 agent-days | Low | Controller allowlist empty |
@@ -262,7 +262,7 @@ Phases 0 to 3 stop the PR #636 class of outage (about 7 to 9 days of work); 4 to
 | 4 | Gate stays one `Checks passed` status? | Yes, keep the name; skipped jobs for unaffected apps count as passing. |
 | 5 | Post-deploy smoke failure policy | Advisory for one week, then fail the Release job and report; manual rollback, no auto-rollback. |
 | 6 | Visual regression screenshots | Not now. Hit-test, opaque-layer and blank-page checks cover the outage class without baseline churn; revisit in phase 7. |
-| 7 | Auth for admin, controller, business browser tests | Mint DB-backed sessions in global-setup with the apps' own session helpers (as `tests/site-editor/seed.ts` does with `createSession` for `admin_sid`), on `jeffi_test` only, not by driving the login UI (no OTP/TOTP in CI). Login pages are covered by their own anonymous specs. |
+| 7 | Auth for admin, controller, business browser tests | Mint DB-backed sessions in global-setup with the apps' own session helpers (as `infra/tests/site-editor/seed.ts` does with `createSession` for `admin_sid`), on `jeffi_test` only, not by driving the login UI (no OTP/TOTP in CI). Login pages are covered by their own anonymous specs. |
 | 8 | "All components tested": enforcement | Shrink-only allowlist plus `check-component-tests`, with line coverage gates ratcheting alongside; do not set a global 80 until phase 5 is done. |
 | 9 | Expo client and PaddleOCR | PaddleOCR pytest in phase 4 (cheap); Expo client tests deferred. |
 | 10 | Merged Coverage job | Keep until phase 5 completes, then move gates into the per-service part jobs and delete the merge. |
@@ -271,7 +271,7 @@ Phases 0 to 3 stop the PR #636 class of outage (about 7 to 9 days of work); 4 to
 
 ## Appendix: how the numbers were taken
 
-File counts by `find` over each service's `tests/`, `integration-tests/{ui,api-db}/` and `ui-tests/`. Component and route coverage by matching import specifiers in test files against each component or `route.ts` path (heuristic; treat as plus or minus 5 percent). Ownership by the same static-plus-dynamic import walk as `packages/store-core/tests/lib/site-editor-imports.test.ts`, extended to all five Next apps. CI timings from the job durations of run 45339474642.
+File counts by `find` over each service's `infra/tests/`, `integration-tests/{ui,api-db}/` and `ui-tests/`. Component and route coverage by matching import specifiers in test files against each component or `route.ts` path (heuristic; treat as plus or minus 5 percent). Ownership by the same static-plus-dynamic import walk as `infra/shared/store-core/tests/lib/site-editor-imports.test.ts`, extended to all five Next apps. CI timings from the job durations of run 45339474642.
 
 ## 9. Execution (main session plans and audits; Sonnet agents write the code)
 
@@ -280,20 +280,20 @@ Decisions 1 to 12 are taken as recommended, with the corrections above (ports, s
 **Rules for every agent:** own worktree; touch only its listed files; no prettier; terse comments; `graphify query` before grepping; heavy checks one at a time through `heavy.sh`; never `npm run build` or start servers; commit on its branch, no push. The main session audits each diff, runs the checks, resolves `package.json` script conflicts and merges into `feat/feature-release`. Everything ships in PRs after #642.
 
 **Contracts (fixed here so agents can work in parallel):**
-- `tests/ui-kit/visible.ts`: `expectPageVisible(page: Page, opts?: { allow?: string[] }): Promise<void>` (section 3.1) and `watchPageErrors(page): () => string[]`.
-- `playwright.ui.config.ts`: `UI_APP` picks `testMatch` (`<app>-service/ui-tests/**`) and `baseURL` (`UI_BASE_URL` wins, else `http://localhost:<DEV_PORTS[app]>`); `globalSetup: tests/ui-kit/global-setup.ts` (minting is a no-op for storefront and showcase).
+- `infra/tests/ui-kit/visible.ts`: `expectPageVisible(page: Page, opts?: { allow?: string[] }): Promise<void>` (section 3.1) and `watchPageErrors(page): () => string[]`.
+- `infra/playwright.ui.config.ts`: `UI_APP` picks `testMatch` (`<app>-service/ui-tests/**`) and `baseURL` (`UI_BASE_URL` wins, else `http://localhost:<DEV_PORTS[app]>`); `globalSetup: infra/tests/ui-kit/global-setup.ts` (minting is a no-op for storefront and showcase).
 - CI runs a browser card as `UI_APP=<app> npm run test:ui` after `next start <app>-service -p <port>`, only when `<app>-service/ui-tests` has specs.
-- `playwright.post-deploy.config.ts` + `tests/post-deploy/<service>.spec.ts`, base URL from `LIVE_URL`; CI step `LIVE_URL=<url> npx playwright test -c playwright.post-deploy.config.ts tests/post-deploy/<service>.spec.ts` with `continue-on-error: true` for the first week.
-- `scripts/affected.mjs <base> <head>` prints `{"apps":[...],"services":[...],"all":bool}`; `scripts/component-owners.mjs` writes `scripts/component-owners.json`.
-- npm scripts: `check:component-tests`, `check:route-tests`, `check:service-routes`; ai-platform OCR tests run with `pytest ai-platform/<ocr dir>/tests`.
+- `infra/playwright.post-deploy.config.ts` + `infra/tests/post-deploy/<service>.spec.ts`, base URL from `LIVE_URL`; CI step `LIVE_URL=<url> npx playwright test -c infra/playwright.post-deploy.config.ts infra/tests/post-deploy/<service>.spec.ts` with `continue-on-error: true` for the first week.
+- `infra/scripts/affected.mjs <base> <head>` prints `{"apps":[...],"services":[...],"all":bool}`; `infra/scripts/component-owners.mjs` writes `infra/scripts/component-owners.json`.
+- npm scripts: `check:component-tests`, `check:route-tests`, `check:service-routes`; ai-platform OCR tests run with `pytest ai-gateway-service/<ocr dir>/tests`.
 
 | Wave | Agent | Phase | Files it owns |
 |---|---|---|---|
-| 1 | A browser-kit | 0, 2 (storefront), 3 | `tests/ui-kit/**`, `playwright.ui.config.ts`, `storefront-service/ui-tests/**`, `tests/post-deploy/**`, `playwright.post-deploy.config.ts`, `data-app-root` on the four other root layouts |
-| 1 | B ci-matrix | 1, CI wiring of 2 to 5 | `.github/workflows/ci.yml`, `scripts/affected.mjs`, `scripts/component-owners.mjs`, `vitest.integration.config.ts`, `vitest.db.config.ts`, tests for the scripts |
-| 1 | C service-api | 4 | `messaging-service/`, `document-service/`, `public-api-service/`, `mobile-service/` (not `client/`) tests and scripts, OCR pytest, `scripts/check-service-routes.mjs` |
-| 1 | D ratchets | 5/6 enforcement | `scripts/check-component-tests.mjs`, `scripts/check-route-tests.mjs`, their allowlists, per-service coverage globs in `vitest.config.ts` |
-| 2 | A2 app-browsers | 2 (other apps) | `tests/ui-kit/global-setup.ts`, `tests/ui-kit/session.ts`, `{admin,controller,business,showcase}-service/ui-tests/**` |
+| 1 | A browser-kit | 0, 2 (storefront), 3 | `infra/tests/ui-kit/**`, `infra/playwright.ui.config.ts`, `storefront-service/ui-tests/**`, `infra/tests/post-deploy/**`, `infra/playwright.post-deploy.config.ts`, `data-app-root` on the four other root layouts |
+| 1 | B ci-matrix | 1, CI wiring of 2 to 5 | `.github/workflows/ci.yml`, `infra/scripts/affected.mjs`, `infra/scripts/component-owners.mjs`, `infra/vitest.integration.config.ts`, `infra/vitest.db.config.ts`, tests for the scripts |
+| 1 | C service-api | 4 | `messaging-service/`, `document-service/`, `public-api-service/`, `mobile-service/` (not `client/`) tests and scripts, OCR pytest, `infra/scripts/check-service-routes.mjs` |
+| 1 | D ratchets | 5/6 enforcement | `infra/scripts/check-component-tests.mjs`, `infra/scripts/check-route-tests.mjs`, their allowlists, per-service coverage globs in `infra/vitest.config.ts` |
+| 2 | A2 app-browsers | 2 (other apps) | `infra/tests/ui-kit/global-setup.ts`, `infra/tests/ui-kit/session.ts`, `{admin,controller,business,showcase}-service/ui-tests/**` |
 | 2 | 5a to 5d | component tests | one agent per directory slice, shrinking the component allowlist |
 | 3 | 6 | route tests | one agent per route group, shrinking the route allowlist |
 

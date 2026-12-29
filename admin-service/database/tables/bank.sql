@@ -1,6 +1,6 @@
--- admin-service: tables. Load order comes from scripts/db-files.mjs.
+-- admin-service: tables. Load order comes from infra/scripts/db-files.mjs.
 
--- Finance → Bank (packages/store-core/src/lib/finance/bank-reconciliation): the store's bank statements and what
+-- Finance → Bank (infra/shared/store-core/src/lib/finance/bank-reconciliation): the store's bank statements and what
 -- each line was matched to in the books. Amounts are integer paise. Statement files are parsed in memory, never kept.
 
 

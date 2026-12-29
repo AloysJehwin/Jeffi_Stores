@@ -8,8 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 ENV MIGRA_VENV=/opt/migra npm_config_fetch_retries=5 npm_config_fetch_retry_maxtimeout=120000 npm_config_update_notifier=false
 WORKDIR /repo
 COPY package.json package-lock.json ./
-COPY vendor ./vendor
-COPY packages ./packages
+COPY infra/vendor ./infra/vendor
+COPY infra/shared ./infra/shared
 COPY messaging-service/package.json messaging-service/
 COPY document-service/package.json document-service/
 COPY public-api-service/package.json public-api-service/

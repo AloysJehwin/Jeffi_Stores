@@ -1,4 +1,4 @@
-// Limits and switches of the shared cache. Design: docs/plans/infra/CACHING.md.
+// Limits and switches of the shared cache. Design: infra/docs/plans/infra/CACHING.md.
 
 /** Version of the key layout. Bump when the envelope or key shape changes. */
 export const CACHE_PREFIX = 'jc:1'

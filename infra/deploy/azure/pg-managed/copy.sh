@@ -134,7 +134,7 @@ pod_files() {
   local d=$SCRATCH/podfiles n
   rm -rf "$d"; mkdir -p "$d"
   cp "$HERE"/pod/run.sh "$HERE"/pod/*.pl "$HERE"/pod/*.sql "$d/"
-  cp "$REPO/deploy/k8s/overlays/azure/azure-db-roots.crt" "$d/azure-roots.crt"
+  cp "$REPO/infra/deploy/k8s/overlays/azure/azure-db-roots.crt" "$d/azure-roots.crt"
   # End with output: kubectl may drop a short stdin when the command prints nothing.
   n=$(COPYFILE_DISABLE=1 tar -C "$d" -cf - . |
     kc exec -i "$POD" -c pg -- sh -c 'tar --warning=no-unknown-keyword -C /work -xf - && ls /work/*.sh /work/*.pl /work/*.sql /work/*.crt | wc -l')

@@ -1,4 +1,4 @@
-# Sourced by lib.sh and deploy/run-migrations.sh.
+# Sourced by lib.sh and infra/deploy/run-migrations.sh.
 # retry_locks COMMAND...: runs a repeatable psql step, and again (5 tries) when live traffic held a lock it needed.
 # Any other error ends it at once.
 retry_locks() {

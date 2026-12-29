@@ -1,7 +1,7 @@
 # Razer (k3s, single GPU box) overlay: the LLM service only (Ollama, PaddleOCR, translation, the GPU device plugin;
 # the image server and the GPU guards live in host/). The AI gateway and its Redis run in the main cluster
-# (deploy/k8s/platform/48-ai-gateway-service.yaml) and reach this box over Tailscale. Deploy with:
-#   kubectl apply -k deploy/overlays/razer
+# (infra/deploy/k8s/platform/48-ai-gateway-service.yaml) and reach this box over Tailscale. Deploy with:
+#   kubectl apply -k infra/deploy/ai-platform/overlays/razer
 # k3s runs with --disable traefik (the host nginx owns :80) and --default-runtime nvidia.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

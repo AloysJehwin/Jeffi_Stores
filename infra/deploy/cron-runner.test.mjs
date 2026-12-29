@@ -1,5 +1,5 @@
 // The cron runner on a clock of its own: every start made once, whatever happens to runners, controller or Redis.
-// Run: node --test deploy/cron-runner.test.mjs
+// Run: node --test infra/deploy/cron-runner.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'

@@ -1,6 +1,6 @@
-# PaddleOCR sidecar (PP-OCRv5, CPU, x86_64) serving ocr_service.py on :8866. Built on the Razer box from ai-platform/
-# like the gateway (deploy/overlays/razer/host/ai-gateway-release.sh):
-#   buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=paddleocr \
+# PaddleOCR sidecar (PP-OCRv5, CPU, x86_64) serving ocr_service.py on :8866. Built on the Razer box from ocr-service/
+# like the gateway (infra/deploy/ai-platform/overlays/razer/host/ai-gateway-release.sh):
+#   buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=. \
 #     --output type=image,name=docker.io/jeffi/paddleocr:latest,unpack=true
 # The models are fetched at build time, so the pod starts and runs with no network.
 FROM python:3.12.16-slim-bookworm
@@ -19,12 +19,12 @@ RUN apt-get update \
  && useradd --uid 10001 --create-home --home-dir /home/ocr --shell /usr/sbin/nologin ocr
 
 WORKDIR /app
-COPY paddleocr/requirements.txt ./
+COPY requirements.txt ./
 # The freeze goes to the build log: exactly what this image runs.
 RUN pip install -r requirements.txt && pip freeze
 
 USER 10001
-COPY paddleocr/ocr_service.py paddleocr/sample.png ./
+COPY ocr_service.py sample.png ./
 # Downloads the PP-OCRv5 models into PADDLE_PDX_CACHE_HOME and reads the sample as a PNG and a PDF: a broken
 # install fails the build here, never in the pod.
 RUN python ocr_service.py --warmup sample.png

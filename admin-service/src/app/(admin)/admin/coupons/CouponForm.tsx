@@ -307,7 +307,7 @@ export default function CouponForm({
         )}
       </LockedFieldset>
 
-      {/* Shared editor bottom bar — see docs/plans/EDITOR_SESSION_SEMANTICS.md.
+      {/* Shared editor bottom bar — see infra/docs/plans/EDITOR_SESSION_SEMANTICS.md.
           No top chrome: cancel, discard, save-as-draft, publish all live here. */}
       <FormFooter
         sticky

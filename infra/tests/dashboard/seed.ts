@@ -1,5 +1,5 @@
 // Demo orders for checking the admin dashboard's charts, on the jeffi_test DB only:
-//   npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/dashboard/seed.ts up|down
+//   npx tsx --tsconfig infra/tests/responsive/tsconfig.sweep.json infra/tests/dashboard/seed.ts up|down
 // up: ~26 weeks of synthetic orders (weekday rhythm, COD, business buyers, shipped 0-6 days after placing, a few
 // cancelled or returned) over a few demo products and categories. Everything is tagged (DEMO- order numbers, demo-dash
 // emails/SKUs/slugs) so down removes exactly it.

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { orderAddressJoinSql, orderAddressSql, orderBillTo, typedCountry, writeOrderAddress, writeOrderBilling } from '../src/index'
 
-// What Postgres makes of these is checked in packages/store-core/integration-tests/api-db/order-address.test.ts.
+// What Postgres makes of these is checked in infra/shared/store-core/integration-tests/api-db/order-address.test.ts.
 
 describe('orderAddressSql', () => {
   it('takes the copy on the order, and the row only when there is no copy', () => {

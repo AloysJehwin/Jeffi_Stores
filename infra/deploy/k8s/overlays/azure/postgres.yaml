@@ -1,6 +1,6 @@
 # The flagship Postgres, self-hosted on the core: one pod on the data disk pg-disk.sh mounts at /var/lib/jeffi-pg
 # (the same pattern as a store's database, tenant-workload.ts postgresWorkload). The `flagship-postgres` Secret
-# (username, password, database) comes from Key Vault via deploy/azure/pg-init.sh, never from git. TLS only, with a
+# (username, password, database) comes from Key Vault via infra/deploy/azure/pg-init.sh, never from git. TLS only, with a
 # certificate from the databases' CA (db-tls.yaml); every login takes a password, the pod's own socket too.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
@@ -44,7 +44,7 @@ spec:
         # The certificate cert-manager issues (flagship-postgres-tls), copied onto the disk each start; a self-signed
         # one made at first start only while that secret is missing. pg_hba.conf sits next to it (outside PGDATA, so
         # initdb still sees an empty pgdata/) and is rewritten each start: SSL and scram only, the socket included.
-        # deploy/azure/pg-harden.sh runs this same script in the running pod and reloads.
+        # infra/deploy/azure/pg-harden.sh runs this same script in the running pod and reloads.
         - name: tls-init
           image: pgvector/pgvector:pg16
           command:
@@ -194,7 +194,7 @@ spec:
       ports: [{ port: 5432 }]
 ---
 # Not labelled part-of=jeffi-cron: the azure-standby overlay suspends those, and backups must run on standby too.
-# It dumps the pod, or the managed server once deploy/azure/pg-managed/switch.sh has written the Secret
+# It dumps the pod, or the managed server once infra/deploy/azure/pg-managed/switch.sh has written the Secret
 # flagship-db-backup (host, username, password; back.sh deletes it): a second copy beside Azure's own backups.
 apiVersion: batch/v1
 kind: CronJob

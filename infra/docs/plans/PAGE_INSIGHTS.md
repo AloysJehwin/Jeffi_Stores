@@ -2,16 +2,16 @@
 
 The dashboard's "Orders shipped" sheet (3D isometric weeks x weekdays chart, Grid fallback, stats, breakdowns) is a reusable framework. Any page's Overview tab can open the same sheet for its own data in three steps.
 
-Reference: the dashboard. `ActivityDrawer` (`packages/store-core/src/components/admin/dashboard/ActivityDrawer.tsx`) is a thin config over `InsightsDrawer`, fed by `GET /api/admin/dashboard/activity` and opened from the "Orders shipped" card in `AnalyticsDashboardClient.tsx`.
+Reference: the dashboard. `ActivityDrawer` (`infra/shared/store-core/src/components/admin/dashboard/ActivityDrawer.tsx`) is a thin config over `InsightsDrawer`, fed by `GET /api/admin/dashboard/activity` and opened from the "Orders shipped" card in `AnalyticsDashboardClient.tsx`.
 
 ## Pieces
 
 | Piece | Path |
 | --- | --- |
-| Series shape, maths, `parseInsightsQuery`, CSV | `packages/store-core/src/lib/insights/series.ts` |
-| Server helper `getInsightsSeries(spec)` | `packages/store-core/src/lib/queries/insights-series.ts` (also exported from `@/lib/queries`) |
-| `InsightsDrawer`, `InsightsButton`, `PageInsights`, `insightsLoader`, `weekdaySection`, `weeklySection` | `packages/store-core/src/components/admin/insights/` (import from `@/components/admin/insights`) |
-| `SegmentedControl` (the overview segmented look) | `packages/store-core/src/components/admin/kit/segmented.tsx` (exported from the kit) |
+| Series shape, maths, `parseInsightsQuery`, CSV | `infra/shared/store-core/src/lib/insights/series.ts` |
+| Server helper `getInsightsSeries(spec)` | `infra/shared/store-core/src/lib/queries/insights-series.ts` (also exported from `@/lib/queries`) |
+| `InsightsDrawer`, `InsightsButton`, `PageInsights`, `insightsLoader`, `weekdaySection`, `weeklySection` | `infra/shared/store-core/src/components/admin/insights/` (import from `@/components/admin/insights`) |
+| `SegmentedControl` (the overview segmented look) | `infra/shared/store-core/src/components/admin/kit/segmented.tsx` (exported from the kit) |
 
 A series is `weeks * 7` Monday-aligned store-local days (Asia/Kolkata), each with one value per stacked series. The drawer draws their sum as the 3D column / grid dot and splits the tooltip by series (or by a day's `top` list); the stat strip reads `totals`, which the helper computes.
 
@@ -107,4 +107,4 @@ Right-hand 560px sheet from md up, full screen on phones (opens in Grid below 64
 
 ## Tests
 
-Component tests in `integration-tests` (see `packages/store-core/integration-tests/ui/admin/insights/`), a unit test for any new query code, a route test for the route. Pick AdminSelect options by clicking the combobox (`{ name: 'Period' }` / your filter label) and then the option.
+Component tests in `integration-tests` (see `infra/shared/store-core/integration-tests/ui/admin/insights/`), a unit test for any new query code, a route test for the route. Pick AdminSelect options by clicking the combobox (`{ name: 'Period' }` / your filter label) and then the option.

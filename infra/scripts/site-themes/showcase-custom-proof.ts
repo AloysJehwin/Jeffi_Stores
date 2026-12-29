@@ -20,7 +20,7 @@ import type { CustomDesign } from '@controller/lib/showcase-custom/types'
 
 const OWNER_EMAIL = 'showcase-proof@example.com'
 const USAGE = `From the repository root:
-  npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/showcase-custom-proof.ts --db <database> --spend
+  npx tsx --tsconfig infra/scripts/site-themes/tsconfig.json infra/scripts/site-themes/showcase-custom-proof.ts --db <database> --spend
   --db <name>      the database it writes to, as the control plane's pool names it: a check, never a choice
   --spend          make the sites; without it, it only says what it would make and the most it may spend
   --only 2,7       some of the ten

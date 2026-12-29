@@ -65,7 +65,7 @@ export interface AiChatResponse {
   latencyMs: number
   fallbackUsed: boolean
   cache?: 'kv' | 'semantic' | null
-  /** Gateway usage block (ai-platform/gateway). May be absent until stream A lands; treat as zero. */
+  /** Gateway usage block (ai-gateway-service/gateway). May be absent until stream A lands; treat as zero. */
   usage?: AiChatUsage
   /** Echo on the next request's assistant message so Claude tool loops replay unchanged. */
   providerState?: { provider: 'anthropic'; content: unknown[] }

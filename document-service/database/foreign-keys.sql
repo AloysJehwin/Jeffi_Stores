@@ -1,4 +1,4 @@
--- document-service: foreign-keys. Load order comes from scripts/db-files.mjs.
+-- document-service: foreign-keys. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: cash_sale_items cash_sale_items_sale_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

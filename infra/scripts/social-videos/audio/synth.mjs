@@ -5,7 +5,7 @@ import { master } from './loudness.mjs'
 const SR = 48000
 
 export const MUSIC = {
-  source: 'Original, synthesized by scripts/social-videos/audio/synth.mjs from a per-video seed (no samples, no third-party audio)',
+  source: 'Original, synthesized by infra/scripts/social-videos/audio/synth.mjs from a per-video seed (no samples, no third-party audio)',
   licence: 'Owned by Jeffi Stores; free for commercial use on any platform',
 }
 

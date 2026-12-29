@@ -1,4 +1,4 @@
--- document-service: indexes. Load order comes from scripts/db-files.mjs.
+-- document-service: indexes. Load order comes from infra/scripts/db-files.mjs.
 
 --
 -- Name: idx_cash_sale_items_product_id; Type: INDEX; Schema: public; Owner: -

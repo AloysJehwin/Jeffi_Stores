@@ -1,7 +1,7 @@
 import 'server-only'
 import manifestJson from '../../../../cli/manifest/admin-api.json'
 
-// The admin API as the assistant sees it: the CLI's route manifest (scripts/gen-admin-manifest.ts), bundled
+// The admin API as the assistant sees it: the CLI's route manifest (infra/scripts/gen-admin-manifest.ts), bundled
 // into the build because production has no source tree to walk. Only admin-service routes: the assistant's
 // calls go to the store's own admin host.
 

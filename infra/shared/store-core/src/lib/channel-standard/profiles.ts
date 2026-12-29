@@ -1,7 +1,7 @@
 import type { AxisKind, ResolvedRule, StandardChannel } from './types'
 
 // What each channel can hold in one listing family, and its hard limits.
-// docs/plans/MARKETPLACE_VARIANTS_RESEARCH.md section 6.
+// infra/docs/plans/MARKETPLACE_VARIANTS_RESEARCH.md section 6.
 
 export const SIZE_LIKE: AxisKind[] = ['size', 'length', 'diameter', 'width', 'thickness', 'capacity', 'volume', 'weight']
 

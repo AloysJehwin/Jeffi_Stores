@@ -48,7 +48,7 @@ export function ownerCertHeaders({ refresh = false, abroad = false } = {}) {
 }
 
 /** The runner's own made-up certificate on the test store's controller, its serial worked out from the owner's as
- *  deploy/test-store/provision.ts (runnerCertificate) does when it registers it. */
+ *  infra/deploy/test-store/provision.ts (runnerCertificate) does when it registers it. */
 export function runnerCertHeaders(owner = ownerCertHeaders()) {
   const dec = /SerialNumber="(\d+)"/.exec(decodeURIComponent(owner['x-forwarded-tls-client-cert-info']))[1]
   const serial = `7e${crypto.createHash('sha256').update(`runner:${BigInt(dec).toString(16)}`).digest('hex').slice(0, 30)}`

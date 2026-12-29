@@ -7,7 +7,7 @@ import { visibleSections, withDefaults, DEFAULT_SECTIONS, type HomepageSection }
 
 afterEach(cleanup)
 
-const SNAPSHOT = join(process.cwd(), 'packages/store-core/tests/fixtures/homepage-sections.json')
+const SNAPSHOT = join(process.cwd(), 'infra/shared/store-core/tests/fixtures/homepage-sections.json')
 
 const EMPTY: SectionData = {
   heroSlides: [],

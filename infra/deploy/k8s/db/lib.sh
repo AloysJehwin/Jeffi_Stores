@@ -3,14 +3,14 @@
 # with IAM tokens: app_user owns the app tables. rehearse.sh sets REHEARSAL=true and PG* at a local copy.
 # JEFFI_CLOUD=azure (or --cloud=azure): the Azure core and the flagship Postgres FLAGSHIP_DB names (target.sh): the pod
 # on the core through a kubectl port-forward over the k8s API (Tailscale), or the managed flexible server straight over
-# the tailnet (the core routes its subnet), with passwords from Key Vault (deploy/azure/README.md, deploy/azure/postgres).
+# the tailnet (the core routes its subnet), with passwords from Key Vault (infra/deploy/azure/README.md, infra/deploy/azure/postgres).
 set -euo pipefail
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
 CLOUD=${JEFFI_CLOUD:-aws}
 for a in "$@"; do case $a in --cloud=*) CLOUD=${a#--cloud=} ;; esac; done
 case $CLOUD in aws|azure) export JEFFI_CLOUD=$CLOUD ;; *) echo "unknown cloud: $CLOUD" >&2; exit 2 ;; esac
 # Which cluster is the flagship: aws until the cutover, azure after it (CI passes the repository variable
-# FLAGSHIP_CLOUD; deploy/azure/cutover/README.md). Until then Azure renders on standby (overlays/azure-standby); after
+# FLAGSHIP_CLOUD; infra/deploy/azure/cutover/README.md). Until then Azure renders on standby (overlays/azure-standby); after
 # it nothing re-applies or migrates the AWS platform, whose RDS is the pre-cutover copy. Unset: AWS as always, and
 # no Azure render (say which).
 FLAGSHIP_CLOUD=${FLAGSHIP_CLOUD:-}
@@ -22,15 +22,15 @@ refuse_if_aws_retired() {
 }
 AZ_RG=${AZ_RG:-jeffi-prod-cin}
 AZ_KEY_VAULT=${AZ_KEY_VAULT:-jeffi-prod-kv}
-source "$REPO/deploy/k8s/db/target.sh"
-source "$REPO/deploy/k8s/db/retry-locks.sh"
+source "$REPO/infra/deploy/k8s/db/target.sh"
+source "$REPO/infra/deploy/k8s/db/retry-locks.sh"
 AZ_PG_HOST=${AZ_PG_HOST:-} # the host the apps use (kv-sync.sh): az_db sets it from the target
 AZ_PG_PORT=${AZ_PG_PORT:-15433} # pod: local end of the port-forward, apart from the RDS tunnel's PORT, which restores hold at the same time
 # pod: plain TCP through the port-forward: it is already inside the API server's TLS tunnel and lands on the pod's
 # loopback (postgres.yaml allows only that without TLS). A TLS close can end in a reset, and kubectl drops the forward on one.
 AZ_PG_SSLMODE=${AZ_PG_SSLMODE:-disable}
 # managed: TLS checked against Azure's roots and the server's name; the overlay's file, the same one the pods get.
-AZ_PG_ROOTS=$REPO/deploy/k8s/overlays/azure/azure-db-roots.crt
+AZ_PG_ROOTS=$REPO/infra/deploy/k8s/overlays/azure/azure-db-roots.crt
 # managed: what these sessions call themselves, which the controller's login watch expects (lib/infrastructure/db-logins.ts).
 AZ_PG_APP=jeffi-release
 AZ_PG_HOSTADDR=${AZ_PG_HOSTADDR:-} # managed: the private address, when this machine can't resolve the name
@@ -62,7 +62,7 @@ say() { printf '\n== %s\n' "$*"; }
 # Images are tagged by the last commit that changed what goes into them, so script/doc-only commits reuse them.
 # Fixed at 8 characters: %h's length depends on the clone, and a Mac and CI must agree on the tag.
 image_sha() {
-  git -C "$REPO" log -1 --format=%H -- . ':(exclude)docs' ':(exclude)deploy/k8s' ':(exclude,glob)**/tests/**' \
+  git -C "$REPO" log -1 --format=%H -- . ':(exclude)infra/docs' ':(exclude)infra/deploy/k8s' ':(exclude,glob)**/tests/**' \
     ':(exclude,glob)**/integration-tests/**' ':(exclude)graphify-out' ':(exclude).github' ':(exclude,glob)*.md' | cut -c1-8
 }
 image_tag() { echo "local-$(image_sha)"; }
@@ -212,14 +212,14 @@ az_db_managed() {
   az_pgpass
   if [ -z "$AZ_PG_HOSTADDR" ] && ! python3 -I -c 'import socket, sys; socket.gethostbyname(sys.argv[1])' "$AZ_PG_HOST" 2>/dev/null; then
     AZ_PG_HOSTADDR=$(az_pg_addr)
-    [ -n "$AZ_PG_HOSTADDR" ] || { echo "No A record for $AZ_PG_HOST in $AZ_PG_ZONE: is the server there (deploy/azure/postgres/apply.sh)?" >&2; exit 1; }
+    [ -n "$AZ_PG_HOSTADDR" ] || { echo "No A record for $AZ_PG_HOST in $AZ_PG_ZONE: is the server there (infra/deploy/azure/postgres/apply.sh)?" >&2; exit 1; }
   fi
   export AZ_PG_HOSTADDR
   for _ in $(seq 1 15); do
     pg_isready -d "$(az_conninfo) dbname=postgres" -t 10 -q 2>/dev/null && return 0
     sleep 2
   done
-  echo "$AZ_PG_HOST (${AZ_PG_HOSTADDR:-by name}) does not answer on 5432 with a certificate valid for that name: is this machine on the tailnet with routes accepted (tailscale up --accept-routes), and may it reach 10.60.2.0/24:5432 (deploy/azure/postgres/README.md)? Try: psql \"$(az_conninfo) dbname=postgres user=$AZ_PG_ADMIN\"" >&2
+  echo "$AZ_PG_HOST (${AZ_PG_HOSTADDR:-by name}) does not answer on 5432 with a certificate valid for that name: is this machine on the tailnet with routes accepted (tailscale up --accept-routes), and may it reach 10.60.2.0/24:5432 (infra/deploy/azure/postgres/README.md)? Try: psql \"$(az_conninfo) dbname=postgres user=$AZ_PG_ADMIN\"" >&2
   exit 1
 }
 # The managed server's private address from its DNS zone (the GitHub deploy identity has Reader on the group). Its
@@ -330,26 +330,26 @@ schema_diff() {
       psql "${temp%/*}/postgres" -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS $REHEARSAL_TEMP_DB" -c "CREATE DATABASE $REHEARSAL_TEMP_DB" 2>/dev/null
     fi
     RDS_DB=$db TARGET_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/$db" SCHEMA_DIFF_OUT=$OUT_DIR SCHEMA_TEMP_URL=$temp \
-      bash "$REPO/deploy/schema-diff.sh" "$@"
+      bash "$REPO/infra/deploy/schema-diff.sh" "$@"
   elif [ "$CLOUD" = azure ]; then # the password comes from PGPASSFILE
     RDS_DB=$db TARGET_URL="$(az_url app_user "$db")" SCHEMA_DIFF_OUT=$OUT_DIR \
-      bash "$REPO/deploy/schema-diff.sh" "$@"
+      bash "$REPO/infra/deploy/schema-diff.sh" "$@"
   else
     RDS_HOST=$RDS_HOST RDS_PORT=5432 RDS_CONNECT_HOST=127.0.0.1 RDS_CONNECT_PORT=$PORT RDS_USER=app_user RDS_DB=$db \
-      SCHEMA_DIFF_OUT=$OUT_DIR bash "$REPO/deploy/schema-diff.sh" "$@"
+      SCHEMA_DIFF_OUT=$OUT_DIR bash "$REPO/infra/deploy/schema-diff.sh" "$@"
   fi
 }
 
 # The platform manifests with every jeffi-stores-* image at <tag> (rollout.sh, and 40-tenant-fanout.sh's Job).
 # On Azure, the overlay (cluster identity for AWS and Key Vault, the AWS tenant edge); it refuses to render while a
-# placeholder is left in it (deploy/k8s/overlays/azure/kustomization.yaml). Before the cutover (FLAGSHIP_CLOUD=aws),
+# placeholder is left in it (infra/deploy/k8s/overlays/azure/kustomization.yaml). Before the cutover (FLAGSHIP_CLOUD=aws),
 # azure-standby: the cron runner, messaging, documents and voice at 0.
 platform_manifests() {
-  local dir=$REPO/deploy/k8s/platform out
+  local dir=$REPO/infra/deploy/k8s/platform out
   if [ "$CLOUD" = azure ]; then
     case $FLAGSHIP_CLOUD in
-      azure) dir=$REPO/deploy/k8s/overlays/azure ;;
-      aws) dir=$REPO/deploy/k8s/overlays/azure-standby ;;
+      azure) dir=$REPO/infra/deploy/k8s/overlays/azure ;;
+      aws) dir=$REPO/infra/deploy/k8s/overlays/azure-standby ;;
       *) echo "Set FLAGSHIP_CLOUD to render the Azure platform: aws before the cutover (standby: the cron runner, messaging, documents and voice at 0), azure after it" >&2; return 1 ;;
     esac
   fi
@@ -374,5 +374,5 @@ in_cluster() {
   local job=$1 path=$2 body=${3:-}
   kubectl -n jeffi get secret cron-secret -o jsonpath='{.data.CRON_SECRET}' | base64 -d |
     kubectl -n jeffi exec -i deploy/$CTRL -- env CRON_BODY="$body" CRON_VERBOSE=1 CRON_TIMEOUT_MS=900000 \
-      sh -c "read -r CRON_SECRET; export CRON_SECRET; exec node deploy/k8s-cron.mjs $job POST $path"
+      sh -c "read -r CRON_SECRET; export CRON_SECRET; exec node infra/deploy/k8s-cron.mjs $job POST $path"
 }

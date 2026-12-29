@@ -4,7 +4,7 @@ import { ollamaPool } from './ollama'
 import { isNetworkError } from './ollama-pool'
 import { BackendProbe } from '../razer-health'
 
-// PaddleOCR sidecar (ai-platform/paddleocr). runOcr() is the deterministic read behind /v1/ocr: the sidecar's
+// PaddleOCR sidecar (ocr-service). runOcr() is the deterministic read behind /v1/ocr: the sidecar's
 // answer or an error, never a model. runVision() tries it first and falls back to the Ollama model (RAZER_MODEL). The
 // domain-specific orchestration (PDF rasterization, quotation-extraction prompt) stays in the app.
 

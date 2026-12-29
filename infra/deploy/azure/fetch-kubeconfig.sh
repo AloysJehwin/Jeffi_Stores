@@ -1,12 +1,12 @@
 #!/bin/bash
 # Copies the Azure core's tailnet kubeconfig (/root/jeffi-azure.yaml, written by cloud-init/core.sh) to
 # ~/.kube/jeffi-azure.yaml (0600). First `tailscale ssh jeffi@jeffi-k8s-core-az` (needs the ssh rule in
-# deploy/tailscale/azure-acl-snippet.hujson); if the tailnet refuses, `az vm run-command invoke` on the core VM.
+# infra/deploy/tailscale/azure-acl-snippet.hujson); if the tailnet refuses, `az vm run-command invoke` on the core VM.
 # The kubeconfig goes straight to a 0600 file and is never printed. --github also stores it, base64, as the repository
 # secret KUBECONFIG_AZURE_B64 (`gh secret set`, value on stdin, never argv; the repo is gh's: run inside the checkout or
 # set GH_REPO=owner/name).
 # Dry run by default: prints the plan. --apply fetches. --github (with --apply) sets the secret.
-# Usage: bash deploy/azure/fetch-kubeconfig.sh [--apply] [--github]
+# Usage: bash infra/deploy/azure/fetch-kubeconfig.sh [--apply] [--github]
 set -euo pipefail
 RG=${AZ_RG:-jeffi-prod-cin}
 VM=${AZ_CORE_VM:-jeffi-prod-core}

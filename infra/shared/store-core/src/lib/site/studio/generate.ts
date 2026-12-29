@@ -15,7 +15,7 @@ import { cardLint, studioLint } from './lint'
 import { cardSystem, cardUser, repairText, sectionSystem, sectionUser, tweakUser } from './prompts'
 import { wordsIn } from './place'
 import type { PlannedPage, PlannedSection, StudioCtx, StudioEvent } from './types'
-// Ready-made theme generation only (scripts/site-themes): both are empty outside its template mode.
+// Ready-made theme generation only (infra/scripts/site-themes): both are empty outside its template mode.
 import { templateLint, templateMode, templateRules } from '../themes/template-rules'
 
 // Page generation: every planned section is its own agent. It writes the section as TSX, the code engine compiles it

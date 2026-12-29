@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../../client/src/api/client', () => ({ api: vi.fn(), appFetch: vi.fn(), appHeaders: vi.fn(), authHeaders: vi.fn(), BASE_URL: '', errorText: vi.fn() }))
 
 import * as app from '../../client/src/api/manualPay'
-import * as web from '../../../packages/store-core/src/lib/payments/manual-methods/reference'
+import * as web from '../../../infra/shared/store-core/src/lib/payments/manual-methods/reference'
 
 // One rule for a reference in a store abroad: the app's copy must read every value as the web and the server do.
 const SAMPLES = ['', 'ab', 'abc', 'abcd', '  9XK 12345  ', 'TX#12/34.56_7-8', 'a\tb  c', 'ÄBCD', 'ref;drop', 'x'.repeat(64), 'x'.repeat(65), ' 1234 ']

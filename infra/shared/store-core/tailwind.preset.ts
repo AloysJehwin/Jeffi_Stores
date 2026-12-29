@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss'
 import plugin from 'tailwindcss/plugin'
-// Shared with the mobile app: packages/design-tokens is the only place a brand colour is defined.
+// Shared with the mobile app: infra/shared/design-tokens is the only place a brand colour is defined.
 import tokens from '@jeffi/design-tokens'
 
 // A CSS-variable colour that honours `/NN` opacity modifiers. A plain `var(--x)` string can't, so
@@ -48,7 +48,7 @@ const preset: Partial<Config> = {
       // Preflight's default border colour (a bare `border`, or a colour class that didn't resolve)
       // follows the theme instead of gray-200.
       borderColor: { DEFAULT: 'var(--color-border)' },
-      // The one control size (docs/MOBILE_UI.md), on phones and computers alike: --control-h, set below.
+      // The one control size (infra/docs/MOBILE_UI.md), on phones and computers alike: --control-h, set below.
       height: { control: CONTROL, 'control-sm': CONTROL, segment: SEGMENT },
       width: { control: CONTROL },
       minHeight: { control: CONTROL, segment: SEGMENT },

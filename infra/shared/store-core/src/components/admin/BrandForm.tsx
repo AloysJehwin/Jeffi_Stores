@@ -265,7 +265,7 @@ export default function BrandForm({
         ))}
       </LockedFieldset>
 
-      {/* Shared editor bottom bar. See docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
+      {/* Shared editor bottom bar. See infra/docs/plans/EDITOR_SESSION_SEMANTICS.md. */}
       <FormFooter
         sticky
         lock={lock}

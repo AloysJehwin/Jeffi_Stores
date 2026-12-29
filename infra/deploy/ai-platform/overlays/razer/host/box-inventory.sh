@@ -5,7 +5,7 @@
 # `--peek` also mounts each unmounted partition read-only (ext4 without journal replay) to list its top folders, and
 # unmounts it. The sizes take a few minutes; the founder's own folders appear only inside totals.
 #   box-inventory.sh <box hostname> [--peek]
-#   from a Mac: ssh razer-gpu 'bash -s' -- <box hostname> < ai-platform/deploy/overlays/razer/host/box-inventory.sh
+#   from a Mac: ssh razer-gpu 'bash -s' -- <box hostname> < infra/deploy/ai-platform/overlays/razer/host/box-inventory.sh
 # Everything runs inside main, called once bash has read the whole script, so no command can eat the rest of it.
 set -uo pipefail
 

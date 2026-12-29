@@ -166,7 +166,7 @@ function splitTopLevel(body: string): string[] {
  * and COMMENT ON EXTENSION requires ownership, failing with "must be owner of extension". Since
  * the whole schema is applied as one batch that aborts on first error, that one cosmetic line
  * (pg_dump artifact, no functional value) fails the entire migration for the tenant. Stripped
- * here rather than in database/extensions.sql so the migra platform diff still sees plain
+ * here rather than in the extensions.sql files so the migra platform diff still sees plain
  * pg_dump output. CREATE EXTENSION IF NOT EXISTS stays — the app role may create, just not own.
  */
 function stripExtensionComments(sql: string): string {

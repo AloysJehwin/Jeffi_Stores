@@ -1,7 +1,7 @@
 #!/bin/bash
 # Step 0, inside the write freeze: an RDS snapshot plus pg_dump (custom format) of jeffi_stores and
 # jeffi_control_plane into $OUT_DIR. The dumps also feed rehearse.sh.
-# Usage: bash deploy/k8s/db/00-backup.sh [--dry-run] [--yes] [--dumps-only]
+# Usage: bash infra/deploy/k8s/db/00-backup.sh [--dry-run] [--yes] [--dumps-only]
 source "$(dirname "$0")/lib.sh"
 DUMPS_ONLY=false; for a in "$@"; do case $a in --dumps-only) DUMPS_ONLY=true ;; esac; done
 SNAP=$RDS_INSTANCE-pre-release-$STAMP

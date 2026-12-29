@@ -1,20 +1,20 @@
 #!/bin/bash
 # Rotate a flagship database login's password: a new one generated straight into Key Vault (never printed), then set
 # on the role as a SCRAM verifier (lib.sh role_password: the password reaches neither argv, the environment nor the
-# server). Works on either flagship target (FLAGSHIP_DB, deploy/k8s/db/target.sh); the managed server's admin is
-# rotated through its template instead (deploy/azure/postgres/README.md).
+# server). Works on either flagship target (FLAGSHIP_DB, infra/deploy/k8s/db/target.sh); the managed server's admin is
+# rotated through its template instead (infra/deploy/azure/postgres/README.md).
 #   app_user   the migrator/owner (pg-app-password). Only the release scripts log in with it (az_pgpass reads the
 #              vault on every run), so nothing else changes.
 #   jeffi_app  the services' login (pg-jeffi-app-password). Then kv-sync.sh --azure-db rewrites the services' URLs,
 #              store-secret.sh refreshes jeffi-store, and every platform deployment restarts one at a time; pods not
 #              yet restarted keep their open connections but can't open new ones until they are.
-# Usage: JEFFI_CLOUD=azure bash deploy/azure/pg-rotate.sh app_user|jeffi_app [--apply]
+# Usage: JEFFI_CLOUD=azure bash infra/deploy/azure/pg-rotate.sh app_user|jeffi_app [--apply]
 export JEFFI_CLOUD=azure
 ROLE=${1:-}; APPLY=false; for a in "$@"; do [ "$a" = --apply ] && APPLY=true; done
 case $ROLE in
   app_user) KV=pg-app-password ;;
   jeffi_app) KV=pg-jeffi-app-password ;;
-  *) echo "Usage: JEFFI_CLOUD=azure bash deploy/azure/pg-rotate.sh app_user|jeffi_app [--apply]" >&2; exit 2 ;;
+  *) echo "Usage: JEFFI_CLOUD=azure bash infra/deploy/azure/pg-rotate.sh app_user|jeffi_app [--apply]" >&2; exit 2 ;;
 esac
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../k8s/db/lib.sh"

@@ -32,7 +32,7 @@ export function shutdownOnSignals(app: DrainableServer) {
 }
 
 /**
- * The same drain for `next start`; in the images deploy/next-cluster-server.js does it. Next's own handler closes
+ * The same drain for `next start`; in the images infra/deploy/next-cluster-server.js does it. Next's own handler closes
  * the server, waits for requests and after() work, then calls process.exit: that call means the requests are done.
  */
 export function drainNextStart(proc: Pick<NodeJS.Process, 'on' | 'exit'> = process) {

@@ -1,7 +1,7 @@
 // Every surface is checked before it leaves the server: our own rules (basic catalog only, an
 // allow-list of actions and functions, safe URLs), then the official A2UI processor in strict mode
 // for the schema and component graph. The chat applies both again before drawing.
-// See docs/adr/0003-admin-agent.md.
+// See infra/docs/adr/0003-admin-agent.md.
 
 import { analyzeRegex } from '@a2ui/web_core'
 import { MessageProcessor, STRICT_VALIDATION } from '@a2ui/web_core/processing'

@@ -38,7 +38,7 @@
 <p><code>storefront-service</code> is a Next.js app built on <a href="store-core.html">store core</a>. Each store gets its own copy. It renders the store's website and answers the store's API.</p>
 <p><span class="tag">Next.js 15</span> <span class="tag">React</span> <span class="tag">TypeScript</span> <span class="tag">PostgreSQL</span> <span class="tag">Redis</span> <span class="tag">Tailwind</span></p>
 <div class="grid">
-<div class="card"><h3>Shoppers</h3><p>Browse, search, add to cart, pay, track orders and manage their account. Pages can carry a language prefix; <code>packages/i18n</code> defines nine languages: English and eight Indian languages.</p></div>
+<div class="card"><h3>Shoppers</h3><p>Browse, search, add to cart, pay, track orders and manage their account. Pages can carry a language prefix; <code>infra/shared/i18n</code> defines nine languages: English and eight Indian languages.</p></div>
 <div class="card"><h3>Admin and business UIs</h3><p>The <a href="admin.html">admin panel</a> and the <a href="business.html">B2B portal</a> call store <code>/api</code> routes on their own host. The routing table sends <code>/api/*</code> here unless the path belongs to another app (<code>/api/admin</code>, <code>/api/ecom</code>, crons and so on).</p></div>
 <div class="card"><h3>The mobile app</h3><p>The Play Store app talks only to <a href="mobile.html">mobile-service</a>, which forwards <code>/api/*</code> to the flagship's storefront inside the cluster.</p></div>
 <div class="card"><h3>Providers</h3><p>Razorpay, PhonePe and the marketplaces (Myntra, AJIO, Flipkart) post webhooks to <code>/api/webhooks/*</code>.</p></div>
@@ -57,7 +57,7 @@
 
 <section id="runs">
 <h2>Where it runs</h2>
-<p>Every service runs as its own Kubernetes pod from its own image. The four store-side Next apps share one Dockerfile, <code>deploy/next-app.Dockerfile</code>, built with <code>APP=storefront-service</code>. Traefik sends each request here from one routing table (see <a href="store-core.html#routing">store core</a>). The cluster layout is on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+<p>Every service runs as its own Kubernetes pod from its own image. The four store-side Next apps share one Dockerfile, <code>infra/deploy/next-app.Dockerfile</code>, built with <code>APP=storefront-service</code>. Traefik sends each request here from one routing table (see <a href="store-core.html#routing">store core</a>). The cluster layout is on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
 <table>
 <thead><tr><th></th><th>Platform (the flagship store)</th><th>Each store tenant</th></tr></thead>
 <tbody>
@@ -70,7 +70,7 @@
 <tr><td>Pinned to</td><td>Nothing: the platform's pods serve the flagship and skip store tenants</td><td><code>SERVICE_TENANT_SLUG={slug}</code>: the pod answers only its own store</td></tr>
 </tbody>
 </table>
-<p>The platform manifests are <code>deploy/k8s/platform/40-store-services.yaml</code>. A store's objects are rendered in code by <code>packages/store-core/src/lib/k8s/tenant-workload.ts</code> and applied by the controller. Locally the app runs with <code>npm run dev:app:storefront</code> on port 3010 behind the dev router on port 3000.</p>
+<p>The platform manifests are <code>infra/deploy/k8s/platform/40-store-services.yaml</code>. A store's objects are rendered in code by <code>infra/shared/store-core/src/lib/k8s/tenant-workload.ts</code> and applied by the controller. Locally the app runs with <code>npm run dev:app:storefront</code> on port 3010 behind the dev router on port 3000.</p>
 </section>
 
 <section id="inside">
@@ -109,7 +109,7 @@
 <h3>Background work</h3>
 <ul>
 <li>No scheduled jobs run here. <code>IN_PROCESS_CRON=false</code> on every pod; a store's crons run on its <a href="admin.html#inside">admin service</a>.</li>
-<li>Post-payment effects (confirmation mail, admin notice, settlement and so on) run inline after the order is committed. With <code>EVENT_OUTBOX=1</code> they are instead written as <code>event_outbox</code> rows in the order's own transaction, and the <strong>outbox relay</strong> (<code>lib/reliability/relay.ts</code>) delivers them: it runs in every app process, ticks every 15 seconds and drains with <code>SKIP LOCKED</code>, so any number of copies is safe. The switch is off by default (<code>docs/plans/infra/ASYNC_RELIABILITY.md</code>).</li>
+<li>Post-payment effects (confirmation mail, admin notice, settlement and so on) run inline after the order is committed. With <code>EVENT_OUTBOX=1</code> they are instead written as <code>event_outbox</code> rows in the order's own transaction, and the <strong>outbox relay</strong> (<code>lib/reliability/relay.ts</code>) delivers them: it runs in every app process, ticks every 15 seconds and drains with <code>SKIP LOCKED</code>, so any number of copies is safe. The switch is off by default (<code>infra/docs/plans/infra/ASYNC_RELIABILITY.md</code>).</li>
 <li>With <code>WEBHOOK_INBOX=1</code>, incoming webhooks are recorded in <code>webhook_inbox</code> first (<code>lib/reliability/route-inbox.ts</code>), so a retried delivery is handled once. Also off by default; a database problem never blocks a webhook.</li>
 </ul>
 <h3>Admin scopes</h3>
@@ -134,7 +134,7 @@
 <tr><td><code>tables/reliability.sql</code></td><td><code>webhook_inbox</code>, <code>event_outbox</code></td><td>tenant</td></tr>
 </tbody>
 </table>
-<p>It also reads and writes tables other services own, in the same database: products, categories, <code>orders</code> and <code>site_settings</code> belong to the admin service, for example. Ownership only decides where the DDL lives (<code>docs/DATABASE_OWNERSHIP.md</code>). Destructive or data changes go in <code>database/migrations/</code> as date-prefixed files.</p>
+<p>It also reads and writes tables other services own, in the same database: products, categories, <code>orders</code> and <code>site_settings</code> belong to the admin service, for example. Ownership only decides where the DDL lives (<code>infra/docs/DATABASE_OWNERSHIP.md</code>). Destructive or data changes go in <code>database/migrations/</code> as date-prefixed files.</p>
 </section>
 
 <section id="talks">
@@ -164,12 +164,12 @@ flowchart LR
 <tbody>
 <tr><td>Control plane</td><td>Host-to-store lookups (<code>tenants</code>, <code>tenant_infra</code>, plans) through <code>controlPlanePool()</code>, cached in the process for about 60 seconds.</td></tr>
 <tr><td>Store database</td><td>The per-store pool in <code>lib/shared/db.ts</code>, chosen from the request's store (<a href="store-core.html#pools">how</a>).</td></tr>
-<tr><td>messaging-service</td><td>Templated email, SMS and WhatsApp (<code>sendByTemplate</code> posts to <code>MESSAGING_URL</code>). Each call carries an HMAC-signed token, valid for 60 seconds, with the store's <code>tenantId</code> and <code>tenantSlug</code> (<code>SERVICE_AUTH_SECRET</code>). Calls go through <code>resilientFetch</code> from <code>packages/resilience</code> (timeouts, retries, circuit breaker).</td></tr>
+<tr><td>messaging-service</td><td>Templated email, SMS and WhatsApp (<code>sendByTemplate</code> posts to <code>MESSAGING_URL</code>). Each call carries an HMAC-signed token, valid for 60 seconds, with the store's <code>tenantId</code> and <code>tenantSlug</code> (<code>SERVICE_AUTH_SECRET</code>). Calls go through <code>resilientFetch</code> from <code>infra/shared/resilience</code> (timeouts, retries, circuit breaker).</td></tr>
 <tr><td>Amazon SES</td><td>Some store mails, such as the order confirmation, are sent straight from the app over SES SMTP (<code>lib/email</code>, with nodemailer).</td></tr>
 <tr><td>document-service</td><td>Invoices and other rendered documents (<code>DOCUMENTS_URL</code>), with the same kind of signed token.</td></tr>
 <tr><td>AI gateway</td><td>Every model call goes through <code>lib/shared/ai-client.ts</code> to the AI platform's gateway (<code>AI_GATEWAY_URL</code>, <code>AI_GATEWAY_TOKEN</code>). There is no direct path to a model provider. Usage is billed to the store.</td></tr>
 <tr><td>Razorpay</td><td><code>getRazorpayInstanceFor(tenantId)</code> uses the store's own keys when it connected its account, else the platform's central account with a Route transfer to the store's linked account.</td></tr>
-<tr><td>UPI</td><td>PhonePe's hosted checkout when the store saved PhonePe credentials, else payment to the store's UPI ID confirmed by the bank's alert email (<code>docs/PAYMENTS_UPI.md</code>).</td></tr>
+<tr><td>UPI</td><td>PhonePe's hosted checkout when the store saved PhonePe credentials, else payment to the store's UPI ID confirmed by the bank's alert email (<code>infra/docs/PAYMENTS_UPI.md</code>).</td></tr>
 <tr><td>Delhivery</td><td>Pincode serviceability, delivery estimates, shipping rates and tracking.</td></tr>
 <tr><td>S3 and CloudFront</td><td>Uploads, the gallery, product media and vault files; media is served from the CDN.</td></tr>
 <tr><td>Google</td><td>Google sign-in for shoppers (<code>GOOGLE_CLIENT_ID</code>).</td></tr>
@@ -238,7 +238,7 @@ sequenceDiagram
 <li><strong>Readiness under load.</strong> A pool with every connection in use reports busy, not down, so a busy single-copy pod is not dropped from its Service.</li>
 <li><strong>Side effects.</strong> Payment capture is safe to repeat: only the call that flips the order to paid runs its effects. With the outbox on, delivery is at least once, rows carry a dedupe key per order, payment and effect, and a crash after the commit loses nothing.</li>
 <li><strong>Outbound calls.</strong> Calls to messaging and other services have timeouts, retries and circuit breakers. If a mail or message fails after an order is paid, the order still stands; with the outbox on, the relay retries only that row.</li>
-<li><strong>Shutdown.</strong> <code>deploy/next-cluster-server.js</code> waits for running requests and any outbox tick, then closes the database pools and Redis.</li>
+<li><strong>Shutdown.</strong> <code>infra/deploy/next-cluster-server.js</code> waits for running requests and any outbox tick, then closes the database pools and Redis.</li>
 </ul>
 </section>
 
@@ -248,13 +248,13 @@ sequenceDiagram
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/src/app">storefront-service/src/app</a>: pages and API routes</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/next.config.js">storefront-service/next.config.js</a>: rewrites, redirects, CORS headers</li>
 <li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/database">storefront-service/database</a>: owned tables and migrations</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/middleware.ts">packages/store-core/src/middleware.ts</a>: the shared middleware</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">packages/store-core/src/lib/service-routing.ts</a>: which app answers which host and path</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/db.ts">packages/store-core/src/lib/shared/db.ts</a>: database pools</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/payments/razorpay.ts">packages/store-core/src/lib/payments/razorpay.ts</a>: Razorpay client per store</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/reliability">packages/store-core/src/lib/reliability</a>: outbox, relay and webhook inbox</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-store-services.yaml">deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
-<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/k8s/tenant-workload.ts">packages/store-core/src/lib/k8s/tenant-workload.ts</a>: a store's pods</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/middleware.ts">infra/shared/store-core/src/middleware.ts</a>: the shared middleware</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/service-routing.ts">infra/shared/store-core/src/lib/service-routing.ts</a>: which app answers which host and path</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/shared/db.ts">infra/shared/store-core/src/lib/shared/db.ts</a>: database pools</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/payments/razorpay.ts">infra/shared/store-core/src/lib/payments/razorpay.ts</a>: Razorpay client per store</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/reliability">infra/shared/store-core/src/lib/reliability</a>: outbox, relay and webhook inbox</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/deploy/k8s/platform/40-store-services.yaml">infra/deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/infra/shared/store-core/src/lib/k8s/tenant-workload.ts">infra/shared/store-core/src/lib/k8s/tenant-workload.ts</a>: a store's pods</li>
 </ul>
 </section>
 </main>

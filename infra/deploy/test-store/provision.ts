@@ -32,7 +32,7 @@ const PIPELINE: PipelineDef = {
   ],
 }
 
-/** The controller's settings and secrets, as deploy/load-secrets.mjs gives them to it. Before any import that reads them. */
+/** The controller's settings and secrets, as infra/deploy/load-secrets.mjs gives them to it. Before any import that reads them. */
 async function asController() {
   for (const line of fs.readFileSync(`${out}/controller.env`, 'utf8').split('\n')) {
     const at = line.indexOf('=')
@@ -115,7 +115,7 @@ async function controllerMember(serial: string, expiresAt: Date) {
 }
 
 /** The runner's made-up member has a made-up certificate of its own, so the deployed controller can be photographed:
- *  the runner's edge (scripts/razer/box-shots.mjs, runnerCertHeaders) works out the same serial from the owner's. */
+ *  the runner's edge (infra/scripts/razer/box-shots.mjs, runnerCertHeaders) works out the same serial from the owner's. */
 async function runnerCertificate(ownerSerial: string, expiresAt: Date) {
   if (!team().includes(RUNNER)) return
   const { ensureBootstrapUser } = await import('@/lib/controller-auth/users')

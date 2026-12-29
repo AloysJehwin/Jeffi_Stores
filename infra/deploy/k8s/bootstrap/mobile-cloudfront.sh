@@ -8,7 +8,7 @@
 #             after a release with the mobile-service viewer-IP change is live, or rate limits key on edge IPs.
 #   rollback  delete that CNAME: the wildcard points the host straight at the core again.
 #
-# Usage: bash deploy/k8s/bootstrap/mobile-cloudfront.sh stage|switch|rollback [--dry-run]
+# Usage: bash infra/deploy/k8s/bootstrap/mobile-cloudfront.sh stage|switch|rollback [--dry-run]
 # After a core cutover (new origin), re-run `stage` to repoint the distribution's origin.
 set -euo pipefail
 CMD=${1:-}; DRY=${2:-}

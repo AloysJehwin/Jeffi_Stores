@@ -9,7 +9,7 @@
 #                             Activity Log there for its members' activity (read only)
 # TEAM_AZURE_ROLES (Role@scope, comma separated; default Reader@jeffi-prod-cin) must match the controller's setting.
 # Dry run by default; --apply creates or updates (idempotent). --consent also grants the admin consent (Global Admin).
-# Usage: bash deploy/azure/team-access.sh [--apply] [--consent]
+# Usage: bash infra/deploy/azure/team-access.sh [--apply] [--consent]
 set -euo pipefail
 APP=jeffi-team-access
 ISSUER=${OIDC_ISSUER:-https://oidc.jeffistores.in}

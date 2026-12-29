@@ -109,9 +109,9 @@ describe('rowsForCountry', () => {
 })
 
 describe('the committed indexes', () => {
-  const root = path.resolve(__dirname, '../../../../../..')
+  const root = path.resolve(__dirname, '../../../../../../..')
   const en: Record<string, unknown> = {}
-  const dir = path.join(root, 'packages/i18n/messages/en')
+  const dir = path.join(root, 'infra/shared/i18n/messages/en')
   const walk = (o: Record<string, unknown>, p: string) => {
     for (const [k, v] of Object.entries(o)) v && typeof v === 'object' ? walk(v as Record<string, unknown>, `${p}.${k}`) : (en[`${p}.${k}`] = v)
   }

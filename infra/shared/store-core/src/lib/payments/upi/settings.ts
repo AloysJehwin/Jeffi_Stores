@@ -13,7 +13,7 @@ import { storeDb } from './intents'
 import { alertStats } from './upg'
 
 /**
- * What Site Controls → UPI collection shows and changes (docs/plans/UPI_UPG_V2.md §4, §7): the
+ * What Site Controls → UPI collection shows and changes (infra/docs/plans/UPI_UPG_V2.md §4, §7): the
  * provider in effect, the UPI ID, bank-alert forwarding, and the PhonePe account.
  */
 

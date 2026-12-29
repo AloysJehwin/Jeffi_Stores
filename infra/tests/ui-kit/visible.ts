@@ -1,4 +1,4 @@
-// "Can a person see the page" checks (docs/plans/PER_SERVICE_TESTS_PLAN.md 3.1). Hit test at 9 points
+// "Can a person see the page" checks (infra/docs/plans/PER_SERVICE_TESTS_PLAN.md 3.1). Hit test at 9 points
 // (including painted pointer-events:none layers), no opaque full-screen layer outside [data-app-root],
 // not-blank screenshot, no page errors. Call after load and after anything that mounts an overlay.
 import type { Page } from '@playwright/test'

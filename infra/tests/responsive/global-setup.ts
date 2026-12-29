@@ -2,5 +2,5 @@
 import { runTsx } from './tsx'
 
 export default async function globalSetup() {
-  runTsx('tests/responsive/prepare.ts')
+  runTsx('infra/tests/responsive/prepare.ts')
 }

@@ -1,5 +1,5 @@
 import type { CartLine } from '../../api/cart'
-import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
+import { unitSymbol } from '../../../../../infra/shared/api-contracts/src/unit-symbol'
 
 export { money } from '../../lib/format'
 

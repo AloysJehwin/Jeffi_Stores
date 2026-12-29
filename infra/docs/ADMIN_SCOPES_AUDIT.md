@@ -1,6 +1,6 @@
 # Admin scopes audit (2026-12-01)
 
-Every scope in `packages/store-core/src/lib/auth/scopes.ts` (`ADMIN_SCOPES`): what it is for, the pages it opens,
+Every scope in `infra/shared/store-core/src/lib/auth/scopes.ts` (`ADMIN_SCOPES`): what it is for, the pages it opens,
 the APIs it guards, and how read and write behave. The audit also covers the role and plan changes that landed
 with it (the store-admin `administrator` role retired, plan-locked pages shown instead of hidden), and the role
 ranks added on 2026-12-17 (Owner > Manager > Staff, see "Roles and their ceiling").

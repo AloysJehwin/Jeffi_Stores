@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The SQL file manifest: every `database/` folder (repo root, each service, each package) in load order.
+// The SQL file manifest: every `database/` folder (each service, each package) in load order.
 // No dependencies; controller-service/src/lib/db-files.ts mirrors it for the image (a test keeps them equal).
 //
 // Three schema sets:
@@ -7,17 +7,17 @@
 //   tenant          a store tenant's own DB: every <owner>/database/ without platform-only/ (store entities only)
 //   control-plane   <owner>/database/control-plane/, flagship only
 //
-//   node scripts/db-files.mjs [platform|tenant]     extensions, tables/*, functions, triggers, indexes, constraints, foreign-keys
-//   node scripts/db-files.mjs control-plane         the same, from each <owner>/database/control-plane/
-//   node scripts/db-files.mjs migrations [platform|tenant]   migrations/*.sql sorted by basename (duplicates fail); platform adds platform-only/migrations
-//   node scripts/db-files.mjs seeds [owner]         every seeds/*.sql and seeds/tenant/*.sql, or one owner's
-//   node scripts/db-files.mjs tenant-seeds          seeds/tenant/*.sql: reference rows a new store DB starts with (loaded at provisioning)
+//   node infra/scripts/db-files.mjs [platform|tenant]     extensions, tables/*, functions, triggers, indexes, constraints, foreign-keys
+//   node infra/scripts/db-files.mjs control-plane         the same, from each <owner>/database/control-plane/
+//   node infra/scripts/db-files.mjs migrations [platform|tenant]   migrations/*.sql sorted by basename (duplicates fail); platform adds platform-only/migrations
+//   node infra/scripts/db-files.mjs seeds [owner]         every seeds/*.sql and seeds/tenant/*.sql, or one owner's
+//   node infra/scripts/db-files.mjs tenant-seeds          seeds/tenant/*.sql: reference rows a new store DB starts with (loaded at provisioning)
 // --abs prints absolute paths.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // Files that reference tables, loaded after every tables/ file. Foreign keys last, once every key they point at exists.
 export const TAIL = ['functions.sql', 'triggers.sql', 'indexes.sql', 'constraints.sql', 'foreign-keys.sql']
 // Tables only the platform uses (flagship DB only). Same shape as <owner>/database/.
@@ -28,10 +28,10 @@ const SKIP = new Set(['node_modules', 'graphify-out', 'database'])
 const isDir = p => fs.existsSync(p) && fs.statSync(p).isDirectory()
 const sqlIn = dir => (isDir(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort().map(f => path.join(dir, f)) : [])
 
-/** Owner folders that have a database/: the repo root first, then services and packages by name. */
+/** Owner folders that have a database/: services, then packages, by name. */
 export function databaseDirs(root = ROOT) {
   const subdirs = dir => (isDir(dir) ? fs.readdirSync(dir).filter(n => !n.startsWith('.') && !SKIP.has(n)).sort().map(n => path.join(dir, n)) : [])
-  return [root, ...subdirs(root), ...subdirs(path.join(root, 'packages'))].map(o => path.join(o, 'database')).filter(isDir)
+  return [...subdirs(root), ...subdirs(path.join(root, 'infra', 'shared'))].map(o => path.join(o, 'database')).filter(isDir)
 }
 
 /** The folders a set loads from, in order: each owner's database/, then (platform) each owner's platform-only/. */
@@ -44,7 +44,8 @@ export function setDirs(set = 'platform', root = ROOT) {
 
 export function schemaFiles(set = 'platform', root = ROOT) {
   const dirs = setDirs(set, root)
-  const out = set === 'control-plane' ? [] : [path.join(root, 'database', 'extensions.sql')].filter(f => fs.existsSync(f))
+  // Each folder's extensions.sql first: what its tables need (IF NOT EXISTS, so a repeat is harmless).
+  const out = set === 'control-plane' ? [] : dirs.map(d => path.join(d, 'extensions.sql')).filter(f => fs.existsSync(f))
   for (const d of dirs) out.push(...sqlIn(path.join(d, 'tables')))
   for (const tail of TAIL) for (const d of dirs) if (fs.existsSync(path.join(d, tail))) out.push(path.join(d, tail))
   return out

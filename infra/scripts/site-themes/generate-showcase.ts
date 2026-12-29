@@ -4,9 +4,9 @@ import { buildVersionFile, versionFileText, versionIndexText } from '@/lib/site/
 import { UI_STYLE_IDS, type UiStyleId } from '@/lib/site/studio/ui-styles'
 import { THEMES_DIR } from './registry'
 
-// The ready-made Showcase section versions: scripts/site-themes/showcase/<look>/<kind>.<variant>.jsx into
+// The ready-made Showcase section versions: infra/scripts/site-themes/showcase/<look>/<kind>.<variant>.jsx into
 // themes/showcase/versions/<look>.json and its index. Run after changing a source:
-//   npx tsx --tsconfig scripts/site-themes/tsconfig.json scripts/site-themes/generate-showcase.ts
+//   npx tsx --tsconfig infra/scripts/site-themes/tsconfig.json infra/scripts/site-themes/generate-showcase.ts
 
 const SOURCES = path.resolve(__dirname, 'showcase')
 const OUT = path.join(THEMES_DIR, 'showcase/versions')

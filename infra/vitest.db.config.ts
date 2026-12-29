@@ -1,13 +1,13 @@
 import { defineConfig } from 'vitest/config'
 import path from 'path'
 
-// DB-backed API test runner (the jeffi_test tier) — SEPARATE from unit (vitest.config.ts) and the RTL
-// integration suite (vitest.integration.config.ts). Run with `npm run test:db` (sets API_DB=1).
+// DB-backed API test runner (the jeffi_test tier) — SEPARATE from unit (infra/vitest.config.ts) and the RTL
+// integration suite (infra/vitest.integration.config.ts). Run with `npm run test:db` (sets API_DB=1).
 // Globs ONLY <app>/integration-tests/api-db/**. Runs SINGLE-THREADED: every test shares the one jeffi_test
 // Postgres, so parallel files would stomp each other's rows — fileParallelism:false + singleFork serialize them.
 // Node environment (real `pg`); files also carry `// @vitest-environment node`. Aliases/env mirror the others.
 const APP_PROJECTS: [string, string][] = [
-  ['store-core', 'packages/store-core'],
+  ['store-core', 'infra/shared/store-core'],
   ['storefront', 'storefront-service'],
   ['admin', 'admin-service'],
   ['business', 'business-service'],
@@ -22,7 +22,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     fileParallelism: false,
-    setupFiles: ['./packages/store-core/integration-tests/db/setup.ts'],
+    setupFiles: ['./infra/shared/store-core/integration-tests/db/setup.ts'],
     pool: 'forks',
     // @ts-expect-error poolOptions not yet in vitest v4 InlineConfig types
     poolOptions: {
@@ -46,13 +46,13 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@controller': path.resolve(__dirname, './controller-service/src'),
-      '@storefront': path.resolve(__dirname, './storefront-service/src'),
-      '@admin': path.resolve(__dirname, './admin-service/src'),
-      '@business': path.resolve(__dirname, './business-service/src'),
-      '@showcase': path.resolve(__dirname, './showcase-service/src'),
-      '@': path.resolve(__dirname, './packages/store-core/src'),
-      'server-only': path.resolve(__dirname, './node_modules/next/dist/compiled/server-only/empty.js'),
+      '@controller': path.resolve(__dirname, '../controller-service/src'),
+      '@storefront': path.resolve(__dirname, '../storefront-service/src'),
+      '@admin': path.resolve(__dirname, '../admin-service/src'),
+      '@business': path.resolve(__dirname, '../business-service/src'),
+      '@showcase': path.resolve(__dirname, '../showcase-service/src'),
+      '@': path.resolve(__dirname, './shared/store-core/src'),
+      'server-only': path.resolve(__dirname, '../node_modules/next/dist/compiled/server-only/empty.js'),
     },
   },
 })

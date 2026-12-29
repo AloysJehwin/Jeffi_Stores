@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier): a supplier's products. What was bought from them is on the list by itself,
 // the rest a person adds; one taken off stays off, whatever is ordered later, until a person adds it again.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../infra/shared/store-core/integration-tests/db/harness'
+import { makeAdminSession, apiRequest, endPool } from '../../../infra/shared/store-core/integration-tests/db/helpers'
 
 type Leaf = { product_id: string; variant_id?: string; sub_variant_id?: string }
 

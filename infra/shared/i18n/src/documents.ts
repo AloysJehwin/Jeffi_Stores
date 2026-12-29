@@ -1,4 +1,4 @@
-// Words and dates for the language a document goes out in (docs/plans/I18N.md), shared by document-service and
+// Words and dates for the language a document goes out in (infra/docs/plans/I18N.md), shared by document-service and
 // the store apps. English output is unchanged: each renderer keeps its own English date style and layout.
 import { DEFAULT_LOCALE, type Locale } from './config'
 import { createFormatters } from './format'

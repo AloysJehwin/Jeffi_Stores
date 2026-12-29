@@ -4,8 +4,8 @@
 // reference, and anything a product photo, email, WhatsApp, push or ad uses must stay PNG, so this
 // prints the plan instead of acting on it.
 //
-//   npx tsx scripts/report-gallery-webp.ts                 # PNGs >= 500 KB, biggest first
-//   npx tsx scripts/report-gallery-webp.ts --min-kb 200 --limit 500
+//   npx tsx infra/scripts/report-gallery-webp.ts                 # PNGs >= 500 KB, biggest first
+//   npx tsx infra/scripts/report-gallery-webp.ts --min-kb 200 --limit 500
 //
 // Reads the DB in DATABASE_URL (.env.local); run it against a local copy, not production.
 import { config as loadEnv } from 'dotenv'

@@ -1,7 +1,7 @@
 // Browser UI tests for the business portal's public pages (anonymous). Needs the business app at UI_BASE_URL (default :3012).
-//   UI_APP=business npx playwright test -c playwright.ui.config.ts business-service/ui-tests/public
+//   UI_APP=business npx playwright test -c infra/playwright.ui.config.ts business-service/ui-tests/public
 import { test, expect } from '@playwright/test'
-import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
+import { expectPageVisible, watchPageErrors } from '../../../infra/tests/ui-kit/visible'
 
 test.describe('business public pages (UI)', () => {
   test('the landing page shows the pitch', async ({ page }) => {

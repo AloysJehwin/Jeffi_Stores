@@ -1,4 +1,4 @@
-// node --test scripts/i18n-check.test.mjs
+// node --test infra/scripts/i18n-check.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -12,15 +12,15 @@ import { fromIndia, indianTermsIn, treeLike, withOverlay } from './lib/i18n-cata
 function repo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-'))
   const config = "export const LOCALE_INFO = {\n  en: { label: 'English', english: 'English', dir: 'ltr' },\n  ta: { label: 'T', english: 'Tamil', dir: 'ltr' },\n} as const\n"
-  for (const [file, content] of Object.entries({ 'packages/i18n/src/config.ts': config, ...files })) {
+  for (const [file, content] of Object.entries({ 'infra/shared/i18n/src/config.ts': config, ...files })) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
     fs.writeFileSync(path.join(root, file), typeof content === 'string' ? content : JSON.stringify(content))
   }
   return root
 }
-const EN = 'packages/i18n/messages/en/common.json'
-const TA = 'packages/i18n/messages/ta/common.json'
-const OVERLAY = 'packages/i18n/messages/en/intl/common.json'
+const EN = 'infra/shared/i18n/messages/en/common.json'
+const TA = 'infra/shared/i18n/messages/ta/common.json'
+const OVERLAY = 'infra/shared/i18n/messages/en/intl/common.json'
 
 test('reads arguments, plurals and tags', () => {
   const parsed = parseMessage("{count, plural, one {{count} <b>item</b>} other {{count} items}} for {name}, don't wait")
@@ -45,11 +45,11 @@ test('passes matching catalogs and warns about gaps', () => {
 
 test('a beta locale\'s gaps are one warning, a live locale\'s new gap an error', () => {
   const config = "export const LOCALE_INFO = {\n  en: { label: 'English', english: 'English', status: 'live', dir: 'ltr' },\n  ta: { label: 'T', english: 'Tamil', status: 'live', dir: 'ltr' },\n  de: { label: 'Deutsch', english: 'German', status: 'beta', dir: 'ltr' },\n} as const\n"
-  const root = repo({ 'packages/i18n/src/config.ts': config, [EN]: { hello: 'Hi', bye: 'Bye' }, [TA]: { hello: 'வணக்கம்' }, 'packages/i18n/messages/de/common.json': {} })
+  const root = repo({ 'infra/shared/i18n/src/config.ts': config, [EN]: { hello: 'Hi', bye: 'Bye' }, [TA]: { hello: 'வணக்கம்' }, 'infra/shared/i18n/messages/de/common.json': {} })
   const result = checkCatalogs(root)
   assert.equal(result.errors.length, 1)
   assert.match(result.errors[0], /ta\/common\.json: 1 untranslated in a live locale/)
-  assert.deepEqual(result.warnings.filter(w => /\/de/.test(w)), ['packages/i18n/messages/de: beta, 2 of 2 texts untranslated (node scripts/i18n-check.mjs --coverage)'])
+  assert.deepEqual(result.warnings.filter(w => /\/de/.test(w)), ['infra/shared/i18n/messages/de: beta, 2 of 2 texts untranslated (node infra/scripts/i18n-check.mjs --coverage)'])
   const de = coverage(root).find(l => l.code === 'de')
   assert.deepEqual([de.status, de.shopper, de.all], ['beta', [0, 2], [0, 2]])
   assert.deepEqual(coverage(root).find(l => l.code === 'ta').all, [1, 2])
@@ -59,7 +59,7 @@ test('fails on extra keys, changed placeholders and unknown locales', () => {
   const root = repo({
     [EN]: { hello: 'Hi {name}' },
     [TA]: { hello: 'வணக்கம் {naam}', extra: 'x' },
-    'packages/i18n/messages/zz/common.json': {},
+    'infra/shared/i18n/messages/zz/common.json': {},
   })
   const text = checkCatalogs(root).errors.join('\n')
   assert.match(text, /placeholders naam, English has name/)
@@ -93,7 +93,7 @@ test('translation keeps only what parses and matches', () => {
 })
 
 test('reports machine translations nobody has read', () => {
-  const root = repo({ 'packages/i18n/review/ta.json': { 'common.a': 'model' } })
+  const root = repo({ 'infra/shared/i18n/review/ta.json': { 'common.a': 'model' } })
   assert.match(pendingReview(root)[0], /1 machine translation/)
 })
 
@@ -106,7 +106,7 @@ test('refuses an overlay key English lacks, other placeholders or tags, an empty
   const root = repo({
     [EN]: { hi: 'Hi <b>{name}</b>', tax: 'Incl. GST', gstin: 'GSTIN {gstNumber}', blank: 'Blank' },
     [OVERLAY]: { hi: 'Hello {person}', extra: 'x', tax: 'Incl. GST', gstin: 'Tax ID {gstNumber}', blank: ' ' },
-    'packages/i18n/messages/en/intl/nope.json': { a: 'b' },
+    'infra/shared/i18n/messages/en/intl/nope.json': { a: 'b' },
   })
   const text = checkCatalogs(root).errors.join('\n')
   assert.match(text, /"extra" is not in English/)
@@ -148,7 +148,7 @@ test('the estimate goes by the script of a language\'s own name, brackets or not
 })
 
 test('a glossary\'s $style goes into every prompt, its terms only where the batch uses them', () => {
-  const root = repo({ 'packages/i18n/glossary/de.json': { $style: 'Address the shopper with "Sie".', cart: 'Warenkorb', 'incl. VAT': 'inkl. MwSt.', PayPal: 'PayPal' } })
+  const root = repo({ 'infra/shared/i18n/glossary/de.json': { $style: 'Address the shopper with "Sie".', cart: 'Warenkorb', 'incl. VAT': 'inkl. MwSt.', PayPal: 'PayPal' } })
   const glossary = readGlossary(root, 'de')
   assert.deepEqual(glossary.map(([term]) => term), ['cart', 'incl. VAT', 'PayPal'])
   assert.equal(readStyle(root, 'de'), 'Address the shopper with "Sie".')
@@ -167,16 +167,16 @@ test('a glossary\'s $style goes into every prompt, its terms only where the batc
 })
 
 test('a term with a second meaning goes to the model with the sense its rendering is for', () => {
-  const de = { 'packages/i18n/glossary/de.json': { plan: 'Tarif', cart: 'Warenkorb' } }
-  const glossary = readGlossary(repo({ ...de, 'packages/i18n/glossary/senses.json': { plan: "the store's subscription" } }), 'de')
+  const de = { 'infra/shared/i18n/glossary/de.json': { plan: 'Tarif', cart: 'Warenkorb' } }
+  const glossary = readGlossary(repo({ ...de, 'infra/shared/i18n/glossary/senses.json': { plan: "the store's subscription" } }), 'de')
   const prompt = systemPrompt('German', 'de', { region: 'DE', terms: termsIn(glossary, ['Plan and cart']) })
   assert.match(prompt, /"plan" as "Tarif" where it means the store's subscription; "cart" as "Warenkorb"\. In any other sense/)
   assert.doesNotMatch(systemPrompt('German', 'de', { region: 'DE', terms: termsIn(glossary, ['Cart']) }), /any other sense/)
-  assert.throws(() => readGlossary(repo({ ...de, 'packages/i18n/glossary/senses.json': { plans: 'a typo' } }), 'de'), /"plans" is not a term/)
+  assert.throws(() => readGlossary(repo({ ...de, 'infra/shared/i18n/glossary/senses.json': { plans: 'a typo' } }), 'de'), /"plans" is not a term/)
 })
 
 test('the shipped glossaries hold the same shop and merchant terms, a form of address and the names that stay', () => {
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
   const terms = readGlossary(root, 'es').map(([term]) => term)
   assert.ok(terms.length >= 150 && terms.length <= 200, `${terms.length} terms`)
   for (const code of ['es', 'pt', 'fr', 'de', 'id', 'ar']) {

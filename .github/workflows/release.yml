@@ -4,7 +4,7 @@ name: Release
 # conventional commits since the last v* tag: a breaking change (`type!:` or a `BREAKING CHANGE:`
 # footer) bumps major, `feat` minor, `fix`/`perf` patch; anything else releases nothing. A
 # `Release-As: X.Y.Z` footer sets the version outright when it is above the last tag. No release
-# PR and no commit to main, so branch protection stays intact. See docs/RELEASING.md.
+# PR and no commit to main, so branch protection stays intact. See infra/docs/RELEASING.md.
 on:
   push:
     branches: [main]

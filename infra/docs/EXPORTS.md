@@ -16,20 +16,20 @@ Every admin page that lists or reports data has one **Export** action: an icon b
 
 | Piece | Where |
 |---|---|
-| Contract (client-safe types, defaults, validation) | `packages/store-core/src/lib/export/types.ts` |
-| Definition contract | `packages/store-core/src/lib/export/define.ts` |
-| Lists in the filter registry | `packages/store-core/src/lib/export/entity.ts` (automatic) + tweaks in `definitions/entities.ts` |
-| Report definitions | `packages/store-core/src/lib/export/definitions/<area>.ts`, registered in `definitions/index.ts` |
-| Pipeline (validate, tenant-bind, cap, render, audit, remember) | `packages/store-core/src/lib/export/pipeline.ts` |
-| Renderers | `packages/store-core/src/lib/export/render/{csv,xlsx,pdf,pptx}.ts` (ExcelJS streaming, PDFKit + Noto Sans, pptxgenjs) |
+| Contract (client-safe types, defaults, validation) | `infra/shared/store-core/src/lib/export/types.ts` |
+| Definition contract | `infra/shared/store-core/src/lib/export/define.ts` |
+| Lists in the filter registry | `infra/shared/store-core/src/lib/export/entity.ts` (automatic) + tweaks in `definitions/entities.ts` |
+| Report definitions | `infra/shared/store-core/src/lib/export/definitions/<area>.ts`, registered in `definitions/index.ts` |
+| Pipeline (validate, tenant-bind, cap, render, audit, remember) | `infra/shared/store-core/src/lib/export/pipeline.ts` |
+| Renderers | `infra/shared/store-core/src/lib/export/render/{csv,xlsx,pdf,pptx}.ts` (ExcelJS streaming, PDFKit + Noto Sans, pptxgenjs) |
 | API | `admin-service/src/app/api/(admin)/admin/export/[key]/route.ts`: GET schema, POST count/export, PUT preset, DELETE preset |
-| UI | `packages/store-core/src/components/admin/export/` (`ExportButton`, `ExportDialog`, `useExportRows`) |
+| UI | `infra/shared/store-core/src/components/admin/export/` (`ExportButton`, `ExportDialog`, `useExportRows`) |
 
 Security: each request is held to the definition's read scope (`exportScope ?? scope`), rows come from the request's tenant DB (the tenant is captured and re-entered while the stream is pulled), and every export is written to the admin audit log.
 
 ## Adding Export to a page
 
-**A list in the filter registry** (`packages/store-core/src/lib/filters/registry.ts`) already has an export: `<ListFilters … exportable />` shows the button. Tune it in `definitions/entities.ts` (column types, `id` columns, totals, `include` enum fields). For "this page" and "selected rows", give the page's `DataTable` an `exportKey` equal to the entity key (its `rowKey` must be the record id), or call `useExportRows(key, pageIds, selectedIds)`. When everything that matches is picked, leave `selectedIds` out (`DataTable` does so with `selection.all`): the loaded rows are not all of them.
+**A list in the filter registry** (`infra/shared/store-core/src/lib/filters/registry.ts`) already has an export: `<ListFilters … exportable />` shows the button. Tune it in `definitions/entities.ts` (column types, `id` columns, totals, `include` enum fields). For "this page" and "selected rows", give the page's `DataTable` an `exportKey` equal to the entity key (its `rowKey` must be the record id), or call `useExportRows(key, pageIds, selectedIds)`. When everything that matches is picked, leave `selectedIds` out (`DataTable` does so with `selection.all`): the loaded rows are not all of them.
 
 **Any other page** gets a report definition:
 

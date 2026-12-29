@@ -49,7 +49,7 @@ The same steps one at a time. You need:
    ```bash
    docker run -d --name jeffi-pg -p 5432:5432 \
      -e POSTGRES_USER=jeffi -e POSTGRES_PASSWORD=jeffi -e POSTGRES_DB=jeffi_dev pgvector/pgvector:pg16
-   for f in $(node scripts/db-files.mjs) $(node scripts/db-files.mjs control-plane) \
+   for f in $(node infra/scripts/db-files.mjs) $(node infra/scripts/db-files.mjs control-plane) \
             controller-service/database/seeds/seed-plans.sql; do
      docker exec -i jeffi-pg psql -U jeffi -d jeffi_dev -q < "$f"
    done
@@ -122,7 +122,7 @@ Not working locally yet: placing orders (shipping needs a local stand-in), produ
 
 ## Work on a repository
 
-The workspace root is the workspace repository, and each service folder is a clone of its own repository (store-core sits at `packages/store-core`, inside the packages clone). Fork the repository you want to change, then add your fork as a remote in that folder:
+The workspace root is the workspace repository, and each service folder is a clone of its own repository (store-core sits at `infra/shared/store-core`, inside the packages clone). Fork the repository you want to change, then add your fork as a remote in that folder:
 
 ```bash
 cd admin-service
@@ -148,7 +148,7 @@ Or run single commands. The examples use admin-service and messaging-service; sw
 
 | Check | Command |
 | --- | --- |
-| House rules | `node scripts/check-conventions.mjs --repo admin-service` |
+| House rules | `node infra/scripts/check-conventions.mjs --repo admin-service` |
 | Lint a Next.js app | `npx next lint admin-service` |
 | Type check a Next.js app | `npx tsc --noEmit -p admin-service/tsconfig.typecheck.json` |
 | Unit tests (Vitest project) | `npx vitest run --project admin` |
@@ -172,7 +172,7 @@ Migrations (`database/migrations/`) are only for destructive or data changes. Na
 
 ## Code style
 
-The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run them against your change; run the same from the workspace root with `node scripts/check-conventions.mjs --repo <name>`. Each service also has a `CLAUDE.md` for coding agents and a code map in `graphify-out/`, written by the export: `npm run graphify -- query <service> "<question>"` asks it, and `npm run graphify -- uses "<name>"` finds the callers of something in every service.
+The house rules are in `infra/docs/CODE_STYLE.md` in every repository. PR checks run them against your change; run the same from the workspace root with `node infra/scripts/check-conventions.mjs --repo <name>`. Each service also has a `CLAUDE.md` for coding agents and a code map in `graphify-out/`, written by the export: `npm run graphify -- query <service> "<question>"` asks it, and `npm run graphify -- uses "<name>"` finds the callers of something in every service.
 
 - Match the surrounding code.
 - Don't reformat files or lines you aren't changing, and don't run Prettier or another formatter over the code. The repositories are deliberately not auto-formatted, and reformatting buries the real change.
@@ -187,7 +187,7 @@ The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run t
 1. Open the pull request from your fork against `main`. The title must be a conventional commit, `type(scope): subject`, where type is one of `feat`, `fix`, `perf`, `refactor`, `revert`, `docs`, `test`, `ci`, `build` or `chore`. Pull requests are squash-merged.
 2. Nothing runs when you open it. A maintainer reviews the change and adds the `ok-to-test` label, which runs two checks: **Guard** (step 4) and **PR checks**, which assembles the workspace from all the org repositories and runs lint, type check and unit tests for your repository.
 3. Any new push removes `ok-to-test`. A maintainer adds it again after reading the new commits.
-4. Guard fails if the pull request changes managed files: anything under `.github/` or `graphify-out/`, the `LICENSE` file, `docs/CODE_STYLE.md`, and in workspace the `oss/` folder and `CLAUDE.md`. Those files are generated from the upstream repository; propose changes to them in an issue.
+4. Guard fails if the pull request changes managed files: anything under `.github/` or `graphify-out/`, the `LICENSE` file, `infra/docs/CODE_STYLE.md`, and in workspace the `oss/` folder and `CLAUDE.md`. Those files are generated from the upstream repository; propose changes to them in an issue.
 5. Only the owner and the `maintainers` team can merge, and only once the checks pass.
 6. Merging starts a pipeline: **Pre-build** (lint, type check), then **Build** (tests, production build), then an approval stage. Once a maintainer approves, the change is opened as a pull request in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehwin/Jeffi_Stores) and ships with a later release. If an earlier contribution from the same repository is still waiting there, yours is added to that pull request as its own commit, with you as its author, and the review starts again. If it doesn't apply there, the repository gets an issue labelled `promotion-failed` and a maintainer brings it in by hand. When that release lands, the export brings it back to the org repository with nothing lost.
 

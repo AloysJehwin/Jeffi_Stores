@@ -1,7 +1,7 @@
 import { INDIA_REGION, currencySymbol } from '@jeffi/i18n'
 import type { AdminSearchEntry } from './types'
 
-// Component links: one titled section or labelled field on a page, found by scripts/component-anchors.mjs, opened at
+// Component links: one titled section or labelled field on a page, found by infra/scripts/component-anchors.mjs, opened at
 // `<page>?<tab>#c=<id>`. The hash comes after the query, so ap()'s /admin strip and the page's tab param leave it be.
 // The id comes from the label's i18n key, so one link works in every language.
 

@@ -6,8 +6,8 @@ active in the local control plane, resolvable at `{slug}.localhost`. No AWS, nev
 ## Create
 
 ```bash
-npx tsx scripts/local-tenant.ts <slug> --plan growth
-npx tsx scripts/local-tenant-admin.ts <slug> you@test.local "Your Name"
+npx tsx infra/scripts/local-tenant.ts <slug> --plan growth
+npx tsx infra/scripts/local-tenant-admin.ts <slug> you@test.local "Your Name"
 ```
 
 `local-tenant.ts` flags:
@@ -23,7 +23,7 @@ provisioner uses), and upserts the `tenants` + `tenant_infra` rows (status `acti
 ## One-time env for the tenant admin
 
 The `admin-{slug}` host requires a client cert in prod. For local use, skip that gate. Put it in
-`.env.local.overrides` (gitignored) — NOT `.env.local`, which `deploy/load-secrets.mjs` overwrites
+`.env.local.overrides` (gitignored) — NOT `.env.local`, which `infra/deploy/load-secrets.mjs` overwrites
 from Secrets Manager on every `predev`. The overrides file is merged on top and survives:
 
 ```
@@ -36,7 +36,7 @@ Restart `npm run dev` after changing it.
 ## Open
 
 `npm run dev` starts the four Next apps (storefront :3010, admin :3011, business :3012, controller :3013)
-behind a router on :3000 (`scripts/dev-router.ts`), which routes by host and path like the ingress, so the URLs
+behind a router on :3000 (`infra/scripts/dev-router.ts`), which routes by host and path like the ingress, so the URLs
 below are unchanged. `npm run dev:<app>` starts the router with one app when that's all you need.
 
 With `npm run dev` running:
@@ -61,8 +61,8 @@ plainly (no TLS, no IAM) using the dev `DATABASE_URL` credentials, guarded on
 ## Tear down
 
 ```bash
-npx tsx scripts/local-tenant.ts <slug> --drop   # recreates empty; or drop the DB + control rows by hand
+npx tsx infra/scripts/local-tenant.ts <slug> --drop   # recreates empty; or drop the DB + control rows by hand
 ```
 
-> `scripts/` is gitignored; these two are force-added. If they go missing, this doc has the usage
-> and the code lives at `scripts/local-tenant*.ts`.
+> `infra/scripts/` is gitignored; these two are force-added. If they go missing, this doc has the usage
+> and the code lives at `infra/scripts/local-tenant*.ts`.

@@ -1,4 +1,4 @@
-// Three-way merge of a draft against live (docs/plans/MULTI_DRAFT_PLAN.md).
+// Three-way merge of a draft against live (infra/docs/plans/MULTI_DRAFT_PLAN.md).
 // base = live when the draft started, mine = the draft, live = now. A draft stores the whole form,
 // so fields the admin never touched take the newer live value instead of reverting it.
 

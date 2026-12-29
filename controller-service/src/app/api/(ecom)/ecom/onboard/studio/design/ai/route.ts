@@ -16,7 +16,7 @@ import { WALLET_URL } from '@controller/lib/showcase-builder/build'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 180
 
-// The visual editor's "Change with AI" on a Showcase's selection (docs/plans/SITE_EDITOR_PLAN.md phase 4), while the
+// The visual editor's "Change with AI" on a Showcase's selection (infra/docs/plans/SITE_EDITOR_PLAN.md phase 4), while the
 // editor is on. Body: { blockId, ids, instruction, price? }. The section is the saved one (the editor saves first),
 // and the change counts as one AI correction: free within the week's allowance, else charged at the price the owner
 // saw ({ amount, currency }, or priceInr in rupees: lib/site-studio/corrections.ts). Saved inside the run, compiled

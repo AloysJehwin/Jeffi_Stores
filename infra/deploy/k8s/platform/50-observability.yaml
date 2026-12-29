@@ -1,7 +1,7 @@
 # Coroot (eBPF service map, per-endpoint latency/errors, logs) + Headlamp (cluster UI), both at
 # https://k8s.jeffistores.in behind the platform client CA. Razer's AI cluster ships to the same
 # Coroot over Tailscale (bootstrap/razer-agents.sh). Coroot's own settings and alert rules: 51-monitoring.yaml.
-# The apps' own traces and logs go to Coroot too (docs/plans/infra/OBSERVABILITY.md).
+# The apps' own traces and logs go to Coroot too (infra/docs/plans/infra/OBSERVABILITY.md).
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata: { name: coroot-operator, namespace: kube-system }

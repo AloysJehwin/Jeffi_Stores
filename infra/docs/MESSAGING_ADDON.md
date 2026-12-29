@@ -3,7 +3,7 @@
 A tenant store sends SMS or WhatsApp only when two things are true: its owner has bought the add-on for
 that channel, and the platform has assigned the store a sender (a DLT header or a WhatsApp number) in the
 platform's Twilio or AWS account. The flagship store is exempt and sends from the platform env.
-Design contract: `docs/plans/UPI_AND_MESSAGING_ADDON.md` §2.
+Design contract: `infra/docs/plans/UPI_AND_MESSAGING_ADDON.md` §2.
 
 ## Price
 
