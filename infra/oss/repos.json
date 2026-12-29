@@ -30,7 +30,7 @@
       "name": "workspace",
       "path": "",
       "include": [
-        "package.json", "package-lock.json", "infra/tsconfig.json", "infra/tsconfig.services.json",
+        "package.json", "package-lock.json", "tsconfig.json", "infra/tsconfig.json", "infra/tsconfig.services.json",
         "infra/vitest.config.ts", "infra/vitest.integration.config.ts", "infra/playwright.config.ts",
         "infra/.eslintrc.services.cjs", ".editorconfig", ".gitignore", ".env.example",
         "infra/scripts/db-files.mjs", "infra/scripts/check-api-test-mirror.mjs", "infra/scripts/gen-admin-manifest.ts",

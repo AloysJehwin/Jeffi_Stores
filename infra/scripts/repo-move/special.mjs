@@ -124,6 +124,8 @@ export function reposJson(text, f, ctx, runFix) {
     const leaf = keys.at(-1) === '[]' ? keys.at(-2) : keys.at(-1)
     if (keys[0] !== 'repos' && keys[0] !== 'planned' && keys[0] !== 'managed') return null
     if (keys[0] === 'managed' || leaf === 'path' || leaf === 'include') {
+      // Already there in the new layout (the root tsconfig.json, added after the move).
+      if (keys[0] !== 'managed' && ctx.newTree.has(v.replace(/\/$/, ''))) return null
       const out = v && mapPath(v.replace(/\/$/, '')) + (v.endsWith('/') ? '/' : '')
       if (out && out !== v) ctx.log.push({ file: f.old, rule: 'repos', from: v, to: out })
       return out

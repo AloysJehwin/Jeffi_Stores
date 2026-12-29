@@ -51,6 +51,7 @@ export const KEPT = {
   'README.md, LICENSE, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md': 'GitHub shows and checks them at the root',
   '.gitignore, .git-blame-ignore-revs, .editorconfig': 'git, GitHub blame and editors read them at the root',
   'package.json, package-lock.json': 'npm workspaces',
+  'tsconfig.json': 'only extends infra/tsconfig.json: tsx takes its settings from the folder a script is started in',
   'CLAUDE.md, .claude/': 'Claude',
   '.dockerignore': 'Docker reads it at the root of the build context, which is the repository',
   '.env.example': 'the template of the root .env files that apps and scripts read from the root',

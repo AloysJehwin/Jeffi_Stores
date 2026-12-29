@@ -20,7 +20,9 @@ A one-off: every service gets its own `<name>-service` folder at the root, and e
 
 Stays at the root, each for a reason given in `layout.mjs` (`KEPT`): `.github/`, the GitHub files (README, LICENSE,
 CONTRIBUTING, CODE_OF_CONDUCT, SECURITY), `.gitignore` and friends, `package.json` with its lock, `CLAUDE.md` and
-`.claude/`, `.dockerignore`, `.env.example`, and `certs/` (pods mount it at `/app/certs`).
+`.claude/`, `.dockerignore`, `.env.example`, `certs/` (pods mount it at `/app/certs`), and a `tsconfig.json` that
+only extends `infra/tsconfig.json`: tsx takes its settings from the folder a script is started in, so a script
+started at the root that imports `@/` or `@controller/` needs it. Added after the move, so a rerun leaves it alone.
 
 ## The root database/ folder
 

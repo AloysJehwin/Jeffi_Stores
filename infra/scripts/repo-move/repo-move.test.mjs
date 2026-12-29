@@ -106,6 +106,15 @@ test('lockfile, repo list and package metadata by key', () => {
   assert.equal(pkg.repository.directory, 'infra/shared/cli')
 })
 
+test('a rerun leaves the root tsconfig.json, which only extends infra/tsconfig.json', { skip: OLD_LAYOUT && 'the move has not run' }, () => {
+  const c = makeContext([...NEW, 'tsconfig.json'])
+  const list = JSON.stringify({ repos: [{ name: 'workspace', path: '', include: ['tsconfig.json', 'tsconfig.services.json'] }] })
+  const out = JSON.parse(rewriteText({ old: 'oss/repos.json', new: 'infra/oss/repos.json' }, list, c).text)
+  assert.deepEqual(out.repos[0].include, ['tsconfig.json', 'infra/tsconfig.services.json'])
+  const shim = fs.readFileSync(path.join(REPO, 'tsconfig.json'), 'utf8')
+  assert.equal(rewriteText({ old: 'tsconfig.json', new: 'tsconfig.json' }, shim, c).text, shim)
+})
+
 test('ignore files and Dockerfile comments', () => {
   assert.equal(rw('.gitignore', '# see docs/x.md\n/scripts/*\n!/scripts/a.mjs\n'), '# see infra/docs/x.md\n/infra/scripts/*\n!/infra/scripts/a.mjs\n')
   // A whole folder that splits: a line for every part, with the same owners; a second run changes nothing.

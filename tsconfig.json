@@ -1,0 +1,4 @@
+{
+  // tsx takes its settings from the folder it is started in: scripts started at the root get the paths from here.
+  "extends": "./infra/tsconfig.json"
+}
