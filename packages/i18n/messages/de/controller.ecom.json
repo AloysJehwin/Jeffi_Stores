@@ -4382,6 +4382,7 @@
       "offConfirmTitle": "Automatische Zahlung deaktivieren?",
       "offConfirmUntil": "{host} bleibt bis {date} online und geht danach offline. Ihre Seite und Ihre Anfragen bleiben erhalten.",
       "offConfirm": "{host} bleibt vorerst online und geht danach offline. Ihre Seite und Ihre Anfragen bleiben erhalten.",
+      "offConfirmLanguages": "Die weiteren Sprachen enden zur gleichen Zeit.",
       "autopayOffDone": "Die automatische Zahlung ist deaktiviert",
       "onSubscription": "Ihre Website läuft jetzt über Ihr Abonnement",
       "nowLive": "Ihre Website ist online",

@@ -4382,6 +4382,7 @@
       "offConfirmTitle": "Désactiver le paiement automatique ?",
       "offConfirmUntil": "{host} reste en ligne jusqu’au {date}, puis sera hors ligne. Votre page et vos demandes sont conservées.",
       "offConfirm": "{host} reste en ligne, puis sera hors ligne. Votre page et vos demandes sont conservées.",
+      "offConfirmLanguages": "Les autres langues prennent fin en même temps.",
       "autopayOffDone": "Le paiement automatique est désactivé",
       "onSubscription": "Votre site est inclus dans votre abonnement",
       "nowLive": "Votre site est en ligne",

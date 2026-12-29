@@ -271,4 +271,62 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
     expect(new Date(body.deadline).getTime()).toBe(new Date(grace).getTime())
     expect(body.quote.lines).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'messaging_addon', amountPaise: 50000 })]))
   })
+
+  // ── a Showcase site taken off in its free days ────────────────────────────
+  it('a site taken off in its free days takes its languages along: after the trial nothing is left to charge, month after month', async () => {
+    ownerSidCookie = sid
+    const ws = crypto.randomUUID()
+    const siteId = crypto.randomUUID()
+    const wsSlug = `${slug}-site`
+    const mine = () => rz.created.filter(c => c.notes?.tenant_id === ws)
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1,$2,'API Test Showcase','active','{store}'::text[])`, [ws, wsSlug])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1,$2)`, [ownerId, ws])
+    await cp.query(
+      `INSERT INTO showcase_sites (id, tenant_id, owner_id, slug, status, page, published_at, trial_ends_at, paid_until)
+       VALUES ($1, $2, $3, $4, 'live', '{}'::jsonb, now(), now() + interval '3 days', now() + interval '3 days')`,
+      [siteId, ws, ownerId, `apitest-site-${siteId.slice(0, 8)}`]
+    )
+    const hosting = (await import('@controller/app/api/(ecom)/ecom/showcase/[siteId]/hosting/route')).POST as any
+    const post = async (body: unknown) =>
+      hosting(await apiRequest('POST', `http://localhost/api/ecom/showcase/${siteId}/hosting?tenant=${wsSlug}`, { body }), { params: Promise.resolve({ siteId }) })
+    try {
+      // Autopay with more languages in the free days: one checkout that charges from the trial end.
+      expect((await post({ action: 'autopay', languages: true })).status).toBe(402)
+      expect(mine()).toHaveLength(1)
+      const first = mine()[0]
+      expect(first.start_at).toBeGreaterThan(nowSec)
+      await webhookPOST(await signed('subscription.authenticated', { id: first.id, status: 'authenticated', notes: { tenant_id: ws } }, undefined, nowSec + 30))
+
+      // Taken off before the trial ends: nothing stays on the bill, so it is cancelled and nothing replaces it.
+      expect((await post({ action: 'renew_off' })).status).toBe(200)
+      expect(rz.cancelled.map(c => c.id)).toContain(first.id)
+      expect(mine()).toHaveLength(1)
+      expect((await cp.query(`SELECT kind, status, subscription_id FROM billing_lines WHERE tenant_id = $1 ORDER BY kind`, [ws])).rows).toEqual([
+        { kind: 'showcase_multilingual', status: 'trial', subscription_id: null },
+        { kind: 'showcase_site', status: 'trial', subscription_id: null },
+      ])
+
+      // Razorpay ends it; the trial runs out; the sweep runs at the trial end and on the next two monthly dates.
+      await webhookPOST(await signed('subscription.cancelled', { id: first.id, status: 'cancelled', notes: { tenant_id: ws } }, undefined, nowSec + 40))
+      await cp.query(`UPDATE billing_lines SET trial_ends_at = now() - interval '1 minute' WHERE tenant_id = $1`, [ws])
+      await cp.query(`UPDATE showcase_sites SET trial_ends_at = now() - interval '1 minute', paid_until = now() - interval '1 minute' WHERE id = $1`, [siteId])
+      const { runBillingSweep } = await import('@controller/lib/billing/sweep')
+      for (let run = 0; run < 3; run++) await runBillingSweep()
+      expect((await cp.query(`SELECT kind, status FROM billing_lines WHERE tenant_id = $1 ORDER BY kind`, [ws])).rows).toEqual([
+        { kind: 'showcase_multilingual', status: 'ended' },
+        { kind: 'showcase_site', status: 'ended' },
+      ])
+      expect((await cp.query(`SELECT status FROM billing_subscriptions WHERE tenant_id = $1`, [ws])).rows).toEqual([{ status: 'cancelled' }])
+      expect((await cp.query(`SELECT count(*)::int AS n FROM billing_charges WHERE tenant_id = $1`, [ws])).rows[0].n).toBe(0)
+      expect(mine()).toHaveLength(1)
+      expect((await cp.query(`SELECT status FROM showcase_sites WHERE id = $1`, [siteId])).rows[0].status).toBe('paused')
+    } finally {
+      for (const t of ['razorpay_subscription_index', 'billing_charges', 'billing_lines', 'billing_subscriptions', 'settlement_ledger']) {
+        await cp.query(`DELETE FROM ${t} WHERE tenant_id = $1`, [ws]).catch(() => {})
+      }
+      await cp.query(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]).catch(() => {})
+      await cp.query(`DELETE FROM owner_tenants WHERE tenant_id = $1`, [ws]).catch(() => {})
+      await cp.query(`DELETE FROM tenants WHERE id = $1`, [ws]).catch(() => {})
+    }
+  })
 })

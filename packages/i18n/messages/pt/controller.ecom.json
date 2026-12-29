@@ -4382,6 +4382,7 @@
       "offConfirmTitle": "Desativar o pagamento automático?",
       "offConfirmUntil": "{host} ficará no ar até {date} e depois sairá do ar. Sua página e suas mensagens serão mantidas.",
       "offConfirm": "{host} ficará no ar por enquanto e depois sairá do ar. Sua página e suas mensagens serão mantidas.",
+      "offConfirmLanguages": "Os idiomas extras terminam ao mesmo tempo.",
       "autopayOffDone": "Pagamento automático desativado",
       "onSubscription": "Seu site está na sua assinatura",
       "nowLive": "Seu site está no ar",

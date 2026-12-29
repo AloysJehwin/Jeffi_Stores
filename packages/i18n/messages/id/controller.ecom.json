@@ -4382,6 +4382,7 @@
       "offConfirmTitle": "Nonaktifkan pembayaran otomatis?",
       "offConfirmUntil": "{host} tetap online hingga {date}, lalu akan offline. Halaman dan pertanyaan masuk Anda tetap disimpan.",
       "offConfirm": "{host} tetap online untuk sementara, lalu akan offline. Halaman dan pertanyaan masuk Anda tetap disimpan.",
+      "offConfirmLanguages": "Bahasa tambahan berakhir pada saat yang sama.",
       "autopayOffDone": "Pembayaran otomatis nonaktif",
       "onSubscription": "Situs Anda termasuk dalam langganan Anda",
       "nowLive": "Situs Anda sudah online",

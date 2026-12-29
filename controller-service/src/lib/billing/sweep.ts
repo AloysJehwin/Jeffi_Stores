@@ -6,13 +6,13 @@ import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@
 import { triggerProvisioning, type ProvisioningReason } from '@controller/lib/provisioning/trigger'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { DAY_MS, effectivePaise, lineLabels, listLines, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
-import { abandonPending, currentSubscription, isPaying, toSubscription, type BillingSubscription } from './subscription'
+import { abandonPending, applyChange, currentSubscription, isPaying, toSubscription, type BillingSubscription, type Payer } from './subscription'
 import { extendEntitlements } from './entitlements'
 import { notifyBilling, type BillingNotice } from './notify'
 
 // The daily billing_sweep cron: trial reminders and trial-end pauses, grace-end pauses, lines reaching their end,
-// migration notices and deadlines, abandoned checkouts, a subscriptions.fetch catch-up for missed webhooks, and the same
-// for site designs paid for in the wizard, with their tax invoices.
+// languages whose site stopped, migration notices and deadlines, abandoned checkouts, a subscriptions.fetch catch-up
+// for missed webhooks, and the same for site designs paid for in the wizard, with their tax invoices.
 
 export const TRIAL_REMIND_DAYS = 2 // day 5 of the 7-day trial
 export const COUPON_TRIAL_REMIND_DAYS = 7 // an add-on a coupon made free for months
@@ -176,6 +176,40 @@ async function graceEnds(run: SweepRun): Promise<void> {
   }
 }
 
+async function workspacePayer(tenantId: string): Promise<Payer | null> {
+  const r = await pool().query<{ email: string | null; name: string | null }>(
+    `SELECT o.email, o.name FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id WHERE ot.tenant_id = $1 ORDER BY (ot.role = 'owner') DESC, ot.created_at LIMIT 1`,
+    [tenantId]
+  )
+  const o = r.rows[0]
+  return o?.email ? { email: o.email, name: o.name } : null
+}
+
+/** Languages whose site has no running line (taken off, paused for good, deleted, or ended by a failed payment) end too. */
+async function orphanLanguages(run: SweepRun): Promise<void> {
+  const r = await pool().query(
+    `SELECT l.* FROM billing_lines l
+      WHERE l.kind = 'showcase_multilingual' AND l.status IN ('trial','active','awaiting_payment')
+        AND NOT EXISTS (SELECT 1 FROM billing_lines s JOIN showcase_sites x ON x.id::text = s.ref
+                         WHERE s.tenant_id = l.tenant_id AND s.kind = 'showcase_site' AND s.ref = l.ref AND s.status <> 'ended')`
+  )
+  for (const l of r.rows.map(toLine)) {
+    try {
+      const current = await currentSubscription(l.tenantId)
+      if (isPaying(current) && (l.status === 'active' || l.subscriptionId === current!.id)) {
+        const payer = await workspacePayer(l.tenantId)
+        if (!payer) continue
+        await applyChange(l.tenantId, { remove: [{ kind: l.kind, ref: l.ref }] }, payer)
+      }
+      // A paid line now runs to its cycle end ('ending'); the rest ends today.
+      await pool().query(`UPDATE billing_lines SET status = 'ended', ends_at = now(), updated_at = now() WHERE id = $1 AND status IN ('trial','active','awaiting_payment')`, [l.id])
+      run.linesEnded++
+    } catch (e) {
+      run.failed.push({ what: 'languages', error: errText(e) })
+    }
+  }
+}
+
 /** Legacy wallet lines: the announcement, a reminder before the deadline, and the deadline itself. */
 async function migrations(run: SweepRun): Promise<void> {
   const r = await pool().query(`SELECT * FROM billing_lines WHERE status = 'legacy_wallet' ORDER BY tenant_id, created_at`)
@@ -309,6 +343,7 @@ export async function runBillingSweep(): Promise<SweepRun> {
     run.linesEnded = r.ended
     run.storesClosed = r.stores
   })
+  await step('languages', () => orphanLanguages(run))
   await step('closing', async () => (run.storesClosed += await closeDueStores()))
   await step('migrations', () => migrations(run))
   await step('abandoned', () => abandoned(run))

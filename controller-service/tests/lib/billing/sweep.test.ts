@@ -29,10 +29,13 @@ const rz = vi.hoisted(() => ({ cancelSubscription: vi.fn(), getSubscription: vi.
 vi.mock('@controller/lib/payments/razorpay-subscriptions', () => rz)
 const trigger = vi.hoisted(() => vi.fn().mockResolvedValue({ ok: true }))
 vi.mock('@controller/lib/provisioning/trigger', () => ({ triggerProvisioning: trigger }))
-const subs = vi.hoisted(() => ({ current: null as any, abandonPending: vi.fn().mockResolvedValue(1) }))
+const subs = vi.hoisted(() => ({ current: null as any, abandonPending: vi.fn().mockResolvedValue(1), applyChange: vi.fn() }))
 vi.mock('@controller/lib/billing/subscription', async () => {
   const actual = await vi.importActual<any>('@controller/lib/billing/subscription')
-  return { toSubscription: actual.toSubscription, isPaying: actual.isPaying, abandonPending: subs.abandonPending, currentSubscription: vi.fn(async () => subs.current) }
+  return {
+    toSubscription: actual.toSubscription, isPaying: actual.isPaying, abandonPending: subs.abandonPending, applyChange: subs.applyChange,
+    currentSubscription: vi.fn(async () => subs.current),
+  }
 })
 const lines = vi.hoisted(() => ({ list: [] as any[] }))
 vi.mock('@controller/lib/billing/lines', async () => {
@@ -66,6 +69,7 @@ beforeEach(() => {
   subs.current = null
   lines.list = []
   rz.cancelSubscription.mockResolvedValue({})
+  subs.applyChange.mockResolvedValue({ status: 'cancelled' })
   design.sweepDesignPayments.mockResolvedValue(0)
   delete process.env.RAZORPAY_KEY_ID
   delete process.env.RAZORPAY_KEY_SECRET
@@ -145,6 +149,36 @@ describe('grace and ends', () => {
     expect(trigger).toHaveBeenCalledWith(expect.objectContaining({ action: 'deprovision', tenantId: T, reason: 'missed_payment' }))
     // Lowered prices whose date has come apply first.
     expect(st.calls[0].sql).toContain('amount_paise = next_amount_paise')
+  })
+})
+
+describe('languages without a running site', () => {
+  const ends = () => st.calls.filter(c => c.sql.includes("SET status = 'ended', ends_at = now()") && c.sql.includes('WHERE id = $1')).map(c => c.params)
+
+  it('leave the paying subscription through a change, and one no subscription pays for ends at once', async () => {
+    const paid = line({ kind: 'showcase_multilingual', ref: 'site-5', status: 'active', subscriptionId: 'bs-cur' })
+    const free = line({ kind: 'showcase_multilingual', ref: 'site-6', status: 'trial', trialEndsAt: iso(Date.now() + DAY) })
+    subs.current = sub()
+    st.answers.push({ frag: "l.kind = 'showcase_multilingual' AND l.status IN", rows: [row(paid), row(free)] })
+    st.answers.push({ frag: 'JOIN owners o', rows: [{ email: 'owner@shop.test', name: 'Owner' }] })
+    const run = await runBillingSweep()
+    expect(run.failed).toEqual([])
+    expect(subs.applyChange).toHaveBeenCalledTimes(1)
+    expect(subs.applyChange).toHaveBeenCalledWith(T, { remove: [{ kind: 'showcase_multilingual', ref: 'site-5' }] }, { email: 'owner@shop.test', name: 'Owner' })
+    expect(ends()).toEqual([[paid.id], [free.id]])
+    expect(run.linesEnded).toBe(2)
+  })
+
+  it('a change that fails leaves its line for the next run and stops no other', async () => {
+    const paid = line({ kind: 'showcase_multilingual', ref: 'site-7', status: 'active', subscriptionId: 'bs-cur' })
+    const free = line({ kind: 'showcase_multilingual', ref: 'site-8', status: 'awaiting_payment' })
+    subs.current = sub()
+    subs.applyChange.mockRejectedValueOnce(new Error('razorpay down'))
+    st.answers.push({ frag: "l.kind = 'showcase_multilingual' AND l.status IN", rows: [row(paid), row(free)] })
+    st.answers.push({ frag: 'JOIN owners o', rows: [{ email: 'owner@shop.test', name: null }] })
+    const run = await runBillingSweep()
+    expect(run.failed).toEqual([{ what: 'languages', error: 'razorpay down' }])
+    expect(ends()).toEqual([[free.id]])
   })
 })
 

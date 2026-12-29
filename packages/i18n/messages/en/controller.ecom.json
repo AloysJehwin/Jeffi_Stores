@@ -4382,6 +4382,7 @@
       "offConfirmTitle": "Turn off autopay?",
       "offConfirmUntil": "{host} stays online until {date}, then goes offline. Your page and enquiries are kept.",
       "offConfirm": "{host} stays online, then goes offline. Your page and enquiries are kept.",
+      "offConfirmLanguages": "More languages end at the same time.",
       "autopayOffDone": "Autopay is off",
       "onSubscription": "Your site is on your subscription",
       "nowLive": "Your site is live",

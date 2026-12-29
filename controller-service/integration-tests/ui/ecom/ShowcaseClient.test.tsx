@@ -177,6 +177,18 @@ describe('ShowcaseClient', () => {
     expect(screen.getByRole('button', { name: 'Keep your site live' })).toBeInTheDocument()
   })
 
+  it('with more languages on, the question says they end with the site', async () => {
+    mockFetch(true, site())
+    confirm.mockClear()
+    confirm.mockResolvedValueOnce(false)
+    view(site(), null, { multilingual: { priceInr: 99, lineStatus: 'active', endsAt: null, checkoutUrl: null, active: true, canAdd: true } })
+    fireEvent.click(screen.getByRole('button', { name: /Turn off autopay/ }))
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(confirm.mock.calls[0][0].message).toBe(
+      'acme.jeffi.site stays online until 15 Dec 2026, then goes offline. Your page and enquiries are kept. More languages end at the same time.'
+    )
+  })
+
   it('an unfinished payment leads back to Razorpay, with the price beside', () => {
     view(site({ checkoutUrl: 'https://rzp.io/approve', autopay: false }))
     expect(heading('Your payment isn’t finished')).toBeInTheDocument()

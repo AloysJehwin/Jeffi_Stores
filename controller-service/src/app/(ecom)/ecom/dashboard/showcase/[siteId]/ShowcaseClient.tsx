@@ -135,11 +135,15 @@ export default function ShowcaseClient({
   const DONE: Record<HostingAct, string> = { publish: 'showcase.site.nowLive', autopay: 'showcase.site.autopaySet', renew_on: 'showcase.site.autopaySet', resume: 'showcase.site.liveAgain' }
   const onAct = (a: HostingAct, languages?: boolean) => act(a, t(DONE[a]), languages)
 
+  const languagesOn = !!multilingual && ['active', 'trial', 'awaiting_payment'].includes(multilingual.lineStatus ?? '')
+
   async function autopayOff() {
     const last = s.free ? s.trialEndsAt : s.paidUntil
+    const off = last ? t('showcase.site.offConfirmUntil', { host: s.host, date: showcaseDay(last, locale) }) : t('showcase.site.offConfirm', { host: s.host })
     const ok = await confirm({
       title: t('showcase.site.offConfirmTitle'),
-      message: last ? t('showcase.site.offConfirmUntil', { host: s.host, date: showcaseDay(last, locale) }) : t('showcase.site.offConfirm', { host: s.host }),
+      // The languages leave the bill with the site.
+      message: languagesOn ? `${off} ${t('showcase.site.offConfirmLanguages')}` : off,
       confirmLabel: t('showcase.actions.turnOffAutopay'),
       variant: 'danger',
     })
@@ -163,7 +167,6 @@ export default function ShowcaseClient({
         ? t('showcase.status.offlineUnpaid')
         : t('showcase.status.pausedByYou')
       : `${t('shared.serviceStatus.live')} · ${hostingLabel}`
-  const languagesOn = !!multilingual && ['active', 'trial', 'awaiting_payment'].includes(multilingual.lineStatus ?? '')
   const names = offeredNames(locale)
   const paying = kind === 'pay' || kind === 'finishPay' || kind === 'renew'
   const daysLive = now && s.publishedAt ? (now - Date.parse(s.publishedAt)) / DAY : 0

@@ -54,8 +54,9 @@ export async function POST(request: NextRequest, { params }: Params) {
   else if (action === 'pay') r = await payShowcaseNow(site.id)
   else if (action === 'autopay' || action === 'renew_on') r = await addShowcaseToSubscription(site.id, opts)
   else if (site.tenantId) {
-    // renew_off: the site leaves the subscription at the end of the paid cycle.
-    await applyChange(site.tenantId, { remove: [{ kind: 'showcase_site', ref: site.id }] }, { email: ctx.owner.email, name: ctx.owner.name })
+    // renew_off: the site and its languages leave the subscription at the end of the paid cycle.
+    const remove = [{ kind: 'showcase_site' as const, ref: site.id }, { kind: 'showcase_multilingual' as const, ref: site.id }]
+    await applyChange(site.tenantId, { remove }, { email: ctx.owner.email, name: ctx.owner.name })
   }
   if (r && !r.ok) return failed(r)
   const fresh = await getOwnedShowcase(site.id, ctx.owner.id)
