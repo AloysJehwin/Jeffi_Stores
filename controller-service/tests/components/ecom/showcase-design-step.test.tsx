@@ -340,11 +340,13 @@ describe('SectionRows', () => {
 })
 
 describe('doneText', () => {
-  const known = new Set(['showcase.design.done.needs', 'showcase.design.kinds.services'])
-  const t = Object.assign((key: string, v?: Record<string, string | number>) => (key === 'showcase.design.kinds.services' ? 'Leistungen' : `${key}:${JSON.stringify(v ?? {})}`), { has: (key: string) => known.has(key) })
+  const known = new Set(['showcase.design.done.needs', 'showcase.design.done.sectionMoved', 'showcase.design.kinds.services'])
+  const KINDS: Record<string, string> = { 'showcase.design.kinds.services': 'Leistungen', 'showcase.design.kinds.reviews': 'Bewertungen' }
+  const t = Object.assign((key: string, v?: Record<string, string | number>) => KINDS[key] ?? `${key}:${JSON.stringify(v ?? {})}`, { has: (key: string) => known.has(key) })
 
   it('says the sentence in the portal\'s language, the section in it too, and the English one when it has none', () => {
     expect(doneText(t, { ok: false, said: 'The services can show once the site has three services.', message: { key: 'needs', values: { section: 'services', count: 3 } } })).toBe('showcase.design.done.needs:{"section":"Leistungen","count":3}')
+    expect(doneText(t, { ok: true, said: 'The services are before the reviews now.', message: { key: 'sectionMoved', values: { section: 'services', place: 'before', other: 'reviews' } } })).toBe('showcase.design.done.sectionMoved:{"section":"Leistungen","place":"before","other":"Bewertungen"}')
     expect(doneText(t, { ok: true, said: 'The reviews now come first.', message: { key: 'unknown' } })).toBe('The reviews now come first.')
     expect(doneText(t, { ok: true, said: 'The reviews now come first.' })).toBe('The reviews now come first.')
   })

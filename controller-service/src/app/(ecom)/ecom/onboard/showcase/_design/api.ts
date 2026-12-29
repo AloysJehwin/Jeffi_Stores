@@ -22,7 +22,7 @@ export function doneText(t: Translate, done: ChangeDone): string {
   if (!key || !t.has(key)) return done.said
   const values = { ...done.message?.values }
   // i18n-keys: controller.ecom.showcase.design.kinds.*
-  if (isSectionKind(values.section)) values.section = t(`showcase.design.kinds.${values.section}`)
+  for (const k of ['section', 'other']) if (isSectionKind(values[k])) values[k] = t(`showcase.design.kinds.${values[k]}`)
   return t(key, values)
 }
 
