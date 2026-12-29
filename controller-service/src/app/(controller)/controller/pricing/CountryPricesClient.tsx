@@ -10,6 +10,7 @@ import { Badge, TabAction, api, type Col } from '@/components/admin/kit/core'
 import { CardTable } from '@/components/admin/kit/card-table'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
+import ClosableNote from '@/components/ui/ClosableNote'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { PLATFORM_CURRENCY, usePlatformMoney } from '@/hooks/usePlatformMoney'
 import CountryBillingSettings, { type BillingSettingsView } from './CountryBillingSettings'
@@ -198,7 +199,9 @@ export default function CountryPricesClient() {
   return (
     <div className="space-y-4">
       {canWrite && missing > 0 && <TabAction onClick={fill} disabled={filling} icon={<FilePlus2 className="h-4 w-4" />} label={t('pricing.countries.fill')} />}
-      <p className="max-w-3xl text-sm text-foreground-secondary">{t('pricing.countries.intro')}</p>
+      <ClosableNote id="country-prices-intro" tone="muted" className="max-w-3xl">
+        {t('pricing.countries.intro')}
+      </ClosableNote>
       <div className="flex flex-wrap gap-2">
         <Badge tone={view.enabled ? 'green' : 'muted'}>{view.enabled ? t('pricing.countries.switchOn') : t('pricing.countries.switchOff')}</Badge>
         <Badge tone="muted">{t('pricing.countries.billed', { currencies: view.billed.join(', ') })}</Badge>
