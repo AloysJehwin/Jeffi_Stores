@@ -16,17 +16,17 @@ export const dynamic = 'force-dynamic'
 
 const Body = z.object({ confirm: z.string().trim().min(1).max(63), walletAckInr: z.number().nonnegative().nullable().optional() })
 
-async function gate(request: NextRequest, need: 'read' | 'write') {
+async function gate(request: NextRequest, scope: string) {
   const refused = await controllerHostRefusal(request)
   if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, `ecom_customers:${need}`)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!hasScope(admin.role, admin.scopes, scope)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   return admin
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const admin = await gate(request, 'read')
+  const admin = await gate(request, 'ecom_customers:read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
   const preview = await deletePreview(id)
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const admin = await gate(request, 'write')
+  const admin = await gate(request, 'ecom_customers:write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
   const parsed = parseBody(Body, await request.json().catch(() => null))
