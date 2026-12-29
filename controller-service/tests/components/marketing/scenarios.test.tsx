@@ -90,6 +90,7 @@ describe('ScenarioList', () => {
     const calls = stubApi(serve([row('plan_unpaid')]))
     render(<ScenarioList canWrite />)
     await screen.findByText('One message per person')
+    expect(screen.getByText(/Outreach itself doesn't wait\..*as long as the campaign runs\./)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     fireEvent.change(field('Days between two messages'), { target: { value: '0' } })
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)

@@ -68,10 +68,10 @@ describe.skipIf(!API_DB_ENABLED)('one pause per person (real DB)', () => {
     ids.leads.push(c.rows[0].id)
     await cp.query(`INSERT INTO outreach_messages (contact_id, direction, status, created_at) VALUES ($1, $2, $3, $4)`, [c.rows[0].id, direction, status, ago(days)])
   }
-  const talk = async (who: string, status: string, ownerWrote: number, last = ownerWrote) => {
+  const talk = async (who: string, status: string, ownerWrote: number, last = ownerWrote, typedPhone: string | null = null) => {
     const r = await cp.query(
-      `INSERT INTO owner_support_conversations (channel, contact_email, status, reply_token, last_owner_message_at, last_message_at) VALUES ('email', $1, $2, $3, $4, $5) RETURNING id`,
-      [mail(who), status, crypto.randomBytes(12).toString('hex'), ago(ownerWrote), ago(last)]
+      `INSERT INTO owner_support_conversations (channel, contact_email, contact_phone, status, reply_token, last_owner_message_at, last_message_at) VALUES ('email', $1, $2, $3, $4, $5, $6) RETURNING id`,
+      [mail(who), typedPhone, status, crypto.randomBytes(12).toString('hex'), ago(ownerWrote), ago(last)]
     )
     ids.talks.push(r.rows[0].id)
   }
@@ -201,6 +201,10 @@ describe.skipIf(!API_DB_ENABLED)('one pause per person (real DB)', () => {
     const id = await campaign('Imported', [step], segment)
     expect((await engine.dryRun(id)).first[0]).toMatchObject({ eligible: 4, duplicates: 0, held: 0 })
     expect(await run(id)).toMatchObject({ sent: 4, skipped: 0, completed: true })
+    // Nor does a talk hold everybody who typed "NA" as their phone.
+    await owner('typed', { draftPhone: 'NA' })
+    await talk('someone', 'open', 1, 1, 'NA')
+    expect(await pause.holds([{ email: mail('typed'), phone: null }, { email: mail('someone'), phone: null }], 3)).toEqual([null, { reason: 'support', until: null }])
   })
 
   it('writes a step once to somebody who stands there as two contacts, days apart too', async () => {
@@ -216,10 +220,12 @@ describe.skipIf(!API_DB_ENABLED)('one pause per person (real DB)', () => {
   })
 
   it('tries the other address of somebody whose first one failed', async () => {
-    m.deliver.mockResolvedValueOnce({ status: 'failed', reason: 'no such mailbox' })
-    const id = await campaign('Retry', [step], await list([{ email: mail('dead'), phone: phone(31) }, { email: mail('alive'), phone: phone(31) }]))
-    expect(await run(id)).toMatchObject({ sent: 1, failed: 1, skipped: 0 })
-    expect(await rows(id)).toEqual({ dead: 'no such mailbox', alive: 'sent' })
+    m.deliver.mockImplementation(async (_channel: string, _step: unknown, to: string) => (to.includes('dead') ? { status: 'failed', reason: 'no such mailbox' } : { status: 'sent' }))
+    const id = await campaign('Retry', [step], await list([{ email: mail('dead'), phone: phone(31) }, { email: mail('alive'), phone: phone(31) }, { email: mail('dead2'), phone: phone(32) }]))
+    expect(await run(id)).toMatchObject({ sent: 1, failed: 2, skipped: 0 })
+    await add(ids.datasets.at(-1)!, [{ email: mail('later'), phone: phone(32) }])
+    expect(await run(id)).toMatchObject({ sent: 1, failed: 0, skipped: 0 })
+    expect(await rows(id)).toEqual({ dead: 'no such mailbox', alive: 'sent', dead2: 'no such mailbox', later: 'sent' })
   })
 
   it('sends a coupon only to people it is for, and says why the others get none', async () => {
