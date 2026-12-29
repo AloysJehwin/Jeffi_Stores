@@ -46,9 +46,23 @@ describe('loadStepStats', () => {
     expect(values()[0]).toBe('wf-1')
     expect(sql()).toContain('NOT COALESCE(r.is_test OR r.is_dry, false)')
     expect(sql()).not.toContain('r.version_id')
-    // A wait lasts from the park to the node's first result after it; it is still open only while the run is.
-    expect(sql()).toContain("st.started_at >= pk.parked")
     expect(sql()).toContain("r.status IN ('running', 'waiting') AS is_open")
+  })
+
+  it("measures each park to its own resume, and a timer to the run's next step or to wake_at while the run stands there", async () => {
+    h.query.mockResolvedValue({ rows: [{ node_id: 'd', node_type: 'delay', runs: 5, failed: 0, held: 0, retries: 0, top_error: null, waited: 5, still: 5, wait_p50: 172800000, wait_p90: 172800000 }] })
+    expect(await loadStepStats('wf-1', null, period)).toEqual([
+      { nodeId: 'd', type: 'delay', runs: 5, failed: 0, held: 0, retries: 0, topError: null, waited: 5, stillWaiting: 5, waitP50Ms: 172800000, waitP90Ms: 172800000 },
+    ])
+    // A park ends at the node's next result after it; a re-wait goes on with the park before it.
+    expect(sql()).toContain("min(st.started_at) FILTER (WHERE st.status IN ('ok', 'error')) OVER (w ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS resumed")
+    expect(sql()).toContain("WHERE status = 'waiting' AND prev IS DISTINCT FROM 'waiting'")
+    expect(sql()).toContain('is_open AND resumed IS NULL AS still')
+    // A timer is its one 'ok' row holding only the time; it lasts to the next step of its run, else to wake_at.
+    expect(sql()).toContain("s.status = 'ok' AND s.port = 'out' AND s.output = jsonb_build_object('until', s.output->'until')")
+    expect(sql()).toContain('lead(st.started_at) OVER (PARTITION BY st.run_id, st.branch_id ORDER BY st.started_at, st.id) AS next_at')
+    expect(sql()).toContain('COALESCE(next_at, CASE WHEN is_open THEN COALESCE(wake_at, until_at) END), is_open AND next_at IS NULL')
+    expect(sql()).toContain('WHERE until_at > started_at')
   })
 
   it("reads an ask step's exits, and only test runs when asked", async () => {

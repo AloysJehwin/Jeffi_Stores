@@ -1,6 +1,7 @@
 // One workflow's step log for a period (workflow_steps, one row per node run): for the runs that started then, how many
 // reached each node, failed or were held there, retried, and how long they waited at a node that parks the run. A park
-// writes a 'waiting' row; the resume writes the node's next row, so a wait lasts from the one to the other.
+// writes a 'waiting' row and lasts to the node's next row, its resume (a re-wait goes on with it). A timer writes one
+// 'ok' row with the time it holds the run until and lasts to the run's next step, or to wake_at while the run stands there.
 // Test and dry runs are left out, or with `tests` only test runs count. An ask step's exits say how its question went.
 
 import type { Period } from '@/lib/overview/period'
@@ -38,20 +39,35 @@ export async function loadStepStats(workflowId: string, versionId: string | null
   if (versionId) where.push(`r.version_id = ${q.add(versionId)}::uuid`)
   const r = await outreachPool().query(
     `WITH st AS (
-       SELECT s.run_id, s.node_id, s.node_type, s.status, s.port, s.attempt, s.error, s.started_at, r.status IN ('running', 'waiting') AS is_open
+       SELECT s.id, s.run_id, s.node_id, s.node_type, s.status, s.port, s.attempt, s.error, s.started_at, s.branch_id,
+              r.status IN ('running', 'waiting') AS is_open, r.wake_at,
+              CASE WHEN s.status = 'ok' AND s.port = 'out' AND s.output = jsonb_build_object('until', s.output->'until') AND s.output->>'until' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T'
+                   THEN (s.output->>'until')::timestamptz END AS until_at
          FROM workflow_runs r JOIN workflow_steps s ON s.run_id = r.id
         WHERE ${where.join(' AND ')}),
-     parks AS (
-       SELECT run_id, node_id, min(started_at) AS parked FROM st WHERE status = 'waiting' GROUP BY run_id, node_id),
+     seq AS (
+       SELECT st.*, lag(st.status) OVER w AS prev,
+              min(st.started_at) FILTER (WHERE st.status IN ('ok', 'error')) OVER (w ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS resumed,
+              lead(st.started_at) OVER (PARTITION BY st.run_id, st.branch_id ORDER BY st.started_at, st.id) AS next_at
+         FROM st WINDOW w AS (PARTITION BY st.run_id, st.node_id ORDER BY st.started_at, st.id)),
+     waits AS (
+       SELECT run_id, node_id, started_at AS parked, resumed AS moved, is_open AND resumed IS NULL AS still
+         FROM seq WHERE status = 'waiting' AND prev IS DISTINCT FROM 'waiting'
+       UNION ALL
+       SELECT run_id, node_id, started_at, COALESCE(next_at, CASE WHEN is_open THEN COALESCE(wake_at, until_at) END), is_open AND next_at IS NULL
+         FROM seq WHERE until_at > started_at),
+     waited AS (
+       SELECT run_id, node_id, bool_or(still) AS still FROM waits GROUP BY run_id, node_id),
+     spread AS (
+       SELECT node_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY ms) AS wait_p50, percentile_cont(0.9) WITHIN GROUP (ORDER BY ms) AS wait_p90
+         FROM (SELECT node_id, (extract(epoch FROM moved - parked) * 1000)::float8 AS ms FROM waits WHERE moved IS NOT NULL) x
+        GROUP BY node_id),
      per AS (
-       SELECT st.run_id, st.node_id, max(st.node_type) AS node_type, bool_or(st.is_open) AS is_open,
+       SELECT st.run_id, st.node_id, max(st.node_type) AS node_type,
               bool_or(st.status = 'error') AS erred, bool_or(st.status = 'ok') AS passed, bool_or(st.status = 'blocked') AS held,
               count(*) FILTER (WHERE st.attempt > 1) AS retries,
-              bool_or(st.port = 'answered') AS answered, bool_or(st.port = 'no_answer') AS no_answer, bool_or(st.port = 'stopped') AS stopped,
-              pk.parked,
-              min(st.started_at) FILTER (WHERE st.status IN ('ok', 'error') AND st.started_at >= pk.parked) AS moved
-         FROM st LEFT JOIN parks pk ON pk.run_id = st.run_id AND pk.node_id = st.node_id
-        GROUP BY st.run_id, st.node_id, pk.parked),
+              bool_or(st.port = 'answered') AS answered, bool_or(st.port = 'no_answer') AS no_answer, bool_or(st.port = 'stopped') AS stopped
+         FROM st GROUP BY st.run_id, st.node_id),
      errors AS (
        SELECT node_id, mode() WITHIN GROUP (ORDER BY left(error, 200)) AS top_error
          FROM st WHERE status = 'error' AND error IS NOT NULL GROUP BY node_id)
@@ -60,14 +76,14 @@ export async function loadStepStats(workflowId: string, versionId: string | null
             count(*) FILTER (WHERE p.held)::int AS held,
             COALESCE(sum(p.retries), 0)::int AS retries,
             max(e.top_error) AS top_error,
-            count(*) FILTER (WHERE p.parked IS NOT NULL)::int AS waited,
-            count(*) FILTER (WHERE p.parked IS NOT NULL AND p.moved IS NULL AND p.is_open)::int AS still,
+            count(wd.run_id)::int AS waited,
+            count(*) FILTER (WHERE wd.still)::int AS still,
             -- Exits among the runs that asked: a run stopped before sending asked nothing.
-            count(*) FILTER (WHERE p.parked IS NOT NULL AND p.answered)::int AS answered, count(*) FILTER (WHERE p.parked IS NOT NULL AND p.no_answer)::int AS no_answer,
-            count(*) FILTER (WHERE p.parked IS NOT NULL AND p.stopped)::int AS stopped,
-            percentile_cont(0.5) WITHIN GROUP (ORDER BY (extract(epoch FROM p.moved - p.parked) * 1000)::float8) FILTER (WHERE p.moved IS NOT NULL) AS wait_p50,
-            percentile_cont(0.9) WITHIN GROUP (ORDER BY (extract(epoch FROM p.moved - p.parked) * 1000)::float8) FILTER (WHERE p.moved IS NOT NULL) AS wait_p90
-       FROM per p LEFT JOIN errors e ON e.node_id = p.node_id
+            count(*) FILTER (WHERE wd.run_id IS NOT NULL AND p.answered)::int AS answered, count(*) FILTER (WHERE wd.run_id IS NOT NULL AND p.no_answer)::int AS no_answer,
+            count(*) FILTER (WHERE wd.run_id IS NOT NULL AND p.stopped)::int AS stopped,
+            max(sp.wait_p50) AS wait_p50, max(sp.wait_p90) AS wait_p90
+       FROM per p LEFT JOIN waited wd ON wd.run_id = p.run_id AND wd.node_id = p.node_id
+       LEFT JOIN errors e ON e.node_id = p.node_id LEFT JOIN spread sp ON sp.node_id = p.node_id
       GROUP BY p.node_id`,
     q.values
   )

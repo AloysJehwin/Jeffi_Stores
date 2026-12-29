@@ -46,4 +46,15 @@ describe('POST /workflows/runs/[runId]/rerun', () => {
     expect((await post({ version: 'old' })).status).toBe(400)
     expect((await post({}, 'nope')).status).toBe(400)
   })
+
+  it("409 with its own code when a re-run from the start would call them again, and no code on another conflict", async () => {
+    m.rerun.mockRejectedValueOnce(Object.assign(new Error('This run already called them.'), { status: 409, code: 'already_called' }))
+    const r = await post({})
+    expect(r.status).toBe(409)
+    expect(await r.json()).toEqual({ error: 'This run already called them.', code: 'already_called' })
+    m.rerun.mockRejectedValueOnce(Object.assign(new Error('The run is still open; cancel it first'), { status: 409 }))
+    const open = await post({})
+    expect(open.status).toBe(409)
+    expect(await open.json()).toEqual({ error: 'The run is still open; cancel it first' })
+  })
 })

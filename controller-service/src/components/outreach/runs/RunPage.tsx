@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ExternalLink, ListRestart, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
+import { ExternalLink, ListRestart, Play, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, Badge, btnGhost } from '@/components/admin/kit/core'
 import { DetailHeader } from '@/components/admin/kit/actions'
@@ -21,9 +21,10 @@ import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from 
 import RunExtras from './RunExtras'
 import RunGraph from './RunGraph'
 import RunLogStream from './RunLogStream'
-import RunNotice from './RunNotice'
+import RunNotice, { runNotice, tryRunNow } from './RunNotice'
 import RunTimeline from './RunTimeline'
 import { useRunText } from './run-text'
+import { ALREADY_CALLED, goOnStep, reachesThem } from './go-on'
 
 // Not inside an id (a UUID segment can hold 10+ digits).
 const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
@@ -40,6 +41,7 @@ const LOG_PAGE = 500
 export default function RunPage({ runId }: { runId: string }) {
   const tr = useTranslations('controller.workflows.runs')
   const tp = useTranslations('controller.workflows.runPage')
+  const tc = useTranslations('common')
   const rt = useRunText()
   const nt = useNodeText()
   const router = useRouter()
@@ -50,8 +52,10 @@ export default function RunPage({ runId }: { runId: string }) {
   const [stale, setStale] = useState(false)
   const hasData = useRef(false)
   const [actionError, setActionError] = useState<string | null>(null)
-  // A re-run from the start refused (it would call them again): go on from where this run stopped instead.
-  const [goOn, setGoOn] = useState<{ id: string; label: string } | null>(null)
+  // A re-run from the start refused because it would call them again: go on from the step after the last one this run finished.
+  const [goOn, setGoOn] = useState<{ id: string; label: string; asks: boolean } | null>(null)
+  const [askGoOn, setAskGoOn] = useState(false)
+  const [trying, setTrying] = useState(false)
   const [askCancel, setAskCancel] = useState(false)
   const [menu, setMenu] = useState(false)
   const menuBtn = useRef<HTMLElement>(null)
@@ -138,17 +142,25 @@ export default function RunPage({ runId }: { runId: string }) {
     setActionError(null)
     setGoOn(null)
     setMenu(false)
-    // Its own fetch: a 409 means the run already reached them, and only then is going on from a step offered.
+    // Its own fetch: only the refusal to call them again (its own code) offers going on from a step.
     const r = await fetch(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'fetch' }, body: JSON.stringify(body) })
-    const data: { run?: { id: string }; error?: string } = await r.json().catch(() => ({}))
+    const data: { run?: { id: string }; error?: string; code?: string } = await r.json().catch(() => ({}))
     if (!r.ok || !data.run) {
       setActionError(data.error || tp('rerunFailed'))
-      const stopId = d?.run.current_node_id ?? d?.steps.at(-1)?.node_id
-      const stop = r.status === 409 && !body.fromNodeId ? nodeChoices.find(n => n.id === stopId) : undefined
-      if (stop) setGoOn(stop)
+      const next = data.code === ALREADY_CALLED && !body.fromNodeId && d ? goOnStep(d.run, d.steps, graph) : null
+      const step = next && nodeChoices.find(n => n.id === next.id)
+      if (next && step) setGoOn({ ...step, asks: reachesThem(next.type) })
       return
     }
     router.push(runPath(data.run.id))
+  }
+  async function tryNow() {
+    setActionError(null)
+    setTrying(true)
+    const out = await tryRunNow(runId)
+    setTrying(false)
+    if (!out.ok) return setActionError(out.error || tp('notice.tryNowFailed'))
+    load()
   }
   async function cancel() {
     const { ok, data } = await api(`${WF_API}/runs/${runId}`, { method: 'DELETE' })
@@ -160,6 +172,7 @@ export default function RunPage({ runId }: { runId: string }) {
   if (!d) return <div className="h-48 animate-pulse rounded-xl bg-surface-secondary" />
 
   const { run } = d
+  const notice = runNotice(run, d.steps, now)
   const latestDiffers = d.workflow?.currentVersion != null && d.workflow.currentVersion !== d.workflow.version
   const subject = withPhone(d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone)
   const trigger = (run.context?.trigger ?? { kind: '-', data: {} }) as { kind: string; data?: Record<string, unknown> }
@@ -187,6 +200,7 @@ export default function RunPage({ runId }: { runId: string }) {
           actions={
             <>
               <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
+              {(notice?.kind === 'held' || notice?.kind === 'paused') && <IconButton icon={Play} label={tp('notice.tryNow')} busy={trying} onClick={tryNow} />}
               <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
               <IconButton ref={menuBtn} icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
               {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
@@ -225,10 +239,20 @@ export default function RunPage({ runId }: { runId: string }) {
       />
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
       {goOn && (
-        <button type="button" className={btnGhost} onClick={() => rerun({ fromNodeId: goOn.id, version: 'original' })}>
+        <button type="button" className={btnGhost} onClick={() => (goOn.asks ? setAskGoOn(true) : rerun({ fromNodeId: goOn.id, version: 'original' }))}>
           {tp('goOnFrom', { step: goOn.label })}
         </button>
       )}
+      <ConfirmDialog
+        open={askGoOn && !!goOn}
+        title={goOn ? tp('goOnFrom', { step: goOn.label }) : undefined}
+        message={tp('goOnAsk')}
+        confirmLabel={tc('actions.continue')}
+        onClose={yes => {
+          setAskGoOn(false)
+          if (yes && goOn) rerun({ fromNodeId: goOn.id, version: 'original' })
+        }}
+      />
       {stale && <p className="text-xs text-foreground-muted">{tp('stale')}</p>}
 
       <RunNotice runId={run.id} run={run} steps={d.steps} labelOf={labelOf} onChanged={load} />

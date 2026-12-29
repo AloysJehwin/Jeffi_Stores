@@ -63,15 +63,22 @@ export function runNotice(run: NoticeRun, steps: WorkflowStepRow[], now: number)
   return null
 }
 
-/** A closed notice stays closed on this device until the run is held or paused again, or for another reason. */
+/** A closed notice stays closed on this device until the run is held or paused again, or for another reason; a held or
+ * paused one also comes back once its time has passed and nothing picked the run up. */
 const closedKey = (runId: string, info: RunNoticeInfo) =>
-  `run-notice:${runId}:${info.kind}:${'reason' in info ? codeOf(info.reason) : ''}:${'nextTry' in info ? info.nextTry : ''}`
+  `run-notice:${runId}:${info.kind}:${'reason' in info ? codeOf(info.reason) : ''}:${'nextTry' in info ? info.nextTry : ''}${'overdue' in info && info.overdue ? ':overdue' : ''}`
 const wasClosed = (key: string) => {
   try {
     return localStorage.getItem(key) === '1'
   } catch {
     return false
   }
+}
+
+/** "Try again now": moves a held or paused run at once. The notice and the run page's actions both offer it. */
+export async function tryRunNow(runId: string): Promise<{ ok: boolean; error?: string }> {
+  const { ok, data } = await api<{ status: string }>(`${WF_API}/runs/${runId}`, { method: 'POST', json: { action: 'continue' } })
+  return { ok, error: data.error }
 }
 
 /** The run page's plain-words line on why no call went out (or why the run is not moving), with "Try again now" for a held or paused run.
@@ -116,9 +123,9 @@ export default function RunNotice({ runId, run, steps, labelOf, onChanged }: { r
   async function tryNow() {
     setBusy(true)
     setError(null)
-    const { ok, data } = await api<{ status: string }>(`${WF_API}/runs/${runId}`, { method: 'POST', json: { action: 'continue' } })
+    const out = await tryRunNow(runId)
     setBusy(false)
-    if (!ok) return setError(data.error || tp('notice.tryNowFailed'))
+    if (!out.ok) return setError(out.error || tp('notice.tryNowFailed'))
     onChanged()
   }
 
