@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Card, ErrorState, FormButton, StatusBadge, Table, TableSkeleton, TextInput, count, when, type Col } from '@/components/admin/kit'
+import { Card, CardTable, ErrorState, FormButton, StatusBadge, TableSkeleton, TextInput, count, when, type Col } from '@/components/admin/kit'
+import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { RecipientRow } from '@controller/lib/ecom-campaigns/insights'
 import { API, languageName, recipientStatusMap, useLoad } from './shared'
 
@@ -19,7 +21,8 @@ export default function RecipientsPanel({ id, refresh }: { id: string; refresh: 
   const [q, setQ] = useState('')
   const [tests, setTests] = useState(false)
   const [offset, setOffset] = useState(0)
-  const qs = new URLSearchParams({ status, channel, q, limit: String(PAGE), offset: String(offset), r: String(refresh), ...(tests ? { tests: '1' } : {}) })
+  const size = useIsMobile() ? EMBEDDED_PAGE_SIZE : PAGE
+  const qs = new URLSearchParams({ status, channel, q, limit: String(size), offset: String(offset), r: String(refresh), ...(tests ? { tests: '1' } : {}) })
   const { data, error, loading } = useLoad<{ rows: RecipientRow[]; total: number }>(`${API}/${id}/recipients?${qs}`)
   const map = recipientStatusMap(t)
   const reset = <V,>(f: (v: V) => void) => (v: V) => (f(v), setOffset(0))
@@ -42,8 +45,8 @@ export default function RecipientsPanel({ id, refresh }: { id: string; refresh: 
 
   return (
     <Card title={t('campaigns.recipients.title')} hint={t('campaigns.recipients.hint')}>
-      <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_10rem_10rem_auto] sm:items-center">
-        <TextInput placeholder={t('campaigns.recipients.search')} aria-label={t('campaigns.recipients.search')} value={q} onChange={e => reset(setQ)(e.target.value)} />
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_10rem_10rem_auto] sm:items-center">
+        <TextInput className="col-span-2 sm:col-span-1" placeholder={t('campaigns.recipients.search')} aria-label={t('campaigns.recipients.search')} value={q} onChange={e => reset(setQ)(e.target.value)} />
         <AdminSelect ariaLabel={t('campaigns.recipients.status')} value={status} onChange={reset(setStatus)} options={FILTERS.map(f => ({ value: f, label: t(`campaigns.recipients.filter.${f || 'all'}`) }))} />
         <AdminSelect
           ariaLabel={t('campaigns.recipients.channel')}
@@ -51,19 +54,19 @@ export default function RecipientsPanel({ id, refresh }: { id: string; refresh: 
           onChange={reset(setChannel)}
           options={[{ value: '', label: t('campaigns.recipients.filter.allChannels') }, ...(['email', 'whatsapp', 'sms'] as const).map(c => ({ value: c, label: t(`campaigns.channels.${c}`) }))]}
         />
-        <label className="flex items-center gap-2 text-xs text-foreground-muted">
+        <label className="col-span-2 flex min-h-8 items-center gap-2 text-xs text-foreground-muted sm:col-span-1">
           <input type="checkbox" checked={tests} onChange={e => reset(setTests)(e.target.checked)} />
           {t('campaigns.recipients.showTests')}
         </label>
       </div>
       {loading && !data ? <TableSkeleton rows={5} cols={5} /> : error ? <ErrorState body={error} bare /> : (
         <>
-          <Table rows={data?.rows ?? []} cols={cols} rowKey={r => r.id} pageSize={PAGE} empty={t('campaigns.recipients.empty')} noun={t('campaigns.recipients.noun')} />
-          {total > PAGE && (
+          <CardTable rows={data?.rows ?? []} cols={cols} rowKey={r => r.id} pageSize={size} empty={t('campaigns.recipients.empty')} noun={t('campaigns.recipients.noun')} />
+          {total > size && (
             <div className="mt-2 flex items-center justify-end gap-2 text-xs text-foreground-muted">
-              <span>{t('campaigns.common.range', { from: offset + 1, to: Math.min(offset + PAGE, total), total: count(total) })}</span>
-              <FormButton type="button" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t('campaigns.common.prev')}</FormButton>
-              <FormButton type="button" variant="secondary" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t('campaigns.common.next')}</FormButton>
+              <span>{t('campaigns.common.range', { from: offset + 1, to: Math.min(offset + size, total), total: count(total) })}</span>
+              <FormButton type="button" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - size))}>{t('campaigns.common.prev')}</FormButton>
+              <FormButton type="button" variant="secondary" disabled={offset + size >= total} onClick={() => setOffset(offset + size)}>{t('campaigns.common.next')}</FormButton>
             </div>
           )}
         </>

@@ -111,9 +111,10 @@ export default function ScenarioList({ canWrite }: { canWrite: boolean }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-foreground-muted">{t('campaigns.scenarios.intro')}</p>
-      <PauseSetting canWrite={canWrite} onSaved={reload} />
+      {/* A phone shows the scenarios first. */}
+      <div className="empty:hidden max-md:order-last"><PauseSetting canWrite={canWrite} onSaved={reload} /></div>
       {(['start', 'customer'] as const).map(g => {
         const rows = data.scenarios.filter(s => SCENARIOS[s.key].group === g)
         return rows.length > 0 && (

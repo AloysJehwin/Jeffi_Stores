@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Card, ErrorState, Kpi, Table, TrendChart, count, type Col } from '@/components/admin/kit'
+import { Card, CardTable, ErrorState, Kpi, TrendChart, count, type Col } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Counts, Insights } from '@controller/lib/ecom-campaigns/insights'
 import { BroughtFigures, BroughtSteps } from './Brought'
@@ -53,10 +53,10 @@ export default function InsightsPanel({ id, refresh, coupon }: { id: string; ref
       </WidgetArea>
       <WidgetArea area="console.marketing.campaigns.insights.split" kind="blocks" cols={2} className="grid gap-4 lg:grid-cols-2">
         <Card key="by_channel" title={t('campaigns.insights.byChannel')} hint={tot.messages > 0 ? t('campaigns.insights.readHint') : undefined} flush>
-          <Table<ByChannel> rows={i?.byChannel ?? []} cols={common(r => t(`campaigns.channels.${r.channel}`))} rowKey={r => r.channel} empty={t('campaigns.insights.none')} />
+          <CardTable<ByChannel> rows={i?.byChannel ?? []} cols={common(r => t(`campaigns.channels.${r.channel}`))} rowKey={r => r.channel} empty={t('campaigns.insights.none')} />
         </Card>
         <Card key="by_step" title={t('campaigns.insights.bySteps')} flush>
-          <Table<ByStep> rows={i?.bySteps ?? []} cols={common(r => t('campaigns.step.title', { n: r.step + 1 }))} rowKey={r => String(r.step)} empty={t('campaigns.insights.none')} />
+          <CardTable<ByStep> rows={i?.bySteps ?? []} cols={common(r => t('campaigns.step.title', { n: r.step + 1 }))} rowKey={r => String(r.step)} empty={t('campaigns.insights.none')} />
         </Card>
       </WidgetArea>
       {(i?.bySteps.length ?? 0) > 1 && !!i?.broughtBySteps.length && (

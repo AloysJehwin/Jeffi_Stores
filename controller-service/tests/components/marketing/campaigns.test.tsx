@@ -262,6 +262,22 @@ describe('CampaignViewClient', () => {
     expect(screen.getAllByText('Delivered', { selector: 'td, td *' }).length).toBeGreaterThan(0)
   })
 
+  it('shows recipients as cards on a phone, ten at a time', async () => {
+    const wide = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: /max-width/.test(q), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    try {
+      const rows = [{ id: 'r1', contact_id: null, step: 0, channel: 'email', destination: 'asha@example.com', name: 'Asha', status: 'sent', reason: null, locale: null, test: false, sent_at: null }]
+      const calls = stubApi(c => (c.url.startsWith(`${API}/c1/recipients`) ? { json: { rows, total: 12 } } : answer('running')(c)))
+      render(<CampaignViewClient id="c1" />)
+      fireEvent.click(await screen.findByRole('tab', { name: 'Recipients' }))
+      expect((await screen.findByText('asha@example.com')).closest('[data-list-card]')).toBeTruthy()
+      expect(calls.find(c => c.url.startsWith(`${API}/c1/recipients`))?.url).toContain('limit=10')
+      expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy()
+    } finally {
+      window.matchMedia = wide
+    }
+  })
+
   it('runs a dry run from the Test tab', async () => {
     stubApi(answer())
     render(<CampaignViewClient id="c1" />)
