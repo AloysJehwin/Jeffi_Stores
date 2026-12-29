@@ -157,8 +157,9 @@ export async function POST(request: NextRequest) {
     if (change > 0) {
       const inventoryQty = await getInventoryQuantity(resolvedProductId, variant_id || null, sub_variant_id || null)
       const currentShelfTotal = await getTotalShelfStock(resolvedProductId, variant_id || null, sub_variant_id || null)
-      if (currentShelfTotal + change > inventoryQty) {
-        const available = Math.max(0, inventoryQty - currentShelfTotal)
+      // To the thousandth, as stock is kept: 1.1 + 2.2 is more than 3.3 in floating point.
+      if (amountOf(currentShelfTotal + change) > inventoryQty) {
+        const available = Math.max(0, amountOf(inventoryQty - currentShelfTotal))
         return NextResponse.json(
           {
             error: `Cannot assign ${change} unit(s) — only ${available} unallocated unit(s) available (inventory: ${inventoryQty}, already on shelves: ${currentShelfTotal})`,

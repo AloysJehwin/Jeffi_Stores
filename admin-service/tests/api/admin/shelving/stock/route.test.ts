@@ -302,6 +302,18 @@ describe('POST /api/admin/shelving/stock: measured amounts', () => {
     expect(mockAdjustStock).toHaveBeenCalledWith('loc-1', 'prod-1', null, null, 2.5, 'adjustment', 'admin-1')
   })
 
+  it('takes the exact rest of a measured stock, which floating point makes look like too much', async () => {
+    mockQueryOne.mockResolvedValueOnce({ q: '3.300' } as any).mockResolvedValueOnce({ total: '1.100' } as any)
+    mockAdjustStock.mockResolvedValueOnce({ quantity: 2.2 } as any)
+    const res = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: 2.2 }))
+    expect(res.status).toBe(200)
+    expect(mockAdjustStock).toHaveBeenCalledWith('loc-1', 'prod-1', null, null, 2.2, 'adjustment', 'admin-1')
+    mockQueryOne.mockResolvedValueOnce({ q: '3.300' } as any).mockResolvedValueOnce({ total: '1.100' } as any)
+    const more = await POST(makePostReq({ location_id: 'loc-1', product_id: 'prod-1', quantity_change: 2.3 }))
+    expect(more.status).toBe(409)
+    expect((await more.json()).error).toContain('only 2.2 unallocated')
+  })
+
   it('keeps the decimals of a measured move', async () => {
     mockMoveStock.mockResolvedValueOnce({ crossWarehouse: false })
     const res = await POST(makePostReq({ action: 'move', from_location_id: 'loc-1', to_location_id: 'loc-2', product_id: 'prod-1', quantity: 0.75 }))
