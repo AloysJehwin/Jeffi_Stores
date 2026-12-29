@@ -5,6 +5,7 @@ import { field, stubApi, type Call } from './helpers'
 const h = vi.hoisted(() => ({ push: vi.fn(), showToast: vi.fn(), showConfirm: vi.fn(async () => true) }))
 vi.mock('next/navigation', async importOriginal => ({ ...(await importOriginal<any>()), useRouter: () => ({ push: h.push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }) }))
 vi.mock('@/contexts/ToastContext', async importOriginal => ({ ...(await importOriginal<any>()), useToast: () => ({ showToast: h.showToast, showConfirm: h.showConfirm }) }))
+vi.mock('@/contexts/ConfirmContext', async importOriginal => ({ ...(await importOriginal<any>()), useConfirm: () => vi.fn(async () => true) }))
 
 import ScenarioList from '@controller/app/(controller)/controller/marketing/campaigns/_components/ScenarioList'
 

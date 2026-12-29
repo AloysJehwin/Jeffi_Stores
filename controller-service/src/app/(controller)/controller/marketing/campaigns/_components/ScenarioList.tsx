@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Pause, Play, Plus, SquarePen, Users } from 'lucide-react'
-import { ActionButton, Card, Dialog, ErrorState, FormButton, FormField, NumberInput, StatusBadge, Table, TableSkeleton, api, count, when, type Col, type KitAction, type StatusMap } from '@/components/admin/kit'
+import { ActionButton, Card, CardTable, Dialog, ErrorState, FormButton, FormField, NumberInput, StatusBadge, TableSkeleton, api, count, when, type Col, type KitAction, type StatusMap } from '@/components/admin/kit'
 import { useToast } from '@/contexts/ToastContext'
 import type { Campaign } from '@controller/lib/ecom-campaigns/types'
 import { SCENARIOS } from '@controller/lib/ecom-campaigns/scenarios/catalog'
@@ -180,7 +180,7 @@ function People({ s, canWrite, busy, onClose, onSave }: { s: ScenarioState; canW
         {error ? <ErrorState body={error} /> : loading && !data ? <TableSkeleton rows={4} cols={4} /> : !data?.people.length ? (
           <p className="text-sm text-foreground-muted">{t('campaigns.scenarios.people.none')}</p>
         ) : (
-          <Table rows={data.people} cols={cols} rowKey={p => p.email ?? p.phone ?? ''} noun={t('campaigns.scenarios.people.noun')} />
+          <CardTable rows={data.people} cols={cols} rowKey={p => p.email ?? p.phone ?? ''} noun={t('campaigns.scenarios.people.noun')} />
         )}
       </div>
     </Dialog>
