@@ -25,4 +25,16 @@ describe('EcomFooter', () => {
     expect(container.querySelector('a[hreflang="ta"]')?.getAttribute('href')).toBe('/ta/help')
     expect(container.querySelector('a[hreflang="ta"]')?.closest('ul')?.className).toContain('bottom-full')
   })
+
+  it('opens the language list into the page: from the start on phones, from the end where the button ends the row', async () => {
+    const { container } = render(await EcomFooter())
+    const list = container.querySelector('a[hreflang="ta"]')!.closest('ul')!.className.split(/\s+/)
+    expect(list).toEqual(expect.arrayContaining(['start-0', 'sm:start-auto', 'sm:end-0']))
+    // Logical sides only, so Arabic mirrors.
+    expect(list.some(c => /(^|:)(left|right)-/.test(c))).toBe(false)
+    const row = container.querySelector('details')!.parentElement!
+    expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(['flex-wrap', 'sm:flex-nowrap', 'justify-between']))
+    // Below sm the copyright takes the whole line, so the button always sits on its own line at the start.
+    expect(row.querySelector('p')!.className.split(/\s+/)).toContain('max-sm:basis-full')
+  })
 })

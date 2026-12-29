@@ -15,7 +15,8 @@ function remember(locale: Locale) {
 
 /**
  * Plain links to the same page in each live language, so crawlers follow them too. Only on the pages that have one.
- * onBand: on the burgundy footer, opening upwards.
+ * onBand: on the burgundy footer, opening upwards and into the page: from its start on phones, where the button sits on
+ * a line of its own, from its end from sm up, where it ends the row (EcomFooter). Logical sides, so Arabic mirrors.
  */
 export default function EcomLanguage({ className = '', inline = false, onBand = false }: { className?: string; inline?: boolean; onBand?: boolean }) {
   const t = useTranslations('common')
@@ -35,7 +36,7 @@ export default function EcomLanguage({ className = '', inline = false, onBand = 
         <Languages className="h-4 w-4" aria-hidden />
         <span lang={current}>{LOCALE_INFO[current as Locale]?.label ?? current}</span>
       </summary>
-      <ul className={`${inline ? 'mt-1' : onBand ? 'absolute bottom-full start-0 z-50 mb-1 w-44 shadow-lg shadow-black/[0.08]' : 'absolute end-0 z-50 mt-1 w-44 shadow-lg shadow-black/[0.08]'} rounded-2xl border border-border-default bg-surface-elevated p-1`}>
+      <ul className={`${inline ? 'mt-1' : onBand ? 'absolute bottom-full start-0 sm:start-auto sm:end-0 z-50 mb-1 w-44 shadow-lg shadow-black/[0.08]' : 'absolute end-0 z-50 mt-1 w-44 shadow-lg shadow-black/[0.08]'} rounded-2xl border border-border-default bg-surface-elevated p-1`}>
         {codes.length >= SEARCH_FROM && (
           <li className="p-1">
             <LanguageFilter count={codes.length} value={query} onChange={setQuery} />

@@ -89,8 +89,9 @@ export default async function EcomFooter() {
           </ul>
         </div>
       </div>
-      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-[rgb(243_228_204/0.15)] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-xs opacity-70">{t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}</p>
+      {/* Phones: the language on a line of its own at the start; from sm up always at the row's end (its list opens to match). */}
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-4 border-t border-[rgb(243_228_204/0.15)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="text-xs opacity-70 max-sm:basis-full">{t('site.footer.rights', { year: String(new Date().getFullYear()), operator: OPERATOR })}</p>
         <EcomLanguage onBand className="text-sm" />
       </div>
     </footer>
