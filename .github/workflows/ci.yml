@@ -506,16 +506,13 @@ jobs:
         run: |
           n=$(find "${{ matrix.app }}-service/ui-tests" -name '*.spec.ts' 2>/dev/null | wc -l)
           echo "has=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ matrix.app }}-service/.next/cache
-          key: next-${{ matrix.app }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: next-${{ matrix.app }}-${{ hashFiles('package-lock.json') }}-
       - name: Next.js build
         run: npm run build:${{ matrix.app }}
         env:
           NEXT_BUILD_CHECKS: 'off' # lint and typecheck ran above; doing them again here took the admin build past the runner's 16 GB
-          NODE_OPTIONS: --max-old-space-size=4096 # as deploy/next-app.Dockerfile: with 12 GB a build without a cache outgrows the runner
+          # As the image build (deploy/next-app.Dockerfile): with webpack's cache the controller outgrows the runner.
+          NEXT_BUILD_CACHE: 'off'
+          NODE_OPTIONS: --max-old-space-size=8192
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
           NEXT_PUBLIC_RAZORPAY_KEY_ID: ${{ secrets.NEXT_PUBLIC_RAZORPAY_KEY_ID }}
           NEXT_PUBLIC_ENABLE_RAZORPAY: ${{ secrets.NEXT_PUBLIC_ENABLE_RAZORPAY }}
