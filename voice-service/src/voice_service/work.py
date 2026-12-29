@@ -277,11 +277,11 @@ class Work:
         return NOTE.format(changes="; ".join(f"{self._named(w)}: {self._state(w)}" for w in self.wishes.values() if w.heard))
 
 
-# What says only "go on": a yes, "hmm", "fine", a word of respect, a laugh, a noise the speech-to-text names. Nothing here says
-# no, stop, wait, bye or thanks, or asks anything: those are answered.
+# Listening sounds: a yes, "hmm", "fine", a word of respect, a laugh, a noise the speech-to-text names. Nothing here says no,
+# stop, wait, bye or thanks, asks anything, or says do it ("go ahead", "please", "kar do"): those are answered.
 SMALL = YES | frozenset(_words(
     "ok okk okie okey k kk mm mmm mmhm mhm mhmm hmm hmmm hm uh huh uhh um umm uhm ah aha ahh oh ohh ooh achha accha acha "
-    "achcha acchha theek thik hai haa sure fine right alright cool good nice great perfect super please sir madam mam maam ji "
+    "achcha acchha theek thik hai haa sure fine right alright cool good nice great perfect super sir madam mam maam ji "
     "jee bhai bhaiya anna akka sari seri sare sarey chalo chalega ha hah haha hahaha hehe hehehe hihi lol laugh laughs "
     "laughing laughter noise inaudible cough coughs "
     "ठीक है अच्छा अच्छे हम्म हम्म्म हूँ हूं हुं सही बढ़िया सर मैडम भैया भाई दीदी चलो चलेगा ओह आह हाहा "
@@ -293,22 +293,13 @@ SMALL = YES | frozenset(_words(
     "ঠিক আছে আচ্ছা হুম হুঁ দাদা দিদি ভাই স্যার ম্যাডাম দারুণ "
     "સારું બરાબર હમ્મ ઠીક છે ભાઈ બેન સર મેડમ સરસ"
 ))
-# "Do that", once the small words are taken out of it.
-DO_IT = frozenset(" ".join(_words(p)) for p in (
-    "do it, do that, do, go ahead, carry on, go on, please do, kar do, kar dijiye, karo, kariye, kar lo, "
-    "कर दो, कर दीजिए, कर दीजिये, करो, करिए, करिये, कीजिए, कीजिये, कर लो, कर लीजिए, करा, करून टाका, "
-    "பண்ணுங்க, பண்ணு, செய்யுங்க, பண்ணிடுங்க, చేయండి, చెయ్యండి, చేసేయండి, కానివ్వండి, ಮಾಡಿ, ಮಾಡ್ಬಿಡಿ, ಮಾಡಿಬಿಡಿ, "
-    "ചെയ്തോ, ചെയ്യൂ, ചെയ്തോളൂ, করুন, করে দিন, করো, করে দাও, કરો, કરી દો, કરી નાખો, કરી દેજો"
-).split(","))
 _MARKS = re.compile(r"[\[\]{}<>*_~]")  # "[laughter]"
 
 
 def small_words(text: str) -> bool:
-    """Only small words, or nothing that is a word: "okay", "hmm", "சரி", "ठीक है", "do that", a laugh. Never a question."""
+    """Only listening sounds, or nothing that is a word: "okay", "hmm", "சரி", "ठीक है", a laugh. Never a question or a
+    "do that", in any language."""
     if "?" in text or "؟" in text:
         return False
     words = _words(_MARKS.sub(" ", text))
-    if len(words) > 6:
-        return False
-    rest = " ".join(w for w in words if w not in SMALL)
-    return not rest or rest in DO_IT
+    return len(words) <= 6 and all(w in SMALL for w in words)

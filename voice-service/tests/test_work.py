@@ -195,11 +195,22 @@ def test_every_language_has_every_line_on_the_work() -> None:
 
 
 @pytest.mark.parametrize("words", [
-    "Okay.", "ok ok", "Hmm.", "Mm-hmm", "Haan ji, accha", "Do that.", "Okay, go ahead", "[laughter]", "Haha", "...",
-    "ठीक है", "हाँ जी", "कर दो", "சரி", "சரிங்க", "సరే", "ಸರಿ", "ശരി", "আচ্ছা", "સારું",
+    "Okay.", "ok ok", "Hmm.", "Mm-hmm", "Uh-huh.", "Ji.", "Haan ji, accha", "[laughter]", "Haha", "...",
+    "ठीक है", "हाँ जी", "சரி", "சரிங்க", "సరే", "ಸರಿ", "ശരി", "আচ্ছা", "સારું",
 ])
-def test_small_words_only_say_go_on(words: str) -> None:
+def test_listening_sounds_are_small_words(words: str) -> None:
     assert small_words(words)
+
+
+@pytest.mark.parametrize("words", [
+    "Yes, do that.", "Go ahead please", "Sure, carry on", "Haan kar do", "Do it.", "Please do.", "Yes please.", "Go on.",
+    "Okay, go ahead",
+    # hi, ta, te, kn, ml, mr, bn, gu: in their own script, then romanised
+    "हाँ, कर दो", "Kar dijiye", "சரி, பண்ணுங்க", "Seri pannunga", "సరే, చేయండి", "Cheyyandi", "ಸರಿ, ಮಾಡಿ", "Maadi",
+    "ശരി, ചെയ്തോളൂ", "Cheytholu", "हो, करा", "Karun taka", "আচ্ছা, করে দিন", "Kore din", "સારું, કરી દો", "Kari do",
+])
+def test_a_go_ahead_is_never_small_words(words: str) -> None:
+    assert not small_words(words)
 
 
 @pytest.mark.parametrize("words", [
@@ -350,6 +361,28 @@ async def test_okay_is_answered_when_it_cuts_a_reply_off_or_answers_a_question(s
         rt.turn.bot_speaking, rt.turn.filler_speaking = True, before == "our line"
     await seen(rt, UserStartedSpeakingFrame())
     assert rt.keeps_quiet("Okay.", ("t1", "Okay.")) is quiet
+
+
+async def test_a_go_ahead_to_an_offer_that_asks_nothing_is_answered(settings: Settings) -> None:
+    from pipecat.frames.frames import (
+        BotStartedSpeakingFrame,
+        BotStoppedSpeakingFrame,
+        LLMFullResponseEndFrame,
+        LLMFullResponseStartFrame,
+        LLMTextFrame,
+        UserStartedSpeakingFrame,
+    )
+
+    rt = runtime(settings, language="en")
+    rt.llm = object()
+    rt.on_change(change("started"))
+    offer = LLMTextFrame(text="I can also put your opening hours on.")
+    await seen(rt, LLMFullResponseStartFrame(), offer, LLMFullResponseEndFrame(), source=rt.llm)
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    await seen(rt, UserStartedSpeakingFrame())
+    assert not rt.asked and not rt.cut_reply
+    assert rt.keeps_quiet("Okay.", ("t1", "Okay."))  # a listening sound still gets none
+    assert not rt.keeps_quiet("Yes, do that.", ("t2", "Yes, do that."))
 
 
 async def test_a_noise_over_a_line_on_the_work_is_not_asked_to_repeat(settings: Settings) -> None:
