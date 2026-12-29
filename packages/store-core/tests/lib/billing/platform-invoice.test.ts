@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const db = vi.hoisted(() => ({ tenant: {} as Record<string, unknown>, saved: [] as unknown[][], lut: null as { number: string; year: string } | null, held: [] as unknown[] }))
+const db = vi.hoisted(() => ({
+  tenant: {} as Record<string, unknown>, saved: [] as unknown[][], lut: null as object | null, held: [] as unknown[], row: {} as Record<string, unknown>, fy: [] as unknown[],
+}))
 const m = vi.hoisted(() => ({ fetchService: vi.fn(), rate: vi.fn(), sent: vi.fn() }))
 
 const query = async (sql: string, params: unknown[] = []) => {
@@ -11,7 +13,8 @@ const query = async (sql: string, params: unknown[] = []) => {
   if (sql.includes('FROM tenants')) return { rows: [db.tenant] }
   if (sql.includes('FROM platform_infra')) return { rows: db.lut ? [{ value: JSON.stringify(db.lut) }] : [] }
   if (sql.includes("error = 'lut_missing'")) return { rows: db.held.map(charge => ({ charge })) }
-  if (sql.includes('FOR UPDATE')) return { rows: [{ id: 'row-1', number: 'JC/26-27/014', sent_at: null }] }
+  if (sql.includes('FOR UPDATE')) return { rows: [{ id: 'row-1', number: 'JC/26-27/014', sent_at: null, ...db.row }] }
+  if (sql.includes('INSERT INTO document_sequences')) return (db.fy.push(params[1]), { rows: [{ seq: 7 }] })
   if (sql.startsWith('UPDATE platform_invoices')) db.saved.push(params)
   return { rows: [] }
 }
@@ -21,7 +24,7 @@ vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: m.sent }))
 vi.mock('@/lib/payments/wallet', () => ({ FLAGSHIP_TENANT_ID: 'flagship' }))
 vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: m.rate }))
 
-import { indiaDay, lutYearOf } from '@jeffi/gst'
+import { indiaDay, lutYearOf, lutYearsAround } from '@jeffi/gst'
 import { EXPORT_ENDORSEMENT, issueHeldInvoices, issuePlatformInvoice } from '@/lib/billing/platform-invoice'
 
 const charge = { tenantId: 't-1', kind: 'subscription' as const, externalRef: 'pay_1', sac: '998315', description: 'Jeffi subscription (monthly): Grow', amountInr: 2235, pricesIncludeGst: true }
@@ -43,6 +46,8 @@ beforeEach(() => {
   db.saved = []
   db.lut = LUT
   db.held = []
+  db.row = {}
+  db.fy = []
   m.rate.mockResolvedValue({ rate: 88 })
   m.sent.mockResolvedValue(undefined)
 })
@@ -124,14 +129,40 @@ describe("Jeffi's invoice to a store", () => {
     expect(db.saved[0].slice(4)).toEqual([4214.74, 0, 4214.74, 'owner@example.de', 'DE', 'EUR', 42.99, 98.04, 'AD3312260012345'])
   })
 
-  it('abroad without a letter of undertaking: none is issued, the row says why and keeps the charge', async () => {
+  it('abroad without a letter of undertaking: none is issued, the row says why and keeps the charge with its day', async () => {
     db.tenant = germany
     db.lut = { number: 'AD3312260012345', year: '2019-20' }
     const own = { ...charge, amountInr: 4214.74, own: { currency: 'EUR', amount: 42.99, inrRate: 98.04 } }
-    await issuePlatformInvoice(own)
+    await issuePlatformInvoice({ ...own, day: '2026-12-29' })
     expect(m.fetchService).not.toHaveBeenCalled()
     expect(m.sent).not.toHaveBeenCalled()
-    expect(db.saved[0]).toEqual(['row-1', 'DE', 'EUR', 42.99, 98.04, 4214.74, JSON.stringify(own)])
+    expect(db.saved[0]).toEqual(['row-1', 'DE', 'EUR', 42.99, 98.04, 4214.74, JSON.stringify({ ...own, day: '2026-12-29' })])
+  })
+
+  // The last day of the financial year before this one, and that year.
+  const [lastYear, thisYear] = lutYearsAround(indiaDay())
+  const lastDay = `${Number(lastYear.slice(0, 4)) + 1}-03-31`
+
+  it("names the letter of the year the charge fell in; the invoice is numbered in the year it is issued", async () => {
+    db.tenant = germany
+    db.lut = { letters: { [lastYear]: 'AD3303250000001', [thisYear]: 'AD3304260000002' } }
+    db.row = { number: null }
+    answer({ cgst: 0, sgst: 0, igst: 0, total: 42.99 })
+    await issuePlatformInvoice({ ...charge, amountInr: 4214.74, own: { currency: 'EUR', amount: 42.99, inrRate: 98.04 }, day: lastDay })
+    expect(posted().notes).toContain('Letter of undertaking: AD3303250000001.')
+    expect(posted().number).toBe(`JC/${thisYear.slice(2)}/007`)
+    expect(db.fy).toEqual([thisYear.slice(2)])
+    expect(db.saved[0].at(-1)).toBe('AD3303250000001')
+  })
+
+  it("holds a charge whose year has no letter though this year has one, keeping the day it was first tried", async () => {
+    db.tenant = germany
+    db.lut = { letters: { [thisYear]: 'AD3304260000002' } }
+    // First tried at 15:30 in India on the last day of the year before.
+    db.row = { created_at: `${lastDay}T10:00:00.000Z` }
+    await issuePlatformInvoice(charge)
+    expect(m.fetchService).not.toHaveBeenCalled()
+    expect(db.saved[0].at(-1)).toBe(JSON.stringify({ ...charge, day: lastDay }))
   })
 
   it('refuses a charge in another currency to a store in India', async () => {

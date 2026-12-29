@@ -2574,7 +2574,8 @@
       "split": "La commission de la plateforme et les frais de la passerelle sont déduits. Le reste vous revient.",
       "bankTitle": "Le montant est versé sur votre compte bancaire",
       "bank": "Le prestataire de paiement effectue le versement sur votre compte de versement et fournit une référence bancaire (UTR)."
-    }
+    },
+    "forStore": "Pour {store}"
   },
   "compute": {
     "metaTitle": "Forfait et serveurs",
@@ -2759,7 +2760,8 @@
         "blurb": "Une part d'un serveur et d'une base de données partagés avec d'autres nouvelles boutiques."
       },
       "basic": {
-        "label": "Basique"
+        "label": "Basique",
+        "blurb": "Votre propre serveur avec la base de données dessus, sauvegardé chaque nuit."
       },
       "small": {
         "label": "Petit",

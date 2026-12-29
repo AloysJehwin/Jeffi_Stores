@@ -4249,7 +4249,8 @@
       "call": "{since} से चल रही एक कॉल ने रोका है।"
     },
     "cancelMessage": "रन जिस चरण पर है, वहीं रुक जाएगा। अब तक जो हो चुका है, वह बना रहेगा।",
-    "keepRunning": "चलने दें"
+    "keepRunning": "चलने दें",
+    "goOnAsk": "इससे उन्हें फिर से कॉल या मैसेज जाएगा।"
   },
   "executions": {
     "title": "एक्ज़ीक्यूशन",
@@ -4337,9 +4338,9 @@
       "confirmCancel": "रद्द करने की पुष्टि करें",
       "cancel": "एक्ज़ीक्यूशन रद्द करें",
       "testHint": "टेस्ट एक्ज़ीक्यूशन · शुरू: {when}",
-      "testHintVersion": "टेस्ट एक्ज़ीक्यूशन · v{version} · शुरू: {when}",
+      "testHintVersion": "टेस्ट एक्ज़ीक्यूशन · {version} · शुरू: {when}",
       "productionHint": "प्रोडक्शन एक्ज़ीक्यूशन · शुरू: {when}",
-      "productionHintVersion": "प्रोडक्शन एक्ज़ीक्यूशन · v{version} · शुरू: {when}",
+      "productionHintVersion": "प्रोडक्शन एक्ज़ीक्यूशन · {version} · शुरू: {when}",
       "started": "शुरू हुए",
       "startedValue": "{total} में से {started}",
       "running": "चालू",

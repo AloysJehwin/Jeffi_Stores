@@ -4249,7 +4249,8 @@
       "call": "{since} થી ચાલુ એક કૉલે રોક્યું છે."
     },
     "cancelMessage": "રન જે પગલે છે ત્યાં જ અટકી જશે. અત્યાર સુધી જે થયું છે તે રહેશે.",
-    "keepRunning": "ચાલુ રહેવા દો"
+    "keepRunning": "ચાલુ રહેવા દો",
+    "goOnAsk": "આનાથી તેમને ફરી કૉલ અથવા મેસેજ જશે."
   },
   "executions": {
     "title": "એક્ઝિક્યુશન",
@@ -4337,9 +4338,9 @@
       "confirmCancel": "રદ કરવાની પુષ્ટિ કરો",
       "cancel": "એક્ઝિક્યુશન રદ કરો",
       "testHint": "ટેસ્ટ એક્ઝિક્યુશન · શરૂ: {when}",
-      "testHintVersion": "ટેસ્ટ એક્ઝિક્યુશન · v{version} · શરૂ: {when}",
+      "testHintVersion": "ટેસ્ટ એક્ઝિક્યુશન · {version} · શરૂ: {when}",
       "productionHint": "પ્રોડક્શન એક્ઝિક્યુશન · શરૂ: {when}",
-      "productionHintVersion": "પ્રોડક્શન એક્ઝિક્યુશન · v{version} · શરૂ: {when}",
+      "productionHintVersion": "પ્રોડક્શન એક્ઝિક્યુશન · {version} · શરૂ: {when}",
       "started": "શરૂ થયા",
       "startedValue": "{total} માંથી {started}",
       "running": "ચાલુ",

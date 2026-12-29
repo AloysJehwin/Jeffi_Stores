@@ -2,14 +2,17 @@ import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 import { controllerAudit } from '@/lib/controller-auth/audit'
-import { customerCards } from './same'
+import { payoutAccounts } from '@/lib/payments/payout-account'
+import { PLATFORM_TENANT_ID } from '@/lib/tenant-registry/purge-rule'
+import { customerCards, inOneGroup } from './same'
 import type { MergeBlocker, MergePreview, MergeRecord, MergeResult, UndoResult } from './types'
 
 // Merging one customer (the other) into another (the main one): the other's businesses with their stores, sites,
 // wallets and invoices, its conversations and leads and the rest of what points at it move to the main one. A row the
 // main one already has its own of stays (one onboarding draft, one referral code …). The other's row stays, marked
 // merged: its mail and phone sign in as the main one (lib/tenant-registry/owners.ts). customer_merges lists what moved,
-// so Undo moves exactly that back. Bank details never move: where payouts go doesn't change.
+// so Undo moves exactly that back. Bank details never move: where payouts go doesn't change, and merge and undo check
+// it for every business of both before they commit. Both sign in again afterwards.
 
 interface Move { table: string; col: string; key: string; free?: string }
 
@@ -17,12 +20,15 @@ interface Move { table: string; col: string; key: string; free?: string }
 export const MOVES: readonly Move[] = [
   { table: 'tenant_kyc', col: 'owner_id', key: 'id' },
   { table: 'showcase_sites', col: 'owner_id', key: 'id' },
+  { table: 'showcase_site_revisions', col: 'owner_id', key: 'id' }, // who a design made for them is announced to
   { table: 'api_keys', col: 'owner_id', key: 'id' },
   { table: 'tenant_compliance_documents', col: 'owner_id', key: 'id' },
   { table: 'tenant_archives', col: 'owner_id', key: 'id' },
   { table: 'owner_support_conversations', col: 'owner_id', key: 'id' },
   { table: 'outreach_contacts', col: 'owner_id', key: 'id' },
   { table: 'outreach_contacts', col: 'claimed_owner_id', key: 'id' },
+  { table: 'support_incident_reports', col: 'owner_id', key: 'id' },
+  { table: 'support_incident_events', col: 'owner_id', key: 'id' },
   { table: 'partner_commissions', col: 'merchant_owner_id', key: 'id' },
   { table: 'owner_referrals', col: 'referrer_owner_id', key: 'referred_owner_id', free: 't.referred_owner_id <> $1' },
   { table: 'owner_referrals', col: 'referred_owner_id', key: 'referred_owner_id', free: 't.referrer_owner_id IS DISTINCT FROM $1 AND NOT EXISTS (SELECT 1 FROM owner_referrals x WHERE x.referred_owner_id = $1)' },
@@ -41,6 +47,41 @@ const STAYS_SQL = MOVES.filter(m => m.free)
   .join(' + ')
 
 interface OwnerRow { id: string; email: string; name: string | null; phone: string | null; phone_verified_at: string | null; merged_into: string | null }
+interface Q { query(sql: string, params?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }> }
+
+const BIZ_NAME = `COALESCE(NULLIF(btrim(k.business_name), ''), NULLIF(btrim(t.display_name), ''), t.slug)`
+
+/** Every business of these customers, with the name the page shows. */
+async function tenantsOf(db: Q, ownerIds: string[]): Promise<{ id: string; name: string }[]> {
+  const r = await db.query(
+    `SELECT DISTINCT t.id::text AS id, ${BIZ_NAME} AS name
+       FROM owner_tenants ot JOIN tenants t ON t.id = ot.tenant_id LEFT JOIN tenant_kyc k ON k.tenant_id = t.id
+      WHERE ot.owner_id = ANY($1::uuid[])`,
+    [ownerIds]
+  )
+  return r.rows
+}
+
+/** The first business whose payout account is no longer the one in `before`; null when none moved. */
+async function payoutMoved(db: Q, list: { id: string; name: string }[], before: Map<string, string | null>): Promise<string | null> {
+  const after = await payoutAccounts(db, list.map(b => b.id))
+  return list.find(b => (before.get(b.id) ?? null) !== (after.get(b.id) ?? null))?.name ?? null
+}
+
+/** Ends every owner session of these customers (they sign in again); the ids of the sessions ended. */
+async function endSessions(db: Q, ownerIds: string[]): Promise<string[]> {
+  const r = await db.query(
+    `UPDATE auth_sessions SET revoked_at = now() WHERE principal_type = 'owner' AND principal_id = ANY($1::uuid[]) AND revoked_at IS NULL RETURNING id::text AS id`,
+    [ownerIds]
+  )
+  return r.rows.map(x => x.id)
+}
+
+/** Tells open pages of those sessions at once; best effort, the ended row is what counts. */
+const announceEnded = (ids: string[]) =>
+  import('@/lib/auth/session-events')
+    .then(({ publishSessionEvent }) => Promise.all(ids.map(id => publishSessionEvent(id, { type: 'logout', reason: 'revoked' }))))
+    .catch(() => {})
 
 async function owners(ids: string[]): Promise<Map<string, OwnerRow>> {
   const r = await controlPlanePool().query(
@@ -61,7 +102,7 @@ export async function mergePreview(mainId: string, otherId: string): Promise<Mer
   const shared = other.businesses.filter(x => mine.has(x.id))
   const pool = controlPlanePool()
   const moving = businesses.map(x => x.id)
-  const [counts, sites] = await Promise.all([
+  const [counts, sites, matched] = await Promise.all([
     pool.query(
       `SELECT (SELECT COALESCE(sum(balance), 0) FROM tenant_wallets WHERE tenant_id = ANY($3::uuid[]))::float8 AS wallet,
               (SELECT count(*) FROM platform_invoices WHERE tenant_id = ANY($3::uuid[]))::int AS invoices,
@@ -69,16 +110,25 @@ export async function mergePreview(mainId: string, otherId: string): Promise<Mer
               (SELECT count(*) FROM owner_support_conversations WHERE owner_id = $2)::int AS conversations,
               (SELECT count(*) FROM outreach_contacts WHERE owner_id = $2 OR claimed_owner_id = $2)::int AS leads,
               (SELECT count(*) FROM tenant_bank_accounts WHERE owner_id = $2 AND tenant_id IS NULL)::int AS loose_bank,
-              (${STAYS_SQL})::int AS stays`,
-      [mainId, otherId, moving]
+              (${STAYS_SQL})::int AS stays,
+              EXISTS (SELECT 1 FROM owner_tenants ot JOIN tenants t ON t.id = ot.tenant_id
+                       WHERE ot.owner_id IN ($1, $2) AND (t.id = $4 OR t.kind = 'flagship')) AS platform,
+              (SELECT ${BIZ_NAME} FROM owner_tenants ot JOIN tenants t ON t.id = ot.tenant_id LEFT JOIN tenant_kyc k ON k.tenant_id = t.id
+                WHERE ot.owner_id IN ($1, $2) AND (t.status IN ('pending_approval', 'awaiting_payment', 'provisioning') OR t.store_request IS NOT NULL)
+                ORDER BY t.created_at LIMIT 1) AS pending`,
+      [mainId, otherId, moving, PLATFORM_TENANT_ID]
     ),
     pool.query(`SELECT slug, COALESCE(NULLIF(btrim(business->>'name'), ''), slug) AS name FROM showcase_sites WHERE owner_id = $1 ORDER BY created_at`, [otherId]),
+    inOneGroup(mainId, otherId),
   ])
   const c = counts.rows[0]
   const blocker: MergeBlocker | null =
     mainId === otherId ? 'same'
     : a.merged_into || b.merged_into ? 'merged'
     : isSystemOwnerEmail(a.email) || isSystemOwnerEmail(b.email) ? 'system'
+    : c.platform ? 'flagship'
+    // A store between application and going live would be set up with the kept one's bank and details.
+    : c.pending ? 'pending'
     // The other's bank details serve its businesses through it; with two or more they can't be pinned to one.
     : c.loose_bank > 0 && moving.length > 1 ? 'bank'
     : null
@@ -86,6 +136,8 @@ export async function mergePreview(mainId: string, otherId: string): Promise<Mer
     main,
     other,
     blocker,
+    blockedBy: blocker === 'pending' ? c.pending : null,
+    matched,
     moves: { businesses, shared, sites: sites.rows, walletInr: Number(c.wallet), invoices: c.invoices, invoicedInr: Number(c.invoiced), conversations: c.conversations, leads: c.leads },
     stays: c.stays,
     phoneMoves: !a.phone && !!b.phone,
@@ -98,7 +150,7 @@ export interface MergeActor { id: string | null; email: string | null }
 export async function mergeCustomers(mainId: string, otherId: string, opts: { name: string | null; actor: MergeActor; request?: Request | null }): Promise<MergeResult> {
   const preview = await mergePreview(mainId, otherId)
   if (!preview) return { ok: false, error: 'notFound' }
-  if (preview.blocker) return { ok: false, error: preview.blocker }
+  if (preview.blocker) return { ok: false, error: preview.blocker, ...(preview.blockedBy ? { store: preview.blockedBy } : {}) }
   const names = [preview.main.name, preview.other.name]
   if (opts.name !== null && !names.includes(opts.name)) return { ok: false, error: 'nameInvalid' }
   const db = await controlPlanePool().connect()
@@ -112,6 +164,8 @@ export async function mergeCustomers(mainId: string, otherId: string, opts: { na
       await db.query('ROLLBACK')
       return { ok: false, error: !a || !b ? 'notFound' : 'merged' }
     }
+    const both = await tenantsOf(db, [mainId, otherId])
+    const paid = await payoutAccounts(db, both.map(x => x.id))
     const before: Record<string, unknown> = {}
     // The other's own bank details keep serving its one business: pinned to it before the business moves.
     const bank = await db.query(
@@ -144,6 +198,12 @@ export async function mergeCustomers(mainId: string, otherId: string, opts: { na
       await db.query(`UPDATE owners SET name = $2, updated_at = now() WHERE id = $1`, [mainId, opts.name])
     }
     await db.query(`UPDATE owners SET merged_into = $1, merged_at = now(), updated_at = now() WHERE id = $2`, [mainId, otherId])
+    const shifted = await payoutMoved(db, both, paid)
+    if (shifted) {
+      await db.query('ROLLBACK')
+      return { ok: false, error: 'payout', store: shifted }
+    }
+    const ended = await endSessions(db, [mainId, otherId])
     const m = preview.moves
     const summary = { businesses: m.businesses.length, sites: m.sites.length, walletInr: m.walletInr, invoices: m.invoices, conversations: m.conversations, leads: m.leads }
     const rec = await db.query(
@@ -157,6 +217,7 @@ export async function mergeCustomers(mainId: string, otherId: string, opts: { na
       actorId: opts.actor.id, actorEmail: opts.actor.email, action: 'merge', entityType: 'owner', entityId: mainId,
       summary: `Merged ${preview.other.email} into ${preview.main.email}`, metadata: { mergeId, mergedOwnerId: otherId, ...summary }, request: opts.request ?? null,
     })
+    await announceEnded(ended)
     return { ok: true, mergeId }
   } catch (e) {
     await db.query('ROLLBACK').catch(() => {})
@@ -178,6 +239,8 @@ export async function undoMerge(mergeId: string, opts: { actor: MergeActor; requ
     if (rec.undone_at) return fail('undone')
     const main = (await db.query(`SELECT merged_into FROM owners WHERE id = $1 FOR UPDATE`, [rec.main])).rows[0]
     if (main?.merged_into) return fail('laterMerge')
+    const both = await tenantsOf(db, [rec.main, rec.merged])
+    const paid = await payoutAccounts(db, both.map(x => x.id))
     const moves = [{ table: 'owner_tenants', col: 'owner_id', key: 'id' }, ...MOVES]
     for (const m of moves) {
       const keys = rec.moved[moveId(m)]
@@ -187,6 +250,7 @@ export async function undoMerge(mergeId: string, opts: { actor: MergeActor; requ
       await db.query(
         `INSERT INTO owner_tenants (id, owner_id, tenant_id, role, created_at)
          SELECT r.id, $1, r.tenant_id, r.role, r.created_at FROM jsonb_to_recordset($2::jsonb) AS r(id uuid, tenant_id uuid, role text, created_at timestamptz)
+           JOIN tenants t ON t.id = r.tenant_id
          ON CONFLICT DO NOTHING`,
         [rec.merged, JSON.stringify(rec.removed)]
       )
@@ -203,12 +267,19 @@ export async function undoMerge(mergeId: string, opts: { actor: MergeActor; requ
     // A name changed since stays.
     if (rec.before.name) await db.query(`UPDATE owners SET name = $2, updated_at = now() WHERE id = $1 AND name IS NOT DISTINCT FROM $3`, [rec.main, rec.before.name.was, rec.before.name.now])
     await db.query(`UPDATE owners SET merged_into = NULL, merged_at = NULL, updated_at = now() WHERE id = $1`, [rec.merged])
+    const moved = await payoutMoved(db, both, paid)
+    if (moved) {
+      await db.query('ROLLBACK')
+      return { ok: false, error: 'payout', store: moved }
+    }
+    const ended = await endSessions(db, [rec.main, rec.merged])
     await db.query(`UPDATE customer_merges SET undone_at = now(), undone_by = $2 WHERE id = $1`, [mergeId, opts.actor.email])
     await db.query('COMMIT')
     await controllerAudit({
       actorId: opts.actor.id, actorEmail: opts.actor.email, action: 'merge_undo', entityType: 'owner', entityId: rec.main,
       summary: 'Undid a customer merge', metadata: { mergeId, mergedOwnerId: rec.merged }, request: opts.request ?? null,
     })
+    await announceEnded(ended)
     return { ok: true }
   } catch (e) {
     await db.query('ROLLBACK').catch(() => {})

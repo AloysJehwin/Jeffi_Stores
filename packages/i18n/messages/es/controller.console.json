@@ -119,9 +119,12 @@
         "undoRefused": {
           "undone": "Esta fusión ya se deshizo.",
           "laterMerge": "El cliente conservado se fusionó después con otro. Deshaz primero esa fusión.",
-          "notFound": "Esta fusión ya no existe."
+          "notFound": "Esta fusión ya no existe.",
+          "payout": "Deshacerla enviaría los ingresos de {store} a otra cuenta bancaria. No se cambió nada."
         },
-        "noun": "fusiones"
+        "noun": "fusiones",
+        "locked": "Fusionar clientes y deshacer una fusión es solo para el equipo de la plataforma que puede cambiar clientes.",
+        "signedOut": "Se cierra la sesión de ambos y vuelven a iniciarla."
       },
       "dialog": {
         "title": "Fusionar clientes",
@@ -149,7 +152,10 @@
           "merged": "Uno de ellos ya se fusionó.",
           "system": "La cuenta del sistema de prospección no se puede fusionar.",
           "bank": "{email} tiene datos bancarios propios y más de un negocio. Da primero a cada negocio sus propios datos bancarios.",
-          "notFound": "Uno de ellos ya no existe."
+          "notFound": "Uno de ellos ya no existe.",
+          "flagship": "El espacio propio de Jeffi Stores nunca se fusiona.",
+          "pending": "La solicitud de tienda de {name} no está terminada. Apruébala y deja que la tienda se publique, o recházala; después fusiona.",
+          "payout": "La fusión enviaría los ingresos de {store} a otra cuenta bancaria. No se fusionó nada."
         },
         "typeToConfirm": "Escribe {email} para confirmar",
         "confirm": "Fusionar",
@@ -158,8 +164,11 @@
         "mismatch": "Escribe {email} exactamente.",
         "nameInvalid": "Elige uno de los dos nombres.",
         "failed": "No se pudieron fusionar.",
-        "networkError": "Error de red. Inténtalo de nuevo."
-      }
+        "networkError": "Error de red. Inténtalo de nuevo.",
+        "signedOut": "Se cierra la sesión de ambos y vuelven a iniciarla.",
+        "unmatched": "Nada une a estos dos clientes: ni correo, ni teléfono, ni número fiscal en común. Fusiónalos solo si sabes que son la misma persona."
+      },
+      "locked": "Fusionar clientes y deshacer una fusión es solo para el equipo de la plataforma que puede cambiar clientes."
     }
   },
   "tenantDetail": {
@@ -205,7 +214,10 @@
         "storeBuilding": "Se está creando una tienda para este cliente. Detenla primero.",
         "flagship": "La tienda propia de la plataforma no se puede eliminar.",
         "platform": "La plataforma no se puede eliminar."
-      }
+      },
+      "siteEnquiries": "{count, plural, one {{count} consulta enviada a través de {host}} many {{count} consultas enviadas a través de {host}} other {{count} consultas enviadas a través de {host}}}",
+      "logins": "{count, plural, one {{count} acceso guardado de un servicio conectado} many {{count} accesos guardados de servicios conectados} other {{count} accesos guardados de servicios conectados}}",
+      "papers": "{count, plural, one {{count} documento fiscal o de identidad} many {{count} documentos fiscales y de identidad} other {{count} documentos fiscales y de identidad}}"
     }
   },
   "studioPreview": {
@@ -398,7 +410,10 @@
         "notFound": "Este borrador ya no existe.",
         "generic": "No ha funcionado. Inténtalo de nuevo.",
         "itemPrice": "Los precios de los artículos deben ser mayores que cero, sin más decimales de los que tiene la moneda.",
-        "founderOnly": "Solo la persona fundadora puede hacer esto."
+        "founderOnly": "Solo la persona fundadora puede hacer esto.",
+        "changed": "Este borrador se ha cambiado mientras tanto. Vuelve a leerlo.",
+        "rateOff": "Este tipo de cambio se aleja más de una cuarta parte del último confirmado (o del de la propuesta). Revísalo de nuevo.",
+        "rateInverted": "Este tipo de cambio está al revés: indica cuánta moneda compra una rupia, no cuántas rupias cuesta una unidad."
       },
       "items": {
         "title": "Precios de Showcase",
@@ -427,7 +442,10 @@
         "save": "Guardar LUT",
         "saved": "LUT guardada",
         "missing": "No hay LUT para {year}: las tiendas en el extranjero no reciben factura hasta que se introduzca una."
-      }
+      },
+      "confirmOwn": "Precios personalizados: {prices}",
+      "confirmNoOwn": "Sin precios personalizados: todos los precios se calculan.",
+      "confirmExample": "Por ejemplo, {plan}: {india} al mes en India, {price} aquí."
     }
   },
   "coupons": {

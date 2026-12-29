@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BILLED_CURRENCIES, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, SHOWCASE_ITEMS, SHOWCASE_PRICES_INR, SHOWCASE_PRICE_STEPS, localMonthly, localUnit, minorDigits,
-  normalPrice, ownItemPrice, ownPlanPrice, perInr, proposedItemPrices, proposedSet, providerFor, roundUpToStep, ruleProblem, type CountryPriceRule,
+  normalPrice, ownItemPrice, ownPlanPrice, perInr, proposedItemPrices, proposedSet, providerFor, rateProblem, roundUpToStep, ruleProblem, type CountryPriceRule,
 } from '../src/index'
 
 const US: CountryPriceRule = { country: 'US', currency: 'USD', rate: 0.010695, rateAsOf: '2026-12-28', factor: 1.1, rounding: 'whole', planPrices: {} }
@@ -56,6 +56,26 @@ describe('country prices', () => {
     expect(ruleProblem({ ...US, itemPrices: { sms: 1 } }, '2026-12-29')).toBe('itemPrice')
     expect(ruleProblem({ ...US, currency: 'JPY', rate: 1.68, itemPrices: { showcase_picture: 36.5 } }, '2026-12-29')).toBe('itemPrice')
     expect(ruleProblem({ ...US, currency: 'KWD', rate: 0.0034, itemPrices: { showcase_picture: 0.075 } }, '2026-12-29')).toBeNull()
+  })
+})
+
+describe('a rate checked against the last one', () => {
+  it('takes a rate within a quarter of it, and anything when there is nothing to check against', () => {
+    expect(rateProblem(0.0107, 0.0107)).toBeNull()
+    expect(rateProblem(0.0107 * 1.25, 0.0107)).toBeNull()
+    expect(rateProblem(0.0107 * 0.75, 0.0107)).toBeNull()
+    expect(rateProblem(0.0107, null)).toBeNull()
+    expect(rateProblem(0.0107, 0)).toBeNull()
+    expect(rateProblem(0, 0.0107)).toBeNull()
+  })
+
+  it('refuses one more than a quarter off, and says when it stands the wrong way round', () => {
+    expect(rateProblem(0.0107 * 1.3, 0.0107)).toBe('rateOff')
+    expect(rateProblem(0.0107 / 2, 0.0107)).toBe('rateOff')
+    // Rupees per dollar typed where dollars per rupee belong.
+    expect(rateProblem(93.5, 0.0107)).toBe('rateInverted')
+    expect(rateProblem(1 / 0.0107, 0.0107)).toBe('rateInverted')
+    expect(rateProblem(9.35, 0.0107)).toBe('rateOff')
   })
 })
 

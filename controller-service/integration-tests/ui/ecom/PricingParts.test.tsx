@@ -80,6 +80,13 @@ describe('the pricing page’s parts', () => {
     expect(screen.getByText('Prices by server size')).toBeInTheDocument()
   })
 
+  it('say what each server size is', () => {
+    const sizes = (['shared', 'basic', 'small', 'medium', 'large', 'xlarge'] as const).map(size => ({ size, month: m(1180), year: m(11800) }))
+    render(<PriceSizes book={{ ...india, plans: [{ ...india.plans[0], sizes }] }} interval="monthly" />)
+    expect(screen.getAllByText('Your own server with the database on it, backed up every night.').length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toMatch(/compute\.preset/)
+  })
+
   it('ask for another country’s prices in the address, without scrolling', () => {
     render(<CountryPicker value="IN" options={[{ value: 'IN', label: 'India' }, { value: 'DE', label: 'Germany' }]} />)
     fireEvent.change(screen.getByLabelText('Prices for'), { target: { value: 'DE' } })

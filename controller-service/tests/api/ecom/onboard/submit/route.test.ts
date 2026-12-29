@@ -19,7 +19,11 @@ const m = vi.hoisted(() => ({
   kybDoc: vi.fn(),
 }))
 
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
+// The owner's session, and the workspace picked in the portal (ecom_tenant) when a test sets one.
+const jar = vi.hoisted(() => ({ tenant: null as string | null }))
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: (name: string) => (name === 'ecom_tenant' ? (jar.tenant ? { value: jar.tenant } : undefined) : { value: 'sid' }) }),
+}))
 vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'owner_sid', resolveOwnerSession: m.owner }))
 vi.mock('@/lib/auth/session-signals-request', () => ({ extractSessionSignals: () => ({}) }))
 vi.mock('@/lib/tenant-registry', () => ({
@@ -113,8 +117,12 @@ const GERMANY = {
   legalsAccepted: true,
   compliance: { answers: { restricted: false } },
 }
-const req = (body: unknown) =>
-  new NextRequest('https://ecom.jeffistores.in/api/ecom/onboard/submit', { method: 'POST', body: JSON.stringify(body) })
+const req = (body: unknown, query = '') =>
+  new NextRequest(`https://ecom.jeffistores.in/api/ecom/onboard/submit${query}`, { method: 'POST', body: JSON.stringify(body) })
+
+beforeEach(() => {
+  jar.tenant = null
+})
 
 describe('onboard submit — store upgrade on a services workspace', () => {
   beforeEach(() => {
@@ -207,6 +215,42 @@ describe('onboard submit — store upgrade on a services workspace', () => {
     const res = await POST(req(BODY))
     expect(res.status).toBe(400)
     expect(m.apply).not.toHaveBeenCalled()
+  })
+
+  // Two workspaces without a store, as after merging one person's two customers (newest first, as listed).
+  const OLDER = { ...SERVICES, id: 't-0', slug: 'acme-old', service_types: ['showcase'], created_at: '2026-10-01T09:00:00.000Z' }
+  const NEWER = { ...SERVICES, created_at: '2026-12-01T09:00:00.000Z' }
+
+  it('with several workspaces without a store, upgrades the one picked in the portal', async () => {
+    m.tenants.mockResolvedValue([NEWER, OLDER])
+    jar.tenant = 'acme'
+    expect((await POST(req(BODY))).status).toBe(200)
+    expect(m.apply).toHaveBeenCalledWith('t-1', expect.objectContaining({ planSlug: 'basic' }))
+    expect(m.create).not.toHaveBeenCalled()
+    m.apply.mockClear()
+    expect((await POST(req(BODY, '?tenant=acme-old'))).status).toBe(200)
+    expect(m.apply).toHaveBeenCalledWith('t-0', expect.anything())
+  })
+
+  it('takes the oldest when none of them is picked', async () => {
+    m.tenants.mockResolvedValue([NEWER, OLDER])
+    expect((await POST(req(BODY))).status).toBe(200)
+    expect(m.apply).toHaveBeenCalledWith('t-0', expect.anything())
+    m.apply.mockClear()
+    jar.tenant = 'not-theirs'
+    expect((await POST(req(BODY))).status).toBe(200)
+    expect(m.apply).toHaveBeenCalledWith('t-0', expect.anything())
+    expect(m.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses while any of them has a store or a store application', async () => {
+    m.tenants.mockResolvedValue([NEWER, { ...OLDER, service_types: ['showcase', 'store'] }])
+    expect((await POST(req(BODY))).status).toBe(400)
+    m.tenants.mockResolvedValue([NEWER, { ...OLDER, store_request: 'awaiting_payment' }])
+    jar.tenant = 'acme'
+    expect((await POST(req(BODY))).status).toBe(400)
+    expect(m.apply).not.toHaveBeenCalled()
+    expect(m.create).not.toHaveBeenCalled()
   })
 })
 

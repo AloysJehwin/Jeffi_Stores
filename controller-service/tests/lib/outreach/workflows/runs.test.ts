@@ -443,7 +443,7 @@ describe('rerunRun', () => {
     it('is not re-run from the start, and is told the step to go on from', async () => {
       addWorkflow(graph())
       route(true)
-      await expect(rerunRun('o1', { id: null, label: 'admin' })).rejects.toMatchObject({ status: 409, message: expect.stringContaining('"Compose site" where it stopped') })
+      await expect(rerunRun('o1', { id: null, label: 'admin' })).rejects.toMatchObject({ status: 409, code: 'already_called', message: expect.stringContaining('"Compose site" where it stopped') })
       expect(inserts()).toHaveLength(0)
     })
 

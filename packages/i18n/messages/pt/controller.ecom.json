@@ -2574,7 +2574,8 @@
       "split": "A comissão da plataforma e a taxa do gateway são descontadas. O restante é seu.",
       "bankTitle": "O valor é transferido para o seu banco",
       "bank": "O provedor de pagamento faz o repasse para a sua conta de repasse e informa uma referência bancária (UTR)."
-    }
+    },
+    "forStore": "Para {store}"
   },
   "compute": {
     "metaTitle": "Plano e servidores",
@@ -2759,7 +2760,8 @@
         "blurb": "Uma parte de um servidor e de um banco de dados compartilhados com outras lojas novas."
       },
       "basic": {
-        "label": "Basic"
+        "label": "Basic",
+        "blurb": "Seu próprio servidor, com o banco de dados nele e backup toda noite."
       },
       "small": {
         "label": "Pequeno",

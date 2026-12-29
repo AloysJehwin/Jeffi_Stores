@@ -13,16 +13,20 @@ export interface DeletePreview {
   /** An earlier run closed it (terminated). */
   closed: boolean
   goes: {
-    sites: { slug: string; host: string; domains: string[] }[]
+    /** enquiries: what people sent through the site; they go with it. */
+    sites: { slug: string; host: string; domains: string[]; enquiries: number }[]
     /** Plan and add-on lines still running or waiting for payment. */
     subscriptions: number
     keys: number
+    /** Stored logins of connected services: they go with the keys. */
+    logins: number
     templates: number
     numbers: string[]
     messages: number
     documents: number
   }
-  stays: { invoices: number; invoicedInr: number; payments: number; paidInr: number; domains: number }
+  /** papers: tax and identity papers, kept with the record. */
+  stays: { invoices: number; invoicedInr: number; payments: number; paidInr: number; domains: number; papers: number }
   /** Money left in the wallet: it stays there, named in the dialog and ticked on its own. */
   walletInr: number
   /** Nothing the law keeps (no invoices, payments, money or bought domains): the record goes too. */
@@ -44,11 +48,15 @@ export interface CustomerBusiness { id: string; slug: string; name: string; serv
 export interface CustomerCard { id: string; email: string; name: string | null; phone: string | null; createdAt: string; businesses: CustomerBusiness[] }
 export interface SameGroup { reasons: SameReason[]; customers: CustomerCard[] }
 
-export type MergeBlocker = 'same' | 'notFound' | 'merged' | 'system' | 'bank'
+export type MergeBlocker = 'same' | 'notFound' | 'merged' | 'system' | 'bank' | 'flagship' | 'pending'
 export interface MergePreview {
   main: CustomerCard
   other: CustomerCard
   blocker: MergeBlocker | null
+  /** The business a 'pending' blocker is about. */
+  blockedBy: string | null
+  /** The Same customer list links the two (mail, phone or tax data). */
+  matched: boolean
   moves: {
     /** The other's businesses, each keeping its name, tax data, wallet and invoices. */
     businesses: CustomerBusiness[]
@@ -66,7 +74,9 @@ export interface MergePreview {
   /** The main one has no phone: the other's moves to it. */
   phoneMoves: boolean
 }
-export type MergeResult = { ok: true; mergeId: string } | { ok: false; error: MergeBlocker | 'nameInvalid' }
+/** payout: a store's payout account would change; store names it. */
+export type PayoutRefusal = { ok: false; error: 'payout'; store: string }
+export type MergeResult = { ok: true; mergeId: string } | { ok: false; error: MergeBlocker | 'nameInvalid'; store?: string } | PayoutRefusal
 export interface MergeRecord {
   id: string
   main: { id: string; email: string | null; name: string | null }
@@ -76,4 +86,4 @@ export interface MergeRecord {
   createdAt: string
   undoneAt: string | null
 }
-export type UndoResult = { ok: true } | { ok: false; error: 'notFound' | 'undone' | 'laterMerge' }
+export type UndoResult = { ok: true } | { ok: false; error: 'notFound' | 'undone' | 'laterMerge' } | PayoutRefusal

@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ recharge: vi.fn(), invoice: vi.fn() }))
+const m = vi.hoisted(() => ({ recharge: vi.fn(), invoice: vi.fn(), hold: vi.fn() }))
 vi.mock('@/lib/payments/wallet', () => ({ rechargeWallet: m.recharge }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: m.invoice }))
+vi.mock('@/lib/billing/price-version', () => ({ holdPriceVersion: m.hold }))
 
 import { creditTopup, topupNotes } from '@/lib/billing/topup'
 
 beforeEach(() => {
   m.recharge.mockReset().mockResolvedValue({ ok: true, balance: 1000 })
   m.invoice.mockReset()
+  m.hold.mockReset().mockResolvedValue('set-us')
 })
 
 describe('topupNotes', () => {
@@ -17,6 +19,7 @@ describe('topupNotes', () => {
     expect(topupNotes({ id: 't1' }, 757.58, false, { currency: 'USD', minor: 1000, perInr: 0.0132, inrRate: 83.5 })).toEqual({
       purpose: 'wallet_topup', tenant_id: 't1', tenant_slug: '', credit_inr: '757.58', gst_inr: '0', currency: 'USD', credit_minor: '1000', per_inr: '0.0132', inr_rate: '83.5',
     })
+    expect(topupNotes({ id: 't1' }, 757.58, false, { currency: 'USD', minor: 1000, perInr: 0.0132, inrRate: 83.5, setId: 'set-us' })).toMatchObject({ currency: 'USD', set_id: 'set-us' })
   })
 })
 
@@ -38,6 +41,31 @@ describe('creditTopup', () => {
     })
     await creditTopup({ tenantId: 't1', paymentId: 'pay_short', paidPaise: 600, notes })
     expect(m.recharge).toHaveBeenLastCalledWith(expect.objectContaining({ own: { currency: 'USD', minor: 600 } }))
+  })
+
+  it("fixes the version its order noted when the payment arrives, before crediting at that version's rate", async () => {
+    const order: string[] = []
+    m.hold.mockImplementation(async () => (order.push('hold'), 'set-us'))
+    m.recharge.mockImplementation(async () => (order.push('credit'), { ok: true, balance: 10 }))
+    const notes = { credit_inr: '757.58', gst_inr: '0', currency: 'USD', credit_minor: '1000', per_inr: '0.0132', inr_rate: '83.5', set_id: 'set-us' }
+    await creditTopup({ tenantId: 't1', paymentId: 'pay_usd', paidPaise: 1000, notes })
+    expect(m.hold).toHaveBeenCalledWith('t1', 'set-us')
+    expect(order).toEqual(['hold', 'credit'])
+  })
+
+  it('still tries the credit when the version cannot be fixed, and logs why', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    m.hold.mockRejectedValue(new Error('db down'))
+    await creditTopup({ tenantId: 't1', paymentId: 'pay_usd', paidPaise: 1000, notes: { currency: 'USD', credit_minor: '1000', set_id: 'set-us' } })
+    expect(err).toHaveBeenCalledWith('[wallet] t1: version set-us not fixed: db down')
+    expect(m.recharge).toHaveBeenCalled()
+    err.mockRestore()
+  })
+
+  it('fixes nothing for a rupee top-up or an order made before versions were noted', async () => {
+    await creditTopup({ tenantId: 't1', paymentId: 'pay_1', paidPaise: 118000, notes: { credit_inr: '1000', gst_inr: '180' } })
+    await creditTopup({ tenantId: 't1', paymentId: 'pay_usd', paidPaise: 1000, notes: { currency: 'USD', credit_minor: '1000' } })
+    expect(m.hold).not.toHaveBeenCalled()
   })
 
   it('refuses and logs a payment in another currency than its order', async () => {

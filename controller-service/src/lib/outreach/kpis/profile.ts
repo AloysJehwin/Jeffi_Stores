@@ -9,16 +9,18 @@ export type StepKind = 'call' | 'whatsapp' | 'sms' | 'email' | 'showcase' | 'oth
 /** The step that asks on WhatsApp and waits (nodes/ask.ts): it leaves by answered, no_answer, stopped or failed. */
 export const ASK_STEP = 'whatsapp.ask'
 
-const CALL_TYPES = new Set(['agent.voice', 'trigger.call', 'wait.call_event', 'phone_call'])
-const EMAIL_TYPES = new Set(['email.send', 'gmail.send', 'gmail.reply'])
+const CALL_TYPES = new Set(['agent.voice', 'trigger.call', 'wait.call_event', 'phone_call', 'call_flow'])
+// message.send tries WhatsApp first, and upgrades to it.
+const WHATSAPP_TYPES = new Set(['whatsapp', 'link.send', 'message.send'])
+const EMAIL_TYPES = new Set(['email.send', 'gmail.send', 'gmail.reply', 'send_email', 'google.gmail', 'core.emailSend'])
 // Nodes that only route or reshape the run: kept out of the step funnel.
 const PLUMBING = new Set(['flow.noop', 'flow.merge', 'flow.split', 'flow.parallel', 'flow.loop', 'flow.for_each_run', 'flow.dedupe', 'core.compression'])
 
 /** The channel a step works through, by its node type. */
 export function stepKind(type: string): StepKind {
   if (type.startsWith('call.') || CALL_TYPES.has(type)) return 'call'
-  if (type.startsWith('whatsapp.') || type === 'link.send') return 'whatsapp'
-  if (type.startsWith('sms.')) return 'sms'
+  if (type.startsWith('whatsapp.') || WHATSAPP_TYPES.has(type)) return 'whatsapp'
+  if (type === 'sms' || type.startsWith('sms.')) return 'sms'
   if (EMAIL_TYPES.has(type)) return 'email'
   if (type === 'showcase' || type.startsWith('showcase.')) return 'showcase'
   return 'other'

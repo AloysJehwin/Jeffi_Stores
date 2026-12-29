@@ -88,18 +88,32 @@ export class CurrencyNotCharged extends Error {
   }
 }
 
+/** A bill in another currency than rupees without the price version it is counted at. */
+export class NoPriceVersion extends Error {
+  constructor(readonly currency: string) {
+    super(`A bill in ${currency} has no price version to count it at`)
+    this.name = 'NoPriceVersion'
+  }
+}
+
 /** Logs a refusal where staff read billing faults (the controller's log), with the store it happened to. */
 export function logRefusal(tenantId: string, e: Error): void {
   console.error(`[billing] ${tenantId}: ${e.message}`)
 }
 
-/** Refuses (and logs) a change a store abroad can't be charged for: cards from abroad off, its currency unticked, two currencies. */
+/**
+ * Refuses (and logs) a change a store abroad can't be charged for: cards from abroad off, its currency unticked, two
+ * currencies, or a bill in its own currency without a price version (a lower one too: it would be counted at no rate).
+ */
 export function billRefusal(tenantId: string, p: PlannedChange, m: StoreMoney, replaces: BillingSubscription | null): Error | null {
   if (p.kind === 'unchanged' || p.kind === 'cancel') return null
   // Paying less asks nothing new of the owner's card.
   const charges = p.kind !== 'decrease'
   if (charges && m.terms.pay === 'ask') return new PaymentAbroadOff()
-  const e = (charges && !m.terms.chargeable ? new CurrencyNotCharged(m.terms.currency) : null) ?? mixedOnBill(p, replaces, m.terms.currency)
+  const e =
+    (m.terms.currency !== RUPEE && !m.terms.set ? new NoPriceVersion(m.terms.currency) : null) ??
+    (charges && !m.terms.chargeable ? new CurrencyNotCharged(m.terms.currency) : null) ??
+    mixedOnBill(p, replaces, m.terms.currency)
   if (e) logRefusal(tenantId, e)
   return e
 }

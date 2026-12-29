@@ -4249,7 +4249,8 @@
       "call": "Held by a call in progress since {since}."
     },
     "cancelMessage": "The run stops at the step it is on. What it has done so far stays done.",
-    "keepRunning": "Keep it running"
+    "keepRunning": "Keep it running",
+    "goOnAsk": "This calls or messages them again."
   },
   "executions": {
     "title": "Executions",
@@ -4341,9 +4342,9 @@
       "deleteFailed": "Could not delete the execution",
       "deleted": "Execution deleted",
       "testHint": "Test execution · started {when}",
-      "testHintVersion": "Test execution · v{version} · started {when}",
+      "testHintVersion": "Test execution · {version} · started {when}",
       "productionHint": "Production execution · started {when}",
-      "productionHintVersion": "Production execution · v{version} · started {when}",
+      "productionHintVersion": "Production execution · {version} · started {when}",
       "started": "Started",
       "startedValue": "{started} of {total}",
       "running": "Running",

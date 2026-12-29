@@ -2,6 +2,7 @@ import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { outreachPool } from '../../db'
+import { onDndList } from '../../dnd-checked'
 import { recordEvent } from '../../events'
 import type { OutreachContact } from '../../types'
 import { captureMode, windowOpen } from '../../whatsapp'
@@ -32,13 +33,13 @@ export type SendRefusal = 'no_consent' | 'marketing_opt_out' | 'dnd' | 'window_c
 /**
  * Gates a shopper send on top of the contact gate (opt-out, suppression) and the quotas: WhatsApp needs the shopper's
  * opt-in (order updates on WhatsApp) or consent recorded on the contact; a promotional job needs no marketing opt-out
- * (and, for SMS, a DND-clear number). marketing: true holds a marketing-category template to the same rule on any job.
+ * (and, for SMS, no contact of the number on the DND list). marketing: true holds a marketing-category template to the same rule on any job.
  */
 export async function sendGate(contact: OutreachContact, job: JobRow | null, channel: 'whatsapp' | 'sms', opts: { text?: boolean; marketing?: boolean; now?: Date } = {}): Promise<SendRefusal | null> {
   const [purpose, consent] = await Promise.all([jobPurpose(job), shopperConsent(contact.phone)])
   if (purpose === 'promotional' || opts.marketing) {
     if (consent.marketingOptOut) return 'marketing_opt_out'
-    if (channel === 'sms' && contact.dnd_status === 'dnd') return 'dnd'
+    if (channel === 'sms' && (await onDndList(contact))) return 'dnd'
   }
   if (channel === 'whatsapp') {
     if (!contact.consent_whatsapp_at && !consent.whatsappOptIn) return 'no_consent'

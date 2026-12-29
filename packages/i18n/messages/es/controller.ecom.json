@@ -2574,7 +2574,8 @@
       "split": "Se descuentan la comisión de la plataforma y la tarifa de la pasarela. El resto es tuyo.",
       "bankTitle": "Se liquida en tu banco",
       "bank": "El proveedor de pagos abona el importe en tu cuenta de liquidación y te da una referencia bancaria (UTR)."
-    }
+    },
+    "forStore": "Para {store}"
   },
   "compute": {
     "metaTitle": "Plan y servidores",
@@ -2759,7 +2760,8 @@
         "blurb": "Una parte de un servidor y una base de datos compartidos con otras tiendas nuevas."
       },
       "basic": {
-        "label": "Básico"
+        "label": "Básico",
+        "blurb": "Tu propio servidor con la base de datos en él y una copia de seguridad cada noche."
       },
       "small": {
         "label": "Pequeño",

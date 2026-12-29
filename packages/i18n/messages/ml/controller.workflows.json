@@ -4249,7 +4249,8 @@
       "call": "{since} മുതൽ നടക്കുന്ന ഒരു കോൾ തടഞ്ഞിരിക്കുന്നു."
     },
     "cancelMessage": "റൺ ഇപ്പോഴുള്ള ഘട്ടത്തിൽ തന്നെ നിൽക്കും. ഇതുവരെ ചെയ്തത് അങ്ങനെ തന്നെ നിലനിൽക്കും.",
-    "keepRunning": "തുടരാൻ അനുവദിക്കുക"
+    "keepRunning": "തുടരാൻ അനുവദിക്കുക",
+    "goOnAsk": "ഇതുവഴി അവർക്ക് വീണ്ടും കോൾ അല്ലെങ്കിൽ സന്ദേശം പോകും."
   },
   "executions": {
     "title": "എക്സിക്യൂഷനുകൾ",
@@ -4337,9 +4338,9 @@
       "confirmCancel": "റദ്ദാക്കൽ സ്ഥിരീകരിക്കുക",
       "cancel": "എക്സിക്യൂഷൻ റദ്ദാക്കുക",
       "testHint": "ടെസ്റ്റ് എക്സിക്യൂഷൻ · {when} ആരംഭിച്ചു",
-      "testHintVersion": "ടെസ്റ്റ് എക്സിക്യൂഷൻ · v{version} · {when} ആരംഭിച്ചു",
+      "testHintVersion": "ടെസ്റ്റ് എക്സിക്യൂഷൻ · {version} · {when} ആരംഭിച്ചു",
       "productionHint": "പ്രൊഡക്ഷൻ എക്സിക്യൂഷൻ · {when} ആരംഭിച്ചു",
-      "productionHintVersion": "പ്രൊഡക്ഷൻ എക്സിക്യൂഷൻ · v{version} · {when} ആരംഭിച്ചു",
+      "productionHintVersion": "പ്രൊഡക്ഷൻ എക്സിക്യൂഷൻ · {version} · {when} ആരംഭിച്ചു",
       "started": "ആരംഭിച്ചത്",
       "startedValue": "{total}-ൽ {started}",
       "running": "പ്രവർത്തിക്കുന്നു",

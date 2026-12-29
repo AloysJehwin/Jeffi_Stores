@@ -4249,7 +4249,8 @@
       "call": "{since} ರಿಂದ ನಡೆಯುತ್ತಿರುವ ಕರೆ ತಡೆಹಿಡಿದಿದೆ."
     },
     "cancelMessage": "ರನ್ ಈಗಿರುವ ಹಂತದಲ್ಲೇ ನಿಲ್ಲುತ್ತದೆ. ಇದುವರೆಗೆ ಆಗಿರುವುದು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.",
-    "keepRunning": "ಮುಂದುವರಿಯಲು ಬಿಡಿ"
+    "keepRunning": "ಮುಂದುವರಿಯಲು ಬಿಡಿ",
+    "goOnAsk": "ಇದರಿಂದ ಅವರಿಗೆ ಮತ್ತೆ ಕರೆ ಅಥವಾ ಸಂದೇಶ ಹೋಗುತ್ತದೆ."
   },
   "executions": {
     "title": "ಎಕ್ಸಿಕ್ಯೂಷನ್‌ಗಳು",
@@ -4337,9 +4338,9 @@
       "confirmCancel": "ರದ್ದತಿ ದೃಢೀಕರಿಸಿ",
       "cancel": "ಎಕ್ಸಿಕ್ಯೂಷನ್ ರದ್ದುಮಾಡಿ",
       "testHint": "ಟೆಸ್ಟ್ ಎಕ್ಸಿಕ್ಯೂಷನ್ · ಪ್ರಾರಂಭ {when}",
-      "testHintVersion": "ಟೆಸ್ಟ್ ಎಕ್ಸಿಕ್ಯೂಷನ್ · v{version} · ಪ್ರಾರಂಭ {when}",
+      "testHintVersion": "ಟೆಸ್ಟ್ ಎಕ್ಸಿಕ್ಯೂಷನ್ · {version} · ಪ್ರಾರಂಭ {when}",
       "productionHint": "ಪ್ರೊಡಕ್ಷನ್ ಎಕ್ಸಿಕ್ಯೂಷನ್ · ಪ್ರಾರಂಭ {when}",
-      "productionHintVersion": "ಪ್ರೊಡಕ್ಷನ್ ಎಕ್ಸಿಕ್ಯೂಷನ್ · v{version} · ಪ್ರಾರಂಭ {when}",
+      "productionHintVersion": "ಪ್ರೊಡಕ್ಷನ್ ಎಕ್ಸಿಕ್ಯೂಷನ್ · {version} · ಪ್ರಾರಂಭ {when}",
       "started": "ಪ್ರಾರಂಭವಾದವು",
       "startedValue": "{total} ರಲ್ಲಿ {started}",
       "running": "ಚಾಲನೆಯಲ್ಲಿವೆ",

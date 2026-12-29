@@ -37,9 +37,19 @@ const CALLER = `('caller', 'user', 'customer', 'human')`
 export const notTest = (run: string) => `NOT COALESCE(${run}.is_test OR ${run}.is_dry, false)`
 /** Rows of the runs asked for: real ones, or with `tests` test ones. A row outside a run counts as real. */
 export const runSide = (run: string, tests?: boolean | null) => (tests ? `COALESCE(${run}.is_test AND NOT ${run}.is_dry, false)` : notTest(run))
-// Test runs reach only test numbers (engine/execute.ts), so a contact's events are a test's when its number is one.
-const testNumber = (k: string) => `EXISTS (SELECT 1 FROM outreach_program_state tn WHERE ${k}.phone = ANY (tn.test_numbers))`
-export const contactSide = (k: string, tests?: boolean | null) => (tests ? testNumber(k) : `NOT ${testNumber(k)}`)
+// Test runs reach only test numbers (engine/execute.ts), so a contact's events are a test's when its number is one: on
+// the program's list or a workflow's own (settings.testNumbers), the workflow shown or any in the overall view.
+function testNumbers(q: Params, k: string, workflowId?: string | null): [string, string] {
+  const own = workflowId ? `tw.id = ${q.add(workflowId)}::uuid AND ` : ''
+  return [
+    `EXISTS (SELECT 1 FROM outreach_program_state tn WHERE ${k}.phone = ANY (tn.test_numbers))`,
+    `EXISTS (SELECT 1 FROM workflows tw WHERE ${own}jsonb_exists(tw.settings->'testNumbers', ${k}.phone))`,
+  ]
+}
+export function contactSide(q: Params, k: string, s: Pick<KpiScope, 'tests' | 'workflowId'>): string {
+  const [program, workflow] = testNumbers(q, k, s.workflowId)
+  return s.tests ? `(${program} OR ${workflow})` : `(NOT ${program} AND NOT ${workflow})`
+}
 const UUID = `'^[0-9a-fA-F-]{36}$'`
 
 // Scope on a call or message row (alias row) with its run (run), workflow (wf) and contact (k).
@@ -56,14 +66,18 @@ function rowScope(q: Params, s: KpiScope, row: string, run: string, wf: string, 
 const agentContact = (q: Params, ref: string) => `EXISTS (SELECT 1 FROM outreach_calls ac WHERE ac.contact_id = k.id AND ac.agent_ref = ${q.add(ref)})`
 
 // Scope on a contact (alias k): real or test numbers, its program, and a call or message of the workflow, version or owner.
-export function contactScope(q: Params, s: KpiScope): string[] {
-  const out: string[] = [contactSide('k', s.tests)]
+// With `at`, the time of the result counted, that call or message came first: a result before the workflow reached the
+// person is not its own. It counts from the start of the step that made it, which records its own results (the preview
+// link it sends) a moment before its message.
+export function contactScope(q: Params, s: KpiScope, at?: string): string[] {
+  const out: string[] = [contactSide(q, 'k', s)]
   if (s.program) out.push(`k.program = ${q.add(s.program)}`)
   const conds: string[] = []
   if (s.workflowId) conds.push(`COALESCE(x.workflow_id, xr.workflow_id) = ${q.add(s.workflowId)}::uuid`)
   if (s.versionId) conds.push(`COALESCE(x.workflow_version_id, xr.version_id) = ${q.add(s.versionId)}::uuid`)
   if (s.owner) conds.push(`xw.created_by = ${q.add(s.owner)}`)
   if (conds.length) {
+    if (at) conds.push(`COALESCE((SELECT max(xs.started_at) FROM workflow_steps xs WHERE xs.run_id = x.workflow_run_id AND xs.started_at <= x.created_at), x.created_at) <= ${at}`)
     const touched = (table: string) =>
       `EXISTS (SELECT 1 FROM ${table} x LEFT JOIN workflow_runs xr ON xr.id = x.workflow_run_id LEFT JOIN workflows xw ON xw.id = COALESCE(x.workflow_id, xr.workflow_id)
                 WHERE x.contact_id = k.id AND ${conds.join(' AND ')})`
@@ -231,7 +245,7 @@ async function emailCounts(s: KpiScope, p: Period): Promise<ChannelCounts['email
 async function optOuts(s: KpiScope, p: Period): Promise<ChannelCounts['optedOut']> {
   const q = new Params()
   const range = q.range('o.created_at', p)
-  const scope = contactScope(q, s)
+  const scope = contactScope(q, s, 'o.created_at')
   const r = await outreachPool().query(
     `SELECT count(DISTINCT o.phone) FILTER (WHERE o.source IN ('whatsapp', 'team_whatsapp'))::int AS whatsapp,
             count(DISTINCT o.phone) FILTER (WHERE o.source = 'call')::int AS calls
@@ -251,9 +265,9 @@ const PAID = `EXISTS (SELECT 1 FROM billing_lines bl
 
 async function showcaseCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts, 'showcase' | 'signups'>> {
   const q = new Params()
-  const events = [`e.kind IN ('preview_link', 'preview_opened', 'published', 'claimed', 'site_transferred')`, q.range('e.created_at', p), ...contactScope(q, s)]
+  const events = [`e.kind IN ('preview_link', 'preview_opened', 'published', 'claimed', 'site_transferred')`, q.range('e.created_at', p), ...contactScope(q, s, 'e.created_at')]
   const v = new Params()
-  const sites = [`k.showcase_site_id IS NOT NULL`, ...contactScope(v, s)]
+  const sites = [`k.showcase_site_id = ss.site_id`, ...contactScope(v, s, 'ss.started_at')]
   const visitRange = v.range('ss.started_at', p)
   const pool = outreachPool()
   const [ev, vis] = await Promise.all([
@@ -274,7 +288,7 @@ async function showcaseCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCount
     pool.query(
       `SELECT count(*)::int AS visits, count(*) FILTER (WHERE ss.form_submitted_at IS NOT NULL OR ss.contact_at IS NOT NULL)::int AS enquiries
          FROM showcase_sessions ss
-        WHERE ${visitRange} AND ss.site_id IN (SELECT k.showcase_site_id FROM outreach_contacts k WHERE ${sites.join(' AND ')})`,
+        WHERE ${visitRange} AND EXISTS (SELECT 1 FROM outreach_contacts k WHERE ${sites.join(' AND ')})`,
       v.values
     ),
   ])

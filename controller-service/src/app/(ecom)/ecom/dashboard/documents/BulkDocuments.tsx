@@ -7,7 +7,7 @@ import Papa from 'papaparse'
 import { FileDown, FileUp, Loader2, X } from 'lucide-react'
 import { Card } from '../_components/Card'
 import BulkJobs, { type BulkItem } from '../_components/BulkJobs'
-import { fmt, fmtBalance, fmtIn } from '../_components/finance'
+import { costAndBalance, fmtIn } from '../_components/finance'
 import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
@@ -104,10 +104,12 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english,
 }
 
 // i18n-keys: controller.ecom.documents.types.*, controller.ecom.documents.typeNames.*, controller.ecom.documents.bulk.rowError.*, controller.ecom.documents.bulk.headers.*
-export default function BulkDocuments({ seller, prices, balance }: { seller: Seller | null; prices: Record<string, number>; balance: number }) {
+/** `balance`: the wallet's rupees, what the cost is checked against; `wallet`: as the Wallet page shows it, the cost read in its
+ *  currency too. */
+export default function BulkDocuments({ seller, prices, balance, wallet }: { seller: Seller | null; prices: Record<string, number>; balance: number; wallet?: { balance: number; currency: string; perInr: number } }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
-  // The documents are in the store's currency; what Jeffi charges for them (fmt) is in rupees.
+  // The documents are in the store's currency; what Jeffi charges for them is in rupees, read as the wallet is shown.
   const currency = useStoreCurrency()
   const india = useIndiaStore()
   const [type, setType] = useState('invoice')
@@ -215,7 +217,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           )}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
-              {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', { cost: fmt(cost), balance: fmtBalance(balance) })}
+              {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', costAndBalance(cost, balance, wallet))}
             </span>
             <button type="button" disabled={busy || !parsed!.docs.length || parsed!.errors.length > 0 || parsed!.docs.length > 1000} onClick={start}
               className={primaryBtn}>

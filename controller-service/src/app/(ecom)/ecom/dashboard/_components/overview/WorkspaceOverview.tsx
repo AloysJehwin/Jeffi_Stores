@@ -10,7 +10,7 @@ import type { ApiService, ServiceState } from '@controller/lib/ecom/service-stat
 import { secondaryBtn } from '../../../onboard/ui'
 import AddStoreClient from '../../add-store/AddStoreClient'
 import { Card, Row, StaggerStat } from '../Card'
-import { Money, fmtBalance } from '../finance'
+import { Money, fmtIn } from '../finance'
 import { CountUp, Reveal, Stagger } from '../../../_ui/motion'
 import GetStarted, { API_SERVICES, type Step } from './GetStarted'
 import QuickActions, { type QuickAction } from './QuickActions'
@@ -29,6 +29,7 @@ export default function WorkspaceOverview({
   steps,
   showcaseOnly,
   balance,
+  currency,
   cards,
   addOns,
   locale,
@@ -39,7 +40,9 @@ export default function WorkspaceOverview({
   data: WorkspaceData
   steps: Step[]
   showcaseOnly: boolean
+  /** The wallet's balance as the Wallet page shows it, and its currency. */
   balance: number
+  currency: string
   cards: ServiceCardsProps
   addOns: ReactNode
   locale: string
@@ -52,7 +55,7 @@ export default function WorkspaceOverview({
   const ready = steps.every(s => s.done)
 
   const tiles = [
-    { key: 'wallet_balance', label: t('overview.walletBalance'), value: <Money value={balance} />, accent: true },
+    { key: 'wallet_balance', label: t('overview.walletBalance'), value: <Money value={balance} currency={currency} locale={locale} />, accent: true },
     { key: 'messages', label: t('overview.tiles.messages'), value: usage ? <CountUp value={usage.messages} /> : '—' },
     { key: 'documents', label: t('overview.tiles.documents'), value: usage ? <CountUp value={usage.documents} /> : '—' },
     { key: 'spent', label: t('overview.tiles.spent'), value: usage ? <Money value={Number(usage.spend_paise) / 100} /> : '—' },
@@ -105,7 +108,7 @@ export default function WorkspaceOverview({
           <Card key="billing" title={t('overview.billing.title')}>
             <div className="space-y-2.5">
               <Row label={t('overview.plan')} value={<span className="font-semibold">{t('overview.billing.payAsYouGo')}</span>} />
-              {showcaseOnly && <Row label={t('overview.walletBalance')} value={fmtBalance(balance)} />}
+              {showcaseOnly && <Row label={t('overview.walletBalance')} value={(balance < 0 ? '−' : '') + fmtIn(balance, currency, locale)} />}
               {hasShowcase && <Row label={t('overview.billing.showcaseSite')} value={t('overview.priceMonth', { amount: formatPlatformMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) })} />}
             </div>
             <p className="mt-3 text-sm text-foreground-secondary">

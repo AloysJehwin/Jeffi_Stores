@@ -2574,7 +2574,8 @@
       "split": "Die Plattformprovision und die Gateway-Gebühr werden abgezogen. Der Rest gehört Ihnen.",
       "bankTitle": "Der Betrag geht auf Ihr Bankkonto",
       "bank": "Der Zahlungsanbieter zahlt auf Ihr Auszahlungskonto und übermittelt eine Bankreferenz (UTR)."
-    }
+    },
+    "forStore": "Für {store}"
   },
   "compute": {
     "metaTitle": "Tarif & Server",
@@ -2759,7 +2760,8 @@
         "blurb": "Ein Anteil an einem Server und einer Datenbank, gemeinsam mit anderen neuen Shops."
       },
       "basic": {
-        "label": "Basic"
+        "label": "Basic",
+        "blurb": "Ihr eigener Server mit der Datenbank darauf, jede Nacht gesichert."
       },
       "small": {
         "label": "Klein",

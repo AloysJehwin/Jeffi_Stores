@@ -402,7 +402,7 @@ export default function BillingClient({
         )}
 
         {lines.length > 0 && overview && (
-          <div className="mt-6">
+          <div className="mt-6 first:mt-0 [&:first-child>ul]:border-t-0">
             <ul className="divide-y divide-border-default border-y border-border-default">
               {lines.map(l => {
                 const st = LINE_STATUS[l.status]

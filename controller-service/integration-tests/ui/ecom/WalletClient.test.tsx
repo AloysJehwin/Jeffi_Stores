@@ -206,7 +206,7 @@ describe('WalletClient', () => {
     fireEvent.click(screen.getByRole('button', { name: '$50' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pay $50' }))
     expect(await screen.findByText(/Added \$50 to your wallet/)).toBeInTheDocument()
-    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ amount: 50 })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ amount: 50, currency: 'USD' })
     expect(opened[0]).toMatchObject({ amount: 2000, currency: 'USD', config: { display: 'card only' } })
   })
 

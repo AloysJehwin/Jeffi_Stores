@@ -3,9 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const auth = vi.hoisted(() => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => auth)
-const scopes = vi.hoisted(() => ({ hasScope: vi.fn() }))
+const scopes = vi.hoisted(() => ({ hasScope: vi.fn(), isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => scopes)
-const gate = vi.hoisted(() => ({ controllerHostRefusal: vi.fn(), controllerSessionOf: vi.fn() }))
+const gate = vi.hoisted(() => ({ controllerHostRefusal: vi.fn(), controllerSessionOf: vi.fn(), onControllerHost: vi.fn() }))
 vi.mock('@/lib/controller-auth/gate', () => gate)
 const lib = vi.hoisted(() => ({ mergePreview: vi.fn(), mergeCustomers: vi.fn() }))
 vi.mock('@controller/lib/customers/merge', () => lib)
@@ -27,6 +27,7 @@ beforeEach(() => {
   gate.controllerSessionOf.mockResolvedValue({ userId: 'u-1', email: 'ops@example.test' })
   auth.authenticateAdmin.mockResolvedValue({ adminId: 'a-1', email: 'admin@example.test', role: 'admin', scopes: [] })
   scopes.hasScope.mockReturnValue(true)
+  scopes.isPlatformAdmin.mockReturnValue(true)
   lib.mergePreview.mockResolvedValue(preview)
   lib.mergeCustomers.mockResolvedValue({ ok: true, mergeId: 'm-1' })
 })
@@ -79,10 +80,17 @@ describe('POST /api/admin/ecom/customers/merge', () => {
     expect(await res.json()).toEqual({ ok: false, error: 'bank' })
     lib.mergeCustomers.mockResolvedValueOnce({ ok: false, error: 'notFound' })
     expect((await post(body())).status).toBe(404)
+    lib.mergeCustomers.mockResolvedValueOnce({ ok: false, error: 'payout', store: 'Asha Studio' })
+    const moved = await post(body())
+    expect(moved.status).toBe(409)
+    expect(await moved.json()).toEqual({ ok: false, error: 'payout', store: 'Asha Studio' })
   })
 
-  it('needs the write scope and stops at the controller host refusal', async () => {
+  it('is for platform staff with the write scope only, and stops at the controller host refusal', async () => {
     scopes.hasScope.mockReturnValueOnce(false)
+    expect((await post(body())).status).toBe(403)
+    // A store's own admin holding the scope is still refused.
+    scopes.isPlatformAdmin.mockReturnValueOnce(false)
     expect((await post(body())).status).toBe(403)
     gate.controllerHostRefusal.mockResolvedValueOnce(NextResponse.json({ step_up_required: true }, { status: 403 }))
     expect((await post(body())).status).toBe(403)

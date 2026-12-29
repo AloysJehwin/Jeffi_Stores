@@ -105,6 +105,26 @@ describe('RunNotice', () => {
     localStorage.clear()
   })
 
+  it('brings a closed hold back once its time has passed and nothing picked the run up', () => {
+    localStorage.clear()
+    const now = vi.spyOn(Date, 'now').mockReturnValue(NOW)
+    try {
+      const { rerender } = render(<RunNotice runId="r1" run={waiting} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(screen.queryByRole('status')).toBeNull()
+      now.mockReturnValue(Date.parse(waiting.wake_at) + 3 * 60_000)
+      rerender(<RunNotice runId="r1" run={{ ...waiting }} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
+      expect(screen.getByText(/a local dev server moves only test runs/)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Try again now' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      rerender(<RunNotice runId="r1" run={{ ...waiting }} steps={[held('phone_busy')]} labelOf={labelOf} onChanged={() => {}} />)
+      expect(screen.queryByRole('status')).toBeNull()
+    } finally {
+      now.mockRestore()
+      localStorage.clear()
+    }
+  })
+
   it('shows only its first line on a phone until tapped, then the reason and Try again now', () => {
     const real = window.matchMedia
     window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia

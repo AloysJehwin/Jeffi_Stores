@@ -17,6 +17,29 @@ const detail = {
   workflow: { id: 'w1', name: 'Welcome flow', audience: null, version: 1, graph, currentVersion: 1 },
 }
 
+const REFUSED = { status: 409, body: { error: 'This run already called them.', code: 'already_called' } }
+const row = (id: string, node: string, type: string, port: string) => ({ id, run_id: 'r1', node_id: node, node_type: type, status: 'ok', port, input: null, output: null, error: null, started_at: '2026-12-03T10:00:00Z', finished_at: '2026-12-03T10:00:02Z', seq: Number(id), attempt: 1 })
+/** A run that started, called them and stopped before `next`; a re-run from the start answers `refusal`. */
+function refusing(status: string, next: { type: string; label: string }, refusal: { status: number; body: unknown } = REFUSED) {
+  const nodes = [{ id: 't', type: 'trigger.manual', label: 'Start' }, { id: 'call', type: 'phone_call', label: 'First call' }, { id: 'next', ...next }].map((n, i) => ({ ...n, config: {}, position: { x: i * 200, y: 0 } }))
+  const edges = [{ id: 'e1', from: 't', fromPort: 'out', to: 'call' }, { id: 'e2', from: 'call', fromPort: 'ended', to: 'next' }]
+  const det = { ...detail, run: { ...detail.run, status }, steps: [row('1', 't', 'trigger.manual', 'out'), row('2', 'call', 'phone_call', 'ended')], workflow: { ...detail.workflow, graph: { nodes, edges } } }
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    calls.push({ url, init })
+    const fromStart = url.endsWith('/rerun') && !JSON.parse(String(init?.body ?? '{}')).fromNodeId
+    if (fromStart) return { ok: false, status: refusal.status, json: async () => refusal.body } as Response
+    const body = url.endsWith('/rerun') ? { run: { id: 'r3' } } : url.endsWith('/logs') ? { logs: [] } : det
+    return { ok: true, status: 200, json: async () => body } as Response
+  }))
+}
+async function rerunRefused(alert: string) {
+  render(<RunPage runId="r1" />)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Re-run' })).toBeTruthy())
+  fireEvent.click(screen.getByRole('button', { name: 'Re-run' }))
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(alert))
+}
+const lastRerun = () => JSON.parse(String(calls.filter(c => c.url.endsWith('/rerun')).at(-1)!.init!.body))
+
 beforeEach(() => {
   calls.length = 0
   push.mockClear()
@@ -32,6 +55,16 @@ afterEach(() => {
 })
 
 describe('RunPage', () => {
+  it('names the version of a test run as a draft test, never "v-16"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.endsWith('/logs') ? { logs: [] } : { ...detail, workflow: { ...detail.workflow, version: -16, currentVersion: 3 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    render(<RunPage runId="r1" />)
+    await waitFor(() => expect(screen.getByText('draft test 16', { exact: false })).toBeTruthy())
+    expect(document.body.textContent).not.toContain('v-16')
+  })
+
   it('shows the summary, the error and the timeline of a failed run', async () => {
     render(<RunPage runId="r1" />)
     await waitFor(() => expect(screen.getByText('Welcome flow')).toBeTruthy())
@@ -54,22 +87,39 @@ describe('RunPage', () => {
     expect(post.init?.method).toBe('POST')
   })
 
-  it('offers to go on from where it stopped when a re-run from the start would call them again', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-      calls.push({ url, init })
-      const fromStart = url.endsWith('/rerun') && !JSON.parse(String(init?.body ?? '{}')).fromNodeId
-      if (fromStart) return { ok: false, status: 409, json: async () => ({ error: 'This run already called them.' }) } as Response
-      const body = url.endsWith('/rerun') ? { run: { id: 'r3' } } : url.endsWith('/logs') ? { logs: [] } : detail
-      return { ok: true, status: 200, json: async () => body } as Response
-    }))
-    render(<RunPage runId="r1" />)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-run' })).toBeTruthy())
-    fireEvent.click(screen.getByRole('button', { name: 'Re-run' }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('This run already called them.'))
+  it('offers to go on from the step after the last one it finished when a re-run from the start would call them again', async () => {
+    refusing('cancelled', { type: 'delay', label: 'Wait a day' })
+    await rerunRefused('This run already called them.')
     expect(push).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Go on from Send hello' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go on from Wait a day' }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/runs/r3'))
-    expect(JSON.parse(String(calls.filter(c => c.url.endsWith('/rerun')).at(-1)!.init!.body))).toEqual({ fromNodeId: 'a', version: 'original' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(lastRerun()).toEqual({ fromNodeId: 'next', version: 'original' })
+  })
+
+  it('asks first when the step it would go on from calls or messages them', async () => {
+    refusing('failed', { type: 'whatsapp.text', label: 'Send hello' })
+    await rerunRefused('This run already called them.')
+    const goOn = screen.getByRole('button', { name: 'Go on from Send hello' })
+    fireEvent.click(goOn)
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('This calls or messages them again.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(calls.filter(c => c.url.endsWith('/rerun'))).toHaveLength(1)
+    fireEvent.click(goOn)
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/runs/r3'))
+    expect(lastRerun()).toEqual({ fromNodeId: 'next', version: 'original' })
+  })
+
+  it('offers no going on for a completed run, nor for a conflict that is not the refusal to call them again', async () => {
+    refusing('completed', { type: 'delay', label: 'Wait a day' })
+    await rerunRefused('This run already called them.')
+    expect(screen.queryByRole('button', { name: /^Go on from/ })).toBeNull()
+    cleanup()
+    refusing('cancelled', { type: 'delay', label: 'Wait a day' }, { status: 409, body: { error: 'The run is still open; cancel it first' } })
+    await rerunRefused('The run is still open; cancel it first')
+    expect(screen.queryByRole('button', { name: /^Go on from/ })).toBeNull()
   })
 
   it('offers nothing more when a re-run fails for another reason', async () => {
@@ -83,6 +133,28 @@ describe('RunPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Re-run' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not re-run'))
     expect(screen.queryByRole('button', { name: /^Go on from/ })).toBeNull()
+  })
+
+  it('keeps "Try again now" among its actions while the run is held, with the notice closed too', async () => {
+    localStorage.clear()
+    const held = { ...detail, run: { ...detail.run, status: 'waiting', finished_at: null, wake_at: '2026-12-01T00:00:00Z', current_node_id: 'a' }, steps: [{ ...detail.steps[0], status: 'blocked', output: { reason: 'outside_window', until: '2026-12-01T00:00:00Z' } }] }
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      const body = url.endsWith('/logs') ? { logs: [] } : init?.method === 'POST' ? { status: 'running' } : held
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    try {
+      render(<RunPage runId="r1" />)
+      const notice = await screen.findByRole('status', { name: 'Why no call went out' })
+      expect(screen.getAllByRole('button', { name: 'Try again now' })).toHaveLength(2)
+      fireEvent.click(within(notice).getByRole('button', { name: 'Close' }))
+      expect(screen.queryByRole('status', { name: 'Why no call went out' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again now' }))
+      await waitFor(() => expect(calls.some(c => c.init?.method === 'POST' && c.url.endsWith('/runs/r1'))).toBe(true))
+      expect(JSON.parse(String(calls.find(c => c.init?.method === 'POST' && c.url.endsWith('/runs/r1'))!.init!.body))).toEqual({ action: 'continue' })
+    } finally {
+      localStorage.clear()
+    }
   })
 
   it('folds its actions behind "…" on a phone, Cancel last, and cancels only after asking', async () => {

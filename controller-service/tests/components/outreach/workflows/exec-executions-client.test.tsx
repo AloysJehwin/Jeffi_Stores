@@ -146,6 +146,16 @@ describe('ExecutionDetail', () => {
     expect(calls.some(c => c.url.endsWith('/executions/x1/cancel') && c.init?.method === 'POST')).toBe(true)
   })
 
+  it('names the draft of a test execution, and the published version of a real one', async () => {
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row({ mode: 'test', version: -3 }), runs: [] }), [`GET ${API}/workflows/w1`]: () => ({ versions: [] }) }
+    const { unmount } = render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    expect(await screen.findByText(/Test execution · draft test 3 · started/)).toBeTruthy()
+    unmount()
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row(), runs: [] }), [`GET ${API}/workflows/w1`]: () => ({ versions: [] }) }
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    expect(await screen.findByText(/Production execution · v2 · started/)).toBeTruthy()
+  })
+
   it('offers no cancel once the execution has finished, and shows an error when it cannot load', async () => {
     routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row({ status: 'completed' }), runs: [] }), [`GET ${API}/workflows/w1`]: () => ({ versions: [] }) }
     const { unmount } = render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)

@@ -4,6 +4,7 @@ import { moneyCurrency } from '@/lib/orders/store-money'
 import { paidDirectly } from '@/lib/payments/external-refund'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
+import { payoutAccount } from '@/lib/payments/payout-account'
 import {
   commissionPct,
   fetchTransfer,
@@ -117,32 +118,18 @@ export interface PayoutTarget {
   ownShiprocket: boolean
 }
 
-/**
- * The tenant's Route destination. A re-provisioned tenant's acc_xxx lives on the owner-scoped
- * tenant_bank_accounts row, not the tenant row, so both are consulted (same as billing).
- */
+/** The tenant's Route destination: its payout account (lib/payments/payout-account) and its payout settings. */
 export async function resolvePayoutTarget(tenantId: string): Promise<PayoutTarget | null> {
   const pool = await cpPool()
-  const row = await pool
-    .query(
-      `SELECT COALESCE(
-              (SELECT b.linked_account_id FROM tenant_bank_accounts b
-                 JOIN owner_tenants ot ON ot.owner_id = b.owner_id
-                WHERE ot.tenant_id = t.id AND b.linked_account_id IS NOT NULL
-                ORDER BY b.created_at DESC LIMIT 1),
-              t.razorpay_linked_account_id
-            ) AS razorpay_linked_account_id,
-            t.daily_payout, t.own_delhivery, t.own_shiprocket, t.status
-       FROM tenants t WHERE t.id = $1`,
-      [tenantId]
-    )
-    .then((r: any) => r.rows?.[0])
-    .catch(() => null)
+  const [row, linked] = await Promise.all([
+    pool.query(`SELECT daily_payout, own_delhivery, own_shiprocket, status FROM tenants WHERE id = $1`, [tenantId]).then((r: any) => r.rows?.[0]),
+    payoutAccount(pool, tenantId),
+  ]).catch(() => [null, null] as const)
   if (!row) return null
   return {
     // Razorpay cannot suspend a linked account, so a non-active store's account must stay inert.
     active: row.status === 'active',
-    linkedAccountId: row.razorpay_linked_account_id || null,
+    linkedAccountId: linked,
     dailyPayout: row.daily_payout === true,
     ownDelhivery: row.own_delhivery === true,
     ownShiprocket: row.own_shiprocket === true,
@@ -839,7 +826,9 @@ export async function recordLinkedSettlement(opts: {
       const r = await pool.query(
         `SELECT tenant_id FROM tenant_transactions WHERE recipient_settlement_id = $1 OR transfer_id = $2
          UNION ALL SELECT id FROM tenants WHERE razorpay_linked_account_id = $3
-         UNION ALL SELECT ot.tenant_id FROM tenant_bank_accounts b JOIN owner_tenants ot ON ot.owner_id = b.owner_id WHERE b.linked_account_id = $3
+         UNION ALL SELECT tenant_id FROM tenant_bank_accounts WHERE linked_account_id = $3 AND tenant_id IS NOT NULL
+         UNION ALL SELECT ot.tenant_id FROM tenant_bank_accounts b JOIN owner_tenants ot ON ot.owner_id = b.owner_id
+                    WHERE b.linked_account_id = $3 AND b.tenant_id IS NULL AND NOT EXISTS (SELECT 1 FROM tenant_bank_accounts p WHERE p.tenant_id = ot.tenant_id)
          LIMIT 1`,
         [s.id, transferId, linked]
       )

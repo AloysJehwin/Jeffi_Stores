@@ -114,5 +114,8 @@
   "topUpAbroad": "Les rechargements en ligne ne sont pas encore disponibles pour les boutiques situées hors de l'Inde. Écrivez à support@jeffistores.in pour ajouter du solde.",
   "upiIndiaOnly": "UPI fonctionne uniquement pour les boutiques situées en Inde.",
   "payAbroad": "Les paiements en ligne ne sont pas encore disponibles pour les boutiques situées hors de l'Inde. Écrivez à support@jeffistores.in et nous organiserons cela avec vous.",
-  "mandatoryAbroad": "Les paiements par carte depuis l'étranger sont désactivés, cette boutique n'a donc pas pu payer. Approuvez-la avec le paiement facultatif."
+  "mandatoryAbroad": "Les paiements par carte depuis l'étranger sont désactivés, cette boutique n'a donc pas pu payer. Approuvez-la avec le paiement facultatif.",
+  "topUpReload": "La devise de votre portefeuille a changé. Rechargez la page et réessayez.",
+  "regionSubscribed": "Cet espace de travail a un abonnement en cours : son pays ne peut pas être changé pour l'instant.",
+  "regionWalletHeld": "Le portefeuille de cet espace de travail contient de l'argent dans sa propre devise : son pays ne peut pas être changé pour l'instant."
 }

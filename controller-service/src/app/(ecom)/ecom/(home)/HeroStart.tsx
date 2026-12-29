@@ -48,7 +48,7 @@ export default function HeroStart({ facts, abroad }: { facts: string; abroad: bo
                 autoComplete="organization"
                 placeholder={t('site.home.v3.start.placeholder')}
                 dir="auto"
-                className="h-12 max-md:h-control min-w-0 flex-1 rounded-full border border-border-secondary bg-surface-elevated px-5 text-[16px] text-foreground placeholder:text-foreground-muted ecom-field"
+                className="h-12 max-md:h-control min-w-0 shrink-0 rounded-full sm:flex-1 border border-border-secondary bg-surface-elevated px-5 text-[16px] text-foreground placeholder:text-foreground-muted ecom-field"
               />
               <button
                 type="submit"

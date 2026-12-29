@@ -2,15 +2,15 @@ import 'server-only'
 import { BILLED_CURRENCIES, RUPEE, providerFor } from '@jeffi/pricing'
 import { indiaDay, lutYearOf, type LetterOfUndertaking } from '@jeffi/gst'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { LUT_SETTING, exportLut, lutFor } from '@/lib/billing/export-lut'
+import { LUT_SETTING, exportLut, exportLuts, lutFor } from '@/lib/billing/export-lut'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import type { Actor } from './country-prices'
 
 // Two settings of Console → Pricing → Countries that only the founder changes (country-prices-access): the currencies the
-// platform's bills may be charged in (rupees always), and the letter of undertaking its export invoices are issued under.
-// Both are platform_infra rows; without one, rupees only and no invoice abroad.
+// platform's bills may be charged in (rupees always), and the letters of undertaking its export invoices are issued under,
+// one per financial year. Both are platform_infra rows; without one, rupees only and no invoice abroad.
 export const BILLED_SETTING = 'billed_currencies'
-export { LUT_SETTING, exportLut, lutFor, indiaDay }
+export { LUT_SETTING, exportLut, exportLuts, lutFor, indiaDay }
 
 const read = (key: string) =>
   controlPlanePool()
@@ -55,14 +55,18 @@ export async function saveBilledCurrencies(list: readonly string[], actor: Actor
   return after
 }
 
-/** Saves the letter (empty number = none: invoices abroad stop). */
+/** Saves the letter of one financial year, the other years' kept (empty number = none: that year's invoices abroad wait). */
 export async function saveExportLut(lut: { number: string; year: string }, actor: Actor, request?: Request | null): Promise<LetterOfUndertaking | null> {
   const number = lut.number.trim().toUpperCase()
-  const next = number ? { number, year: lut.year.trim() } : null
-  await write(LUT_SETTING, JSON.stringify(next))
+  const year = lut.year.trim()
+  const letters = await exportLuts()
+  if (number) letters[year] = number
+  else delete letters[year]
+  await write(LUT_SETTING, JSON.stringify({ letters }))
+  const next = number ? { number, year } : null
   await controllerAudit({
     actorId: actor.id, actorEmail: actor.email, action: 'export_lut', entityType: 'platform_setting', entityId: LUT_SETTING,
-    summary: next ? `Export invoices under LUT ${next.number} (${next.year})` : 'Export invoices stopped: no LUT', metadata: { lut: next }, request: request ?? null,
+    summary: next ? `Export invoices of ${year} under LUT ${number}` : `No LUT for ${year}: its export invoices wait`, metadata: { year, lut: next, letters }, request: request ?? null,
   })
   return next
 }

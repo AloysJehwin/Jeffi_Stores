@@ -5,13 +5,15 @@ import { clearTenantCache, controlPlanePool, getTenant } from '@/lib/tenant-regi
 import { INDIA_REGION, TAX_REGIMES, defaultsForCountry, invalidateStoreRegionCache, isIndiaStore, type StoreRegion, type TaxRegime } from '@/lib/region'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { withTenantAdminPool, type TenantDbTarget } from '@controller/lib/provisioning/tenant-admin-pool'
+import { subscribedCurrency } from './country-prices'
 import { normalCountry } from './signup-countries'
 import { readTenantRegion, regionSettings, repriceAsEntered, writeTenantRegion } from './tenant-region'
 
 // Staff changes to a store's region. Currency and country lock once money is recorded in the store: any row in
 // MONEY_TABLES, whose amounts are in the store currency. The store's site_settings are written in the transaction
 // that checks the lock, then the tenants row (the master copy), so a failure part-way leaves the master unchanged and
-// a retry converges.
+// a retry converges. The country also waits while the workspace's billing holds it (billingHold); a new country
+// starts the wallet's currency and the fixed price version afresh, with the tenants row.
 
 export const MONEY_TABLES = [
   'orders', 'payments', 'payment_refunds', 'bank_transfer_proofs', 'cash_sales', 'invoices', 'quotations', 'purchase_orders',
@@ -31,12 +33,16 @@ export interface RegionActor {
   request?: Pick<Request, 'headers'> | null
 }
 
+/** What keeps a workspace in its country: a running subscription, or money in a wallet kept in its own currency. */
+export type BillingHold = 'subscription' | 'wallet'
+
 export type RegionFailure = {
   ok: false
   status: 400 | 404 | 409
-  code: 'invalid' | 'not_found' | 'flagship' | 'locked'
+  code: 'invalid' | 'not_found' | 'flagship' | 'locked' | 'billing'
   field?: keyof RegionPatch
   tables?: string[]
+  reason?: BillingHold
 }
 export type RegionResult = { ok: true; region: StoreRegion; provisioned: boolean } | RegionFailure
 
@@ -145,6 +151,36 @@ function refreshCaches(): void {
   invalidateStoreRegionCache()
 }
 
+/** Why the workspace's country can't change now, if anything holds it (a first checkout not paid doesn't). */
+export async function billingHold(tenantId: string): Promise<BillingHold | null> {
+  if (await subscribedCurrency(tenantId)) return 'subscription'
+  const { rows } = await controlPlanePool().query(
+    `SELECT 1 FROM tenant_wallets WHERE tenant_id = $1 AND shown_currency IS NOT NULL AND balance <> 0`,
+    [tenantId]
+  )
+  return rows.length ? 'wallet' : null
+}
+
+/** The tenants row of a new country, with the wallet's currency, its rate and the fixed version cleared in one step. */
+async function moveCountry(tenantId: string, next: StoreRegion): Promise<void> {
+  const c = await controlPlanePool().connect()
+  try {
+    await c.query('BEGIN')
+    await writeTenantRegion(tenantId, next, c)
+    await c.query(
+      `UPDATE tenant_wallets SET shown_currency = NULL, per_inr = NULL, price_set_id = NULL, updated_at = now() WHERE tenant_id = $1`,
+      [tenantId]
+    )
+    await c.query(`DELETE FROM tenant_price_sets WHERE tenant_id = $1`, [tenantId])
+    await c.query('COMMIT')
+  } catch (err) {
+    await c.query('ROLLBACK').catch(() => {})
+    throw err
+  } finally {
+    c.release()
+  }
+}
+
 const describe = (r: StoreRegion) => `${r.country} ${r.currency} ${r.timeZone}`
 const plain = ({ country, currency, timeZone, taxRegime, fyStartMonth }: StoreRegion) => ({ country, currency, timeZone, taxRegime, fyStartMonth })
 
@@ -165,7 +201,12 @@ export async function setStoreRegion(tenantId: string, patch: RegionPatch, actor
   const next = nextRegion(before, patch)
   if ('field' in next) return { ok: false, status: 400, code: 'invalid', field: next.field }
 
-  const moneyChange = next.country !== before.country || next.currency !== before.currency
+  const countryChange = next.country !== before.country
+  if (countryChange) {
+    const reason = await billingHold(tenantId)
+    if (reason) return { ok: false, status: 409, code: 'billing', reason }
+  }
+  const moneyChange = countryChange || next.currency !== before.currency
   const target = await storeDb(tenantId)
   if (target) {
     const lockedBy = await inStore(target, async c => {
@@ -178,7 +219,8 @@ export async function setStoreRegion(tenantId: string, patch: RegionPatch, actor
     })
     if (lockedBy.length) return { ok: false, status: 409, code: 'locked', tables: lockedBy }
   }
-  await writeTenantRegion(tenantId, next)
+  if (countryChange) await moveCountry(tenantId, next)
+  else await writeTenantRegion(tenantId, next)
   refreshCaches()
   await controllerAudit({
     actorId: actor.id,

@@ -16,6 +16,7 @@ import { withPhone } from '@controller/app/(controller)/controller/workflows/sha
 import { RUN_STATUS_TONE, runPath, type RunListRow } from '../workflows/types'
 import { useRunText } from '../runs/run-text'
 import { textKey } from '../workflows/node-text'
+import { versionName } from '../workflows/version-name'
 import { useExecText } from './exec-text'
 import { EXEC_API, EXEC_STATUS_TONE, isActiveExec, type ExecutionDetailData, type ExecutionRow } from './types'
 
@@ -54,6 +55,7 @@ function ExecStat({ label, value }: { label: string; value: React.ReactNode }) {
 export default function ExecutionDetail({ executionId, onClose, onChanged, onOpen }: { executionId: string; onClose: () => void; onChanged?: () => void; onOpen?: (id: string) => void }) {
   const te = useTranslations('controller.workflows.executions')
   const tr = useTranslations('controller.workflows.runs')
+  const tw = useTranslations('controller.workflows')
   const rt = useRunText()
   const words = useExecText()
   const canWrite = useCanWrite('ecom_outreach:write')
@@ -134,7 +136,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   const hint = () => {
     const key = `detail.${e.mode === 'test' ? 'test' : 'production'}Hint`
     const when = rt.when(e.startedAt ?? e.createdAt)
-    return e.version != null ? te(`${key}Version`, { version: e.version, when }) : te(key, { when })
+    return e.version != null ? te(`${key}Version`, { version: versionName(e.version, tw), when }) : te(key, { when })
   }
   // `started` counts every subject tried; those that could not start (listed below) never got a run.
   const stats: [string, string, React.ReactNode][] = [

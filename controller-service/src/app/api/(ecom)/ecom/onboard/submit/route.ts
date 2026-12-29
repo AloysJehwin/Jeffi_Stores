@@ -35,21 +35,25 @@ import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { saveSignupRegion } from '@controller/lib/region/tenant-region'
 import { controllerApi } from '@/lib/i18n/api-text'
 import { designUnpaid } from '@controller/lib/site-studio/design-payment'
+import { TENANT_COOKIE } from '@controller/lib/ecom/owner-context'
 import { abroadCountry, submitAbroad } from './_abroad'
 import { chooseCompute, finishApplication, storeProfile } from './_shared'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
-  const sid = (await cookies()).get(OWNER_COOKIE)?.value
-  const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
+  const jar = await cookies()
+  const owner = await resolveOwnerSession(jar.get(OWNER_COOKIE)?.value, extractSessionSignals(request))
   if (!owner) return NextResponse.json({ error: await controllerApi('notSignedIn') }, { status: 401 })
 
-  // One store per owner. A services workspace without a store applies for one on its own tenant.
+  // One store per owner: refused while any workspace has a store or a store application. Otherwise a services
+  // workspace applies on its own tenant, the one picked in the portal or else the oldest (two after a merge).
   // A terminated (deprovisioned) store does not count: its owner may apply again.
   const existing = (await getOwnerTenants(owner.id)).filter(t => t.status !== 'terminated')
-  const upgrade = existing.length === 1 && !hasService(existing[0], 'store') && !existing[0].store_request ? existing[0] : null
-  if (existing.length > 0 && !upgrade) return NextResponse.json({ error: 'You already have a store.' }, { status: 400 })
+  if (existing.some(t => hasService(t, 'store') || t.store_request)) return NextResponse.json({ error: 'You already have a store.' }, { status: 400 })
+  const picked = request.nextUrl.searchParams.get('tenant') ?? jar.get(TENANT_COOKIE)?.value
+  const oldest = [...existing].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())[0] ?? null
+  const upgrade = existing.find(t => t.slug === picked) ?? oldest
 
   const raw = await request.json().catch(() => null)
   // Bank must be verified before submitting. Not outside India, where payouts are manual (_abroad.ts).

@@ -3,19 +3,20 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { BadgeCheck, FilePlus2, History, Pencil, Trash2 } from 'lucide-react'
-import { providerFor, type PlatformProvider, type ProposedSet } from '@jeffi/pricing'
+import { formatMoney } from '@jeffi/i18n'
+import { localMonthly, ownPlanPrice, providerFor, type PlatformProvider, type ProposedSet } from '@jeffi/pricing'
 import RowActions from '@/components/admin/RowActions'
 import { Badge, TabAction, api, type Col } from '@/components/admin/kit/core'
 import { CardTable } from '@/components/admin/kit/card-table'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
+import { PLATFORM_CURRENCY, usePlatformMoney } from '@/hooks/usePlatformMoney'
 import CountryBillingSettings, { type BillingSettingsView } from './CountryBillingSettings'
 import CountryDraftDialog, { type DraftValues, type ItemTotals, type PlanTotals } from './CountryDraftDialog'
 
 /** One version of a country's prices, as GET /api/admin/ecom/country-prices gives it. */
-export type Version = DraftValues & { id: string; createdAt: string; confirmedAt: string | null; confirmedBy: string | null }
+export type Version = DraftValues & { id: string; createdAt: string; updatedAt: string; confirmedAt: string | null; confirmedBy: string | null }
 export type CountryPricesView = BillingSettingsView & {
   enabled: boolean
   providers: PlatformProvider[]
@@ -37,6 +38,7 @@ export default function CountryPricesClient() {
   const t = useTranslations('controller.console')
   const locale = useLocale()
   const toast = useActionToast()
+  const rupees = usePlatformMoney()
   const canWrite = useCanWrite(WRITE)
   const [filling, setFilling] = useState(false)
   const [view, setView] = useState<CountryPricesView | null>(null)
@@ -69,13 +71,36 @@ export default function CountryPricesClient() {
       {Object.keys({ ...v.planPrices, ...v.itemPrices }).length > 0 && <span className="text-foreground-muted"> · {t('pricing.countries.ownPrices')}</span>}
     </span>
   )
+  // An edit names the open draft it starts from (a draft saved since refuses it); from the prices in force, none.
   const startFrom = (r: Row): DraftValues => {
     const base = r.draft ?? r.live
-    if (base) return { ...base, country: r.code }
+    if (base) return { ...base, country: r.code, updatedAt: r.draft?.updatedAt ?? null }
     const p = view.proposal.sets.find(s => s.country === r.code)
     return p
-      ? { ...p, rateAsOf: view.proposal.asOf, planPrices: {}, rateSource: null, note: null }
-      : { country: r.code, currency: '', rate: 0, rateAsOf: '', factor: 1, rounding: 'whole', planPrices: {}, itemPrices: {}, rateSource: null, note: null }
+      ? { ...p, rateAsOf: view.proposal.asOf, planPrices: {}, rateSource: null, note: null, updatedAt: null }
+      : { country: r.code, currency: '', rate: 0, rateAsOf: '', factor: 1, rounding: 'whole', planPrices: {}, itemPrices: {}, rateSource: null, note: null, updatedAt: null }
+  }
+  // What the founder puts in force: the rate and factor, the own prices and one plan's price a month.
+  const details = (v: Version) => {
+    const money = (n: number) => formatMoney(n, { currency: v.currency, locale, fractionDigits: Number.isInteger(n) ? 0 : 2 })
+    const planName = (slug: string) => view.plans.find(p => p.slug === slug)?.name ?? slug
+    const own = [
+      ...Object.entries(v.planPrices).flatMap(([slug, sizes]) => Object.entries(sizes).map(([size, n]) => `${planName(slug)} · ${size} ${money(n)}`)),
+      ...Object.entries(v.itemPrices ?? {}).map(([id, n]) => `${t.has(`pricing.countries.item.${id}`) ? t(`pricing.countries.item.${id}`) : id} ${money(n)}`),
+    ]
+    const plan = view.plans.find(p => p.sizes.length)
+    const size = plan?.sizes[0]
+    return [
+      t('pricing.countries.version', { currency: v.currency, rate: String(v.rate), date: day(v.rateAsOf), factor: String(v.factor) }),
+      own.length ? t('pricing.countries.confirmOwn', { prices: own.join(', ') }) : t('pricing.countries.confirmNoOwn'),
+      ...(plan && size
+        ? [t('pricing.countries.confirmExample', { plan: `${plan.name} · ${size.size}`, india: rupees(size.monthInr), price: money(ownPlanPrice(v, plan.slug, size.size) ?? localMonthly(v, size.monthInr)) })]
+        : []),
+    ].join('\n')
+  }
+  const changed = () => {
+    toast.error(t('pricing.countries.error.changed'))
+    load()
   }
   const fill = async () => {
     setFilling(true)
@@ -95,9 +120,10 @@ export default function CountryPricesClient() {
     const v = confirming
     setConfirming(null)
     if (!yes || !v) return
-    const { ok, data } = await api<{ error?: string }>(`${BASE}/${v.id}/confirm`, { method: 'POST', json: { confirm: typed } })
+    const { ok, data } = await api<{ error?: string }>(`${BASE}/${v.id}/confirm`, { method: 'POST', json: { confirm: typed, updatedAt: v.updatedAt } })
     if (!ok) {
       const code = data?.error ?? 'generic'
+      if (code === 'changed') return changed()
       return toast.error(t.has(`pricing.countries.error.${code}`) ? t(`pricing.countries.error.${code}`) : t('pricing.countries.error.generic'))
     }
     toast.success(t('pricing.countries.confirmed', { country: name(v.country) }))
@@ -178,7 +204,7 @@ export default function CountryPricesClient() {
         <Badge tone="muted">{t('pricing.countries.billed', { currencies: view.billed.join(', ') })}</Badge>
       </div>
       {view.billed.every(c => c === PLATFORM_CURRENCY) && <p className="text-xs text-foreground-muted">{t('pricing.countries.rupeesNote')}</p>}
-      <CountryBillingSettings key={`${view.billed.join()}:${view.lut?.number ?? ''}:${view.lut?.year ?? ''}`} view={view} onSaved={load} />
+      <CountryBillingSettings key={`${view.billed.join()}:${view.lut?.number ?? ''}:${Object.entries(view.luts ?? {}).join()}`} view={view} onSaved={load} />
       {/* A card per country on a phone. */}
       <CardTable rows={rows} cols={cols} rowKey={r => r.code} pageSize={20} />
       {shown && (
@@ -196,11 +222,22 @@ export default function CountryPricesClient() {
           </ul>
         </div>
       )}
-      <CountryDraftDialog start={editing} plans={view.plans} items={view.items} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), load())} />
+      <CountryDraftDialog
+        start={editing}
+        plans={view.plans}
+        items={view.items}
+        onClose={() => setEditing(null)}
+        onSaved={() => (setEditing(null), load())}
+        onChanged={() => (setEditing(null), changed())}
+      />
       <ConfirmDialog
         open={!!confirming}
         title={confirming ? t('pricing.countries.confirmTitle', { country: name(confirming.country) }) : ''}
-        message={confirming ? t('pricing.countries.confirmMessage', { country: name(confirming.country), currency: confirming.currency, code: confirming.country }) : ''}
+        message={
+          confirming
+            ? `${details(confirming)}\n\n${t('pricing.countries.confirmMessage', { country: name(confirming.country), currency: confirming.currency, code: confirming.country })}`
+            : ''
+        }
         confirmLabel={t('pricing.countries.confirm')}
         input={{ value: typed, placeholder: confirming?.country, onChange: setTyped }}
         onClose={confirm}

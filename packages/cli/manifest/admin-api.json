@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9b1cf14be3c43553d6b6014eef8a759c1388d187ce77e929b5e89d45b6a9c0fa",
+ "manifestHash": "874873380eb807d43948b94e84b0b9976e78e29c806b6437f6bfa0a57965b0e5",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -73618,6 +73618,17 @@
         "type": "null"
        }
       ]
+     },
+     "updatedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -73626,7 +73637,8 @@
      "rate",
      "rateAsOf",
      "factor",
-     "rounding"
+     "rounding",
+     "updatedAt"
     ]
    },
    "bodySource": "zod",
@@ -73692,10 +73704,15 @@
       "type": "string",
       "minLength": 2,
       "maxLength": 2
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
      }
     },
     "required": [
-     "confirm"
+     "confirm",
+     "updatedAt"
     ]
    },
    "bodySource": "zod",
@@ -74758,13 +74775,11 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "ecom_customers:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "ecom_customers:write"
-   ],
-   "guard": "auth",
-   "platform": null,
+   "scope": "ecom_customers:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
    "body": {
     "type": "object",
     "properties": {
@@ -74822,20 +74837,18 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "ecom_customers:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "ecom_customers:write"
-   ],
-   "guard": "auth",
-   "platform": null,
+   "scope": "ecom_customers:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
    "body": {
     "type": "string",
     "format": "uuid"
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "The way back from a customer merge: what moved goes back, the merged customer signs in as itself again. Logged.",
+   "summary": "The way back from a customer merge (founder and platform admins only, lib/customers/merge-access): what moved goes back, both sign in again, the merged customer as itself. Logged.",
    "command": "platform customers-merges undo"
   },
   {
@@ -74893,7 +74906,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "\"Same customer?\": customers sharing a mailbox, phone or tax number, and the latest merges (with their way back).",
+   "summary": "\"Same customer?\": customers sharing a mailbox, phone or tax number, and the latest merges (with their way back); mayMerge says whether this admin may merge or undo.",
    "command": "platform customers same"
   },
   {

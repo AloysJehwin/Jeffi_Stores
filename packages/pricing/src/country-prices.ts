@@ -98,6 +98,21 @@ export function ruleProblem(r: CountryPriceRule, today = new Date().toISOString(
   return null
 }
 
+/** How far a rate may stray from the one it is checked against before it is refused: a quarter. */
+export const RATE_TOLERANCE = 0.25
+
+/**
+ * A rate more than a quarter off the one it is checked against (the last confirmed, else the proposal's): 'rateInverted'
+ * when its inverse would fit (rupees per unit typed for units per rupee), else 'rateOff'; null when it fits or nothing to
+ * check against.
+ */
+export function rateProblem(rate: number, against: number | null | undefined): 'rateOff' | 'rateInverted' | null {
+  if (!(rate > 0) || !(against != null && against > 0)) return null
+  const fits = (r: number) => Math.abs(r / against - 1) <= RATE_TOLERANCE
+  if (fits(rate)) return null
+  return fits(1 / rate) ? 'rateInverted' : 'rateOff'
+}
+
 // ── Who can charge the platform's own bills in which currency ──
 
 export type PlatformProviderId = 'razorpay' | 'paypal' | 'stripe'

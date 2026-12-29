@@ -4249,7 +4249,8 @@
       "call": "{since} पासून सुरू असलेल्या कॉलने अडवले आहे."
     },
     "cancelMessage": "रन ज्या टप्प्यावर आहे तिथेच थांबेल. आतापर्यंत जे झाले ते तसेच राहील.",
-    "keepRunning": "चालू राहू द्या"
+    "keepRunning": "चालू राहू द्या",
+    "goOnAsk": "यामुळे त्यांना पुन्हा कॉल किंवा मेसेज जाईल."
   },
   "executions": {
     "title": "एक्झिक्युशन्स",
@@ -4337,9 +4338,9 @@
       "confirmCancel": "रद्द करण्याची पुष्टी करा",
       "cancel": "एक्झिक्युशन रद्द करा",
       "testHint": "चाचणी एक्झिक्युशन · {when} ला सुरू",
-      "testHintVersion": "चाचणी एक्झिक्युशन · v{version} · {when} ला सुरू",
+      "testHintVersion": "चाचणी एक्झिक्युशन · {version} · {when} ला सुरू",
       "productionHint": "प्रोडक्शन एक्झिक्युशन · {when} ला सुरू",
-      "productionHintVersion": "प्रोडक्शन एक्झिक्युशन · v{version} · {when} ला सुरू",
+      "productionHintVersion": "प्रोडक्शन एक्झिक्युशन · {version} · {when} ला सुरू",
       "started": "सुरू झाले",
       "startedValue": "{total} पैकी {started}",
       "running": "सुरू आहे",

@@ -4249,7 +4249,8 @@
       "call": "{since} முதல் நடக்கும் ஓர் அழைப்பு பிடித்து வைத்துள்ளது."
     },
     "cancelMessage": "இயக்கம் இப்போது இருக்கும் படியிலேயே நின்றுவிடும். இதுவரை நடந்தவை அப்படியே இருக்கும்.",
-    "keepRunning": "தொடர விடு"
+    "keepRunning": "தொடர விடு",
+    "goOnAsk": "இதனால் அவர்களுக்கு மீண்டும் அழைப்பு அல்லது செய்தி செல்லும்."
   },
   "executions": {
     "title": "செயலாக்கங்கள்",
@@ -4337,9 +4338,9 @@
       "confirmCancel": "ரத்துசெய்தலை உறுதிசெய்",
       "cancel": "செயலாக்கத்தை ரத்துசெய்",
       "testHint": "சோதனைச் செயலாக்கம் · தொடங்கியது: {when}",
-      "testHintVersion": "சோதனைச் செயலாக்கம் · v{version} · தொடங்கியது: {when}",
+      "testHintVersion": "சோதனைச் செயலாக்கம் · {version} · தொடங்கியது: {when}",
       "productionHint": "புரொடக்ஷன் செயலாக்கம் · தொடங்கியது: {when}",
-      "productionHintVersion": "புரொடக்ஷன் செயலாக்கம் · v{version} · தொடங்கியது: {when}",
+      "productionHintVersion": "புரொடக்ஷன் செயலாக்கம் · {version} · தொடங்கியது: {when}",
       "started": "தொடங்கியவை",
       "startedValue": "{total} இல் {started}",
       "running": "இயங்குபவை",

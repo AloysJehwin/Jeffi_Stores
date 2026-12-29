@@ -5,6 +5,7 @@ import { INDIA_REGION, formatMoney, intlTag } from '@jeffi/i18n'
 import { minorDigits } from '@jeffi/pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { migrationQuote } from '@controller/lib/billing/migrate'
+import { ownerWallet, shownInr } from '@controller/lib/billing/wallet-currency'
 import { MANDATE_LIMIT_PAISE, sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import MoneyHero, { HeroLabel, Money, heroFigure } from '../../wallet/MoneyHero'
@@ -30,7 +31,11 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigi
 export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant: tenantSlug } = await searchParams
   const { tenant } = await loadOwnerContext({ tenantSlug })
-  const [q, { isIndia: india }] = await Promise.all([migrationQuote(tenant.id).catch(() => null), readTenantRegion(tenant.id).catch(() => INDIA_REGION)])
+  const [q, { isIndia: india }, wallet] = await Promise.all([
+    migrationQuote(tenant.id).catch(() => null),
+    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
+    ownerWallet(tenant.id, 0).catch(() => null),
+  ])
   const t = await getTranslations('controller.ecom')
   const locale = await getLocale()
   const header = <PageHeader eyebrow={t('billing.eyebrow')} title={t('billing.subscribe.title')} description={t('billing.subscribe.description')} />
@@ -64,6 +69,8 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   else if (quote.startAt) due = t('billing.subscribe.dueFrom', { price, date: fmtDate(quote.startAt, locale) })
   else due = t(yearly ? 'billing.subscribe.dueYearly' : 'billing.subscribe.dueMonthly', { amount: rupees(quote.cyclePaise, cur, locale) })
   const strong = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
+  // The credit goes into the wallet: it reads as the Wallet page shows the wallet.
+  const credit = wallet?.rate ? formatMoney(shownInr(creditInr, wallet.rate), { currency: wallet.rate.currency, locale }) : inr(creditInr)
 
   return (
     <>
@@ -98,7 +105,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
           <ol className="space-y-4 text-sm text-foreground-secondary">
             {[
               t.rich('billing.subscribe.youPay', { due, b: strong }),
-              creditInr > 0 ? t.rich('billing.subscribe.credit', { amount: inr(creditInr), b: strong }) : null,
+              creditInr > 0 ? t.rich('billing.subscribe.credit', { amount: credit, b: strong }) : null,
               india
                 ? t.rich(upiNeedsApproval(quote.cyclePaise) ? 'billing.subscribe.paymentAbove' : 'billing.subscribe.payment', { limit: rupees(MANDATE_LIMIT_PAISE), b: strong })
                 : t.rich('billing.subscribe.paymentAbroad', { b: strong }),

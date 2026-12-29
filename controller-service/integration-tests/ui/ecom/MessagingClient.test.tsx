@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
-vi.mock('@controller/app/(ecom)/ecom/dashboard/messaging/BulkMessages', () => ({ default: (p: any) => <div data-testid="bulk">bulk balance {p.balance}</div> }))
+vi.mock('@controller/app/(ecom)/ecom/dashboard/messaging/BulkMessages', () => ({ default: (p: any) => <div data-testid="bulk">bulk balance {p.balance} {p.wallet?.currency}</div> }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ ECOM_ENRICH_ENDPOINT: '/enrich', ECOM_SCENARIO_ENDPOINT: '/scenario', default: () => null }))
 vi.mock('@/components/admin/messaging-templates/TemplateEditor', () => ({
   default: (p: any) => (
@@ -87,6 +87,18 @@ describe('MessagingClient', () => {
     view()
     fireEvent.click(screen.getByRole('tab', { name: 'Bulk' }))
     expect(screen.getByTestId('bulk')).toHaveTextContent('bulk balance 250')
+  })
+
+  it('shows the wallet as the Wallet page shows it and hands it to the bulk sender', async () => {
+    mockApi()
+    render(
+      <ToastProvider>
+        <MessagingClient prices={{ sms: 0.2 }} balance={250} wallet={{ balance: 2.5, currency: 'EUR', perInr: 0.01 }} storeName="Acme" />
+      </ToastProvider>,
+    )
+    expect(await screen.findByText('€2.50')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Bulk' }))
+    expect(screen.getByTestId('bulk')).toHaveTextContent('bulk balance 250 EUR')
   })
 
   it('the Templates tab groups templates by category, labels source and filters', async () => {
