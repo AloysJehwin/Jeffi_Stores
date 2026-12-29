@@ -141,17 +141,6 @@ export const moveInrFor = (balanceInr: number, from: WalletRate, to: WalletRate)
 
 // ── Coupons ──
 
-/** A coupon's benefit as the money rules read it. */
-export interface CouponTerms {
-  kind: string
-  percentOff?: number | null
-  amountOffInr?: number | null
-}
-
-/** A rupee amount off fits a rupee bill only; a share off and free months fit any currency. */
-export const couponFitsCurrency = (b: CouponTerms, currency: string): boolean =>
-  currency === RUPEE || !(b.kind === 'plan' && b.percentOff == null && (b.amountOffInr ?? 0) > 0)
-
 // ── Export invoices ──
 
 /** An amount charged abroad and its rupee value at the day's rate (rupees per unit), as the GST return wants it. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  MixedCurrency, couponFitsCurrency, creditInrFor, debitInrFor, exportValue, inrOfMinor, ledgerFineEnough, moveInrFor, oneCurrency, shownMinor,
+  MixedCurrency, creditInrFor, debitInrFor, exportValue, inrOfMinor, ledgerFineEnough, moveInrFor, oneCurrency, shownMinor,
   storeTermsOf, type TermsInput, type TermsSet, type WalletRate,
 } from '../src/billing-terms'
 
@@ -117,14 +117,7 @@ describe('the wallet: rupees inside, the store’s currency outside', () => {
   })
 })
 
-describe('coupons and export invoices', () => {
-  it('a rupee amount off fits rupee bills only', () => {
-    expect(couponFitsCurrency({ kind: 'plan', percentOff: 50 }, 'USD')).toBe(true)
-    expect(couponFitsCurrency({ kind: 'addon' }, 'EUR')).toBe(true)
-    expect(couponFitsCurrency({ kind: 'plan', percentOff: null, amountOffInr: 500 }, 'USD')).toBe(false)
-    expect(couponFitsCurrency({ kind: 'plan', percentOff: null, amountOffInr: 500 }, 'INR')).toBe(true)
-  })
-
+describe('export invoices', () => {
   it('gives the amount and its rupee value at the day’s rate', () => {
     expect(exportValue(2999, 'USD', 93.42)).toEqual({ amount: 29.99, inr: 2801.67 })
     expect(exportValue(1500, 'JPY', 0.58)).toEqual({ amount: 1500, inr: 870 })

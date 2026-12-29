@@ -154,6 +154,22 @@ describe('subscription.charged', () => {
     expect(issuePlatformInvoiceLater).toHaveBeenCalledWith(expect.objectContaining({ externalRef: 'pay_1', amountInr: 3499, pricesIncludeGst: true }))
   })
 
+  it("records a charge in its subscription's currency at its rate", async () => {
+    st.subs.sub_cur = sub({ amountPaise: 4698, currency: 'USD', inrRate: 84 })
+    st.lines = [line({ kind: 'store_plan', amountPaise: 3999, currency: 'USD' }), line({ amountPaise: 699, currency: 'USD' })]
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_usd', amount: 4698, currency: 'USD' }), ctx)
+    expect(sqls('INSERT INTO billing_charges')[0].params.slice(-2)).toEqual(['USD', 84])
+  })
+
+  it('refuses and logs a payment in another currency than its subscription', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    st.lines = [line({ kind: 'store_plan' })]
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_x', amount: 4698, currency: 'USD' }), ctx)
+    expect(sqls('INSERT INTO billing_charges')).toHaveLength(0)
+    expect(issuePlatformInvoiceLater).not.toHaveBeenCalled()
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('payment pay_x: an amount in USD where INR is due'))
+  })
+
   it('is idempotent: a payment already recorded does nothing more', async () => {
     st.chargeInserted = false
     st.lines = [line({ kind: 'store_plan' })]

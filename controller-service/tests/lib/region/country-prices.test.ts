@@ -211,7 +211,9 @@ describe("a store's version", () => {
     expect(await fixTenantPrices('t1', 'US')).toBe('set-us-1')
     const insert = asked('INSERT INTO tenant_price_sets')[0]
     expect(insert.sql).toContain('ON CONFLICT (tenant_id) DO NOTHING')
-    expect(insert.params).toEqual(['t1', 'US', null])
+    expect(insert.params).toEqual(['t1', 'US', null, null])
+    await fixTenantPrices('t1', 'US', null, 'set-us-1')
+    expect(asked('INSERT INTO tenant_price_sets')[1].params).toEqual(['t1', 'US', null, 'set-us-1'])
   })
 
   it('moves only to a confirmed version of its own country, by our decision', async () => {

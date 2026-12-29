@@ -167,13 +167,17 @@ export async function discardDraft(id: string, actor: Actor, request?: Request |
   return true
 }
 
-/** At subscription: the store keeps the country's version in force today. Returns the version it pays, if any. */
-export async function fixTenantPrices(tenantId: string, country: string, actor: Actor | null = null): Promise<string | null> {
+/**
+ * At subscription: the store keeps the country's version in force today (or `setId`, the one its bill was priced at).
+ * Returns the version it pays, if any.
+ */
+export async function fixTenantPrices(tenantId: string, country: string, actor: Actor | null = null, setId: string | null = null): Promise<string | null> {
   await q(
     `INSERT INTO tenant_price_sets (tenant_id, set_id, fixed_by)
-     SELECT $1, id, $3 FROM country_price_sets WHERE country = $2 AND confirmed_at IS NOT NULL ORDER BY confirmed_at DESC LIMIT 1
+     SELECT $1, id, $3 FROM country_price_sets WHERE country = $2 AND confirmed_at IS NOT NULL AND ($4::uuid IS NULL OR id = $4::uuid)
+      ORDER BY confirmed_at DESC LIMIT 1
      ON CONFLICT (tenant_id) DO NOTHING`,
-    [tenantId, country, actor?.email ?? null]
+    [tenantId, country, actor?.email ?? null, setId]
   )
   const { rows } = await q(`SELECT set_id::text AS id FROM tenant_price_sets WHERE tenant_id = $1`, [tenantId])
   return rows[0] ? String(rows[0].id) : null
@@ -252,16 +256,26 @@ async function termsFor(code: string, tenantId: string | null): Promise<{ terms:
 
 const RUPEE_TERMS = (pay: StoreTerms['pay']) => storeTermsOf({ india: pay === 'india', switchOn: pay !== 'ask', ticked: [], fixed: null, live: null, subscribed: null })
 
-/**
- * What a store is charged in (@jeffi/pricing storeTermsOf): India rupees; switch off asks, as today; on, its own currency
- * once its country's prices are confirmed and the currency is ticked, else an international card in rupees.
- */
-export async function storeTerms(tenantId: string): Promise<StoreTerms> {
-  const region = await readTenantRegion(tenantId)
-  if (region.isIndia) return RUPEE_TERMS('india')
-  if (!(await intlBillingEnabled())) return RUPEE_TERMS('ask')
-  return (await termsFor(normalCountry(region.country) || HOME_COUNTRY, tenantId)).terms
+export interface StoreMoney {
+  terms: StoreTerms
+  /** The book's money for the store: its version's own prices and rate, or rupees. */
+  money: BookMoney
 }
+
+/**
+ * What a store is charged in (@jeffi/pricing storeTermsOf) and the money its lines are priced in: India rupees; switch off
+ * asks, as today; on, its own currency once its country's prices are confirmed and the currency is ticked, else an
+ * international card in rupees.
+ */
+export async function storeMoney(tenantId: string): Promise<StoreMoney> {
+  const region = await readTenantRegion(tenantId)
+  if (region.isIndia) return { terms: RUPEE_TERMS('india'), money: RUPEES }
+  if (!(await intlBillingEnabled())) return { terms: RUPEE_TERMS('ask'), money: RUPEES }
+  const { terms, set } = await termsFor(normalCountry(region.country) || HOME_COUNTRY, tenantId)
+  return { terms, money: set ? moneyOf(set) : RUPEES }
+}
+
+export const storeTerms = async (tenantId: string): Promise<StoreTerms> => (await storeMoney(tenantId)).terms
 
 /**
  * The money a country's book is in: the same rule. Rupees, as today, unless the country is abroad, INTL_BILLING_ENABLED

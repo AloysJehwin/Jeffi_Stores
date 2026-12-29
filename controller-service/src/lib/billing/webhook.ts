@@ -8,7 +8,9 @@ import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
 import { saveDesiredCompute } from '@controller/lib/compute/store'
 import { fireAndForget } from '@controller/lib/attribution/fire'
 import type { ComputeSpec } from '@/lib/compute/spec'
+import { MixedCurrency } from '@jeffi/pricing'
 import { chargedAt, cyclePaise, DAY_MS, listLines, monthlyTotal, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
+import { logRefusal, rupeesOf } from './currency'
 import { getBillingSubscription, subscriptionByRazorpayId, type BillingSubscription } from './subscription'
 import { extendEntitlements } from './entitlements'
 import { applyMigrationCredits } from './migrate'
@@ -215,11 +217,20 @@ async function applyStorePlanMove(sub: BillingSubscription): Promise<void> {
   }
 }
 
+/** Records a charge once, in the subscription's currency at its rate; a payment in another currency is refused and logged. */
 async function insertCharge(sub: BillingSubscription, payment: any, start: Date | null, end: Date | null): Promise<string | null> {
+  const paidIn = String(payment.currency ?? sub.currency).trim().toUpperCase()
+  if (paidIn !== sub.currency) {
+    logRefusal(sub.tenantId, new MixedCurrency(sub.currency, paidIn, `payment ${payment.id}`))
+    return null
+  }
   const ins = await controlPlanePool().query(
-    `INSERT INTO billing_charges (tenant_id, subscription_id, razorpay_payment_id, razorpay_invoice_id, amount_paise, lines, period_start, period_end)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8) ON CONFLICT (razorpay_payment_id) DO NOTHING RETURNING id`,
-    [sub.tenantId, sub.id, payment.id, payment.invoice_id ?? null, Number(payment.amount) || 0, JSON.stringify(sub.lines), start?.toISOString() ?? null, end?.toISOString() ?? null]
+    `INSERT INTO billing_charges (tenant_id, subscription_id, razorpay_payment_id, razorpay_invoice_id, amount_paise, lines, period_start, period_end, currency, inr_rate)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10) ON CONFLICT (razorpay_payment_id) DO NOTHING RETURNING id`,
+    [
+      sub.tenantId, sub.id, payment.id, payment.invoice_id ?? null, Number(payment.amount) || 0, JSON.stringify(sub.lines), start?.toISOString() ?? null,
+      end?.toISOString() ?? null, sub.currency, sub.inrRate,
+    ]
   )
   return (ins.rows[0]?.id as string | undefined) ?? null
 }
@@ -272,6 +283,14 @@ function queuePartnerCommission(tenantId: string, chargeId: string, amountPaise:
   })
 }
 
+/** What a paid charge sets going, all counted in rupees at the bill's rate. */
+function queuePaid(sub: BillingSubscription, chargeId: string, minor: number): void {
+  const inr = rupeesOf(minor, sub.currency, sub.inrRate)
+  queuePaidConversion(sub.tenantId, inr)
+  queueReferralReward(sub.tenantId, inr)
+  queuePartnerCommission(sub.tenantId, chargeId, Math.round(inr * 100))
+}
+
 /**
  * A store's first payment with a plan coupon: the coupon's months at the lower price, paid at authorisation (an upfront
  * of any size, before the subscription's own first charge at start_at). It comes by webhook (charged or authenticated),
@@ -291,10 +310,7 @@ async function onCouponPayment(sub: BillingSubscription, payment: any, eventAt: 
   const end = sub.startAt ? new Date(sub.startAt) : null
   const chargeId = await insertCharge(sub, payment, eventAt, end)
   if (!chargeId) return
-  const amount = Number(payment.amount) || 0
-  queuePaidConversion(sub.tenantId, amount / 100)
-  queueReferralReward(sub.tenantId, amount / 100)
-  queuePartnerCommission(sub.tenantId, chargeId, amount)
+  queuePaid(sub, chargeId, Number(payment.amount) || 0)
   await invoiceCharge(sub, payment, await listLines(sub.tenantId), eventAt, end, undefined, { codes: sub.coupon?.codes ?? [] })
 }
 
@@ -362,9 +378,7 @@ async function onCharged(sub: BillingSubscription, entity: any, payment: any, ev
   const periodEnd = sec(entity.current_end)
   const chargeId = await insertCharge(sub, payment, periodStart, periodEnd)
   if (!chargeId) return
-  queuePaidConversion(sub.tenantId, (Number(payment.amount) || 0) / 100)
-  queueReferralReward(sub.tenantId, (Number(payment.amount) || 0) / 100)
-  queuePartnerCommission(sub.tenantId, chargeId, Number(payment.amount) || 0)
+  queuePaid(sub, chargeId, Number(payment.amount) || 0)
 
   // Lines whose end or lower price has come, then everything this subscription charges for that hadn't started
   // (waiting lines, and chosen trials: the amount includes them from the first charge).
@@ -458,7 +472,7 @@ async function invoiceCharge(
   const codes = coupon?.codes.length ? ` · coupon ${coupon.codes.join(', ')}` : ''
   const period = (note ? ` · ${note}` : d(start) && d(end) ? ` · ${d(start)} – ${d(end)}` : '') + codes
   const what = (sub.lines.length ? sub.lines : lines.map(l => ({ label: l.kind }))).map(l => l.label).join(', ') || 'Subscription'
-  const amountInr = paid / 100
+  const amountInr = rupeesOf(paid, sub.currency, sub.inrRate)
   await controlPlanePool()
     .query(
       `INSERT INTO settlement_ledger (tenant_id, entry_type, amount, external_ref, note)
