@@ -155,6 +155,12 @@ describe('storeTerms: the three states', () => {
     state.rows = { 'FROM tenant_price_sets t JOIN': [row()], 'FROM billing_subscriptions': [{ currency: 'USD' }] }
     expect(await storeTerms('t1')).toMatchObject({ currency: 'USD', chargeable: false })
   })
+
+  it('does not count a first checkout nobody paid as a subscription', async () => {
+    state.on = true
+    await storeTerms('t1')
+    expect(asked('FROM billing_subscriptions')[0].sql).toContain("AND is_current AND status <> ALL($2::text[]) AND NOT (status = 'created' AND replaces_id IS NULL)")
+  })
 })
 
 describe('drafts and the confirmation', () => {
@@ -183,18 +189,61 @@ describe('drafts and the confirmation', () => {
   })
 
   it('confirms a draft only with its country typed again, once, and records who did', async () => {
+    const seen = (confirm: string) => ({ confirm, updatedAt: '2026-12-29T08:00:00.000Z' })
     state.rows = { 'WHERE id = $1': [] }
-    expect(await confirmDraft('x', 'US', actor)).toEqual({ ok: false, error: 'notFound' })
+    expect(await confirmDraft('x', seen('US'), actor)).toEqual({ ok: false, error: 'notFound' })
     state.rows = { 'SELECT id::text AS id': [row()] }
-    expect(await confirmDraft('set-us-1', 'US', actor)).toEqual({ ok: false, error: 'notDraft' })
+    expect(await confirmDraft('set-us-1', seen('US'), actor)).toEqual({ ok: false, error: 'notDraft' })
     state.rows = { 'SELECT id::text AS id': [row({ confirmed_at: null, confirmed_by: null })] }
-    expect(await confirmDraft('set-us-1', 'GB', actor)).toEqual({ ok: false, error: 'confirmMismatch' })
+    expect(await confirmDraft('set-us-1', seen('GB'), actor)).toEqual({ ok: false, error: 'confirmMismatch' })
     expect(asked('UPDATE country_price_sets')).toEqual([])
     state.rows = { 'UPDATE country_price_sets': [row()], 'SELECT id::text AS id': [row({ confirmed_at: null, confirmed_by: null })] }
-    const r = await confirmDraft('set-us-1', ' us ', actor)
+    const r = await confirmDraft('set-us-1', seen(' us '), actor)
     expect(r).toMatchObject({ ok: true, set: { country: 'US', confirmedBy: 'founder@example.com' } })
-    expect(asked('UPDATE country_price_sets')[0].params).toEqual(['set-us-1', 'staff@example.com'])
+    const update = asked('UPDATE country_price_sets')[0]
+    expect(update.params).toEqual(['set-us-1', 'staff@example.com', '2026-12-29T08:00:00.000Z'])
+    expect(update.sql).toContain("date_trunc('milliseconds', updated_at) = $3::timestamptz")
     expect(controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'confirm', entityType: 'country_price_set', entityId: 'set-us-1' }))
+  })
+
+  it('confirms only the draft the founder saw: one saved since is refused as changed', async () => {
+    const draft = row({ confirmed_at: null, confirmed_by: null, updated_at: new Date('2026-12-29T08:30:00.250Z') })
+    state.rows = { 'SELECT id::text AS id': [draft] }
+    expect(await confirmDraft('set-us-1', { confirm: 'US', updatedAt: '2026-12-29T08:00:00.000Z' }, actor)).toEqual({ ok: false, error: 'changed' })
+    expect(asked('UPDATE country_price_sets')).toEqual([])
+    // Saved between the read and the confirmation: the update matches no row.
+    expect(await confirmDraft('set-us-1', { confirm: 'US', updatedAt: '2026-12-29T08:30:00.250Z' }, actor)).toEqual({ ok: false, error: 'changed' })
+    expect(controllerAudit).not.toHaveBeenCalled()
+  })
+
+  it('saves over the open draft only while it is the one the editor started from', async () => {
+    const draft = { country: 'US', currency: 'USD', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1, rounding: 'whole' as const, note: null }
+    state.rows = { 'UPDATE country_price_sets': [row({ confirmed_at: null, confirmed_by: null })] }
+    expect(await saveDraft({ ...draft, updatedAt: '2026-12-29T08:00:00.000Z' }, actor)).toMatchObject({ ok: true, set: { id: 'set-us-1' } })
+    const update = asked('UPDATE country_price_sets')[0]
+    expect(update.sql).toContain("WHERE country = $1 AND confirmed_at IS NULL AND date_trunc('milliseconds', updated_at) = $11::timestamptz")
+    expect(update.params.at(-1)).toBe('2026-12-29T08:00:00.000Z')
+    expect(asked('INSERT INTO country_price_sets')).toEqual([])
+    state.rows = {}
+    expect(await saveDraft({ ...draft, updatedAt: '2026-12-29T08:00:00.000Z' }, actor)).toEqual({ ok: false, error: 'changed' })
+    // A new draft while somebody else's is open.
+    expect(await saveDraft({ ...draft, updatedAt: null }, actor)).toEqual({ ok: false, error: 'changed' })
+    expect(asked('INSERT INTO country_price_sets')[0].sql).toContain('ON CONFLICT (country) WHERE confirmed_at IS NULL DO NOTHING')
+  })
+
+  it("refuses a rate more than a quarter off the last confirmed one, or the proposal's, saying when it stands the wrong way round", async () => {
+    const draft = { country: 'US', currency: 'USD', rate: 93.5, rateAsOf: '2026-12-28', factor: 1, rounding: 'whole' as const, note: null, updatedAt: null }
+    state.rows = { 'AND confirmed_at IS NOT NULL ORDER BY': [row({ rate: 0.0107 })] }
+    expect(await saveDraft(draft, actor)).toEqual({ ok: false, error: 'rateInverted' })
+    expect(await saveDraft({ ...draft, rate: 0.02 }, actor)).toEqual({ ok: false, error: 'rateOff' })
+    expect(asked('INSERT INTO country_price_sets')).toEqual([])
+    // Nothing confirmed yet: the proposal's rate.
+    state.rows = {}
+    expect(await saveDraft({ ...draft, country: 'GB', currency: 'GBP', rate: 119.5 }, actor)).toEqual({ ok: false, error: 'rateInverted' })
+    // A confirmation checks the draft's rate the same way.
+    state.rows = { 'WHERE id = $1': [row({ rate: 93.5, confirmed_at: null, confirmed_by: null })], 'AND confirmed_at IS NOT NULL ORDER BY': [row({ rate: 0.0107 })] }
+    expect(await confirmDraft('set-us-1', { confirm: 'US', updatedAt: '2026-12-29T08:00:00.000Z' }, actor)).toEqual({ ok: false, error: 'rateInverted' })
+    expect(asked('UPDATE country_price_sets')).toEqual([])
   })
 
   it('throws away a draft, never a confirmed version', async () => {

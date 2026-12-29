@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { z } from 'zod'
-import { indiaDay, lutHolds } from '@jeffi/gst'
 import { parseBody } from '@/lib/shared/validate'
 import { issueHeldInvoices } from '@/lib/billing/platform-invoice'
 import { saveBilledCurrencies, saveExportLut } from '@controller/lib/region/billing-settings'
@@ -9,7 +8,7 @@ import { countryPricesGate } from '@controller/lib/region/country-prices-access'
 export const dynamic = 'force-dynamic'
 
 // The founder's two billing settings (Console → Pricing → Countries): the currencies the platform's bills may be charged
-// in (rupees always) and the letter of undertaking export invoices are issued under (an empty number stops them). Audited.
+// in (rupees always) and the letter of undertaking of one financial year (an empty number removes it). Audited.
 const Body = z
   .object({
     currencies: z.array(z.string().trim().length(3)).max(20).optional(),
@@ -25,7 +24,7 @@ export async function PUT(request: NextRequest) {
   const { currencies, lut } = parsed.data
   const billed = currencies ? await saveBilledCurrencies(currencies, caller.actor, request) : undefined
   const letter = lut ? await saveExportLut(lut, caller.actor, request) : undefined
-  // A letter that holds today sends the invoices held for want of one.
-  if (letter && lutHolds(letter, indiaDay())) after(() => issueHeldInvoices().then(() => {}, e => console.error(`[platform-invoice] held invoices: ${e?.message}`)))
+  // A letter saved sends the invoices of its year held for want of one; the daily billing job retries the rest.
+  if (letter) after(() => issueHeldInvoices().then(() => {}, e => console.error(`[platform-invoice] held invoices: ${e?.message}`)))
   return NextResponse.json({ ok: true, ...(billed ? { billed } : {}), ...(lut ? { lut: letter } : {}) })
 }

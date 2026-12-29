@@ -10,7 +10,7 @@ import { callSource, contactScope, int, Params, type KpiScope } from './load'
 export interface LiveSite {
   /** From the contact's first answered call to the site going live; null without an answered call before it. */
   toLiveMs: number | null
-  /** The site AI's running total (its highest build_finished spent_inr) in paise, and the builds that finished. */
+  /** The site AI's running total (its highest spent_inr, of finished and failed builds alike) in paise, and the builds that finished. */
   aiPaise: number
   rounds: number
 }
@@ -102,15 +102,15 @@ function edges(q: Params, p: Period) {
 async function liveSites(s: KpiScope, p: Period): Promise<LiveSite[]> {
   const q = new Params()
   const { start, end } = edges(q, p)
-  const scope = contactScope(q, s)
+  const scope = contactScope(q, s, 'f.live_at')
   const r = await outreachPool().query(
     `SELECT (extract(epoch FROM f.live_at - a.first_at) * 1000)::float8 AS to_live_ms, COALESCE(b.spent, 0)::float8 AS spent_inr, COALESCE(b.rounds, 0)::int AS rounds
        FROM (SELECT e.contact_id, min(e.created_at) AS live_at FROM outreach_events e WHERE e.kind = 'published' GROUP BY e.contact_id) f
        JOIN outreach_contacts k ON k.id = f.contact_id
        LEFT JOIN LATERAL (SELECT min(x.created_at) AS first_at FROM outreach_events x
                            WHERE x.contact_id = k.id AND x.kind = 'call_answered' AND x.created_at <= f.live_at) a ON true
-       LEFT JOIN LATERAL (SELECT max(${INR('x.data')}) AS spent, count(*) AS rounds FROM outreach_events x
-                           WHERE x.contact_id = k.id AND x.kind = 'build_finished') b ON true
+       LEFT JOIN LATERAL (SELECT max(${INR('x.data')}) AS spent, count(*) FILTER (WHERE x.kind = 'build_finished') AS rounds FROM outreach_events x
+                           WHERE x.contact_id = k.id AND x.kind IN ('build_finished', 'build_failed')) b ON true
       WHERE f.live_at >= ${start} AND f.live_at < ${end}${scope.map(c => ` AND ${c}`).join('')}
       LIMIT 5000`,
     q.values
@@ -122,13 +122,13 @@ async function siteSpend(s: KpiScope, p: Period): Promise<number> {
   const q = new Params()
   const { start, end } = edges(q, p)
   const scope = contactScope(q, s)
-  // The running total is the session's spend so far: the growth over the period is what the period spent.
+  // The running total is the session's spend so far, failed builds' included: the growth over the period is what the period spent.
   const r = await outreachPool().query(
     `SELECT COALESCE(sum(GREATEST(x.upto - x.before, 0)), 0)::float8 AS spend_inr
        FROM (SELECT b.contact_id, max(${INR('b.data')}) FILTER (WHERE b.created_at >= ${start}) AS upto,
                     COALESCE(max(${INR('b.data')}) FILTER (WHERE b.created_at < ${start}), 0) AS before
                FROM outreach_events b JOIN outreach_contacts k ON k.id = b.contact_id
-              WHERE b.kind = 'build_finished' AND b.created_at < ${end}${scope.map(c => ` AND ${c}`).join('')}
+              WHERE b.kind IN ('build_finished', 'build_failed') AND b.created_at < ${end}${scope.map(c => ` AND ${c}`).join('')}
               GROUP BY b.contact_id) x
       WHERE x.upto IS NOT NULL`,
     q.values
@@ -138,7 +138,7 @@ async function siteSpend(s: KpiScope, p: Period): Promise<number> {
 
 async function answeredToLive(s: KpiScope, p: Period): Promise<Pick<SiteCounts, 'answered' | 'answeredLive'>> {
   const q = new Params()
-  const where = [`e.kind = 'call_answered'`, q.range('e.created_at', p), ...contactScope(q, s)]
+  const where = [`e.kind = 'call_answered'`, q.range('e.created_at', p), ...contactScope(q, s, 'e.created_at')]
   const r = await outreachPool().query(
     `SELECT count(*)::int AS answered,
             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM outreach_events v WHERE v.contact_id = a.contact_id AND v.kind = 'published' AND v.created_at >= a.first_at))::int AS answered_live
@@ -154,7 +154,7 @@ async function answeredToLive(s: KpiScope, p: Period): Promise<Pick<SiteCounts, 
 
 async function wishCounts(s: KpiScope, p: Period): Promise<Pick<SiteCounts, 'wishes' | 'wishesDone' | 'wishesFailed'>> {
   const q = new Params()
-  const scope = contactScope(q, s)
+  const scope = contactScope(q, s, 'e.created_at')
   const { start, end } = edges(q, p)
   // A wish is answered by what follows it before the contact's next wish.
   const after = (kinds: string) =>

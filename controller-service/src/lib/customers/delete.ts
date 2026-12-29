@@ -4,13 +4,16 @@ import { PLATFORM_TENANT_ID } from '@/lib/tenant-registry/purge-rule'
 import { showcaseHost } from '@/lib/showcase/host'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { abandonPending, cancelAll } from '@controller/lib/billing/subscription'
+import { cancelSubscription } from '@controller/lib/payments/razorpay-subscriptions'
+import { billRupeesSql } from '@controller/lib/overviews/ecom-platform'
 import type { DeleteBlocker, DeletePreview, DeleteResult, DeleteStep } from './types'
 
 // Deleting a pay-per-use customer (a Showcase site, Messaging or Documents, without a store). What it used goes: its
-// sites and their addresses, keys, templates, numbers, messages and documents. What the law makes us keep stays:
-// invoices, payments, the wallet with its ledger and bought domains; the customer stays as a closed (terminated)
-// record that those rows belong to. With none of them the record goes too, as a purge. Every step is safe to run
-// again, so a run stopped halfway is finished by the next.
+// sites with their addresses and enquiries, keys and stored logins of connected services, templates, numbers, messages
+// and documents. What the law makes us keep stays: invoices, payments, the wallet with its ledger and bought domains;
+// the customer stays as a closed (terminated) record that those rows, and its tax and identity papers, belong to. With
+// none of them the record goes too, as a purge. Every step is safe to run again, so a run stopped halfway is finished
+// by the next.
 
 export const DELETE_STEPS: readonly DeleteStep[] = ['close', 'billing', 'sites', 'keys', 'templates', 'numbers', 'data', 'record']
 
@@ -40,6 +43,8 @@ export async function deletePreview(tenantId: string): Promise<DeletePreview | n
     pool.query(
       `SELECT (SELECT count(*) FROM api_keys WHERE tenant_id = $1 AND status <> 'revoked')
             + (SELECT count(*) FROM admin_api_tokens WHERE tenant_id = $1 AND status IN ('pending', 'active')) AS keys,
+              (SELECT count(*) FROM tenant_integration_credentials WHERE tenant_id = $1)
+            + (SELECT count(*) FROM tenant_social_accounts WHERE tenant_id = $1) AS logins,
               (SELECT count(*) FROM template WHERE tenant_id = $1) AS templates,
               (SELECT count(*) FROM messages WHERE tenant_id = $1) AS messages,
               (SELECT count(*) FROM documents WHERE tenant_id = $1) AS documents,
@@ -49,13 +54,16 @@ export async function deletePreview(tenantId: string): Promise<DeletePreview | n
               (SELECT COALESCE(sum(total_inr), 0) FROM platform_invoices WHERE tenant_id = $1) AS invoiced,
               (SELECT count(*) FROM billing_charges WHERE tenant_id = $1)
             + (SELECT count(*) FROM wallet_ledger WHERE tenant_id = $1 AND entry_type = 'recharge') AS payments,
-              (SELECT COALESCE(sum(amount_paise - refunded_paise), 0) FROM billing_charges WHERE tenant_id = $1) / 100.0
+              (SELECT COALESCE(sum(${billRupeesSql('c.amount_paise - c.refunded_paise', 'c')}), 0) FROM billing_charges c WHERE c.tenant_id = $1)
             + (SELECT COALESCE(sum(amount), 0) FROM wallet_ledger WHERE tenant_id = $1 AND entry_type = 'recharge') AS paid,
+              (SELECT count(*) FROM tenant_kyc WHERE tenant_id = $1)
+            + (SELECT count(*) FROM tenant_compliance_documents WHERE tenant_id = $1) AS papers,
               (SELECT COALESCE(sum(balance), 0) FROM tenant_wallets WHERE tenant_id = $1) AS wallet`,
       [tenantId]
     ),
-    pool.query<{ slug: string; domains: string[] | null }>(
-      `SELECT s.slug, (SELECT array_agg(d.domain ORDER BY d.domain) FROM tenant_custom_domains d WHERE d.showcase_site_id = s.id) AS domains
+    pool.query<{ slug: string; domains: string[] | null; enquiries: string | number | null }>(
+      `SELECT s.slug, (SELECT array_agg(d.domain ORDER BY d.domain) FROM tenant_custom_domains d WHERE d.showcase_site_id = s.id) AS domains,
+              (SELECT count(*) FROM showcase_leads l WHERE l.site_id = s.id) AS enquiries
          FROM showcase_sites s WHERE s.tenant_id = $1 ORDER BY s.created_at`,
       [tenantId]
     ),
@@ -63,19 +71,21 @@ export async function deletePreview(tenantId: string): Promise<DeletePreview | n
   ])
   const c = counts.rows[0] ?? {}
   const goes = {
-    sites: sites.rows.map(s => ({ slug: s.slug, host: showcaseHost(s.slug), domains: s.domains ?? [] })),
+    sites: sites.rows.map(s => ({ slug: s.slug, host: showcaseHost(s.slug), domains: s.domains ?? [], enquiries: num(s.enquiries) })),
     subscriptions: num(c.subscriptions),
     keys: num(c.keys),
+    logins: num(c.logins),
     templates: num(c.templates),
     numbers: senders.rows.map(s => `${s.channel}: ${s.sender}`),
     messages: num(c.messages),
     documents: num(c.documents),
   }
-  const stays = { invoices: num(c.invoices), invoicedInr: money(c.invoiced), payments: num(c.payments), paidInr: money(c.paid), domains: num(c.domains) }
+  // The papers stay with a kept record; with a record that goes they go too.
+  const stays = { invoices: num(c.invoices), invoicedInr: money(c.invoiced), payments: num(c.payments), paidInr: money(c.paid), domains: num(c.domains), papers: num(c.papers) }
   const walletInr = money(c.wallet)
   const recordGoes = stays.invoices + stays.payments + stays.domains === 0 && walletInr === 0
   const closed = t.status === 'terminated'
-  const left = goes.sites.length + goes.subscriptions + goes.keys + goes.templates + goes.numbers.length + goes.messages + goes.documents
+  const left = goes.sites.length + goes.subscriptions + goes.keys + goes.logins + goes.templates + goes.numbers.length + goes.messages + goes.documents
   return {
     id: t.id,
     slug: t.slug,
@@ -114,13 +124,31 @@ const STEPS: Record<DeleteStep, (pool: Q, tenantId: string, payer: Payer, record
     const d = await pool.query(`UPDATE tenant_domain_orders SET auto_renew = false, updated_at = now() WHERE tenant_id = $1 AND auto_renew`, [id])
     return { closed: r.rowCount ?? 0, domainRenewalsStopped: d.rowCount ?? 0 }
   },
-  // No further charges: unpaid checkouts are dropped, the subscription ends at its cycle end, wallet-paid lines end now.
+  // No further charges: unpaid checkouts are dropped, the subscription ends at its cycle end, trial and wallet-paid lines
+  // end now. One whose payment failed (halted, or pending while its charge is retried) is cancelled at Razorpay at once,
+  // also when cancelAll just set it to end at its cycle end; a refusal stops the step, so pressing Delete again retries it.
   billing: async (pool, id, payer) => {
     const abandoned = await abandonPending(id)
     const open = await pool.query(`SELECT 1 FROM billing_lines WHERE tenant_id = $1 AND status IN ('trial', 'awaiting_payment', 'active') LIMIT 1`, [id])
     if (open.rowCount) await cancelAll(id, payer)
+    const trials = await pool.query(`UPDATE billing_lines SET status = 'ended', ends_at = COALESCE(ends_at, now()), updated_at = now() WHERE tenant_id = $1 AND status = 'trial'`, [id])
     const legacy = await pool.query(`UPDATE billing_lines SET status = 'ended', ends_at = COALESCE(ends_at, now()) WHERE tenant_id = $1 AND status = 'legacy_wallet'`, [id])
-    return { checkoutsDropped: abandoned, subscriptionEnded: open.rowCount ? 1 : 0, walletLinesEnded: legacy.rowCount ?? 0 }
+    const unpaid = await pool.query<{ id: string; razorpay_subscription_id: string }>(
+      `SELECT id, razorpay_subscription_id FROM billing_subscriptions WHERE tenant_id = $1 AND status IN ('halted', 'pending')`,
+      [id]
+    )
+    for (const s of unpaid.rows) {
+      await cancelSubscription(s.razorpay_subscription_id, { cancelAtCycleEnd: false })
+      // As the cancellation's webhook leaves it, so a second run doesn't ask Razorpay again.
+      await pool.query(`UPDATE billing_subscriptions SET status = 'cancelled', is_current = false, updated_at = now() WHERE id = $1`, [s.id])
+    }
+    return {
+      checkoutsDropped: abandoned,
+      subscriptionEnded: open.rowCount ? 1 : 0,
+      unpaidCancelled: unpaid.rows.length,
+      trialLinesEnded: trials.rowCount ?? 0,
+      walletLinesEnded: legacy.rowCount ?? 0,
+    }
   },
   // The sites and their addresses: site-{slug} is free again, own domains stop pointing here. Leads, versions, visits
   // and preview links go with each site (foreign keys).
@@ -136,11 +164,13 @@ const STEPS: Record<DeleteStep, (pool: Q, tenantId: string, payer: Payer, record
     )
     return { sites: num(r.rows[0]?.sites), domains: num(r.rows[0]?.domains) }
   },
-  // Revoked, not deleted: a key that comes back reads as revoked.
+  // Keys are revoked, not deleted: a key that comes back reads as revoked. Stored logins of connected services go.
   keys: async (pool, id) => {
     const a = await pool.query(`UPDATE api_keys SET status = 'revoked', revoked_at = COALESCE(revoked_at, now()) WHERE tenant_id = $1 AND status <> 'revoked'`, [id])
     const b = await pool.query(`UPDATE admin_api_tokens SET status = 'revoked' WHERE tenant_id = $1 AND status IN ('pending', 'active')`, [id])
-    return { keys: (a.rowCount ?? 0) + (b.rowCount ?? 0) }
+    const c = await pool.query(`DELETE FROM tenant_integration_credentials WHERE tenant_id = $1`, [id])
+    const d = await pool.query(`DELETE FROM tenant_social_accounts WHERE tenant_id = $1`, [id])
+    return { keys: (a.rowCount ?? 0) + (b.rowCount ?? 0), logins: (c.rowCount ?? 0) + (d.rowCount ?? 0) }
   },
   templates: async (pool, id) => {
     const r = await pool.query(

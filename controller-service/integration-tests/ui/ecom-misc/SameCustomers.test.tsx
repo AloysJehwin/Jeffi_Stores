@@ -7,7 +7,9 @@ const toastError = vi.fn<(...a: any[]) => any>()
 const toastSuccess = vi.fn<(...a: any[]) => any>()
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ error: toastError, success: toastSuccess }) }))
 vi.mock('@/components/admin/kit/actions', () => ({
-  ActionButton: ({ action }: { action: { label: string; onClick?: () => void } }) => <button onClick={() => action.onClick?.()}>{action.label}</button>,
+  ActionButton: ({ action }: { action: { label: string; disabled?: boolean; confirm?: { message: string }; onClick?: () => void } }) => (
+    <button disabled={action.disabled} data-confirm={action.confirm?.message} onClick={() => action.onClick?.()}>{action.label}</button>
+  ),
 }))
 
 import SameCustomers, { PastMerges } from '@controller/components/admin/ecom/SameCustomers'
@@ -29,7 +31,7 @@ const record = (over: Partial<MergeRecord> = {}): MergeRecord => ({
   undoneAt: null,
   ...over,
 })
-const data = (over: Partial<SameData> = {}): SameData => ({ groups: [group()], total: 1, merges: [], ...over })
+const data = (over: Partial<SameData> = {}): SameData => ({ groups: [group()], total: 1, merges: [], mayMerge: true, ...over })
 
 type Answer = { status: number; body: unknown } | 'down'
 function stubFetch(list: Answer[], routes: Record<string, Answer> = {}) {
@@ -87,6 +89,15 @@ describe('SameCustomers', () => {
     expect(listCalls(f)).toBe(2)
   })
 
+  it('greys Merge and Undo with the reason for anyone who may not merge', async () => {
+    stubFetch([{ status: 200, body: data({ mayMerge: false, merges: [record()] }) }])
+    render(<SameCustomers />)
+    expect(await screen.findByRole('button', { name: 'Merge' })).toBeDisabled()
+    expect(screen.getByText('Merging and undoing a merge are for platform staff who may change customers.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  })
+
   it('opens the merge dialog for a group, with the oldest customer kept by default', async () => {
     const f = stubFetch([{ status: 200, body: data() }], { '/api/admin/ecom/customers/merge?': { status: 500, body: {} } })
     render(<SameCustomers />)
@@ -112,7 +123,7 @@ describe('SameCustomers on a phone', () => {
 
   it('shows the past merges as cards, Undo last', () => {
     onPhone()
-    render(<PastMerges merges={[record()]} onChange={() => {}} />)
+    render(<PastMerges merges={[record()]} onChange={() => {}} mayMerge />)
     fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
     expect(document.querySelector('table')).toBeNull()
     const [card] = Array.from(document.querySelectorAll<HTMLElement>('[data-list-card]'))
@@ -125,7 +136,7 @@ describe('SameCustomers on a phone', () => {
 
 describe('PastMerges', () => {
   it('is folded at first and opens to the list, with Undo only where not undone yet', () => {
-    render(<PastMerges merges={[record(), record({ id: 'm-2', merged: { id: 'o-4', email: 'gone@acme.test', name: null }, undoneAt: '2026-12-21T00:00:00Z' })]} onChange={() => {}} />)
+    render(<PastMerges merges={[record(), record({ id: 'm-2', merged: { id: 'o-4', email: 'gone@acme.test', name: null }, undoneAt: '2026-12-21T00:00:00Z' })]} onChange={() => {}} mayMerge />)
     expect(screen.queryByText('old@acme.test')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show (2)' }))
     expect(screen.getByText('old@acme.test')).toBeInTheDocument()
@@ -140,8 +151,9 @@ describe('PastMerges', () => {
   it('undoes a merge and refreshes', async () => {
     const f = stubFetch([{ status: 200, body: { ok: true } }])
     const onChange = vi.fn()
-    render(<PastMerges merges={[record()]} onChange={onChange} />)
+    render(<PastMerges merges={[record()]} onChange={onChange} mayMerge />)
     fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
+    expect(screen.getByRole('button', { name: 'Undo' }).dataset.confirm).toMatch(/ Both are signed out and sign in again\.$/)
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(onChange).toHaveBeenCalled())
     expect(f).toHaveBeenCalledWith('/api/admin/ecom/customers/merges/m-1/undo', { method: 'POST' })
@@ -151,16 +163,23 @@ describe('PastMerges', () => {
   it('names why an undo was refused and refreshes; a failure only says so', async () => {
     stubFetch([{ status: 409, body: { ok: false, error: 'laterMerge' } }])
     const onChange = vi.fn()
-    const { unmount } = render(<PastMerges merges={[record()]} onChange={onChange} />)
+    const { unmount } = render(<PastMerges merges={[record()]} onChange={onChange} mayMerge />)
     fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('The kept customer was merged into another since. Undo that merge first.'))
     expect(onChange).toHaveBeenCalledTimes(1)
     unmount()
 
+    stubFetch([{ status: 409, body: { ok: false, error: 'payout', store: 'Acme Tools' } }])
+    const second = render(<PastMerges merges={[record()]} onChange={onChange} mayMerge />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Undoing would send the takings of Acme Tools to another bank account. Nothing was changed.'))
+    second.unmount()
+
     stubFetch(['down'])
     onChange.mockClear()
-    render(<PastMerges merges={[record()]} onChange={onChange} />)
+    render(<PastMerges merges={[record()]} onChange={onChange} mayMerge />)
     fireEvent.click(screen.getByRole('button', { name: 'Show (1)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't undo the merge."))

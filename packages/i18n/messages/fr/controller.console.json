@@ -119,9 +119,12 @@
         "undoRefused": {
           "undone": "Cette fusion a déjà été annulée.",
           "laterMerge": "Le client conservé a depuis été fusionné avec un autre. Annulez d’abord cette fusion.",
-          "notFound": "Cette fusion n’existe plus."
+          "notFound": "Cette fusion n’existe plus.",
+          "payout": "L’annulation enverrait les recettes de {store} sur un autre compte bancaire. Rien n’a été modifié."
         },
-        "noun": "fusions"
+        "noun": "fusions",
+        "locked": "Fusionner des clients et annuler une fusion est réservé à l’équipe de la plateforme autorisée à modifier les clients.",
+        "signedOut": "Les deux sont déconnectés et se reconnectent."
       },
       "dialog": {
         "title": "Fusionner des clients",
@@ -149,7 +152,10 @@
           "merged": "L’un d’eux a déjà été fusionné.",
           "system": "Le compte système de prospection ne peut pas être fusionné.",
           "bank": "{email} a ses propres coordonnées bancaires et plus d’une entreprise. Donnez d’abord à chaque entreprise ses propres coordonnées bancaires.",
-          "notFound": "L’un d’eux n’existe plus."
+          "notFound": "L’un d’eux n’existe plus.",
+          "flagship": "L’espace de travail propre à Jeffi Stores n’est jamais fusionné.",
+          "pending": "La demande de boutique pour {name} n’est pas terminée. Approuvez-la et laissez la boutique être mise en ligne, ou refusez-la, puis fusionnez.",
+          "payout": "La fusion enverrait les recettes de {store} sur un autre compte bancaire. Rien n’a été fusionné."
         },
         "typeToConfirm": "Saisissez {email} pour confirmer",
         "confirm": "Fusionner",
@@ -158,8 +164,11 @@
         "mismatch": "Saisissez {email} exactement.",
         "nameInvalid": "Choisissez l’un des deux noms.",
         "failed": "Impossible de les fusionner.",
-        "networkError": "Erreur réseau. Réessayez."
-      }
+        "networkError": "Erreur réseau. Réessayez.",
+        "signedOut": "Les deux sont déconnectés et se reconnectent.",
+        "unmatched": "Rien ne relie ces deux clients : ni e-mail, ni téléphone, ni numéro fiscal en commun. Ne les fusionnez que si vous savez qu’il s’agit d’une seule personne."
+      },
+      "locked": "Fusionner des clients et annuler une fusion est réservé à l’équipe de la plateforme autorisée à modifier les clients."
     }
   },
   "tenantDetail": {
@@ -205,7 +214,10 @@
         "storeBuilding": "Une boutique est en cours de création pour ce client. Arrêtez-la d'abord.",
         "flagship": "La boutique de la plateforme elle-même ne peut pas être supprimée.",
         "platform": "La plateforme ne peut pas être supprimée."
-      }
+      },
+      "siteEnquiries": "{count, plural, one {{count} demande envoyée via {host}} many {{count} demandes envoyées via {host}} other {{count} demandes envoyées via {host}}}",
+      "logins": "{count, plural, one {{count} identifiant enregistré d'un service connecté} many {{count} identifiants enregistrés de services connectés} other {{count} identifiants enregistrés de services connectés}}",
+      "papers": "{count, plural, one {{count} pièce fiscale ou d'identité} many {{count} pièces fiscales et d'identité} other {{count} pièces fiscales et d'identité}}"
     }
   },
   "studioPreview": {
@@ -398,7 +410,10 @@
         "notFound": "Ce brouillon n'existe plus.",
         "generic": "Cela n'a pas fonctionné. Réessayez.",
         "itemPrice": "Les prix des articles doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
-        "founderOnly": "Seule la personne fondatrice peut faire cela."
+        "founderOnly": "Seule la personne fondatrice peut faire cela.",
+        "changed": "Ce brouillon a été modifié entre-temps. Relisez-le.",
+        "rateOff": "Ce taux s'écarte de plus d'un quart du dernier taux confirmé (ou de celui de la proposition). Vérifiez-le à nouveau.",
+        "rateInverted": "Ce taux est à l'envers : indiquez combien de devise une roupie permet d'acheter, et non le nombre de roupies pour une unité."
       },
       "items": {
         "title": "Prix de Showcase",
@@ -427,7 +442,10 @@
         "save": "Enregistrer la LUT",
         "saved": "LUT enregistrée",
         "missing": "Aucune LUT pour {year} : les boutiques à l'étranger ne reçoivent pas de facture tant qu'aucune n'est saisie."
-      }
+      },
+      "confirmOwn": "Prix personnalisés : {prices}",
+      "confirmNoOwn": "Aucun prix personnalisé : chaque prix est calculé.",
+      "confirmExample": "Par exemple {plan} : {india} par mois en Inde, {price} ici."
     }
   },
   "coupons": {

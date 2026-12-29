@@ -15,10 +15,11 @@ import BusinessLinks from './BusinessLinks'
 import { MergeCustomersDialog } from './MergeCustomers'
 
 // "Same customer?" on the customers page: customers that share a mailbox, phone or tax number, each group with Merge,
-// and the past merges (folded, paged) with Undo. Refreshes by itself after a merge or an undo.
+// and the past merges (folded, paged) with Undo. Refreshes by itself after a merge or an undo. Merge and Undo are grey,
+// with the reason, for anyone the server wouldn't let merge (mayMerge, lib/customers/merge-access).
 // i18n-keys: controller.console.tenants.same.*
 
-export interface SameData { groups: SameGroup[]; total: number; merges: MergeRecord[] }
+export interface SameData { groups: SameGroup[]; total: number; merges: MergeRecord[]; mayMerge?: boolean }
 type Load = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; data: SameData }
 
 function Person({ c }: { c: CustomerCard }) {
@@ -72,7 +73,7 @@ export default function SameCustomers() {
   if (load.state === 'failed')
     return <ErrorState title={t('loadFailed')} actionNode={<FormButton type="button" variant="secondary" onClick={reload}>{t('retry')}</FormButton>} />
 
-  const { groups, total, merges } = load.data
+  const { groups, total, merges, mayMerge = false } = load.data
   const cols: Col<SameGroup>[] = [
     {
       key: 'customers',
@@ -99,19 +100,20 @@ export default function SameCustomers() {
         </span>
       ),
     },
-    { key: 'merge', label: '', num: true, render: g => <ActionButton action={{ label: t('merge'), icon: Combine, onClick: () => setGroup(g) }} /> },
+    { key: 'merge', label: '', num: true, render: g => <ActionButton action={{ label: t('merge'), icon: Combine, disabled: !mayMerge, onClick: () => setGroup(g) }} /> },
   ]
 
   return (
     <div className="space-y-5 max-md:space-y-4">
       <Card title={t('title')} hint={total > groups.length ? t('more', { shown: groups.length, total }) : t('hint')}>
+        {!mayMerge && <p className="mb-3 text-sm text-foreground-muted">{t('locked')}</p>}
         {groups.length ? (
           phone ? <GroupCards groups={groups} cols={cols} noun={t('noun')} /> : <Table rows={groups} cols={cols} rowKey={groupKey} noun={t('noun')} />
         ) : (
           <EmptyState bare icon={<Users className="h-5 w-5" />} title={t('empty')} body={t('emptyBody')} />
         )}
       </Card>
-      <PastMerges merges={merges} onChange={reload} />
+      <PastMerges merges={merges} onChange={reload} mayMerge={mayMerge} />
       <MergeCustomersDialog
         open={!!group}
         customers={group?.customers ?? []}
@@ -125,8 +127,8 @@ export default function SameCustomers() {
   )
 }
 
-/** The latest merges, folded at first; each not yet undone has Undo. */
-export function PastMerges({ merges, onChange }: { merges: MergeRecord[]; onChange: () => void }) {
+/** The latest merges, folded at first; each not yet undone has Undo (grey without mayMerge). */
+export function PastMerges({ merges, onChange, mayMerge = false }: { merges: MergeRecord[]; onChange: () => void; mayMerge?: boolean }) {
   const t = useTranslations('controller.console.tenants.same.merges')
   const toast = useActionToast()
   const [open, setOpen] = useState(false)
@@ -138,8 +140,8 @@ export function PastMerges({ merges, onChange }: { merges: MergeRecord[]; onChan
       onChange()
       return
     }
-    const known = ['undone', 'laterMerge', 'notFound'].includes(data.error)
-    toast.error(known ? t(`undoRefused.${data.error}`) : t('undoFailed'))
+    const known = ['undone', 'laterMerge', 'notFound', 'payout'].includes(data.error)
+    toast.error(known ? t(`undoRefused.${data.error}`, { store: data.store ?? '' }) : t('undoFailed'))
     if (known) onChange()
   }
   const who = (p: MergeRecord['main']) => p.email ?? p.name ?? p.id
@@ -171,7 +173,8 @@ export function PastMerges({ merges, onChange }: { merges: MergeRecord[]; onChan
             action={{
               label: t('undo'),
               icon: Undo2,
-              confirm: { title: t('undoTitle'), message: t('undoMessage', { email: who(m.merged) }), confirmLabel: t('undo'), variant: 'danger' },
+              confirm: { title: t('undoTitle'), message: `${t('undoMessage', { email: who(m.merged) })} ${t('signedOut')}`, confirmLabel: t('undo'), variant: 'danger' },
+              disabled: !mayMerge,
               onClick: () => undo(m),
             }}
           />
@@ -189,7 +192,16 @@ export function PastMerges({ merges, onChange }: { merges: MergeRecord[]; onChan
         )
       }
     >
-      {!merges.length ? <p className="text-sm text-foreground-muted">{t('empty')}</p> : open && <CardTable rows={merges} cols={cols} rowKey={m => m.id} noun={t('noun')} />}
+      {!merges.length ? (
+        <p className="text-sm text-foreground-muted">{t('empty')}</p>
+      ) : (
+        open && (
+          <>
+            {!mayMerge && <p className="mb-3 text-sm text-foreground-muted">{t('locked')}</p>}
+            <CardTable rows={merges} cols={cols} rowKey={m => m.id} noun={t('noun')} />
+          </>
+        )
+      )}
     </Card>
   )
 }

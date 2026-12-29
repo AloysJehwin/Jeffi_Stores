@@ -1,4 +1,4 @@
-import { EXPORT_ENDORSEMENT as EXPORT_WORDS, generateInvoiceNumber, getFinancialYear, indiaDay, stateFromCode } from '@jeffi/gst'
+import { EXPORT_ENDORSEMENT as EXPORT_WORDS, generateInvoiceNumber, indiaDay, lutYearOf, stateFromCode } from '@jeffi/gst'
 import { countryInfo, formatMoney, resolveRecipientLocale } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { controlPlanePool } from '@/lib/tenant-registry'
@@ -11,8 +11,9 @@ import { lutFor } from './export-lut'
 
 // Jeffi's own tax invoices to tenants. Rendered by document-service as the flagship (no wallet charge),
 // numbered JC/<FY>/NNN, emailed to the store owner with the PDF. One per payment: (kind, external_ref).
-// Abroad an invoice is an export under the platform's letter of undertaking, in the currency the store paid; while no
-// letter holds none is issued: the row keeps error 'lut_missing' and the charge, and goes out once one is entered.
+// Abroad an invoice is an export under the platform's letter of undertaking, in the currency the store paid. The letter is
+// the one of the financial year the charge fell in; the invoice is dated and numbered the day it is issued. While that year
+// has no letter none is issued: the row keeps error 'lut_missing' and the charge, and goes out once one is entered.
 
 export interface PlatformCharge {
   tenantId: string
@@ -25,6 +26,8 @@ export interface PlatformCharge {
   credited?: number // wallet top-ups: the amount added to the wallet, in own.currency when set
   /** Charged in the store's own currency: the amount in it and the rupees one unit was booked at. */
   own?: { currency: string; amount: number; inrRate: number }
+  /** The day it was charged, in India (YYYY-MM-DD); default the day its invoice was first tried. */
+  day?: string
 }
 
 /** What rule 46 of the CGST Rules wants on an export invoice under a letter of undertaking. Confirm the wording and the
@@ -120,19 +123,20 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
     if (!to) throw new Error(`tenant ${c.tenantId} not found`)
     const own = ownOf(c)
     if (own && !to.exportTo) throw new Error(`a charge in ${own.currency} to a store in India; refused, not converted`)
-    const lut = to.exportTo ? await lutFor(indiaDay()) : null
+    const day = c.day ?? indiaDay(row.created_at ? new Date(row.created_at) : new Date())
+    const lut = to.exportTo ? await lutFor(day) : null
     if (to.exportTo && !lut) {
       await db.query(
         `UPDATE platform_invoices SET error='lut_missing', export_country=$2, currency=$3, total=$4, inr_rate=$5, total_inr=$6, charge=$7 WHERE id=$1`,
-        [row.id, to.exportTo, own?.currency ?? INDIA_REGION.currency, own?.amount ?? c.amountInr, own?.inrRate ?? 1, c.amountInr, JSON.stringify(c)]
+        [row.id, to.exportTo, own?.currency ?? INDIA_REGION.currency, own?.amount ?? c.amountInr, own?.inrRate ?? 1, c.amountInr, JSON.stringify({ ...c, day })]
       )
       await db.query('COMMIT')
-      return void process.stderr.write(`[platform-invoice] ${c.kind} ${c.externalRef}: held, no letter of undertaking holds on ${indiaDay()}\n`)
+      return void process.stderr.write(`[platform-invoice] ${c.kind} ${c.externalRef}: held, no letter of undertaking for the year of ${day}\n`)
     }
 
     let number: string = row.number
     if (!number) {
-      const fy = getFinancialYear()
+      const fy = lutYearOf(indiaDay()).slice(2)
       const seq = (await db.query(
         `INSERT INTO document_sequences (tenant_id, type, financial_year, next_seq) VALUES ($1,'platform_invoice',$2,2)
          ON CONFLICT (tenant_id, type, financial_year) DO UPDATE SET next_seq = document_sequences.next_seq + 1
@@ -190,7 +194,8 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
 /** Fire-and-forget: billing must never fail a payment confirmation. */
 export const issuePlatformInvoiceLater = (c: PlatformCharge) => { void issuePlatformInvoice(c) }
 
-/** Issues the invoices held for want of a letter of undertaking (after the console saves one); how many were held. */
+/** Issues the invoices held for want of a letter of undertaking (after the console saves one, and daily); how many were
+ *  held. One whose year still has no letter stays held. */
 export async function issueHeldInvoices(): Promise<number> {
   const held = (await controlPlanePool().query<{ charge: PlatformCharge }>(
     `SELECT charge FROM platform_invoices WHERE error = 'lut_missing' AND sent_at IS NULL AND charge IS NOT NULL ORDER BY created_at`

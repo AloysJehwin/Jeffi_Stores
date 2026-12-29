@@ -11,20 +11,23 @@ const m = vi.hoisted(() => ({
   clearHost: vi.fn(),
   clearRegion: vi.fn(),
   audit: vi.fn(async () => {}),
+  subscribed: vi.fn(async (): Promise<string | null> => null),
+  walletHeld: false,
 }))
+const cpQuery = async (sql: string, params?: unknown[]) => {
+  m.cp.push({ sql, params })
+  if (sql.includes('FROM tenant_infra')) return { rows: m.infra ? [m.infra] : [] }
+  if (sql.includes('FROM tenants')) return { rows: [m.regionRow] }
+  if (sql.includes('FROM tenant_wallets')) return { rows: m.walletHeld ? [{ '?column?': 1 }] : [] }
+  return { rows: [] }
+}
 
 vi.mock('@/lib/tenant-registry', () => ({
   getTenant: async () => m.tenant,
   clearTenantCache: m.clearHost,
-  controlPlanePool: () => ({
-    query: async (sql: string, params?: unknown[]) => {
-      m.cp.push({ sql, params })
-      if (sql.includes('FROM tenant_infra')) return { rows: m.infra ? [m.infra] : [] }
-      if (sql.includes('FROM tenants')) return { rows: [m.regionRow] }
-      return { rows: [] }
-    },
-  }),
+  controlPlanePool: () => ({ query: cpQuery, connect: async () => ({ query: cpQuery, release: () => {} }) }),
 }))
+vi.mock('@controller/lib/region/country-prices', () => ({ subscribedCurrency: m.subscribed }))
 vi.mock('@/lib/region', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/region')>()), invalidateStoreRegionCache: m.clearRegion }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: m.audit }))
 vi.mock('@controller/lib/provisioning/tenant-admin-pool', () => ({
@@ -59,6 +62,8 @@ beforeEach(() => {
   m.withMoney = []
   m.store = []
   m.cp = []
+  m.subscribed.mockResolvedValue(null)
+  m.walletHeld = false
 })
 
 describe('nextRegion', () => {
@@ -128,6 +133,36 @@ describe('setStoreRegion', () => {
     expect(r).toMatchObject({ ok: true, region: { country: 'FR', currency: 'EUR' } })
     expect(storeSql()).toEqual(expect.arrayContaining([expect.stringMatching(/^LOCK TABLE/)]))
     expect(tenantsUpdate()!.params?.[1]).toBe('FR')
+  })
+
+  it('keeps the country while a running subscription or money in a wallet of its own currency holds it, writing nothing', async () => {
+    m.subscribed.mockResolvedValue('EUR')
+    expect(await setStoreRegion('t-1', { country: 'FR' }, actor)).toEqual({ ok: false, status: 409, code: 'billing', reason: 'subscription' })
+    expect(m.subscribed).toHaveBeenCalledWith('t-1')
+    m.subscribed.mockResolvedValue(null)
+    m.walletHeld = true
+    expect(await setStoreRegion('t-1', { country: 'FR' }, actor)).toEqual({ ok: false, status: 409, code: 'billing', reason: 'wallet' })
+    expect(m.cp.find(q => q.sql.includes('FROM tenant_wallets'))!.sql).toContain('shown_currency IS NOT NULL AND balance <> 0')
+    expect(m.store).toEqual([])
+    expect(tenantsUpdate()).toBeUndefined()
+    expect(m.audit).not.toHaveBeenCalled()
+
+    // Anything but the country still changes.
+    expect(await setStoreRegion('t-1', { timeZone: 'Europe/Berlin', fyStartMonth: 4 }, actor)).toMatchObject({ ok: true })
+    expect(m.cp.some(q => q.sql.includes('tenant_price_sets'))).toBe(false)
+  })
+
+  it("starts a new country afresh: the wallet's currency, its rate and the fixed version go with the tenants row", async () => {
+    expect(await setStoreRegion('t-1', { country: 'FR' }, actor)).toMatchObject({ ok: true, region: { country: 'FR' } })
+    const step = m.cp.map(q => q.sql).filter(s => !s.includes('SELECT'))
+    expect(step).toEqual([
+      'BEGIN',
+      expect.stringMatching(/^UPDATE tenants SET country/),
+      expect.stringContaining('UPDATE tenant_wallets SET shown_currency = NULL, per_inr = NULL, price_set_id = NULL'),
+      'DELETE FROM tenant_price_sets WHERE tenant_id = $1',
+      'COMMIT',
+    ])
+    expect(m.cp.find(q => q.sql.startsWith('UPDATE tenant_wallets'))!.params).toEqual(['t-1'])
   })
 
   it('saves to the tenants row alone before provisioning', async () => {

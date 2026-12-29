@@ -94,6 +94,12 @@ export async function customerCards(ids: string[]): Promise<CustomerCard[]> {
   })
 }
 
+/** Whether the "same customer?" list joins these two customers into one group. */
+export async function inOneGroup(a: string, b: string): Promise<boolean> {
+  const r = await controlPlanePool().query(KEYS_SQL, [outreachSystemEmail()])
+  return groupMatches(r.rows as { reason: SameReason; owners: string[] }[]).some(g => g.ids.includes(a) && g.ids.includes(b))
+}
+
 export const SAME_LIMIT = 50
 
 /** The "same customer?" list: newest first, at most SAME_LIMIT groups (total says how many there are). */

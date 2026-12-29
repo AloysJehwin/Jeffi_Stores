@@ -9,8 +9,9 @@ const push = vi.fn<(...a: any[]) => any>()
 const refresh = vi.fn<(...a: any[]) => any>()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ error: toastError, success: toastSuccess }) }))
+// Shows the scope asked for: the kit greys a scoped action out, with the reason, for staff who may only read.
 vi.mock('@/components/admin/kit/actions', () => ({
-  ActionButton: ({ action }: { action: { label: string; onClick?: () => void } }) => <button onClick={() => action.onClick?.()}>{action.label}</button>,
+  ActionButton: ({ action }: { action: { label: string; onClick?: () => void; scope?: string } }) => <button data-scope={action.scope} onClick={() => action.onClick?.()}>{action.label}</button>,
 }))
 
 import { ActionCorner } from '@/components/admin/kit/core'
@@ -25,8 +26,8 @@ const preview = (over: Partial<DeletePreview> = {}): DeletePreview => ({
   services: ['showcase'],
   blocker: null,
   closed: false,
-  goes: { sites: [{ slug: 'acme', host: 'site-acme.shop.test', domains: ['acme.example'] }], subscriptions: 1, keys: 2, templates: 0, numbers: ['sms: ACMESH'], messages: 3, documents: 0 },
-  stays: { invoices: 1, invoicedInr: 590, payments: 1, paidInr: 590, domains: 0 },
+  goes: { sites: [{ slug: 'acme', host: 'site-acme.shop.test', domains: ['acme.example'], enquiries: 0 }], subscriptions: 1, keys: 2, logins: 0, templates: 0, numbers: ['sms: ACMESH'], messages: 3, documents: 0 },
+  stays: { invoices: 1, invoicedInr: 590, payments: 1, paidInr: 590, domains: 0, papers: 0 },
   walletInr: 0,
   recordGoes: false,
   pending: true,
@@ -65,6 +66,24 @@ describe('DeleteCustomerDialog', () => {
     expect(confirmButton()).not.toBeDisabled()
   })
 
+  it("names a site's enquiries and the stored logins under what goes, the tax and identity papers under what stays", async () => {
+    const p = preview()
+    stubFetch(preview({ goes: { ...p.goes, sites: [{ ...p.goes.sites[0], enquiries: 4 }], logins: 1 }, stays: { ...p.stays, papers: 2 } }))
+    render(<DeleteCustomerDialog open tenantId="t-1" onClose={() => {}} onDone={() => {}} />)
+    expect(await screen.findByText('4 enquiries sent through site-acme.shop.test')).toBeInTheDocument()
+    expect(screen.getByText('1 stored login of a connected service')).toBeInTheDocument()
+    expect(screen.getByText('2 tax and identity papers')).toBeInTheDocument()
+  })
+
+  it('names none of them when there are none', async () => {
+    stubFetch(preview())
+    render(<DeleteCustomerDialog open tenantId="t-1" onClose={() => {}} onDone={() => {}} />)
+    await screen.findByText(/The site site-acme\.shop\.test/)
+    expect(screen.queryByText(/enquir/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/stored login/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/tax and identity|tax or identity/)).not.toBeInTheDocument()
+  })
+
   it('needs its own tick for money in the wallet and sends the amount', async () => {
     const f = stubFetch(preview({ walletInr: 250 }))
     const onDone = vi.fn()
@@ -81,7 +100,7 @@ describe('DeleteCustomerDialog', () => {
   })
 
   it('says the record goes too when nothing has to be kept', async () => {
-    stubFetch(preview({ recordGoes: true, stays: { invoices: 0, invoicedInr: 0, payments: 0, paidInr: 0, domains: 0 } }), { status: 200, body: { ok: true, recordRemoved: true } })
+    stubFetch(preview({ recordGoes: true, stays: { invoices: 0, invoicedInr: 0, payments: 0, paidInr: 0, domains: 0, papers: 0 } }), { status: 200, body: { ok: true, recordRemoved: true } })
     const onDone = vi.fn()
     render(<DeleteCustomerDialog open tenantId="t-1" onClose={() => {}} onDone={onDone} />)
     expect(await screen.findByText('The customer record too: nothing has to be kept')).toBeInTheDocument()
@@ -131,6 +150,12 @@ describe('DeleteCustomerDialog', () => {
 })
 
 describe('DeleteCustomerButton', () => {
+  it('asks for write access to customers, so staff who may only read get it greyed out', () => {
+    stubFetch(preview())
+    render(<DeleteCustomerButton tenantId="t-1" />)
+    expect(screen.getByRole('button', { name: 'Delete customer' })).toHaveAttribute('data-scope', 'ecom_customers:write')
+  })
+
   it('opens the dialog and refreshes the page once the record is kept', async () => {
     stubFetch(preview())
     render(<DeleteCustomerButton tenantId="t-1" />)

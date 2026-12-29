@@ -6,7 +6,7 @@ import Papa from 'papaparse'
 import { FileDown, FileUp, Loader2, Mail, MessageCircle, MessageSquare, Search, X } from 'lucide-react'
 import { Card } from '../_components/Card'
 import BulkJobs, { Pill, type BulkItem } from '../_components/BulkJobs'
-import { fmt, fmtBalance } from '../_components/finance'
+import { costAndBalance, fmt } from '../_components/finance'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { samplePhone } from '@/lib/shared/phone'
@@ -31,7 +31,9 @@ const RESERVED = new Set(['to', 'reference', 'media_url', 'button_url'])
 const TO_ALIASES = ['to', 'email', 'phone', 'mobile']
 const BAD = 'org-rose org-burgundy-text'
 
-export default function BulkMessages({ prices, balance }: { prices: Record<string, number>; balance: number }) {
+/** `balance`: the wallet's rupees, what the cost is checked against; `wallet`: as the Wallet page shows it, the cost read in its
+ *  currency too. */
+export default function BulkMessages({ prices, balance, wallet }: { prices: Record<string, number>; balance: number; wallet?: { balance: number; currency: string; perInr: number } }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const country = useStoreCountry()
@@ -193,7 +195,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
             {parsed!.missing.length > 0 && <p className="text-xs text-foreground-muted">{t('messaging.bulk.addColumns')}</p>}
             <div className="flex flex-wrap items-center justify-end gap-3">
               <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
-                {t(channel !== 'email' ? 'messaging.bulk.costExact' : 'messaging.bulk.cost', { cost: fmt(cost), balance: fmtBalance(balance) })}{cost > balance ? ` — ${t('messaging.bulk.topUpOrStop')}` : ''}
+                {t(channel !== 'email' ? 'messaging.bulk.costExact' : 'messaging.bulk.cost', costAndBalance(cost, balance, wallet))}{cost > balance ? ` — ${t('messaging.bulk.topUpOrStop')}` : ''}
               </span>
               <button type="button" disabled={busy || !parsed!.recipients.length || parsed!.errors.length > 0 || parsed!.recipients.length > 10000} onClick={start}
                 className={primaryBtn}>

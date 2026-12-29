@@ -143,6 +143,32 @@ describe('PayoutsClient', () => {
     expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ upiId: null })
   })
 
+  it('with several stores names the one whose account it is, and saves to that store', async () => {
+    const f = mockFetch(true, { status: 'verified', verifiedName: 'ACME TRADERS', pushedToRoute: true })
+    render(
+      <ToastProvider>
+        <PayoutsClient initial={bank()} hasStore tenant="acme shop" store="Acme Shop" />
+      </ToastProvider>,
+    )
+    expect(screen.getByText('For Acme Shop')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.change(screen.getByLabelText('UPI ID'), { target: { value: 'acme@okaxis' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('UPI ID saved.')).toBeInTheDocument()
+    expect(f.mock.calls[0][0]).toBe('/api/ecom/bank/upi?tenant=acme%20shop')
+    fireEvent.click(screen.getByRole('button', { name: 'Change account' }))
+    expect(screen.getByText('For Acme Shop')).toBeInTheDocument()
+    fillAccount()
+    fireEvent.click(screen.getByRole('button', { name: 'Save and verify' }))
+    expect(await screen.findByText('Updated with the payment provider.')).toBeInTheDocument()
+    expect(f.mock.calls[1][0]).toBe('/api/ecom/bank/verify?tenant=acme%20shop')
+  })
+
+  it('with one store names none', () => {
+    view(bank())
+    expect(screen.queryByText(/^For /)).toBeNull()
+  })
+
   it('does not allow saving a malformed UPI ID', () => {
     view(bank())
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))

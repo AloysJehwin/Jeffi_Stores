@@ -119,9 +119,12 @@
         "undoRefused": {
           "undone": "Esta mesclagem já foi desfeita.",
           "laterMerge": "O cliente mantido foi mesclado com outro depois. Desfaça essa mesclagem primeiro.",
-          "notFound": "Esta mesclagem não existe mais."
+          "notFound": "Esta mesclagem não existe mais.",
+          "payout": "Desfazer enviaria as receitas de {store} para outra conta bancária. Nada foi alterado."
         },
-        "noun": "mesclagens"
+        "noun": "mesclagens",
+        "locked": "Mesclar clientes e desfazer uma mesclagem é só para a equipe da plataforma que pode alterar clientes.",
+        "signedOut": "Os dois são desconectados e entram de novo."
       },
       "dialog": {
         "title": "Mesclar clientes",
@@ -149,7 +152,10 @@
           "merged": "Um deles já foi mesclado.",
           "system": "A conta do sistema de prospecção não pode ser mesclada.",
           "bank": "{email} tem dados bancários próprios e mais de um negócio. Dê primeiro a cada negócio seus próprios dados bancários.",
-          "notFound": "Um deles não existe mais."
+          "notFound": "Um deles não existe mais.",
+          "flagship": "O espaço de trabalho da própria Jeffi Stores nunca é mesclado.",
+          "pending": "A solicitação de loja de {name} não terminou. Aprove-a e deixe a loja entrar no ar, ou recuse-a; depois mescle.",
+          "payout": "A mesclagem enviaria as receitas de {store} para outra conta bancária. Nada foi mesclado."
         },
         "typeToConfirm": "Digite {email} para confirmar",
         "confirm": "Mesclar",
@@ -158,8 +164,11 @@
         "mismatch": "Digite {email} exatamente.",
         "nameInvalid": "Escolha um dos dois nomes.",
         "failed": "Não foi possível mesclá-los.",
-        "networkError": "Erro de rede. Tente de novo."
-      }
+        "networkError": "Erro de rede. Tente de novo.",
+        "signedOut": "Os dois são desconectados e entram de novo.",
+        "unmatched": "Nada liga estes dois clientes: nenhum e-mail, telefone ou número fiscal em comum. Mescle só se você souber que são a mesma pessoa."
+      },
+      "locked": "Mesclar clientes e desfazer uma mesclagem é só para a equipe da plataforma que pode alterar clientes."
     }
   },
   "tenantDetail": {
@@ -205,7 +214,10 @@
         "storeBuilding": "Uma loja está sendo criada para este cliente. Pare isso primeiro.",
         "flagship": "A loja da própria plataforma não pode ser excluída.",
         "platform": "A plataforma não pode ser excluída."
-      }
+      },
+      "siteEnquiries": "{count, plural, one {{count} pedido de contato enviado por {host}} many {{count} pedidos de contato enviados por {host}} other {{count} pedidos de contato enviados por {host}}}",
+      "logins": "{count, plural, one {{count} acesso salvo de um serviço conectado} many {{count} acessos salvos de serviços conectados} other {{count} acessos salvos de serviços conectados}}",
+      "papers": "{count, plural, one {{count} documento fiscal ou de identidade} many {{count} documentos fiscais e de identidade} other {{count} documentos fiscais e de identidade}}"
     }
   },
   "studioPreview": {
@@ -398,7 +410,10 @@
         "notFound": "Este rascunho não existe mais.",
         "generic": "Não deu certo. Tente de novo.",
         "itemPrice": "Os preços dos itens devem ser maiores que zero, sem mais casas decimais do que a moeda tem.",
-        "founderOnly": "Só a pessoa fundadora pode fazer isto."
+        "founderOnly": "Só a pessoa fundadora pode fazer isto.",
+        "changed": "Este rascunho foi alterado nesse meio-tempo. Leia-o de novo.",
+        "rateOff": "Esta taxa difere em mais de um quarto da última taxa confirmada (ou da proposta). Confira-a de novo.",
+        "rateInverted": "Esta taxa está invertida: informe quanto da moeda uma rupia compra, não quantas rupias custa uma unidade."
       },
       "items": {
         "title": "Preços do Showcase",
@@ -427,7 +442,10 @@
         "save": "Salvar LUT",
         "saved": "LUT salva",
         "missing": "Nenhuma LUT para {year}: as lojas no exterior não recebem fatura até que uma seja informada."
-      }
+      },
+      "confirmOwn": "Preços personalizados: {prices}",
+      "confirmNoOwn": "Sem preços personalizados: todos os preços são calculados.",
+      "confirmExample": "Por exemplo, {plan}: {india} por mês na Índia, {price} aqui."
     }
   },
   "billing": {

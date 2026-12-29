@@ -2574,7 +2574,8 @@
       "split": "A comissão da plataforma e a taxa do gateway são descontadas. O restante é seu.",
       "bankTitle": "O valor é transferido para o seu banco",
       "bank": "O provedor de pagamento faz o repasse para a sua conta de repasse e informa uma referência bancária (UTR)."
-    }
+    },
+    "forStore": "Para {store}"
   },
   "compute": {
     "metaTitle": "Plano e servidores",

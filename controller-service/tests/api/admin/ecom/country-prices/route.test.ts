@@ -12,7 +12,7 @@ vi.mock('@controller/lib/region/country-prices', () => lib)
 vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: async () => false }))
 const book = vi.hoisted(() => ({ planPricesFor: vi.fn() }))
 vi.mock('@controller/lib/region/plan-prices', () => book)
-const settings = vi.hoisted(() => ({ billedCurrencies: vi.fn(async () => ['INR']), exportLut: vi.fn(async () => null), lutYearNow: () => '2026-27' }))
+const settings = vi.hoisted(() => ({ billedCurrencies: vi.fn(async () => ['INR']), exportLuts: vi.fn(async (): Promise<Record<string, string>> => ({})), lutYearNow: () => '2026-27' }))
 vi.mock('@controller/lib/region/billing-settings', () => settings)
 const owners = vi.hoisted(() => ({ isOwnerEmail: vi.fn((e: string | null) => e === 'founder@example.test') }))
 vi.mock('@/lib/controller-auth/users', () => owners)
@@ -22,7 +22,7 @@ import { GET, PUT } from '@controller/app/api/(admin)/admin/ecom/country-prices/
 
 const url = 'http://localhost/api/admin/ecom/country-prices'
 const put = (body: unknown) => PUT(new NextRequest(url, { method: 'PUT', body: JSON.stringify(body) }))
-const draft = { country: 'US', currency: 'USD', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1, rounding: 'whole', planPrices: { grow: { small: 39 } }, note: null }
+const draft = { country: 'US', currency: 'USD', rate: 0.0107, rateAsOf: '2026-12-28', factor: 1, rounding: 'whole', planPrices: { grow: { small: 39 } }, note: null, updatedAt: null }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -46,7 +46,7 @@ describe('GET /api/admin/ecom/country-prices', () => {
     const res = await GET(new NextRequest(url))
     expect(res.status).toBe(200)
     const view = await res.json()
-    expect(view).toMatchObject({ enabled: false, billed: BILLED_CURRENCIES, canDecide: false, lut: null, lutYear: '2026-27', countries: ['US', 'DE'], sets: [{ id: 's1' }], stores: { s1: 2 } })
+    expect(view).toMatchObject({ enabled: false, billed: BILLED_CURRENCIES, canDecide: false, lut: null, luts: {}, lutYear: '2026-27', countries: ['US', 'DE'], sets: [{ id: 's1' }], stores: { s1: 2 } })
     expect(view.proposal.sets).toHaveLength(PROPOSED_SETS.length)
     expect(view.plans).toEqual([{ slug: 'grow', name: 'Grow', sizes: [{ size: 'small', monthInr: 3076.95 }] }])
     expect(view.items.map((i: { id: string }) => i.id)).toEqual([...SHOWCASE_ITEMS])
@@ -57,11 +57,13 @@ describe('GET /api/admin/ecom/country-prices', () => {
     expect(scopes.hasScope).toHaveBeenCalledWith('controller', [], 'ecom_billing:read')
   })
 
-  it('tells the founder they decide the currencies and the LUT', async () => {
+  it('tells the founder they decide the currencies and the LUT of each year', async () => {
     gate.controllerSessionOf.mockResolvedValueOnce({ userId: 'u-0', email: 'founder@example.test' })
     settings.billedCurrencies.mockResolvedValueOnce(['INR', 'USD'])
-    settings.exportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year: '2026-27' } as never)
-    expect(await (await GET(new NextRequest(url))).json()).toMatchObject({ canDecide: true, billed: ['INR', 'USD'], lut: { number: 'AD330426000123X' } })
+    settings.exportLuts.mockResolvedValueOnce({ '2025-26': 'AD330425000999X', '2026-27': 'AD330426000123X' })
+    expect(await (await GET(new NextRequest(url))).json()).toMatchObject({
+      canDecide: true, billed: ['INR', 'USD'], lut: { number: 'AD330426000123X', year: '2026-27' }, luts: { '2025-26': 'AD330425000999X', '2026-27': 'AD330426000123X' },
+    })
   })
 
   it('refuses anyone but platform staff with billing', async () => {
@@ -96,5 +98,19 @@ describe('PUT /api/admin/ecom/country-prices', () => {
     expect(await res.json()).toEqual({ ok: false, error: 'rateAsOf' })
     gate.controllerHostRefusal.mockResolvedValueOnce(new Response(null, { status: 403 }))
     expect((await put(draft)).status).toBe(403)
+  })
+
+  it('names the draft it started from, and 409s when that draft was saved meanwhile', async () => {
+    const seen = '2026-12-29T08:00:00.000Z'
+    expect((await put({ ...draft, updatedAt: seen })).status).toBe(200)
+    expect(lib.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ updatedAt: seen }), expect.anything())
+    // JSON leaves an undefined field out: a body without the draft it started from.
+    expect((await put({ ...draft, updatedAt: undefined })).status).toBe(400)
+    expect((await put({ ...draft, updatedAt: 'yesterday' })).status).toBe(400)
+    lib.saveDraft.mockResolvedValueOnce({ ok: false, error: 'changed' })
+    const res = await put({ ...draft, updatedAt: seen })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ ok: false, error: 'changed' })
+    expect(lib.saveDraft).toHaveBeenCalledTimes(2)
   })
 })

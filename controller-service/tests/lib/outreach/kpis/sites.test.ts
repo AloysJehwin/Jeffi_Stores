@@ -9,6 +9,9 @@ const period = { from: '2026-12-01', to: '2026-12-28' }
 const NONE: SiteCounts = { live: [], spendPaise: 0, answered: 0, answeredLive: 0, wishes: 0, wishesDone: 0, wishesFailed: 0 }
 const call = (part: string) => h.query.mock.calls.find(c => c[0].includes(part))!
 const TEST_NUMBER = 'EXISTS (SELECT 1 FROM outreach_program_state tn WHERE k.phone = ANY (tn.test_numbers))'
+const ANY_WORKFLOWS_NUMBER = "EXISTS (SELECT 1 FROM workflows tw WHERE jsonb_exists(tw.settings->'testNumbers', k.phone))"
+const OWN_NUMBER = /NOT EXISTS \(SELECT 1 FROM workflows tw WHERE tw\.id = \$\d+::uuid AND jsonb_exists\(tw\.settings->'testNumbers', k\.phone\)\)/
+const TOUCHED_BEFORE = (at: string) => `COALESCE((SELECT max(xs.started_at) FROM workflow_steps xs WHERE xs.run_id = x.workflow_run_id AND xs.started_at <= x.created_at), x.created_at) <= ${at}`
 
 beforeEach(() => {
   h.query.mockReset()
@@ -74,11 +77,47 @@ describe('loadSiteCounts', () => {
     expect(wishes).toContain("d.kind IN ('change_applied', 'build_finished')")
   })
 
+  it("leaves out the workflow's own test numbers along with the program's", async () => {
+    h.query.mockImplementation(async sql => ({ rows: rows(sql) }))
+    await loadSiteCounts({ workflowId: 'wf-1' }, period)
+    for (const [sql] of h.query.mock.calls) {
+      expect(sql).toContain(`NOT ${TEST_NUMBER}`)
+      expect(sql).toMatch(OWN_NUMBER)
+    }
+    // The overall view leaves out the test numbers of every workflow.
+    h.query.mockClear()
+    await loadSiteCounts({}, period)
+    for (const [sql] of h.query.mock.calls) expect(sql).toContain(`NOT ${ANY_WORKFLOWS_NUMBER}`)
+  })
+
+  it("takes the site AI's money of failed builds too, and counts only finished builds as rounds", async () => {
+    h.query.mockImplementation(async sql => ({ rows: rows(sql) }))
+    await loadSiteCounts({}, period)
+    const live = call("kind = 'published' GROUP BY")[0]
+    expect(live).toContain("count(*) FILTER (WHERE x.kind = 'build_finished') AS rounds")
+    expect(live).toContain("x.kind IN ('build_finished', 'build_failed')")
+    expect(call('AS spend_inr')[0]).toContain("b.kind IN ('build_finished', 'build_failed')")
+  })
+
+  it("credits a workflow only with what came after its own first call or message to the person", async () => {
+    h.query.mockImplementation(async sql => ({ rows: rows(sql) }))
+    await loadSiteCounts({ workflowId: 'wf-1' }, period)
+    expect(call("kind = 'published' GROUP BY")[0]).toContain(TOUCHED_BEFORE('f.live_at'))
+    expect(call("e.kind = 'call_answered'")[0]).toContain(TOUCHED_BEFORE('e.created_at'))
+    expect(call("e.kind = 'change_requested'")[0]).toContain(TOUCHED_BEFORE('e.created_at'))
+    // What the site AI spent is a cost, not a result: it stays the contact's.
+    expect(call('AS spend_inr')[0]).not.toContain('xs.started_at')
+    // Without a workflow, version or owner there is no first contact to wait for.
+    h.query.mockClear()
+    await loadSiteCounts({ program: 'showcase-offer' }, period)
+    for (const [sql] of h.query.mock.calls) expect(sql).not.toContain('workflow_steps xs')
+  })
+
   it("counts only test numbers' sites when asked for test runs", async () => {
     h.query.mockImplementation(async sql => ({ rows: rows(sql) }))
     await loadSiteCounts({ tests: true }, period)
     for (const [sql] of h.query.mock.calls) {
-      expect(sql).toContain(TEST_NUMBER)
+      expect(sql).toContain(`(${TEST_NUMBER} OR ${ANY_WORKFLOWS_NUMBER})`)
       expect(sql).not.toContain(`NOT ${TEST_NUMBER}`)
     }
   })

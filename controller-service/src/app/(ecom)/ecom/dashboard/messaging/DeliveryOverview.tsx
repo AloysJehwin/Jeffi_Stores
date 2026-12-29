@@ -6,13 +6,15 @@ import { CheckCheck, Clock, Send, TriangleAlert } from 'lucide-react'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { LookNote, useOwnCard } from '@controller/components/controller/own-card'
 import { StatTile } from '../_components/Card'
+import { Money } from '../_components/finance'
 import { CountUp, Stagger, StaggerItem } from '../../_ui/motion'
 import { cardCls } from '../_components/surface'
 
 type Row = { status: string; charged_inr: number }
 
-/** Usage figures for the page of the log on screen (null while it loads). The tiles stay mounted, so they count up. */
-export function MessagingStats({ rows, balance }: { rows: Row[] | null; balance: number }) {
+/** Usage figures for the page of the log on screen (null while it loads). The tiles stay mounted, so they count up. The
+ *  wallet reads as the Wallet page shows it (`wallet`), else in rupees. */
+export function MessagingStats({ rows, balance, wallet }: { rows: Row[] | null; balance: number; wallet?: { balance: number; currency: string } }) {
   const t = useTranslations('controller.ecom')
   const list = rows ?? []
   const stats = [
@@ -27,7 +29,7 @@ export function MessagingStats({ rows, balance }: { rows: Row[] | null; balance:
         <WidgetArea area="portal.messaging.kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map(s => (
             <LiftStat key={s.key} label={s.label} accent={s.key === 'balance'}
-              value={<CountUp value={s.value} format={s.money ? 'inr' : 'number'} decimals={s.money ? 2 : 0} />} />
+              value={s.key === 'balance' ? <Money value={wallet?.balance ?? s.value} currency={wallet?.currency} /> : <CountUp value={s.value} format={s.money ? 'inr' : 'number'} decimals={s.money ? 2 : 0} />} />
           ))}
         </WidgetArea>
       </Stagger>

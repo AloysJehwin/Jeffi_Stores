@@ -2574,7 +2574,8 @@
       "split": "Komisi platform dan biaya gateway dipotong. Sisanya menjadi milik Anda.",
       "bankTitle": "Dana dicairkan ke rekening bank Anda",
       "bank": "Penyedia pembayaran mentransfer dana ke rekening pencairan dana Anda dan memberikan referensi bank (UTR)."
-    }
+    },
+    "forStore": "Untuk {store}"
   },
   "compute": {
     "metaTitle": "Paket & server",

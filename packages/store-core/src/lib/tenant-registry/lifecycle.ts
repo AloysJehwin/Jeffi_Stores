@@ -83,12 +83,14 @@ export async function setOwnShiprocket(tenantId: string, value: boolean): Promis
  * outlives the tenant DELETE and lets a re-onboarding owner reuse their existing Route account
  * (Razorpay enforces one linked account per merchant email). Idempotent.
  */
-export async function persistLinkedAccountToOwnerBank(ownerId: string, linkedAccountId: string): Promise<void> {
+export async function persistLinkedAccountToOwnerBank(ownerId: string, linkedAccountId: string, tenantId?: string): Promise<void> {
   const pool = controlPlanePool()
+  // A bank row pinned to the store (a merged customer's) takes that store's account; the owner's own row stays as it is.
   await pool.query(
-    `UPDATE tenant_bank_accounts SET linked_account_id=$2, updated_at=now()
-     WHERE owner_id=$1 AND linked_account_id IS DISTINCT FROM $2`,
-    [ownerId, linkedAccountId]
+    `UPDATE tenant_bank_accounts b SET linked_account_id=$2, updated_at=now()
+     WHERE b.linked_account_id IS DISTINCT FROM $2
+       AND CASE WHEN EXISTS (SELECT 1 FROM tenant_bank_accounts p WHERE p.tenant_id = $3) THEN b.tenant_id = $3 ELSE b.owner_id = $1 AND b.tenant_id IS NULL END`,
+    [ownerId, linkedAccountId, tenantId ?? null]
   )
 }
 
@@ -313,7 +315,7 @@ export async function purgeTenant(tenantId: string): Promise<{ ok: boolean; erro
   const ownerId: string | null = ownerRow?.rows[0]?.owner_id ?? null
 
   if (ownerId && tenant.razorpay_linked_account_id) {
-    await persistLinkedAccountToOwnerBank(ownerId, tenant.razorpay_linked_account_id)
+    await persistLinkedAccountToOwnerBank(ownerId, tenant.razorpay_linked_account_id, tenantId)
   }
 
   // Delhivery has no delete for a client warehouse — deactivate the pickup address so the purged

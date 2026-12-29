@@ -20,6 +20,7 @@ import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { JEFFI_SUPPORT_EMAIL, type PlatformPay } from '@/lib/billing/platform-pay'
 import { usdText } from '@controller/lib/ecom/usd'
+import { topupBody } from '@controller/lib/billing/topup-body'
 import { PaymentSections, UpiManualDialog, cardDisplayConfig, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 
 interface Entry { entry_type: string; category: string | null; amount: number; note: string | null; occurred_at: string }
@@ -67,7 +68,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
     }
     setBusy(true); setMsg(null)
     try {
-      const r = await fetch('/api/ecom/wallet/topup/create-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(own ? { amount } : { amountInr: amount }) })
+      const r = await fetch('/api/ecom/wallet/topup/create-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(topupBody(amount, own)) })
       const o = await r.json()
       if (!r.ok) throw new Error(o.error)
       if (!(window as any).Razorpay) await new Promise<void>((res, rej) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = () => res(); s.onerror = () => rej(new Error(t('wallet.checkoutFailed'))); document.body.appendChild(s) })

@@ -2083,9 +2083,12 @@
         "undoRefused": {
           "undone": "This merge was undone already.",
           "laterMerge": "The kept customer was merged into another since. Undo that merge first.",
-          "notFound": "This merge no longer exists."
+          "notFound": "This merge no longer exists.",
+          "payout": "Undoing would send the takings of {store} to another bank account. Nothing was changed."
         },
-        "noun": "merges"
+        "noun": "merges",
+        "locked": "Merging and undoing a merge are for platform staff who may change customers.",
+        "signedOut": "Both are signed out and sign in again."
       },
       "dialog": {
         "title": "Merge customers",
@@ -2113,7 +2116,10 @@
           "merged": "One of them was merged already.",
           "system": "The outreach system account can't be merged.",
           "bank": "{email} has bank details of its own and more than one business. Give each business its own bank details first.",
-          "notFound": "One of them no longer exists."
+          "notFound": "One of them no longer exists.",
+          "flagship": "Jeffi Stores' own workspace is never merged.",
+          "pending": "The store application for {name} is not finished. Approve it and let the store go live, or reject it, then merge.",
+          "payout": "Merging would send the takings of {store} to another bank account. Nothing was merged."
         },
         "typeToConfirm": "Type {email} to confirm",
         "confirm": "Merge",
@@ -2122,8 +2128,11 @@
         "mismatch": "Type {email} exactly.",
         "nameInvalid": "Choose one of the two names.",
         "failed": "Couldn't merge them.",
-        "networkError": "Network error. Try again."
-      }
+        "networkError": "Network error. Try again.",
+        "signedOut": "Both are signed out and sign in again.",
+        "unmatched": "Nothing links these two customers: no shared mail, phone or tax number. Merge only if you know they are one person."
+      },
+      "locked": "Merging and undoing a merge are for platform staff who may change customers."
     },
     "mrr": "Monthly Recurring Revenue",
     "tiles": {
@@ -2360,7 +2369,10 @@
         "storeBuilding": "A store is being built for this customer. Stop that first.",
         "flagship": "The platform's own store can't be deleted.",
         "platform": "The platform can't be deleted."
-      }
+      },
+      "siteEnquiries": "{count, plural, one {{count} enquiry sent through {host}} other {{count} enquiries sent through {host}}}",
+      "logins": "{count, plural, one {{count} stored login of a connected service} other {{count} stored logins of connected services}}",
+      "papers": "{count, plural, one {{count} tax or identity paper} other {{count} tax and identity papers}}"
     },
     "labels": {
       "messaging": "Messaging",
@@ -4665,7 +4677,10 @@
         "notFound": "This draft no longer exists.",
         "generic": "That didn't work. Try again.",
         "itemPrice": "Item prices must be above zero, with no more decimals than the currency has.",
-        "founderOnly": "Only the founder can do this."
+        "founderOnly": "Only the founder can do this.",
+        "changed": "This draft was changed meanwhile. Please read it again.",
+        "rateOff": "This rate is more than a quarter away from the last confirmed rate (or the proposal's). Check it again.",
+        "rateInverted": "This rate stands the wrong way round: give how much of the currency one rupee buys, not rupees for one unit."
       },
       "items": {
         "title": "Showcase prices",
@@ -4694,7 +4709,10 @@
         "save": "Save LUT",
         "saved": "LUT saved",
         "missing": "No LUT for {year}: stores abroad get no invoice until one is entered."
-      }
+      },
+      "confirmOwn": "Own prices: {prices}",
+      "confirmNoOwn": "No own prices: every price is computed.",
+      "confirmExample": "For example {plan}: {india} a month in India, {price} here."
     }
   },
   "coupons": {

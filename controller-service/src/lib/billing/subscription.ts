@@ -38,7 +38,6 @@ import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/c
 import { storeMoney, type StoreMoney } from '@controller/lib/region/country-prices'
 import { RUPEE } from '@jeffi/pricing'
 import { billRefusal, couponsApply, lineMinor, logRefusal, rebill, specSize, storePlanKey, type PlanKey } from './currency'
-import { holdWalletRate, walletRateOf } from './wallet-currency'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
 // Razorpay rejects subscriptions.update for UPI and eMandate, so every change of amount is a replacement: a new
@@ -547,9 +546,8 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     : null
   const couponCol = coupons?.state ?? carried
 
-  // The first bill in the store's own currency keeps the version it was priced at, and its wallet is shown in it.
-  const own = isFirst ? walletRateOf(m.terms) : null
-  if (own) await holdWalletRate(tenantId, own)
+  // A bill in the store's own currency notes the version it was priced at; its first payment fixes it (webhook.ts).
+  const version = currency !== RUPEE && m.terms.set ? { price_set_id: m.terms.set.id } : {}
   const id = (await pool.query<{ id: string }>(`SELECT public.uuid_generate_v4() AS id`)).rows[0].id
   const created = await createBillingSubscription({
     interval: p.interval,
@@ -559,7 +557,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     upfrontPaise: p.upfrontPaise,
     upfrontLabel: first?.label ?? 'Added for the rest of this billing cycle',
     ownerEmail: payer.email,
-    notes: { tenant_id: tenantId, tenant_slug: tenant?.slug ?? '', billing: '1', billing_subscription_id: id },
+    notes: { tenant_id: tenantId, tenant_slug: tenant?.slug ?? '', billing: '1', billing_subscription_id: id, ...version },
   })
 
   const client = await pool.connect()
@@ -576,7 +574,8 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
       [
         id, tenantId, created.subscriptionId, created.planId, await centralRazorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
         JSON.stringify(snap), pendingChange ? JSON.stringify(pendingChange) : null, replaces?.id ?? null,
-        p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null, currency, m.terms.inrRate,
+        // A replacement keeps the rate of the subscription it replaces.
+        p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null, currency, replaces ? replaces.inrRate : m.terms.inrRate,
         ...(couponCol ? [JSON.stringify(couponCol)] : []),
       ]
     )

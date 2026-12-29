@@ -4,13 +4,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const saveBankVerification = vi.fn()
+const savePinnedBank = vi.fn()
 vi.mock('@/lib/tenant-registry', () => ({
   saveBankVerification: (a: unknown) => saveBankVerification(a),
+  savePinnedBank: (t: string, a: unknown) => savePinnedBank(t, a),
 }))
 
 beforeEach(() => {
   vi.clearAllMocks()
   saveBankVerification.mockResolvedValue({ id: 'bank-1' })
+  savePinnedBank.mockResolvedValue(true)
 })
 
 describe('recordBankAccount', () => {
@@ -21,6 +24,18 @@ describe('recordBankAccount', () => {
     expect(saveBankVerification).toHaveBeenCalledWith(
       expect.objectContaining({ ownerId: 'owner-1', status: 'unverified', ref: 'route_pending' })
     )
+  })
+
+  it('records it on the bank row pinned to the named store instead of the owner\u2019s', async () => {
+    const { recordBankAccount } = await import('@controller/lib/payments/bank-verify')
+    const r = await recordBankAccount('owner-1', { accountNumber: '001122334455', ifsc: 'HDFC0001234', holderName: 'A' }, 'tenant-9')
+    expect(r.status).toBe('unverified')
+    expect(savePinnedBank).toHaveBeenCalledWith('tenant-9', expect.objectContaining({ accountNumber: '001122334455', status: 'unverified', ref: 'route_pending' }))
+    expect(saveBankVerification).not.toHaveBeenCalled()
+    // No row pinned to it any more: nothing is written to the owner's row instead.
+    savePinnedBank.mockResolvedValue(false)
+    expect((await recordBankAccount('owner-1', { accountNumber: '001122334455', ifsc: 'HDFC0001234', holderName: 'A' }, 'tenant-9')).status).toBe('failed')
+    expect(saveBankVerification).not.toHaveBeenCalled()
   })
 
   it('rejects a malformed account without saving', async () => {

@@ -256,12 +256,15 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
           WHERE id = $1 RETURNING razorpay_linked_account_id`,
         [reclaimId]
       )
-      // Razorpay allows one linked account per owner email: the new store reuses the old one's.
+      // Razorpay allows one linked account per owner email: the new store reuses the old one's. A bank row pinned to
+      // the old store (a merged customer's) keeps that store's account; the owner's own row is left alone then.
       const linked = old.rows[0]?.razorpay_linked_account_id
       if (linked) {
         await client.query(
-          `UPDATE tenant_bank_accounts SET linked_account_id=$2, updated_at=now() WHERE owner_id=$1 AND linked_account_id IS DISTINCT FROM $2`,
-          [input.reclaimForOwnerId, linked]
+          `UPDATE tenant_bank_accounts SET linked_account_id=$2, updated_at=now()
+            WHERE owner_id=$1 AND tenant_id IS NULL AND linked_account_id IS DISTINCT FROM $2
+              AND NOT EXISTS (SELECT 1 FROM tenant_bank_accounts p WHERE p.tenant_id = $3)`,
+          [input.reclaimForOwnerId, linked, reclaimId]
         )
       }
     }

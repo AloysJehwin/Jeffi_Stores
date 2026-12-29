@@ -119,9 +119,12 @@
         "undoRefused": {
           "undone": "Penggabungan ini sudah dibatalkan.",
           "laterMerge": "Pelanggan yang dipertahankan sudah digabungkan ke pelanggan lain. Batalkan penggabungan itu dulu.",
-          "notFound": "Penggabungan ini sudah tidak ada."
+          "notFound": "Penggabungan ini sudah tidak ada.",
+          "payout": "Membatalkan akan mengirim pendapatan {store} ke rekening bank lain. Tidak ada yang diubah."
         },
-        "noun": "penggabungan"
+        "noun": "penggabungan",
+        "locked": "Menggabungkan pelanggan dan membatalkan penggabungan hanya untuk staf platform yang boleh mengubah pelanggan.",
+        "signedOut": "Keduanya dikeluarkan dan masuk lagi."
       },
       "dialog": {
         "title": "Gabungkan pelanggan",
@@ -149,7 +152,10 @@
           "merged": "Salah satunya sudah digabungkan.",
           "system": "Akun sistem outreach tidak bisa digabungkan.",
           "bank": "{email} punya data bank sendiri dan lebih dari satu usaha. Berikan dulu data bank sendiri untuk setiap usaha.",
-          "notFound": "Salah satunya sudah tidak ada."
+          "notFound": "Salah satunya sudah tidak ada.",
+          "flagship": "Ruang kerja milik Jeffi Stores sendiri tidak pernah digabungkan.",
+          "pending": "Pengajuan toko untuk {name} belum selesai. Setujui dan biarkan toko tayang, atau tolak, lalu gabungkan.",
+          "payout": "Penggabungan akan mengirim pendapatan {store} ke rekening bank lain. Tidak ada yang digabungkan."
         },
         "typeToConfirm": "Ketik {email} untuk mengonfirmasi",
         "confirm": "Gabungkan",
@@ -158,8 +164,11 @@
         "mismatch": "Ketik {email} persis.",
         "nameInvalid": "Pilih salah satu dari dua nama.",
         "failed": "Mereka tidak bisa digabungkan.",
-        "networkError": "Kesalahan jaringan. Coba lagi."
-      }
+        "networkError": "Kesalahan jaringan. Coba lagi.",
+        "signedOut": "Keduanya dikeluarkan dan masuk lagi.",
+        "unmatched": "Tidak ada yang menghubungkan kedua pelanggan ini: tidak ada email, telepon, atau nomor pajak yang sama. Gabungkan hanya jika Anda yakin mereka satu orang."
+      },
+      "locked": "Menggabungkan pelanggan dan membatalkan penggabungan hanya untuk staf platform yang boleh mengubah pelanggan."
     }
   },
   "tenantDetail": {
@@ -205,7 +214,10 @@
         "storeBuilding": "Sebuah toko sedang dibuat untuk pelanggan ini. Hentikan dulu.",
         "flagship": "Toko milik platform sendiri tidak dapat dihapus.",
         "platform": "Platform tidak dapat dihapus."
-      }
+      },
+      "siteEnquiries": "{count, plural, other {{count} pertanyaan yang dikirim lewat {host}}}",
+      "logins": "{count, plural, other {{count} login tersimpan dari layanan yang terhubung}}",
+      "papers": "{count, plural, other {{count} dokumen pajak dan identitas}}"
     }
   },
   "studioPreview": {
@@ -398,7 +410,10 @@
         "notFound": "Draf ini sudah tidak ada.",
         "generic": "Tidak berhasil. Coba lagi.",
         "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
-        "founderOnly": "Hanya pendiri yang dapat melakukan ini."
+        "founderOnly": "Hanya pendiri yang dapat melakukan ini.",
+        "changed": "Draf ini telah diubah sementara itu. Silakan baca lagi.",
+        "rateOff": "Kurs ini berbeda lebih dari seperempat dari kurs terakhir yang dikonfirmasi (atau kurs usulan). Periksa lagi.",
+        "rateInverted": "Kurs ini terbalik: isi berapa banyak mata uang yang didapat dengan satu rupee, bukan berapa rupee untuk satu unit."
       },
       "items": {
         "title": "Harga Showcase",
@@ -427,7 +442,10 @@
         "save": "Simpan LUT",
         "saved": "LUT disimpan",
         "missing": "Tidak ada LUT untuk {year}: toko di luar negeri tidak menerima faktur sampai LUT dimasukkan."
-      }
+      },
+      "confirmOwn": "Harga khusus: {prices}",
+      "confirmNoOwn": "Tidak ada harga khusus: setiap harga dihitung.",
+      "confirmExample": "Misalnya {plan}: {india} per bulan di India, {price} di sini."
     }
   },
   "coupons": {

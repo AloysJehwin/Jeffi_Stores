@@ -126,6 +126,7 @@ export {
   type TenantOwner,
   type BankAccount,
 } from './owners'
+export { getPinnedBankWithRoute, savePinnedBank, setPinnedUpiId } from './pinned-bank'
 export {
   saveDraft,
   getDraft,
