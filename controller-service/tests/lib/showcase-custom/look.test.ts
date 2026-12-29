@@ -69,8 +69,12 @@ describe('the tokens', () => {
 
 describe('the pictures', () => {
   it('are asked of the camera for the signed look page, with our picture store allowed', async () => {
-    fetchMock.mockResolvedValue(answer({ ok: true, shots: shots(), blocked: ['fonts.googleapis.com', 4] }))
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    fetchMock.mockResolvedValue(answer({ ok: true, shots: shots(), blocked: ['fonts.googleapis.com', 4], ms: 4300, memoryPeakMb: 690 }))
     await expect(takePictures(SITE_ID)).resolves.toEqual({ shots: shots(), blocked: ['fonts.googleapis.com'] })
+    // Its pod's memory peak goes to the log.
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('memory peak so far 690 MB'))
+    info.mockRestore()
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('http://camera.test:8790/shoot')
     expect(init.headers.authorization).toMatch(/^Bearer [\w-]+\.[\w-]+$/)

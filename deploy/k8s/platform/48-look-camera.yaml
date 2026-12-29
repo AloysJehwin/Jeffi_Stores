@@ -51,9 +51,11 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
+          # One shot measured 29 Dec (390 + 1280 px, 9 photos): Chrome ~290 MiB anon plus ~380 MiB of its own files in
+          # the page cache, which the limit counts too; the server 23 MiB at rest.
           resources:
             requests: { cpu: 50m, memory: 64Mi }
-            limits: { cpu: '1', memory: 768Mi }
+            limits: { cpu: '1', memory: 1Gi }
           readinessProbe:
             httpGet: { path: /healthz, port: http }
             periodSeconds: 20

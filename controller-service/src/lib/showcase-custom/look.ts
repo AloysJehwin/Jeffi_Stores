@@ -89,12 +89,14 @@ export async function takePictures(siteId: string): Promise<Taken | null> {
       body: JSON.stringify({ url: `${ecomOrigin()}/look/${siteId}?t=${encodeURIComponent(token)}`, allow }),
       signal: AbortSignal.timeout(90_000),
     })
-    const data = (await res.json().catch(() => null)) as { shots?: unknown; blocked?: unknown } | null
+    const data = (await res.json().catch(() => null)) as { shots?: unknown; blocked?: unknown; ms?: unknown; memoryPeakMb?: unknown } | null
     if (!res.ok || !Array.isArray(data?.shots) || !data.shots.length) {
       console.warn(`[showcase-custom] the camera took no pictures (${res.status})`)
       return null
     }
     const blocked = Array.isArray(data.blocked) ? data.blocked.filter((h): h is string => typeof h === 'string') : []
+    // Its pod's highest memory so far, to hold the limit against real pages.
+    if (typeof data.memoryPeakMb === 'number') console.info(`[showcase-custom] the camera shot ${data.shots.length} sizes in ${Number(data.ms) || 0} ms; its pod's memory peak so far ${data.memoryPeakMb} MB`)
     return { shots: data.shots as PageShot[], blocked }
   } catch (err) {
     console.warn(`[showcase-custom] the camera did not answer: ${err instanceof Error ? err.message : err}`)
