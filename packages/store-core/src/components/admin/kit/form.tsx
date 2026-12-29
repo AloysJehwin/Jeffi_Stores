@@ -152,12 +152,11 @@ export const NumberInput = forwardRef<HTMLInputElement, InputProps>(function Num
 
 /** Amount in the store's currency; the value stays whatever the caller posts (as typed), only the prefix is added. */
 export const MoneyInput = forwardRef<HTMLInputElement, InputProps>(function MoneyInput({ className = '', ...rest }, ref) {
-  const region = useStoreConfig().region
-  const abroad = region && !region.isIndia ? signOf(region.currency).trim() : ''
+  const sign = signOf(useStoreConfig().region?.currency).trim()
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">{abroad || <>Rs</>}</span>
-      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} ${abroad.length > 2 ? 'ps-12' : 'ps-9'} tabular-nums ${className}`} />
+      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">{sign}</span>
+      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} ${sign.length > 2 ? 'ps-12' : 'ps-9'} tabular-nums ${className}`} />
     </div>
   )
 })

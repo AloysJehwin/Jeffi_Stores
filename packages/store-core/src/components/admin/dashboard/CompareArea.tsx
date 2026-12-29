@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { acc, linePath, nf, pctChange, svgId, TIP_CLASS, useIndexNav, NEUTRAL_LINE, GRID_LINE } from './viz'
 import Ltr from '@/components/ui/Ltr'
+import { changeStr } from '@/components/admin/kit/format'
 
 export interface ComparePoint {
   label: string
@@ -92,7 +93,7 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
               <span className="opacity-70">{previousLabel}</span>
               <span className="tabular-nums">{format(hot!.previous)}</span>
             </div>
-            <div className="mt-1 text-end font-semibold tabular-nums">{change == null ? '–' : <Ltr>{`${change > 0 ? '+' : ''}${change.toFixed(1)}%`}</Ltr>}</div>
+            <div className="mt-1 text-end font-semibold tabular-nums">{change == null ? '–' : <Ltr>{changeStr(change, { plus: true })}</Ltr>}</div>
           </div>
         </>
       )}

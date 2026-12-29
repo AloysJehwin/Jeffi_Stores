@@ -37,9 +37,9 @@ describe('order amounts', () => {
     expect(result.current('24.9', null)).toBe('€24.90')
   })
 
-  it('keep their Rs. figures in an Indian store', () => {
+  it('read in rupees, with their sign, in an Indian store', () => {
     const { result } = renderHook(() => useOrderMoney())
-    expect(result.current(1180, 'INR')).toBe('Rs. 1,180.00')
+    expect(result.current(1180, 'INR')).toBe('₹1,180.00')
   })
 
   it('a refund abroad names its amount in the store currency', () => {
@@ -57,7 +57,7 @@ describe('order amounts', () => {
   it('a retried refund names its amount with the store\'s sign abroad', () => {
     const { unmount } = render(<RetryRefundButton orderId="o1" refundId="r1" amount={1180.5} />)
     fireEvent.click(screen.getByRole('button'))
-    expect(confirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('Rs. 1180.50') }))
+    expect(confirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('₹1180.50') }))
     unmount()
     region = GERMANY
     render(<RetryRefundButton orderId="o1" refundId="r1" amount={1180.5} />)

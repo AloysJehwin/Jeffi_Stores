@@ -7,6 +7,7 @@ import { TrendingDown, TrendingUp } from 'lucide-react'
 import { currencySymbol } from '@jeffi/i18n'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from '@/components/admin/kit/card-slot'
 import { Kpi } from '@/components/admin/kit/core'
+import { changeStr } from '@/components/admin/kit/format'
 import { NoteMark, TitleIcon } from '@/components/admin/kit/own-card'
 import { DonutSplit, RankedBars, TrendChart, formatBucket, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
@@ -64,7 +65,7 @@ export function Delta({ s, cfg }: { s: ResultSeries; cfg?: WidgetConfig }) {
     <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs">
       <span className={`inline-flex items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`} title={vs}>
         {d >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-        {deltaText(s, cfg?.deltaAs, cfg?.num) ?? <>{(d * 100).toFixed(1)}%</>}
+        {deltaText(s, cfg?.deltaAs, cfg?.num) ?? changeStr(d * 100)}
       </span>
       {/* A phone has no hover: what the change is against stands beside it. */}
       <span className="break-words text-foreground-muted md:hidden">{vs}</span>

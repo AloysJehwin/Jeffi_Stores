@@ -247,9 +247,9 @@ describe('money rows of a store that bills in euros', () => {
     expect(rows[0].title).toBe('€123,456 owed by B2B buyers for over 30 days')
   })
 
-  it('keeps a rupee store word for word', () => {
+  it('words a rupee store with its sign, which the message writes itself', () => {
     const b2b = b2bAttention([], { amount: 123456, count: 3 }, 0, NOW, 'INR')[0]
-    expect(b2b.title).toBe('Rs 1,23,456 owed by B2B buyers for over 30 days')
+    expect(b2b.title).toBe('₹1,23,456 owed by B2B buyers for over 30 days')
     expect(b2b.i18n).toMatchObject({ title: 'b2b.overdue.title', params: { amount: '1,23,456' } })
     const cash = cashSaleAttention({ current, unlinkedLines: 0, unlinkedAmount: 0 })[0]
     expect(cash.sub).toBe('₹12,345 reversed, 7.5% of bills')

@@ -103,7 +103,7 @@ describe('inputs', () => {
     expect(onChange).toHaveBeenCalled()
   })
 
-  it('NumberInput and MoneyInput are number inputs, money has the Rs prefix and 0.01 step', () => {
+  it('NumberInput and MoneyInput are number inputs, money has the rupee sign and 0.01 step', () => {
     render(
       <>
         <NumberInput aria-label="qty" />
@@ -112,14 +112,14 @@ describe('inputs', () => {
     )
     expect(screen.getByLabelText('qty')).toHaveAttribute('type', 'number')
     expect(screen.getByLabelText('price')).toHaveAttribute('step', '0.01')
-    expect(screen.getByText('Rs')).toBeInTheDocument()
+    expect(screen.getByText('₹')).toBeInTheDocument()
   })
 
   it('MoneyInput carries the sign of the store abroad', () => {
     region = { country: 'DE', currency: 'EUR', isIndia: false }
     const { rerender } = render(<MoneyInput aria-label="price" />)
     expect(screen.getByText('€')).toBeInTheDocument()
-    expect(screen.queryByText('Rs')).toBeNull()
+    expect(screen.queryByText('₹')).toBeNull()
     region = { country: 'CH', currency: 'CHF', isIndia: false }
     rerender(<MoneyInput aria-label="price" />)
     expect(screen.getByText('CHF')).toBeInTheDocument()

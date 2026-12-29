@@ -41,12 +41,12 @@ export default function CustomerEngagementChart({
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full min-h-[220px] flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">
+        <p className="text-sm font-semibold text-foreground max-md:flex-1">
           {titleIcon}
           {t('engagement.chart.title')}
           {note}
         </p>
-        <AdminSelect xs value={view} options={VIEWS.map(v => ({ value: v, label: t(`engagement.chart.view.${v}`) }))} onChange={setView} className="w-32" />
+        <AdminSelect xs value={view} options={VIEWS.map(v => ({ value: v, label: t(`engagement.chart.view.${v}`) }))} onChange={setView} className="w-32 max-md:w-auto max-md:min-w-0 max-md:max-w-[60%]" />
       </div>
 
       {rows.length === 0 ? (

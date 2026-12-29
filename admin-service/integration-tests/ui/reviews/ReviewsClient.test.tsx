@@ -130,6 +130,12 @@ describe('ReviewsClient', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
+  it('cuts a comment only where "Read more" opens the rest', async () => {
+    render(asAdmin(<ReviewsClient canWrite />))
+    expect(await screen.findByText('Works great for the price.')).not.toHaveClass('line-clamp-3')
+    expect(screen.getByText('x'.repeat(200))).toHaveClass('line-clamp-3')
+  })
+
   it("shows or hides a card's details by the person's columns and lines up added ones under the review", async () => {
     const shown = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (u: string, init?: any) => (String(u).includes('/list-columns/values') ? json(true, { values: { r1: { delivered_at: null }, r2: { delivered_at: null } } }) : shown(u, init)))

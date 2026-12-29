@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { numStr, rs } from '@/components/admin/kit/format'
+import { numStr, signed } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useOwnCard } from '@/components/admin/kit/own-card'
 import type { BreakdownSlice } from '@/lib/queries'
@@ -40,20 +39,18 @@ export default function ProductBreakdownChart({
   const max = Math.max(1, ...rows.map(d => d.value))
   const total = rows.reduce((s, d) => s + d.value, 0)
 
-  // India's chart has always read "Rs. 1,234"; abroad the store's sign.
-  const fmt = (v: number) =>
-    isMoney ? (currency && currency !== DEFAULT_CURRENCY ? rs(v, currency) : `Rs. ${numStr(Math.round(v))}`) : numStr(v, currency)
+  const fmt = (v: number) => (isMoney ? signed(Math.round(v), currency) : numStr(v, currency))
   const { attrs, note, titleIcon } = useOwnCard()
 
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">
+        <p className="text-sm font-semibold text-foreground max-md:flex-1">
           {titleIcon}
           {t('breakdownChart.title')}
           {note}
         </p>
-        <AdminSelect xs value={view} options={views} onChange={setView} className="w-32" />
+        <AdminSelect xs value={view} options={views} onChange={setView} className="w-32 max-md:w-auto max-md:min-w-0 max-md:max-w-[60%]" />
       </div>
 
       {rows.length === 0 ? (

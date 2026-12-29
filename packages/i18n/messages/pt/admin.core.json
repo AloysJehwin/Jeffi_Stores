@@ -1796,7 +1796,7 @@
       "openReturns": "Solicitações de devolução em aberto",
       "rtoInTransit": "RTO em trânsito",
       "unpaidOnline": "Pedidos online não pagos",
-      "awaitingPayment": "Rs {amount} aguardando pagamento",
+      "awaitingPayment": "₹{amount} aguardando pagamento",
       "service": "Atendimento e avaliações",
       "openChats": "Chats de suporte em aberto",
       "chatsInRange": "Chats no período",
@@ -7583,12 +7583,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Rs {amount} em contas de fornecedores vencidas",
+        "title": "₹{amount} em contas de fornecedores vencidas",
         "sub": "{count, plural, one {{count} conta} many {{count} contas} other {{count} contas}}"
       },
       "payablesDue": {
         "sub": "{count, plural, one {{count} conta} many {{count} contas} other {{count} contas}}",
-        "title": "Rs {amount} a pagar a fornecedores nos próximos {days} dias"
+        "title": "₹{amount} a pagar a fornecedores nos próximos {days} dias"
       },
       "poOverdue": {
         "title": "{count, plural, one {{count} pedido de compra passou da data prevista} many {{count} pedidos de compra passaram da data prevista} other {{count} pedidos de compra passaram da data prevista}}",
@@ -7885,7 +7885,7 @@
         "sub": "Mais antigo: {company}, há {days} d"
       },
       "overdue": {
-        "title": "Rs {amount} devidos por compradores B2B há mais de {days} dias",
+        "title": "₹{amount} devidos por compradores B2B há mais de {days} dias",
         "sub": "{count, plural, one {{count} pedido não pago} many {{count} pedidos não pagos} other {{count} pedidos não pagos}}",
         "titleAbroad": "{amount} devidos por compradores B2B há mais de {days} dias"
       },
@@ -8049,7 +8049,7 @@
         "title": "{count, plural, one {{count} pedido de compra enviado sem data prevista de entrega} many {{count} pedidos de compra enviados sem data prevista de entrega} other {{count} pedidos de compra enviados sem data prevista de entrega}}"
       },
       "payables": {
-        "title": "Rs {amount} em contas de fornecedores vencidas",
+        "title": "₹{amount} em contas de fornecedores vencidas",
         "sub": "{count, plural, one {{count} conta} many {{count} contas} other {{count} contas}}"
       },
       "drafts": {

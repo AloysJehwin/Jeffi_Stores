@@ -787,6 +787,10 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   [data-tab-tools-inline][hidden]:not(:empty):not(:first-child) {
     margin-top: 1rem;
   }
+  /* Tools that all stand elsewhere on phones (max-md:hidden) leave no empty line under the tabs. */
+  [data-tab-tools]:not(:has(> :not(span:empty, .max-md\:hidden))) {
+    display: none;
+  }
 
   /* No card in a card: one inside another loses its frame, and list cards in it become rows with a line between. */
   [data-card] [data-card] {

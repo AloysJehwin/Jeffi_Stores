@@ -55,7 +55,7 @@ describe('MerchantConsole', () => {
 
   it('lets the store choose its products before the account is connected', () => {
     render(asAdmin(<MerchantConsole connected={false} />))
-    expect(screen.getByText(/Google Merchant Center is not connected/)).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent(/Google Merchant Center is not connected/)
     expect(screen.getByText('products:gmc:choice')).toBeInTheDocument()
     expect(screen.queryByRole('tab')).toBeNull()
   })

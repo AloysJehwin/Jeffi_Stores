@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, FileSpreadsheet, Info, Plus, Upload, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import ClosableNote from '@/components/ui/ClosableNote'
 import DatePicker from '@/components/ui/DatePicker'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -111,9 +112,10 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
         }
       />
       {/* None of these marketplaces has an ads API for sellers: say so on every page. */}
-      <div role="note" data-tour="marketplaceAds.note" className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
-        <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-        <p className="min-w-0">{channel === 'flipkart_ads' ? t('marketplace.adsConsole.flipkartWallet') : t(`marketplace.adsConsole.noApi.${channel}`)}</p>
+      <div data-tour="marketplaceAds.note" className="empty:hidden">
+        <ClosableNote id={`ads-no-api:${channel}`} icon={<Info />}>
+          {channel === 'flipkart_ads' ? t('marketplace.adsConsole.flipkartWallet') : t(`marketplace.adsConsole.noApi.${channel}`)}
+        </ClosableNote>
       </div>
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
       <div data-tour="marketplaceAds.tabs">

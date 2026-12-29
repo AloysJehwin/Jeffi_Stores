@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, ltrText } from '@jeffi/i18n'
 import { change, pct } from '@/components/admin/kit/core'
+import { changeStr } from '@/components/admin/kit/format'
 
 // Small pieces shared by the admin Traffic tabs and a Showcase's analytics tabs.
 
@@ -16,8 +17,7 @@ export function Change({ cur, prev, invert }: { cur: number; prev: number; inver
   const good = invert ? d < 0 : d > 0
   return (
     <span dir="ltr" className={`text-[11px] tabular-nums ${d === 0 ? 'text-foreground-muted' : good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
-      {d > 0 ? '+' : ''}
-      {(d * 100).toFixed(1)}%
+      {changeStr(d * 100, { plus: true })}
     </span>
   )
 }

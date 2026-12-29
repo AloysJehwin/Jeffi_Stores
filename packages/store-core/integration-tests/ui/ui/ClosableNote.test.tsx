@@ -60,6 +60,15 @@ describe('ClosableNote', () => {
     expect(screen.getByText('Payment received for the second order.')).toBeInTheDocument()
   })
 
+  it('with a way to close of its own (`onClose`) it remembers nothing', () => {
+    layout(40)
+    let closed = 0
+    render(<ClosableNote id="n-own" onClose={() => closed++}>Open this on a computer.</ClosableNote>)
+    fireEvent.click(screen.getByRole('button', { name: 'Close note' }))
+    expect(closed).toBe(1)
+    expect(noteClosed('n-own')).toBe(false)
+  })
+
   it('a note that blocks the work has no "×" and ignores an old close', () => {
     layout(40)
     localStorage.setItem('closed-note:pay-failed:o1', '1')

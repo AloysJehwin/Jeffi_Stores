@@ -1796,7 +1796,7 @@
       "openReturns": "Solicitudes de devolución abiertas",
       "rtoInTransit": "Devolución al origen en tránsito",
       "unpaidOnline": "Pedidos en línea sin pagar",
-      "awaitingPayment": "Rs {amount} pendientes de pago",
+      "awaitingPayment": "₹{amount} pendientes de pago",
       "service": "Atención y reseñas",
       "openChats": "Chats de soporte abiertos",
       "chatsInRange": "Chats en el periodo",
@@ -7583,12 +7583,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Rs {amount} en facturas de proveedores vencidas",
+        "title": "₹{amount} en facturas de proveedores vencidas",
         "sub": "{count, plural, one {{count} factura} many {{count} facturas} other {{count} facturas}}"
       },
       "payablesDue": {
         "sub": "{count, plural, one {{count} factura} many {{count} facturas} other {{count} facturas}}",
-        "title": "Rs {amount} a pagar a proveedores en los próximos {days} días"
+        "title": "₹{amount} a pagar a proveedores en los próximos {days} días"
       },
       "poOverdue": {
         "title": "{count, plural, one {{count} orden de compra ha superado la fecha prevista} many {{count} órdenes de compra han superado la fecha prevista} other {{count} órdenes de compra han superado la fecha prevista}}",
@@ -7885,7 +7885,7 @@
         "sub": "Más antigua: {company}, hace {days} d"
       },
       "overdue": {
-        "title": "Rs {amount} adeudados por compradores B2B desde hace más de {days} días",
+        "title": "₹{amount} adeudados por compradores B2B desde hace más de {days} días",
         "sub": "{count, plural, one {{count} pedido sin pagar} many {{count} pedidos sin pagar} other {{count} pedidos sin pagar}}",
         "titleAbroad": "{amount} adeudados por compradores B2B desde hace más de {days} días"
       },
@@ -8049,7 +8049,7 @@
         "title": "{count, plural, one {{count} orden de compra enviada sin fecha de entrega prevista} many {{count} órdenes de compra enviadas sin fecha de entrega prevista} other {{count} órdenes de compra enviadas sin fecha de entrega prevista}}"
       },
       "payables": {
-        "title": "Rs {amount} en facturas de proveedores vencidas",
+        "title": "₹{amount} en facturas de proveedores vencidas",
         "sub": "{count, plural, one {{count} factura} many {{count} facturas} other {{count} facturas}}"
       },
       "drafts": {

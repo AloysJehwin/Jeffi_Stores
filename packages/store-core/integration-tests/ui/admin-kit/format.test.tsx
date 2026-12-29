@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta, signLabel, signOf, signed } from '@/components/admin/kit/format'
+import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, changeStr, delta, signLabel, signOf, signed } from '@/components/admin/kit/format'
 
 // Plain formatters (en-IN). Pure functions — no DOM, just the exact strings the dashboard shows.
 
@@ -13,6 +13,14 @@ describe('rs / rsCompact / numStr', () => {
     expect(rsCompact(25000000)).toBe('Rs 2.50 Cr')
     expect(rsCompact(250000)).toBe('Rs 2.50 L')
     expect(rsCompact(5000)).toBe('Rs 5,000')
+  })
+
+  it('writes a currency with its sign, rupees too; only without one it reads Rs', () => {
+    expect(rs(1234567, 'INR')).toBe('₹12,34,567')
+    expect(rsCompact(25000000, 'INR')).toBe('₹2.50 Cr')
+    expect(rsCompact(250000, 'INR')).toBe('₹2.50 L')
+    expect(rsCompact(5000, 'INR')).toBe('₹5,000')
+    expect(rs(1234567, 'EUR')).toBe('€1,234,567')
   })
 
   it('puts the store\'s sign into a label written with the rupee sign', () => {
@@ -45,6 +53,23 @@ describe('pctStr / hoursStr / daysStr', () => {
     expect(daysStr(null)).toBe('n/a')
     expect(daysStr(0.5)).toBe('12 h')
     expect(daysStr(3)).toBe('3.0 d')
+  })
+})
+
+describe('changeStr', () => {
+  it('writes a change with one decimal', () => {
+    expect(changeStr(12.54)).toBe('12.5%')
+    expect(changeStr(-3)).toBe('-3.0%')
+    expect(changeStr(20, { plus: true })).toBe('+20.0%')
+    expect(changeStr(8, { digits: 0 })).toBe('8%')
+  })
+
+  it('says only "more than 999%" from 1,000 on, up or down', () => {
+    expect(changeStr(999.9)).toBe('999.9%')
+    expect(changeStr(999.96)).toBe('>999%')
+    expect(changeStr(1000)).toBe('>999%')
+    expect(changeStr(155849.5, { plus: true })).toBe('>999%')
+    expect(changeStr(-2400)).toBe('<-999%')
   })
 })
 

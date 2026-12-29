@@ -20,6 +20,12 @@ describe('DeltaChip', () => {
     expect(chip.className).toContain('red')
   })
 
+  it('caps a change from almost nothing', () => {
+    render(<DeltaChip value={155849.5} />)
+    expect(screen.getByRole('status')).toHaveTextContent('↑ >999%')
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Up >999 percent')
+  })
+
   it('flips the colour when lower is better', () => {
     const { rerender } = render(<DeltaChip value={-4} invert />)
     expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'good')

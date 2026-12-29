@@ -1786,7 +1786,7 @@
       "openReturns": "തുറന്ന റിട്ടേൺ അഭ്യർത്ഥനകൾ",
       "rtoInTransit": "ട്രാൻസിറ്റിലുള്ള RTO",
       "unpaidOnline": "പണമടയ്ക്കാത്ത ഓൺലൈൻ ഓർഡറുകൾ",
-      "awaitingPayment": "Rs {amount} പേയ്‌മെന്റ് കാത്തിരിക്കുന്നു",
+      "awaitingPayment": "₹{amount} പേയ്‌മെന്റ് കാത്തിരിക്കുന്നു",
       "service": "സേവനവും റിവ്യൂകളും",
       "openChats": "തുറന്ന സപ്പോർട്ട് ചാറ്റുകൾ",
       "chatsInRange": "ഈ പരിധിയിലെ ചാറ്റുകൾ",

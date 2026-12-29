@@ -45,8 +45,7 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
   const tc = useTranslations('common')
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
-  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
-  const rs = (n: unknown) => (india ? `Rs. ${formatNumber(Number(n || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(Number(n || 0)))
+  const rs = (n: unknown) => f.money(Number(n || 0))
   const images: any[] = p.product_images || []
   const primaryImg = images.find((i: any) => i.is_primary) || images[0]
   const stock = p.has_variants ? Number(p.variant_inventory_total ?? 0) : Number(p.inventory_quantity ?? 0)

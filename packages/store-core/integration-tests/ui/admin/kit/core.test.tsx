@@ -60,6 +60,13 @@ describe('Kpi', () => {
     expect(screen.getByText('vs previous')).toHaveClass('truncate')
   })
 
+  it('writes a change of 1,000% or more as ">999%"', () => {
+    const { rerender } = render(<Kpi label="POs raised" value="₹1,84,020" delta={1558.495} sub="8 POs" />)
+    expect(screen.getByText('>999%')).toHaveClass('text-green-600')
+    rerender(<Kpi label="POs raised" value="₹1,84,020" delta={9.994} sub="8 POs" />)
+    expect(screen.getByText('999.4%')).toBeInTheDocument()
+  })
+
   it('inverts the colour when invert is set and drops the suffix when sub is given', () => {
     render(<Kpi label="Refunds" value="3" delta={0.2} invert sub="last 7 days" />)
     const d = screen.getByText(/20\.0%/)
@@ -214,6 +221,28 @@ describe('Tabs / TabLinks / TabAction', () => {
     expect(line.scrollLeft).toBe(150)
     expect(moved).not.toHaveBeenCalled()
   })
+
+  it('a tab that grows later (its count arrives) shows that the line goes on', () => {
+    let resized = () => {}
+    const seen: Element[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) {
+        resized = cb
+      }
+      observe(el: Element) {
+        seen.push(el)
+      }
+      disconnect() {}
+    })
+    const { container } = render(<Tabs tabs={[{ id: 'a', label: 'A' }, { id: 'b', label: 'Drafts' }] as const} value="a" onChange={() => {}} />)
+    const line = screen.getByRole('tablist')
+    expect(seen).toEqual([line, ...screen.getAllByRole('tab')])
+    expect(container.querySelector('.bg-gradient-to-l')).toBeNull()
+    Object.defineProperty(line, 'clientWidth', { value: 300, configurable: true })
+    Object.defineProperty(line, 'scrollWidth', { value: 330, configurable: true })
+    act(resized)
+    expect(container.querySelector('.bg-gradient-to-l')).not.toBeNull()
+  })
 })
 
 type Row = { id: string; name: string; qty: number }
@@ -263,6 +292,20 @@ describe('Table', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     expect(bodyNames()).toEqual(['N3', 'N4', 'N5'])
     expect(screen.getByText(/items/)).toBeInTheDocument()
+  })
+
+  it('wider than its card, it fades out on phones until its end is in view', () => {
+    render(<Table rows={rows} cols={cols} rowKey={r => r.id} />)
+    const box = screen.getByRole('table').parentElement!
+    const faded = () => box.className.includes('max-md:[mask-image:')
+    expect(faded()).toBe(false)
+    Object.defineProperty(box, 'clientWidth', { value: 300, configurable: true })
+    Object.defineProperty(box, 'scrollWidth', { value: 420, configurable: true })
+    fireEvent.scroll(box)
+    expect(faded()).toBe(true)
+    box.scrollLeft = 120
+    fireEvent.scroll(box)
+    expect(faded()).toBe(false)
   })
 })
 

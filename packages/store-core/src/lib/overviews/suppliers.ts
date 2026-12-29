@@ -6,7 +6,7 @@ import { kpi, n, nn, plural, snapshot, type OverviewKpi } from './ops-kpi'
 import { moneyText } from '@/lib/orders/store-money'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
-import { countText } from './store-figures'
+import { countText, wholeMoney } from './store-figures'
 
 // Suppliers overview. Received value is GRN lines (qty x unit cost) by received date; raised is
 // PO totals by order date; paid follows finance (live expense payments). Open POs follow the
@@ -115,7 +115,7 @@ export interface OverduePo {
   total_amount: number
 }
 
-/** The store's currency abroad; undefined in India, which keeps its Rs text. */
+/** The store's currency abroad; undefined in India, whose messages write the sign themselves. */
 export async function abroadCurrency(): Promise<string | undefined> {
   const region = await getStoreRegion()
   return region.isIndia ? undefined : region.currency
@@ -123,8 +123,8 @@ export async function abroadCurrency(): Promise<string | undefined> {
 
 /** Overdue supplier bills, whole, in a store abroad's currency. */
 export const payablesAbroad = (amount: number, currency: string) => moneyText(Math.round(amount), currency, { maximumFractionDigits: 0 })
-/** A money line: 'Rs 1,23,456' in a rupee store, as before; the whole amount in its own sign abroad. */
-export const rsLine = (amount: number, currency?: string) => (currency ? payablesAbroad(amount, currency) : `Rs ${countText(Math.round(amount))}`)
+/** A whole amount with its sign, in rupees without a currency. */
+export const rsLine = (amount: number, currency?: string) => wholeMoney(amount, currency)
 
 export function supplierAttention(
   overdue: OverduePo[],
@@ -138,7 +138,7 @@ export function supplierAttention(
     out.push({
       key: 'payables_overdue',
       severity: 'critical',
-      title: owed ? `${owed} of supplier bills past due` : `Rs ${countText(Math.round(payables.overdue_amount))} of supplier bills past due`,
+      title: `${rsLine(payables.overdue_amount, currency)} of supplier bills past due`,
       sub: plural(payables.overdue_count, 'bill'),
       i18n: owed
         ? { title: 'suppliers.abroad.payables', sub: 'suppliers.payablesOverdue.sub', params: { amount: owed, count: payables.overdue_count } }
