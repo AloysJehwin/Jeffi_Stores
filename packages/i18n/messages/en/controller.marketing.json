@@ -93,6 +93,10 @@
     "scenarios": {
       "one": "Scenario",
       "intro": "Messages that go out on their own to people who signed up with us. Each person gets each one once, never at night. WhatsApp only goes to people who allowed it.",
+      "groups": {
+        "start": "Not online yet",
+        "customer": "Customers"
+      },
       "editorHint": "The people are found on their own, right before each send. WhatsApp and SMS only go to those who allowed it.",
       "unread": "We couldn't read who matches. Try again in a moment.",
       "state": {
@@ -181,10 +185,35 @@
           "what": "Joined the waiting list, and we have opened in their country since.",
           "when": "Goes out as soon as their country is open."
         },
+        "site_unpublished": {
+          "name": "Website made, not online yet",
+          "what": "Made a website in their account but never published it.",
+          "when": "Goes out {n} days after their last change."
+        },
         "site_without_shop": {
           "name": "Website live, no shop yet",
           "what": "Has a live website with us but no online shop.",
           "when": "Goes out {n} days after the website went live."
+        },
+        "payments_open": {
+          "name": "Shop live, payments not set up",
+          "what": "The shop is online, but its setup guide still shows an open payment step.",
+          "when": "Goes out {n} days after the shop went live."
+        },
+        "shop_empty": {
+          "name": "Shop live, no products yet",
+          "what": "The shop is online, but has no product of its own with a picture.",
+          "when": "Goes out {n} days after the shop went live."
+        },
+        "no_order_yet": {
+          "name": "Shop live, no order yet",
+          "what": "Products and payments are ready, but no order has come in.",
+          "when": "Goes out {n} days after the shop went live."
+        },
+        "first_month": {
+          "name": "One month live",
+          "what": "Asks how the first month went, and whether they know another shop for us.",
+          "when": "Goes out {n} days after the shop went live."
         },
         "wrote_no_account": {
           "name": "Wrote to us, no account yet",
