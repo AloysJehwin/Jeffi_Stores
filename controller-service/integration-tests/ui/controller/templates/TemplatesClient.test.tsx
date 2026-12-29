@@ -276,6 +276,27 @@ describe('TemplatesClient', () => {
     expect(screen.getByText('Select a template')).toBeInTheDocument()
   })
 
+  it('on a phone a tapped template takes the place of the list, with a way back to its row', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1023.98px'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { seen.push(this.tagName) })
+    const { rerender } = render(<TemplatesClient />)
+    const row = (await screen.findByText('Order confirmed')).closest('button')!
+    const list = row.closest('aside')!
+    const editor = screen.getByText('Select a template').closest('section')!
+    expect([list.className, editor.className].map(c => c.includes('max-lg:hidden'))).toEqual([false, true])
+    seen.length = 0
+    fireEvent.click(row)
+    sp = new URLSearchParams('slug=order/confirmed')
+    rerender(<TemplatesClient />)
+    await screen.findByText(/^editor:email:order\/confirmed/)
+    expect([list.className, editor.className].map(c => c.includes('max-lg:hidden'))).toEqual([true, false])
+    sp = new URLSearchParams()
+    fireEvent.click(screen.getByRole('button', { name: 'Templates' }))
+    expect(list.className).not.toContain('max-lg:hidden')
+    expect(seen).toEqual(['SECTION', 'BUTTON'])
+  })
+
   it('is read-only without write access: no New template, editor read-only', async () => {
     canWrite = false
     sp = new URLSearchParams('slug=order/confirmed')
