@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
@@ -113,13 +113,17 @@ export function DeleteCustomerDialog({ open, tenantId, onClose, onDone }: { open
         <div className="space-y-4 min-w-0">
           <Section title={t('goes')}>
             {p.goes.sites.map(s => (
-              <li key={s.slug} className="break-all">
-                {t('site', { host: s.host })}
-                {s.domains.length > 0 && <> {t('siteDomains', { domains: s.domains.join(', ') })}</>}
-              </li>
+              <Fragment key={s.slug}>
+                <li className="break-all">
+                  {t('site', { host: s.host })}
+                  {s.domains.length > 0 && <> {t('siteDomains', { domains: s.domains.join(', ') })}</>}
+                </li>
+                {s.enquiries > 0 && <li className="break-all">{t('siteEnquiries', { count: s.enquiries, host: s.host })}</li>}
+              </Fragment>
             ))}
             {p.goes.subscriptions > 0 && <li>{t('subscriptions')}</li>}
             {p.goes.keys > 0 && <li>{t('keys', { count: p.goes.keys })}</li>}
+            {p.goes.logins > 0 && <li>{t('logins', { count: p.goes.logins })}</li>}
             {p.goes.templates > 0 && <li>{t('templates', { count: p.goes.templates })}</li>}
             {p.goes.numbers.length > 0 && <li className="break-all">{t('numbers', { list: p.goes.numbers.join(', ') })}</li>}
             {p.goes.messages > 0 && <li>{t('messages', { count: p.goes.messages })}</li>}
@@ -131,6 +135,7 @@ export function DeleteCustomerDialog({ open, tenantId, onClose, onDone }: { open
               {p.stays.invoices > 0 && <li>{t('invoices', { count: p.stays.invoices, amount: signed(p.stays.invoicedInr) })}</li>}
               {p.stays.payments > 0 && <li>{t('payments', { count: p.stays.payments, amount: signed(p.stays.paidInr) })}</li>}
               {p.stays.domains > 0 && <li>{t('domains', { count: p.stays.domains })}</li>}
+              {p.stays.papers > 0 && <li>{t('papers', { count: p.stays.papers })}</li>}
               <li>{t('record')}</li>
             </Section>
           )}
@@ -167,7 +172,7 @@ export default function DeleteCustomerButton({ tenantId, afterHref = '/tenants?t
     <>
       {/* Not the page's main action: on a phone a row of "…", named in words. */}
       <span data-fold-always="" className="inline-flex">
-        <ActionButton action={{ label: t('button'), icon: Trash2, danger: true, onClick: () => setOpen(true), compact: true }} />
+        <ActionButton action={{ label: t('button'), icon: Trash2, danger: true, onClick: () => setOpen(true), compact: true, scope: 'ecom_customers:write' }} />
       </span>
       <DeleteCustomerDialog
         open={open}

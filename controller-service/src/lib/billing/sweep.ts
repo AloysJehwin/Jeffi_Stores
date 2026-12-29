@@ -37,6 +37,9 @@ export interface SweepRun {
 const pool = () => controlPlanePool()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
+// Lines of a closed (terminated) workspace, a deleted customer's among them, get no notices or changes from here.
+const OPEN_WORKSPACE = `NOT EXISTS (SELECT 1 FROM tenants t WHERE t.id = l.tenant_id AND t.status = 'terminated')`
+
 /** Terminate a store and tear it down (backup first, in the engine). Never Jeffi Stores (kind 'flagship'). */
 export async function closeStore(tenantId: string, status = 'cancelled', reason: ProvisioningReason = 'missed_payment'): Promise<boolean> {
   const t = (await pool().query<{ slug: string; status: string }>(`SELECT slug, status FROM tenants WHERE id = $1 AND kind = 'store'`, [tenantId])).rows[0]
@@ -94,7 +97,7 @@ export async function syncShowcaseLines(): Promise<number> {
      SELECT s.tenant_id, 'showcase_site', s.id::text, $1, 'trial', s.trial_ends_at
        FROM showcase_sites s
       WHERE s.tenant_id IS NOT NULL AND s.tenant_id <> $2::uuid AND s.status <> 'draft' AND s.trial_ends_at > now()
-        AND EXISTS (SELECT 1 FROM tenants t WHERE t.id = s.tenant_id)
+        AND EXISTS (SELECT 1 FROM tenants t WHERE t.id = s.tenant_id AND t.status <> 'terminated')
         AND NOT EXISTS (SELECT 1 FROM billing_lines l WHERE l.tenant_id = s.tenant_id AND l.kind = 'showcase_site' AND l.ref = s.id::text AND l.status <> 'ended')
      ON CONFLICT (tenant_id, kind, ref) WHERE status <> 'ended' DO NOTHING`,
     [SHOWCASE_PRICE_INR * 100, FLAGSHIP_TENANT_ID]
@@ -130,7 +133,7 @@ async function trials(run: SweepRun): Promise<void> {
   const remind = await pool().query(
     `SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND ${UNCOVERED}
         AND l.trial_ends_at > now() AND l.trial_ends_at <= now() + make_interval(days => CASE WHEN l.coupon IS NULL THEN $1::int ELSE $2::int END)
-        AND l.last_notice IS DISTINCT FROM 'trial_ending'`,
+        AND l.last_notice IS DISTINCT FROM 'trial_ending' AND ${OPEN_WORKSPACE}`,
     [TRIAL_REMIND_DAYS, COUPON_TRIAL_REMIND_DAYS]
   )
   for (const l of remind.rows.map(toLine)) {
@@ -147,7 +150,7 @@ async function trials(run: SweepRun): Promise<void> {
     run.trialReminders++
   }
   // Covered by a subscription that is paying (or will charge at the trial end): the charge starts it.
-  const ended = await pool().query(`SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND l.trial_ends_at <= now() AND ${UNCOVERED}`)
+  const ended = await pool().query(`SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND l.trial_ends_at <= now() AND ${UNCOVERED} AND ${OPEN_WORKSPACE}`)
   for (const l of ended.rows.map(toLine)) {
     if (l.kind === 'showcase_site' && (await startIncludedSite(l).catch(() => false))) continue
     await patchLine(l.id, { status: 'ended', ends_at: new Date().toISOString(), last_notice: 'trial_ended' })
@@ -164,7 +167,7 @@ async function graceEnds(run: SweepRun): Promise<void> {
   const r = await pool().query(
     `SELECT l.* FROM billing_lines l
       WHERE l.grace_until <= now() AND l.status IN ('active','ending') AND l.kind = 'showcase_site'
-        AND l.last_notice IS DISTINCT FROM 'grace_paused'`
+        AND l.last_notice IS DISTINCT FROM 'grace_paused' AND ${OPEN_WORKSPACE}`
   )
   for (const l of r.rows.map(toLine)) {
     await patchLine(l.id, { last_notice: 'grace_paused' })
@@ -189,7 +192,7 @@ async function workspacePayer(tenantId: string): Promise<Payer | null> {
 async function orphanLanguages(run: SweepRun): Promise<void> {
   const r = await pool().query(
     `SELECT l.* FROM billing_lines l
-      WHERE l.kind = 'showcase_multilingual' AND l.status IN ('trial','active','awaiting_payment')
+      WHERE l.kind = 'showcase_multilingual' AND l.status IN ('trial','active','awaiting_payment') AND ${OPEN_WORKSPACE}
         AND NOT EXISTS (SELECT 1 FROM billing_lines s JOIN showcase_sites x ON x.id::text = s.ref
                          WHERE s.tenant_id = l.tenant_id AND s.kind = 'showcase_site' AND s.ref = l.ref AND s.status <> 'ended')`
   )
@@ -212,7 +215,7 @@ async function orphanLanguages(run: SweepRun): Promise<void> {
 
 /** Legacy wallet lines: the announcement, a reminder before the deadline, and the deadline itself. */
 async function migrations(run: SweepRun): Promise<void> {
-  const r = await pool().query(`SELECT * FROM billing_lines WHERE status = 'legacy_wallet' ORDER BY tenant_id, created_at`)
+  const r = await pool().query(`SELECT * FROM billing_lines l WHERE status = 'legacy_wallet' AND ${OPEN_WORKSPACE} ORDER BY tenant_id, created_at`)
   const byTenant = new Map<string, BillingLine[]>()
   for (const l of r.rows.map(toLine)) byTenant.set(l.tenantId, [...(byTenant.get(l.tenantId) ?? []), l])
   const now = Date.now()
