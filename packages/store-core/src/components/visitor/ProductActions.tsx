@@ -986,24 +986,28 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
   const t = useTranslations('storefront.product')
   const locale = useLocale()
   const { effectiveStock, effectiveUnitLabel, effectiveUnitKey, edd, user, selectedPin, addresses } = s
+  // A subscription counts per cycle in its own box, and a download is one: no amount to choose here.
+  const counted = !s.subscribing && !s.digital
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
-        <label className="min-w-0 text-sm font-medium text-foreground-secondary">
-          {t('quantity.label')}
-          {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
-            <>
-              {' '}
-              (<UnitLabel label={effectiveUnitLabel} />)
-            </>
-          ) : (
-            ''
-          )}
-        </label>
+        {counted && (
+          <label className="min-w-0 text-sm font-medium text-foreground-secondary">
+            {t('quantity.label')}
+            {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
+              <>
+                {' '}
+                (<UnitLabel label={effectiveUnitLabel} />)
+              </>
+            ) : (
+              ''
+            )}
+          </label>
+        )}
         {stock && (
-          <div className="ms-auto min-w-0 max-w-full text-end">
+          <div className={`min-w-0 max-w-full ${counted ? 'ms-auto text-end' : ''}`}>
             {effectiveStock > 0 ? (
-              <div className="flex items-center justify-end gap-2 flex-wrap">
+              <div className={`flex items-center gap-2 flex-wrap ${counted ? 'justify-end' : ''}`}>
                 <div className="flex items-center gap-1.5">
                   <svg className="w-5 h-5 text-green-600 dark:text-green-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path
@@ -1021,7 +1025,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 )}
               </div>
             ) : (
-              <div className="flex items-center justify-end gap-2">
+              <div className={`flex items-center gap-2 ${counted ? 'justify-end' : ''}`}>
                 <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                   <path
                     fillRule="evenodd"
@@ -1084,8 +1088,8 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           </div>
         )}
       </div>
-      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-end text-xs text-foreground-secondary" />}
-      {!s.subscribing && !s.digital && (
+      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className={`-mt-1 mb-2 space-y-0.5 text-xs text-foreground-secondary ${counted ? 'text-end' : ''}`} />}
+      {counted && (
         <QuantityInput
           dimension={s.sellUnit?.dimension ?? 'count'}
           quantity={s.quantity}
@@ -1102,7 +1106,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           }}
         />
       )}
-      {!s.subscribing && !s.digital && <InCartQtyHint cap={s.cartCap} unitLabel={effectiveUnitLabel} adding={s.quantity} />}
+      {counted && <InCartQtyHint cap={s.cartCap} unitLabel={effectiveUnitLabel} adding={s.quantity} />}
     </div>
   )
 }
