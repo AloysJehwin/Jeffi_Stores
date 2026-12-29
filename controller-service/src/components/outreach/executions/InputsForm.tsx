@@ -67,7 +67,7 @@ export default function InputsForm({ inputs, row, onChange, issue, disabled, sub
               {read.failed && <p className="text-amber-700 dark:text-amber-400">{t('readFailed')}</p>}
               {!read.failed && <p className="font-medium">{Object.keys(read.found).length ? t('readTitle') : t('readNothing')}</p>}
             </div>
-            <IconButton icon={X} size="sm" label={tc('actions.close')} onClick={() => setRead(null)} />
+            <IconButton icon={X} label={tc('actions.close')} onClick={() => setRead(null)} />
           </div>
           {Object.keys(read.found).length > 0 && (
             <ul className="space-y-0.5">
