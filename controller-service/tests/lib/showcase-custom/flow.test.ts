@@ -98,7 +98,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   db.rows.length = 0
   db.clock.now = Date.parse('2026-12-29T10:00:00Z')
-  db.die.before = db.die.after = undefined
+  db.die.before = db.die.after = db.die.fail = undefined
   Object.assign(w, { balance: 1000, currency: 'INR' })
   prices.now = { ...INR }
   w.ledger.clear()

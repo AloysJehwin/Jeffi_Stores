@@ -15,8 +15,9 @@ import type { CustomDesign, CustomStage } from './types'
 // The stages that run in the background: openings (paid), building, checking and changing. Each holds the design's
 // lease (worker_id), says it is alive every minute and writes only while it holds it. A worker that died is resumed by
 // the next look at the design (resumeStage): its lease is taken over and the stage goes on, a try counted. Openings
-// whose run died are settled by what was saved: both openings there, the price is taken; else it is given back. While
-// Claude is down a paid stage waits: the try is not counted, and it goes on at the first look after the outage.
+// whose run died are settled by what was saved: both openings there, the price is taken; else it is given back. Once
+// the price is taken a try never goes back to the wishes. While Claude is down a paid stage waits: the try is not
+// counted, and it goes on at the first look after the outage.
 
 const errText = (err: unknown) => ((err as Error)?.message || String(err) || 'unknown error').slice(0, 300)
 const aiDown = (err: unknown) => (err as Error)?.name === 'StudioAiDownError'
@@ -72,6 +73,7 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
     return
   }
   const stop = keepAlive(id, worker)
+  let paid = false
   try {
     const { charged } = await payForOpenings(d, price, async () => {
       const made = await customEngine.openings(d, site)
@@ -81,14 +83,21 @@ export async function runOpenings(id: string, worker: string): Promise<void> {
       if (!saved) throw new LostLease()
       return made
     })
-    if (charged.amount < price.amount) {
-      // The hold was given back meanwhile (the sweep): this try did not pay.
-      await openingsFailed(d, worker, 'openings_failed')
-      return
+    paid = true
+    const done = charged.amount >= price.amount && (await move(id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } }))
+    if (!done) {
+      // Short (the sweep gave the hold back meanwhile): settled by what the hold says.
+      const now = await getCustom(id)
+      if (now?.stage === 'openings' && now.workerId === worker) await settleOpenings(now, worker)
     }
-    await move(id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
   } catch (err) {
     if (err instanceof LostLease) return
+    if (paid) {
+      // Taken but not moved on: let go, so whoever resumes it settles it from the hold.
+      console.warn(`[showcase-custom] openings of ${id} paid, not moved on: ${errText(err)}`)
+      await move(id, { from: ['openings'], by: worker, worker: null }).catch(() => null)
+      return
+    }
     if (err instanceof PaidGenerationError) {
       const low = err.code === 'wallet_low'
       await openingsFailed(d, worker, low ? 'wallet_low' : 'openings_failed', low)
@@ -180,7 +189,7 @@ export async function runChanges(id: string, worker: string): Promise<void> {
   }
 }
 
-/** Openings whose run died: taken when both were saved, else given back; on to the choice or back to the wishes. */
+/** Openings whose run died: taken when both were saved, on to the choice; else given back, to the wishes. */
 async function settleOpenings(d: CustomDesign, worker: string): Promise<void> {
   const made = (d.custom.openings?.length ?? 0) >= 2
   const h = d.tenantId && d.chargeRef ? await holdState(d.tenantId, d.chargeRef) : ({ state: 'none' } as const)
@@ -191,8 +200,12 @@ async function settleOpenings(d: CustomDesign, worker: string): Promise<void> {
     await move(d.id, { from: ['openings'], to: 'choose', by: worker, worker: null, set: { charged, error: null } })
     return
   }
-  // Taken without its openings (never by this code): given back at once, the design itself still unpaid.
-  if (charged && charged.amount > 0) await refundOnce({ id: d.id, tenantId: d.tenantId, charged, chargeRef: d.chargeRef })
+  // Taken without both openings (never by this code): failed with the charge on it and paid back, later if not now.
+  if (charged && charged.amount > 0) {
+    const failed = await move(d.id, { from: ['openings'], to: 'failed', by: worker, worker: null, set: { charged, error: 'cannot_make' } })
+    if (failed) await refundOnce(failed)
+    return
+  }
   // No hold: the try died before it began, so it is not counted.
   await openingsFailed(d, worker, 'openings_failed', h.state === 'none')
 }

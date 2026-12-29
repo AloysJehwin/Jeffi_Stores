@@ -79,6 +79,22 @@ export async function priceFor(site: ShowcaseSiteRow, d: Pick<CustomDesign, 'sta
   return price && (!currency || currency === price.currency) ? price : null
 }
 
+// A try starts only once the one before is settled: one left open (its run could not settle it) is given back; one that
+// was taken goes on to the choice with its openings, else is paid back. A refusal, else null.
+async function settleTryBefore(d: CustomDesign): Promise<FlowResult | null> {
+  if (!d.chargeRef || !d.tenantId) return null
+  const taken = await settleDeadTry(d.tenantId, d.chargeRef, false)
+  if (!(taken > 0)) return null
+  const currency = d.custom.price?.currency ?? (await walletCurrency(d.tenantId))
+  if (!currency) return refuse(503, 'wallet_unavailable')
+  const charged = inCurrency(taken, currency)
+  if ((d.custom.openings?.length ?? 0) >= 2) {
+    const on = await move(d.id, { from: ['wishes'], to: 'choose', by: 'free', set: { charged, error: null } })
+    return on ? { ok: true, design: on } : refuse(409, 'busy')
+  }
+  return (await refundOnce({ id: d.id, tenantId: d.tenantId, charged, chargeRef: d.chargeRef })) === 'failed' ? refuse(503, 'wallet_unavailable') : null
+}
+
 /** The owner confirms what we will make at the price they saw, in its currency: the price is held and the two openings are made. */
 export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promise<FlowResult> {
   const d = await current(site, ['wishes'])
@@ -88,6 +104,8 @@ export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promi
   if (!price) return refuse(409, 'no_price')
   if (!samePrice(price, cleanPrice(seen))) return refuse(409, 'price_changed', { price })
   if (!wishesReady(d.wishes)) return refuse(400, 'wishes')
+  const before = await settleTryBefore(d)
+  if (before) return before
   if (d.attempts >= MAX_TRIES || budgetLeft(d.spentInr) < OPENINGS_MIN_INR) {
     const failed = await move(d.id, { from: ['wishes'], to: 'failed', by: 'free', set: { error: 'cannot_make' } })
     return failed ? refuse(409, 'cannot_make') : refuse(409, 'stage')
@@ -102,8 +120,6 @@ export async function confirmCustom(site: ShowcaseSiteRow, seen: unknown): Promi
   const wallet = await walletCanPay(tenantId, price.amount).catch(() => null)
   if (!wallet) return refuse(503, 'wallet_unavailable')
   if (!wallet.ok) return refuse(402, 'wallet_low', { balance: inCurrency(wallet.balance, currency), needed: inCurrency(wallet.shortInr, currency), price, topUpUrl: WALLET_URL })
-  // A try starts only once the one before is settled: one left open (its run could not settle it) is given back now.
-  if (d.chargeRef && d.tenantId) await settleDeadTry(d.tenantId, d.chargeRef, false)
   const worker = randomUUID()
   const tries = (d.custom.tries ?? 0) + 1
   const next = await move(d.id, {

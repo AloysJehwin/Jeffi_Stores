@@ -1,4 +1,4 @@
-// Stand-ins for flow.test.ts: the revisions table (each change a compare-and-set, as store.ts does it in SQL) and the
+// Stand-ins for flow.test.ts and paid.test.ts: the revisions table (each change a compare-and-set, as store.ts does it in SQL) and the
 // AI wallet's holds and charge rows, routed on the SQL text.
 
 export interface Wallet {
@@ -10,7 +10,8 @@ export interface Wallet {
 export function fakeRevisions() {
   const rows: Record<string, any>[] = []
   const clock = { now: 0 }
-  const die: { before?: (m: any) => boolean; after?: (m: any) => boolean } = {}
+  // before/after: the process dies around a move; fail: the move throws (the database went away).
+  const die: { before?: (m: any) => boolean; after?: (m: any) => boolean; fail?: (m: any) => boolean } = {}
   const live = (r: any) => !!r.workerId && clock.now - r.workerAt < 600_000
   const statusOf = (s: string) => (s === 'ready' ? 'ready' : s === 'taken' ? 'published' : s === 'failed' || s === 'dropped' ? 'discarded' : 'building')
   const at = () => new Date(clock.now).toISOString()
@@ -40,6 +41,7 @@ export function fakeRevisions() {
     },
     move: async (id: string, m: any) => {
       if (die.before?.(m)) return never()
+      if (die.fail?.(m)) throw new Error('connection terminated')
       const r = find(id)
       if (!r || !m.from.includes(r.stage)) return null
       if (m.by === 'free' ? live(r) : m.by !== 'any' && r.workerId !== m.by) return null
