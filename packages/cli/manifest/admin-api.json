@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7ea16bed124da0549259c2fd355119ed83c8bdfd12f8623edf60ff9171e15da0",
+ "manifestHash": "ae5eee1332534c199c96762d6c0d39e83e2e0539de7e72076d66dbb4ed7892e2",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -9297,6 +9297,7 @@
     "product_ids",
     "search",
     "stock",
+    "target",
     "updated_from",
     "updated_to"
    ],
@@ -9342,6 +9343,7 @@
      "schema": {
       "type": "string",
       "enum": [
+       "true",
        "false",
        "any"
       ]
@@ -9367,6 +9369,16 @@
       "enum": [
        "low",
        "out"
+      ]
+     }
+    },
+    {
+     "name": "target",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "categories",
+       "brands"
       ]
      }
     },
@@ -9400,10 +9412,10 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
-   "summary": "── GET — list products matching filters ──────────────────────────────────────",
+   "summary": "Get controls",
    "command": "controls get"
   },
   {
@@ -9421,7 +9433,7 @@
    "scopes": [
     "controls:write"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": {
     "type": "object",
@@ -9454,7 +9466,7 @@
    },
    "bodySource": "override",
    "bodyContentType": "application/json",
-   "summary": "── POST — apply bulk operation ───────────────────────────────────────────────",
+   "summary": "Submit controls",
    "command": "controls create"
   },
   {
@@ -9496,7 +9508,7 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
    "summary": "List attribute values (controls)",
@@ -9523,10 +9535,10 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
-   "summary": "Status of a bulk product-image job (polled by the controls page while it runs).",
+   "summary": "A Controls job's progress (History polls it while the job runs). A job left waiting (no runner since a restart) is picked up again from here as well as by the cron.",
    "command": "controls-jobs get"
   },
   {
@@ -9538,10 +9550,17 @@
    "file": "admin-service/src/app/api/(admin)/admin/controls/rollback/route.ts",
    "pathParams": [],
    "query": [
+    "check",
     "limit",
     "offset"
    ],
    "queryParams": [
+    {
+     "name": "check",
+     "schema": {
+      "type": "string"
+     }
+    },
     {
      "name": "limit",
      "schema": {
@@ -9560,7 +9579,7 @@
    "scopes": [
     "controls:read"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": null,
    "summary": "Get rollback (controls)",
@@ -9581,14 +9600,13 @@
    "scopes": [
     "controls:write"
    ],
-   "guard": "auth",
+   "guard": "delegated",
    "platform": null,
    "body": {
     "type": "object",
     "properties": {
      "log_id": {
-      "type": "string",
-      "description": "type assumed from the field name"
+      "type": "string"
      }
     },
     "required": [
@@ -9597,7 +9615,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Rollback (controls)",
+   "summary": "Starts the rollback of a finished entry as a job of its own.",
    "command": "controls rollback-create"
   },
   {
@@ -27175,6 +27193,7 @@
    "pathParams": [],
    "query": [
     "dir",
+    "fresh",
     "limit",
     "page",
     "product_id",
@@ -27190,6 +27209,15 @@
      "name": "dir",
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "fresh",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
      }
     },
     {
@@ -27252,7 +27280,8 @@
       "type": "string",
       "enum": [
        "batch_valuation",
-       "valuation"
+       "valuation",
+       "valuation_totals"
       ],
       "default": "ledger"
      }
@@ -52627,6 +52656,56 @@
    "command": "shelving-locations create"
   },
   {
+   "id": "admin DELETE /api/admin/shelving/locations",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/shelving/locations",
+   "gatewayPath": "/v1/admin/shelving/locations",
+   "file": "admin-service/src/app/api/(admin)/admin/shelving/locations/route.ts",
+   "pathParams": [],
+   "query": [
+    "aisle",
+    "rack",
+    "warehouse_id"
+   ],
+   "queryParams": [
+    {
+     "name": "aisle",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "rack",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "warehouse_id",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "shelving:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "shelving:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A whole rack, when none of its shelves holds stock: ?warehouse_id=&aisle=&rack=",
+   "command": "shelving-locations bulk-delete"
+  },
+  {
    "id": "admin PATCH /api/admin/shelving/locations/{id}",
    "host": "admin",
    "method": "PATCH",
@@ -52843,13 +52922,25 @@
       ]
      },
      "quantity": {
-      "type": "integer"
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
      },
      "location_id": {
       "type": "string"
      },
      "quantity_change": {
-      "type": "integer"
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
      },
      "reason": {
       "type": "string"
@@ -52865,6 +52956,59 @@
    "bodyContentType": "application/json",
    "summary": "Submit stock (shelving)",
    "command": "shelving stock-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/shelving/stock",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/shelving/stock",
+   "gatewayPath": "/v1/admin/shelving/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/shelving/stock/route.ts",
+   "pathParams": [],
+   "query": [
+    "location_id",
+    "product_id",
+    "sub_variant_id",
+    "variant_id"
+   ],
+   "queryParams": [
+    {
+     "name": "location_id",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "product_id",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "sub_variant_id",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "variant_id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "shelving:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "shelving:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "A row that holds nothing goes from its shelf: ?location_id=&product_id= (or variant_id / sub_variant_id).",
+   "command": "shelving stock-delete"
   },
   {
    "id": "admin GET /api/admin/shelving/warehouses",
