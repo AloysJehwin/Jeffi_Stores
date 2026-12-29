@@ -150,7 +150,8 @@ export default function IncidentDetail({ id, onBack, onOpenConversation, onChang
               <Badge>{areaText(t, i.area)}</Badge>
               {i.detail && <p className="basis-full whitespace-pre-wrap break-words text-sm text-foreground-secondary" dir="auto">{i.detail}</p>}
             </div>
-            {i.status === 'fixed' && canWrite && (
+            {/* Closed after its fix, it stays while somebody still waits for the notice. */}
+            {(i.status === 'fixed' || (i.status === 'closed' && !!i.fixedAt && i.untold > 0)) && canWrite && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3">
                 <p className="min-w-0 flex-1 basis-56 text-sm text-foreground">{i.untold ? t('support.incidents.notify.pending', { count: i.untold }) : t('support.incidents.notify.allTold')}</p>
                 <FormButton type="button" variant={i.untold ? 'primary' : 'secondary'} onClick={() => setNotifying(true)}>

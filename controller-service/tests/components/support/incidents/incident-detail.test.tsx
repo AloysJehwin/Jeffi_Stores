@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import IncidentDetail from '@controller/components/controller/support/incidents/IncidentDetail'
 import { MEDIA_MAX_BYTES } from '@controller/lib/owner-support/incidents/types'
-import { detail, event, IID, incident, media, report } from './incident-fixtures'
+import { detail, event, IID, incident, media, NOW, report } from './incident-fixtures'
 
 const h = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({ ...(await importOriginal<any>()), useCanWrite: () => h.canWrite }))
@@ -137,6 +137,23 @@ describe('IncidentDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send to 1 person' }))
     expect(await screen.findByText('It is fixed and every reporter has been told.')).toBeTruthy()
     expect(JSON.parse(sent('/notify', 'POST')![1].body)).toEqual({ body: 'Good news: the problem you told us about (#7 Checkout fails) is fixed. Thank you for reporting it. If you still see it, just reply here.', again: false })
+  })
+
+  it('closed after its fix, it still offers the notice while somebody waits, and only then', async () => {
+    shown = detail({ incident: incident({ status: 'closed', fixedAt: NOW, closedAt: NOW, untold: 2 }) })
+    const first = open()
+    expect(await screen.findByText('It is fixed. 2 reporters have not been told yet.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tell reporters' })).toBeTruthy()
+    first.unmount()
+    shown = detail({ incident: incident({ status: 'closed', fixedAt: NOW, closedAt: NOW, untold: 0 }) })
+    const second = open()
+    await screen.findByRole('heading', { name: '#7 Checkout fails' })
+    expect(screen.queryByRole('button', { name: 'Tell reporters' })).toBeNull()
+    second.unmount()
+    shown = detail({ incident: incident({ status: 'closed', closedAt: NOW, untold: 2 }) })
+    open()
+    await screen.findByRole('heading', { name: '#7 Checkout fails' })
+    expect(screen.queryByRole('button', { name: 'Tell reporters' })).toBeNull()
   })
 
   it('lets read-only members look only', async () => {

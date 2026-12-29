@@ -23,14 +23,15 @@ export async function GET(request: NextRequest, { params }: Ctx) {
   return NextResponse.json({ targets: (await planNotice(id)).map(publicTarget) })
 }
 
-/** Tells every reporter not yet told (all again with `again`) that it is fixed. Only on a member's click, only once fixed. */
+/** Tells every reporter not yet told (all again with `again`) that it is fixed. Only on a member's click, only once fixed (closed after the fix too). */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const p = await supportGate(request, 'reply')
   if (p instanceof NextResponse) return p
   const { id } = await params
   const incident = isUuid(id) ? await getIncident(id) : null
   if (!incident) return missing()
-  if (incident.status !== 'fixed') return NextResponse.json({ error: await controllerApi('incidents.notFixed') }, { status: 409 })
+  const fixed = incident.status === 'fixed' || (incident.status === 'closed' && !!incident.fixedAt)
+  if (!fixed) return NextResponse.json({ error: await controllerApi('incidents.notFixed') }, { status: 409 })
   const parsed = parseBody(NotifyBody, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   const r = await sendNotice(id, parsed.data.body, { id: p.controllerUserId, name: p.name }, !!parsed.data.again)

@@ -17,7 +17,7 @@ const notify = vi.hoisted(() => ({
 vi.mock('@controller/lib/owner-support/incidents/notify', () => notify)
 
 import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/support/incidents/[id]/notify/route'
-import { detail, IID, incident } from '../../../../../../../components/support/incidents/incident-fixtures'
+import { detail, IID, incident, NOW } from '../../../../../../../components/support/incidents/incident-fixtures'
 
 const admin = { controllerUserId: 'c-1', name: 'Test Member', email: 'member@example.test', role: 'support' }
 const url = 'http://localhost/api/admin/ecom/support/incidents/x/notify'
@@ -61,7 +61,15 @@ describe('POST /support/incidents/[id]/notify', () => {
     const res = await post({ body: 'Fixed' })
     expect(res.status).toBe(409)
     expect((await res.json()).error).toBe('incidents.notFixed')
+    store.getIncident.mockResolvedValue(incident({ status: 'closed', closedAt: NOW }))
+    expect((await post({ body: 'Fixed' })).status).toBe(409)
     expect(notify.sendNotice).not.toHaveBeenCalled()
+  })
+
+  it('a closed incident that was fixed can still tell its reporters', async () => {
+    store.getIncident.mockResolvedValue(incident({ status: 'closed', fixedAt: NOW, closedAt: NOW }))
+    expect((await post({ body: 'Fixed' })).status).toBe(200)
+    expect(notify.sendNotice).toHaveBeenCalledWith(IID, 'Fixed', { id: 'c-1', name: 'Test Member' }, false)
   })
 
   it.each([[{}], [{ body: '  ' }], [{ body: 'x'.repeat(1001) }], [{ body: 'ok', again: 'yes' }], ['not json']])('400s for a bad notice %#', async body => {
