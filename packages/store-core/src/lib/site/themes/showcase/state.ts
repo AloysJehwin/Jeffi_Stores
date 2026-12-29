@@ -27,6 +27,8 @@ export interface DesignChoice {
   look: UiStyleId
   /** The business has what the design needs to look as meant. */
   fits: boolean
+  /** The site's own paid design (showcase-custom): "Your own design", with the day it was made when there are several. */
+  own?: { at: string | null }
 }
 
 export interface ColourChoice {

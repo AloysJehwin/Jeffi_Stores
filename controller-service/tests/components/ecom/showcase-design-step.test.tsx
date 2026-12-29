@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
+import type { DesignChoice, ShowcaseDesignAction, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
 import type { WordKey } from '@/lib/showcase/words'
 
 // A Showcase's design step: the page at once, designs tried on it before one is used, sections changed one at a time,
@@ -164,6 +164,21 @@ describe('DesignStep', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use this design' }))
     await waitFor(() => expect(posts).toEqual([{ action: 'design', design: 'glass-trusted', colours: 'mint' }]))
     await screen.findByText('Design: Trusted')
+  })
+
+  it('names the site\'s own paid design as such, with its day when there are several', async () => {
+    const own: DesignChoice = { id: 'custom:rev-1', name: 'Own', look: 'glass', fits: true, own: { at: null } }
+    current = page({ design: { id: 'custom:rev-1', colours: '' }, designs: [own, ...page().designs] })
+    const { unmount } = render(<DesignStep />)
+    await screen.findByText('Design: Your own design')
+    expect(screen.getByRole('radio', { name: /^Your own design/ })).toBeTruthy()
+    unmount()
+    const at = (id: string, day: string): DesignChoice => ({ ...own, id, own: { at: day } })
+    current = page({ designs: [at('custom:rev-1', '2026-12-20T10:00:00.000Z'), at('custom:rev-0', '2026-12-10T10:00:00.000Z'), ...page().designs] })
+    render(<DesignStep />)
+    await screen.findByText('Design: Corner')
+    expect(screen.getByRole('radio', { name: /Your own design · .*20.*2026/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Your own design · .*10.*2026/ })).toBeTruthy()
   })
 
   it('on a phone keeps the page in sight above the choices and "Use this design" at the bottom', async () => {

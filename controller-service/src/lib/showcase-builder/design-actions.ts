@@ -19,7 +19,12 @@ export type DesignAnswer = { ok: true; state: ShowcaseDesignState & { done?: Cha
 /** The site's design state as it is now. */
 export async function designStateOf(site: ShowcaseSiteRow, session?: StudioSession): Promise<ShowcaseDesignState> {
   const s = session ?? (await startShowcaseStudio(site.ownerId, site))
-  return designState(site, s, await left(site))
+  const { ownDesigns } = await import('@controller/lib/showcase-custom/own')
+  const own = await ownDesigns(site.id).catch(err => {
+    console.warn('[showcase design] own designs not read:', (err as Error).message)
+    return []
+  })
+  return designState(site, s, await left(site), own)
 }
 
 const answer = async (r: DesignResult): Promise<DesignAnswer> => {

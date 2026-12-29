@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The design engine of a Showcase, the same for the call and the portal: a first design picked by rules (never the
 // design and colours its neighbours wear), worn at once without AI, then sections, hidden ones, order, colours and
-// words changed in place; a paid custom design can be worn again; the portal's actions answer the new state.
+// words changed in place; a paid custom design is offered first and can be worn again; the portal's actions answer
+// the new state.
 
 const h = vi.hoisted(() => ({
   site: null as any,
@@ -12,6 +13,9 @@ const h = vi.hoisted(() => ({
   updates: 0,
   recent: [] as { design: string; colours: string }[],
   revisions: new Map<string, unknown>(),
+  own: [] as { id: string; at: string }[],
+  worn: [] as [any, any][],
+  ownSite: null as any,
 }))
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => []), queryOne: vi.fn(async () => null), query: vi.fn(), withTransaction: vi.fn() }))
@@ -24,6 +28,10 @@ vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio:
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: async () => ((h.copies += 1), true) }))
 vi.mock('@controller/lib/showcase-builder/revisions', () => ({ getRevision: async (id: string) => h.revisions.get(id) ?? null }))
 vi.mock('@controller/lib/showcase-builder/site', () => ({ sessionShowcase: async () => h.site }))
+vi.mock('@controller/lib/showcase-custom/own', () => ({
+  ownDesigns: async () => h.own,
+  ownDesignWorn: async (_site: unknown, before: unknown, after: unknown) => (h.worn.push([before, after]), h.ownSite),
+}))
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: async () => h.site,
   updateShowcase: async (_id: string, patch: Record<string, unknown>) => (h.site = { ...h.site, ...patch }),
@@ -37,7 +45,7 @@ vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.
 import { showcaseDesign, showcaseDesigns, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { KIND_PALETTES, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
-import { designPreviewSession, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
+import { designPreviewSession, designStateOf, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
 import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
 import { firstDesign, pickDesign, siteKind } from '@controller/lib/showcase-builder/pick'
 import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
@@ -61,6 +69,9 @@ beforeEach(() => {
   h.updates = 0
   h.recent = []
   h.revisions.clear()
+  h.own = []
+  h.worn = []
+  h.ownSite = null
 })
 
 describe('pickDesign', () => {
@@ -208,6 +219,22 @@ describe('changing the worn design, without AI', () => {
     expect(recipeOf(h.session)!.id).toBe('custom:rev-1')
     expect((await useDesign(h.site, 'custom:rev-2')).ok).toBe(false)
   })
+
+  it('wears a paid design once: worn again it is not drawn anew, and its part hears of each change to or from it', async () => {
+    h.revisions.set('rev-1', { id: 'rev-1', siteId: 'site-1', status: 'published', page: { blocks: {}, order: [] }, theme: { primary: '#123456' } })
+    await useDesign(h.site, 'glass-local')
+    expect(h.worn).toHaveLength(0)
+    h.ownSite = { ...h.site, content: { ...h.site.content, words: { headline: 'Kept words' } } }
+    const on = await useDesign(h.site, 'custom:rev-1')
+    expect(on.ok && on.site).toBe(h.ownSite)
+    const updates = h.updates
+    expect((await useDesign(h.site, 'custom:rev-1')).ok).toBe(true)
+    expect(h.updates).toBe(updates)
+    h.ownSite = null
+    const off = await useDesign(h.site, 'glass-local')
+    expect(off.ok && off.site.id).toBe('site-1')
+    expect(h.worn.map(([b, a]) => [recipeOf(b)?.id, recipeOf(a)?.id])).toEqual([['glass-local', 'custom:rev-1'], ['custom:rev-1', 'glass-local']])
+  })
 })
 
 describe('placed', () => {
@@ -225,6 +252,16 @@ describe('placed', () => {
 })
 
 describe('the portal\'s design actions', () => {
+  it('offers the site\'s own paid designs first: one by name alone, several with their day', async () => {
+    h.own = [{ id: 'custom:rev-1', at: '2026-12-20T10:00:00.000Z' }]
+    const one = await designStateOf(h.site)
+    expect(one.designs[0]).toMatchObject({ id: 'custom:rev-1', name: 'Your own design', fits: true, own: { at: null } })
+    h.own = [...h.own, { id: 'custom:rev-0', at: '2026-12-10T10:00:00.000Z' }]
+    const two = await designStateOf(h.site)
+    expect(two.designs.slice(0, 2).map(d => d.own?.at)).toEqual(['2026-12-20T10:00:00.000Z', '2026-12-10T10:00:00.000Z'])
+    expect(two.designs.slice(2).every(d => !d.own)).toBe(true)
+  })
+
   it('starts with a design and answers the state: sections with their words, the designs and colours to offer, AI while budget is left', async () => {
     const r = await runDesignAction(h.site, { action: 'start' })
     if (!r.ok) throw new Error(r.error)

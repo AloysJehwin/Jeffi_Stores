@@ -18,6 +18,7 @@ import {
   versionOf,
   versionsFor,
   wordsOfVersion,
+  type DesignChoice,
   type DesignSectionState,
   type Need,
   type SectionKind,
@@ -158,6 +159,9 @@ const BUSY: DesignResult = { ok: false, status: 409, error: 'Your page is being 
 /** The recipe drawn and saved on the studio; a draft site takes the page at once (its preview link shows it). */
 export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, recipe: DesignRecipe): Promise<DesignResult> {
   if (buildRunning(session)) return BUSY
+  const was = recipeOf(session)?.id ?? ''
+  // A paid design already worn is not drawn again: its row takes the owner's edits only when it leaves the studio.
+  if (recipe.id.startsWith(CUSTOM_DESIGN) && was === recipe.id) return { ok: true, site, session }
   const drawn = await drawDesign(site, recipe)
   if (!drawn) return { ok: false, status: 422, error: 'That design could not be made for this site. Pick another.', code: 'not_drawn' }
   const saved = await updateStudioSession(session.id, {
@@ -171,7 +175,10 @@ export async function wearDesign(site: ShowcaseSiteRow, session: StudioSession, 
   })
   if (!saved) return { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
   if (site.status === 'draft') await copyStudioPage(site, saved).catch(err => console.warn('[showcase design] page not copied:', (err as Error).message))
-  return { ok: true, site, session: saved }
+  // A paid design leaving or coming back keeps what the owner left on it (showcase-custom/own.ts).
+  if (!was.startsWith(CUSTOM_DESIGN) && !recipe.id.startsWith(CUSTOM_DESIGN)) return { ok: true, site, session: saved }
+  const { ownDesignWorn } = await import('@controller/lib/showcase-custom/own')
+  return { ok: true, site: (await ownDesignWorn(site, session, saved)) ?? site, session: saved }
 }
 
 /**
@@ -297,8 +304,8 @@ export function designChoices(trade: Trade, has: Need[], wornId?: string | null)
 /** AI shows ("Write it for me", "Say what to change") while this much is left of the site's budget. */
 export const AI_MIN_INR = 1
 
-/** What the portal's design step shows of a site's page. */
-export function designState(site: ShowcaseSiteRow, session: StudioSession, aiLeftInr: number): ShowcaseDesignState {
+/** What the portal's design step shows of a site's page. `paid`: its own custom designs, offered first. */
+export function designState(site: ShowcaseSiteRow, session: StudioSession, aiLeftInr: number, paid: { id: string; at: string }[] = []): ShowcaseDesignState {
   const recipe = recipeOf(session)
   const design = recipe ? showcaseDesign(recipe.id) : null
   const has = whatItHas(site)
@@ -309,7 +316,10 @@ export function designState(site: ShowcaseSiteRow, session: StudioSession, aiLef
     sections: design && recipe ? sectionRows(design, recipe, session.pages?.[SHOWCASE_PAGE_KEY], has) : [],
     words: wordsView(site.content.words, site.business, trade),
     written: WORD_KEYS.filter(k => !!own[k]),
-    designs: designChoices(trade, has, recipe?.id),
+    designs: [
+      ...paid.map((o): DesignChoice => ({ id: o.id, name: 'Your own design', look: design?.look ?? 'glass', fits: true, own: { at: paid.length > 1 ? o.at : null } })),
+      ...designChoices(trade, has, recipe?.id),
+    ],
     colours: design ? LOOK_PALETTES[design.look].map(p => ({ id: p.id, name: p.name, primary: p.primary, accent: p.accent })) : [],
     preview: { session: session.id, page: SHOWCASE_PAGE_KEY },
     ai: aiLeftInr >= AI_MIN_INR,

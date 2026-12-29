@@ -13,7 +13,7 @@ import { errorCls, fieldInput, ghostBtn, primaryBtn, secondaryBtn } from '../../
 import { studioErrorText } from '../../_studio/api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from '../../_studio/StudioPreview'
 import { designGet, designPost, isBudgetSpent, type DesignState } from './api'
-import DesignPicker from './DesignPicker'
+import DesignPicker, { useDesignName } from './DesignPicker'
 import SectionRows, { type SectionAction } from './SectionRows'
 import WordFields from './WordFields'
 
@@ -48,6 +48,7 @@ export default function DesignStep({
   children?: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
+  const nameOf = useDesignName()
   const { showToast } = useToast()
   const [state, setState] = useState<DesignState | null>(null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -200,7 +201,7 @@ export default function DesignStep({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 break-words text-sm text-foreground-secondary max-md:truncate" aria-live="polite">
-            {tried ? t('showcase.design.trying', { name: tried.name }) : worn ? t('showcase.design.wearing', { name: worn.name }) : null}
+            {tried ? t('showcase.design.trying', { name: nameOf(tried) }) : worn ? t('showcase.design.wearing', { name: nameOf(worn) }) : null}
           </p>
           <span className="max-md:hidden">
             <DeviceToggle value={device} onChange={setDevice} />

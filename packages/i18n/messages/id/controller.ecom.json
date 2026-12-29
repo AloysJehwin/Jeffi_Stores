@@ -4865,6 +4865,8 @@
       "designs": "Desain",
       "designsHint": "Ketuk salah satu untuk melihat halaman Anda dengannya. Tidak ada yang berubah sampai Anda menggunakannya.",
       "worn": "Di halaman Anda",
+      "own": "Desain Anda sendiri",
+      "ownOf": "Desain Anda sendiri · {date}",
       "fitsLess": "Paling bagus dengan detail lebih lengkap",
       "kinds": {
         "header": "Header",

@@ -4865,6 +4865,8 @@
       "designs": "Designs",
       "designsHint": "Tippen Sie auf eines, um Ihre Seite darin zu sehen. Erst wenn Sie es verwenden, ändert sich etwas.",
       "worn": "Auf Ihrer Seite",
+      "own": "Ihr eigenes Design",
+      "ownOf": "Ihr eigenes Design · {date}",
       "fitsLess": "Am besten mit mehr Angaben",
       "kinds": {
         "header": "Kopfzeile",

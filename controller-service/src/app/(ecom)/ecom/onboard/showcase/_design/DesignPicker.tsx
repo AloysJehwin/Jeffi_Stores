@@ -1,11 +1,21 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import type { ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import type { DesignChoice, ShowcaseDesignState } from '@/lib/site/themes/showcase/state'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { ChoiceCards, focusRing } from '../../../_ui'
 
 // The worn look's colour sets and the designs to try on the page. A colour set is taken at once (no AI, undone the
 // same way); a design is first only tried in the preview, and the page takes it with "Use this design".
+
+/** A design's name as the owner reads it: their own paid design as such, with its day when they have several. */
+export function useDesignName(): (d: DesignChoice) => string {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const zone = useStoreZone()
+  return d => (!d.own ? d.name : d.own.at ? t('showcase.design.ownOf', { date: formatDate(d.own.at, locale, { day: 'numeric', month: 'short', year: 'numeric' }, zone) }) : t('showcase.design.own'))
+}
 
 export default function DesignPicker({
   state,
@@ -21,6 +31,7 @@ export default function DesignPicker({
   onColours: (id: string) => void
 }) {
   const t = useTranslations('controller.ecom')
+  const nameOf = useDesignName()
   const worn = state.design
   return (
     <div className="space-y-6">
@@ -65,7 +76,7 @@ export default function DesignPicker({
           onChange={id => onTry(id === worn?.id ? null : id)}
           options={state.designs.map(d => ({
             value: d.id,
-            label: <span className="break-words">{d.name}</span>,
+            label: <span className="break-words">{nameOf(d)}</span>,
             description: d.id === worn?.id ? t('showcase.design.worn') : d.fits ? null : t('showcase.design.fitsLess'),
             disabled: busy,
           }))}

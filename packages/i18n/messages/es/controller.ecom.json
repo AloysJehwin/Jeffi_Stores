@@ -4865,6 +4865,8 @@
       "designs": "Diseños",
       "designsHint": "Toca uno para ver tu página con él. Nada cambia hasta que lo uses.",
       "worn": "En tu página",
+      "own": "Tu propio diseño",
+      "ownOf": "Tu propio diseño · {date}",
       "fitsLess": "Mejor con más datos",
       "kinds": {
         "header": "Encabezado",

@@ -4865,6 +4865,8 @@
       "designs": "Designs",
       "designsHint": "Toque em um para ver sua página com ele. Nada muda até você usá-lo.",
       "worn": "Na sua página",
+      "own": "Seu próprio design",
+      "ownOf": "Seu próprio design · {date}",
       "fitsLess": "Melhor com mais dados",
       "kinds": {
         "header": "Cabeçalho",

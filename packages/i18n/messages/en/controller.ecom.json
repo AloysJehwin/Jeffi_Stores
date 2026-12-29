@@ -4865,6 +4865,8 @@
       "designs": "Designs",
       "designsHint": "Tap one to see your page in it. Nothing changes until you use it.",
       "worn": "On your page",
+      "own": "Your own design",
+      "ownOf": "Your own design · {date}",
       "fitsLess": "Best with more details",
       "kinds": {
         "header": "Header",
