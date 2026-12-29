@@ -61,6 +61,20 @@ export function literal(p) {
 // "deploy/jeffi-stores-$v"), not the folder: no path in it starts with a quote or jeffi-.
 export const isKubectlName = (text, at) => /^deploy\/(?:[$<"']|jeffi-)/.test(text.slice(at, at + 13))
 
+// The folder a line has entered before `at` with `cd <folder> &&` (or ; or ||): a path after it is relative to that
+// folder. A ) between the two ends the subshell the cd ran in; a cd to anything but a plain folder ends it too.
+const CD = /(?:^|[\s(;&|])cd(?:\s+(["']?)([^\s"';&|)]+)\1)?\s*(?:&&|;|\|\|)/g
+export function cdHere(text, at) {
+  const line = text.slice(text.lastIndexOf('\n', at - 1) + 1, at)
+  let dir = null
+  for (const m of line.matchAll(CD)) {
+    let depth = 0
+    const closed = [...line.slice(m.index + m[0].length)].some(c => (c === '(' ? (depth++, false) : c === ')' && depth-- === 0))
+    dir = !closed && /^[\w.@][\w.@/-]*$/.test(m[2] ?? '') ? m[2].replace(/^\.\//, '') : null
+  }
+  return dir
+}
+
 // A folder with moves below it is split: a glob over it now spans several folders.
 export const isSplit = p => MOVES.some(([from]) => from.startsWith(`${p.replace(/\/$/, '')}/`))
 

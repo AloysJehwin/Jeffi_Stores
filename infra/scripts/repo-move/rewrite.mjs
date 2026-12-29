@@ -1,6 +1,6 @@
 // Rewrites the paths one file names, for the layout in layout.mjs. Each pass handles one way of writing a path;
 // what a pass cannot settle is logged (ctx.log) for review, never guessed.
-import { DIR_RE, FILE_RE, NAMES, P, dirOf, esc, fixFromService, fixRelative, fixRoot, isKubectlName, literal, mapPath, norm, probe } from './paths.mjs'
+import { DIR_RE, FILE_RE, NAMES, P, cdHere, dirOf, esc, fixFromService, fixRelative, fixRoot, isKubectlName, literal, mapPath, norm, probe } from './paths.mjs'
 import { ROOT_DIRS, spread } from './layout.mjs'
 import { lockfile, packageJson, reposJson, tsconfig } from './special.mjs'
 import { ROOT_VARS, protectedToken } from './patches.mjs'
@@ -88,6 +88,12 @@ export function rootPass(text, f, ctx, { vars = [], strict = false } = {}) {
     if (!body || protectedToken(f.old, body) || /\/[()]/.test(body)) return m
     if (inRegex(kindOf(f.new), text, offset + pre.length, raw, tok)) return m
     const look = literal(body).replace(/\/$/, '')
+    // After `cd <folder> &&` on the line, a path that folder has is its own (cd messaging-service && … scripts/x).
+    const cd = !pre && cdHere(text, offset)
+    if (cd && ctx.oldTree.has(P.join(cd, look.split('/')[0]))) {
+      ctx.log.push({ file: f.old, rule: 'after-cd', from: body })
+      return m
+    }
     // A regex in a shell or YAML string escapes the extension's dot: docs/CODE_STYLE\.md$.
     const ext = tok === raw && /^\\\.([A-Za-z0-9]+)\b/.exec(text.slice(offset + m.length, offset + m.length + 12))?.[1]
     if (ext && probe(ctx.oldTree, `${look}.${ext}`)) {

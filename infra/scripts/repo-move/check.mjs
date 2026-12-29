@@ -1,7 +1,7 @@
 // What still names the old layout after a rewrite: root paths that moved, relative paths that no longer lead
 // anywhere, and patches whose text was not found. Prose about the past (a changelog, a dated plan) shows up too;
 // each line is for a person to judge, and only code and config lines fail the check.
-import { P, dirOf, isKubectlName, literal, norm, probe, reach } from './paths.mjs'
+import { P, cdHere, dirOf, isKubectlName, literal, norm, probe, reach } from './paths.mjs'
 import { BOUND, SERVICE_SRC, TOKEN, bareHits, inRegex, kindOf, trimToken } from './rewrite.mjs'
 import { PATCHES, protectedToken } from './patches.mjs'
 import { DISSOLVED, mapPath, unmapPath } from './layout.mjs'
@@ -35,6 +35,9 @@ export function residuals(files, read, ctx) {
       const first = body.split('/')[0]
       const look = literal(body).replace(/\/$/, '')
       if (!body || protectedToken(old, body) || inRegex(kind, text, m.index, m[1], tok) || isKubectlName(text, m.index)) continue
+      // After `cd <folder> &&` on the line, a path that folder has is its own.
+      const cd = cdHere(text, m.index)
+      if (cd && ctx.newTree.has(P.join(cd, first))) continue
       // Read from the file's own folder when as much of it exists there (as the rewrite decides).
       if (ctx.newTree.has(P.join(dirOf(file), first)) && reach(ctx.newTree, dirOf(file), look) >= reach(ctx.oldTree, '', look)) continue
       // Under a dissolved folder's name, a path that is none of its moved files means a service's own folder.

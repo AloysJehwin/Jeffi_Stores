@@ -182,6 +182,15 @@ test("kubectl's deploy/<name> names a Deployment, not the folder", () => {
   assert.deepEqual(residuals(['infra/deploy/k8s/z.sh'], () => moved, ctx()), [])
 })
 
+test("a path after cd <folder> && on the line is that folder's", () => {
+  const c = () => makeContext([...NEW, 'messaging-service/scripts/seed-catalog.ts'])
+  const sh = '(cd messaging-service && node --import tsx scripts/$script)\n(cd messaging-service && make) && node scripts/a.mjs\nnode scripts/a.mjs\n'
+  const want = sh.replace(') && node scripts/', ') && node infra/scripts/').replace('\nnode scripts/', '\nnode infra/scripts/')
+  const f = 'infra/deploy/test-store/db.sh'
+  assert.equal(rewriteText({ old: unmapPath(f), new: f }, sh, c()).text, want)
+  assert.deepEqual(residuals([f], () => want, c()), [])
+})
+
 test('end to end on a small repository: move, rewrite, check', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-move-'))
   const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(dir, '.none'), GIT_CONFIG_NOSYSTEM: '1' }
