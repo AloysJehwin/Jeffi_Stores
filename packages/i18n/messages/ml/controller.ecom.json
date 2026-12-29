@@ -4441,7 +4441,10 @@
         "name": "പേര്",
         "source": "അവർ എവിടെയാണ് പറഞ്ഞത്",
         "sourcePlaceholder": "ഉദാ. Google",
-        "review": "റിവ്യൂ"
+        "review": "റിവ്യൂ",
+        "hide": "ഈ റിവ്യൂ മറയ്ക്കുക",
+        "hidden": "മറച്ച റിവ്യൂകൾ ({count})",
+        "showAgain": "വീണ്ടും കാണിക്കുക"
       },
       "stats": {
         "title": "കണക്കുകൾ",

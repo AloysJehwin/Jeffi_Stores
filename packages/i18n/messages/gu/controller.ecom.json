@@ -4441,7 +4441,10 @@
         "name": "નામ",
         "source": "તેમણે ક્યાં કહ્યું",
         "sourcePlaceholder": "દા.ત. Google",
-        "review": "રિવ્યૂ"
+        "review": "રિવ્યૂ",
+        "hide": "આ રિવ્યૂ છુપાવો",
+        "hidden": "છુપાવેલા રિવ્યૂ ({count})",
+        "showAgain": "ફરી બતાવો"
       },
       "stats": {
         "title": "આંકડા",

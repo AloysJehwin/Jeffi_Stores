@@ -4441,7 +4441,10 @@
         "name": "नाव",
         "source": "त्यांनी हे कुठे म्हटले",
         "sourcePlaceholder": "उदा. Google",
-        "review": "अभिप्राय"
+        "review": "अभिप्राय",
+        "hide": "हा अभिप्राय लपवा",
+        "hidden": "लपवलेले अभिप्राय ({count})",
+        "showAgain": "पुन्हा दाखवा"
       },
       "stats": {
         "title": "आकडेवारी",

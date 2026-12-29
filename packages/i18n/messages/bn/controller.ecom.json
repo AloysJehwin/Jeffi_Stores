@@ -4441,7 +4441,10 @@
         "name": "নাম",
         "source": "তাঁরা কোথায় বলেছেন",
         "sourcePlaceholder": "যেমন: Google",
-        "review": "রিভিউ"
+        "review": "রিভিউ",
+        "hide": "এই রিভিউটি লুকান",
+        "hidden": "লুকানো রিভিউ ({count})",
+        "showAgain": "আবার দেখান"
       },
       "stats": {
         "title": "সংখ্যা",

@@ -4460,7 +4460,10 @@
         "name": "Name",
         "source": "Where they said it",
         "sourcePlaceholder": "e.g. Google",
-        "review": "Review"
+        "review": "Review",
+        "hide": "Hide this review",
+        "hidden": "Hidden reviews ({count})",
+        "showAgain": "Show again"
       },
       "stats": {
         "title": "Numbers",
