@@ -2,7 +2,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import { startBackground, stopBackground } from './box-bg.mjs'
-import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, JOBS_SLICE, usedGb, reserveFor, ensureGraphify, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
+import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, JOBS_SLICE, usedGb, reserveFor, ensureGraphify, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall, readJson, stateFile } from './box-lib.mjs'
 
 // ── run ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function job(branch, script, { env = {}, heavy = true, logFile, quiet, name = script } = {}) {
@@ -214,7 +214,10 @@ export async function cmdCheck(a) {
     }
   }
   if (!steps.length) die('nothing to check: give --tsc, --lint, --unit, --unit-project, --unit-all, --integration, --rtl, --db, --conventions, --i18n, --ratchets or --ci')
-  const { sha } = await sync(branch, { quiet })
+  await sync(branch, { quiet })
+  // Held over every step: a second run on the branch would else move the copy between two of them.
+  const hold = await lockOrSay(`w-${slugOf(branch)}`, { shared: true, wait: 3600 }, `… waiting: ${branch}'s copy is being synced`)
+  const { sha = '' } = readJson(stateFile(branch), {})
   const logs = `${ROOT}/logs/${slugOf(branch)}`
   fs.mkdirSync(logs, { recursive: true })
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
@@ -236,6 +239,7 @@ export async function cmdCheck(a) {
       log(lines.slice(-120).join('\n').replace(/\x1b\[[0-9;]*m/g, ''))
     }
   }
+  hold()
   log(`\n━━ ${branch} @ ${sha.slice(0, 12)}`)
   for (const r of results) log(`${r.code === 0 ? 'PASS' : 'FAIL'}  ${r.name.padEnd(34)} ${mins(r.ms).padStart(7)}  ${r.code === 0 ? '' : r.logFile}`)
   return results.every(r => r.code === 0) ? 0 : 1
