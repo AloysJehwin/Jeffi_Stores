@@ -295,6 +295,18 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- The mails to listed shops (new tables: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'outreach_mail_threads_shop_id_fkey' AND conrelid = 'public.outreach_mail_threads'::regclass) THEN
+    ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_shop_id_fkey FOREIGN KEY (shop_id) REFERENCES public.outreach_shops(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'outreach_mails_thread_id_fkey' AND conrelid = 'public.outreach_mails'::regclass) THEN
+    ALTER TABLE ONLY public.outreach_mails ADD CONSTRAINT outreach_mails_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.outreach_mail_threads(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
 -- eBay's tables (new tables: nothing to validate).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_product_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
@@ -319,18 +331,6 @@ END $$;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_order_contacts_order_fkey' AND conrelid = 'public.ebay_order_contacts'::regclass) THEN
     ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
-  END IF;
-END $$;
-
--- The mails to listed shops (new tables: nothing to validate).
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'outreach_mail_threads_shop_id_fkey' AND conrelid = 'public.outreach_mail_threads'::regclass) THEN
-    ALTER TABLE ONLY public.outreach_mail_threads ADD CONSTRAINT outreach_mail_threads_shop_id_fkey FOREIGN KEY (shop_id) REFERENCES public.outreach_shops(id) ON DELETE SET NULL;
-  END IF;
-END $$;
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'outreach_mails_thread_id_fkey' AND conrelid = 'public.outreach_mails'::regclass) THEN
-    ALTER TABLE ONLY public.outreach_mails ADD CONSTRAINT outreach_mails_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.outreach_mail_threads(id) ON DELETE CASCADE;
   END IF;
 END $$;
 
