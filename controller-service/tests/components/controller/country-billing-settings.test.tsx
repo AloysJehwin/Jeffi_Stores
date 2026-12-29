@@ -40,13 +40,28 @@ describe('CountryBillingSettings', () => {
   it('says invoices abroad stop without a LUT for this year, and saves one', async () => {
     render(<CountryBillingSettings view={founder} onSaved={() => {}} />)
     expect(document.body.textContent).toContain('No LUT for 2026-27: stores abroad get no invoice until one is entered.')
-    fireEvent.change(screen.getByLabelText('LUT number'), { target: { value: 'AD330426000123X' } })
     fireEvent.click(screen.getByRole('button', { name: '2027-28' }))
+    fireEvent.change(screen.getByLabelText('LUT number'), { target: { value: 'AD330426000123X' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save LUT' }))
     await waitFor(() => expect(calls[0].body).toEqual({ lut: { number: 'AD330426000123X', year: '2027-28' } }))
     cleanup()
     render(<CountryBillingSettings view={{ ...founder, lut: { number: 'AD330426000123X', year: '2026-27' } }} onSaved={() => {}} />)
     expect(document.body.textContent).not.toContain('No LUT for')
+  })
+
+  it('keeps a letter for each financial year, showing the one of the year picked', async () => {
+    const luts = { '2025-26': 'AD330425000999X', '2026-27': 'AD330426000123X' }
+    render(<CountryBillingSettings view={{ ...founder, lut: { number: luts['2026-27'], year: '2026-27' }, luts }} onSaved={() => {}} />)
+    const field = screen.getByLabelText('LUT number') as HTMLInputElement
+    expect(field.value).toBe('AD330426000123X')
+    expect(document.body.textContent).not.toContain('No LUT for')
+    fireEvent.click(screen.getByRole('button', { name: '2025-26' }))
+    expect(field.value).toBe('AD330425000999X')
+    fireEvent.click(screen.getByRole('button', { name: '2027-28' }))
+    expect(field.value).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: '2025-26' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save LUT' }))
+    await waitFor(() => expect(calls[0].body).toEqual({ lut: { number: 'AD330425000999X', year: '2025-26' } }))
   })
 
   it('shows staff the settings without letting them change anything', async () => {

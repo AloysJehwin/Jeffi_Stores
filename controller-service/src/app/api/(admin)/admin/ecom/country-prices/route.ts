@@ -4,7 +4,7 @@ import {
   PLATFORM_PROVIDERS, PRICE_ROUNDINGS, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, SHOWCASE_ITEMS, SHOWCASE_MONTHLY_ITEMS, SHOWCASE_PRICES_INR, bookItem,
 } from '@jeffi/pricing'
 import { parseBody } from '@/lib/shared/validate'
-import { billedCurrencies, exportLut, lutYearNow } from '@controller/lib/region/billing-settings'
+import { billedCurrencies, exportLuts, lutYearNow } from '@controller/lib/region/billing-settings'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { PRICED_COUNTRIES, countrySets, saveDraft, storesPerSet } from '@controller/lib/region/country-prices'
 import { countryPricesGate } from '@controller/lib/region/country-prices-access'
@@ -14,20 +14,22 @@ export const dynamic = 'force-dynamic'
 
 // Console → Pricing → Countries: each country's prices abroad. GET: every version, the stores on each, India's plan totals
 // and Showcase prices (what a country's prices are made from), the providers, the switch, the currencies charged, the
-// export invoices' LUT and whether the caller decides them (the founder). PUT: save a country's draft.
+// export invoices' LUT of each financial year and whether the caller decides them (the founder). PUT: save a country's draft.
 
 export async function GET(request: NextRequest) {
   const caller = await countryPricesGate(request, 'read')
   if (caller instanceof Response) return caller
-  const [sets, stores, enabled, india, billed, lut] = await Promise.all([
-    countrySets(), storesPerSet(), intlBillingEnabled(), planPricesFor('IN', { fresh: true }), billedCurrencies(), exportLut(),
+  const [sets, stores, enabled, india, billed, luts] = await Promise.all([
+    countrySets(), storesPerSet(), intlBillingEnabled(), planPricesFor('IN', { fresh: true }), billedCurrencies(), exportLuts(),
   ])
+  const lutYear = lutYearNow()
   return NextResponse.json({
     enabled,
     billed,
     canDecide: caller.founder,
-    lut,
-    lutYear: lutYearNow(),
+    lut: luts[lutYear] ? { number: luts[lutYear], year: lutYear } : null,
+    luts,
+    lutYear,
     providers: PLATFORM_PROVIDERS,
     countries: PRICED_COUNTRIES,
     proposal: { asOf: PROPOSAL_RATES_AS_OF, sets: PROPOSED_SETS },
@@ -49,6 +51,8 @@ const Body = z.object({
   planPrices: z.record(z.string().max(40), z.record(z.string().max(20), z.number().positive().max(1_000_000))).optional(),
   itemPrices: z.record(z.string().max(40), z.number().positive().max(1_000_000)).optional(),
   note: z.string().trim().max(500).nullable().optional(),
+  // The open draft the editor started from, or null for none: a draft saved since answers 409.
+  updatedAt: z.string().datetime({ offset: true }).nullable(),
 })
 
 export async function PUT(request: NextRequest) {
@@ -57,5 +61,5 @@ export async function PUT(request: NextRequest) {
   const parsed = parseBody(Body, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   const result = await saveDraft(parsed.data, caller.actor)
-  return result.ok ? NextResponse.json(result) : NextResponse.json(result, { status: 400 })
+  return result.ok ? NextResponse.json(result) : NextResponse.json(result, { status: result.error === 'changed' ? 409 : 400 })
 }

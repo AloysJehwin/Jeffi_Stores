@@ -31,6 +31,8 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 vi.mock('@/lib/auth/plan-gate', () => ({ invalidatePlanCache: vi.fn() }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: vi.fn() }))
+const versions = vi.hoisted(() => ({ holdPriceVersion: vi.fn() }))
+vi.mock('@/lib/billing/price-version', () => versions)
 vi.mock('@/lib/billing/ad-free', () => ({ AD_FREE_PRICE_INR: 500 }))
 vi.mock('@/lib/billing/messaging-addon', () => ({ getMessagingAddonPricing: vi.fn().mockResolvedValue({ priceInr: 500 }) }))
 const rz = vi.hoisted(() => ({ cancelSubscription: vi.fn(), refundPayment: vi.fn(), getSubscription: vi.fn() }))
@@ -164,10 +166,14 @@ describe('subscription.charged', () => {
   it("records a charge in its subscription's currency at its rate", async () => {
     st.subs.sub_cur = sub({ amountPaise: 4698, currency: 'USD', inrRate: 84 })
     st.lines = [line({ kind: 'store_plan', amountPaise: 3999, currency: 'USD' }), line({ amountPaise: 699, currency: 'USD' })]
-    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_usd', amount: 4698, currency: 'USD' }), ctx)
+    // Paid at 23:50 in India on 31 March 2027: the charge falls in the year 2026-27.
+    const paidAt = Date.UTC(2027, 2, 31, 18, 20) / 1000
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_usd', amount: 4698, currency: 'USD', created_at: paidAt }), ctx)
     expect(sqls('INSERT INTO billing_charges')[0].params.slice(-2)).toEqual(['USD', 84])
-    // Invoiced in dollars, its rupee value at the rate: $46.98 × 84.
-    expect(issuePlatformInvoiceLater).toHaveBeenCalledWith(expect.objectContaining({ externalRef: 'pay_usd', amountInr: 3946.32, own: { currency: 'USD', amount: 46.98, inrRate: 84 } }))
+    // Invoiced in dollars, its rupee value at the rate: $46.98 × 84, under the letter of the day it was charged.
+    expect(issuePlatformInvoiceLater).toHaveBeenCalledWith(
+      expect.objectContaining({ externalRef: 'pay_usd', amountInr: 3946.32, own: { currency: 'USD', amount: 46.98, inrRate: 84 }, day: '2027-03-31' })
+    )
   })
 
   it('refuses and logs a payment in another currency than its subscription', async () => {
@@ -258,6 +264,37 @@ describe('a replacement taking effect', () => {
     await onBillingSubscription('subscription.authenticated', ev('sub_cur'), ctx)
     expect(sqls("SET subscription_status = 'authenticated'")).toHaveLength(1)
     expect(rz.cancelSubscription).not.toHaveBeenCalled()
+  })
+})
+
+describe('the price version of a bill abroad', () => {
+  const noted = { notes: { tenant_id: T, price_set_id: 'set-us' } }
+
+  it('is fixed by its first payment or authorisation, from the checkout notes', async () => {
+    versions.holdPriceVersion.mockResolvedValue('set-us')
+    st.subs.sub_cur = sub({ status: 'created', currency: 'USD', inrRate: 1 / 0.012 })
+    await onBillingSubscription('subscription.authenticated', ev('sub_cur', null, noted), ctx)
+    expect(versions.holdPriceVersion).toHaveBeenCalledWith(T, 'set-us')
+    st.subs.sub_cur = sub({ currency: 'USD', inrRate: 1 / 0.012 })
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_usd', amount: 4698, currency: 'USD' }, noted), ctx)
+    expect(versions.holdPriceVersion).toHaveBeenCalledTimes(2)
+  })
+
+  it('is left alone for rupees, a replaced subscription or a checkout without a note, and a failure never stops the charge', async () => {
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_1', amount: 50000 }, noted), ctx)
+    st.subs.sub_old = sub({ id: 'bs-old', razorpaySubscriptionId: 'sub_old', status: 'superseded', isCurrent: false, currency: 'USD' })
+    await onBillingSubscription('subscription.charged', ev('sub_old', { id: 'pay_2', amount: 4698, currency: 'USD' }, noted), ctx)
+    st.subs.sub_cur = sub({ currency: 'USD' })
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_3', amount: 4698, currency: 'USD' }), ctx)
+    expect(versions.holdPriceVersion).not.toHaveBeenCalled()
+
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    versions.holdPriceVersion.mockRejectedValue(new Error('db down'))
+    st.calls = []
+    await onBillingSubscription('subscription.charged', ev('sub_cur', { id: 'pay_4', amount: 4698, currency: 'USD' }, noted), ctx)
+    expect(err).toHaveBeenCalledWith(`[billing:webhook] ${T}: version set-us not fixed: db down`)
+    expect(sqls('INSERT INTO billing_charges')).toHaveLength(1)
+    err.mockRestore()
   })
 })
 

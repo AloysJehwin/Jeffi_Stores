@@ -80,6 +80,15 @@ describe('PUT /api/admin/ecom/[tenantId]/region', () => {
     expect(await res.json()).toMatchObject({ code: 'locked', tables: ['orders'] })
   })
 
+  it("409s a country change while the workspace's billing holds it, saying what holds it", async () => {
+    region.setStoreRegion.mockResolvedValue({ ok: false, status: 409, code: 'billing', reason: 'wallet' })
+    const held = await put({ region: { country: 'FR' } })
+    expect(held.status).toBe(409)
+    expect(await held.json()).toMatchObject({ code: 'billing', reason: 'wallet', error: expect.stringContaining('wallet holds money') })
+    region.setStoreRegion.mockResolvedValue({ ok: false, status: 409, code: 'billing', reason: 'subscription' })
+    expect(await (await put({ region: { country: 'FR' } })).json()).toMatchObject({ reason: 'subscription', error: expect.stringContaining('running subscription') })
+  })
+
   it('passes a refused field and an unknown store through', async () => {
     region.setStoreRegion.mockResolvedValue({ ok: false, status: 400, code: 'invalid', field: 'timeZone' })
     const bad = await put({ region: { timeZone: 'Mars/Base' } })

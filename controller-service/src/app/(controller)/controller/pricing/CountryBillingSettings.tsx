@@ -14,6 +14,8 @@ export interface BillingSettingsView {
   billed: string[]
   canDecide: boolean
   lut: { number?: string | null; year?: string | null } | null
+  /** The letter of each financial year: { '2026-27': 'AD33…' }. */
+  luts?: Record<string, string>
   /** This financial year, as a letter names it: '2026-27'. */
   lutYear: string
 }
@@ -23,15 +25,18 @@ const BASE = '/api/admin/ecom/country-prices/billing'
 const CURRENCIES = [...new Set([RUPEE, ...PLATFORM_PROVIDERS.flatMap(p => p.currencies)])].filter(c => c === RUPEE || !!providerFor(c))
 const yearsAround = (year: string) => [-1, 0, 1].map(n => Number(year.slice(0, 4)) + n).map(y => `${y}-${String(y + 1).slice(-2)}`)
 
-/** Beside the countries' prices: the currencies bills are charged in and the export invoices' LUT, both the founder's. */
+/** Beside the countries' prices: the currencies bills are charged in and the export invoices' LUT of each financial year
+ *  (an invoice names the one of the year it was charged in), both the founder's. */
 export default function CountryBillingSettings({ view, onSaved }: { view: BillingSettingsView; onSaved: () => void }) {
   const t = useTranslations('controller.console')
   const toast = useActionToast()
+  const letterOf = (y: string) => view.luts?.[y] ?? (view.lut?.year === y ? view.lut.number ?? '' : '')
   const [ticked, setTicked] = useState(view.billed)
-  const [number, setNumber] = useState(view.lut?.number ?? '')
-  const [year, setYear] = useState(view.lut?.year || view.lutYear)
+  const [number, setNumber] = useState(letterOf(view.lutYear))
+  const [year, setYear] = useState(view.lutYear)
   const [busy, setBusy] = useState<'billed' | 'lut' | null>(null)
-  const holds = !!view.lut?.number && view.lut.year === view.lutYear
+  const holds = !!letterOf(view.lutYear)
+  const pickYear = (y: string) => (setYear(y), setNumber(letterOf(y)))
 
   const save = async (part: 'billed' | 'lut') => {
     setBusy(part)
@@ -79,7 +84,7 @@ export default function CountryBillingSettings({ view, onSaved }: { view: Billin
             <SegmentedControl
               options={yearsAround(view.lutYear).map(y => ({ value: y, label: y }))}
               value={year}
-              onChange={setYear}
+              onChange={pickYear}
               ariaLabel={t('pricing.countries.lut.year')}
               disabled={!view.canDecide}
             />

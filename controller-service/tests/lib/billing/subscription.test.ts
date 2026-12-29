@@ -35,7 +35,7 @@ vi.mock('@/lib/payments/wallet', () => wallet)
 import { applyChange, planChange, isPaying } from '@controller/lib/billing/subscription'
 import { PaymentAbroadOff } from '@controller/lib/region/intl-billing'
 import { storeTermsOf, type TermsSet } from '@jeffi/pricing'
-import { CurrencyNotCharged } from '@controller/lib/billing/currency'
+import { CurrencyNotCharged, NoPriceVersion } from '@controller/lib/billing/currency'
 import { DAY, NOW, T, iso, line, sub } from './fixtures'
 
 const RUPEE_BOOK = { currency: 'INR', fx: null, month: (inr: number) => inr, unit: (inr: number) => inr, own: () => null, normal: (n: number) => n }
@@ -386,16 +386,16 @@ describe("applyChange in the store's own currency", () => {
     rz.cancelSubscription.mockResolvedValue({ status: 'cancelled', endsAt: null })
   })
 
-  it("charges a first bill in dollars at the version's prices and keeps that version", async () => {
+  it("charges a first bill in dollars at the version's prices, noting the version for its first payment to fix", async () => {
     const r = await applyChange(T, { add: [{ kind: 'store_plan', inrMonth: 2999 }, { kind: 'ad_free' }], immediate: true }, payer)
     expect(r.status).toBe('checkout')
     // $39.99 for the plan (₹2,999 at 0.0132 a rupee), $6.99 ad-free (₹500): one bill in cents.
-    expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 3999 + 699, currency: 'USD' })
+    expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 3999 + 699, currency: 'USD', notes: { billing: '1', price_set_id: 'set-us' } })
     if (r.status === 'checkout') expect(r.quote).toMatchObject({ currency: 'USD', monthlyPaise: 4698 })
     const insert = db.calls.find(c => c.sql.includes('INSERT INTO billing_subscriptions'))!
     expect(insert.params.slice(14, 16)).toEqual(['USD', 1 / 0.012])
-    expect(prices.fixTenantPrices).toHaveBeenCalledWith(T, 'US', null, 'set-us')
-    expect(wallet.setWalletRate).toHaveBeenCalledWith(T, expect.objectContaining({ currency: 'USD', perInr: 0.012 * 1.1, setId: 'set-us' }), { first: true })
+    expect(prices.fixTenantPrices).not.toHaveBeenCalled()
+    expect(wallet.setWalletRate).not.toHaveBeenCalled()
     expect(db.calls.filter(c => c.sql.includes('INSERT INTO billing_lines')).map(c => [c.params[1], c.params[3], c.params[8]])).toEqual([
       ['store_plan', 3999, 'USD'],
       ['ad_free', 699, 'USD'],
@@ -432,6 +432,20 @@ describe("applyChange in the store's own currency", () => {
     expect((await applyChange(T, { remove: [{ kind: 'ad_free' }] }, payer)).status).toBe('scheduled')
     expect(rz.createBillingSubscription.mock.calls[0][0]).toMatchObject({ amountPaise: 3999, currency: 'USD' })
     expect(prices.fixTenantPrices).not.toHaveBeenCalled()
+  })
+
+  it('refuses a bill in dollars whose terms have no version, a lower one too; a replacement keeps the rate it replaces', async () => {
+    db.lines = [row(store({ amountPaise: 3999, currency: 'USD' })), row(line({ amountPaise: 699, currency: 'USD' }))]
+    db.current = subRow(sub({ amountPaise: 4698, currency: 'USD', inrRate: 80, currentStart: iso(Date.now() - 15 * DAY), currentEnd: iso(Date.now() + 15 * DAY) }))
+    prices.storeMoney.mockResolvedValue({ ...dollars(), terms: storeTermsOf({ india: false, switchOn: true, ticked: ['INR', 'USD'], fixed: null, live: null, subscribed: 'USD' }) })
+    await expect(applyChange(T, { remove: [{ kind: 'ad_free' }] }, payer)).rejects.toBeInstanceOf(NoPriceVersion)
+    await expect(applyChange(T, { add: [{ kind: 'messaging_addon', ref: 'both' }] }, payer)).rejects.toBeInstanceOf(NoPriceVersion)
+    expect(rz.createBillingSubscription).not.toHaveBeenCalled()
+
+    prices.storeMoney.mockResolvedValue(dollars())
+    expect((await applyChange(T, { remove: [{ kind: 'ad_free' }] }, payer)).status).toBe('scheduled')
+    const insert = db.calls.find(c => c.sql.includes('INSERT INTO billing_subscriptions'))!
+    expect(insert.params.slice(14, 16)).toEqual(['USD', 80])
   })
 
   it('gives new lines the currency of the bill they are planned on', () => {

@@ -1,10 +1,13 @@
 import 'server-only'
 import { RUPEE, minorDigits, shownMinor, type StoreTerms, type WalletRate } from '@jeffi/pricing'
-import { setWalletRate, type TenantWallet, type WalletLedgerEntry } from '@/lib/payments/wallet'
-import { fixTenantPrices } from '@controller/lib/region/country-prices'
+import { getTenantWallet, type TenantWallet, type WalletLedgerEntry } from '@/lib/payments/wallet'
+import type { PlatformPay } from '@/lib/billing/platform-pay'
+import { storeTerms } from '@controller/lib/region/country-prices'
+import { platformPay } from '@controller/lib/region/intl-billing'
 
 // The wallet abroad: the ledger stays rupees. A store paying the platform in its own currency sees, tops up and spends
-// its wallet in it at the rate of the price version it pays (store-core wallet.ts keeps the rate on the wallet).
+// its wallet in it at the rate of the price version it pays (store-core wallet.ts keeps the rate on the wallet, and
+// billing/price-version.ts fixes it when the first payment arrives).
 
 export const MIN_TOPUP_INR = 100
 const CHOICES_INR = [500, 1000, 2500, 5000]
@@ -36,22 +39,26 @@ export function topupChoices(r: WalletRate): WalletOwn {
   return { currency: r.currency, min: Math.ceil(MIN_TOPUP_INR * r.perInr), amounts: [...new Set(CHOICES_INR.map(a => niceUp(a * r.perInr)))] }
 }
 
-/** Before a payment in the store's own currency: its version is fixed and its wallet is shown at that version's rate. */
-export async function holdWalletRate(tenantId: string, r: OwnRate): Promise<void> {
-  await fixTenantPrices(tenantId, r.country, null, r.setId)
-  const s = await setWalletRate(tenantId, r, { first: true })
-  if (!s.ok) throw new Error(s.error)
+/** What a top-up is in, for the Wallet page and the top-up route alike: how the store pays, and its own currency's rate. */
+export async function topupTerms(tenantId: string): Promise<{ pay: PlatformPay; terms: StoreTerms | null; own: OwnRate | null }> {
+  const pay = await platformPay(tenantId)
+  const terms = pay === 'card' ? await storeTerms(tenantId) : null
+  return { pay, terms, own: terms ? walletRateOf(terms) : null }
 }
 
 export type ShownEntry = Omit<WalletLedgerEntry, 'amount'> & { amount: number }
+export type ShownWallet = { balance: number; minBalance: number; currency: string; ledger: ShownEntry[]; own: WalletOwn | null }
 
-/** The wallet as the store sees it: its own currency's amounts when it has one, its rupees as stored otherwise. */
-export function shownWallet(w: TenantWallet): { balance: number; minBalance: number; currency: string; ledger: ShownEntry[]; own: WalletOwn | null } {
+/** Rupees as a wallet at `rate` shows them, in its currency; as they are without one. */
+export const shownInr = (inr: number, rate: WalletRate | null | undefined): number => (rate ? shownMinor(inr, rate) / 10 ** minorDigits(rate.currency) : inr)
+
+/** The wallet as the store sees it: at `rate` (its own, stored one unless given), its rupees as stored without one. */
+export function shownWallet(w: TenantWallet, rate: WalletRate | null | undefined = w.shown): ShownWallet {
   const ledger = w.ledger.map(e => ({ ...e, amount: Number(e.amount) }))
-  const r = w.shown
+  const r = rate ?? null
   if (!r) return { balance: w.balance, minBalance: w.minBalance, currency: w.currency, ledger, own: null }
   const unit = 10 ** minorDigits(r.currency)
-  const shown = (inr: number) => shownMinor(inr, r) / unit
+  const shown = (inr: number) => shownInr(inr, r)
   return {
     balance: shown(w.balance),
     minBalance: shown(w.minBalance),
@@ -60,4 +67,27 @@ export function shownWallet(w: TenantWallet): { balance: number; minBalance: num
     ledger: ledger.map(e => ({ ...e, amount: e.amount_minor != null && e.currency?.trim() === r.currency ? Number(e.amount_minor) / unit : shown(e.amount) })),
     own: topupChoices(r),
   }
+}
+
+/** The rate the owner's pages show a wallet at: paying by card, the one its top-ups are charged at; else its stored one. */
+export const pageRate = (w: TenantWallet, t: { pay: PlatformPay; own: OwnRate | null }): WalletRate | null => (t.pay === 'card' ? t.own : (w.shown ?? null))
+
+/** What the pages that spend from the wallet show of it: its balance in its currency, and how many units a rupee is
+ *  (1 in rupees), so a cost in rupees reads in it too. */
+export type ShownBalance = { balance: number; currency: string; perInr: number }
+export const shownBalance = (w: Pick<ShownWallet, 'balance' | 'currency'> & { rate: WalletRate | null }): ShownBalance => ({
+  balance: w.balance,
+  currency: w.currency,
+  perInr: w.rate?.perInr ?? 1,
+})
+
+/** The wallet as the owner's pages show it (the Wallet page, the overview, Messaging, Documents, Subscribe), the rate it is
+ *  shown at (null: rupees) and, in `inr`, its rupees. */
+export async function ownerWallet(
+  tenantId: string,
+  ledgerLimit = 0
+): Promise<ShownWallet & { pay: PlatformPay; unlimited: boolean; rate: WalletRate | null; inr: { balance: number; minBalance: number } }> {
+  const [w, t] = await Promise.all([getTenantWallet(tenantId, ledgerLimit), topupTerms(tenantId)])
+  const rate = pageRate(w, t)
+  return { ...shownWallet(w, rate), pay: t.pay, unlimited: w.unlimited, rate, inr: { balance: w.balance, minBalance: w.minBalance } }
 }

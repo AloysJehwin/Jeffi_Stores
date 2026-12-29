@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
-import { indiaDay, lutYearOf } from '@jeffi/gst'
 
 const next = vi.hoisted(() => ({ after: vi.fn() }))
 vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<typeof import('next/server')>()), after: next.after }))
@@ -43,19 +42,20 @@ describe('PUT /api/admin/ecom/country-prices/billing', () => {
     expect(scopes.hasScope).toHaveBeenCalledWith('controller', [], 'ecom_billing:write')
   })
 
-  it('sends the invoices held for want of a letter once one holds today, after answering', async () => {
-    const year = lutYearOf(indiaDay())
-    settings.saveExportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year })
-    await put({ lut: { number: 'AD330426000123X', year } })
+  it("sends the invoices held for want of a letter once one is saved, a past year's too, after answering", async () => {
+    settings.saveExportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year: '2026-27' })
+    await put({ lut: { number: 'AD330426000123X', year: '2026-27' } })
     expect(next.after).toHaveBeenCalledTimes(1)
     expect(invoices.issueHeldInvoices).not.toHaveBeenCalled()
     await next.after.mock.calls[0][0]()
     expect(invoices.issueHeldInvoices).toHaveBeenCalledTimes(1)
+    // A late March charge whose letter is entered after 1 April still goes out under it.
+    settings.saveExportLut.mockResolvedValueOnce({ number: 'AD330425000999X', year: '2025-26' })
+    await put({ lut: { number: 'AD330425000999X', year: '2025-26' } })
+    expect(next.after).toHaveBeenCalledTimes(2)
     next.after.mockClear()
     settings.saveExportLut.mockResolvedValueOnce(null)
-    await put({ lut: { number: '', year } })
-    settings.saveExportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year: '2019-20' })
-    await put({ lut: { number: 'AD330426000123X', year: '2019-20' } })
+    await put({ lut: { number: '', year: '2026-27' } })
     await put({ currencies: ['USD'] })
     expect(next.after).not.toHaveBeenCalled()
   })

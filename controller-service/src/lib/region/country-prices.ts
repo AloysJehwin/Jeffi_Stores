@@ -1,7 +1,7 @@
 import 'server-only'
 import {
-  PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit, minorDigits, normalPrice, ownItemPrice, ownPlanPrice, perInr, ruleProblem, storeTermsOf,
-  type CountryPriceRule, type PriceRounding, type StoreTerms, type TermsSet,
+  PROPOSAL_RATES_AS_OF, PROPOSED_SETS, localMonthly, localUnit, minorDigits, normalPrice, ownItemPrice, ownPlanPrice, perInr, proposedSet, rateProblem,
+  ruleProblem, storeTermsOf, type CountryPriceRule, type PriceRounding, type StoreTerms, type TermsSet,
 } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { controllerAudit } from '@/lib/controller-auth/audit'
@@ -26,7 +26,13 @@ export interface CountrySet extends CountryPriceRule {
   confirmedAt: string | null
 }
 
-export type DraftInput = Omit<CountryPriceRule, 'planPrices'> & { planPrices?: CountryPriceRule['planPrices']; rateSource?: string | null; note?: string | null }
+/** `updatedAt`: the draft the editor started from, or null when it started without one (a change since is refused). */
+export type DraftInput = Omit<CountryPriceRule, 'planPrices'> & {
+  planPrices?: CountryPriceRule['planPrices']
+  rateSource?: string | null
+  note?: string | null
+  updatedAt?: string | null
+}
 export interface Actor {
   id: string | null
   email: string | null
@@ -94,26 +100,45 @@ export async function storesPerSet(): Promise<Record<string, number>> {
 
 export type DraftResult = { ok: true; set: CountrySet } | { ok: false; error: string }
 
-/** Save the country's draft (one per country): a new one, or the open one changed. Nothing is in force before it is confirmed. */
+/** The rate a country's new one is checked against: its last confirmed rate in that currency, else the proposal's. */
+async function rateAgainst(country: string, currency: string): Promise<number | null> {
+  const live = await liveSet(country)
+  if (live?.currency === currency) return live.rate
+  const p = proposedSet(country)
+  return p?.currency === currency ? p.rate : null
+}
+
+/**
+ * Save the country's draft (one per country): a new one, or the open one the editor started from. Refused as 'changed'
+ * when that is no longer the open draft (its updated_at as the page got it: milliseconds, as pg reads it). Nothing is in
+ * force before it is confirmed.
+ */
 export async function saveDraft(input: DraftInput, actor: Actor): Promise<DraftResult> {
   const country = normalCountry(input.country)
   if (!country || !PRICED_COUNTRIES.includes(country)) return { ok: false, error: 'country' }
   const rule: CountryPriceRule = { ...input, country, currency: input.currency.trim().toUpperCase(), planPrices: input.planPrices ?? {}, itemPrices: input.itemPrices ?? {} }
-  const problem = ruleProblem(rule)
+  const problem = ruleProblem(rule) ?? rateProblem(rule.rate, await rateAgainst(country, rule.currency))
   if (problem) return { ok: false, error: problem }
-  const { rows } = await q(
-    `INSERT INTO country_price_sets (country, currency, fx_per_inr, fx_as_of, fx_source, factor, rounding, plan_prices, item_prices, note, created_by)
-     VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11)
-     ON CONFLICT (country) WHERE confirmed_at IS NULL DO UPDATE SET
-       currency = EXCLUDED.currency, fx_per_inr = EXCLUDED.fx_per_inr, fx_as_of = EXCLUDED.fx_as_of, fx_source = EXCLUDED.fx_source, factor = EXCLUDED.factor,
-       rounding = EXCLUDED.rounding, plan_prices = EXCLUDED.plan_prices, item_prices = EXCLUDED.item_prices, note = EXCLUDED.note, updated_at = now()
-     RETURNING ${COLS}`,
-    [
-      country, rule.currency, rule.rate, rule.rateAsOf, input.rateSource?.trim() || null, rule.factor, rule.rounding,
-      JSON.stringify(rule.planPrices), JSON.stringify(rule.itemPrices), input.note?.trim() || null, actor.email,
-    ]
-  )
-  return { ok: true, set: toSet(rows[0]) }
+  const values = [
+    country, rule.currency, rule.rate, rule.rateAsOf, input.rateSource?.trim() || null, rule.factor, rule.rounding,
+    JSON.stringify(rule.planPrices), JSON.stringify(rule.itemPrices), input.note?.trim() || null,
+  ]
+  const { rows } = input.updatedAt
+    ? await q(
+        `UPDATE country_price_sets SET currency = $2, fx_per_inr = $3, fx_as_of = $4::date, fx_source = $5, factor = $6, rounding = $7,
+           plan_prices = $8::jsonb, item_prices = $9::jsonb, note = $10, updated_at = now()
+          WHERE country = $1 AND confirmed_at IS NULL AND date_trunc('milliseconds', updated_at) = $11::timestamptz
+          RETURNING ${COLS}`,
+        [...values, input.updatedAt]
+      )
+    : await q(
+        `INSERT INTO country_price_sets (country, currency, fx_per_inr, fx_as_of, fx_source, factor, rounding, plan_prices, item_prices, note, created_by)
+         VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11)
+         ON CONFLICT (country) WHERE confirmed_at IS NULL DO NOTHING
+         RETURNING ${COLS}`,
+        [...values, actor.email]
+      )
+  return rows[0] ? { ok: true, set: toSet(rows[0]) } : { ok: false, error: 'changed' }
 }
 
 /** Drafts from the proposal (packages/pricing) for the countries that have neither a draft nor prices in force. */
@@ -123,7 +148,7 @@ export async function draftProposal(actor: Actor): Promise<number> {
   for (const p of PROPOSED_SETS) {
     if (taken.has(p.country)) continue
     const r = await saveDraft(
-      { ...p, rateAsOf: PROPOSAL_RATES_AS_OF, rateSource: 'ECB (frankfurter.dev); AED from the dollar peg', note: null },
+      { ...p, rateAsOf: PROPOSAL_RATES_AS_OF, rateSource: 'ECB (frankfurter.dev); AED from the dollar peg', note: null, updatedAt: null },
       actor
     )
     if (r.ok) made++
@@ -131,22 +156,28 @@ export async function draftProposal(actor: Actor): Promise<number> {
   return made
 }
 
-export type ConfirmResult = { ok: true; set: CountrySet } | { ok: false; error: 'notFound' | 'notDraft' | 'confirmMismatch' | string }
+export type ConfirmResult = { ok: true; set: CountrySet } | { ok: false; error: 'notFound' | 'notDraft' | 'confirmMismatch' | 'changed' | string }
 
 /**
  * The founder's yes: the draft becomes the country's prices for new subscriptions. `confirm` is the country code typed
- * again. Stores keep the version they pay until staff move them.
+ * again, `updatedAt` the draft's as the founder saw it: a draft saved since is refused as 'changed'. Stores keep the
+ * version they pay until staff move them.
  */
-export async function confirmDraft(id: string, confirm: string, actor: Actor, request?: Request | null): Promise<ConfirmResult> {
+export async function confirmDraft(id: string, seen: { confirm: string; updatedAt: string }, actor: Actor, request?: Request | null): Promise<ConfirmResult> {
   const { rows } = await q(`SELECT ${COLS} FROM country_price_sets WHERE id = $1`, [id])
   if (!rows[0]) return { ok: false, error: 'notFound' }
   const draft = toSet(rows[0])
   if (draft.confirmedAt) return { ok: false, error: 'notDraft' }
-  if (confirm.trim().toUpperCase() !== draft.country) return { ok: false, error: 'confirmMismatch' }
-  const problem = ruleProblem(draft)
+  if (Date.parse(draft.updatedAt) !== Date.parse(seen.updatedAt)) return { ok: false, error: 'changed' }
+  if (seen.confirm.trim().toUpperCase() !== draft.country) return { ok: false, error: 'confirmMismatch' }
+  const problem = ruleProblem(draft) ?? rateProblem(draft.rate, await rateAgainst(draft.country, draft.currency))
   if (problem) return { ok: false, error: problem }
-  const done = await q(`UPDATE country_price_sets SET confirmed_at = now(), confirmed_by = $2 WHERE id = $1 AND confirmed_at IS NULL RETURNING ${COLS}`, [id, actor.email])
-  if (!done.rows[0]) return { ok: false, error: 'notDraft' }
+  const done = await q(
+    `UPDATE country_price_sets SET confirmed_at = now(), confirmed_by = $2
+      WHERE id = $1 AND confirmed_at IS NULL AND date_trunc('milliseconds', updated_at) = $3::timestamptz RETURNING ${COLS}`,
+    [id, actor.email, seen.updatedAt]
+  )
+  if (!done.rows[0]) return { ok: false, error: 'changed' }
   const set = toSet(done.rows[0])
   await controllerAudit({
     actorId: actor.id, actorEmail: actor.email, action: 'confirm', entityType: 'country_price_set', entityId: id,
@@ -237,12 +268,13 @@ export function moneyOf(set: CountryPriceRule): BookMoney {
 
 const ENDED_SUBSCRIPTION = ['cancelled', 'completed', 'expired', 'superseded', 'abandoned']
 
-/** The currency of the store's running subscription (a checkout not paid yet counts), when it has one. */
+/** The currency of the store's running subscription, when it has one: a first checkout not paid yet doesn't count. */
 export async function subscribedCurrency(tenantId: string): Promise<string | null> {
-  const { rows } = await q(`SELECT currency FROM billing_subscriptions WHERE tenant_id = $1 AND is_current AND status <> ALL($2::text[]) LIMIT 1`, [
-    tenantId,
-    ENDED_SUBSCRIPTION,
-  ])
+  const { rows } = await q(
+    `SELECT currency FROM billing_subscriptions
+      WHERE tenant_id = $1 AND is_current AND status <> ALL($2::text[]) AND NOT (status = 'created' AND replaces_id IS NULL) LIMIT 1`,
+    [tenantId, ENDED_SUBSCRIPTION]
+  )
   return rows[0]?.currency ? String(rows[0].currency).trim() : null
 }
 

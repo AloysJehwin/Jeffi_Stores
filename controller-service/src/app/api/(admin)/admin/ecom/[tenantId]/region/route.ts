@@ -53,6 +53,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: await controllerApi('internalServerError'), code: 'failed' }, { status: 500 })
   }
   if (r.ok) return NextResponse.json(r)
-  const key = r.status === 404 ? 'tenantNotFound' : r.status === 400 ? 'invalidBody' : 'notAllowed'
-  return NextResponse.json({ error: await controllerApi(key), code: r.code, field: r.field, tables: r.tables }, { status: r.status })
+  // A country held by the workspace's billing names what holds it: its subscription, or money in its own currency's wallet.
+  const held = r.code === 'billing' ? (r.reason === 'wallet' ? 'regionWalletHeld' : 'regionSubscribed') : null
+  const key = r.status === 404 ? 'tenantNotFound' : r.status === 400 ? 'invalidBody' : (held ?? 'notAllowed')
+  return NextResponse.json({ error: await controllerApi(key), code: r.code, field: r.field, tables: r.tables, reason: r.reason }, { status: r.status })
 }

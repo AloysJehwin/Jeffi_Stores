@@ -23,7 +23,8 @@ export interface ItemTotals {
   inr: number
   monthly: boolean
 }
-export type DraftValues = CountryPriceRule & { rateSource: string | null; note: string | null }
+/** `updatedAt`: the open draft the edit starts from, or null when it starts from none. */
+export type DraftValues = CountryPriceRule & { rateSource: string | null; note: string | null; updatedAt?: string | null }
 
 const ROUNDINGS: PriceRounding[] = ['whole', 'nine', 'cents']
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
@@ -66,14 +67,16 @@ function PriceRow(p: { testId: string; label: ReactNode; india: string; computed
 
 /**
  * A country's draft: rate and its date, factor, rounding, own plan and Showcase prices, with each price as it would be.
- * A bottom sheet on a phone (kit Dialog), its fields one below the other.
+ * A bottom sheet on a phone (kit Dialog), its fields one below the other. `onChanged`: the draft was saved by someone else
+ * meanwhile.
  */
-export default function CountryDraftDialog({ start, plans, items = [], onClose, onSaved }: {
+export default function CountryDraftDialog({ start, plans, items = [], onClose, onSaved, onChanged }: {
   start: DraftValues | null
   plans: PlanTotals[]
   items?: ItemTotals[]
   onClose: () => void
   onSaved: () => void
+  onChanged?: () => void
 }) {
   const t = useTranslations('controller.console')
   const locale = useLocale()
@@ -119,9 +122,10 @@ export default function CountryDraftDialog({ start, plans, items = [], onClose, 
     setSaving(true)
     const { ok, data } = await api<{ error?: string }>('/api/admin/ecom/country-prices', {
       method: 'PUT',
-      json: { ...rule, rateSource: f.rateSource.trim() || null, note: f.note.trim() || null },
+      json: { ...rule, rateSource: f.rateSource.trim() || null, note: f.note.trim() || null, updatedAt: start?.updatedAt ?? null },
     })
     setSaving(false)
+    if (!ok && data?.error === 'changed' && onChanged) return onChanged()
     if (!ok) return setError(data?.error ?? 'generic')
     toast.success(t('pricing.countries.saved'))
     onSaved()

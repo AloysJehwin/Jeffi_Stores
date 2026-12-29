@@ -2,6 +2,7 @@ import 'server-only'
 import { applyPendingPlan, controlPlanePool, setPendingPlan, setSubscriptionStatus, updateTenantPlan } from '@/lib/tenant-registry'
 import { invalidatePlanCache } from '@/lib/auth/plan-gate'
 import { issuePlatformInvoiceLater } from '@/lib/billing/platform-invoice'
+import { holdPriceVersion } from '@/lib/billing/price-version'
 import { cancelSubscription, getSubscription, refundPayment } from '@controller/lib/payments/razorpay-subscriptions'
 import { triggerProvisioning } from '@controller/lib/provisioning/trigger'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
@@ -9,6 +10,7 @@ import { saveDesiredCompute } from '@controller/lib/compute/store'
 import { fireAndForget } from '@controller/lib/attribution/fire'
 import type { ComputeSpec } from '@/lib/compute/spec'
 import { MixedCurrency, RUPEE, minorDigits } from '@jeffi/pricing'
+import { indiaDay } from '@jeffi/gst'
 import { chargedAt, cyclePaise, DAY_MS, listLines, monthlyTotal, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
 import { logRefusal, rupeesOf } from './currency'
 import { getBillingSubscription, subscriptionByRazorpayId, type BillingSubscription } from './subscription'
@@ -53,6 +55,7 @@ export async function onBillingSubscription(type: string, event: any, ctx: Billi
 
   switch (type) {
     case 'subscription.authenticated':
+      await holdNotedVersion(sub, entity)
       if (!stale && sub.status === 'created') await setStatus(sub, 'authenticated')
       // A coupon's first period: a free one starts now, a paid one with its payment.
       if (sub.coupon?.first) {
@@ -65,6 +68,7 @@ export async function onBillingSubscription(type: string, event: any, ctx: Billi
       if (!stale && !ENDED.includes(sub.status) && !GONE.includes(sub.status)) await setStatus(sub, 'active')
       return
     case 'subscription.charged':
+      await holdNotedVersion(sub, entity)
       if (isCouponPayment(sub, payment, eventAt)) return onCouponPayment(sub, payment, eventAt)
       return onCharged(sub, entity, payment, eventAt)
     case 'subscription.pending':
@@ -86,6 +90,13 @@ export async function onBillingSubscription(type: string, event: any, ctx: Billi
     case 'subscription.expired':
       return onEnded(sub, type.slice('subscription.'.length), entity)
   }
+}
+
+/** A bill in the store's own currency: its first payment (or authorisation) fixes the version its checkout noted. */
+async function holdNotedVersion(sub: BillingSubscription, entity: any): Promise<void> {
+  const setId = entity?.notes?.price_set_id
+  if (sub.currency === RUPEE || GONE.includes(sub.status) || typeof setId !== 'string' || !setId) return
+  await holdPriceVersion(sub.tenantId, setId).catch(e => console.error(`[billing:webhook] ${sub.tenantId}: version ${setId} not fixed: ${e?.message || e}`))
 }
 
 async function setStatus(sub: BillingSubscription, status: string, extra = ''): Promise<void> {
@@ -489,8 +500,9 @@ async function invoiceCharge(
     description: `Jeffi subscription (${sub.interval}): ${what}${period}`,
     amountInr,
     pricesIncludeGst: true,
-    // Charged in the store's own currency: invoiced in it, as an export.
+    // Charged in the store's own currency: invoiced in it, as an export, under the letter of the day it was charged.
     ...(sub.currency !== RUPEE ? { own: { currency: sub.currency, amount: paid / 10 ** minorDigits(sub.currency), inrRate: sub.inrRate } } : {}),
+    ...(Number(payment.created_at) > 0 ? { day: indiaDay(new Date(Number(payment.created_at) * 1000)) } : {}),
   })
 }
 

@@ -10,8 +10,9 @@ import { PLATFORM_PROVIDERS } from '@jeffi/pricing'
 import CountryPricesClient, { type CountryPricesView, type Version } from '@controller/app/(controller)/controller/pricing/CountryPricesClient'
 import CountryDraftDialog from '@controller/app/(controller)/controller/pricing/CountryDraftDialog'
 
+const SEEN = '2026-12-29T08:00:00.000Z'
 const version = (o: Partial<Version> & Pick<Version, 'id' | 'country' | 'currency' | 'rate'>): Version => ({
-  rateAsOf: '2026-12-28', factor: 1, rounding: 'whole', planPrices: {}, rateSource: null, note: null, createdAt: '2026-12-29T08:00:00Z', confirmedAt: null, confirmedBy: null, ...o,
+  rateAsOf: '2026-12-28', factor: 1, rounding: 'whole', planPrices: {}, rateSource: null, note: null, createdAt: '2026-12-29T08:00:00Z', updatedAt: SEEN, confirmedAt: null, confirmedBy: null, ...o,
 })
 const plans = [{ slug: 'grow', name: 'Grow', sizes: [{ size: 'small', monthInr: 3076.95 }, { size: 'medium', monthInr: 4700.66 }] }]
 const items = [{ id: 'showcase_site', inr: 200, monthly: true }, { id: 'showcase_picture', inr: 20, monthly: false }]
@@ -88,15 +89,46 @@ describe('CountryPricesClient', () => {
     expect(document.body.textContent).toContain('Only the founder can change this.')
   })
 
-  it('confirms a draft only with the country code typed', async () => {
+  it('confirms a draft only with the country code typed, naming the draft as shown', async () => {
     await shown()
     fireEvent.click(screen.getAllByRole('button', { name: 'Confirm' })[0])
     const input = await screen.findByPlaceholderText('DE')
     expect(document.body.textContent).toContain('Type DE to confirm')
     fireEvent.change(input, { target: { value: 'de' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Confirm' }).at(-1)!)
-    await waitFor(() => expect(calls.find(c => c.url.endsWith('/de-draft/confirm'))).toMatchObject({ method: 'POST', body: { confirm: 'de' } }))
+    await waitFor(() => expect(calls.find(c => c.url.endsWith('/de-draft/confirm'))).toMatchObject({ method: 'POST', body: { confirm: 'de', updatedAt: SEEN } }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Prices for Germany confirmed'))
+  })
+
+  it('shows the founder the rate, the factor, the own prices and one price a month before confirming', async () => {
+    const own = version({ id: 'de-draft', country: 'DE', currency: 'EUR', rate: 0.010017, factor: 1.1, planPrices: { grow: { medium: 49 } }, itemPrices: { showcase_site: 3 } })
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init: RequestInit = {}) => {
+      const data = String(url).endsWith('/country-prices') && (init.method ?? 'GET') === 'GET' ? { ...view, sets: [own, ...view.sets.slice(1)] } : { ok: true }
+      return { ok: true, status: 200, json: async () => data } as Response
+    })
+    await shown()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirm' })[0])
+    await screen.findByPlaceholderText('DE')
+    const text = screen.getByRole('dialog').textContent!
+    expect(text).toMatch(/EUR 0\.010017 per rupee of .+, ×1\.1/)
+    expect(text).toContain('Own prices: Grow · medium €49, Showcase site, a month €3')
+    // Grow small has no own price: ₹3,076.95 × 0.010017 × 1.1, whole euros.
+    expect(text).toContain('For example Grow · small: ₹3,076.95 a month in India, €34 here.')
+  })
+
+  it('reads the prices again when the draft was saved meanwhile', async () => {
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init: RequestInit = {}) => {
+      calls.push({ url: String(url), method: init.method ?? 'GET', body: init.body ? JSON.parse(String(init.body)) : null })
+      if (String(url).endsWith('/confirm')) return { ok: false, status: 409, json: async () => ({ ok: false, error: 'changed' }) } as Response
+      return { ok: true, status: 200, json: async () => view } as Response
+    })
+    await shown()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirm' })[0])
+    fireEvent.change(await screen.findByPlaceholderText('DE'), { target: { value: 'DE' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirm' }).at(-1)!)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This draft was changed meanwhile. Please read it again.'))
+    await waitFor(() => expect(calls.filter(c => c.method === 'GET')).toHaveLength(2))
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
   it('throws a draft away and shows the earlier prices of a country', async () => {
@@ -138,9 +170,32 @@ describe('CountryDraftDialog', () => {
     expect(calls[0]).toMatchObject({
       url: '/api/admin/ecom/country-prices',
       method: 'PUT',
-      body: { country: 'US', currency: 'USD', rate: 0.010695, rateAsOf: '2026-12-28', factor: 1.1, rounding: 'whole', planPrices: { grow: { medium: 49 } }, rateSource: null, note: null },
+      body: { country: 'US', currency: 'USD', rate: 0.010695, rateAsOf: '2026-12-28', factor: 1.1, rounding: 'whole', planPrices: { grow: { medium: 49 } }, rateSource: null, note: null, updatedAt: null },
     })
     expect(toast.success).toHaveBeenCalledWith('Draft saved')
+  })
+
+  it('names the draft it started from, and hands one saved meanwhile back to be read again', async () => {
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init: RequestInit = {}) => {
+      calls.push({ url: String(url), method: init.method ?? 'GET', body: init.body ? JSON.parse(String(init.body)) : null })
+      return { ok: false, status: 409, json: async () => ({ ok: false, error: 'changed' }) } as Response
+    })
+    const onSaved = vi.fn()
+    const onChanged = vi.fn()
+    render(<CountryDraftDialog start={{ ...start, updatedAt: SEEN }} plans={plans} onClose={() => {}} onSaved={onSaved} onChanged={onChanged} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Save the draft' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(calls[0].body).toMatchObject({ updatedAt: SEEN })
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('says when the rate stands the wrong way round', async () => {
+    vi.mocked(fetch).mockImplementation(async () => ({ ok: false, status: 400, json: async () => ({ ok: false, error: 'rateInverted' }) }) as Response)
+    render(<CountryDraftDialog start={{ ...start, rate: 93.5 }} plans={plans} onClose={() => {}} onSaved={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Save the draft' }))
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('This rate stands the wrong way round: give how much of the currency one rupee buys, not rupees for one unit.')
+    )
   })
 
   it("shows each Showcase item's computed price, starts from the own ones and saves the changed ones", async () => {
