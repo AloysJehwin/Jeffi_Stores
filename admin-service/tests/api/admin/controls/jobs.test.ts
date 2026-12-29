@@ -72,6 +72,10 @@ async function exec(sql: string, p: any[] = []): Promise<{ rows: any[]; rowCount
     r.changed_since = [...(r.changed_since ?? []), ...JSON.parse(p[3])].slice(0, 50)
     return out([])
   }
+  if (/^SELECT e->'marks' AS marks FROM controls_operation_log/.test(sql)) {
+    const own = (log().snapshot?.[p[1]] ?? []).find((e: any) => e.id === p[2] && 'marks' in e)
+    return out(own ? [{ marks: own.marks }] : [])
+  }
   if (/^SELECT operation, target, EXISTS/.test(sql)) {
     if (!h.logs.has(p[0])) return out([])
     const s = log().snapshot
@@ -131,6 +135,8 @@ vi.mock('@admin/app/api/(admin)/admin/controls/product-ops', () => ({
 }))
 vi.mock('@admin/app/api/(admin)/admin/controls/taxonomy-ops', () => ({
   applyTaxonomyOp: vi.fn(),
+  switchOwn: vi.fn(),
+  switchSlice: vi.fn(),
   restoreTaxonomyUnit: vi.fn(async () => 'restored'),
   taxonomyChangedCount: vi.fn(async () => 0),
 }))
@@ -140,7 +146,7 @@ import core from '../../../../../packages/i18n/messages/en/admin.core.json'
 import { ControlsBusyError, JobStartError, jobBusy, rollbackCheck, runTick, snapshotUnits, startJob, startRollback } from '@admin/app/api/(admin)/admin/controls/jobs'
 import { OpValueError } from '@admin/app/api/(admin)/admin/controls/bulk-ops'
 import { applyProductOp, productChangedCount, restoreProductUnit } from '@admin/app/api/(admin)/admin/controls/product-ops'
-import { applyTaxonomyOp, restoreTaxonomyUnit, taxonomyChangedCount } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
+import { restoreTaxonomyUnit, switchOwn, switchSlice, taxonomyChangedCount } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
 import { applyImageOp, forgetStaged } from '@admin/app/api/(admin)/admin/controls/image-op'
 import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { stockFollowsInventory } from '@/lib/orders/placement'
@@ -281,19 +287,35 @@ describe('running a job', () => {
     expect(row(id).status).toBe('done')
   })
 
-  it('switches categories ten at a time and keeps their revisions for open drafts', async () => {
-    const cats = ids(12, 'c')
-    for (const c of cats) h.tables.categories.set(c, { id: c, name: c, is_active: true })
-    vi.mocked(applyTaxonomyOp).mockImplementation(async (_db, _t, _op, _v, list) => {
-      for (const c of list) h.tables.categories.get(c).is_active = false
-      return { updated: list.length, snapshot: { categories: list.map(c => ({ id: c, name: c, before: { is_active: true } })) }, logValue: 'false' }
+  it('switches a category first, then its products a hundred at a time, each slice kept before the next', async () => {
+    h.tables.categories.set('c1', { id: 'c1', name: 'Tools', is_active: true })
+    vi.mocked(switchOwn).mockImplementation(async (_db, _t, c) => {
+      h.tables.categories.get(c).is_active = false
+      return { updated: 1, snapshot: { categories: [{ id: c, name: 'Tools', before: { is_active: true }, marks: [c] }] }, logValue: 'false' }
     })
-    const id = await start({ operation: 'set_active', target: 'categories', value: 'false', options: { input: 'false' }, ids: cats })
+    const kept: number[] = []
+    const slice = (n: number, done: number) => async () => {
+      kept.push(row(id).snapshot.products?.length ?? 0)
+      return { updated: n, snapshot: { products: ids(n).map(p => ({ id: p, name: p, before: { is_active: true } })) }, logValue: 'false', done }
+    }
+    vi.mocked(switchSlice).mockImplementationOnce(slice(100, 0)).mockImplementationOnce(slice(100, 0)).mockImplementationOnce(slice(20, 1))
+    const id = await start({ operation: 'set_active', target: 'categories', value: 'false', options: { input: 'false' }, ids: ['c1'] })
     await runTick(60_000)
-    expect(vi.mocked(applyTaxonomyOp).mock.calls.map(c => c[4].length)).toEqual([10, 2])
-    expect(applyTaxonomyOp).toHaveBeenCalledWith(expect.anything(), 'categories', 'set_active', 'false', expect.any(Array))
-    expect(recordDirectRevision).toHaveBeenCalledTimes(12)
-    expect(recordDirectRevision).toHaveBeenCalledWith({ type: 'category', id: 'c1', before: { name: 'c1', is_active: true }, after: { name: 'c1', is_active: false }, actorAdminId: 'a1' })
+    expect(switchOwn).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(switchSlice).mock.calls.map(c => c.slice(1))).toEqual(Array(3).fill(['categories', 'c1', 'false', ['c1'], 100]))
+    expect(kept).toEqual([0, 100, 200])
+    expect(row(id)).toMatchObject({ status: 'done', processed: 1 })
+    expect(recordDirectRevision).toHaveBeenCalledTimes(1)
+    expect(recordDirectRevision).toHaveBeenCalledWith({ type: 'category', id: 'c1', before: { name: 'Tools', is_active: true }, after: { name: 'Tools', is_active: false }, actorAdminId: 'a1' })
+  })
+
+  it('goes on with the products after a restart, with the marks the first step kept', async () => {
+    const id = await start({ operation: 'set_active', target: 'brands', value: 'true', options: { input: 'true' }, ids: ['b1'] })
+    row(id).snapshot = { brands: [{ id: 'b1', name: 'Bosch', before: { is_active: false }, marks: ['b1'] }] }
+    vi.mocked(switchSlice).mockResolvedValueOnce({ updated: 3, snapshot: { products: [] }, logValue: 'true', done: 1 })
+    await runTick(60_000)
+    expect(switchOwn).not.toHaveBeenCalled()
+    expect(switchSlice).toHaveBeenCalledWith(expect.anything(), 'brands', 'b1', 'true', ['b1'], 100)
     expect(row(id).status).toBe('done')
   })
 })

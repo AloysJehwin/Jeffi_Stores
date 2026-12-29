@@ -10,7 +10,7 @@ import { stockFollowsInventory } from '@/lib/orders/placement'
 import { taxonomyOp } from '@admin/app/(admin)/admin/controls/_components/taxonomy-operations'
 import { OpValueError } from './bulk-ops'
 import { applyProductOp, isProductOp, productChangedCount, restoreProductUnit, unitLabel, type OpResult } from './product-ops'
-import { applyTaxonomyOp, restoreTaxonomyUnit, taxonomyChangedCount } from './taxonomy-ops'
+import { applyTaxonomyOp, restoreTaxonomyUnit, switchOwn, switchSlice, taxonomyChangedCount } from './taxonomy-ops'
 import { applyImageOp, forgetStaged, type ImageOptions } from './image-op'
 
 // Every Controls run is a job on its own log row (controls_operation_log). The row is queued at once; the request's
@@ -32,6 +32,8 @@ type Job = {
   admin_id: string | null
 }
 type Unit = { kind: string; row: any }
+/** A slice's change; `done` says how many of its items it finished, when that is not all of them (a switch's steps). */
+type Step = OpResult & { done?: number }
 type Label = { id: string | null; name: string | null }
 /** A rollback slice: the rows it left as they are because they were changed since (the first ones by name). */
 type Kept = { changed: Label[]; count: number }
@@ -168,6 +170,24 @@ async function apply(client: PoolClient, job: Job, ids: string[]): Promise<OpRes
   return applyProductOp(client, job.operation, input, ids, { inheritToVariants: job.options?.inherit_to_variants !== false })
 }
 
+// A category or brand switched on or off: the row first, then its products a slice at a time, an item finished once
+// none is left. The row's entry in the snapshot keeps the marks its products carry, so a run that resumes goes on.
+async function switchStep(client: PoolClient, job: Job, id: string): Promise<Step> {
+  const input = job.options?.input
+  const target = job.target as 'categories' | 'brands'
+  const own = (
+    await client.query(
+      `SELECT e->'marks' AS marks FROM controls_operation_log l,
+              jsonb_array_elements(CASE WHEN jsonb_typeof(l.snapshot->$2::text) = 'array' THEN l.snapshot->$2::text ELSE '[]'::jsonb END) AS e
+        WHERE l.id = $1 AND e->>'id' = $3 AND e ? 'marks'`,
+      [job.id, target, id]
+    )
+  ).rows[0]
+  if (own) return switchSlice(client, target, id, input, own.marks, SLICE)
+  const r = await switchOwn(client, target, id, input)
+  return r ? { ...r, done: 0 } : { updated: 0, snapshot: {}, logValue: input, done: 1 }
+}
+
 const LISTED = 50
 
 async function restore(client: PoolClient, job: Job, operation: string, units: Unit[]): Promise<Kept> {
@@ -192,8 +212,9 @@ const KEEP = `UPDATE controls_operation_log SET processed = processed + $2, chan
        heartbeat_at = NOW() WHERE id = $1`
 
 /** One slice in one transaction: the change, its snapshot and the progress, or nothing. */
-async function runSlice<T>(job: Job, items: T[], work: (client: PoolClient, items: T[]) => Promise<OpResult | Kept | null>, ids: (items: T[]) => string[]) {
+async function runSlice<T>(job: Job, items: T[], work: (client: PoolClient, items: T[]) => Promise<Step | Kept | null>, ids: (items: T[]) => string[]) {
   const revisions: Revision[] = []
+  let done = items.length
   await withTransaction(async client => {
     await hold(client, job)
     const before = await rowsOf(client, job.target, ids(items))
@@ -201,6 +222,7 @@ async function runSlice<T>(job: Job, items: T[], work: (client: PoolClient, item
     if (before.size) revisions.push(...revisionsOf(job.target, before, await rowsOf(client, job.target, ids(items))))
     const r = out && 'snapshot' in out ? out : null
     const kept = out && 'count' in out && out.count ? out : null
+    done = r?.done ?? items.length
     await client.query(
       r
         ? `UPDATE controls_operation_log SET processed = processed + $2, snapshot = ${MERGE}, value = $4::jsonb, heartbeat_at = NOW() WHERE id = $1`
@@ -208,13 +230,13 @@ async function runSlice<T>(job: Job, items: T[], work: (client: PoolClient, item
           ? KEEP
           : `UPDATE controls_operation_log SET processed = processed + $2, heartbeat_at = NOW() WHERE id = $1`,
       r
-        ? [job.id, items.length, JSON.stringify(r.snapshot), JSON.stringify(r.logValue ?? null)]
+        ? [job.id, done, JSON.stringify(r.snapshot), JSON.stringify(r.logValue ?? null)]
         : kept
           ? [job.id, items.length, kept.count, JSON.stringify(kept.changed)]
           : [job.id, items.length]
     )
   })
-  job.processed += items.length
+  job.processed += done
   for (const r of revisions) await recordDirectRevision({ ...r, actorAdminId: job.admin_id })
 }
 
@@ -239,7 +261,7 @@ async function recordFailure(job: Job, item: { id: string | null; name: string |
 async function runItems<T>(
   job: Job,
   items: T[],
-  work: (client: PoolClient, items: T[]) => Promise<OpResult | Kept | null>,
+  work: (client: PoolClient, items: T[]) => Promise<Step | Kept | null>,
   ids: (items: T[]) => string[],
   label: (item: T) => Promise<{ id: string | null; name: string | null }>
 ): Promise<void> {
@@ -286,7 +308,8 @@ async function requeue(job: Job): Promise<'paused'> {
   return 'paused'
 }
 
-const sliceSize = (job: Job) => (job.operation === 'set_images' && !job.is_rollback ? 1 : job.target !== 'products' && job.operation === 'set_active' ? 10 : SLICE)
+const sliceSize = (job: Job) => (job.operation === 'set_images' && !job.is_rollback ? 1 : SLICE)
+const stepwise = (job: Job) => job.target !== 'products' && job.operation === 'set_active'
 
 /** Works on this store's job until it ends or the time is up. */
 async function work(job: Job, deadline: number): Promise<'finished' | 'paused' | 'lost'> {
@@ -312,8 +335,8 @@ async function work(job: Job, deadline: number): Promise<'finished' | 'paused' |
         if (Date.now() > deadline) return requeue(job)
         await runItems(
           job,
-          job.product_ids.slice(job.processed, job.processed + sliceSize(job)),
-          (client, ids) => apply(client, job, ids),
+          job.product_ids.slice(job.processed, job.processed + (stepwise(job) ? 1 : sliceSize(job))),
+          (client, ids) => (stepwise(job) ? switchStep(client, job, ids[0]) : apply(client, job, ids)),
           ids => ids,
           async id => ({ id, name: await nameOf(job.target, id) })
         )

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn(), withTransaction: vi.fn() }))
-vi.mock('@/lib/catalog/on-sale-switch', () => ({ switchOnSale: vi.fn() }))
+vi.mock('@/lib/catalog/on-sale-switch', () => ({ switchSubCategories: vi.fn(), switchProducts: vi.fn() }))
 vi.mock('@/lib/orders/placement', () => ({ stockFollowsInventory: vi.fn(async () => false) }))
 
 import core from '../../../../../packages/i18n/messages/en/admin.core.json'
 import { OpValueError } from '@admin/app/api/(admin)/admin/controls/bulk-ops'
-import { applyTaxonomyOp, checkTaxonomyOp, restoreTaxonomyUnit } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
-import { switchOnSale } from '@/lib/catalog/on-sale-switch'
+import { applyTaxonomyOp, checkTaxonomyOp, restoreTaxonomyUnit, switchOwn, switchSlice } from '@admin/app/api/(admin)/admin/controls/taxonomy-ops'
+import { switchProducts, switchSubCategories } from '@/lib/catalog/on-sale-switch'
 
 function fakeDb(rules: [RegExp, any[]][] = []) {
   const query = vi.fn(async (sql: string, _params?: any) => ({ rows: rules.find(([re]) => re.test(sql))?.[1] ?? [] }))
@@ -56,51 +56,6 @@ describe('applyTaxonomyOp', () => {
     expect(params).toEqual([['b1'], false])
   })
 
-  it('takes a category off sale with its subcategories and products, as its page does', async () => {
-    const db = fakeDb([
-      [/^SELECT id, name, is_active, off_with FROM categories WHERE id = \$1/, [{ id: 'c1', name: 'Tools', is_active: true, off_with: null }]],
-      [/WHERE parent_category_id = \$1 AND is_active/, [{ id: 'c2', name: 'Drills', is_active: true, off_with: null }]],
-      [/FROM products\s+WHERE category_id IN/, [{ id: 'p1', name: 'Drill', is_active: true, off_with: null }]],
-    ])
-    const r = await applyTaxonomyOp(db, 'categories', 'set_active', 'false', ['c1'])
-    expect(db.writes(/^UPDATE categories SET is_active/)[0][1]).toEqual(['c1', false])
-    expect(switchOnSale).toHaveBeenCalledWith(db, 'category', 'c1', false)
-    expect(r.snapshot.categories?.map(c => c.id)).toEqual(['c1', 'c2'])
-    expect(r.snapshot.products).toEqual([{ id: 'p1', name: 'Drill', before: { is_active: true, off_with: null } }])
-  })
-
-  it('brings back what a category took off sale when it is switched on', async () => {
-    const db = fakeDb([
-      [/^SELECT id, name, is_active, off_with FROM categories WHERE id = \$1/, [{ id: 'c1', name: 'Tools', is_active: false, off_with: null }]],
-      [/WHERE off_with = \$1/, [{ id: 'c2', name: 'Drills', is_active: false, off_with: 'c1' }]],
-      [/FROM products WHERE off_with = ANY/, [{ id: 'p1', name: 'Drill', is_active: false, off_with: 'c2' }]],
-    ])
-    const r = await applyTaxonomyOp(db, 'categories', 'set_active', 'true', ['c1'])
-    expect(db.query.mock.calls.find(([sql]) => /FROM products WHERE off_with = ANY/.test(sql))?.[1]).toEqual([['c1', 'c2']])
-    expect(switchOnSale).toHaveBeenCalledWith(db, 'category', 'c1', true)
-    expect(r.snapshot.products?.[0].before).toEqual({ is_active: false, off_with: 'c2' })
-  })
-
-  it('switches a brand and the products it carries', async () => {
-    const db = fakeDb([
-      [/^SELECT id, name, is_active FROM brands/, [{ id: 'b1', name: 'Bosch', is_active: true }]],
-      [/WHERE brand_id = \$1/, [{ id: 'p1', name: 'Drill', is_active: true, off_with: null }]],
-    ])
-    const r = await applyTaxonomyOp(db, 'brands', 'set_active', 'false', ['b1'])
-    expect(switchOnSale).toHaveBeenCalledWith(db, 'brand', 'b1', false)
-    expect(r.snapshot).toEqual({
-      brands: [{ id: 'b1', name: 'Bosch', before: { is_active: true } }],
-      products: [{ id: 'p1', name: 'Drill', before: { is_active: true, off_with: null } }],
-    })
-  })
-
-  it('leaves a row that already has the state, or is a draft, alone', async () => {
-    const db = fakeDb([[/^SELECT id, name, is_active FROM brands/, [{ id: 'b1', name: 'Bosch', is_active: false }]]])
-    expect((await applyTaxonomyOp(db, 'brands', 'set_active', 'false', ['b1'])).snapshot).toEqual({})
-    expect((await applyTaxonomyOp(fakeDb(), 'brands', 'set_active', 'false', ['b9'])).snapshot).toEqual({})
-    expect(switchOnSale).not.toHaveBeenCalled()
-  })
-
   it('keeps what each row holds once the change is written, for the rollback check', async () => {
     const db = fakeDb([
       [/^SELECT id, name, is_featured FROM brands/, [{ id: 'b1', name: 'Bosch', is_featured: false }]],
@@ -114,6 +69,60 @@ describe('applyTaxonomyOp', () => {
     const db = fakeDb()
     expect(await refusal(applyTaxonomyOp(db, 'categories', 'set_listing_layout', 'list', ['c1']))).toBeInstanceOf(OpValueError)
     expect(db.query).not.toHaveBeenCalled()
+  })
+})
+
+describe('switching a category or brand on or off', () => {
+  it('switches the category and its sub-categories first, and none of its products yet', async () => {
+    vi.mocked(switchSubCategories).mockResolvedValue(['c1'])
+    const db = fakeDb([
+      [/^SELECT id, name, is_active, off_with FROM categories WHERE id = \$1/, [{ id: 'c1', name: 'Tools', is_active: true, off_with: null }]],
+      [/WHERE parent_category_id = \$1 AND is_active/, [{ id: 'c2', name: 'Drills', is_active: true, off_with: null }]],
+    ])
+    const r = await switchOwn(db, 'categories', 'c1', 'false')
+    expect(db.writes(/^UPDATE categories SET is_active/)[0][1]).toEqual(['c1', false])
+    expect(switchSubCategories).toHaveBeenCalledWith(db, 'category', 'c1', false)
+    expect(switchProducts).not.toHaveBeenCalled()
+    expect(r?.snapshot.categories).toEqual([
+      { id: 'c1', name: 'Tools', before: { is_active: true, off_with: null }, marks: ['c1'] },
+      { id: 'c2', name: 'Drills', before: { is_active: true, off_with: null } },
+    ])
+  })
+
+  it('brings back the sub-categories it took off, and keeps the marks their products carry', async () => {
+    vi.mocked(switchSubCategories).mockResolvedValue(['c1', 'c2'])
+    const db = fakeDb([
+      [/^SELECT id, name, is_active, off_with FROM categories WHERE id = \$1/, [{ id: 'c1', name: 'Tools', is_active: false, off_with: null }]],
+      [/WHERE off_with = \$1/, [{ id: 'c2', name: 'Drills', is_active: false, off_with: 'c1' }]],
+    ])
+    const r = await switchOwn(db, 'categories', 'c1', 'true')
+    expect(switchSubCategories).toHaveBeenCalledWith(db, 'category', 'c1', true)
+    expect(r?.snapshot.categories?.map(c => [c.id, (c as any).marks])).toEqual([['c1', ['c1', 'c2']], ['c2', undefined]])
+  })
+
+  it('switches the products a hundred at a time, and is done once fewer are left', async () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, is_active: true, off_with: null }))
+    vi.mocked(switchProducts).mockResolvedValueOnce(rows(100)).mockResolvedValueOnce(rows(7))
+    const db = fakeDb([[/^SELECT is_active FROM brands/, [{ is_active: false }]]])
+    const first = await switchSlice(db, 'brands', 'b1', 'false', ['b1'], 100)
+    expect(switchProducts).toHaveBeenCalledWith(db, 'brand', 'b1', false, ['b1'], 100)
+    expect(first).toMatchObject({ updated: 100, done: 0 })
+    expect(first.snapshot.products?.[0]).toEqual({ id: 'p0', name: 'P0', before: { is_active: true, off_with: null } })
+    expect(await switchSlice(db, 'brands', 'b1', 'false', ['b1'], 100)).toMatchObject({ updated: 7, done: 1 })
+  })
+
+  it('leaves the products as they are once the row was switched back since', async () => {
+    const db = fakeDb([[/^SELECT is_active FROM categories/, [{ is_active: true }]]])
+    expect(await switchSlice(db, 'categories', 'c1', 'false', ['c1'], 100)).toEqual({ updated: 0, snapshot: {}, logValue: 'false', done: 1 })
+    expect(switchProducts).not.toHaveBeenCalled()
+  })
+
+  it('leaves a row that already has the state, or is a draft, alone', async () => {
+    const db = fakeDb([[/^SELECT id, name, is_active FROM brands/, [{ id: 'b1', name: 'Bosch', is_active: false }]]])
+    expect(await switchOwn(db, 'brands', 'b1', 'false')).toBeNull()
+    expect(await switchOwn(fakeDb(), 'brands', 'b9', 'false')).toBeNull()
+    expect(db.writes(/^UPDATE/)).toHaveLength(0)
+    expect(switchSubCategories).not.toHaveBeenCalled()
   })
 })
 
