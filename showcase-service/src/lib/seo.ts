@@ -3,6 +3,7 @@ import { businessView, pictureViews } from '@/lib/showcase/views'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHARE_SIZE, shareVersion } from '@showcase/lib/share-image'
 import { markDataUrl } from '@/lib/site/monogram'
+import { countryCodeFor } from '@/lib/shared/address-formats'
 
 // Title, description and share cards from the business, and its LocalBusiness record for search engines.
 
@@ -56,7 +57,7 @@ export function previewMetadata(site: ShowcaseSiteRow, token: string, origin: st
   }
 }
 
-/** schema.org LocalBusiness, as JSON safe to put in a script tag. */
+/** schema.org LocalBusiness, as JSON safe to put in a script tag; the address in the site's country (its workspace's), IN only when none is known. */
 export function localBusinessJsonLd(site: ShowcaseSiteRow, origin: string): string {
   const b = businessView(site.business)
   const data: Record<string, unknown> = {
@@ -69,7 +70,7 @@ export function localBusinessJsonLd(site: ShowcaseSiteRow, origin: string): stri
     ...(b.phone ? { telephone: b.phone } : {}),
     ...(b.email ? { email: b.email } : {}),
     ...(b.address || b.city
-      ? { address: { '@type': 'PostalAddress', ...(b.address ? { streetAddress: b.address } : {}), ...(b.city ? { addressLocality: b.city } : {}), ...(b.state ? { addressRegion: b.state } : {}), ...(b.pincode ? { postalCode: b.pincode } : {}), addressCountry: 'IN' } }
+      ? { address: { '@type': 'PostalAddress', ...(b.address ? { streetAddress: b.address } : {}), ...(b.city ? { addressLocality: b.city } : {}), ...(b.state ? { addressRegion: b.state } : {}), ...(b.pincode ? { postalCode: b.pincode } : {}), addressCountry: countryCodeFor(site.country) ?? 'IN' } }
       : {}),
     ...(b.mapUrl ? { hasMap: b.mapUrl } : {}),
     ...(b.socials.length ? { sameAs: b.socials.map(s => s.href) } : {}),

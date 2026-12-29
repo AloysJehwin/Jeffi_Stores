@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { getTranslations } from 'next-intl/server'
-import { previewMetadata, siteMetadata } from '@showcase/lib/seo'
+import { localBusinessJsonLd, previewMetadata, siteMetadata } from '@showcase/lib/seo'
 
 // Live site tags: the page's first picture is the card, else the generated /og.png; always a large twitter card.
 // Preview tags: never indexed, the tagline in the description, the token in the image address, no personal details.
@@ -63,5 +63,18 @@ describe('previewMetadata', () => {
 
   it('carries no phone or email', () => {
     expect(JSON.stringify(previewMetadata(site(), 'tok', ORIGIN, t))).not.toMatch(/98765|a@b\.in/)
+  })
+})
+
+describe('localBusinessJsonLd', () => {
+  const country = (over: Record<string, unknown>) => JSON.parse(localBusinessJsonLd(site(over), ORIGIN)).address?.addressCountry
+
+  it('puts the address in the country the site belongs to, India only when none is known', () => {
+    const at = { business: { name: 'Café Lumen', city: 'Lyon', address: '4 rue Mercière' } }
+    expect(country({ ...at, country: 'FR' })).toBe('FR')
+    expect(country({ ...at, country: 'de' })).toBe('DE')
+    expect(country({ ...at, country: 'Not a country' })).toBe('IN')
+    expect(country({ ...at, country: null })).toBe('IN')
+    expect(country({ business: { name: 'Latte Cafe' }, country: 'FR' })).toBeUndefined()
   })
 })
