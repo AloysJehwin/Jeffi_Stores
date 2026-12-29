@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -48,6 +48,7 @@ const FIELDS = [
 
 import ExecutionsClient from '@controller/components/outreach/executions/ExecutionsClient'
 import ExecutionDetail from '@controller/components/outreach/executions/ExecutionDetail'
+import { handToStartForm } from '@controller/lib/outreach/shops/start-form'
 
 const row = (o: object = {}) => ({
   id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 2, dry: false, mode: 'production', status: 'running', source: { kind: 'list', listId: 'l1', listName: 'Pune leads' }, total: 40, started: 25,
@@ -90,6 +91,40 @@ describe('ExecutionsClient', () => {
     expect(await screen.findByTestId('new-execution')).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Intro/ })[0])
     expect(await screen.findByTestId('execution-detail')).toBeTruthy()
+  })
+})
+
+describe('a lead handed over from another page', () => {
+  const page = () => {
+    routes = {
+      [`GET ${API}/executions/inputs`]: () => ({ inputs: [{ name: 'phone', type: 'phone', required: true }, { name: 'business_name', type: 'text', required: true }], subject: 'phone', sample: [] }),
+      [`GET ${API}/executions?`]: () => ({ executions: [] }),
+      [`GET ${API}/workflows`]: () => ({ workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null, current_version_id: 'v1' }] }),
+    }
+    return render(<ExecutionsClient />)
+  }
+  afterEach(() => sessionStorage.clear())
+
+  it('opens the form with its details, starts nothing, and forgets them when the form is closed', async () => {
+    handToStartForm({ business_name: 'Test Silks', phone: '+910000000001' })
+    page()
+    expect(await screen.findByText('Pick a workflow: the details of Test Silks are filled in then.')).toBeTruthy()
+    const form = screen.getByTestId('new-execution')
+    await waitFor(() => expect(within(form).getByRole('option', { name: 'Intro' })).toBeTruthy())
+    fireEvent.change(within(form).getByLabelText('Workflow'), { target: { value: 'w1' } })
+    expect((await screen.findByLabelText('Phone row 1') as HTMLInputElement).value).toBe('+910000000001')
+    expect((screen.getByLabelText('Business name row 1') as HTMLInputElement).value).toBe('Test Silks')
+    expect(calls.some(c => c.init?.method === 'POST')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Close new execution' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New execution' }))
+    expect(await screen.findByTestId('new-execution')).toBeTruthy()
+    expect(screen.queryByText(/Test Silks/)).toBeNull()
+  })
+
+  it('leaves the form closed when nothing was handed over', async () => {
+    page()
+    expect(await screen.findByRole('button', { name: 'New execution' })).toBeTruthy()
+    expect(screen.queryByTestId('new-execution')).toBeNull()
   })
 })
 

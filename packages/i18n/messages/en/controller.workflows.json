@@ -4361,6 +4361,7 @@
       "workflow": "Workflow",
       "pickPublished": "Pick a published workflow",
       "nonePublished": "No published workflows",
+      "waiting": "Pick a workflow: the details of {name} are filled in then.",
       "loading": "Loading…",
       "size": "Size",
       "modeAria": "Mode",

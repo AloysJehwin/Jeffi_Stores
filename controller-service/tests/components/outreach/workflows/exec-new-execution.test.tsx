@@ -82,6 +82,19 @@ describe('NewExecution', () => {
     expect(screen.getByText(/really calls and messages it/)).toBeTruthy()
   })
 
+  it('fills the first row with a lead handed over, only what the workflow asks for', async () => {
+    routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: { ...exec, mode: 'test' } }) }
+    const onCreated = vi.fn()
+    render(<NewExecution start={{ business_name: 'Test Silks', phone: '+910000000001', hours: 'Mon–Sat: 10:00 am–8:00 pm' }} onCreated={onCreated} onClose={vi.fn()} />)
+    expect(await screen.findByText('Pick a workflow: the details of Test Silks are filled in then.')).toBeTruthy()
+    await pick()
+    await waitFor(() => expect((screen.getByLabelText('Business name row 1') as HTMLInputElement).value).toBe('Test Silks'))
+    expect(screen.queryByText(/are filled in then/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    expect(body('POST').source.rows).toEqual([{ phone: '+910000000001', business_name: 'Test Silks' }])
+  })
+
   it('posts a test with typed rows, capped at 5', async () => {
     routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: { ...exec, mode: 'test' } }) }
     const onCreated = vi.fn()

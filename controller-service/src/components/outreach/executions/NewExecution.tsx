@@ -12,6 +12,7 @@ import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { startRow, type StartValues } from '@controller/lib/outreach/shops/start-form'
 import { humanize } from '@controller/lib/outreach/workflows/inputs'
 import { WF_API, type WorkflowItem } from '../workflows/types'
 import ColumnMapping from './ColumnMapping'
@@ -41,7 +42,12 @@ const trimTrailing = (rows: InputRow[]) => {
 const clipMap = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).filter(([, v]) => v))
 
 /** The new-execution form: a published workflow, its inputs, a test or production size, a source (rows, CSV or list) and a schedule. */
-export default function NewExecution({ onCreated, onClose }: { onCreated: (e: ExecutionRow) => void; onClose: () => void }) {
+export default function NewExecution({ start, onCreated, onClose }: {
+  /** A lead's details from another page: the first row, once a workflow is picked. */
+  start?: StartValues | null
+  onCreated: (e: ExecutionRow) => void
+  onClose: () => void
+}) {
   const te = useTranslations('controller.workflows.executions')
   const tc = useTranslations('controller.workflows.executions.create')
   const words = useExecText()
@@ -77,6 +83,10 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     if (mode !== 'production' || lists.length) return
     api<{ lists: ListOption[] }>('/api/admin/ecom/outreach/lists').then(({ ok, data }) => ok && setLists(data.lists))
   }, [mode, lists.length])
+
+  useEffect(() => {
+    if (inputs && start) setRows([startRow(inputs, start)])
+  }, [inputs, start])
 
   const list = lists.find(l => l.id === listId)
   const listColumns = useMemo(() => [...new Set([...LIST_BASE_COLUMNS, ...Object.keys(list?.mapping ?? {})])], [list])
@@ -197,6 +207,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               }}
               options={(workflows ?? []).map(w => ({ value: w.id, label: w.name }))}
             />
+            {start?.business_name && !workflowId && <span className="block">{tc('waiting', { name: start.business_name })}</span>}
           </label>
           <div className="space-y-1 text-xs text-foreground-muted">
             {tc('size')}

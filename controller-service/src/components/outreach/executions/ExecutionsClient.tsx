@@ -9,6 +9,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { takeStartValues, type StartValues } from '@controller/lib/outreach/shops/start-form'
 import { executionPath, WF_API, type WorkflowItem } from '../workflows/types'
 import ExecutionDetail from './ExecutionDetail'
 import ExecutionSettings from './ExecutionSettings'
@@ -32,6 +33,7 @@ export default function ExecutionsClient() {
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [panel, setPanel] = useState<'new' | 'settings' | null>(null)
+  const [start, setStart] = useState<StartValues | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [more, setMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -85,6 +87,19 @@ export default function ExecutionsClient() {
   useEffect(() => {
     api<{ workflows: WorkflowItem[] }>(WF_API).then(({ ok, data }) => ok && setWorkflows(data.workflows.filter(w => !w.archived_at && (!w.scope || w.scope === 'outreach'))))
   }, [])
+
+  // A lead another page handed over ("Start a call" in the shop list) opens the form with its details.
+  useEffect(() => {
+    if (!canWrite) return
+    const given = takeStartValues()
+    if (!given) return
+    setStart(given)
+    setPanel('new')
+  }, [canWrite])
+  const closeNew = () => {
+    setPanel(null)
+    setStart(null)
+  }
 
   const cols: Col<ExecutionRow>[] = [
     {
@@ -146,9 +161,10 @@ export default function ExecutionsClient() {
       {panel === 'settings' && <ExecutionSettings onClose={() => setPanel(null)} />}
       {panel === 'new' && canWrite && (
         <NewExecution
-          onClose={() => setPanel(null)}
+          start={start}
+          onClose={closeNew}
           onCreated={e => {
-            setPanel(null)
+            closeNew()
             setOpenId(e.id)
             load()
           }}
