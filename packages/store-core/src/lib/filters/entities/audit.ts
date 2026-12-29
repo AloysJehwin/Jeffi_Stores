@@ -61,9 +61,10 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
   search: { build: likeSearch(['l.summary']) },
   defaultWindowDays: LOG_DEFAULT_DAYS,
   // What a card doesn't show; the keys the export has already stay out of its extra columns.
+  // The record's ID and the browser are in no card at all: only who may export the log sees them.
   columns: [
     lc('date', 'l.created_at', 'datetime', { label: 'date_time' }),
-    lc('entity_id', 'l.entity_id', 'text', { label: 'record_id' }),
+    ...needs('audit:write', lc('entity_id', 'l.entity_id', 'text', { label: 'record_id' })),
     lc('fields', CHANGED_FIELDS, 'text', { label: 'changed_fields', sort: false }),
     ...needs('audit:write', lc('user_agent', 'l.user_agent')),
   ],
