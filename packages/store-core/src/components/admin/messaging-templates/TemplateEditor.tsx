@@ -11,7 +11,7 @@ import { FormButton, FormFooter } from '@/components/admin/kit/form'
 import EmojiPicker from './EmojiPicker'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
-import { Smile, Link2, ImageIcon, Loader2, Sparkles, Upload, RefreshCw, RotateCcw, Store, Eye, FilePen, Rocket } from 'lucide-react'
+import { Smile, Link2, ImageIcon, Loader2, Sparkles, Upload, RefreshCw, RotateCcw, Store, Eye, FilePen, Rocket, Save } from 'lucide-react'
 import CampaignVariables from '@/components/admin/campaigns/CampaignVariables'
 import PhonePreview from './PhonePreview'
 import ApiCurlHint from './ApiCurlHint'
@@ -67,6 +67,8 @@ export type EditorTemplate = {
   layout?: 'store' | 'none'
   /** One per language variant, when the API lists them. Read-only. */
   languages?: TemplateLanguage[]
+  /** Controller: a template of the platform that every store has. */
+  in_stores?: boolean
 }
 
 const waTone = (st?: string | null) =>
@@ -107,6 +109,7 @@ export function toEditorTemplate(api: any): EditorTemplate {
     needs_resubmission: !!api.needs_resubmission,
     layout: v.layout === 'none' ? 'none' : 'store',
     ...(languages.length ? { languages } : {}),
+    ...(typeof api.in_stores === 'boolean' ? { in_stores: api.in_stores } : {}),
   }
 }
 
@@ -168,6 +171,8 @@ type Props = {
   readOnly?: boolean
   /** Shown above the editor, e.g. why it is read-only. */
   banner?: React.ReactNode
+  /** Word on the main button where saving publishes to nobody. */
+  saveLabel?: string
 }
 
 function AIBtn({ hide, ...p }: React.ComponentProps<typeof AIEnrichButton> & { hide?: boolean }) {
@@ -209,6 +214,7 @@ export default function TemplateEditor({
   metaActions = true,
   readOnly = false,
   banner,
+  saveLabel,
 }: Props) {
   const t = useTranslations('admin.customers')
   const place = useStoreConfig().region
@@ -1337,18 +1343,20 @@ export default function TemplateEditor({
                     })}
                     {metaActions && !readOnly && (
                       <>
-                        <select
-                          aria-label={t('templates.editor.submitProvider')}
+                        <AdminSelect
+                          ariaLabel={t('templates.editor.submitProvider')}
+                          sm
+                          className="w-40"
                           value={submitTo}
                           disabled={submitting}
-                          onChange={e => setSubmitTo(e.target.value as typeof submitTo)}
-                          className={`${TOOL} text-xs`}
-                        >
-                          <option value="">{t('templates.editor.activeProvider')}</option>
-                          <option value="twilio">Twilio</option>
-                          <option value="aws">AWS</option>
-                          <option value="both">Twilio + AWS</option>
-                        </select>
+                          onChange={v => setSubmitTo(v as typeof submitTo)}
+                          options={[
+                            { value: '', label: t('templates.editor.activeProvider') },
+                            { value: 'twilio', label: 'Twilio' },
+                            { value: 'aws', label: 'AWS' },
+                            { value: 'both', label: 'Twilio + AWS' },
+                          ]}
+                        />
                         <button
                           type="button"
                           disabled={submitting || !value.slug}
@@ -1545,8 +1553,8 @@ export default function TemplateEditor({
                 <FormButton type="button" variant="secondary" icon={FilePen} onClick={() => onSave(false)} disabled={saving}>
                   {t('templates.editor.saveDraft')}
                 </FormButton>
-                <FormButton type="button" icon={Rocket} onClick={() => onSave(true)} disabled={saving}>
-                  {t('templates.editor.publish')}
+                <FormButton type="button" icon={saveLabel ? Save : Rocket} onClick={() => onSave(true)} disabled={saving}>
+                  {saveLabel ?? t('templates.editor.publish')}
                 </FormButton>
               </>
             )}

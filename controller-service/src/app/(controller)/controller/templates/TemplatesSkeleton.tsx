@@ -9,7 +9,8 @@ export default function TemplatesSkeleton() {
     <LoadingTabs tabs={[t('messageTemplates.channel.email'), t('messageTemplates.channel.sms'), t('messageTemplates.channel.whatsapp')]} />
     <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]">
       <div className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
-        <div className="border-b border-border-default p-3">
+        <div className="space-y-2 border-b border-border-default p-3">
+          <Sk className="h-control rounded-lg" />
           <Sk className="h-control rounded-lg" />
         </div>
         {Array.from({ length: EMBEDDED_PAGE_SIZE }).map((_, i) => (
