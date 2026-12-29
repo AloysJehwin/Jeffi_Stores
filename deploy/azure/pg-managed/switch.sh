@@ -149,7 +149,7 @@ step_smoke() {
     pod_q pod postgres "SELECT usename || ' ' || coalesce(nullif(application_name, ''), '-') || ' ' || coalesce(host(client_addr), 'socket') $services_sql" | sed 's/^/   still on the pod: /'
     bad=1
   fi
-  pod_q pod postgres "SELECT usename || ' ' || coalesce(nullif(application_name, ''), '-') || ': ' || count(*) $others_sql AND usename NOT IN ('jeffi_app', 'app_user') GROUP BY 1" | sed 's/^/   (other sessions on the pod, read-only: /; s/$/)/'
+  pod_q pod postgres "SELECT usename || ' ' || coalesce(nullif(application_name, ''), '-') || ': ' || count(*) $others_sql AND usename NOT IN ('jeffi_app', 'app_user') GROUP BY usename, application_name" | sed 's/^/   (other sessions on the pod, read-only: /; s/$/)/'
   kget job "$job" -o name >/dev/null 2>&1 || kc create job "$job" --from=cronjob/flagship-postgres-backup >/dev/null
   if kc wait --for=condition=complete "job/$job" --timeout=900s >/dev/null; then
     kc logs "job/$job" -c upload --tail=2 | sed 's/^/   backup: /'
