@@ -61,4 +61,8 @@ export const COLUMN_TITLES: Record<string, string> = {
   bcc: 'Bcc',
   delivery: 'Delivery status',
   provider: 'Provider',
+  date_time: 'Date and time',
+  record_id: 'Record ID',
+  changed_fields: 'Changed fields',
+  user_agent: 'User agent',
 }

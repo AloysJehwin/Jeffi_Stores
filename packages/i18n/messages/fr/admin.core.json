@@ -2289,7 +2289,10 @@
       "sent": "Envoyé",
       "addresses": "À et de",
       "record": "Enregistrement",
-      "template": "Modèle"
+      "template": "Modèle",
+      "when": "Date",
+      "ip": "Adresse IP",
+      "changes": "Modifications"
     }
   },
   "dataSource": {

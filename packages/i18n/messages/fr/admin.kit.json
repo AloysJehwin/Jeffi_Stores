@@ -393,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Cci",
         "delivery": "État de distribution",
-        "provider": "Fournisseur"
+        "provider": "Fournisseur",
+        "date_time": "Date et heure",
+        "record_id": "ID de l’enregistrement",
+        "changed_fields": "Champs modifiés",
+        "user_agent": "Agent utilisateur"
       },
       "retry": "Chargement impossible. Réessayer",
       "notLoaded": "Chargement impossible",

@@ -393,7 +393,11 @@
         "cc": "Cc",
         "bcc": "Cco",
         "delivery": "Estado da entrega",
-        "provider": "Fornecedor"
+        "provider": "Fornecedor",
+        "date_time": "Data e hora",
+        "record_id": "ID do registro",
+        "changed_fields": "Campos alterados",
+        "user_agent": "Agente do usuário"
       },
       "retry": "Não foi possível carregar. Tentar de novo",
       "notLoaded": "Não foi possível carregar",
