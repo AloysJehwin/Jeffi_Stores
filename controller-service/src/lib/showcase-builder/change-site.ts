@@ -7,7 +7,7 @@ import { WORD_KEYS, wordSpec, wordsView, type WordKey } from '@/lib/showcase/wor
 import { isSectionKind, NEEDS, SECTION_KINDS, showcaseDesign, versionOf, versionsFor, type Need, type SectionKind } from '@/lib/site/themes/showcase'
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { siteFunded } from './budget'
-import { moveSection, recipeOf, setWord, showSection, siteTrade, useDesign, useSection, whatItHas, type DesignResult, type Place } from './design'
+import { moveSection, recipeOf, setWord, showSection, siteTrade, chooseDesign, chooseSection, whatItHas, type DesignResult, type Place } from './design'
 import { PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { pickDesign, siteKind } from './pick'
 import { customDesignOn } from '@controller/lib/showcase-custom/switch'
@@ -297,7 +297,7 @@ async function addOrRedo(site: ShowcaseSiteRow, kind: SectionKind, ctx: { look: 
   const fit = look ? versionsFor(look, kind, whatItHas(site)).length : 1
   if (!r && !fit) return lacking(site, kind, look)
   if (!r && was && fit < 2) return done('section', name, false, `${cap(name)} ${be(kind)} shown the only way this design has.`)
-  const drawn = r ?? (await useSection(site, kind, 'next'))
+  const drawn = r ?? (await chooseSection(site, kind, 'next'))
   if (!drawn.ok) return done('section', name, false, drawn.error)
   const page = drawn.session.pages?.[SHOWCASE_PAGE_KEY]
   if (!(page?.order ?? []).some(id => versionOf(page!.blocks[id])?.kind === kind)) return lacking(site, kind, look)
@@ -314,13 +314,13 @@ async function act(site: ShowcaseSiteRow, route: Route, wish: string, from: Wish
       const sets = LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES]
       const now = recipeOf(await startShowcaseStudio(site.ownerId, site))?.colours
       const to = route.colours ?? sets[(sets.findIndex(p => p.id === now) + 1) % sets.length].id
-      return fromDesign(await useDesign(site, ctx.design, { colours: to }), 'look', 'the colours', 'The colours are changed.')
+      return fromDesign(await chooseDesign(site, ctx.design, { colours: to }), 'look', 'the colours', 'The colours are changed.')
     }
     case 'look': {
       // Another design than the one worn, in any of its colours.
       const avoid = ctx.design && ctx.look ? LOOK_PALETTES[ctx.look as keyof typeof LOOK_PALETTES].map(p => ({ design: ctx.design!, colours: p.id })) : []
       const next = pickDesign({ trade: siteTrade(site), has: whatItHas(site), wish, kind: siteKind(site), avoid, seed: `${site.id}:${wish}` })
-      return fromDesign(await useDesign(site, next.design, { colours: next.colours }), 'look', 'the look', `The page now wears the ${showcaseDesign(next.design)?.name ?? 'new'} design.`)
+      return fromDesign(await chooseDesign(site, next.design, { colours: next.colours }), 'look', 'the look', `The page now wears the ${showcaseDesign(next.design)?.name ?? 'new'} design.`)
     }
     case 'section':
       return addOrRedo(site, route.kind, ctx)

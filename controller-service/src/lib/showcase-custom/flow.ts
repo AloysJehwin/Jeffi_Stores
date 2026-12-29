@@ -181,7 +181,7 @@ export async function askChanges(site: ShowcaseSiteRow, raw: unknown): Promise<F
 }
 
 /** The new design onto the site; the one it replaces is kept to go back to. */
-export async function useNewDesign(owner: Owner, site: ShowcaseSiteRow): Promise<FlowResult> {
+export async function takeNewDesign(owner: Owner, site: ShowcaseSiteRow): Promise<FlowResult> {
   const d = await current(site, ['ready', 'taken'])
   if (!isDesign(d)) return d
   if (d.stage === 'taken' && (d.custom.live ?? 'new') === 'new') return { ok: true, design: d }

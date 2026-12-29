@@ -91,7 +91,7 @@ import { cleanContent } from '@/lib/showcase/clean'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { showcaseDesign, versionOf, type SectionKind } from '@/lib/site/themes/showcase'
 import { changeSite, routeByRules, styleSite } from '@controller/lib/showcase-builder/change-site'
-import { recipeOf, useDesign } from '@controller/lib/showcase-builder/design'
+import { recipeOf, chooseDesign } from '@controller/lib/showcase-builder/design'
 import { claimFree, writeWords } from '@controller/lib/showcase-builder/write-words'
 
 const BAKERY = {
@@ -111,7 +111,7 @@ beforeEach(async () => {
   h.budgets.length = 0
   h.hits = []
   h.during = null
-  await useDesign(h.site, 'glass-local', { colours: 'mint' })
+  await chooseDesign(h.site, 'glass-local', { colours: 'mint' })
 })
 
 const kinds = () => {

@@ -47,7 +47,7 @@ import { showcaseDesign, showcaseDesigns, versionOf, type SectionKind } from '@/
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { KIND_PALETTES, PALETTE_WORDS, STYLE_WORDS } from '@controller/lib/showcase-builder/look-words'
 import { designPreviewSession, designStateOf, runDesignAction } from '@controller/lib/showcase-builder/design-actions'
-import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, useDesign, useSection } from '@controller/lib/showcase-builder/design'
+import { moveSection, placed, recipeOf, refitDesign, setWord, showSection, chooseDesign, chooseSection } from '@controller/lib/showcase-builder/design'
 import { firstDesign, pickDesign, siteKind } from '@controller/lib/showcase-builder/pick'
 import { left, leftOf, SHOWCASE_SITE_BUDGET_INR } from '@controller/lib/showcase-builder/budget'
 
@@ -157,12 +157,12 @@ describe('firstDesign', () => {
 
 describe('changing the worn design, without AI', () => {
   beforeEach(async () => {
-    await useDesign(h.site, 'glass-trusted', { colours: 'mint' })
+    await chooseDesign(h.site, 'glass-trusted', { colours: 'mint' })
   })
 
   it('shows a section in its next version, hides one and brings it back; the header, opening and contact always show', async () => {
     const before = page().order.map((id: string) => versionOf(page().blocks[id])).find((v: any) => v?.kind === 'services')!.id
-    expect((await useSection(h.site, 'services', 'next')).ok).toBe(true)
+    expect((await chooseSection(h.site, 'services', 'next')).ok).toBe(true)
     const after = page().order.map((id: string) => versionOf(page().blocks[id])).find((v: any) => v?.kind === 'services')!.id
     expect(after).not.toBe(before)
     expect(recipeOf(h.session)!.use?.services).toBe(after)
@@ -187,17 +187,17 @@ describe('changing the worn design, without AI', () => {
 
   it('keeps the owner\'s sections when the same design comes again in other colours', async () => {
     await showSection(h.site, 'questions', false)
-    await useDesign(h.site, 'glass-trusted', { colours: 'sunset' })
+    await chooseDesign(h.site, 'glass-trusted', { colours: 'sunset' })
     expect(recipeOf(h.session)).toMatchObject({ colours: 'sunset', hide: ['questions'] })
   })
 
   it('keeps hidden sections and the order in another design, and a design worn before comes back as it was left', async () => {
-    await useDesign(h.site, 'glass-trusted', { colours: 'sunset' })
+    await chooseDesign(h.site, 'glass-trusted', { colours: 'sunset' })
     await showSection(h.site, 'questions', false)
     await moveSection(h.site, 'contact', 'first')
-    await useSection(h.site, 'services', 'next')
+    await chooseSection(h.site, 'services', 'next')
     const first = recipeOf(h.session)!
-    await useDesign(h.site, 'minimalist-local')
+    await chooseDesign(h.site, 'minimalist-local')
     expect(recipeOf(h.session)).toMatchObject({ id: 'minimalist-local', hide: ['questions'], order: first.order })
     expect(recipeOf(h.session)!.use).toBeUndefined()
     expect(kinds()).not.toContain('questions')
@@ -205,13 +205,13 @@ describe('changing the worn design, without AI', () => {
     // Tried again, it is shown as it would come back; worn again, it does.
     const tried = await designPreviewSession(h.session, 'glass-trusted', 'mint')
     expect(recipeOf(tried)).toMatchObject({ colours: 'sunset', use: first.use, hide: ['questions'] })
-    await useDesign(h.site, 'glass-trusted')
+    await chooseDesign(h.site, 'glass-trusted')
     expect(recipeOf(h.session)).toMatchObject({ id: 'glass-trusted', colours: 'sunset', use: first.use, hide: ['questions'], order: first.order })
     expect(Object.keys(recipeOf(h.session)!.kept ?? {})).toEqual(['minimalist-local'])
     // A paid design between them keeps it all for the way back.
     h.revisions.set('rev-1', { id: 'rev-1', siteId: 'site-1', status: 'published', page: { blocks: {}, order: [] }, theme: { primary: '#123456' } })
-    await useDesign(h.site, 'custom:rev-1')
-    await useDesign(h.site, 'glass-trusted')
+    await chooseDesign(h.site, 'custom:rev-1')
+    await chooseDesign(h.site, 'glass-trusted')
     expect(recipeOf(h.session)).toMatchObject({ colours: 'sunset', use: first.use, hide: ['questions'], order: first.order })
   })
 
@@ -238,23 +238,23 @@ describe('changing the worn design, without AI', () => {
   it('wears a custom design made for this site again, and no one else\'s', async () => {
     h.revisions.set('rev-1', { id: 'rev-1', siteId: 'site-1', status: 'published', page: { blocks: {}, order: [] }, theme: { primary: '#123456' } })
     h.revisions.set('rev-2', { id: 'rev-2', siteId: 'other', status: 'ready', page: { blocks: {}, order: [] }, theme: { primary: '#654321' } })
-    expect((await useDesign(h.site, 'custom:rev-1')).ok).toBe(true)
+    expect((await chooseDesign(h.site, 'custom:rev-1')).ok).toBe(true)
     expect(recipeOf(h.session)!.id).toBe('custom:rev-1')
-    expect((await useDesign(h.site, 'custom:rev-2')).ok).toBe(false)
+    expect((await chooseDesign(h.site, 'custom:rev-2')).ok).toBe(false)
   })
 
   it('wears a paid design once: worn again it is not drawn anew, and its part hears of each change to or from it', async () => {
     h.revisions.set('rev-1', { id: 'rev-1', siteId: 'site-1', status: 'published', page: { blocks: {}, order: [] }, theme: { primary: '#123456' } })
-    await useDesign(h.site, 'glass-local')
+    await chooseDesign(h.site, 'glass-local')
     expect(h.worn).toHaveLength(0)
     h.ownSite = { ...h.site, content: { ...h.site.content, words: { headline: 'Kept words' } } }
-    const on = await useDesign(h.site, 'custom:rev-1')
+    const on = await chooseDesign(h.site, 'custom:rev-1')
     expect(on.ok && on.site).toBe(h.ownSite)
     const updates = h.updates
-    expect((await useDesign(h.site, 'custom:rev-1')).ok).toBe(true)
+    expect((await chooseDesign(h.site, 'custom:rev-1')).ok).toBe(true)
     expect(h.updates).toBe(updates)
     h.ownSite = null
-    const off = await useDesign(h.site, 'glass-local')
+    const off = await chooseDesign(h.site, 'glass-local')
     expect(off.ok && off.site.id).toBe('site-1')
     expect(h.worn.map(([b, a]) => [recipeOf(b)?.id, recipeOf(a)?.id])).toEqual([['glass-local', 'custom:rev-1'], ['custom:rev-1', 'glass-local']])
   })

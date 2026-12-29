@@ -7,7 +7,7 @@ import { designFits, showcaseDesigns, type Need } from '@/lib/site/themes/showca
 import { LOOK_PALETTES } from '@/lib/site/themes/showcase/palettes'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { categoryName, kindPalette } from '@controller/lib/outreach/build/sketch-copy'
-import { recipeOf, siteTrade, useDesign, whatItHas, type DesignResult } from './design'
+import { recipeOf, siteTrade, chooseDesign, whatItHas, type DesignResult } from './design'
 import { KIND_PALETTES, PALETTE_WORDS, STYLE_WORDS } from './look-words'
 import { startShowcaseStudio } from './studio'
 
@@ -72,5 +72,5 @@ export async function firstDesign(site: ShowcaseSiteRow, o: { wish?: string | nu
   const trade = siteTrade(site)
   const avoid = await recentPicks(site.id, trade, site.business.city).catch(err => (console.warn('[showcase design] recent picks not read:', (err as Error).message), []))
   const pick = pickDesign({ trade, has: whatItHas(site), wish: o.wish, kind: siteKind(site), avoid, seed: site.id })
-  return useDesign(site, pick.design, { colours: pick.colours })
+  return chooseDesign(site, pick.design, { colours: pick.colours })
 }

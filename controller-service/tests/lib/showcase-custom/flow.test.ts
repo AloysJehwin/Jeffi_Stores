@@ -58,7 +58,7 @@ vi.mock('@/lib/payments/wallet', () => ({
   }),
 }))
 
-import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, priceFor, saveCustomWishes, startCustom, useNewDesign } from '@controller/lib/showcase-custom/flow'
+import { askChanges, chooseOpening, confirmCustom, customState, goBackToOld, priceFor, saveCustomWishes, startCustom, takeNewDesign } from '@controller/lib/showcase-custom/flow'
 import { holdBudget, refundOnce } from '@controller/lib/showcase-custom/money'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
 import { walletCanPay } from '@/lib/payments/wallet'
@@ -137,7 +137,7 @@ describe('custom design: money and stages', () => {
     expect(latest()).toMatchObject({ stage: 'ready', charged: INR })
     expect(await askChanges(site, ['Bigger photos of the room'])).toMatchObject({ ok: true })
     await drain()
-    expect(await useNewDesign(OWNER, site)).toMatchObject({ ok: true, design: { stage: 'taken' } })
+    expect(await takeNewDesign(OWNER, site)).toMatchObject({ ok: true, design: { stage: 'taken' } })
 
     // Not paid for: hidden, and nothing to sell.
     db.rows.length = 0
@@ -384,13 +384,13 @@ describe('custom design: money and stages', () => {
   it('puts the new design on the site, goes back to the old one and uses the new one again', async () => {
     await toReady()
     apply.mockResolvedValueOnce({ ok: false, status: 422, code: 'apply_failed' })
-    expect(await useNewDesign(OWNER, site)).toMatchObject({ ok: false, status: 422 })
+    expect(await takeNewDesign(OWNER, site)).toMatchObject({ ok: false, status: 422 })
     expect(latest().stage).toBe('ready')
-    expect(await useNewDesign(OWNER, site)).toMatchObject({ ok: true })
+    expect(await takeNewDesign(OWNER, site)).toMatchObject({ ok: true })
     expect(latest()).toMatchObject({ stage: 'taken', status: 'published', custom: { live: 'new' } })
     expect(await goBackToOld(OWNER, site)).toMatchObject({ ok: true })
     expect(latest().custom.live).toBe('old')
-    expect(await useNewDesign(OWNER, site)).toMatchObject({ ok: true })
+    expect(await takeNewDesign(OWNER, site)).toMatchObject({ ok: true })
     expect(latest().custom.live).toBe('new')
     expect(apply.mock.calls.map(c => c[3])).toEqual(['new', 'new', 'old', 'new'])
 

@@ -61,7 +61,7 @@ export type DesignResult = { ok: true; site: ShowcaseSiteRow; session: StudioSes
 const kinds = (v: unknown): SectionKind[] => (Array.isArray(v) ? [...new Set(v.filter(isSectionKind))] : [])
 const needs = (v: unknown): Need[] => (Array.isArray(v) ? [...new Set(v.filter((n): n is Need => typeof n === 'string'))].sort() : [])
 
-const useOf = (v: unknown): Partial<Record<SectionKind, string>> =>
+const versionsOf = (v: unknown): Partial<Record<SectionKind, string>> =>
   v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, x]) => isSectionKind(k) && typeof x === 'string')) : {}
 
 function keptOf(v: unknown): NonNullable<DesignRecipe['kept']> {
@@ -70,7 +70,7 @@ function keptOf(v: unknown): NonNullable<DesignRecipe['kept']> {
   for (const [id, k] of Object.entries(v as Record<string, unknown>)) {
     if (!showcaseDesign(id) || !k || typeof k !== 'object') continue
     const x = k as { colours?: unknown; use?: unknown }
-    const use = useOf(x.use)
+    const use = versionsOf(x.use)
     out[id] = { colours: typeof x.colours === 'string' ? x.colours : '', ...(Object.keys(use).length ? { use } : {}) }
   }
   return out
@@ -80,7 +80,7 @@ function keptOf(v: unknown): NonNullable<DesignRecipe['kept']> {
 export function recipeOf(s: Pick<StudioSession, 'direction'> | null | undefined): DesignRecipe | null {
   const d = (s?.direction as { design?: Record<string, unknown> } | null)?.design
   if (!d || typeof d.id !== 'string' || !d.id) return null
-  const use = useOf(d.use)
+  const use = versionsOf(d.use)
   const kept = keptOf(d.kept)
   return {
     id: d.id,
@@ -242,7 +242,7 @@ export async function refitDesign(site: ShowcaseSiteRow): Promise<boolean> {
 }
 
 /** A design (and colour set) as the site's, as recipeFor makes it: hidden sections and order stay, a design comes back as left. */
-export async function useDesign(site: ShowcaseSiteRow, designId: string, o: { colours?: string | null } = {}): Promise<DesignResult> {
+export async function chooseDesign(site: ShowcaseSiteRow, designId: string, o: { colours?: string | null } = {}): Promise<DesignResult> {
   const session = await startShowcaseStudio(site.ownerId, site)
   const recipe = recipeFor(recipeOf(session), designId, o.colours)
   if (!recipe) return { ok: false, status: 404, error: 'That design does not exist.', code: 'no_such_design' }
@@ -259,7 +259,7 @@ async function worn(site: ShowcaseSiteRow): Promise<{ session: StudioSession; re
 const shownVersion = (page: PageDoc | undefined, kind: SectionKind) => (page ? page.order.map(id => versionOf(page.blocks[id])).find(v => v?.kind === kind) : undefined)
 
 /** A section of the page in another version of its kind ('next': the one after the version shown), shown if it was hidden. */
-export async function useSection(site: ShowcaseSiteRow, kind: SectionKind, version: string): Promise<DesignResult> {
+export async function chooseSection(site: ShowcaseSiteRow, kind: SectionKind, version: string): Promise<DesignResult> {
   const w = await worn(site)
   if (!w) return NO_DESIGN
   const all = versionsFor(w.design.look, kind, whatItHas(site))

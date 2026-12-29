@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 const m = vi.hoisted(() => ({
   ownerApi: vi.fn(), getOwnedShowcase: vi.fn(), latestCustom: vi.fn(), customState: vi.fn(),
   startCustom: vi.fn(), saveCustomWishes: vi.fn(), confirmCustom: vi.fn(), chooseOpening: vi.fn(), askChanges: vi.fn(),
-  useNewDesign: vi.fn(), goBackToOld: vi.fn(), dropCustom: vi.fn(), priceFor: vi.fn(),
+  takeNewDesign: vi.fn(), goBackToOld: vi.fn(), dropCustom: vi.fn(), priceFor: vi.fn(),
 }))
 
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
@@ -19,7 +19,7 @@ vi.mock('@controller/lib/showcase-custom/store', () => ({ latestCustom: m.latest
 vi.mock('@controller/lib/showcase-custom/view', () => ({ customView: (d: { id: string; stage: string } | null) => (d ? { id: d.id, stage: d.stage } : null) }))
 vi.mock('@controller/lib/showcase-custom/flow', () => ({
   customState: m.customState, startCustom: m.startCustom, saveCustomWishes: m.saveCustomWishes, confirmCustom: m.confirmCustom,
-  chooseOpening: m.chooseOpening, askChanges: m.askChanges, useNewDesign: m.useNewDesign, goBackToOld: m.goBackToOld, dropCustom: m.dropCustom,
+  chooseOpening: m.chooseOpening, askChanges: m.askChanges, takeNewDesign: m.takeNewDesign, goBackToOld: m.goBackToOld, dropCustom: m.dropCustom,
   priceFor: m.priceFor,
 }))
 
@@ -84,7 +84,7 @@ describe('/api/ecom/showcase/[siteId]/custom', () => {
     [{ action: 'confirm', price: PRICE }, 'confirmCustom', [SITE, PRICE]],
     [{ action: 'choose', index: 1 }, 'chooseOpening', [SITE, 1]],
     [{ action: 'changes', wishes: ['Larger first photo'] }, 'askChanges', [SITE, ['Larger first photo']]],
-    [{ action: 'use' }, 'useNewDesign', [OWNER, SITE]],
+    [{ action: 'use' }, 'takeNewDesign', [OWNER, SITE]],
     [{ action: 'back' }, 'goBackToOld', [OWNER, SITE]],
     [{ action: 'drop' }, 'dropCustom', [SITE]],
   ] as const)('%j goes to %s', async (body, fn, args) => {

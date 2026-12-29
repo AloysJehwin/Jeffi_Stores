@@ -6,7 +6,7 @@ import type { StudioSession } from '@controller/lib/site-studio/sessions'
 import { inOrder } from '@controller/lib/outreach/build/site-queue'
 import { left } from './budget'
 import { changeSite, type ChangeDone } from './change-site'
-import { AI_MIN_INR, designState, drawDesign, moveSection, recipeFor, recipeOf, setWord, showSection, useDesign, useSection, type DesignResult } from './design'
+import { AI_MIN_INR, designState, drawDesign, moveSection, recipeFor, recipeOf, setWord, showSection, chooseDesign, chooseSection, type DesignResult } from './design'
 import { firstDesign } from './pick'
 import { sessionShowcase } from './site'
 import { startShowcaseStudio } from './studio'
@@ -40,9 +40,9 @@ export async function runDesignAction(site: ShowcaseSiteRow, a: ShowcaseDesignAc
     case 'start':
       return answer(await firstDesign(site))
     case 'design':
-      return answer(await useDesign(site, a.design, { colours: a.colours }))
+      return answer(await chooseDesign(site, a.design, { colours: a.colours }))
     case 'section':
-      return answer(await useSection(site, a.kind, a.version))
+      return answer(await chooseSection(site, a.kind, a.version))
     case 'hide':
     case 'show':
       return answer(await showSection(site, a.kind, a.action === 'show'))

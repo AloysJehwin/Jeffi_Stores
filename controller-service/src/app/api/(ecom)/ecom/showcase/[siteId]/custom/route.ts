@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { ownerApi } from '@controller/lib/ecom/owner-api'
 import { getOwnedShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { controllerApi } from '@/lib/i18n/api-text'
-import { askChanges, chooseOpening, confirmCustom, customState, dropCustom, goBackToOld, priceFor, saveCustomWishes, startCustom, useNewDesign, type FlowResult } from '@controller/lib/showcase-custom/flow'
+import { askChanges, chooseOpening, confirmCustom, customState, dropCustom, goBackToOld, priceFor, saveCustomWishes, startCustom, takeNewDesign, type FlowResult } from '@controller/lib/showcase-custom/flow'
 import { latestCustom } from '@controller/lib/showcase-custom/store'
 import { customView } from '@controller/lib/showcase-custom/view'
 
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     : body.action === 'confirm' ? await confirmCustom(site, body.price)
     : body.action === 'choose' ? await chooseOpening(site, body.index)
     : body.action === 'changes' ? await askChanges(site, body.wishes)
-    : body.action === 'use' ? await useNewDesign(owner, site)
+    : body.action === 'use' ? await takeNewDesign(owner, site)
     : body.action === 'back' ? await goBackToOld(owner, site)
     : await dropCustom(site)
   return answer(site, r)

@@ -93,7 +93,7 @@ beforeEach(() => {
   }]
 })
 
-/** As useNewDesign: onto the site, then taken. */
+/** As takeNewDesign: onto the site, then taken. */
 async function takeOver() {
   const d = structuredClone(m.rows[0])
   expect(await applyDesign('u1', structuredClone(m.site), d, 'new')).toMatchObject({ ok: true })
