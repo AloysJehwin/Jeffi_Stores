@@ -7011,6 +7011,14 @@
       "noNegative": "Aucun avis à 1-2 étoiles sur cette période.",
       "negativeOfNew": "{negative} sur {total} nouveaux",
       "footnote": "Les notes des produits tiennent compte de tous les avis jusqu'au {date} (publiés et en attente), avec un minimum de {min} avis."
+    },
+    "details": {
+      "email": "E-mail",
+      "verified": "Achat vérifié",
+      "date": "Date",
+      "rating": "Note",
+      "product": "Produit",
+      "photos": "Photos"
     }
   },
   "subscriptions": {

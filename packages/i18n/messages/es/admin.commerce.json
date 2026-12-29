@@ -7011,6 +7011,14 @@
       "noNegative": "No hay reseñas de 1-2 estrellas en este período.",
       "negativeOfNew": "{negative} de {total} nuevas",
       "footnote": "Las valoraciones de productos usan todas las reseñas hasta el {date} (publicadas y pendientes), con un mínimo de {min} reseñas."
+    },
+    "details": {
+      "email": "Correo electrónico",
+      "verified": "Compra verificada",
+      "date": "Fecha",
+      "rating": "Valoración",
+      "product": "Producto",
+      "photos": "Fotos"
     }
   },
   "subscriptions": {

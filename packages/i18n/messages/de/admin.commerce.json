@@ -7011,6 +7011,14 @@
       "noNegative": "Keine Bewertungen mit 1–2 Sternen in diesem Zeitraum.",
       "negativeOfNew": "{negative} von {total} neuen",
       "footnote": "Produktbewertungen berücksichtigen alle Bewertungen bis {date} (veröffentlicht und ausstehend), mindestens {min} Bewertungen."
+    },
+    "details": {
+      "email": "E-Mail",
+      "verified": "Verifizierter Kauf",
+      "date": "Datum",
+      "rating": "Bewertung",
+      "product": "Produkt",
+      "photos": "Fotos"
     }
   },
   "subscriptions": {

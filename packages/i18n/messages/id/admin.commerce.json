@@ -7011,6 +7011,14 @@
       "noNegative": "Tidak ada ulasan bintang 1-2 pada periode ini.",
       "negativeOfNew": "{negative} dari {total} baru",
       "footnote": "Penilaian produk menggunakan semua ulasan hingga {date} (yang dipublikasikan dan yang tertunda), minimal {min} ulasan."
+    },
+    "details": {
+      "email": "Email",
+      "verified": "Pembelian terverifikasi",
+      "date": "Tanggal",
+      "rating": "Rating",
+      "product": "Produk",
+      "photos": "Foto"
     }
   },
   "subscriptions": {

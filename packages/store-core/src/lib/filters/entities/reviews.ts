@@ -1,6 +1,7 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { REVIEW_ALIASES, REVIEW_FIELDS } from '../fields/reviews'
 import { col, localTime, nullableTs, yesNo } from './shared'
+import { lc } from './columns'
 
 type ReviewKey = FieldKeys<typeof REVIEW_FIELDS>
 
@@ -53,6 +54,11 @@ export const REVIEWS_ENTITY: FilterEntity<ReviewKey> = {
     },
   },
   facets: true,
+  // Own columns of the review cards.
+  columns: [
+    lc('delivered_at', '(SELECT o.delivered_at FROM orders o WHERE o.id = pr.order_id)', 'datetime'),
+    lc('updated_at', 'pr.updated_at', 'datetime'),
+  ],
   export: {
     columns: [
       col('date', 'Date', localTime('pr.created_at')),

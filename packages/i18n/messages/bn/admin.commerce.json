@@ -6825,6 +6825,14 @@
       "noNegative": "এই সময়ে কোনো 1-2 স্টার রিভিউ নেই।",
       "negativeOfNew": "{total}টি নতুনের মধ্যে {negative}টি",
       "footnote": "পণ্যের রেটিংয়ে {date} পর্যন্ত সব রিভিউ (প্রকাশিত ও বাকি) ধরা হয়, অন্তত {min}টি রিভিউ।"
+    },
+    "details": {
+      "email": "ইমেল",
+      "verified": "যাচাইকৃত কেনাকাটা",
+      "date": "তারিখ",
+      "rating": "রেটিং",
+      "product": "পণ্য",
+      "photos": "ছবি"
     }
   },
   "subscriptions": {

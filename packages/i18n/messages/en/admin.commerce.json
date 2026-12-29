@@ -7011,6 +7011,14 @@
       "noNegative": "No 1-2 star reviews in this period.",
       "negativeOfNew": "{negative} of {total} new",
       "footnote": "Product ratings use every review up to {date} (published and pending), minimum {min} reviews."
+    },
+    "details": {
+      "email": "Email",
+      "verified": "Verified purchase",
+      "date": "Date",
+      "rating": "Rating",
+      "product": "Product",
+      "photos": "Photos"
     }
   },
   "subscriptions": {

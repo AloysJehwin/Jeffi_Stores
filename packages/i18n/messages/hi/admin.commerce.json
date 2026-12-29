@@ -6825,6 +6825,14 @@
       "noNegative": "इस अवधि में कोई 1-2 स्टार रिव्यू नहीं।",
       "negativeOfNew": "{total} नए में से {negative}",
       "footnote": "प्रोडक्ट रेटिंग में {date} तक के सभी रिव्यू (पब्लिश और बाकी) शामिल हैं, कम से कम {min} रिव्यू।"
+    },
+    "details": {
+      "email": "ईमेल",
+      "verified": "सत्यापित खरीद",
+      "date": "तारीख",
+      "rating": "रेटिंग",
+      "product": "उत्पाद",
+      "photos": "फ़ोटो"
     }
   },
   "subscriptions": {
