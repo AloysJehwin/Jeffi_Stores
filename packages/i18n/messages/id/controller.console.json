@@ -79,6 +79,10 @@
       "inbox": "Kotak masuk",
       "incidents": "Insiden"
     },
+    "conversation": {
+      "translateReply": "Terjemahkan ke {language}",
+      "translateFailed": "Balasan tidak dapat diterjemahkan. Coba lagi, atau kirim apa adanya."
+    },
     "incidents": {
       "title": "Insiden",
       "new": "Insiden baru",

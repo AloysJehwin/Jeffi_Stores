@@ -4760,6 +4760,8 @@
       "retryFailed": "Retry failed: {reason}",
       "retryOffline": "Retry failed. Check your connection.",
       "draftError": "Could not draft a reply.",
+      "translateReply": "Translate to {language}",
+      "translateFailed": "Could not translate the reply. Try again, or send it as it is.",
       "backToInbox": "Back to inbox",
       "hideStoreInfo": "Hide store info",
       "showStoreInfo": "Show store info",

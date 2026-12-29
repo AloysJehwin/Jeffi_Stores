@@ -79,6 +79,10 @@
       "inbox": "Posteingang",
       "incidents": "Störungen"
     },
+    "conversation": {
+      "translateReply": "Auf {language} übersetzen",
+      "translateFailed": "Die Antwort konnte nicht übersetzt werden. Versuchen Sie es erneut oder senden Sie sie so, wie sie ist."
+    },
     "incidents": {
       "title": "Störungen",
       "new": "Neue Störung",
