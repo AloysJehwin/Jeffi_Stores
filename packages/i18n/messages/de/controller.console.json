@@ -397,7 +397,8 @@
         "notDraft": "Dieser Entwurf wurde bereits bestätigt oder verworfen.",
         "notFound": "Diesen Entwurf gibt es nicht mehr.",
         "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
-        "itemPrice": "Artikelpreise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung."
+        "itemPrice": "Artikelpreise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung.",
+        "founderOnly": "Dafür sind Gründerrechte nötig."
       },
       "items": {
         "title": "Showcase-Preise",
@@ -410,6 +411,22 @@
         "showcase_redesign": "Individuelles Design, einmalig",
         "showcase_picture": "Ein mit KI erstelltes Bild",
         "studio_change": "Eine KI-Änderung nach der wöchentlichen Gratisänderung"
+      },
+      "charge": {
+        "title": "Währungen, in denen wir abrechnen",
+        "hint": "Ein Shop im Ausland zahlt in seiner eigenen Währung, sobald sie hier angehakt ist, die Preise seines Landes bestätigt sind und Zahlungen aus dem Ausland eingeschaltet sind. In Rupien wird immer abgerechnet.",
+        "save": "Währungen speichern",
+        "saved": "Währungen gespeichert"
+      },
+      "founderOnly": "Nur mit Gründerrechten änderbar.",
+      "lut": {
+        "title": "Exportrechnungen",
+        "hint": "Rechnungen an Shops im Ausland werden in ihrer Währung ohne GST unter dieser Verpflichtungserklärung (LUT) ausgestellt, daneben der Rupienwert zum Tageskurs.",
+        "number": "LUT-Nummer",
+        "year": "Geschäftsjahr",
+        "save": "LUT speichern",
+        "saved": "LUT gespeichert",
+        "missing": "Keine LUT für {year}: Shops im Ausland erhalten keine Rechnung, bis eine eingetragen ist."
       }
     }
   }

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import {
-  BILLED_CURRENCIES, PLATFORM_PROVIDERS, PRICE_ROUNDINGS, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, SHOWCASE_ITEMS, SHOWCASE_MONTHLY_ITEMS, SHOWCASE_PRICES_INR, bookItem,
+  PLATFORM_PROVIDERS, PRICE_ROUNDINGS, PROPOSAL_RATES_AS_OF, PROPOSED_SETS, SHOWCASE_ITEMS, SHOWCASE_MONTHLY_ITEMS, SHOWCASE_PRICES_INR, bookItem,
 } from '@jeffi/pricing'
 import { parseBody } from '@/lib/shared/validate'
+import { billedCurrencies, exportLut, lutYearNow } from '@controller/lib/region/billing-settings'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { PRICED_COUNTRIES, countrySets, saveDraft, storesPerSet } from '@controller/lib/region/country-prices'
 import { countryPricesGate } from '@controller/lib/region/country-prices-access'
@@ -12,15 +13,21 @@ import { planPricesFor } from '@controller/lib/region/plan-prices'
 export const dynamic = 'force-dynamic'
 
 // Console → Pricing → Countries: each country's prices abroad. GET: every version, the stores on each, India's plan totals
-// and Showcase prices (what a country's prices are made from), the providers and the switch. PUT: save a country's draft.
+// and Showcase prices (what a country's prices are made from), the providers, the switch, the currencies charged, the
+// export invoices' LUT and whether the caller decides them (the founder). PUT: save a country's draft.
 
 export async function GET(request: NextRequest) {
   const caller = await countryPricesGate(request, 'read')
   if (caller instanceof Response) return caller
-  const [sets, stores, enabled, india] = await Promise.all([countrySets(), storesPerSet(), intlBillingEnabled(), planPricesFor('IN', { fresh: true })])
+  const [sets, stores, enabled, india, billed, lut] = await Promise.all([
+    countrySets(), storesPerSet(), intlBillingEnabled(), planPricesFor('IN', { fresh: true }), billedCurrencies(), exportLut(),
+  ])
   return NextResponse.json({
     enabled,
-    billed: BILLED_CURRENCIES,
+    billed,
+    canDecide: caller.founder,
+    lut,
+    lutYear: lutYearNow(),
     providers: PLATFORM_PROVIDERS,
     countries: PRICED_COUNTRIES,
     proposal: { asOf: PROPOSAL_RATES_AS_OF, sets: PROPOSED_SETS },

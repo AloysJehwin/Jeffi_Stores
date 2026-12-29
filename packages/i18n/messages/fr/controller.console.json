@@ -397,7 +397,8 @@
         "notDraft": "Ce brouillon a déjà été confirmé ou supprimé.",
         "notFound": "Ce brouillon n'existe plus.",
         "generic": "Cela n'a pas fonctionné. Réessayez.",
-        "itemPrice": "Les prix des articles doivent être supérieurs à zéro, avec au plus autant de décimales que la devise."
+        "itemPrice": "Les prix des articles doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
+        "founderOnly": "Seule la personne fondatrice peut faire cela."
       },
       "items": {
         "title": "Prix de Showcase",
@@ -410,6 +411,22 @@
         "showcase_redesign": "Design sur mesure, une fois",
         "showcase_picture": "Une image créée par IA",
         "studio_change": "Une modification par IA après celle offerte chaque semaine"
+      },
+      "charge": {
+        "title": "Devises dans lesquelles nous facturons",
+        "hint": "Une boutique à l'étranger paie dans sa propre devise dès que celle-ci est cochée ici, que les prix de son pays sont confirmés et que les paiements depuis l'étranger sont activés. Les roupies sont toujours facturées.",
+        "save": "Enregistrer les devises",
+        "saved": "Devises enregistrées"
+      },
+      "founderOnly": "Seule la personne fondatrice peut modifier ceci.",
+      "lut": {
+        "title": "Factures d'exportation",
+        "hint": "Les factures aux boutiques à l'étranger sont émises dans leur devise, sans GST, sous cette lettre d'engagement (LUT), avec à côté la valeur en roupies au taux du jour.",
+        "number": "Numéro de LUT",
+        "year": "Exercice",
+        "save": "Enregistrer la LUT",
+        "saved": "LUT enregistrée",
+        "missing": "Aucune LUT pour {year} : les boutiques à l'étranger ne reçoivent pas de facture tant qu'aucune n'est saisie."
       }
     }
   },

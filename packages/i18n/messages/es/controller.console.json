@@ -397,7 +397,8 @@
         "notDraft": "Este borrador ya se confirmó o se descartó.",
         "notFound": "Este borrador ya no existe.",
         "generic": "No ha funcionado. Inténtalo de nuevo.",
-        "itemPrice": "Los precios de los artículos deben ser mayores que cero, sin más decimales de los que tiene la moneda."
+        "itemPrice": "Los precios de los artículos deben ser mayores que cero, sin más decimales de los que tiene la moneda.",
+        "founderOnly": "Solo la persona fundadora puede hacer esto."
       },
       "items": {
         "title": "Precios de Showcase",
@@ -410,6 +411,22 @@
         "showcase_redesign": "Diseño a medida, una vez",
         "showcase_picture": "Una imagen creada con IA",
         "studio_change": "Un cambio con IA después del gratuito de la semana"
+      },
+      "charge": {
+        "title": "Monedas en las que cobramos",
+        "hint": "Una tienda en el extranjero paga en su propia moneda cuando esa moneda está marcada aquí, los precios de su país están confirmados y los pagos desde el extranjero están activados. En rupias se cobra siempre.",
+        "save": "Guardar monedas",
+        "saved": "Monedas guardadas"
+      },
+      "founderOnly": "Solo la persona fundadora puede cambiar esto.",
+      "lut": {
+        "title": "Facturas de exportación",
+        "hint": "Las facturas a tiendas en el extranjero se emiten en su moneda, sin GST, bajo esta carta de compromiso (LUT), con el valor en rupias al tipo del día al lado.",
+        "number": "Número de LUT",
+        "year": "Ejercicio fiscal",
+        "save": "Guardar LUT",
+        "saved": "LUT guardada",
+        "missing": "No hay LUT para {year}: las tiendas en el extranjero no reciben factura hasta que se introduzca una."
       }
     }
   },

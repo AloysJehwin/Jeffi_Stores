@@ -6,12 +6,12 @@ import { countryPricesGate } from '@controller/lib/region/country-prices-access'
 
 export const dynamic = 'force-dynamic'
 
-// The founder's yes to a country's draft, with the country code typed again: from then on new subscriptions there get these
-// prices (once billing charges the currency and INTL_BILLING_ENABLED is on). Audited.
+// The founder's yes to a country's draft (the founder only), with the country code typed again: from then on new
+// subscriptions there get these prices (once its currency is ticked and INTL_BILLING_ENABLED is on). Audited.
 const Body = z.object({ confirm: z.string().trim().min(2).max(2) })
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const caller = await countryPricesGate(request, 'write')
+  const caller = await countryPricesGate(request, 'write', { founder: true })
   if (caller instanceof Response) return caller
   const id = z.string().uuid().safeParse((await params).id)
   if (!id.success) return NextResponse.json({ error: 'notFound' }, { status: 404 })

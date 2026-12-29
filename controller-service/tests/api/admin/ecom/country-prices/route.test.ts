@@ -12,6 +12,10 @@ vi.mock('@controller/lib/region/country-prices', () => lib)
 vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: async () => false }))
 const book = vi.hoisted(() => ({ planPricesFor: vi.fn() }))
 vi.mock('@controller/lib/region/plan-prices', () => book)
+const settings = vi.hoisted(() => ({ billedCurrencies: vi.fn(async () => ['INR']), exportLut: vi.fn(async () => null), lutYearNow: () => '2026-27' }))
+vi.mock('@controller/lib/region/billing-settings', () => settings)
+const owners = vi.hoisted(() => ({ isOwnerEmail: vi.fn((e: string | null) => e === 'founder@example.test') }))
+vi.mock('@/lib/controller-auth/users', () => owners)
 
 import { BILLED_CURRENCIES, PROPOSED_SETS, SHOWCASE_ITEMS } from '@jeffi/pricing'
 import { GET, PUT } from '@controller/app/api/(admin)/admin/ecom/country-prices/route'
@@ -42,7 +46,7 @@ describe('GET /api/admin/ecom/country-prices', () => {
     const res = await GET(new NextRequest(url))
     expect(res.status).toBe(200)
     const view = await res.json()
-    expect(view).toMatchObject({ enabled: false, billed: BILLED_CURRENCIES, countries: ['US', 'DE'], sets: [{ id: 's1' }], stores: { s1: 2 } })
+    expect(view).toMatchObject({ enabled: false, billed: BILLED_CURRENCIES, canDecide: false, lut: null, lutYear: '2026-27', countries: ['US', 'DE'], sets: [{ id: 's1' }], stores: { s1: 2 } })
     expect(view.proposal.sets).toHaveLength(PROPOSED_SETS.length)
     expect(view.plans).toEqual([{ slug: 'grow', name: 'Grow', sizes: [{ size: 'small', monthInr: 3076.95 }] }])
     expect(view.items.map((i: { id: string }) => i.id)).toEqual([...SHOWCASE_ITEMS])
@@ -51,6 +55,13 @@ describe('GET /api/admin/ecom/country-prices', () => {
     expect(view.items).toContainEqual({ id: 'studio_change', inr: 20, monthly: false })
     expect(book.planPricesFor).toHaveBeenCalledWith('IN', { fresh: true })
     expect(scopes.hasScope).toHaveBeenCalledWith('controller', [], 'ecom_billing:read')
+  })
+
+  it('tells the founder they decide the currencies and the LUT', async () => {
+    gate.controllerSessionOf.mockResolvedValueOnce({ userId: 'u-0', email: 'founder@example.test' })
+    settings.billedCurrencies.mockResolvedValueOnce(['INR', 'USD'])
+    settings.exportLut.mockResolvedValueOnce({ number: 'AD330426000123X', year: '2026-27' } as never)
+    expect(await (await GET(new NextRequest(url))).json()).toMatchObject({ canDecide: true, billed: ['INR', 'USD'], lut: { number: 'AD330426000123X' } })
   })
 
   it('refuses anyone but platform staff with billing', async () => {

@@ -397,7 +397,8 @@
         "notDraft": "Draf ini sudah dikonfirmasi atau dibuang.",
         "notFound": "Draf ini sudah tidak ada.",
         "generic": "Tidak berhasil. Coba lagi.",
-        "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya."
+        "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
+        "founderOnly": "Hanya pendiri yang dapat melakukan ini."
       },
       "items": {
         "title": "Harga Showcase",
@@ -410,6 +411,22 @@
         "showcase_redesign": "Desain khusus, sekali bayar",
         "showcase_picture": "Gambar buatan AI",
         "studio_change": "Perubahan AI setelah perubahan gratis mingguan"
+      },
+      "charge": {
+        "title": "Mata uang yang kami tagihkan",
+        "hint": "Toko di luar negeri membayar dalam mata uangnya sendiri setelah mata uang itu dicentang di sini, harga negaranya dikonfirmasi, dan pembayaran dari luar negeri diaktifkan. Rupee selalu ditagihkan.",
+        "save": "Simpan mata uang",
+        "saved": "Mata uang disimpan"
+      },
+      "founderOnly": "Hanya pendiri yang dapat mengubah ini.",
+      "lut": {
+        "title": "Faktur ekspor",
+        "hint": "Faktur untuk toko di luar negeri diterbitkan dalam mata uangnya, tanpa GST, berdasarkan surat pernyataan (LUT) ini, dengan nilai rupee pada kurs hari itu di sampingnya.",
+        "number": "Nomor LUT",
+        "year": "Tahun buku",
+        "save": "Simpan LUT",
+        "saved": "LUT disimpan",
+        "missing": "Tidak ada LUT untuk {year}: toko di luar negeri tidak menerima faktur sampai LUT dimasukkan."
       }
     }
   },

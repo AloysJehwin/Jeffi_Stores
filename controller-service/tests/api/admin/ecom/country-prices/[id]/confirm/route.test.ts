@@ -20,11 +20,11 @@ beforeEach(() => {
 })
 
 describe('POST /api/admin/ecom/country-prices/[id]/confirm', () => {
-  it('confirms with the country typed again, as the signed-in member', async () => {
+  it('confirms with the country typed again, as the founder only', async () => {
     const res = await post({ confirm: 'us' })
     expect(res.status).toBe(200)
     expect(lib.confirmDraft).toHaveBeenCalledWith(ID, 'us', actor, expect.anything())
-    expect(access.countryPricesGate).toHaveBeenCalledWith(expect.anything(), 'write')
+    expect(access.countryPricesGate).toHaveBeenCalledWith(expect.anything(), 'write', { founder: true })
   })
 
   it('answers each refusal with its own status', async () => {

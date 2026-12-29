@@ -18,6 +18,9 @@ const items = [{ id: 'showcase_site', inr: 200, monthly: true }, { id: 'showcase
 const view: CountryPricesView = {
   enabled: false,
   billed: ['INR'],
+  canDecide: true,
+  lut: null,
+  lutYear: '2026-27',
   providers: [...PLATFORM_PROVIDERS],
   countries: ['US', 'DE', 'MY'],
   proposal: { asOf: '2026-12-28', sets: [{ country: 'MY', currency: 'MYR', rate: 0.044572, factor: 1, rounding: 'whole', itemPrices: { showcase_site: 9 } }] },
@@ -73,6 +76,16 @@ describe('CountryPricesClient', () => {
     await waitFor(() => expect(calls.some(c => c.url.endsWith('/proposal') && c.method === 'POST')).toBe(true))
     await waitFor(() => expect(calls.filter(c => c.method === 'GET')).toHaveLength(2))
     expect(toast.success).toHaveBeenCalledWith('One draft made')
+  })
+
+  it('offers confirming a draft to the founder only', async () => {
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init: RequestInit = {}) => {
+      const data = String(url).endsWith('/country-prices') && (init.method ?? 'GET') === 'GET' ? { ...view, canDecide: false } : { ok: true }
+      return { ok: true, status: 200, json: async () => data } as Response
+    })
+    await shown()
+    expect(screen.queryAllByRole('button', { name: 'Confirm' })).toEqual([])
+    expect(document.body.textContent).toContain('Only the founder can change this.')
   })
 
   it('confirms a draft only with the country code typed', async () => {

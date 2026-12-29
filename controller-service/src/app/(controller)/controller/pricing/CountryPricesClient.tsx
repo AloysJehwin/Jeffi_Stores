@@ -11,13 +11,13 @@ import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
+import CountryBillingSettings, { type BillingSettingsView } from './CountryBillingSettings'
 import CountryDraftDialog, { type DraftValues, type ItemTotals, type PlanTotals } from './CountryDraftDialog'
 
 /** One version of a country's prices, as GET /api/admin/ecom/country-prices gives it. */
 export type Version = DraftValues & { id: string; createdAt: string; confirmedAt: string | null; confirmedBy: string | null }
-export type CountryPricesView = {
+export type CountryPricesView = BillingSettingsView & {
   enabled: boolean
-  billed: string[]
   providers: PlatformProvider[]
   countries: string[]
   proposal: { asOf: string; sets: ProposedSet[] }
@@ -155,7 +155,7 @@ export default function CountryPricesClient() {
         <RowActions
           actions={[
             { key: 'edit', label: r.draft ? t('pricing.countries.editDraft') : t('pricing.countries.newDraft'), icon: Pencil, scope: WRITE, onSelect: () => setEditing(startFrom(r)) },
-            { key: 'confirm', label: t('pricing.countries.confirm'), icon: BadgeCheck, variant: 'accent', scope: WRITE, hidden: !r.draft, onSelect: () => (setTyped(''), setConfirming(r.draft)) },
+            { key: 'confirm', label: t('pricing.countries.confirm'), icon: BadgeCheck, variant: 'accent', scope: WRITE, hidden: !r.draft || !view.canDecide, onSelect: () => (setTyped(''), setConfirming(r.draft)) },
             {
               key: 'discard', label: t('pricing.countries.discard'), icon: Trash2, danger: true, scope: WRITE, hidden: !r.draft,
               confirm: { title: t('pricing.countries.discardTitle', { country: name(r.code) }), message: t('pricing.countries.discardMessage'), confirmLabel: t('pricing.countries.discard'), variant: 'danger' },
@@ -178,6 +178,7 @@ export default function CountryPricesClient() {
         <Badge tone="muted">{t('pricing.countries.billed', { currencies: view.billed.join(', ') })}</Badge>
       </div>
       {view.billed.every(c => c === PLATFORM_CURRENCY) && <p className="text-xs text-foreground-muted">{t('pricing.countries.rupeesNote')}</p>}
+      <CountryBillingSettings key={`${view.billed.join()}:${view.lut?.number ?? ''}:${view.lut?.year ?? ''}`} view={view} onSaved={load} />
       {/* A card per country on a phone. */}
       <CardTable rows={rows} cols={cols} rowKey={r => r.code} pageSize={20} />
       {shown && (
