@@ -410,7 +410,10 @@
         "notFound": "Draf ini sudah tidak ada.",
         "generic": "Tidak berhasil. Coba lagi.",
         "itemPrice": "Harga item harus di atas nol, tanpa desimal lebih banyak daripada yang dimiliki mata uangnya.",
-        "founderOnly": "Hanya pendiri yang dapat melakukan ini."
+        "founderOnly": "Hanya pendiri yang dapat melakukan ini.",
+        "changed": "Draf ini telah diubah sementara itu. Silakan baca lagi.",
+        "rateOff": "Kurs ini berbeda lebih dari seperempat dari kurs terakhir yang dikonfirmasi (atau kurs usulan). Periksa lagi.",
+        "rateInverted": "Kurs ini terbalik: isi berapa banyak mata uang yang didapat dengan satu rupee, bukan berapa rupee untuk satu unit."
       },
       "items": {
         "title": "Harga Showcase",
@@ -439,7 +442,10 @@
         "save": "Simpan LUT",
         "saved": "LUT disimpan",
         "missing": "Tidak ada LUT untuk {year}: toko di luar negeri tidak menerima faktur sampai LUT dimasukkan."
-      }
+      },
+      "confirmOwn": "Harga khusus: {prices}",
+      "confirmNoOwn": "Tidak ada harga khusus: setiap harga dihitung.",
+      "confirmExample": "Misalnya {plan}: {india} per bulan di India, {price} di sini."
     }
   },
   "coupons": {

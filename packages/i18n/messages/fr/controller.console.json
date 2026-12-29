@@ -410,7 +410,10 @@
         "notFound": "Ce brouillon n'existe plus.",
         "generic": "Cela n'a pas fonctionné. Réessayez.",
         "itemPrice": "Les prix des articles doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
-        "founderOnly": "Seule la personne fondatrice peut faire cela."
+        "founderOnly": "Seule la personne fondatrice peut faire cela.",
+        "changed": "Ce brouillon a été modifié entre-temps. Relisez-le.",
+        "rateOff": "Ce taux s'écarte de plus d'un quart du dernier taux confirmé (ou de celui de la proposition). Vérifiez-le à nouveau.",
+        "rateInverted": "Ce taux est à l'envers : indiquez combien de devise une roupie permet d'acheter, et non le nombre de roupies pour une unité."
       },
       "items": {
         "title": "Prix de Showcase",
@@ -439,7 +442,10 @@
         "save": "Enregistrer la LUT",
         "saved": "LUT enregistrée",
         "missing": "Aucune LUT pour {year} : les boutiques à l'étranger ne reçoivent pas de facture tant qu'aucune n'est saisie."
-      }
+      },
+      "confirmOwn": "Prix personnalisés : {prices}",
+      "confirmNoOwn": "Aucun prix personnalisé : chaque prix est calculé.",
+      "confirmExample": "Par exemple {plan} : {india} par mois en Inde, {price} ici."
     }
   },
   "coupons": {

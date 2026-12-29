@@ -112,5 +112,8 @@
   "topUpAbroad": "Isi saldo online belum tersedia untuk toko di luar India. Kirim email ke support@jeffistores.in untuk menambah saldo.",
   "upiIndiaOnly": "UPI hanya berlaku untuk toko di India.",
   "payAbroad": "Pembayaran online belum tersedia untuk toko di luar India. Kirim email ke support@jeffistores.in dan kami akan mengaturnya bersama Anda.",
-  "mandatoryAbroad": "Pembayaran kartu dari luar India dinonaktifkan, sehingga toko ini tidak dapat membayar. Setujui dengan pembayaran opsional."
+  "mandatoryAbroad": "Pembayaran kartu dari luar India dinonaktifkan, sehingga toko ini tidak dapat membayar. Setujui dengan pembayaran opsional.",
+  "topUpReload": "Mata uang dompet Anda telah berubah. Muat ulang halaman dan coba lagi.",
+  "regionSubscribed": "Workspace ini punya langganan yang sedang berjalan, jadi negaranya tidak bisa diubah sekarang.",
+  "regionWalletHeld": "Dompet workspace ini berisi saldo dalam mata uangnya sendiri, jadi negaranya tidak bisa diubah sekarang."
 }

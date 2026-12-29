@@ -4677,7 +4677,10 @@
         "notFound": "This draft no longer exists.",
         "generic": "That didn't work. Try again.",
         "itemPrice": "Item prices must be above zero, with no more decimals than the currency has.",
-        "founderOnly": "Only the founder can do this."
+        "founderOnly": "Only the founder can do this.",
+        "changed": "This draft was changed meanwhile. Please read it again.",
+        "rateOff": "This rate is more than a quarter away from the last confirmed rate (or the proposal's). Check it again.",
+        "rateInverted": "This rate stands the wrong way round: give how much of the currency one rupee buys, not rupees for one unit."
       },
       "items": {
         "title": "Showcase prices",
@@ -4706,7 +4709,10 @@
         "save": "Save LUT",
         "saved": "LUT saved",
         "missing": "No LUT for {year}: stores abroad get no invoice until one is entered."
-      }
+      },
+      "confirmOwn": "Own prices: {prices}",
+      "confirmNoOwn": "No own prices: every price is computed.",
+      "confirmExample": "For example {plan}: {india} a month in India, {price} here."
     }
   },
   "coupons": {

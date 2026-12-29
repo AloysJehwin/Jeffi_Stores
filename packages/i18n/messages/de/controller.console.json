@@ -410,7 +410,10 @@
         "notFound": "Diesen Entwurf gibt es nicht mehr.",
         "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
         "itemPrice": "Artikelpreise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung.",
-        "founderOnly": "Dafür sind Gründerrechte nötig."
+        "founderOnly": "Dafür sind Gründerrechte nötig.",
+        "changed": "Dieser Entwurf wurde inzwischen geändert. Bitte erneut lesen.",
+        "rateOff": "Dieser Kurs weicht um mehr als ein Viertel vom zuletzt bestätigten Kurs (oder dem des Vorschlags) ab. Bitte erneut prüfen.",
+        "rateInverted": "Dieser Kurs ist verkehrt herum: angeben, wie viel der Währung eine Rupie kauft, nicht Rupien für eine Einheit."
       },
       "items": {
         "title": "Showcase-Preise",
@@ -439,7 +442,10 @@
         "save": "LUT speichern",
         "saved": "LUT gespeichert",
         "missing": "Keine LUT für {year}: Shops im Ausland erhalten keine Rechnung, bis eine eingetragen ist."
-      }
+      },
+      "confirmOwn": "Eigene Preise: {prices}",
+      "confirmNoOwn": "Keine eigenen Preise: Jeder Preis wird berechnet.",
+      "confirmExample": "Zum Beispiel {plan}: {india} im Monat in Indien, {price} hier."
     }
   },
   "billing": {

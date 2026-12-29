@@ -410,7 +410,10 @@
         "notFound": "Este rascunho não existe mais.",
         "generic": "Não deu certo. Tente de novo.",
         "itemPrice": "Os preços dos itens devem ser maiores que zero, sem mais casas decimais do que a moeda tem.",
-        "founderOnly": "Só a pessoa fundadora pode fazer isto."
+        "founderOnly": "Só a pessoa fundadora pode fazer isto.",
+        "changed": "Este rascunho foi alterado nesse meio-tempo. Leia-o de novo.",
+        "rateOff": "Esta taxa difere em mais de um quarto da última taxa confirmada (ou da proposta). Confira-a de novo.",
+        "rateInverted": "Esta taxa está invertida: informe quanto da moeda uma rupia compra, não quantas rupias custa uma unidade."
       },
       "items": {
         "title": "Preços do Showcase",
@@ -439,7 +442,10 @@
         "save": "Salvar LUT",
         "saved": "LUT salva",
         "missing": "Nenhuma LUT para {year}: as lojas no exterior não recebem fatura até que uma seja informada."
-      }
+      },
+      "confirmOwn": "Preços personalizados: {prices}",
+      "confirmNoOwn": "Sem preços personalizados: todos os preços são calculados.",
+      "confirmExample": "Por exemplo, {plan}: {india} por mês na Índia, {price} aqui."
     }
   },
   "billing": {

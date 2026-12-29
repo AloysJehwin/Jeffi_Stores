@@ -112,5 +112,8 @@
   "topUpAbroad": "Online-Aufladungen sind für Shops außerhalb Indiens noch nicht verfügbar. Schreiben Sie an support@jeffistores.in, um Guthaben aufzuladen.",
   "upiIndiaOnly": "UPI ist nur für Shops in Indien verfügbar.",
   "payAbroad": "Online-Zahlungen sind für Shops außerhalb Indiens noch nicht verfügbar. Schreiben Sie an support@jeffistores.in, und wir regeln es gemeinsam mit Ihnen.",
-  "mandatoryAbroad": "Kartenzahlungen von außerhalb Indiens sind deaktiviert, daher konnte dieser Shop nicht bezahlen. Genehmigen Sie ihn mit optionaler Zahlung."
+  "mandatoryAbroad": "Kartenzahlungen von außerhalb Indiens sind deaktiviert, daher konnte dieser Shop nicht bezahlen. Genehmigen Sie ihn mit optionaler Zahlung.",
+  "topUpReload": "Die Währung Ihres Guthabens hat sich geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
+  "regionSubscribed": "Dieser Arbeitsbereich hat ein laufendes Abo, daher kann sein Land jetzt nicht geändert werden.",
+  "regionWalletHeld": "Das Guthaben dieses Arbeitsbereichs enthält Geld in seiner eigenen Währung, daher kann sein Land jetzt nicht geändert werden."
 }
