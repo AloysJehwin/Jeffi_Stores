@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
@@ -12,9 +12,13 @@ import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { normalizePhone } from '@controller/lib/outreach/phone'
+import { startRow, type StartValues } from '@controller/lib/outreach/shops/start-form'
 import { humanize } from '@controller/lib/outreach/workflows/inputs'
 import { WF_API, type WorkflowItem } from '../workflows/types'
 import ColumnMapping from './ColumnMapping'
+import DndTick, { useDndStanding, type DndEvidence } from './DndTick'
+import InputsForm from './InputsForm'
 import InputsGrid from './InputsGrid'
 import { useExecText } from './exec-text'
 import { useInputFields } from './useInputFields'
@@ -40,7 +44,12 @@ const trimTrailing = (rows: InputRow[]) => {
 const clipMap = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).filter(([, v]) => v))
 
 /** The new-execution form: a published workflow, its inputs, a test or production size, a source (rows, CSV or list) and a schedule. */
-export default function NewExecution({ onCreated, onClose }: { onCreated: (e: ExecutionRow) => void; onClose: () => void }) {
+export default function NewExecution({ start, onCreated, onClose }: {
+  /** A lead's details from another page: the first row, once a workflow is picked. */
+  start?: StartValues | null
+  onCreated: (e: ExecutionRow) => void
+  onClose: () => void
+}) {
   const te = useTranslations('controller.workflows.executions')
   const tc = useTranslations('controller.workflows.executions.create')
   const words = useExecText()
@@ -63,7 +72,10 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { inputs, error: inputsError } = useInputFields(workflowId || null)
+  // A person's word per typed number (E.164) not yet cleared for the workflow's advertising call.
+  const [ticks, setTicks] = useState<Record<string, DndEvidence>>({})
+  const { inputs, subject, error: inputsError } = useInputFields(workflowId || null)
+  const ti = useTranslations('controller.workflows.executions.inputs')
 
   useEffect(() => {
     api<{ workflows: WorkflowItem[] }>(WF_API).then(({ ok, data }) => {
@@ -75,6 +87,10 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     if (mode !== 'production' || lists.length) return
     api<{ lists: ListOption[] }>('/api/admin/ecom/outreach/lists').then(({ ok, data }) => ok && setLists(data.lists))
   }, [mode, lists.length])
+
+  useEffect(() => {
+    if (inputs && start) setRows([startRow(inputs, start)])
+  }, [inputs, start])
 
   const list = lists.find(l => l.id === listId)
   const listColumns = useMemo(() => [...new Set([...LIST_BASE_COLUMNS, ...Object.keys(list?.mapping ?? {})])], [list])
@@ -89,6 +105,30 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
   const rowMissing = useMemo(() => (inputs ? sent.flatMap((r, i) => (missingIn(inputs, r).length ? [i] : [])) : []), [inputs, sent])
   const tooMany = test && sent.length > TEST_MAX_ROWS
   const labelsOf = (names: string[]) => names.map(n => inputs?.find(i => i.name === n)?.label ?? humanize(n)).join(', ')
+  // Typed rows of a production start: each number must be clear, a test number, or carry the person's tick.
+  const typed = !test && kind === 'rows' && source !== 'csv' && !!subject
+  const phoneAt = (i: number) => (subject ? normalizePhone(rows[i]?.[subject]) : null)
+  const phones = useMemo(() => (typed && subject ? [...new Set(sent.map(r => normalizePhone(r[subject])).filter((p): p is string => !!p))] : []), [typed, subject, sent])
+  const dnd = useDndStanding(workflowId, phones, typed)
+  const dndPhones = dnd?.advertises ? phones : []
+  const dndListed = dndPhones.filter(p => dnd?.numbers[p] === 'dnd').length
+  const dndPending = dndPhones.some(p => !dnd?.numbers[p])
+  const dndUnticked = dndPhones.filter(p => dnd?.numbers[p] === 'unknown' && !ticks[p]).length
+  const setTick = (i: number, e: DndEvidence | undefined) => {
+    const p = phoneAt(i)
+    if (!p) return
+    setTicks(t => {
+      const next = { ...t }
+      if (e) next[p] = e
+      else delete next[p]
+      return next
+    })
+    setConfirm(false)
+  }
+  const tickFor = (i: number) => {
+    const p = phoneAt(i)
+    return <DndTick standing={p && dnd?.advertises ? dnd.numbers[p] : undefined} evidence={p ? ticks[p] : undefined} onChange={e => setTick(i, e)} disabled={busy} />
+  }
 
   const problem = (() => {
     if (!workflowId) return tc('problem.pickWorkflow')
@@ -107,6 +147,9 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
       if (inputs.length && !filledRows(sent).length) return tc('problem.addRow')
       if (tooMany) return tc('problem.tooMany', { max: TEST_MAX_ROWS })
       if (rowMissing.length) return tc('problem.incomplete', { count: rowMissing.length })
+      if (dndListed) return tc('problem.dndListed', { count: dndListed })
+      if (dndPending) return tc('problem.dndChecking')
+      if (dndUnticked) return tc('problem.dndTick', { count: dndUnticked })
     }
     return later && !at ? tc('problem.pickDate') : null
   })()
@@ -144,9 +187,10 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     const iso = later && at ? new Date(`${at}:00+05:30`).toISOString() : undefined
     const schedule = iso || repeat !== 'none' ? { ...(iso ? { at: iso } : {}), ...(repeat !== 'none' ? { repeat } : {}) } : undefined
     const src = kind === 'list' ? { kind: 'list', listId, mapping: clipMap(listMap) } : { kind: 'rows', rows: sent.map(cleanRow) }
+    const said = dndPhones.filter(p => dnd?.numbers[p] === 'unknown' && ticks[p]).map(p => ({ phone: p, evidence: ticks[p] }))
     const { ok, data } = await api<{ execution: ExecutionRow; rows?: RowIssue[]; missing?: string[] }>(EXEC_API, {
       method: 'POST',
-      json: { workflowId, mode, source: src, ...(schedule ? { schedule } : {}), ...(test && dry ? { dry: true } : {}) },
+      json: { workflowId, mode, source: src, ...(schedule ? { schedule } : {}), ...(test && dry ? { dry: true } : {}), ...(said.length ? { dnd: said } : {}) },
     })
     setBusy(false)
     setConfirm(false)
@@ -167,6 +211,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     setListMap({})
     setListId('')
     setIssues([])
+    setTicks({})
     setConfirm(false)
   }
 
@@ -195,6 +240,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               }}
               options={(workflows ?? []).map(w => ({ value: w.id, label: w.name }))}
             />
+            {start?.business_name && !workflowId && <span className="block">{tc('waiting', { name: start.business_name })}</span>}
           </label>
           <div className="space-y-1 text-xs text-foreground-muted">
             {tc('size')}
@@ -274,7 +320,20 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                 )}
               </div>
             ) : (
-              source !== 'csv' || test ? <InputsGrid inputs={inputs} rows={rows} onChange={r => { setRows(r); setConfirm(false) }} maxRows={test ? TEST_MAX_ROWS : undefined} issues={issues} disabled={busy} /> : null
+              source !== 'csv' || test ? (
+                // A workflow that lays its inputs out (headings, a boxed one) shows one lead as that form; a second row, or no
+                // layout, is the table.
+                rows.length === 1 && inputs.some(i => i.group || i.highlight) ? (
+                  <div className="space-y-3">
+                    <InputsForm inputs={inputs} row={rows[0]} subject={subject} onChange={r => { setRows([r]); setConfirm(false) }} issue={issues.find(x => x.row === 0)} disabled={busy} below={tickFor(0)} />
+                    <button type="button" className={btnGhost} disabled={busy} onClick={() => setRows([...rows, blankRow()])}>
+                      <Plus size={14} aria-hidden /> {ti('addRow')}
+                    </button>
+                  </div>
+                ) : (
+                  <InputsGrid inputs={inputs} rows={rows} onChange={r => { setRows(r); setConfirm(false) }} maxRows={test ? TEST_MAX_ROWS : undefined} issues={issues} disabled={busy} subject={subject} below={tickFor} />
+                )
+              ) : null
             )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

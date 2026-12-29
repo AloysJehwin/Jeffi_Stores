@@ -44,7 +44,7 @@ describe('PackagingView', () => {
   it("shows a package's cost in the store's own money", async () => {
     boxes = [mk({ cost: 0.8 })]
     render(<PackagingView />)
-    expect(await screen.findByText('Rs 0.8')).toBeTruthy()
+    expect(await screen.findByText('₹0.80')).toBeTruthy()
     cleanup()
     region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
     render(<PackagingView />)

@@ -4,6 +4,7 @@ import { useTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
+import { minorDigits } from '@jeffi/pricing'
 import { DataTable, StatusBadge, humanize, type DataCol, type PagerControl, type StatusMap } from '@/components/admin/kit'
 import type { LedgerEntry, TenantTransaction } from '@/lib/tenant-registry/tenants'
 import type { WalletLedgerEntry } from '@/lib/payments/wallet'
@@ -272,7 +273,8 @@ export function SubscriptionBadge({ status }: { status: string | null | undefine
   return <StatusBadge status={status} map={statusText(t, 'subscriptionStatus', SUBSCRIPTION_STATUS)} />
 }
 
-const rupees = (paise: number) => inr(paise / 100)
+/** An amount in the smallest unit of `currency`; rupees as before. */
+const rupees = (paise: number, currency = 'INR') => money(paise / 10 ** minorDigits(currency), currency, 2)
 
 /** The date that matters next for a line: its trial end, its end, or the end of its grace. */
 function lineUntil(t: Translate, f: Formatters, l: OverviewLine): string {
@@ -285,10 +287,10 @@ function lineUntil(t: Translate, f: Formatters, l: OverviewLine): string {
 const lineSub = (t: Translate, l: OverviewLine) => [lineKindText(t, l.kind) ?? humanize(l.kind), l.kind === 'messaging_addon' && l.ref ? humanize(l.ref) : null].filter(Boolean).join(' · ')
 const linePrice = (t: Translate, f: Formatters, l: OverviewLine) => (
   <span className="tabular-nums">
-    {rupees(l.amountPaise)}
+    {rupees(l.amountPaise, l.currency)}
     {l.nextAmountPaise != null && l.changesAt && (
       <span className="block text-xs text-foreground-muted">
-        {t('billing.tables.amountFrom', { amount: rupees(l.nextAmountPaise), date: day(f, l.changesAt) })}
+        {t('billing.tables.amountFrom', { amount: rupees(l.nextAmountPaise, l.currency), date: day(f, l.changesAt) })}
       </span>
     )}
   </span>
@@ -333,7 +335,7 @@ export function BillingLinesTable({ rows }: { rows: OverviewLine[] }) {
           </div>
           <div className="flex justify-between gap-2 text-xs text-foreground-muted">
             <span>{lineUntil(t, f, l)}</span>
-            <span className="font-semibold text-foreground tabular-nums">{t('billing.tables.perMonth', { amount: rupees(l.amountPaise) })}</span>
+            <span className="font-semibold text-foreground tabular-nums">{t('billing.tables.perMonth', { amount: rupees(l.amountPaise, l.currency) })}</span>
           </div>
         </div>
       )}
@@ -348,14 +350,14 @@ const chargeCols = (t: Translate, f: Formatters): DataCol<TenantBillingCharge>[]
   { key: 'date', label: t('billing.tables.charged'), sortType: 'date', sort: c => new Date(c.chargedAt).getTime(), render: c => <span className="text-foreground-muted">{day(f, c.chargedAt)}</span> },
   { key: 'for', label: t('billing.tables.for'), sort: c => chargeFor(t, c), className: 'max-w-xs truncate', render: c => <span className="text-foreground" title={chargeFor(t, c)}>{chargeFor(t, c)}</span> },
   { key: 'period', label: t('billing.tables.period'), hideBelow: 'lg', sort: c => c.periodStart || '', render: c => <span className="text-foreground-muted">{chargePeriod(f, c)}</span> },
-  { key: 'amount', label: t('billing.tables.amount'), num: true, sort: c => c.amountPaise, render: c => <span className="font-medium text-foreground">{inr(c.amountPaise / 100)}</span> },
+  { key: 'amount', label: t('billing.tables.amount'), num: true, sort: c => c.amountPaise, render: c => <span className="font-medium text-foreground">{rupees(c.amountPaise, c.currency)}</span> },
   {
     key: 'refunded',
     label: t('billing.tables.refunded'),
     num: true,
     hideBelow: 'lg',
     sort: c => c.refundedPaise,
-    render: c => (c.refundedPaise > 0 ? <span className="text-red-600 dark:text-red-400">−{inr(c.refundedPaise / 100)}</span> : <span className="text-foreground-muted">-</span>),
+    render: c => (c.refundedPaise > 0 ? <span className="text-red-600 dark:text-red-400">−{rupees(c.refundedPaise, c.currency)}</span> : <span className="text-foreground-muted">-</span>),
   },
   { key: 'payment', label: t('billing.tables.payment'), hideBelow: 'xl', sort: c => c.paymentId, render: c => <span className="font-mono text-xs text-foreground-secondary">{c.paymentId}</span> },
 ]
@@ -379,13 +381,13 @@ export function BillingChargesTable({ rows, total, paging }: { rows: TenantBilli
         <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-foreground min-w-0 break-words">{chargeFor(t, c)}</span>
-            <span className="shrink-0 font-semibold tabular-nums text-foreground">{inr(c.amountPaise / 100)}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-foreground">{rupees(c.amountPaise, c.currency)}</span>
           </div>
           <div className="text-xs text-foreground-muted">
             {day(f, c.chargedAt)}
             {c.periodStart && c.periodEnd && ` · ${chargePeriod(f, c)}`}
           </div>
-          {c.refundedPaise > 0 && <div className="text-xs text-red-600 dark:text-red-400">{t('billing.tables.refundedAmount', { amount: inr(c.refundedPaise / 100) })}</div>}
+          {c.refundedPaise > 0 && <div className="text-xs text-red-600 dark:text-red-400">{t('billing.tables.refundedAmount', { amount: rupees(c.refundedPaise, c.currency) })}</div>}
           <div className="font-mono text-xs text-foreground-muted break-all">{c.paymentId}</div>
         </div>
       )}

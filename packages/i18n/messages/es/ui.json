@@ -845,6 +845,33 @@
     "services": "Servicios",
     "testimonials": "Testimonios",
     "numbers": "Cifras",
+    "showAll": "Ver todo ({count})",
+    "map": {
+      "title": "Mapa de {name}",
+      "show": "Mostrar el mapa",
+      "consent": "Carga Google Maps, que puede usar cookies.",
+      "directions": "Cómo llegar"
+    },
+    "labels": {
+      "call": "Llamar",
+      "whatsapp": "WhatsApp",
+      "email": "Correo",
+      "directions": "Cómo llegar",
+      "hours": "Horario",
+      "address": "Dirección",
+      "phone": "Teléfono",
+      "backToTop": "Volver arriba",
+      "sections": "Secciones",
+      "viewProject": "Ver proyecto",
+      "follow": "Síguenos",
+      "rated": "Valoración",
+      "about": "Nosotros",
+      "services": "Servicios",
+      "gallery": "Galería",
+      "reviews": "Opiniones",
+      "questions": "Preguntas",
+      "contact": "Contacto"
+    },
     "leadForm": {
       "name": "Tu nombre",
       "phone": "Teléfono",

@@ -38,6 +38,13 @@ describe('GET /workflows/kpis', () => {
     expect(m.get).toHaveBeenLastCalledWith({})
   })
 
+  it('asks for test runs only with tests=1, and refuses another value', async () => {
+    await get('?tests=1')
+    expect(m.get).toHaveBeenLastCalledWith({ tests: true })
+    expect((await get('?tests=yes')).status).toBe(400)
+    expect(m.get).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses a bad date or id', async () => {
     expect((await get('?from=1-12-2026')).status).toBe(400)
     expect((await get('?workflowId=nope')).status).toBe(400)

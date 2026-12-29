@@ -35,6 +35,20 @@ describe('the customer page', () => {
     for (const stored of ['payment_status', 'edd_update', 'admin_notification']) expect(screen.queryByText(stored)).toBeNull()
   })
 
+  it('says how many days ago the last message came, not only the time of day', async () => {
+    const summary = {
+      counts30d: {}, counts90d: {}, openChats: 0, awaitingReply: false, awaitingReplySince: null, medianFirstResponseMinutes: null,
+      lastInboundAt: new Date(Date.now() - 3 * 86400_000).toISOString(), lastOutboundAt: '2020-01-05T10:00:00.000Z',
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => (String(url).includes('/summary') ? summary : String(url).includes('/conversations') ? { items: [], nextBefore: null } : { sessions: [] }),
+    })))
+    render(asAdmin(<CustomerConversations customerId="u1" email="a@b.test" phone={null} canWrite />))
+    expect((await screen.findByText('Last inbound')).nextElementSibling).toHaveTextContent('3d ago')
+    expect(screen.getByText('Last outbound').nextElementSibling).toHaveTextContent(/2020/)
+  })
+
   it('stacks the chat tiles where two do not have room for their words', () => {
     render(asAdmin(<CustomerEngagementChips customerId="u1" phone="+49 151 000000" />))
     const tiles = screen.getByRole('button', { name: /Support Chat/ }).parentElement!

@@ -9,7 +9,8 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/pay', async orig => ({ ...(
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/ThemeGallery', () => ({ default: () => null, fetchThemes: async () => ({ classic: {} }) }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/BuildStep', () => ({ default: () => <p>The build</p> }))
 
-import SiteStudio, { studioSummary, summaryAfter } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
+import SiteStudio, { studioSummary, summaryAfter, type StudioSummary } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
+import { designPaidFor, siteGap } from '@controller/app/(ecom)/ecom/onboard/_studio/site-step'
 import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
 import { couponsChanged } from '@controller/app/(ecom)/ecom/_ui/coupons'
 
@@ -44,7 +45,61 @@ describe('what the wizard keeps on its other steps', () => {
   })
 })
 
+describe('when Your site is done', () => {
+  const sum = (over: Partial<StudioSummary> = {}): StudioSummary => ({ free: 'available', ready: false, pages: 0, style: null, themed: false, description: '', references: [], ...over })
+
+  it('our standard design at once; nothing chosen is not done', () => {
+    expect(siteGap('self', sum({ pay: 'here' }))).toBeNull()
+    expect(siteGap('self', sum({ free: null }))).toBeNull()
+    expect(siteGap(null, sum({ ready: true }))).toBe('choose')
+  })
+
+  it('a theme or the AI waits for its payment where it can be paid here, quietly while the studio is read', () => {
+    expect(siteGap('theme', sum({ pay: 'here' }))).toBe('pay')
+    expect(siteGap('ai', sum({ pay: 'here', description: 'Handloom silk sarees' }))).toBe('pay')
+    expect(siteGap('ai', sum({ pay: 'theme' }))).toBe('pay')
+    expect(siteGap('theme', sum({ free: null }))).toBe('wait')
+  })
+
+  it('done once paid for, being built or made, and where it cannot be paid here (as before)', () => {
+    expect(siteGap('theme', sum({ pay: 'theme' }))).toBeNull()
+    expect(siteGap('theme', sum({ pay: 'paid' }))).toBeNull()
+    expect(siteGap('ai', sum({ pay: 'paid', aiOut: true }))).toBeNull()
+    expect(siteGap('ai', sum({ pay: 'here', building: true }))).toBeNull()
+    expect(siteGap('theme', sum({ pay: 'here', ready: true }))).toBeNull()
+    expect(siteGap('theme', sum())).toBeNull()
+    expect(siteGap('ai', sum())).toBe('brief')
+    expect(siteGap('ai', sum({ description: 'Handloom silk sarees' }))).toBeNull()
+  })
+
+  it('paid for only by the payment for that design (an AI design covers a theme)', () => {
+    expect(designPaidFor('theme', sum({ pay: 'theme' }))).toBe(true)
+    expect(designPaidFor('ai', sum({ pay: 'theme' }))).toBe(false)
+    expect(designPaidFor('theme', sum({ pay: 'paid' }))).toBe(true)
+    expect(designPaidFor('ai', sum())).toBe(false)
+  })
+})
+
 describe('Your site', () => {
+  it('starts a new application with nothing chosen: three cards, each price on a line of its own, ours free', async () => {
+    m.get.mockResolvedValue(unpaid)
+    render(<SiteStudio mode={null} onModeChange={() => {}} storeName="Asha Silks" logoUrl={null} categories={['Sarees']} onSummary={() => {}} />)
+    expect(await screen.findByText(/Worth ₹1,000, yours for ₹500/)).toBeInTheDocument()
+    expect(screen.getByText(/Worth ₹2,000, yours for ₹1,000/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Our standard design/ })).toHaveTextContent('Free')
+    expect(screen.getAllByRole('radio').map(r => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false'])
+    expect(screen.queryByRole('button', { name: /Build my site with this look/ })).toBeNull()
+  })
+
+  it('keeps a paid AI design chosen while the AI is out, and says it is built once it is back', async () => {
+    const changed = vi.fn()
+    m.get.mockResolvedValue({ ...unpaid, ai: { available: false }, session: { ...session, design_paid_at: '2026-12-29T09:00:00Z', design_kind: 'ai' }, allowance: { ...allowance, payFirst: false, designPaid: 'ai' } })
+    render(<SiteStudio mode="ai" onModeChange={changed} storeName="Asha Silks" logoUrl={null} categories={['Sarees']} onSummary={() => {}} />)
+    expect(await screen.findByText('Your design is paid for. The AI builds it as soon as it is back.')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Design it with AI/ })).toHaveTextContent('Paid')
+    expect(changed).not.toHaveBeenCalled()
+  })
+
   it('names both prices on the choices, and takes the payment for the chosen look right there', async () => {
     m.get.mockResolvedValue(unpaid)
     draw()

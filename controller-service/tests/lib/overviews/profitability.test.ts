@@ -418,7 +418,7 @@ describe('loadSpend with real bills', () => {
       group: 'ai',
       cur: 25,
       prev: 8,
-      hint: "the provider's bill; gateway per-call Rs 10 over 2 calls",
+      hint: "the provider's bill; gateway per-call ₹10 over 2 calls",
     })
     expect(line(s, 'ai:google')).toMatchObject({ basis: 'billed', cur: 12, prev: 0, hint: "the provider's bill" })
     expect(keys(s).some(k => k.startsWith('bill:'))).toBe(false)

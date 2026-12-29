@@ -292,6 +292,7 @@ what is missing.
 | `SARVAM_API_KEY`, `ANTHROPIC_API_KEY` | | keys (env only; the Anthropic key only if federation isn't set up) |
 | `VOICE_LLM_MODEL` | `claude-haiku-5-5` | fallback for `llmModel` |
 | `VOICE_STT_MODEL` / `VOICE_TTS_MODEL` | `saaras:v4` / `bulbul:v4-flash` | fallbacks for the Sarvam models; a name Sarvam doesn't have (`speech.py`, `STT_MODELS`, `TTS_MODELS`), here, in the Providers setting or on a node, is passed over and logged |
+| `VOICE_STT_NAME_HINT` | false | `true`: saaras:v4 is told to listen for our name (`keyterms`, `our_name.py`). Off until a test call shows Sarvam takes the parameter; without it the name is only respelled in what the speech-to-text writes |
 | `S3_BUCKET` (or `S3_BUCKET_NAME`), `S3_KEY_PREFIX`, `AWS_REGION` | | recordings; unset bucket = no recording |
 | `VOICE_WS_KEY` | | if set, `/ws/exotel` requires `?k=<key>` |
 | `VOICE_STATE_DIR` | `/tmp/voice-service` | in-flight call ids, for restart reporting |

@@ -12,7 +12,8 @@ import { ENTRY_STEPS, localizeSteps } from './steps'
 
 // Step 0 for every new owner: pick services. Store → the full wizard (with extra services carried on
 // submit); services only → the short wizard; Showcase → its own signup. `startWithStore`: a store was chosen before.
-export default function OnboardEntry({ startWithStore = false, ...props }: ComponentProps<typeof OnboardWizard> & { startWithStore?: boolean }) {
+// `showcasePrice`: a Showcase site's month, on its card.
+export default function OnboardEntry({ startWithStore = false, showcasePrice, ...props }: ComponentProps<typeof OnboardWizard> & { startWithStore?: boolean; showcasePrice: string }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
   const entrySteps = localizeSteps(ENTRY_STEPS, t)
@@ -21,7 +22,7 @@ export default function OnboardEntry({ startWithStore = false, ...props }: Compo
   if (!choice) {
     return (
       <OnboardShell owner={props.owner} heading={t('onboard.entry.getStarted')} subheading={t('onboard.entry.pickNeed')} steps={entrySteps} current={0} groupTitle={t('onboard.entry.getStarted')}>
-        <ServicePicker onContinue={c => (c.includes('showcase') ? router.push('/onboard/showcase') : setChoice(c))} />
+        <ServicePicker showcasePrice={showcasePrice} onContinue={c => (c.includes('showcase') ? router.push('/onboard/showcase') : setChoice(c))} />
       </OnboardShell>
     )
   }

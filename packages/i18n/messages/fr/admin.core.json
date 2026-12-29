@@ -1796,7 +1796,7 @@
       "openReturns": "Demandes de retour en cours",
       "rtoInTransit": "Retours expéditeur en transit",
       "unpaidOnline": "Commandes en ligne non payées",
-      "awaitingPayment": "Rs {amount} en attente de paiement",
+      "awaitingPayment": "₹{amount} en attente de paiement",
       "service": "Service et avis",
       "openChats": "Discussions d'assistance en cours",
       "chatsInRange": "Discussions sur la période",
@@ -7586,12 +7586,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Rs {amount} de factures fournisseurs en retard de paiement",
+        "title": "₹{amount} de factures fournisseurs en retard de paiement",
         "sub": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}"
       },
       "payablesDue": {
         "sub": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}",
-        "title": "Rs {amount} à payer aux fournisseurs dans les {days} prochains jours"
+        "title": "₹{amount} à payer aux fournisseurs dans les {days} prochains jours"
       },
       "poOverdue": {
         "title": "{count, plural, one {{count} bon de commande a dépassé} many {{count} bons de commande ont dépassé} other {{count} bons de commande ont dépassé}} la date prévue",
@@ -7888,7 +7888,7 @@
         "sub": "La plus ancienne : {company}, il y a {days} j"
       },
       "overdue": {
-        "title": "Rs {amount} dus par des acheteurs B2B depuis plus de {days} jours",
+        "title": "₹{amount} dus par des acheteurs B2B depuis plus de {days} jours",
         "sub": "{count, plural, one {{count} commande impayée} many {{count} commandes impayées} other {{count} commandes impayées}}",
         "titleAbroad": "{amount} dus par des acheteurs B2B depuis plus de {days} jours"
       },
@@ -8052,7 +8052,7 @@
         "title": "{count, plural, one {{count} bon de commande envoyé sans date de livraison prévue} many {{count} bons de commande envoyés sans date de livraison prévue} other {{count} bons de commande envoyés sans date de livraison prévue}}"
       },
       "payables": {
-        "title": "Rs {amount} de factures fournisseurs en retard de paiement",
+        "title": "₹{amount} de factures fournisseurs en retard de paiement",
         "sub": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}"
       },
       "drafts": {

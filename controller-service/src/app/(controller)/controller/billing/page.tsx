@@ -45,28 +45,31 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
   const others = otherSales(rows)
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
+    <div className="p-4 sm:p-6 space-y-5 max-md:flex max-md:flex-col max-md:space-y-4">
       <PageHeader title={t('nav.billing')} description={t('billing.description')} />
       <EcomTabs base="/billing" active="list" listLabel={t('billing.allStores')} extra={[profitability]} />
 
-      <WidgetArea area="console.billing.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <EcomHero
-          key="mrr"
-          label={t('billing.list.mrr')}
-          value={inr(totals.mrr)}
-          tiles={[
-            { value: inr(totals.awsMonth), label: t('billing.list.awsCost') },
-            { value: inr(totals.marginMonth), label: t('billing.list.margin') },
-            { value: inr(totals.commission30), label: t('billing.list.commission30') },
-            { value: inr(totals.gmv30), label: t('billing.list.gmv30'), hint: others.length ? otherSalesText(t, others, locale) : undefined },
-          ]}
-        />
-        <EcomNoteCard key="settlement" title={t('billing.list.settlementTitle')}>
-          <p className="text-sm text-foreground-muted">
-            {t('billing.list.settlementBody')}
-          </p>
-        </EcomNoteCard>
-      </WidgetArea>
+      {/* On phones the list comes first, the cards below it. */}
+      <div className="max-md:order-last">
+        <WidgetArea area="console.billing.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <EcomHero
+            key="mrr"
+            label={t('billing.list.mrr')}
+            value={inr(totals.mrr)}
+            tiles={[
+              { value: inr(totals.awsMonth), label: t('billing.list.awsCost') },
+              { value: inr(totals.marginMonth), label: t('billing.list.margin') },
+              { value: inr(totals.commission30), label: t('billing.list.commission30') },
+              { value: inr(totals.gmv30), label: t('billing.list.gmv30'), hint: others.length ? otherSalesText(t, others, locale) : undefined },
+            ]}
+          />
+          <EcomNoteCard key="settlement" title={t('billing.list.settlementTitle')}>
+            <p className="text-sm text-foreground-muted">
+              {t('billing.list.settlementBody')}
+            </p>
+          </EcomNoteCard>
+        </WidgetArea>
+      </div>
 
       <EcomFilters plans={plans} />
 

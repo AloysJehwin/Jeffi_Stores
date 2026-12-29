@@ -74,6 +74,396 @@
       "footer": "{brand}. Ceci est un message de sécurité automatique. Merci de ne pas y répondre."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Autres entreprises"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Même client ?",
+      "title": "Clients qui se ressemblent",
+      "hint": "La même adresse mail, le même téléphone ou le même numéro fiscal chez deux clients ou plus. Fusionnez-les quand c’est une seule personne.",
+      "more": "Les {shown} groupes les plus récents sur {total}. Fusionnez-les pour voir les autres.",
+      "loadFailed": "Impossible de charger les clients qui se ressemblent.",
+      "retry": "Réessayer",
+      "empty": "Aucun client ne ressemble à un autre.",
+      "emptyBody": "Les clients qui partagent une adresse mail, un téléphone ou un numéro fiscal apparaissent ici.",
+      "colCustomers": "Clients",
+      "colWhy": "Pourquoi",
+      "reason": {
+        "mail": "Même mail",
+        "phone": "Même téléphone",
+        "tax": "Même numéro fiscal"
+      },
+      "since": "depuis le {date}",
+      "noBusiness": "Pas encore d’entreprise",
+      "merge": "Fusionner",
+      "noun": "groupes",
+      "merges": {
+        "title": "Fusions passées",
+        "show": "Afficher ({count})",
+        "hide": "Masquer",
+        "empty": "Aucune fusion pour l’instant.",
+        "colKept": "Conservé",
+        "colMerged": "Fusionné",
+        "colBusinesses": "Entreprises déplacées",
+        "colWhen": "Quand",
+        "by": "par {who}",
+        "undo": "Annuler",
+        "undone": "Annulée",
+        "undoTitle": "Annuler cette fusion ?",
+        "undoMessage": "Ce qui a été déplacé retourne à {email}, qui se connecte de nouveau en son propre nom. Les changements faits depuis restent où ils sont.",
+        "undoDone": "Fusion annulée",
+        "undoFailed": "Impossible d’annuler la fusion.",
+        "undoRefused": {
+          "undone": "Cette fusion a déjà été annulée.",
+          "laterMerge": "Le client conservé a depuis été fusionné avec un autre. Annulez d’abord cette fusion.",
+          "notFound": "Cette fusion n’existe plus.",
+          "payout": "L’annulation enverrait les recettes de {store} sur un autre compte bancaire. Rien n’a été modifié."
+        },
+        "noun": "fusions",
+        "locked": "Fusionner des clients et annuler une fusion est réservé à l’équipe de la plateforme autorisée à modifier les clients.",
+        "signedOut": "Les deux sont déconnectés et se reconnectent."
+      },
+      "dialog": {
+        "title": "Fusionner des clients",
+        "description": "Une personne, deux clients : tout passe à celui que vous gardez. L’annulation se trouve dans Fusions passées.",
+        "keep": "Garder",
+        "mergeIn": "Client à fusionner",
+        "name": "Nom à garder",
+        "loading": "Vérification de ce qui change…",
+        "loadFailed": "Impossible de vérifier ce qui change.",
+        "retry": "Réessayer",
+        "moves": "Passe à {email}",
+        "businesses": "{count, plural, one {{count} entreprise, avec ses données fiscales, son portefeuille et ses factures :} many {{count} d’entreprises, chacune avec ses données fiscales, son portefeuille et ses factures :} other {{count} entreprises, chacune avec ses données fiscales, son portefeuille et ses factures :}}",
+        "site": "Le site {name}",
+        "wallet": "Argent du portefeuille : {amount}",
+        "invoices": "{count, plural, one {{count} facture} many {{count} de factures} other {{count} factures}}, {amount} au total",
+        "conversations": "{count, plural, one {{count} conversation d’assistance} many {{count} de conversations d’assistance} other {{count} conversations d’assistance}}",
+        "leads": "{count, plural, one {{count} prospect issu des appels et messages} many {{count} de prospects issus des appels et messages} other {{count} prospects issus des appels et messages}}",
+        "nothingMoves": "Aucune entreprise, aucun site, argent, conversation ni prospect à déplacer.",
+        "shared": "Les deux ont déjà {names} : seul le second lien disparaît.",
+        "phone": "Le téléphone {phone} passe au client conservé.",
+        "stays": "{count, plural, one {{count} petit enregistrement reste chez {email} : le client conservé a déjà le sien.} many {{count} de petits enregistrements restent chez {email} : le client conservé a déjà les siens.} other {{count} petits enregistrements restent chez {email} : le client conservé a déjà les siens.}}",
+        "signIn": "Dès lors, {email} et son téléphone se connectent en tant que {main}.",
+        "blocked": {
+          "same": "Choisissez deux clients différents.",
+          "merged": "L’un d’eux a déjà été fusionné.",
+          "system": "Le compte système de prospection ne peut pas être fusionné.",
+          "bank": "{email} a ses propres coordonnées bancaires et plus d’une entreprise. Donnez d’abord à chaque entreprise ses propres coordonnées bancaires.",
+          "notFound": "L’un d’eux n’existe plus.",
+          "flagship": "L’espace de travail propre à Jeffi Stores n’est jamais fusionné.",
+          "pending": "La demande de boutique pour {name} n’est pas terminée. Approuvez-la et laissez la boutique être mise en ligne, ou refusez-la, puis fusionnez.",
+          "payout": "La fusion enverrait les recettes de {store} sur un autre compte bancaire. Rien n’a été fusionné."
+        },
+        "typeToConfirm": "Saisissez {email} pour confirmer",
+        "confirm": "Fusionner",
+        "merging": "Fusion en cours…",
+        "merged": "{email} fusionné avec {main}",
+        "mismatch": "Saisissez {email} exactement.",
+        "nameInvalid": "Choisissez l’un des deux noms.",
+        "failed": "Impossible de les fusionner.",
+        "networkError": "Erreur réseau. Réessayez.",
+        "signedOut": "Les deux sont déconnectés et se reconnectent.",
+        "unmatched": "Rien ne relie ces deux clients : ni e-mail, ni téléphone, ni numéro fiscal en commun. Ne les fusionnez que si vous savez qu’il s’agit d’une seule personne."
+      },
+      "locked": "Fusionner des clients et annuler une fusion est réservé à l’équipe de la plateforme autorisée à modifier les clients."
+    }
+  },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Supprimer",
+      "title": "Supprimer « {slug} » ?",
+      "titleResume": "Terminer la suppression de « {slug} »",
+      "description": "Ce client n'a pas de boutique. Ce qu'il utilise part maintenant ; les factures et les paiements restent, comme la loi l'exige.",
+      "loading": "Vérification de ce que possède ce client…",
+      "loadFailed": "Impossible de charger ce que possède ce client.",
+      "retry": "Réessayer",
+      "goes": "Ce qui part",
+      "stays": "Ce qui reste",
+      "site": "Le site {host}",
+      "siteDomains": "et son adresse propre {domains}",
+      "subscriptions": "Son forfait et ses options : plus rien n'est facturé",
+      "keys": "{count, plural, one {{count} clé API} many {{count} clés API} other {{count} clés API}}",
+      "templates": "{count, plural, one {{count} modèle de message} many {{count} modèles de message} other {{count} modèles de message}}",
+      "numbers": "Ses numéros d'envoi : {list}",
+      "messages": "{count, plural, one {{count} message} many {{count} messages} other {{count} messages}} et leurs destinataires",
+      "documents": "{count, plural, one {{count} document} many {{count} documents} other {{count} documents}}",
+      "closes": "Le compte est fermé : ses services s'arrêtent aussitôt",
+      "recordGoes": "La fiche client aussi : rien ne doit être conservé",
+      "invoices": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}, {amount} au total",
+      "payments": "{count, plural, one {{count} paiement} many {{count} paiements} other {{count} paiements}}, {amount} au total",
+      "domains": "{count, plural, one {{count} domaine acheté, à lui jusqu'à son expiration ; nous ne le renouvelons plus} many {{count} domaines achetés, à lui jusqu'à leur expiration ; nous ne les renouvelons plus} other {{count} domaines achetés, à lui jusqu'à leur expiration ; nous ne les renouvelons plus}}",
+      "record": "La fiche client fermée à laquelle ils appartiennent",
+      "walletTick": "Il reste {amount} dans le portefeuille. Ils y restent ; les rembourser est une étape à part.",
+      "typeToConfirm": "Saisissez {slug} pour confirmer",
+      "confirm": "Supprimer",
+      "finish": "Terminer la suppression",
+      "deleting": "Suppression…",
+      "deleted": "{slug} est supprimé. Ses factures et paiements restent.",
+      "deletedAll": "{slug} est supprimé.",
+      "nothingLeft": "Il ne reste rien à supprimer : seulement ce que nous devons garder.",
+      "mismatch": "Ce n'est pas {slug}.",
+      "walletChanged": "Le portefeuille a changé. Vérifiez le montant et cochez à nouveau.",
+      "stopped": "La suppression s'est arrêtée en cours de route. Ce qui est fait reste fait ; rouvrez Supprimer pour terminer.",
+      "failed": "Impossible de supprimer ce client.",
+      "networkError": "Erreur réseau. Réessayez.",
+      "blocked": {
+        "store": "Ce client a une boutique : déprovisionnez-la plutôt.",
+        "storeBuilding": "Une boutique est en cours de création pour ce client. Arrêtez-la d'abord.",
+        "flagship": "La boutique de la plateforme elle-même ne peut pas être supprimée.",
+        "platform": "La plateforme ne peut pas être supprimée."
+      },
+      "siteEnquiries": "{count, plural, one {{count} demande envoyée via {host}} many {{count} demandes envoyées via {host}} other {{count} demandes envoyées via {host}}}",
+      "logins": "{count, plural, one {{count} identifiant enregistré d'un service connecté} many {{count} identifiants enregistrés de services connectés} other {{count} identifiants enregistrés de services connectés}}",
+      "papers": "{count, plural, one {{count} pièce fiscale ou d'identité} many {{count} pièces fiscales et d'identité} other {{count} pièces fiscales et d'identité}}"
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Aperçu du site",
+    "yourStore": "Votre boutique",
+    "yourBusiness": "Votre entreprise",
+    "notDesigned": "{page} apparaîtra ici une fois conçue.",
+    "notPart": "Cette page ne fait pas partie de votre site.",
+    "pageNotDesigned": "Votre page apparaîtra ici une fois conçue.",
+    "bridge": {
+      "move": "↕ Déplacer",
+      "dragHint": "Faites glisser pour déplacer cette section",
+      "moving": "Déplacement de {label}",
+      "movingSection": "Déplacement de la section",
+      "addPicture": "Ajouter une image",
+      "changePicture": "Changer l'image"
+    },
+    "sample": {
+      "pendingTitle": "Vous y êtes presque",
+      "join": "Rejoindre {store}",
+      "welcomeBack": "Bon retour parmi nous",
+      "pendingBody": "Votre compte professionnel est en cours d'examen. Nous vous enverrons un e-mail dès qu'il sera approuvé.",
+      "yourName": "Votre nom",
+      "emailOrMobile": "E-mail ou mobile",
+      "createAccount": "Créer un compte",
+      "sendCode": "M'envoyer un code",
+      "google": "Continuer avec Google",
+      "notFoundTitle": "Cette page s'est égarée",
+      "notFoundBody": "Le lien est peut-être obsolète. Tout le reste est exactement là où vous l'avez laissé.",
+      "backToShop": "Retour à la boutique",
+      "topics": {
+        "whereOrder": "Où est ma commande ?",
+        "changeAddress": "Modifier une adresse",
+        "payments": "Paiements et remboursements",
+        "talk": "Contactez-nous",
+        "overview": "Vue d'ensemble",
+        "eligibility": "Éligibilité",
+        "howToStart": "Comment commencer",
+        "refunds": "Délais de remboursement"
+      },
+      "updated": "Mis à jour récemment · {store}",
+      "policyText": "Le texte de votre politique s'affiche ici. Il est rédigé à partir des informations de votre boutique lors de sa configuration, et vous pourrez le modifier à tout moment.",
+      "view": "Afficher",
+      "addToCart": "Ajouter au panier",
+      "hello": "Bonjour, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Commandes",
+          "body": "Gérez vos commandes."
+        },
+        "quotes": {
+          "title": "Devis",
+          "body": "Gérez vos devis."
+        },
+        "invoices": {
+          "title": "Factures",
+          "body": "Gérez vos factures."
+        },
+        "addresses": {
+          "title": "Adresses",
+          "body": "Gérez vos adresses."
+        },
+        "team": {
+          "title": "Équipe",
+          "body": "Gérez votre équipe."
+        },
+        "profile": {
+          "title": "Profil",
+          "body": "Gérez votre profil."
+        },
+        "wishlist": {
+          "title": "Liste d'envies",
+          "body": "Gérez votre liste d'envies."
+        },
+        "rewards": {
+          "title": "Récompenses",
+          "body": "Gérez vos récompenses."
+        },
+        "referrals": {
+          "title": "Parrainages",
+          "body": "Gérez vos parrainages."
+        }
+      },
+      "open": "Ouvrir →",
+      "requestQuote": "Demander un devis",
+      "addAddress": "Ajouter une adresse",
+      "yourPoints": "Vos points",
+      "friendsJoined": "Amis inscrits",
+      "howPoints": "Fonctionnement des points",
+      "copyLink": "Copier votre lien",
+      "addresses": {
+        "home": "Accueil",
+        "office": "Bureau",
+        "parents": "Parents",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Livrée",
+        "shipped": "Expédiée",
+        "processing": "En cours de traitement",
+        "sent": "Envoyés",
+        "accepted": "Accepté",
+        "draft": "Brouillon",
+        "default": "Par défaut",
+        "saved": "Enregistré"
+      }
+    }
+  },
+  "pricing": {
+    "tabs": {
+      "countries": "Pays"
+    },
+    "countries": {
+      "intro": "Les prix des forfaits de chaque pays, dans sa propre devise : le prix indien GST incluse, au taux d'un jour donné, multiplié par le coefficient du pays et arrondi vers le haut à un prix habituel. Rien ne s'applique avant votre confirmation, et une boutique garde les prix de son abonnement jusqu'à ce que vous la passiez à d'autres prix.",
+      "fill": "Créer les brouillons proposés",
+      "filled": "{count, plural, =0 {Aucun pays n'avait besoin de brouillon} one {Un brouillon créé} many {{count} de brouillons créés} other {{count} brouillons créés}}",
+      "switchOn": "Encaissement à l'étranger en devise locale : activé",
+      "switchOff": "Encaissement à l'étranger en devise locale : désactivé",
+      "billed": "Devises facturées : {currencies}",
+      "rupeesNote": "Tant que la facturation ne se fait pas dans la devise d'un pays, ses boutiques voient et paient des roupies, comme aujourd'hui.",
+      "col": {
+        "country": "Pays",
+        "inForce": "En vigueur",
+        "draft": "Brouillon",
+        "provider": "Encaissé par"
+      },
+      "version": "{currency} {rate} par roupie au {date}, ×{factor}",
+      "ownPrices": "prix personnalisés",
+      "stale": "Taux datant de plus de deux semaines : mettez-le à jour avant de confirmer",
+      "rounding": {
+        "whole": "Entier",
+        "nine": "Finit par 9",
+        "cents": "Au centime"
+      },
+      "since": "depuis le {date}",
+      "stores": "{count, plural, =0 {aucune boutique} one {une boutique} many {{count} de boutiques} other {{count} boutiques}}",
+      "rupees": "Roupies, comme aujourd'hui",
+      "provider": {
+        "razorpay": "Razorpay (cartes internationales)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Personne : paie en roupies"
+      },
+      "newDraft": "Rédiger un brouillon",
+      "editDraft": "Modifier le brouillon",
+      "confirm": "Confirmer",
+      "discard": "Supprimer le brouillon",
+      "discardTitle": "{country} : supprimer le brouillon ?",
+      "discardMessage": "Les prix en vigueur restent tels quels.",
+      "discarded": "Brouillon supprimé",
+      "history": "Prix précédents",
+      "historyOf": "{country} : prix précédents",
+      "confirmTitle": "{country} : confirmer les prix ?",
+      "confirmMessage": "{country} : les nouveaux abonnements reçoivent ces prix dès que la facturation se fait en {currency} et que l'encaissement à l'étranger est activé. Les boutiques déjà abonnées gardent les leurs. Saisissez {code} pour confirmer.",
+      "confirmed": "{country} : prix confirmés",
+      "saved": "Brouillon enregistré",
+      "dialogTitle": "{country} : prix",
+      "cancel": "Annuler",
+      "save": "Enregistrer le brouillon",
+      "field": {
+        "currency": "Devise",
+        "rate": "Taux",
+        "rateHint": "Unités de la devise par roupie",
+        "rateAsOf": "Date du taux",
+        "factor": "Coefficient",
+        "factorHint": "1 correspond au prix indien à ce taux",
+        "rounding": "Arrondi",
+        "source": "Source du taux",
+        "note": "Note"
+      },
+      "preview": {
+        "title": "Prix des forfaits par mois",
+        "hint": "Le total indien GST incluse, puis le prix ici. Un prix personnalisé remplace le prix calculé ; laissez-le vide pour garder ce dernier.",
+        "plan": "Forfait",
+        "india": "Inde",
+        "computed": "Calculé",
+        "own": "Prix personnalisé",
+        "ownFor": "Prix personnalisé pour {plan}"
+      },
+      "error": {
+        "country": "Ce pays ne peut pas avoir ses propres prix.",
+        "currency": "Indiquez une devise à trois lettres autre que la roupie.",
+        "rate": "Le taux doit être un nombre supérieur à zéro.",
+        "rateAsOf": "La date du taux doit être un vrai jour, pas dans le futur.",
+        "factor": "Le coefficient doit être compris entre 0,5 et 5.",
+        "rounding": "Choisissez un arrondi.",
+        "planPrice": "Les prix personnalisés doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
+        "confirmMismatch": "Le code pays saisi ne correspond pas.",
+        "notDraft": "Ce brouillon a déjà été confirmé ou supprimé.",
+        "notFound": "Ce brouillon n'existe plus.",
+        "generic": "Cela n'a pas fonctionné. Réessayez.",
+        "itemPrice": "Les prix des articles doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
+        "founderOnly": "Seule la personne fondatrice peut faire cela.",
+        "changed": "Ce brouillon a été modifié entre-temps. Relisez-le.",
+        "rateOff": "Ce taux s'écarte de plus d'un quart du dernier taux confirmé (ou de celui de la proposition). Vérifiez-le à nouveau.",
+        "rateInverted": "Ce taux est à l'envers : indiquez combien de devise une roupie permet d'acheter, et non le nombre de roupies pour une unité."
+      },
+      "items": {
+        "title": "Prix de Showcase",
+        "hint": "Le prix indien GST incluse, puis un prix fixe ici pour chaque article. Laissez-en un vide pour prendre le prix calculé.",
+        "item": "Article"
+      },
+      "item": {
+        "showcase_site": "Site Showcase, par mois",
+        "showcase_multilingual": "Langues supplémentaires, par mois",
+        "showcase_redesign": "Design sur mesure, une fois",
+        "showcase_picture": "Une image créée par IA",
+        "studio_change": "Une modification par IA après celle offerte chaque semaine"
+      },
+      "charge": {
+        "title": "Devises dans lesquelles nous facturons",
+        "hint": "Une boutique à l'étranger paie dans sa propre devise dès que celle-ci est cochée ici, que les prix de son pays sont confirmés et que les paiements depuis l'étranger sont activés. Les roupies sont toujours facturées.",
+        "save": "Enregistrer les devises",
+        "saved": "Devises enregistrées"
+      },
+      "founderOnly": "Seule la personne fondatrice peut modifier ceci.",
+      "lut": {
+        "title": "Factures d'exportation",
+        "hint": "Les factures aux boutiques à l'étranger sont émises dans leur devise, sans GST, sous cette lettre d'engagement (LUT), avec à côté la valeur en roupies au taux du jour.",
+        "number": "Numéro de LUT",
+        "year": "Exercice",
+        "save": "Enregistrer la LUT",
+        "saved": "LUT enregistrée",
+        "missing": "Aucune LUT pour {year} : les boutiques à l'étranger ne reçoivent pas de facture tant qu'aucune n'est saisie."
+      },
+      "confirmOwn": "Prix personnalisés : {prices}",
+      "confirmNoOwn": "Aucun prix personnalisé : chaque prix est calculé.",
+      "confirmExample": "Par exemple {plan} : {india} par mois en Inde, {price} ici."
+    }
+  },
+  "coupons": {
+    "cost": {
+      "planAndServers": "Ceci compte la formule et les serveurs : {plan} coûte {amount} par mois, GST incluse."
+    },
+    "view": {
+      "pause": "Pause",
+      "resume": "Reprendre"
+    }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "dont {amounts} au taux de chaque prélèvement"
+      }
+    }
+  },
   "support": {
     "tabs": {
       "inbox": "Boîte de réception",
@@ -245,121 +635,6 @@
         "already": "Cette conversation fait déjà partie de l’incident #{number}.",
         "openIncident": "Ouvrir #{number}"
       }
-    }
-  },
-  "studioPreview": {
-    "metaTitle": "Aperçu du site",
-    "yourStore": "Votre boutique",
-    "yourBusiness": "Votre entreprise",
-    "notDesigned": "{page} apparaîtra ici une fois conçue.",
-    "notPart": "Cette page ne fait pas partie de votre site.",
-    "pageNotDesigned": "Votre page apparaîtra ici une fois conçue.",
-    "bridge": {
-      "move": "↕ Déplacer",
-      "dragHint": "Faites glisser pour déplacer cette section",
-      "moving": "Déplacement de {label}",
-      "movingSection": "Déplacement de la section",
-      "addPicture": "Ajouter une image",
-      "changePicture": "Changer l'image"
-    },
-    "sample": {
-      "pendingTitle": "Vous y êtes presque",
-      "join": "Rejoindre {store}",
-      "welcomeBack": "Bon retour parmi nous",
-      "pendingBody": "Votre compte professionnel est en cours d'examen. Nous vous enverrons un e-mail dès qu'il sera approuvé.",
-      "yourName": "Votre nom",
-      "emailOrMobile": "E-mail ou mobile",
-      "createAccount": "Créer un compte",
-      "sendCode": "M'envoyer un code",
-      "google": "Continuer avec Google",
-      "notFoundTitle": "Cette page s'est égarée",
-      "notFoundBody": "Le lien est peut-être obsolète. Tout le reste est exactement là où vous l'avez laissé.",
-      "backToShop": "Retour à la boutique",
-      "topics": {
-        "whereOrder": "Où est ma commande ?",
-        "changeAddress": "Modifier une adresse",
-        "payments": "Paiements et remboursements",
-        "talk": "Contactez-nous",
-        "overview": "Vue d'ensemble",
-        "eligibility": "Éligibilité",
-        "howToStart": "Comment commencer",
-        "refunds": "Délais de remboursement"
-      },
-      "updated": "Mis à jour récemment · {store}",
-      "policyText": "Le texte de votre politique s'affiche ici. Il est rédigé à partir des informations de votre boutique lors de sa configuration, et vous pourrez le modifier à tout moment.",
-      "view": "Afficher",
-      "addToCart": "Ajouter au panier",
-      "hello": "Bonjour, {name}",
-      "tiles": {
-        "orders": {
-          "title": "Commandes",
-          "body": "Gérez vos commandes."
-        },
-        "quotes": {
-          "title": "Devis",
-          "body": "Gérez vos devis."
-        },
-        "invoices": {
-          "title": "Factures",
-          "body": "Gérez vos factures."
-        },
-        "addresses": {
-          "title": "Adresses",
-          "body": "Gérez vos adresses."
-        },
-        "team": {
-          "title": "Équipe",
-          "body": "Gérez votre équipe."
-        },
-        "profile": {
-          "title": "Profil",
-          "body": "Gérez votre profil."
-        },
-        "wishlist": {
-          "title": "Liste d'envies",
-          "body": "Gérez votre liste d'envies."
-        },
-        "rewards": {
-          "title": "Récompenses",
-          "body": "Gérez vos récompenses."
-        },
-        "referrals": {
-          "title": "Parrainages",
-          "body": "Gérez vos parrainages."
-        }
-      },
-      "open": "Ouvrir →",
-      "requestQuote": "Demander un devis",
-      "addAddress": "Ajouter une adresse",
-      "yourPoints": "Vos points",
-      "friendsJoined": "Amis inscrits",
-      "howPoints": "Fonctionnement des points",
-      "copyLink": "Copier votre lien",
-      "addresses": {
-        "home": "Accueil",
-        "office": "Bureau",
-        "parents": "Parents",
-        "studio": "Studio"
-      },
-      "states": {
-        "delivered": "Livrée",
-        "shipped": "Expédiée",
-        "processing": "En cours de traitement",
-        "sent": "Envoyés",
-        "accepted": "Accepté",
-        "draft": "Brouillon",
-        "default": "Par défaut",
-        "saved": "Enregistré"
-      }
-    }
-  },
-  "coupons": {
-    "cost": {
-      "planAndServers": "Ceci compte la formule et les serveurs : {plan} coûte {amount} par mois, GST incluse."
-    },
-    "view": {
-      "pause": "Pause",
-      "resume": "Reprendre"
     }
   }
 }

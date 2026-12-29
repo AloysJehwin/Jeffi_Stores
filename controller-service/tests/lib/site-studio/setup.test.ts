@@ -99,10 +99,10 @@ describe('startSavedDesign', () => {
 })
 
 describe('installedBySetup', () => {
-  it('not for an owner designing it themselves, a restored store, or a theme chosen over an unbuilt design', async () => {
+  it('not for our standard design (none chosen reads as it), a restored store, or a theme chosen over an unbuilt design', async () => {
     const paid = { design_paid_at: '2026-12-25T10:00:00Z', design_kind: 'ai' }
     expect(await installedBySetup(session(paid))).toBe(true)
-    for (const data of [{ site: { mode: 'self' } }, { site: { mode: 'ai' }, restore: { database: true } }, { site: { mode: 'theme' } }]) {
+    for (const data of [{ site: { mode: 'self' } }, { site: {} }, {}, { site: { mode: 'ai' }, restore: { database: true } }, { site: { mode: 'theme' } }]) {
       m.draft.mockResolvedValue({ data })
       expect(await installedBySetup(session(paid))).toBe(false)
     }

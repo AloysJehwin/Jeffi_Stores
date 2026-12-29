@@ -1,19 +1,21 @@
 import 'server-only'
-import { controlPlanePool, getOwnerById, getOwnerTenants } from '@/lib/tenant-registry'
+import { fromMinor, minorUnits } from '@jeffi/pricing'
+import { controlPlanePool, getOwnerById } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { sendShowcaseEmail } from '@/lib/shared/ecom-emails'
 import { mailFor } from '@/lib/email/recipient'
 import { getShowcaseById, resumeShowcase, tenantIsUnbilled, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
+import { businessWorkspace, ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseHost } from '@/lib/showcase/host'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { getOpenLine, type BillingLine } from '@controller/lib/billing/lines'
 import { applyChange, type ChangeResult, type LineInput } from '@controller/lib/billing/subscription'
+import { showcasePrices } from '@controller/lib/region/showcase-prices'
+import { inrField, listedPrice, priceWords, type PriceView } from './price-view'
 
-// Showcase hosting: free for SHOWCASE_TRIAL_DAYS from the first publish, then a showcase_site line (₹200/month) on the
-// workspace's subscription. The billing handler (lib/billing/webhook.ts) extends paid_until on each charge and brings
-// a site paused for non-payment back; the billing sweep pauses a site whose trial ended unpaid (no grace, decision 2)
-// or whose halted subscription's grace ran out.
+// Showcase hosting: free for SHOWCASE_TRIAL_DAYS from the first publish, then a showcase_site line (₹200/month in India,
+// abroad the country's own price) on the workspace's subscription. The billing handler (lib/billing/webhook.ts) extends
+// paid_until on each charge and brings a site paused for non-payment back; the billing sweep pauses a site whose trial
+// ended unpaid (no grace, decision 2) or whose halted subscription's grace ran out.
 
 export const SHOWCASE_REMIND_DAYS = 2
 const DAY_MS = 86_400_000
@@ -21,15 +23,17 @@ const DAY_MS = 86_400_000
 const CONSOLE = `https://ecom.${ROOT_DOMAIN}/dashboard`
 const day = (d: Date | string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
-/** The workspace whose subscription pays: the site's own, else the owner's active one. */
-export async function showcaseWalletTenant(site: Pick<ShowcaseSiteRow, 'tenantId' | 'ownerId'>): Promise<string | null> {
+/** The workspace that pays for a site: its own, else the owner's workspace of the same business, never another
+ *  business's; null when it has none yet (ensureShowcaseWorkspace makes it when needed). */
+export async function showcaseWalletTenant(site: Pick<ShowcaseSiteRow, 'tenantId' | 'ownerId' | 'business'>): Promise<string | null> {
   if (site.tenantId) return site.tenantId
-  const tenants = await getOwnerTenants(site.ownerId).catch(() => [])
-  return tenants.find(t => t.status === 'active')?.id ?? null
+  return businessWorkspace(site.ownerId, site.business?.name).catch(() => null)
 }
 
 export interface ShowcaseBilling {
+  /** A month's hosting in rupees: India's price where the workspace pays in another currency. What is shown is `price`. */
   priceInr: number
+  price?: PriceView
   /** Still in the free trial that started with the first publish. */
   free: boolean
   /** Paid time has ended. */
@@ -45,7 +49,7 @@ export interface ShowcaseBilling {
   onSubscription: boolean
 }
 
-export function showcaseBilling(site: ShowcaseSiteRow, line: BillingLine | null = null, now = Date.now()): ShowcaseBilling {
+export function showcaseBilling(site: ShowcaseSiteRow, line: BillingLine | null = null, now = Date.now(), price: PriceView = listedPrice('showcase_site')): ShowcaseBilling & { price: PriceView } {
   const paid = site.paidUntil ? Date.parse(site.paidUntil) : null
   const trialEnd = site.trialEndsAt ? Date.parse(site.trialEndsAt) : null
   const lapsed = paid !== null && paid <= now
@@ -60,7 +64,8 @@ export function showcaseBilling(site: ShowcaseSiteRow, line: BillingLine | null 
           ? new Date(trialEnd!).toISOString()
           : null
   return {
-    priceInr: SHOWCASE_PRICE_INR,
+    priceInr: inrField('showcase_site', price),
+    price,
     free,
     lapsed,
     due: site.status !== 'draft' && !covered && (lapsed || (paid !== null && paid - now <= SHOWCASE_REMIND_DAYS * DAY_MS) || line?.status === 'legacy_wallet'),
@@ -87,6 +92,15 @@ const FREE_MONTH_SQL = `UPDATE showcase_sites
         updated_at = now()
   WHERE id = $1`
 
+/** The hosting's month, with the languages when they join it: "₹299/month "; empty when the prices can't be read. */
+async function monthText(tenantId: string, languages: boolean): Promise<string> {
+  const p = await showcasePrices({ tenantId }).catch(() => null)
+  if (!p) return ''
+  const site = p.showcase_site.money
+  const minor = minorUnits(site) + (languages ? minorUnits(p.showcase_multilingual.money) : 0)
+  return `${priceWords(fromMinor(minor, site.currency))}/month `
+}
+
 async function payer(site: ShowcaseSiteRow) {
   const owner = await getOwnerById(site.ownerId)
   return { email: owner?.email ?? '', name: owner?.name ?? null }
@@ -112,8 +126,8 @@ export async function addShowcaseToSubscription(siteId: string, opts: { language
   const r: ChangeResult = await applyChange(tenantId, { add: lines }, await payer(site))
   const after = (await getShowcaseById(site.id)) ?? site
   if (r.status === 'checkout' || r.status === 'scheduled') {
-    const monthly = SHOWCASE_PRICE_INR + (opts.languages ? SHOWCASE_MULTILINGUAL_PRICE_INR : 0)
-    return { ok: false, code: 'checkout', error: `Pay ₹${monthly}/month on your subscription to keep ${showcaseHost(site.slug)} live.`, site: after, checkoutUrl: r.checkoutUrl ?? undefined }
+    const month = await monthText(tenantId, !!opts.languages)
+    return { ok: false, code: 'checkout', error: `Pay ${month}on your subscription to keep ${showcaseHost(site.slug)} live.`, site: after, checkoutUrl: r.checkoutUrl ?? undefined }
   }
   return { ok: true, charged: false, resumed: false, site: after }
 }

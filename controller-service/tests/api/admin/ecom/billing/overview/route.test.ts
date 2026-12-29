@@ -95,6 +95,26 @@ describe('GET /api/admin/ecom/billing/overview', () => {
     for (const s of sums) expect(s).toContain(`currency = 'INR'`)
   })
 
+  it('counts a bill abroad in rupees at its stored rate, and shows it in its own currency', async () => {
+    const due = new Date(Date.now() + 3 * 86_400_000).toISOString()
+    query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes('AS own_amount')
+        ? [{ cur: true, currency: 'USD', own_amount: '46.98', stores: 1 }]
+        : sql.includes('AS due_at')
+          ? [{ id: 't3', name: 'Charlie', plan: 'growth', billing_interval: 'monthly', amount: '3946.32', currency: 'USD', own: '46.98', due_at: due, lines: [{ kind: 'store_plan', label: 'Store plan' }] }]
+          : rows(sql),
+    }))
+    const j = await (await GET(req('?from=2026-10-01&to=2026-10-10'))).json()
+    expect(j.current.collected_other).toEqual([{ currency: 'USD', amount: 46.98, stores: 1 }])
+    expect(j.previous.collected_other).toEqual([])
+    expect(j.renewals_7d.find((r: { id: string }) => r.id === 't3')).toMatchObject({ amount: 3946.32, currency: 'USD', own: 46.98 })
+    expect(j.renewals_7d.find((r: { id: string }) => r.id === 't1')).toMatchObject({ currency: 'INR', own: null })
+    const sqls = query.mock.calls.map(c => String(c[0]))
+    // Collected and MRR: each charge and bill at the rate stored on it (rupees: 1).
+    expect(sqls.some(s => s.includes('(ch.amount_paise - ch.refunded_paise)::numeric / 100 * ch.inr_rate'))).toBe(true)
+    expect(sqls.some(s => s.includes('END / 100 * b.inr_rate'))).toBe(true)
+  })
+
   it('returns MRR, movement, collections, wallet revenue and renewals', async () => {
     const j = await (await GET(req('?from=2026-10-01&to=2026-10-10'))).json()
     expect(j.snapshot).toMatchObject({ mrr: 12998, arr: 155976, paying: 2, arpa: 6499 })

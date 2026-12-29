@@ -7,7 +7,7 @@ import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
 import { hostingView } from '@controller/lib/showcase/hosting'
 import HostText from '../_components/HostText'
 import { Reveal, Zari } from '../../_ui/motion'
-import { hostingText } from './hosting-text'
+import { hostingText, type PricedSite } from './hosting-text'
 import { nextStep, stepPays, type NextKind } from './next-step'
 import { LiveFrame, Tilt } from './SitePreview'
 import StatusChip from './StatusChip'
@@ -45,7 +45,7 @@ const REVISION: Record<RevisionView['status'], string> = {
 }
 
 /** The owner's Showcase sites, newest first: each as it looks, with its pages (and a new version from a call, when one is open). */
-export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites: ShowcaseConsoleState[]; tenantSlug: string; revisions?: Record<string, RevisionView> }) {
+export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites: PricedSite[]; tenantSlug: string; revisions?: Record<string, RevisionView> }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const query = `?tenant=${encodeURIComponent(tenantSlug)}`

@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { query, queryOne } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { payoutAccount } from '@/lib/payments/payout-account'
 import { INTERVAL_SPEC } from './intervals'
 import { assertPackShown, deriveSubscriptionOffer, snapshotAddress, type OfferInput } from './offer'
 import { getOrCreatePlan } from './plans'
@@ -21,20 +22,7 @@ export interface CreateSubscriptionResult {
   prefill: { name: string; email: string; contact: string }
 }
 
-async function linkedAccountFor(tenantId: string): Promise<string | null> {
-  const r = await controlPlanePool().query(
-    `SELECT COALESCE(
-            (SELECT b.linked_account_id FROM tenant_bank_accounts b
-               JOIN owner_tenants ot ON ot.owner_id = b.owner_id
-              WHERE ot.tenant_id = t.id AND b.linked_account_id IS NOT NULL
-              ORDER BY b.created_at DESC LIMIT 1),
-            t.razorpay_linked_account_id
-          ) AS linked_account_id
-       FROM tenants t WHERE t.id = $1`,
-    [tenantId]
-  )
-  return r.rows[0]?.linked_account_id ?? null
-}
+const linkedAccountFor = (tenantId: string) => payoutAccount(controlPlanePool(), tenantId)
 
 export async function createCustomerSubscription(
   input: OfferInput & { addressId: string }

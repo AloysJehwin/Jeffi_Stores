@@ -71,7 +71,7 @@ export default function CouponViewClient({ coupon: c, takers, link, plans }: { c
       <DetailHeader
         title={c.code}
         subtitle={c.name}
-        status={<StateBadge state={c.state} />}
+        states={<StateBadge state={c.state} />}
         back={{ href: HOME, label: t('coupons.title') }}
         primary={act({ label: tc('actions.edit'), icon: Pencil, href: `${HOME}/${c.id}/edit` })}
         secondary={actions}

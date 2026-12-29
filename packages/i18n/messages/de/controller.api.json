@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "Es gibt nichts zu abonnieren.",
   "couldNotStartTheSubscriptionPleaseTry": "Das Abonnement konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
   "notAllowed": "Nicht zulässig",
+  "designUnpaid": "Ihr Website-Design ist noch nicht bezahlt. Gehen Sie zurück zu Ihre Website, um es zu bezahlen, oder nehmen Sie unser Standarddesign, das kostenlos ist.",
   "siteNotFound2": "Website nicht gefunden",
   "invalidFormData": "Ungültige Formulardaten",
   "theFileIsOver5MbUpload": "Die Datei ist größer als 5 MB. Bitte laden Sie eine kleinere Datei hoch.",
@@ -48,6 +49,7 @@
   "aVerificationCodeHasBeenSentTo": "Ein Bestätigungscode wurde an Ihre E-Mail-Adresse gesendet.",
   "tenantNotFound": "Mandant nicht gefunden",
   "invalidWorkflowId": "Ungültige Workflow-ID",
+  "notesEmpty": "Schreiben oder fügen Sie zuerst die Notizen ein",
   "invalidRunId": "Ungültige Ausführungs-ID",
   "invalidAgentId": "Ungültige Agenten-ID",
   "unknownProgram": "Unbekanntes Programm",
@@ -112,5 +114,8 @@
   "topUpAbroad": "Online-Aufladungen sind für Shops außerhalb Indiens noch nicht verfügbar. Schreiben Sie an support@jeffistores.in, um Guthaben aufzuladen.",
   "upiIndiaOnly": "UPI ist nur für Shops in Indien verfügbar.",
   "payAbroad": "Online-Zahlungen sind für Shops außerhalb Indiens noch nicht verfügbar. Schreiben Sie an support@jeffistores.in, und wir regeln es gemeinsam mit Ihnen.",
-  "mandatoryAbroad": "Kartenzahlungen von außerhalb Indiens sind deaktiviert, daher konnte dieser Shop nicht bezahlen. Genehmigen Sie ihn mit optionaler Zahlung."
+  "mandatoryAbroad": "Kartenzahlungen von außerhalb Indiens sind deaktiviert, daher konnte dieser Shop nicht bezahlen. Genehmigen Sie ihn mit optionaler Zahlung.",
+  "topUpReload": "Die Währung Ihres Guthabens hat sich geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
+  "regionSubscribed": "Dieser Arbeitsbereich hat ein laufendes Abo, daher kann sein Land jetzt nicht geändert werden.",
+  "regionWalletHeld": "Das Guthaben dieses Arbeitsbereichs enthält Geld in seiner eigenen Währung, daher kann sein Land jetzt nicht geändert werden."
 }

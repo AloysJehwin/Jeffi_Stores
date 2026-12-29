@@ -92,7 +92,7 @@ class FakeController:
             raise self.session_error
         return self.session
 
-    async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = 20) -> ToolResult:
+    async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = 20, **_: Any) -> ToolResult:
         self.tool_calls.append((call_id, tool, args))
         return ToolResult(ok=True)
 

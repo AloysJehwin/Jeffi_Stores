@@ -1786,7 +1786,7 @@
       "openReturns": "खुली रिटर्न रिक्वेस्ट",
       "rtoInTransit": "रास्ते में RTO",
       "unpaidOnline": "बिना पेमेंट वाले ऑनलाइन ऑर्डर",
-      "awaitingPayment": "Rs {amount} का पेमेंट बाकी",
+      "awaitingPayment": "₹{amount} का पेमेंट बाकी",
       "service": "सर्विस और रिव्यू",
       "openChats": "खुली सहायता चैट",
       "chatsInRange": "अवधि की चैट",

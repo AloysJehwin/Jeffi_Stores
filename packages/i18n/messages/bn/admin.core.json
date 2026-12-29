@@ -1786,7 +1786,7 @@
       "openReturns": "খোলা রিটার্ন অনুরোধ",
       "rtoInTransit": "পথে থাকা RTO",
       "unpaidOnline": "অপরিশোধিত অনলাইন অর্ডার",
-      "awaitingPayment": "Rs {amount} পেমেন্টের অপেক্ষায়",
+      "awaitingPayment": "₹{amount} পেমেন্টের অপেক্ষায়",
       "service": "সার্ভিস ও রিভিউ",
       "openChats": "খোলা সাপোর্ট চ্যাট",
       "chatsInRange": "এই সময়সীমার চ্যাট",

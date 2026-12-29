@@ -5,12 +5,12 @@ import { noteRefusal, withRefusal } from '../../send-refusal'
 import type { OutreachContact } from '../../types'
 import { actorOf, callTool, errText } from './shared'
 import type { NodeContext } from './types'
+import { LEAD_TEMPLATES } from '../lead-templates'
 
 // Which path a template send takes. The outreach tools fill a few templates themselves (a lead's details_needed,
 // callback and trial_ending; a store customer's order and cart messages); every other approved library template goes
 // out with the node's {{n}} values through sendLibraryTemplate, under the same gates.
 
-const LEAD_TEMPLATES: readonly string[] = ['details_needed', 'callback', 'trial_ending']
 const isShopper = (c: Pick<OutreachContact, 'program' | 'kind'>) => c.program === 'store' || c.kind === 'shopper'
 
 /** True when the outreach tool knows this template for this contact and fills it itself. */

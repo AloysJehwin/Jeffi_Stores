@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "Nothing to subscribe to.",
   "couldNotStartTheSubscriptionPleaseTry": "Could not start the subscription. Please try again.",
   "notAllowed": "Not allowed",
+  "designUnpaid": "Your site design isn’t paid for yet. Go back to Your site to pay for it, or take our standard design, which is free.",
   "siteNotFound2": "Site not found",
   "invalidFormData": "Invalid form data",
   "theFileIsOver5MbUpload": "The file is over 5 MB. Upload a smaller copy.",
@@ -48,6 +49,7 @@
   "aVerificationCodeHasBeenSentTo": "A verification code has been sent to your email.",
   "tenantNotFound": "Tenant not found",
   "invalidWorkflowId": "Invalid workflow id",
+  "notesEmpty": "Write or paste the notes first",
   "invalidRunId": "Invalid run id",
   "invalidAgentId": "Invalid agent id",
   "unknownProgram": "Unknown program",
@@ -112,5 +114,8 @@
   "topUpAbroad": "Online top-ups are not open for stores outside India yet. Write to support@jeffistores.in to add balance.",
   "upiIndiaOnly": "UPI works for stores in India only.",
   "payAbroad": "Online payments are not open for stores outside India yet. Write to support@jeffistores.in and we will arrange it with you.",
-  "mandatoryAbroad": "Card payments from outside India are off, so this store could not pay. Approve it with payment optional."
+  "mandatoryAbroad": "Card payments from outside India are off, so this store could not pay. Approve it with payment optional.",
+  "topUpReload": "Your wallet's currency has changed. Please reload the page and try again.",
+  "regionSubscribed": "This workspace has a running subscription, so its country can't be changed now.",
+  "regionWalletHeld": "This workspace's wallet holds money in its own currency, so its country can't be changed now."
 }

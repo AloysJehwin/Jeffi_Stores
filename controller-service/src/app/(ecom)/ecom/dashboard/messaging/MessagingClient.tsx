@@ -40,7 +40,8 @@ const WA_TONE: Record<string, string> = { approved: 'org-sage org-sage-text', re
 // i18n-keys: controller.ecom.messaging.columns.*
 // i18n-keys: controller.ecom.messaging.status.*
 
-export default function MessagingClient({ storeName, ...props }: { prices: Record<string, number>; balance: number; storeName?: string }) {
+/** `balance`: the wallet's rupees, what costs are checked against; `wallet`: as the Wallet page shows it. */
+export default function MessagingClient({ storeName, ...props }: { prices: Record<string, number>; balance: number; wallet?: { balance: number; currency: string; perInr: number }; storeName?: string }) {
   const t = useTranslations('controller.ecom')
   const phone = useIsMobile()
   const locale = useLocale()
@@ -173,7 +174,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
       {tab === 'log' && (
         <>
         <MessagingHero storeName={storeName} />
-        <MessagingStats rows={msgs} balance={props.balance} />
+        <MessagingStats rows={msgs} balance={props.balance} wallet={props.wallet} />
         <div>
         <Card>
           {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (

@@ -61,15 +61,20 @@ describe('ExecutionSettings', () => {
     await waitFor(() => expect(body('PATCH')).toEqual({ enabled: true }))
     expect(screen.queryByText(/default agent/i)).toBeNull()
     fireEvent.change(screen.getByLabelText('Daily call cap'), { target: { value: '50' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
-    await waitFor(() => expect(body('PATCH')).toEqual({ daily_cap: 50, concurrency: 2, window_start: '09:30', window_end: '20:30' }))
+    // a window stored with an earlier start is saved from 10:00, with a line saying so, never refused
+    expect(screen.getByText('Calls start at 10:00 at the earliest, so 09:30 is saved as 10:00.')).toBeTruthy()
+    const save = screen.getByRole('button', { name: 'Save settings' }) as HTMLButtonElement
+    expect(save.disabled).toBe(false)
+    fireEvent.click(save)
+    await waitFor(() => expect(body('PATCH')).toEqual({ daily_cap: 50, concurrency: 2, window_start: '10:00', window_end: '20:30' }))
+    await waitFor(() => expect(screen.queryByText(/is saved as 10:00/)).toBeNull())
   })
 
-  it('blocks a window outside 09:30-20:30 and numbers that are not E.164', async () => {
+  it('blocks a window ending after 20:30 and numbers that are not E.164', async () => {
     routes = { [`GET ${API}/program`]: () => ({ state }) }
     render(<ExecutionSettings onClose={vi.fn()} />)
     fireEvent.change(await screen.findByLabelText('Calling window end (IST)'), { target: { value: '22:00' } })
-    expect(screen.getByText(/must sit inside 09:30-20:30/)).toBeTruthy()
+    expect(screen.getByText(/must sit inside 10:00-20:30/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Save settings' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Allowed numbers'), { target: { value: '98765' } })
     expect(screen.getByText(/not in E.164 form/)).toBeTruthy()

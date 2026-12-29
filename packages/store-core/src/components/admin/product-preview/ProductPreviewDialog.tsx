@@ -83,10 +83,9 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const tk = useTranslations('admin.kit')
   const tu = useTranslations('ui')
   const region = useStoreConfig().region
-  // India's preview has always read "Rs. 1,234.00"; a store abroad writes its own currency.
   const abroad = region?.isIndia === false
   const figure = (n: unknown) => f.number(Number(n || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const price = (n: unknown) => (abroad ? f.money(Number(n || 0)) : `Rs. ${figure(n)}`)
+  const price = (n: unknown) => f.money(Number(n || 0))
   const fromPrice = (n: unknown) =>
     abroad ? tk('abroad.fromPrice', { price: price(n) }) : t('shared.productPreview.fromPrice', { price: figure(n) })
   const host = useAdminHost()

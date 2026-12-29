@@ -43,3 +43,20 @@ describe('allowanceOf, a store’s site design', () => {
     expect(studioCapInr(studio({ design_payments: [{ order: 'o', kind: 'ai', inr: 1000, gst: 0, at: AGO, spent: 300 }] }))).toBe(FREE_CAP_INR())
   })
 })
+
+describe('allowanceOf, what an AI change and a redesign cost', () => {
+  const designed = studio({ product: 'showcase', free_used_at: AGO, generated_at: AGO })
+
+  it('is India’s list, unless given the prices of the wallet that pays', () => {
+    expect(allowanceOf(designed)).toMatchObject({
+      correctionPriceInr: 20,
+      correctionPrice: { amount: 20, currency: 'INR', text: '₹20' },
+      paid: { priceInr: 199, price: { amount: 199, currency: 'INR', text: '₹199' } },
+    })
+    const prices = { change: { amount: 0.25, currency: 'USD', text: '$0.25' }, redesign: { amount: 2.49, currency: 'USD', text: '$2.49' } }
+    // The rupee fields stay rupees: a client that still reads them never takes dollars for them.
+    expect(allowanceOf(designed, prices)).toMatchObject({ correctionPriceInr: 20, correctionPrice: prices.change, paid: { priceInr: 199, price: prices.redesign } })
+    expect(allowanceOf(studio(), prices)).toMatchObject({ correctionPrice: prices.change })
+    expect(allowanceOf(studio(), prices).paid).toBeUndefined()
+  })
+})

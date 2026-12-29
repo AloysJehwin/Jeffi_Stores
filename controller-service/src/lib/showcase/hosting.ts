@@ -1,3 +1,4 @@
+import { RUPEE } from '@jeffi/pricing'
 import type { ShowcaseConsoleState } from './state'
 import { showcaseMonthly } from '@/lib/showcase/offer'
 
@@ -17,6 +18,8 @@ export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('en-IN',
 /** Trial ended, hosting lapsed, or the subscription halted: the owner chooses Showcase or a store (KeepOnline). */
 export const needsKeepOnline = (s: ShowcaseConsoleState) => ['lapsed', 'halted'].includes(hostingView(s).kind)
 
+const monthOf = (s: ShowcaseConsoleState) => (s.price && s.price.currency !== RUPEE ? `${s.price.text}/month` : showcaseMonthly(s.priceInr))
+
 export function hostingView(s: ShowcaseConsoleState): HostingView {
   const until = (iso: string | null, word: string) => (iso ? `${word} until ${fmtDay(iso)}` : word)
   if (s.status === 'draft') return { kind: 'draft', label: 'Not published', detail: null, tone: 'muted' }
@@ -30,7 +33,7 @@ export function hostingView(s: ShowcaseConsoleState): HostingView {
   if (s.lineStatus === 'ending') return { kind: 'ending', label: until(s.endsAt, 'Online'), detail: 'Autopay off', tone: 'warn' }
   if (s.free)
     return s.autopay
-      ? { kind: 'trial_autopay', label: until(s.trialEndsAt, 'Free'), detail: `Autopay set · ${showcaseMonthly(s.priceInr)} after`, tone: 'ok' }
+      ? { kind: 'trial_autopay', label: until(s.trialEndsAt, 'Free'), detail: `Autopay set · ${monthOf(s)} after`, tone: 'ok' }
       : { kind: 'trial', label: until(s.trialEndsAt, 'Free'), detail: 'Set up autopay to keep it online', tone: 'ok' }
   if (s.autopay || s.lineStatus === 'active') return { kind: 'active', label: until(s.paidUntil, 'Paid'), detail: 'Autopay on', tone: 'ok' }
   return { kind: 'unbilled', label: until(s.paidUntil, 'Paid'), detail: null, tone: s.lapsed ? 'warn' : 'ok' }

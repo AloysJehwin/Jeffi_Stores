@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
-import { Quote, Star } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ChevronDown, Quote, Star } from 'lucide-react'
 import type { FaqView, ServiceView, StatView, TestimonialView, WorkView } from '@/lib/showcase/views'
 import Accordion, { AccordionItem } from '../../islands/Accordion'
 import { CodeImage, CodeLink, markSpot } from '../../common/tiles'
@@ -9,6 +10,9 @@ import { CodeImage, CodeLink, markSpot } from '../../common/tiles'
 
 /** The studio preview's mark, on the picture or, while there is none, on the card that will hold it. */
 const spotMark = (x: { spot?: string; image: string | null }) => (x.spot ? markSpot(x.spot, !x.image) : null)
+
+// The initials' circle in one of the theme's tints, by name (TestimonialView.tone).
+const TONES = ['bg-primary-100 text-primary-800', 'bg-accent-100 text-accent-800', 'bg-secondary-100 text-secondary-800']
 
 export function ServiceCard({ s, aspect, priority }: { s: ServiceView & { spot?: string }; aspect?: string; priority?: boolean }) {
   return (
@@ -62,13 +66,13 @@ export function TestimonialCard({ t }: { t: TestimonialView }) {
         {t.avatar ? (
           <CodeImage src={t.avatar} alt="" aspect="1:1" sizes="40px" className="h-10 w-10 rounded-full" />
         ) : (
-          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700">
-            {t.initial}
+          <span aria-hidden className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${TONES[t.tone] ?? TONES[0]}`}>
+            {t.initials || t.initial}
           </span>
         )}
         <span className="min-w-0">
           <span className="block text-sm font-semibold text-foreground">{t.name}</span>
-          {t.source && <span className="block text-xs text-foreground-muted">{t.source}</span>}
+          {(t.source || t.date) && <span className="block text-xs text-foreground-muted">{[t.source, t.date].filter(Boolean).join(' · ')}</span>}
         </span>
       </figcaption>
     </figure>
@@ -93,5 +97,21 @@ export function FaqList({ faqs, multiple, defaultOpen, className }: { faqs: FaqV
         </AccordionItem>
       ))}
     </Accordion>
+  )
+}
+
+/**
+ * The rest of a list under "Show all", which opens it in place: a <details>, so it needs no script. The link takes the
+ * section's own colour and alignment, and goes once the list is open.
+ */
+export function ShowAll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group mt-6">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold underline decoration-2 underline-offset-4 group-open:hidden [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown aria-hidden className="size-4" />
+      </summary>
+      {children}
+    </details>
   )
 }

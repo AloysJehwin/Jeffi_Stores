@@ -320,4 +320,26 @@ describe('BenchView', () => {
     mount()
     expect(await screen.findAllByText(/Nothing waiting|No orders waiting/)).toBeTruthy()
   })
+
+  it('on a phone keeps no empty card under the queue and brings an opened order into view', async () => {
+    const into = vi.fn()
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(into)
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 767'), media: q, addEventListener() {}, removeEventListener() {} }))
+    const { container } = mount()
+    const row = await screen.findByRole('button', { name: /ORD-1/ })
+    expect(container.querySelector('section')!.className).toContain('max-md:hidden')
+    fireEvent.click(row)
+    await screen.findByText('Travel pouch')
+    expect(container.querySelector('section')!.className).not.toContain('max-md:hidden')
+    expect(into).toHaveBeenCalledWith({ block: 'start' })
+  })
+
+  it('still says on a phone that packing needs the permission', async () => {
+    scopes.canWrite = false
+    const { container } = mount()
+    await screen.findByRole('button', { name: /ORD-1/ })
+    expect(screen.getByText(/Packing needs the packing write permission/)).toBeTruthy()
+    expect(container.querySelector('section')!.className).not.toContain('max-md:hidden')
+    scopes.canWrite = true
+  })
 })

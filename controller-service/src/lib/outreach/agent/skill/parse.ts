@@ -12,7 +12,7 @@ import { MODULE_NAMES, moduleByName, moduleKey, moduleTools } from './modules'
 const err = (code: string, message: string, line?: number): SkillIssue => ({ level: 'error', code, message, line })
 const warn = (code: string, message: string, line?: number): SkillIssue => ({ level: 'warning', code, message, line })
 
-const KNOWN_KEYS = ['name', 'title', 'description', 'flow', 'channels', 'languages', 'default_language', 'persona', 'tone', 'tools', 'limits', 'script_version', 'version', 'audience', 'purpose', 'inputs', 'trigger', 'outcomes', 'modules']
+const KNOWN_KEYS = ['name', 'title', 'description', 'flow', 'channels', 'languages', 'default_language', 'persona', 'tone', 'tools', 'limits', 'script_version', 'version', 'audience', 'purpose', 'inputs', 'trigger', 'outcomes', 'modules', 'opening']
 
 /** snake_case, camelCase and kebab-case keys all mean the same key. */
 const snake = (k: string) => k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/-/g, '_').toLowerCase()
@@ -212,6 +212,13 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
     else issues.push(err('unknown_flow', `Unknown flow "${String(data.flow)}"; use one of ${FLOWS.join(', ')}`))
   }
 
+  // opening: how a call starts; only the offer's one-breath opening for now
+  let opening: 'offer' | undefined
+  if (data.opening != null) {
+    if (asText(data.opening) === 'offer') opening = 'offer'
+    else issues.push(err('unknown_opening', `Unknown opening "${String(data.opening)}"; use offer, or leave it out for the plain greeting`))
+  }
+
   // languages
   let languages: OutreachLanguage[] = [...LANGUAGES]
   if (data.languages != null) {
@@ -366,6 +373,7 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
     limits,
     scriptVersion: opts.builtin ? asText(data.script_version) : null,
     ...(modules.length ? { modules } : {}),
+    ...(opening ? { opening } : {}),
   }
   return { skill: { meta, preamble: split.preamble, sections, raw }, issues }
 }

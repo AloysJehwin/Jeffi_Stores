@@ -845,6 +845,33 @@
     "services": "सेवाएँ",
     "testimonials": "ग्राहकों की राय",
     "numbers": "आँकड़े",
+    "showAll": "सभी देखें ({count})",
+    "map": {
+      "title": "{name} का नक्शा",
+      "show": "नक्शा दिखाएँ",
+      "consent": "Google Maps लोड होगा, जो कुकीज़ सेट कर सकता है।",
+      "directions": "रास्ता देखें"
+    },
+    "labels": {
+      "call": "कॉल करें",
+      "whatsapp": "WhatsApp",
+      "email": "ईमेल",
+      "directions": "रास्ता देखें",
+      "hours": "समय",
+      "address": "पता",
+      "phone": "फ़ोन",
+      "backToTop": "ऊपर जाएँ",
+      "sections": "अनुभाग",
+      "viewProject": "काम देखें",
+      "follow": "हमें फ़ॉलो करें",
+      "rated": "रेटिंग",
+      "about": "हमारे बारे में",
+      "services": "सेवाएँ",
+      "gallery": "गैलरी",
+      "reviews": "रिव्यू",
+      "questions": "सवाल",
+      "contact": "संपर्क"
+    },
     "leadForm": {
       "name": "आपका नाम",
       "phone": "फ़ोन",

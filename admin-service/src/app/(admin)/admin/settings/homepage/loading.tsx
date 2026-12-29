@@ -6,7 +6,7 @@ function Segments({ items }: { items: string[] }) {
   return (
     <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
       {items.map((item, i) => (
-        <span key={item} className={`flex items-center rounded-md px-3 text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
+        <span key={item} className={`flex items-center rounded-md px-3 max-md:px-2 text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
           {item}
         </span>
       ))}
@@ -36,12 +36,12 @@ export default function Loading() {
           <span className={tab(false)}>{t('homepage.page.siteBuilder')}</span>
           <span className={tab(true)}>{t('homepage.page.blockBuilder')}</span>
         </div>
-        <Sk className="mb-1 h-9 w-48 rounded-lg" />
+        <Sk className="mb-1 h-9 w-48 rounded-lg max-md:hidden" />
       </div>
 
       {/* One tab line: Live homepage / Drafts, the page tabs, then the device and audience switches. */}
-      <div className="flex items-end gap-2 border-b border-border-default">
-        <div className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
+      <div className="flex items-end gap-2 border-b border-border-default max-md:flex-wrap max-md:border-b-0">
+        <div className="flex min-w-0 flex-1 gap-0.5 overflow-hidden max-md:basis-full max-md:border-b max-md:border-border-default">
           <span className={tab(true)}>{t('homepage.page.liveHomepage')}</span>
           <span className={tab(false)}>{t('homepage.page.drafts')}</span>
           <span aria-hidden className="mx-1.5 h-5 w-px shrink-0 self-center bg-border-default" />
@@ -50,7 +50,7 @@ export default function Loading() {
           <span className={tab(false)}>{t('homepage.page.pages.category.tab')}</span>
           <span className={tab(false)}>{t('homepage.page.pages.brand.tab')}</span>
         </div>
-        <div className="hidden shrink-0 items-center gap-1 pb-1 md:flex">
+        <div className="flex shrink-0 items-center gap-1 pb-1 max-md:w-full max-md:justify-between max-md:pb-0">
           <Segments items={[t('homepage.devices.web'), t('homepage.devices.web_mobile'), t('homepage.devices.app')]} />
           <Segments items={[t('homepage.page.audiences.store'), t('homepage.page.audiences.business')]} />
         </div>
@@ -63,8 +63,8 @@ export default function Loading() {
             {t('homepage.page.liveHelp')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Sk className="control-sm w-44 rounded-md" />
+        <div className="flex items-center gap-2 max-md:w-full">
+          <Sk className="control-sm w-44 rounded-md max-md:flex-1" />
           <Sk className="control-sm w-20 rounded-md" />
         </div>
       </section>

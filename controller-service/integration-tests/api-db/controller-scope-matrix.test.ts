@@ -63,7 +63,8 @@ function discover(): Route[] {
 }
 
 // Every handler has one of these first, and each is requireController (or the controller-host refusal in front of authenticateAdmin).
-const GATE_RE = /controllerHostRefusal\(|requireAdminScope\(|ecomOverviewGet\(|ecomInsightsGet\(|outreachGuard\(|supportGate\(|requireInfrastructure\(|controllerRoute\(|requireController\(/
+// countryPricesGate and mergeGate make that refusal themselves (pinned in tests/lib/ecom-platform-guard.test.ts).
+const GATE_RE = /controllerHostRefusal\(|requireAdminScope\(|ecomOverviewGet\(|ecomInsightsGet\(|outreachGuard\(|supportGate\(|requireInfrastructure\(|controllerRoute\(|requireController\(|countryPricesGate\(|mergeGate\(/
 
 // GET routes the positive run skips: they call a provider, k8s or another service.
 const SKIP_POSITIVE: Array<[RegExp, string]> = [

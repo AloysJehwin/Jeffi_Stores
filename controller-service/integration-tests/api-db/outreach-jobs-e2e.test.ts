@@ -51,7 +51,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
   let call1 = ''
   let call2 = ''
 
-  // Noon IST tomorrow: inside 09:30-20:30, and after every job's due_at (a job is due when created).
+  // Noon IST tomorrow: inside 10:00-20:30, and after every job's due_at (a job is due when created).
   const istNow = new Date(Date.now() + IST_MS)
   const noonTomorrow = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() + 1, 12, 0) - IST_MS)
 

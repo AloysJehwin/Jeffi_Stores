@@ -8,6 +8,7 @@ import { InvalidTransitionError, transition } from '@controller/lib/outreach/sta
 import { recordEvent } from '@controller/lib/outreach/events'
 import { OPT_OUT_CONFIRMATION } from '@controller/lib/outreach/agent/wa-lines'
 import type { OutreachLanguage } from '@controller/lib/outreach/types'
+import { mediaRefsFromTeam, type ReplyContactCard, type ReplyLocation } from '@controller/lib/outreach/reply-media'
 import { contactByPhone, insertMessage, phoneOf, seenProviderId, settleMessage } from './store'
 import { recordTimeline } from './timeline'
 import type { TeamWaMedia } from './types'
@@ -26,6 +27,9 @@ export interface TeamInbound {
   text: string
   profileName?: string | null
   media?: { ref: string; mime?: string | null; filename?: string | null; kind?: string | null }[]
+  /** A shared place or contact card, passed on to outreach as data. */
+  location?: ReplyLocation | null
+  contacts?: ReplyContactCard[]
 }
 
 const ACTOR = 'team_whatsapp'
@@ -76,7 +80,16 @@ export async function handleTeamWhatsApp(m: TeamInbound): Promise<{ conversation
   // A known lead: outreach records it (its opt-out included) and wakes a waiting workflow; false for anyone else.
   let outreach = false
   try {
-    outreach = await routeOutreachWhatsApp({ from: phone, text, providerMessageId: m.providerSid, hasMedia: items.length > 0, audience: 'team' })
+    outreach = await routeOutreachWhatsApp({
+      from: phone,
+      text,
+      providerMessageId: m.providerSid,
+      hasMedia: items.length > 0,
+      audience: 'team',
+      media: mediaRefsFromTeam(items),
+      location: m.location ?? null,
+      contacts: m.contacts ?? [],
+    })
   } catch (e) {
     console.error('[team-whatsapp] outreach path failed', (e as Error)?.message)
   }

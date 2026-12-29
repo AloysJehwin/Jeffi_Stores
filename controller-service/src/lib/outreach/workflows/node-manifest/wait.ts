@@ -11,6 +11,7 @@ const WAIT_EVENTS: readonly { value: WorkflowEventKind; label: string }[] = [
   { value: 'webhook', label: 'Webhook received' },
   { value: 'workflow.finished', label: 'Another workflow finished' },
   { value: 'approval.decided', label: 'Approval decided' },
+  { value: 'message.failed', label: 'Our message did not arrive' },
   { value: 'custom', label: 'Custom event (by name)' },
 ]
 
@@ -104,6 +105,11 @@ export const WAIT_NODES: Record<string, NodeSpec> = {
       { key: 'text', type: 'string', help: 'The reply text.' },
       { key: 'messageId', type: 'string', help: 'The provider message id.' },
       { key: 'hasMedia', type: 'boolean', help: 'True when it carried media.' },
+      { key: 'media', type: 'array', help: 'The files they sent, each with kind (image, video, audio, voice, document or sticker), mime, url (our copy, for the team), name, caption and size.' },
+      { key: 'mediaUrl', type: 'string', help: 'The link to the first file, kept for the team; empty without media.' },
+      { key: 'mediaKind', type: 'string', help: 'The kind of the first file: image, video, audio, voice, document or sticker.' },
+      { key: 'location', type: 'object', help: 'A place they shared: lat, lng, name and address.' },
+      { key: 'contacts', type: 'array', help: 'Contact cards they shared: name and phones.' },
       { key: 'timedOut', type: 'boolean', help: 'True on the timeout exit.' },
     ],
     fields: [{ key: 'timeoutMinutes', label: 'Time out after (minutes)', kind: 'minutes', required: true, default: 1440 }],

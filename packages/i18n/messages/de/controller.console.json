@@ -74,6 +74,387 @@
       "footer": "{brand}. Dies ist eine automatische Sicherheitsnachricht. Bitte antworten Sie nicht darauf."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Weitere Unternehmen"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Gleicher Kunde?",
+      "title": "Kunden, die sich ähneln",
+      "hint": "Dieselbe Mailadresse, Telefonnummer oder Steuernummer bei zwei oder mehr Kunden. Zusammenführen, wenn es dieselbe Person ist.",
+      "more": "Die neuesten {shown} von {total} Gruppen. Diese zusammenführen, um den Rest zu sehen.",
+      "loadFailed": "Die ähnlichen Kunden konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "empty": "Keine zwei Kunden ähneln sich.",
+      "emptyBody": "Kunden mit derselben Mailadresse, Telefonnummer oder Steuernummer erscheinen hier.",
+      "colCustomers": "Kunden",
+      "colWhy": "Warum",
+      "reason": {
+        "mail": "Gleiche Mail",
+        "phone": "Gleiches Telefon",
+        "tax": "Gleiche Steuernummer"
+      },
+      "since": "seit {date}",
+      "noBusiness": "Noch kein Unternehmen",
+      "merge": "Zusammenführen",
+      "noun": "Gruppen",
+      "merges": {
+        "title": "Frühere Zusammenführungen",
+        "show": "Anzeigen ({count})",
+        "hide": "Ausblenden",
+        "empty": "Noch keine Zusammenführungen.",
+        "colKept": "Behalten",
+        "colMerged": "Zusammengeführt",
+        "colBusinesses": "Verschobene Unternehmen",
+        "colWhen": "Wann",
+        "by": "von {who}",
+        "undo": "Rückgängig",
+        "undone": "Rückgängig gemacht",
+        "undoTitle": "Diese Zusammenführung rückgängig machen?",
+        "undoMessage": "Was verschoben wurde, geht an {email} zurück, und dieser Kunde meldet sich wieder als er selbst an. Änderungen seitdem bleiben, wo sie sind.",
+        "undoDone": "Zusammenführung rückgängig gemacht",
+        "undoFailed": "Die Zusammenführung konnte nicht rückgängig gemacht werden.",
+        "undoRefused": {
+          "undone": "Diese Zusammenführung wurde bereits rückgängig gemacht.",
+          "laterMerge": "Der behaltene Kunde wurde seitdem mit einem anderen zusammengeführt. Zuerst diese Zusammenführung rückgängig machen.",
+          "notFound": "Diese Zusammenführung gibt es nicht mehr.",
+          "payout": "Das Rückgängigmachen würde die Einnahmen von {store} auf ein anderes Bankkonto leiten. Nichts wurde geändert."
+        },
+        "noun": "Zusammenführungen",
+        "locked": "Zusammenführen und Rückgängigmachen ist Plattform-Mitarbeitenden vorbehalten, die Kunden ändern dürfen.",
+        "signedOut": "Beide werden abgemeldet und melden sich neu an."
+      },
+      "dialog": {
+        "title": "Kunden zusammenführen",
+        "description": "Eine Person, zwei Kunden: Alles geht an den Kunden, der bleibt. Rückgängig machen lässt es sich unter Frühere Zusammenführungen.",
+        "keep": "Behalten",
+        "mergeIn": "Kunde, der aufgeht",
+        "name": "Name, der bleibt",
+        "loading": "Wird geprüft, was verschoben wird…",
+        "loadFailed": "Es konnte nicht geprüft werden, was verschoben wird.",
+        "retry": "Erneut versuchen",
+        "moves": "Geht an {email}",
+        "businesses": "{count, plural, one {{count} Unternehmen mit seinen Steuerdaten, seinem Guthaben und seinen Rechnungen:} other {{count} Unternehmen, jedes mit seinen Steuerdaten, seinem Guthaben und seinen Rechnungen:}}",
+        "site": "Die Website {name}",
+        "wallet": "Guthaben: {amount}",
+        "invoices": "{count, plural, one {{count} Rechnung} other {{count} Rechnungen}}, insgesamt {amount}",
+        "conversations": "{count, plural, one {{count} Support-Gespräch} other {{count} Support-Gespräche}}",
+        "leads": "{count, plural, one {{count} Interessent aus Anrufen und Nachrichten} other {{count} Interessenten aus Anrufen und Nachrichten}}",
+        "nothingMoves": "Kein Unternehmen, keine Website, kein Geld, kein Gespräch und kein Interessent zu verschieben.",
+        "shared": "Beide führen bereits {names}: Nur die zweite Verknüpfung entfällt.",
+        "phone": "Die Telefonnummer {phone} geht an den Kunden, der bleibt.",
+        "stays": "{count, plural, one {{count} kleiner Eintrag bleibt bei {email}: Der Kunde, der bleibt, hat bereits einen eigenen.} other {{count} kleine Einträge bleiben bei {email}: Der Kunde, der bleibt, hat bereits eigene.}}",
+        "signIn": "Danach melden sich {email} und die zugehörige Telefonnummer als {main} an.",
+        "blocked": {
+          "same": "Zwei verschiedene Kunden wählen.",
+          "merged": "Einer von beiden wurde bereits zusammengeführt.",
+          "system": "Das Systemkonto der Kundenansprache kann nicht zusammengeführt werden.",
+          "bank": "{email} hat eigene Bankdaten und mehr als ein Unternehmen. Zuerst jedem Unternehmen eigene Bankdaten geben.",
+          "notFound": "Einer von beiden existiert nicht mehr.",
+          "flagship": "Der eigene Arbeitsbereich von Jeffi Stores wird nie zusammengeführt.",
+          "pending": "Der Shop-Antrag für {name} ist nicht abgeschlossen. Zuerst genehmigen und den Shop live gehen lassen oder ablehnen, dann zusammenführen.",
+          "payout": "Die Zusammenführung würde die Einnahmen von {store} auf ein anderes Bankkonto leiten. Nichts wurde zusammengeführt."
+        },
+        "typeToConfirm": "Zum Bestätigen {email} eingeben",
+        "confirm": "Zusammenführen",
+        "merging": "Wird zusammengeführt…",
+        "merged": "{email} mit {main} zusammengeführt",
+        "mismatch": "{email} genau so eingeben.",
+        "nameInvalid": "Einen der beiden Namen wählen.",
+        "failed": "Die Kunden konnten nicht zusammengeführt werden.",
+        "networkError": "Netzwerkfehler. Bitte erneut versuchen.",
+        "signedOut": "Beide werden abgemeldet und melden sich neu an.",
+        "unmatched": "Nichts verbindet diese beiden Kunden: keine gemeinsame E-Mail, Telefonnummer oder Steuernummer. Nur zusammenführen, wenn sicher ist, dass es eine Person ist."
+      },
+      "locked": "Zusammenführen und Rückgängigmachen ist Plattform-Mitarbeitenden vorbehalten, die Kunden ändern dürfen."
+    }
+  },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Löschen",
+      "title": "„{slug}“ löschen?",
+      "titleResume": "Löschen von „{slug}“ abschließen",
+      "description": "Dieser Kunde hat keinen Shop. Was er nutzt, wird jetzt gelöscht; Rechnungen und Zahlungen bleiben, wie es das Gesetz verlangt.",
+      "loading": "Es wird geprüft, was dieser Kunde hat…",
+      "loadFailed": "Was dieser Kunde hat, konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "goes": "Was gelöscht wird",
+      "stays": "Was bleibt",
+      "site": "Die Website {host}",
+      "siteDomains": "und ihre eigene Adresse {domains}",
+      "subscriptions": "Sein Tarif und seine Zusatzleistungen: Es wird nichts mehr berechnet",
+      "keys": "{count, plural, one {{count} API-Schlüssel} other {{count} API-Schlüssel}}",
+      "templates": "{count, plural, one {{count} Nachrichtenvorlage} other {{count} Nachrichtenvorlagen}}",
+      "numbers": "Seine Absendernummern: {list}",
+      "messages": "{count, plural, one {{count} Nachricht} other {{count} Nachrichten}} und an wen sie gingen",
+      "documents": "{count, plural, one {{count} Dokument} other {{count} Dokumente}}",
+      "closes": "Das Konto wird geschlossen: Seine Dienste enden sofort",
+      "recordGoes": "Auch der Kundendatensatz: Es muss nichts aufbewahrt werden",
+      "invoices": "{count, plural, one {{count} Rechnung} other {{count} Rechnungen}}, insgesamt {amount}",
+      "payments": "{count, plural, one {{count} Zahlung} other {{count} Zahlungen}}, insgesamt {amount}",
+      "domains": "{count, plural, one {{count} gekaufte Domain, seine bis zum Ablauf; wir verlängern sie nicht mehr} other {{count} gekaufte Domains, seine bis zum Ablauf; wir verlängern sie nicht mehr}}",
+      "record": "Der geschlossene Kundendatensatz, zu dem sie gehören",
+      "walletTick": "Im Guthaben sind noch {amount}. Sie bleiben dort; die Rückzahlung ist ein eigener Schritt.",
+      "typeToConfirm": "Zum Bestätigen {slug} eingeben",
+      "confirm": "Löschen",
+      "finish": "Löschen abschließen",
+      "deleting": "Wird gelöscht…",
+      "deleted": "{slug} ist gelöscht. Rechnungen und Zahlungen bleiben.",
+      "deletedAll": "{slug} ist gelöscht.",
+      "nothingLeft": "Es gibt nichts mehr zu löschen: Nur was wir aufbewahren müssen, bleibt.",
+      "mismatch": "Das ist nicht {slug}.",
+      "walletChanged": "Das Guthaben hat sich geändert. Prüfen Sie den Betrag und haken Sie erneut an.",
+      "stopped": "Das Löschen ist auf halbem Weg stehen geblieben. Was erledigt ist, bleibt erledigt; öffnen Sie Löschen erneut, um es abzuschließen.",
+      "failed": "Dieser Kunde konnte nicht gelöscht werden.",
+      "networkError": "Netzwerkfehler. Bitte erneut versuchen.",
+      "blocked": {
+        "store": "Dieser Kunde hat einen Shop: Nehmen Sie ihn stattdessen außer Betrieb.",
+        "storeBuilding": "Für diesen Kunden wird gerade ein Shop aufgebaut. Stoppen Sie das zuerst.",
+        "flagship": "Der eigene Shop der Plattform kann nicht gelöscht werden.",
+        "platform": "Die Plattform kann nicht gelöscht werden."
+      },
+      "siteEnquiries": "{count, plural, one {{count} Anfrage über {host}} other {{count} Anfragen über {host}}}",
+      "logins": "{count, plural, one {{count} gespeicherte Anmeldung eines verbundenen Dienstes} other {{count} gespeicherte Anmeldungen verbundener Dienste}}",
+      "papers": "{count, plural, one {{count} Steuer- oder Identitätsnachweis} other {{count} Steuer- und Identitätsnachweise}}"
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Website-Vorschau",
+    "yourStore": "Ihr Shop",
+    "yourBusiness": "Ihr Unternehmen",
+    "notDesigned": "{page} wird hier angezeigt, sobald die Seite gestaltet ist.",
+    "notPart": "Diese Seite ist nicht Teil Ihrer Website.",
+    "pageNotDesigned": "Ihre Seite wird hier angezeigt, sobald sie gestaltet ist.",
+    "bridge": {
+      "move": "↕ Verschieben",
+      "dragHint": "Ziehen, um diesen Abschnitt zu verschieben",
+      "moving": "{label} wird verschoben",
+      "movingSection": "Abschnitt wird verschoben",
+      "addPicture": "Bild hinzufügen",
+      "changePicture": "Bild ändern"
+    },
+    "sample": {
+      "pendingTitle": "Fast geschafft",
+      "join": "{store} beitreten",
+      "welcomeBack": "Willkommen zurück",
+      "pendingBody": "Ihr Händlerkonto wird geprüft. Wir benachrichtigen Sie per E-Mail, sobald es freigegeben ist.",
+      "yourName": "Ihr Name",
+      "emailOrMobile": "E-Mail oder Mobilnummer",
+      "createAccount": "Konto erstellen",
+      "sendCode": "Code senden",
+      "google": "Weiter mit Google",
+      "notFoundTitle": "Diese Seite ist verloren gegangen",
+      "notFoundBody": "Der Link ist möglicherweise veraltet. Alles andere ist genau dort, wo Sie es verlassen haben.",
+      "backToShop": "Zurück zum Shop",
+      "topics": {
+        "whereOrder": "Wo ist meine Bestellung?",
+        "changeAddress": "Adresse ändern",
+        "payments": "Zahlungen und Rückerstattungen",
+        "talk": "Kontakt",
+        "overview": "Übersicht",
+        "eligibility": "Voraussetzungen",
+        "howToStart": "So starten Sie",
+        "refunds": "Dauer von Rückerstattungen"
+      },
+      "updated": "Kürzlich aktualisiert · {store}",
+      "policyText": "Hier steht Ihr eigener Richtlinientext. Er wird bei der Einrichtung Ihres Shops aus Ihren Shopangaben erstellt, und Sie können ihn später jederzeit ändern.",
+      "view": "Ansehen",
+      "addToCart": "In den Warenkorb",
+      "hello": "Hallo {name}",
+      "tiles": {
+        "orders": {
+          "title": "Bestellungen",
+          "body": "Verwalten Sie Ihre Bestellungen."
+        },
+        "quotes": {
+          "title": "Angebote",
+          "body": "Verwalten Sie Ihre Angebote."
+        },
+        "invoices": {
+          "title": "Rechnungen",
+          "body": "Verwalten Sie Ihre Rechnungen."
+        },
+        "addresses": {
+          "title": "Adressen",
+          "body": "Verwalten Sie Ihre Adressen."
+        },
+        "team": {
+          "title": "Team",
+          "body": "Verwalten Sie Ihr Team."
+        },
+        "profile": {
+          "title": "Profil",
+          "body": "Verwalten Sie Ihr Profil."
+        },
+        "wishlist": {
+          "title": "Wunschliste",
+          "body": "Verwalten Sie Ihre Wunschliste."
+        },
+        "rewards": {
+          "title": "Prämien",
+          "body": "Verwalten Sie Ihre Prämien."
+        },
+        "referrals": {
+          "title": "Empfehlungen",
+          "body": "Verwalten Sie Ihre Empfehlungen."
+        }
+      },
+      "open": "Öffnen →",
+      "requestQuote": "Angebot anfordern",
+      "addAddress": "Adresse hinzufügen",
+      "yourPoints": "Ihre Punkte",
+      "friendsJoined": "Beigetretene Freunde",
+      "howPoints": "So funktionieren Punkte",
+      "copyLink": "Ihren Link kopieren",
+      "addresses": {
+        "home": "Startseite",
+        "office": "Büro",
+        "parents": "Eltern",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Zugestellt",
+        "shipped": "Versandt",
+        "processing": "In Bearbeitung",
+        "sent": "Gesendet",
+        "accepted": "Angenommen",
+        "draft": "Entwurf",
+        "default": "Standard",
+        "saved": "Gespeichert"
+      }
+    }
+  },
+  "pricing": {
+    "tabs": {
+      "countries": "Länder"
+    },
+    "countries": {
+      "intro": "Die Tarifpreise jedes Landes in seiner eigenen Währung: der indische Preis inklusive GST, zum Kurs eines bestimmten Tages, mal dem Faktor des Landes, aufgerundet auf einen üblichen Preis. Nichts gilt, bevor Sie es bestätigen, und ein Shop behält die Preise, zu denen er abonniert hat, bis Sie ihn umstellen.",
+      "fill": "Vorgeschlagene Entwürfe erstellen",
+      "filled": "{count, plural, =0 {Kein Land brauchte einen Entwurf} one {Ein Entwurf erstellt} other {{count} Entwürfe erstellt}}",
+      "switchOn": "Abrechnung im Ausland in Landeswährung: an",
+      "switchOff": "Abrechnung im Ausland in Landeswährung: aus",
+      "billed": "Abgerechnete Währungen: {currencies}",
+      "rupeesNote": "Bis in der Währung eines Landes abgerechnet wird, sehen und zahlen seine Shops wie heute Rupien.",
+      "col": {
+        "country": "Land",
+        "inForce": "Gültig",
+        "draft": "Entwurf",
+        "provider": "Zahlung über"
+      },
+      "version": "{currency} {rate} pro Rupie am {date}, ×{factor}",
+      "ownPrices": "eigene Preise",
+      "stale": "Kurs älter als zwei Wochen: vor dem Bestätigen aktualisieren",
+      "rounding": {
+        "whole": "Ganze Beträge",
+        "nine": "Endet auf 9",
+        "cents": "Auf den Cent"
+      },
+      "since": "seit {date}",
+      "stores": "{count, plural, =0 {keine Shops} one {ein Shop} other {{count} Shops}}",
+      "rupees": "Rupien, wie heute",
+      "provider": {
+        "razorpay": "Razorpay (internationale Karten)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Niemand: zahlt in Rupien"
+      },
+      "newDraft": "Entwurf schreiben",
+      "editDraft": "Entwurf bearbeiten",
+      "confirm": "Bestätigen",
+      "discard": "Entwurf verwerfen",
+      "discardTitle": "{country}: Entwurf verwerfen?",
+      "discardMessage": "Die gültigen Preise bleiben, wie sie sind.",
+      "discarded": "Entwurf verworfen",
+      "history": "Frühere Preise",
+      "historyOf": "{country}: frühere Preise",
+      "confirmTitle": "{country}: Preise bestätigen?",
+      "confirmMessage": "{country}: Neue Abonnements erhalten diese Preise, sobald in {currency} abgerechnet wird und die Abrechnung im Ausland eingeschaltet ist. Bereits abonnierte Shops behalten ihre. Zum Bestätigen {code} eingeben.",
+      "confirmed": "{country}: Preise bestätigt",
+      "saved": "Entwurf gespeichert",
+      "dialogTitle": "{country}: Preise",
+      "cancel": "Abbrechen",
+      "save": "Entwurf speichern",
+      "field": {
+        "currency": "Währung",
+        "rate": "Kurs",
+        "rateHint": "Einheiten der Währung pro Rupie",
+        "rateAsOf": "Kursdatum",
+        "factor": "Faktor",
+        "factorHint": "1 ist der indische Preis zu diesem Kurs",
+        "rounding": "Rundung",
+        "source": "Kursquelle",
+        "note": "Notiz"
+      },
+      "preview": {
+        "title": "Tarifpreise pro Monat",
+        "hint": "Der indische Gesamtpreis inklusive GST, dann der Preis hier. Ein eigener Preis ersetzt den berechneten; leer lassen, um den berechneten zu behalten.",
+        "plan": "Tarif",
+        "india": "Indien",
+        "computed": "Berechnet",
+        "own": "Eigener Preis",
+        "ownFor": "Eigener Preis für {plan}"
+      },
+      "error": {
+        "country": "Dieses Land kann keine eigenen Preise haben.",
+        "currency": "Einen Währungscode aus drei Buchstaben angeben, nicht Rupien.",
+        "rate": "Der Kurs muss eine Zahl über null sein.",
+        "rateAsOf": "Das Kursdatum muss ein echter Tag sein, nicht in der Zukunft.",
+        "factor": "Der Faktor muss zwischen 0,5 und 5 liegen.",
+        "rounding": "Eine Rundung wählen.",
+        "planPrice": "Eigene Preise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung.",
+        "confirmMismatch": "Der eingegebene Ländercode stimmt nicht.",
+        "notDraft": "Dieser Entwurf wurde bereits bestätigt oder verworfen.",
+        "notFound": "Diesen Entwurf gibt es nicht mehr.",
+        "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
+        "itemPrice": "Artikelpreise müssen über null liegen und dürfen nicht mehr Nachkommastellen haben als die Währung.",
+        "founderOnly": "Dafür sind Gründerrechte nötig.",
+        "changed": "Dieser Entwurf wurde inzwischen geändert. Bitte erneut lesen.",
+        "rateOff": "Dieser Kurs weicht um mehr als ein Viertel vom zuletzt bestätigten Kurs (oder dem des Vorschlags) ab. Bitte erneut prüfen.",
+        "rateInverted": "Dieser Kurs ist verkehrt herum: angeben, wie viel der Währung eine Rupie kauft, nicht Rupien für eine Einheit."
+      },
+      "items": {
+        "title": "Showcase-Preise",
+        "hint": "Der indische Preis inklusive GST, dann hier ein fester Preis für jeden Artikel. Leer lassen, um den berechneten Preis zu übernehmen.",
+        "item": "Artikel"
+      },
+      "item": {
+        "showcase_site": "Showcase-Website, pro Monat",
+        "showcase_multilingual": "Weitere Sprachen, pro Monat",
+        "showcase_redesign": "Individuelles Design, einmalig",
+        "showcase_picture": "Ein mit KI erstelltes Bild",
+        "studio_change": "Eine KI-Änderung nach der wöchentlichen Gratisänderung"
+      },
+      "charge": {
+        "title": "Währungen, in denen wir abrechnen",
+        "hint": "Ein Shop im Ausland zahlt in seiner eigenen Währung, sobald sie hier angehakt ist, die Preise seines Landes bestätigt sind und Zahlungen aus dem Ausland eingeschaltet sind. In Rupien wird immer abgerechnet.",
+        "save": "Währungen speichern",
+        "saved": "Währungen gespeichert"
+      },
+      "founderOnly": "Nur mit Gründerrechten änderbar.",
+      "lut": {
+        "title": "Exportrechnungen",
+        "hint": "Rechnungen an Shops im Ausland werden in ihrer Währung ohne GST unter dieser Verpflichtungserklärung (LUT) ausgestellt, daneben der Rupienwert zum Tageskurs.",
+        "number": "LUT-Nummer",
+        "year": "Geschäftsjahr",
+        "save": "LUT speichern",
+        "saved": "LUT gespeichert",
+        "missing": "Keine LUT für {year}: Shops im Ausland erhalten keine Rechnung, bis eine eingetragen ist."
+      },
+      "confirmOwn": "Eigene Preise: {prices}",
+      "confirmNoOwn": "Keine eigenen Preise: Jeder Preis wird berechnet.",
+      "confirmExample": "Zum Beispiel {plan}: {india} im Monat in Indien, {price} hier."
+    }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "inkl. {amounts} zum Kurs der jeweiligen Abbuchung"
+      }
+    }
+  },
   "support": {
     "tabs": {
       "inbox": "Posteingang",
@@ -244,112 +625,6 @@
         "added": "Zu Störung #{number} hinzugefügt.",
         "already": "Dieses Gespräch gehört bereits zu Störung #{number}.",
         "openIncident": "#{number} öffnen"
-      }
-    }
-  },
-  "studioPreview": {
-    "metaTitle": "Website-Vorschau",
-    "yourStore": "Ihr Shop",
-    "yourBusiness": "Ihr Unternehmen",
-    "notDesigned": "{page} wird hier angezeigt, sobald die Seite gestaltet ist.",
-    "notPart": "Diese Seite ist nicht Teil Ihrer Website.",
-    "pageNotDesigned": "Ihre Seite wird hier angezeigt, sobald sie gestaltet ist.",
-    "bridge": {
-      "move": "↕ Verschieben",
-      "dragHint": "Ziehen, um diesen Abschnitt zu verschieben",
-      "moving": "{label} wird verschoben",
-      "movingSection": "Abschnitt wird verschoben",
-      "addPicture": "Bild hinzufügen",
-      "changePicture": "Bild ändern"
-    },
-    "sample": {
-      "pendingTitle": "Fast geschafft",
-      "join": "{store} beitreten",
-      "welcomeBack": "Willkommen zurück",
-      "pendingBody": "Ihr Händlerkonto wird geprüft. Wir benachrichtigen Sie per E-Mail, sobald es freigegeben ist.",
-      "yourName": "Ihr Name",
-      "emailOrMobile": "E-Mail oder Mobilnummer",
-      "createAccount": "Konto erstellen",
-      "sendCode": "Code senden",
-      "google": "Weiter mit Google",
-      "notFoundTitle": "Diese Seite ist verloren gegangen",
-      "notFoundBody": "Der Link ist möglicherweise veraltet. Alles andere ist genau dort, wo Sie es verlassen haben.",
-      "backToShop": "Zurück zum Shop",
-      "topics": {
-        "whereOrder": "Wo ist meine Bestellung?",
-        "changeAddress": "Adresse ändern",
-        "payments": "Zahlungen und Rückerstattungen",
-        "talk": "Kontakt",
-        "overview": "Übersicht",
-        "eligibility": "Voraussetzungen",
-        "howToStart": "So starten Sie",
-        "refunds": "Dauer von Rückerstattungen"
-      },
-      "updated": "Kürzlich aktualisiert · {store}",
-      "policyText": "Hier steht Ihr eigener Richtlinientext. Er wird bei der Einrichtung Ihres Shops aus Ihren Shopangaben erstellt, und Sie können ihn später jederzeit ändern.",
-      "view": "Ansehen",
-      "addToCart": "In den Warenkorb",
-      "hello": "Hallo {name}",
-      "tiles": {
-        "orders": {
-          "title": "Bestellungen",
-          "body": "Verwalten Sie Ihre Bestellungen."
-        },
-        "quotes": {
-          "title": "Angebote",
-          "body": "Verwalten Sie Ihre Angebote."
-        },
-        "invoices": {
-          "title": "Rechnungen",
-          "body": "Verwalten Sie Ihre Rechnungen."
-        },
-        "addresses": {
-          "title": "Adressen",
-          "body": "Verwalten Sie Ihre Adressen."
-        },
-        "team": {
-          "title": "Team",
-          "body": "Verwalten Sie Ihr Team."
-        },
-        "profile": {
-          "title": "Profil",
-          "body": "Verwalten Sie Ihr Profil."
-        },
-        "wishlist": {
-          "title": "Wunschliste",
-          "body": "Verwalten Sie Ihre Wunschliste."
-        },
-        "rewards": {
-          "title": "Prämien",
-          "body": "Verwalten Sie Ihre Prämien."
-        },
-        "referrals": {
-          "title": "Empfehlungen",
-          "body": "Verwalten Sie Ihre Empfehlungen."
-        }
-      },
-      "open": "Öffnen →",
-      "requestQuote": "Angebot anfordern",
-      "addAddress": "Adresse hinzufügen",
-      "yourPoints": "Ihre Punkte",
-      "friendsJoined": "Beigetretene Freunde",
-      "howPoints": "So funktionieren Punkte",
-      "copyLink": "Ihren Link kopieren",
-      "addresses": {
-        "home": "Startseite",
-        "office": "Büro",
-        "parents": "Eltern",
-        "studio": "Studio"
-      },
-      "states": {
-        "delivered": "Zugestellt",
-        "shipped": "Versandt",
-        "processing": "In Bearbeitung",
-        "sent": "Gesendet",
-        "accepted": "Angenommen",
-        "draft": "Entwurf",
-        "default": "Standard",
-        "saved": "Gespeichert"
       }
     }
   }

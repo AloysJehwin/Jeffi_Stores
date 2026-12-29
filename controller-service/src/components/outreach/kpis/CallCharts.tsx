@@ -5,6 +5,7 @@ import { ChartCard, DonutSplit, TrendLines } from '@/components/admin/kit/charts
 import { count, pct } from '@/components/admin/kit/core'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { KpiReport } from '@controller/lib/outreach/kpis/report'
+import { TAB_AREAS, type AreaOf } from './areas'
 
 const MIX_COLORS: Record<string, string> = {
   accepted: 'rgb(16 185 129)',
@@ -18,14 +19,14 @@ const MIX_COLORS: Record<string, string> = {
 
 // i18n-keys: controller.workflows.kpis.funnel.*, controller.workflows.kpis.mix.*
 /** The call funnel, how answered calls ended, and calls over the period. */
-export default function CallCharts({ report }: { report: Pick<KpiReport, 'funnel' | 'mix' | 'trend' | 'bucket'> }) {
+export default function CallCharts({ report, area = TAB_AREAS }: { report: Pick<KpiReport, 'funnel' | 'mix' | 'trend' | 'bucket'>; area?: AreaOf }) {
   const t = useTranslations('controller.workflows.kpis')
   const first = report.funnel[0]?.count ?? 0
   const answered = report.mix.reduce((s, m) => s + m.count, 0)
   const custom = report.mix.find(m => m.key === 'custom')?.codes ?? []
   const points = (k: 'calls' | 'answered' | 'nextStep' | 'putOff') => report.trend.map(r => r[k])
   return (
-    <WidgetArea area="console.workflows.kpis.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <WidgetArea area={area('charts')} kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ChartCard key="funnel" title={t('funnel.title')} hint={t('funnel.hint')}>
         <ol className="space-y-2.5">
           {report.funnel.map(s => (

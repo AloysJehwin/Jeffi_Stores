@@ -3,7 +3,7 @@
 import { delta, previousPeriod, storeRangeSql, type Bucket, type Period } from '@/lib/overview/period'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { moneyText } from '@/lib/orders/store-money'
-import { billsInRupees, countText, wholeMoney } from './store-figures'
+import { countText, wholeMoney } from './store-figures'
 
 export type KpiFormat = 'count' | 'money' | 'pct' | 'hours' | 'days'
 
@@ -42,13 +42,12 @@ export const snapshot = (
 export const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 export const nn = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v))
 
-/** `currency`: the store's, INR when not given. Rupee amounts keep their Rs prefix. */
+/** `currency`: the store's, INR when not given. */
 export function formatKpi(v: number | null, f: KpiFormat, currency?: string | null): string {
   if (v == null || !Number.isFinite(v)) return '-'
   switch (f) {
     case 'money':
-      if (!billsInRupees(currency)) return Math.abs(v) < 100 && !Number.isInteger(v) ? moneyText(v, currency) : wholeMoney(v, currency)
-      return Math.abs(v) < 100 && !Number.isInteger(v) ? `Rs ${v.toFixed(2)}` : `Rs ${countText(Math.round(v))}`
+      return Math.abs(v) < 100 && !Number.isInteger(v) ? moneyText(v, currency, v.toFixed(2)) : wholeMoney(v, currency)
     case 'pct':
       return `${(v * 100).toFixed(1)}%`
     case 'hours':

@@ -179,7 +179,7 @@ describe('POST /api/webhooks/twilio — outreach', () => {
     mockOutreach.mockResolvedValue(true)
     const res = await POST(makeReq({ From: WA_FROM, To: WA_TO, Body: 'we open 9 to 9', MessageSid: 'SM9' }))
     await expectEmptyTwiml(res)
-    expect(mockOutreach).toHaveBeenCalledWith({ from: WA_FROM, text: 'we open 9 to 9', providerMessageId: 'SM9', hasMedia: false })
+    expect(mockOutreach).toHaveBeenCalledWith({ from: WA_FROM, text: 'we open 9 to 9', providerMessageId: 'SM9', hasMedia: false, media: [], location: null })
     expect(mockInbound).not.toHaveBeenCalled()
     expect(mockOnCustomer).not.toHaveBeenCalled()
   })
@@ -188,6 +188,45 @@ describe('POST /api/webhooks/twilio — outreach', () => {
     await POST(makeReq({ From: WA_FROM, To: WA_TO, Body: 'hi', MessageSid: 'SM1' }))
     expect(mockOutreach).toHaveBeenCalled()
     expect(mockInbound).toHaveBeenCalled()
+  })
+
+  it('hands outreach each file as a ref, its kind read from the mime type', async () => {
+    mockOutreach.mockResolvedValue(true)
+    await POST(
+      makeReq({
+        From: WA_FROM,
+        To: WA_TO,
+        MessageSid: 'SM10',
+        NumMedia: '4',
+        MediaUrl0: 'https://api.twilio.com/m0',
+        MediaContentType0: 'image/jpeg',
+        MediaUrl1: 'https://api.twilio.com/m1',
+        MediaContentType1: 'audio/ogg',
+        MediaUrl2: 'https://api.twilio.com/m2',
+        MediaContentType2: 'video/mp4',
+        MediaUrl3: 'https://api.twilio.com/m3',
+        MediaContentType3: 'application/pdf',
+      })
+    )
+    expect(mockOutreach).toHaveBeenCalledWith({
+      from: WA_FROM,
+      text: '',
+      providerMessageId: 'SM10',
+      hasMedia: true,
+      media: [
+        { kind: 'image', mime: 'image/jpeg', ref: 'https://api.twilio.com/m0' },
+        { kind: 'voice', mime: 'audio/ogg', ref: 'https://api.twilio.com/m1' },
+        { kind: 'video', mime: 'video/mp4', ref: 'https://api.twilio.com/m2' },
+        { kind: 'document', mime: 'application/pdf', ref: 'https://api.twilio.com/m3' },
+      ],
+      location: null,
+    })
+  })
+
+  it('hands outreach a shared place as its location', async () => {
+    mockOutreach.mockResolvedValue(true)
+    await POST(makeReq({ From: WA_FROM, To: WA_TO, MessageSid: 'SM11', Latitude: '12.97', Longitude: '77.59', Label: 'Test Bakery', Address: '1 Test Street' }))
+    expect(mockOutreach).toHaveBeenCalledWith({ from: WA_FROM, text: '', providerMessageId: 'SM11', hasMedia: false, media: [], location: { lat: 12.97, lng: 77.59, name: 'Test Bakery', address: '1 Test Street' } })
   })
 
   it("a store's number never consults outreach", async () => {

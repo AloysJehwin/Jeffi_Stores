@@ -83,6 +83,9 @@ class Settings:
     llm_max_tokens: int = 400
     stt_model: str = "saaras:v4"
     stt_mode: str = "codemix"  # as they said it: everyday words, the English ones in English, numbers in digits
+    # Our name as a recognition hint (saaras:v4 keyterms). Off until a test call shows Sarvam takes it: if it refused the
+    # parameter, the speech-to-text would not connect at all.
+    stt_name_hint: bool = False
     tts_model: str = "bulbul:v4-flash"  # only for a call that names no voice: a voice names its model (speech.sarvam_pick)
     # Sarvam delivery: pace 0.5-2.0; temperature 0.01-1.0 (bulbul:v3), higher is livelier.
     tts_pace: float = 1.05
@@ -196,6 +199,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         llm_max_tokens=_int(e, "VOICE_LLM_MAX_TOKENS", 400),
         stt_model=e.get("VOICE_STT_MODEL", "") or "saaras:v4",
         stt_mode=e.get("VOICE_STT_MODE", "") or "codemix",
+        stt_name_hint=e.get("VOICE_STT_NAME_HINT", "").strip().lower() == "true",
         tts_model=e.get("VOICE_TTS_MODEL", "") or "bulbul:v4-flash",
         tts_pace=min(2.0, max(0.5, _num(e, "VOICE_TTS_PACE", 1.05))),
         tts_temperature=min(1.0, max(0.01, _num(e, "VOICE_TTS_TEMPERATURE", 0.75))),

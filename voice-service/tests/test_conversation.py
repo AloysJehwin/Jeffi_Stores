@@ -128,6 +128,24 @@ def test_no_action_while_anyone_is_speaking_or_a_tool_runs() -> None:
     assert run(t, 60, 120) == []
 
 
+def test_no_check_in_or_goodbye_while_a_change_they_asked_for_is_made() -> None:
+    t = TurnState(silence_s=14)
+    t.start(0)
+    t.on_work(True, 10)
+    assert run(t, 0, 70) == []
+    t.on_work(False, 70)  # done: the silence is counted from here
+    assert run(t, 70, 100) == [(84.0, Action.CHECK_IN), (98.0, Action.GOODBYE)]
+
+
+def test_a_reply_owed_while_a_change_is_made_still_gets_its_filler() -> None:
+    t = TurnState(silence_s=14, dead_air_s=3, stuck_s=9)
+    t.start(0)
+    t.on_work(True, 0)
+    t.on_user_started(1)
+    t.on_user_stopped(2)
+    assert run(t, 2, 20) == [(5.0, Action.FILLER), (11.0, Action.APOLOGY_END)]
+
+
 def test_dead_air_filler_then_apology() -> None:
     t = TurnState(silence_s=14, dead_air_s=3, stuck_s=9)
     t.start(0)

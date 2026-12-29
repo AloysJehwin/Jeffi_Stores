@@ -15,15 +15,37 @@ const DELAY_MS = 1200
 
 export type SlugState = { state: 'idle' | 'checking' | 'ok' } | { state: 'taken'; error: string }
 
-/** The save request for the form as it stands, or null while it can't be saved. */
-function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug: SlugState }, savedContent: DetailsForm['content']) {
+// The page's words and the wishes kept for a custom design are the design step's: the form's copy of them may be old,
+// so it never sends them and the server keeps its own.
+const formContent = (c: DetailsForm['content']) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'words' && k !== 'wishes'))
+
+/**
+ * The save request for the form as it stands, or null while it can't be saved. `saved` is the form as last loaded from
+ * or saved to the server; an existing site's request carries it as `base`, so the server keeps its own value wherever
+ * the owner changed nothing (a write or the call's words that came in since).
+ */
+export function saveRequest(f: DetailsForm, cur: { site: ClientSite | null; slug: SlugState }, saved: Pick<DetailsForm, 'business' | 'content'>) {
   if (!canSave(f)) return null
   // A new site needs its address to be free; an existing one keeps its own until a free one is chosen.
   const slugOk = cur.slug.state === 'ok'
   if (!cur.site && !slugOk) return null
-  const sendContent = f.content !== savedContent || !cur.site
-  const body = JSON.stringify({ ...(cur.site ? { siteId: cur.site.id } : {}), ...(slugOk ? { slug: f.slug } : {}), business: businessFromForm(f.business), ...(sendContent ? { content: f.content } : {}) })
+  const sendContent = f.content !== saved.content || !cur.site
+  const base = cur.site ? { base: { business: businessFromForm(saved.business), ...(sendContent ? { content: formContent(saved.content) } : {}) } } : {}
+  const body = JSON.stringify({ ...(cur.site ? { siteId: cur.site.id } : {}), ...(slugOk ? { slug: f.slug } : {}), business: businessFromForm(f.business), ...(sendContent ? { content: formContent(f.content) } : {}), ...base })
   return { body, sendContent }
+}
+
+/**
+ * The form when the server changed the site while the owner has changes not saved yet: those stay, and every field
+ * left as it was at the last save takes the server's copy (what "Write it for me" wrote, say).
+ */
+export function withServerCopy(f: DetailsForm, base: Pick<DetailsForm, 'business' | 'content'>, fresh: DetailsForm): DetailsForm {
+  const keep = <T extends object>(mine: T, was: T, theirs: T): T => {
+    const out = { ...theirs }
+    for (const k of Object.keys(mine) as (keyof T)[]) if (mine[k] !== was[k]) out[k] = mine[k]
+    return out
+  }
+  return { ...f, business: keep(f.business, base.business, fresh.business), content: keep(f.content, base.content, fresh.content) }
 }
 
 export async function uploadShowcaseImage(file: File, kind: 'logo' | 'service' | 'work' | 'avatar', siteId?: string | null): Promise<string> {
@@ -62,13 +84,16 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   // The content as the server has it: a save sends the content only when the owner changed it since, so editing the
   // details never writes a stale copy over what a design run added meanwhile.
   const savedContent = useRef(form.content)
+  // The details as the last save or load left them: what the owner changed since stays when the site is read again.
+  const savedBusiness = useRef(form.business)
 
   /**
    * The site again from the server: a design run fills lists that were empty (starter services and questions, mood
    * pictures), and those come into the form, which would otherwise save its empty ones over them. Lists the owner has
-   * filled stay as they are.
+   * filled stay as they are. `whole`, after "Say what to change" or "Write it for me": the form takes the details and
+   * content as the server has them, but for the owner's changes not saved yet.
    */
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (whole = false) => {
     const id = current.current.site?.id
     if (!id) return
     const data = await fetch(`${BASE}?${new URLSearchParams({ site: id })}`, { cache: 'no-store' })
@@ -77,6 +102,14 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
     const next = data?.site as ClientSite | null | undefined
     if (!next) return
     setSite(next)
+    if (whole) {
+      const fresh = formFromSite(next)
+      const base = { business: savedBusiness.current, content: savedContent.current }
+      const mine = unsaved.current
+      savedContent.current = fresh.content
+      savedBusiness.current = fresh.business
+      return setFormState(f => (mine ? withServerCopy(f, base, fresh) : { ...fresh, slug: f.slug }))
+    }
     setFormState(f => {
       const c = f.content
       const theirs = next.content
@@ -97,7 +130,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
 
   const saveOnce = useCallback(async (): Promise<boolean> => {
     const f = latest.current
-    const req = saveRequest(f, current.current, savedContent.current)
+    const req = saveRequest(f, current.current, { business: savedBusiness.current, content: savedContent.current })
     if (!req) return false
     setSaving(true)
     try {
@@ -115,6 +148,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
       setSite(data.site)
       setSaveError(null)
       if (req.sendContent) savedContent.current = f.content
+      savedBusiness.current = f.business
       if (latest.current === f) setDirty(false)
       setSaved(n => n + 1)
       return true
@@ -182,7 +216,7 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   useEffect(() => {
     const flush = () => {
       if (!unsaved.current || (running.current && !current.current.site)) return
-      const req = saveRequest(latest.current, current.current, savedContent.current)
+      const req = saveRequest(latest.current, current.current, { business: savedBusiness.current, content: savedContent.current })
       if (req) fetch(BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: req.body, keepalive: true }).catch(() => {})
     }
     window.addEventListener('pagehide', flush)
@@ -190,16 +224,4 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   }, [])
 
   return { form, setForm, site, setSite, saving, saveError, dirty, saved, saveNow, slug, refresh }
-}
-
-/** When a design run ends (the studio's session leaves 'building'), the form takes in what it added. */
-export function useRefreshAfterBuild(status: string | undefined, refresh: () => Promise<void>) {
-  const building = useRef(false)
-  useEffect(() => {
-    if (status === 'building') building.current = true
-    else if (building.current) {
-      building.current = false
-      void refresh()
-    }
-  }, [status, refresh])
 }

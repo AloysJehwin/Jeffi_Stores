@@ -178,6 +178,19 @@ def test_sarvam_stt_takes_the_nodes_model_mode_and_language(settings: Settings) 
     assert speech.stt_model(cfg, settings, {}) == settings.stt_model
 
 
+def test_only_saaras_v4_is_told_to_listen_for_our_name_and_only_once_switched_on(settings: Settings) -> None:
+    from voice_service.our_name import OUR_NAME
+
+    cfg = cfg_for(settings)
+    off, _ = speech.build_stt(cfg, settings, lang("hi"), {"model": "saaras:v4"})
+    on = replace(settings, stt_name_hint=True)
+    v4, _ = speech.build_stt(cfg, on, lang("hi"), {"model": "saaras:v4"})
+    v3, _ = speech.build_stt(cfg, on, lang("hi"), {"model": "saaras:v3"})
+    assert off._keyterms is None and v3._keyterms is None
+    assert v4._keyterms == [OUR_NAME] == ["Jeffi Stores"]
+    assert load_settings({"VOICE_STT_NAME_HINT": "true"}).stt_name_hint and not load_settings({}).stt_name_hint
+
+
 def test_sarvam_tts_takes_the_nodes_voice_model_and_clamped_speed(settings: Settings) -> None:
     cfg = cfg_for(settings)
     tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"voice": "ritu", "model": "bulbul:v3-beta", "speed": 5})

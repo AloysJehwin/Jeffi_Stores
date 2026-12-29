@@ -908,10 +908,9 @@ async function studioSite(studio: StudioSession, tenantId: string): Promise<Stud
 }
 
 /**
- * What build_site installs, by the owner's "Your site" choice (site.mode on the onboarding draft): nothing when they
- * design it themselves; else a site finished in the studio (whatever the mode); the AI design they saved there, to be
- * built; their brief for the AI; else the default pre-built site. Drafts from before site.mode: skip is "themselves",
- * a brief of 10+ characters goes to the AI.
+ * What build_site installs, by the owner's "Your site" choice (site.mode on the onboarding draft): nothing for our
+ * standard design (none chosen reads as it); else a site finished in the studio (whatever the mode); the AI design they
+ * saved there, to be built; their brief for the AI; else the default pre-built site.
  */
 async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const { controlPlanePool, getDraft } = await import('@/lib/tenant-registry')
@@ -921,10 +920,11 @@ async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const ownerId = owner?.rows?.[0]?.owner_id
   if (!ownerId) return null
   const site = (await getDraft(ownerId).catch(() => null))?.data?.site as
-    | { mode?: string; skip?: boolean; description?: string; style?: string; references?: unknown[]; images?: boolean }
+    | { mode?: string; description?: string; style?: string; references?: unknown[]; images?: boolean }
     | undefined
-  const mode = site?.mode === 'ai' || site?.mode === 'theme' || site?.mode === 'self' ? site.mode : null
-  if (mode === 'self' || (!mode && site?.skip)) return null
+  // None chosen reads as our standard design.
+  const mode = site?.mode === 'ai' || site?.mode === 'theme' ? site.mode : null
+  if (!mode) return null
   const { studioSiteForTenant } = await import('@controller/lib/site-studio/sessions')
   const studio = await studioSiteForTenant(tenantId).catch(() => null)
   if (studio) return studioSite(studio, tenantId)

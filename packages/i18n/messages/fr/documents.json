@@ -385,7 +385,9 @@
   "platform": {
     "invoiceNote": "Payé en ligne via Razorpay (paiement {payment}). Merci d’avoir choisi Jeffi Commerce.",
     "placeOfSupply": "Lieu de fourniture : hors de l’Inde. Pays de destination : {country}.",
-    "inDollars": "{amount} équivaut à environ {usd} au taux de {rate} pour un dollar américain."
+    "inDollars": "{amount} équivaut à environ {usd} au taux de {rate} pour un dollar américain.",
+    "lut": "Lettre d'engagement (LUT) : {number}.",
+    "inRupees": "{amount} équivaut à {inr} au taux de {rate} pour 1 {currency}."
   },
   "paperTax": {
     "tax": "Taxe",

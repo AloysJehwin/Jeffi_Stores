@@ -1,4 +1,5 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { RUPEE, exportValue } from '@jeffi/pricing'
 import type { Pool } from './code'
 import { MAX_REWARDED_PER_MONTH, referralRewards, type ReferralRewards } from './config'
 
@@ -115,7 +116,7 @@ export async function rewardPendingForReferrer(referrerOwnerId: string, deps: Re
     `SELECT r.referred_owner_id, paid.tenant_id AS paid_tenant_id, paid.net_paise
        FROM owner_referrals r
        LEFT JOIN LATERAL (
-         SELECT c.tenant_id, c.amount_paise - c.refunded_paise AS net_paise FROM owner_tenants ot JOIN billing_charges c ON c.tenant_id = ot.tenant_id
+         SELECT c.tenant_id, c.amount_paise - c.refunded_paise AS net_paise, c.currency, c.inr_rate FROM owner_tenants ot JOIN billing_charges c ON c.tenant_id = ot.tenant_id
           WHERE ot.owner_id = r.referred_owner_id AND ot.role = 'owner' AND c.amount_paise > c.refunded_paise
           ORDER BY c.charged_at LIMIT 1) paid ON true
       WHERE r.referrer_owner_id = $1 AND r.status = 'pending'`,
@@ -124,7 +125,9 @@ export async function rewardPendingForReferrer(referrerOwnerId: string, deps: Re
   let rewarded = 0
   for (const row of r.rows) {
     if (!row.paid_tenant_id) continue
-    if ((await rewardReferral(row.referred_owner_id, { ...deps, pool, chargedTenantId: row.paid_tenant_id, chargeInr: Number(row.net_paise) / 100 })) === 'rewarded') rewarded++
+    // A charge abroad counts in rupees at the rate stored on it.
+    const chargeInr = exportValue(Number(row.net_paise), row.currency ?? RUPEE, Number(row.inr_rate ?? 1)).inr
+    if ((await rewardReferral(row.referred_owner_id, { ...deps, pool, chargedTenantId: row.paid_tenant_id, chargeInr })) === 'rewarded') rewarded++
   }
   return rewarded
 }

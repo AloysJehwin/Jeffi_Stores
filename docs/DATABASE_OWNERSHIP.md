@@ -336,6 +336,9 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `platform_coupons` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_claims` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_uses` | `control-plane/tables/platform-coupons.sql` | control-plane set |
+| `country_price_sets` | `control-plane/tables/country-prices.sql` | control-plane set |
+| `tenant_price_sets` | `control-plane/tables/country-prices.sql` | control-plane set |
+| `customer_merges` | `control-plane/tables/customer-merges.sql` | control-plane set |
 | `partner_applications` | `control-plane/tables/partners.sql` | control-plane set |
 | `partners` | `control-plane/tables/partners.sql` | control-plane set |
 | `partner_payouts` | `control-plane/tables/partners.sql` | control-plane set |

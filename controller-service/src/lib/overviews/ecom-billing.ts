@@ -1,4 +1,5 @@
 import type { Pool } from 'pg'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { bucketFor, delta, previousPeriod, type Period } from '@/lib/overview/period'
 import {
   BILLING_LINES_SQL,
@@ -15,6 +16,7 @@ import {
   SUBSCRIPTION_CHARGES_SQL,
   SUBSCRIPTION_CHARGE_KINDS_SQL,
   billingByKind,
+  billRupeesSql,
   bucketSeries,
   inIst,
   inRupees,
@@ -27,6 +29,7 @@ import {
   planMarginSql,
   platformAttention,
   round2,
+  unitSql,
   walletMix,
 } from './ecom-platform'
 
@@ -46,7 +49,7 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
   const bucket = bucketFor(cur)
   const params = periodParams(cur, prev)
 
-  const [mrr, plans, subs, charges, txns, wallet, series, renewals, attention, billing, lineMrr, openLines, kindRevenue, billingRenewals, otherTxns] = await Promise.all([
+  const [mrr, plans, subs, charges, txns, wallet, series, renewals, attention, billing, lineMrr, openLines, kindRevenue, billingRenewals, otherTxns, otherCharges] = await Promise.all([
     pool.query(
       `SELECT COALESCE(SUM(${MRR_SQL}) FILTER (WHERE ${PAYING_SQL}), 0)::numeric AS mrr,
               count(*) FILTER (WHERE ${PAYING_SQL})::int AS paying,
@@ -166,8 +169,8 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
       params
     ),
     pool.query(
-      `SELECT t.id, t.display_name AS name, p.slug AS plan, b.billing_interval, b.amount_paise::numeric / 100 AS amount,
-              COALESCE(b.current_end, b.start_at) AS due_at, b.lines
+      `SELECT t.id, t.display_name AS name, p.slug AS plan, b.billing_interval, ${billRupeesSql('b.amount_paise', 'b')} AS amount,
+              b.currency, b.amount_paise::numeric / ${unitSql('b.currency')} AS own, COALESCE(b.current_end, b.start_at) AS due_at, b.lines
        FROM billing_subscriptions b JOIN tenants t ON t.id = b.tenant_id LEFT JOIN plans p ON p.id = t.plan_id
        WHERE b.is_current AND b.status IN ${BILLING_PAYING_SQL} AND ${NOT_PLATFORM}
          AND COALESCE(b.current_end, b.start_at) BETWEEN now() - interval '1 day' AND now() + interval '8 days'`
@@ -177,6 +180,15 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
       `SELECT ${inIst('occurred_at', 1, 2)} AS cur, currency, SUM(gross_amount)::numeric AS gross, count(DISTINCT tenant_id)::int AS stores
        FROM tenant_transactions
        WHERE status <> 'failed' AND NOT ${inRupees()} AND (${inIst('occurred_at', 1, 2)} OR ${inIst('occurred_at', 3, 4)})
+       GROUP BY 1, 2 ORDER BY 2`,
+      params
+    ),
+    // Subscription charges in other currencies: in the rupee total at their stored rate, and listed in their own.
+    pool.query(
+      `SELECT ${inIst('ch.charged_at', 1, 2)} AS cur, ch.currency, SUM(ch.amount_paise - ch.refunded_paise)::numeric / ${unitSql('ch.currency')} AS own_amount,
+              count(DISTINCT ch.tenant_id)::int AS stores
+       FROM billing_charges ch
+       WHERE ch.amount_paise > 0 AND ch.currency <> '${DEFAULT_CURRENCY}' AND (${inIst('ch.charged_at', 1, 2)} OR ${inIst('ch.charged_at', 3, 4)})
        GROUP BY 1, 2 ORDER BY 2`,
       params
     ),
@@ -236,6 +248,8 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
         amount: round2(num(r.amount)),
         due: nextRenewal(new Date(r.last_charge).toISOString(), r.billing_interval),
         what: null as string | null,
+        currency: DEFAULT_CURRENCY as string,
+        own: null as number | null,
       })),
     ...billingRenewals.rows
       .filter(r => r.due_at)
@@ -247,16 +261,23 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
         amount: round2(num(r.amount)),
         due: new Date(r.due_at).toISOString().slice(0, 10),
         what: snapLines(r.lines).map(l => l.label).filter(Boolean).join(', ') || null,
+        /** The bill's currency; own: the amount in it, when it is not rupees. */
+        currency: String(r.currency ?? DEFAULT_CURRENCY).trim(),
+        own: String(r.currency ?? DEFAULT_CURRENCY).trim() === DEFAULT_CURRENCY ? null : round2(num(r.own)),
       })),
   ]
     .filter(r => r.due >= today && r.due <= horizon)
     .sort((a, b) => a.due.localeCompare(b.due))
 
+  /** Of collected: what was charged in other currencies, in their own (already in collected, at each charge's rate). */
+  const collectedOther = (cur: boolean) =>
+    otherCharges.rows.filter(x => x.cur === cur).map(x => ({ currency: String(x.currency).trim(), amount: round2(num(x.own_amount)), stores: num(x.stores) }))
   const current = {
     ...movement,
     churned_stores: num(m.churned),
     charges: num(c.n),
     collected: round2(num(c.amount)),
+    collected_other: collectedOther(true),
     subscription_refunds: round2(num(c.refunded)),
     by_kind: kindsFor(true),
     ...tx(true),
@@ -267,6 +288,7 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
     churned_stores: num(m.churned_prev),
     charges: num(c.n_prev),
     collected: round2(num(c.amount_prev)),
+    collected_other: collectedOther(false),
     subscription_refunds: round2(num(c.refunded_prev)),
     by_kind: kindsFor(false),
     ...tx(false),
@@ -353,6 +375,8 @@ export interface TenantBillingCharge {
   invoiceId: string | null
   razorpaySubscriptionId: string | null
   interval: string | null
+  /** What amountPaise, refundedPaise and the lines count in (smallest unit); rupees when absent. */
+  currency?: string
   amountPaise: number
   refundedPaise: number
   lines: { kind: string; label: string; amountPaise: number }[]
@@ -367,7 +391,7 @@ const isoOrNull = (v: unknown) => (v ? new Date(v as string).toISOString() : nul
 export async function getTenantBillingCharges(pool: Pick<Pool, 'query'>, tenantId: string, page: { limit: number; offset: number }) {
   const [rows, count] = await Promise.all([
     pool.query(
-      `SELECT c.id, c.razorpay_payment_id, c.razorpay_invoice_id, c.amount_paise, c.refunded_paise, c.lines, c.period_start, c.period_end, c.charged_at,
+      `SELECT c.id, c.razorpay_payment_id, c.razorpay_invoice_id, c.currency, c.amount_paise, c.refunded_paise, c.lines, c.period_start, c.period_end, c.charged_at,
               s.razorpay_subscription_id, s.billing_interval
        FROM billing_charges c LEFT JOIN billing_subscriptions s ON s.id = c.subscription_id
        WHERE c.tenant_id = $1 ORDER BY c.charged_at DESC, c.id LIMIT $2 OFFSET $3`,
@@ -381,6 +405,7 @@ export async function getTenantBillingCharges(pool: Pick<Pool, 'query'>, tenantI
     invoiceId: r.razorpay_invoice_id ?? null,
     razorpaySubscriptionId: r.razorpay_subscription_id ?? null,
     interval: r.billing_interval ?? null,
+    currency: String(r.currency ?? DEFAULT_CURRENCY).trim(),
     amountPaise: num(r.amount_paise),
     refundedPaise: num(r.refunded_paise),
     lines: (Array.isArray(r.lines) ? r.lines : []).map((l: any) => ({ kind: String(l?.kind ?? ''), label: String(l?.label ?? l?.kind ?? ''), amountPaise: num(l?.amountPaise) })),

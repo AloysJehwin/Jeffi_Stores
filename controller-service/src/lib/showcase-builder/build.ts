@@ -1,21 +1,23 @@
 import 'server-only'
-import { generatePage, regeneratePage, StudioAiDownError, StudioBudgetError, type PlannedPage, type StudioEvent } from '@/lib/site/studio'
+import type { Money } from '@jeffi/pricing'
+import { generatePage, regeneratePage, StudioAiDownError, type PlannedPage, type StudioEvent } from '@/lib/site/studio'
 import { PaidGenerationError, runPaidGeneration } from '@/lib/ai/paid-generation'
-import { SHOWCASE_PAGE_KEY, SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
-import { claimFreeShowcaseGeneration, recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
+import { recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { AI_UNAVAILABLE_CODE } from '@/lib/site/ai-status'
+import { chargedFields, inOwnCurrency, priceFields } from '@controller/lib/showcase/price-view'
+import type { WalletCharge } from '@controller/lib/showcase/wallet-price'
 import { studioCtx } from '@controller/lib/site-studio/build'
-import { freeBudgetLeft, funded } from '@controller/lib/site-studio/funded'
 import { SHOWCASE_FREE_CAP_INR } from '@controller/lib/site-studio/allowance'
 import type { SseSend } from '@controller/lib/site-studio/http'
 import { copyStudioPage } from './publish'
 import { addStarterContent } from './starter'
-import { finishBuild, saveStudioPage, settlePaidBuild, updateStudioSession, type StudioProgress, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { saveStudioPage, settlePaidBuild, updateStudioSession, type StudioProgress, type StudioSession } from '@controller/lib/site-studio/sessions'
 
-// A Showcase's generations, streamed like the store's build (start · page · progress · page-done | page-failed), so
-// the studio's build step follows them unchanged. The first is free (platform-funded on what is left of the ₹150 free
-// budget, resumable); later ones are redesigns for SHOWCASE_REDESIGN_PRICE_INR, flat, from the workspace's AI wallet
-// (lib/ai/paid-generation.ts), and design the page again from a fresh plan.
+// A Showcase's paid redesign, streamed like the store's build (start · page · progress · page-done | page-failed), so
+// the studio's build step follows it unchanged: for one flat price from the workspace's AI wallet
+// (lib/ai/paid-generation.ts), the page designed again from a fresh plan. A Showcase has no free AI design any more: it
+// is designed from the ready-made ones (./design.ts).
 
 const slim = (e: StudioEvent) => (e.type === 'done' ? { type: e.type, page: e.page, skipped: e.skipped } : e)
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
@@ -39,49 +41,25 @@ async function draftPage(site: ShowcaseSiteRow | null, s: StudioSession | null):
 
 const pageOf = (s: StudioSession) => studioCtx(s).plan?.pages?.find(p => p.key === SHOWCASE_PAGE_KEY) ?? null
 
-/** The free generation (claimed by claimBuild), or the resume of one that never finished. */
-export async function runShowcaseBuild(session: StudioSession, site: ShowcaseSiteRow | null, send: SseSend): Promise<StudioSession | null> {
-  const id = session.id
-  const ctx = studioCtx(session)
-  const page = pageOf(session)
-  if (!page) return finishBuild(id, false, 'Your page is not planned yet. Answer the questions again.')
-  send('start', { total: 1, done: [], pages: [{ key: page.key, label: page.label }] })
-  if (site) await claimFreeShowcaseGeneration(site.id).catch(() => false)
-  try {
-    const doc = await funded(id, freeBudgetLeft(session), async () => {
-      send('page', { key: page.key, label: page.label, sections: page.sections.length })
-      await updateStudioSession(id, { progress: progressOf(page, 'building', `Designing ${page.label}`) })
-      // Alongside the page: starter services, questions and mood pictures where the business gave none.
-      const [doc] = await Promise.all([generatePage(ctx, page, e => send('progress', slim(e))), site ? addStarterContent(site, ctx.brief) : null])
-      return doc
-    })
-    if (!doc.order.length) throw new Error('no section could be written')
-    await saveStudioPage(id, page.key, doc, progressOf(page, 'done', 'Your page is ready'))
-    send('page-done', { key: page.key, label: page.label })
-    if (site) await recordShowcaseGeneration(site.id, { free: true }).catch(err => console.warn('[showcase] generation not counted:', errText(err)))
-    return draftPage(site, await finishBuild(id, true))
-  } catch (err) {
-    console.error('[showcase] free generation failed:', errText(err))
-    const message =
-      err instanceof StudioAiDownError
-        ? `${err.message} Try again in a little while.`
-        : err instanceof StudioBudgetError
-          ? 'The free generation budget ran out before your page was finished.'
-          : 'The AI stopped before your page was finished. Try again: it is still free.'
-    await updateStudioSession(id, { progress: progressOf(page, 'failed', message) })
-    send('page-failed', { key: page.key, label: page.label, error: message })
-    if (err instanceof StudioAiDownError) send('error', { error: message, code: AI_UNAVAILABLE_CODE })
-    return finishBuild(id, false, message)
-  }
+/** The price the owner confirmed and what it takes from the wallet; `locale` is the reader's. */
+export interface RedesignPay {
+  price: Money
+  charge: WalletCharge
+  locale?: string
 }
 
 /**
- * A redesign (claimed by claimPaidBuild): the page planned and designed again for SHOWCASE_REDESIGN_PRICE_INR from the
+ * A redesign (claimed by claimPaidBuild): the page planned and designed again for the confirmed price from the
  * workspace's wallet. The price is held before the AI starts and kept only once the new page is saved; a run that fails
  * gives it back. When the wallet can't hold it nothing runs and the session is as it was. The page built before stays
- * until the new one replaces it.
+ * until the new one replaces it. `chargedInr` is what the ledger gave, in rupees.
  */
-export async function runShowcasePaidBuild(session: StudioSession, site: ShowcaseSiteRow & { tenantId: string }, send: SseSend): Promise<{ session: StudioSession | null; chargedInr: number }> {
+export async function runShowcasePaidBuild(
+  session: StudioSession,
+  site: ShowcaseSiteRow & { tenantId: string },
+  send: SseSend,
+  pay: RedesignPay
+): Promise<{ session: StudioSession | null; chargedInr: number }> {
   const id = session.id
   const ctx = studioCtx(session)
   const current = pageOf(session)
@@ -92,7 +70,7 @@ export async function runShowcasePaidBuild(session: StudioSession, site: Showcas
     const { chargedInr } = await runPaidGeneration(
       {
         tenantId: site.tenantId,
-        capInr: SHOWCASE_REDESIGN_PRICE_INR,
+        capInr: pay.charge.inr,
         // As much AI as the free design gets; what it costs above the price is the platform's.
         flat: { budgetInr: SHOWCASE_FREE_CAP_INR() },
         // Unique per run: a ref that already ran is refused.
@@ -116,13 +94,14 @@ export async function runShowcasePaidBuild(session: StudioSession, site: Showcas
         await saveStudioPage(id, current.key, made.doc, progressOf(current, 'done', 'Your page is ready'))
       }
     )
-    send('page-done', { key: current.key, label: current.label, chargedInr })
+    send('page-done', { key: current.key, label: current.label, ...chargedFields(pay.price, chargedInr, pay.locale) })
     await recordShowcaseGeneration(site.id).catch(err => console.warn('[showcase] generation not counted:', errText(err)))
     return { session: await draftPage(site, await settlePaidBuild(id)), chargedInr }
   } catch (err) {
     if (err instanceof PaidGenerationError) {
-      send('error', { ...err.body(), priceInr: SHOWCASE_REDESIGN_PRICE_INR, topUpUrl: WALLET_URL })
-      return { session: await settlePaidBuild(id, err.message), chargedInr: 0 }
+      const refused = inOwnCurrency(err, pay.price, pay.charge.rate, pay.locale)
+      send('error', { ...refused.body(), ...priceFields(pay.price, pay.locale), topUpUrl: WALLET_URL })
+      return { session: await settlePaidBuild(id, refused.message), chargedInr: 0 }
     }
     console.error('[showcase] paid generation failed:', errText(err))
     const message =

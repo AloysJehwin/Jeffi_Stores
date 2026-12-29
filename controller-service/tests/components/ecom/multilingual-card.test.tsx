@@ -19,6 +19,18 @@ describe('MultilingualCard', () => {
     expect(sw().disabled).toBe(false)
   })
 
+  it('shows the price in the currency it is charged in, and keeps it after a change that names none', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => state({ lineStatus: 'active', active: true }) })))
+    const onChange = vi.fn()
+    const price = { amount: 1.5, currency: 'USD', text: '$1.50' }
+    render(<MultilingualCard siteId="s1" tenantSlug="ecom" languages="Hindi and Tamil" initial={{ ...state({}), price }} onChange={onChange} />)
+    expect(screen.getByText('$1.50/month')).toBeTruthy()
+    fireEvent.click(sw())
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ lineStatus: 'active', price })))
+    expect(screen.getByText('$1.50/month')).toBeTruthy()
+    expect(screen.queryByText(/₹/)).toBeNull()
+  })
+
   it('names the languages visitors can pick', () => {
     render(<MultilingualCard siteId="s1" tenantSlug="ecom" languages="Hindi and Tamil" initial={state({})} />)
     expect(screen.getByText(/the whole page is translated, your own words too: Hindi and Tamil\.$/)).toBeTruthy()

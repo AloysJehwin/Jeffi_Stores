@@ -17,6 +17,7 @@ vi.mock('@controller/lib/outreach/workflows/store', () => ({ getWorkflowRow: vi.
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ toRun: (r: unknown) => ({ ...(r as object) }), startRun: vi.fn() }))
 
 import { emitWorkflowEvent, findWaitingContactByPhone, followRingBack } from '@controller/lib/outreach/workflows/engine'
+import { deliverEvent } from '@controller/lib/outreach/workflows/engine/events'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -104,5 +105,29 @@ describe('a ring-back replaces the call a step waits on', () => {
   it('does nothing when no run and no branch waits on the call', async () => {
     await followRingBack('k1', 'c1', 'c2')
     expect(h.query).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a reply with several questions waiting for one person', () => {
+  const NOW = new Date('2026-12-29T06:00:00.000Z')
+  // Both runs are mid-advance, so delivery stops at the one it picked and names it.
+  const row = (id: string, prefer?: Record<string, unknown>[]) => ({ id, workflow_id: 'w1', lease_until: '2026-12-29T07:00:00.000Z', wait: { event: 'whatsapp.reply', events: ['contact.stopped'], match: {}, nodeId: 'ask', timeoutAt: null, ...(prefer ? { prefer } : {}) } })
+  const reply = (data: Record<string, unknown>) => deliverEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c1', data }, { createdAt: NOW, gate: 'none', now: NOW })
+
+  it('goes to the question its tap or typed option belongs to, else to the newest wait', async () => {
+    // Newest first, as the query orders them: a plain wait, then an older Ask with buttons.
+    h.query.mockResolvedValue({ rows: [row('newer'), row('older', [{ ask: 'aaaaaaaaaaaa' }, { answer: ['yes', 'no', '1', '2'] }])] })
+    expect(await reply({ text: 'Yes', buttonId: 'qaaaaaaaaaaaa.1', ask: 'aaaaaaaaaaaa', answer: 'yes' })).toEqual({ fate: 'busy', runId: 'older' })
+    expect(await reply({ text: '2', answer: '2' })).toEqual({ fate: 'busy', runId: 'older' })
+    expect(await reply({ text: 'Open till 9', answer: 'open till 9' })).toEqual({ fate: 'busy', runId: 'newer' })
+  })
+
+  it('their stop reaches every question waiting for them', async () => {
+    const sql: string[] = []
+    h.query.mockImplementation(async (q: string) => (sql.push(String(q)), String(q).includes('FROM workflow_runs WHERE subject_type') ? { rows: [{ ...row('a'), lease_until: '2026-12-29T07:00:00.000Z' }, { ...row('b'), lease_until: '2026-12-29T07:00:00.000Z' }] } : { rows: [] }))
+    const d = await deliverEvent({ kind: 'contact.stopped', subjectType: 'contact', subjectId: 'c1', data: { reason: 'opted_out' } }, { createdAt: NOW, gate: 'none', now: NOW })
+    // A stop is for all of them: with any one busy, the inbox tries the whole event again.
+    expect(d).toEqual({ fate: 'busy', runId: 'a' })
+    expect(sql.some(q => q.includes('workflow_run_branches'))).toBe(true)
   })
 })

@@ -1,18 +1,19 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ImagePlus } from 'lucide-react'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { Block, CodeNode, PageDoc } from '@jeffi/site-blocks'
 import SiteEditor from '@/components/site-editor/SiteEditor'
 import type { SaveResult, SiteEditorHost } from '@/components/site-editor/host'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { shapeOfAspect } from '@/lib/showcase/spots'
+import { readPrice, type Priced } from '../../_ui/shown-price'
 import ImageField from '../showcase/_builder/ImageField'
 import { SpotDialog, spotIn, type PickedSpot, type PictureDesk } from '../showcase/_builder/usePictureDesk'
 import { secondaryBtn } from '../ui'
-import { previewSrc, studioUrl, type SessionView, type StudioView } from './api'
+import { previewSrc, studioUrl, type SessionView } from './api'
+import { changePrice, sentChange, type ChangeAllowance } from './change-price'
 
 // The Showcase studio's host for the visual editor (components/site-editor), while site_settings site_editor_enabled
 // is on: the session's one page, for the session's own site. It loads and saves through /studio/design (which
@@ -20,17 +21,14 @@ import { previewSrc, studioUrl, type SessionView, type StudioView } from './api'
 // dialog: those written in the page, and (`pictures`) those it takes from the site's content, from their buttons on the
 // canvas or the side panel. Publishing stays the studio's own step.
 
-type Allowance = StudioView['allowance']
-
 // i18n-keys: controller.ecom.studio.visual.*
-/** What an AI change costs now: the day's free ones, then the correction price from the AI wallet. */
-export const aiNoteOf = (a: Allowance, t: (key: any, values?: any) => string) => {
-  const price = formatPlatformMoney(a.correctionPriceInr, { fractionDigits: Number.isInteger(a.correctionPriceInr) ? 0 : 2 })
-  return a.correctionsLeft > 0 ? t('studio.visual.freeChanges', { count: a.correctionsLeft }) : t('studio.visual.paidChange', { price })
-}
+/** What an AI change costs now: the week's free ones, then the correction price from the AI wallet. */
+export const aiNoteOf = (a: ChangeAllowance, t: (key: any, values?: any) => string) =>
+  a.correctionsLeft > 0 ? t('studio.visual.freeChanges', { count: a.correctionsLeft }) : t('studio.visual.paidChange', { price: changePrice(a).text })
 
-export default function VisualStudio({ session, allowance: initial, pictures, onClose }: { session: SessionView; allowance: Allowance; pictures?: PictureDesk; onClose: () => void }) {
+export default function VisualStudio({ session, allowance: initial, pictures, onClose }: { session: SessionView; allowance: ChangeAllowance; pictures?: PictureDesk; onClose: () => void }) {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const site = session.site_id
   const [allowance, setAllowance] = useState(initial)
   const root = useRef<HTMLDivElement>(null)
@@ -72,11 +70,12 @@ export default function VisualStudio({ session, allowance: initial, pictures, on
         const res = await fetch(url('design/ai'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ blockId: block, ids, instruction, ...(allowance.correctionsLeft > 0 ? {} : { priceInr: allowance.correctionPriceInr }) }),
+          body: JSON.stringify({ blockId: block, ids, instruction, ...(allowance.correctionsLeft > 0 ? {} : sentChange(allowance)) }),
         })
-        const data = (await res.json().catch(() => ({}))) as { tree?: CodeNode; changed?: string[]; allowance?: Allowance; priceInr?: number; error?: string }
+        const data = (await res.json().catch(() => ({}))) as { tree?: CodeNode; changed?: string[]; allowance?: ChangeAllowance; error?: string } & Partial<Priced>
+        const now = readPrice(data, locale)
         if (data.allowance) setAllowance(data.allowance)
-        else if (typeof data.priceInr === 'number') setAllowance(a => ({ ...a, correctionsLeft: 0, correctionPriceInr: data.priceInr! }))
+        else if (now) setAllowance(a => ({ ...a, correctionsLeft: 0, correctionPriceInr: data.priceInr ?? a.correctionPriceInr, correctionPrice: data.price ? now : undefined }))
         return res.ok && data.tree ? { ok: true as const, tree: data.tree, changed: data.changed ?? [] } : { ok: false as const, error: data.error || t('studio.visual.changeFailed') }
       },
       // The day's free AI help (a picture is a stock photo first).
@@ -121,7 +120,7 @@ export default function VisualStudio({ session, allowance: initial, pictures, on
       onClose,
       closeLabel: t('studio.visual.done'),
     }
-  }, [session.id, session.theme, site, onClose, allowance, pictures, t])
+  }, [session.id, session.theme, site, onClose, allowance, pictures, t, locale])
 
   return (
     <div ref={root}>

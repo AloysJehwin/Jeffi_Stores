@@ -137,6 +137,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'ecom/outreach/lists/sheet',
   // Workflow editor: evaluates one expression against posted run data for the live preview; writes nothing.
   'ecom/outreach/workflows/[id]/items/expression',
+  // Before a start: where the typed numbers stand for do-not-disturb. A POST so no number is in the URL; writes nothing.
+  'ecom/outreach/executions/dnd',
   // Pre-auth: proves identity before any session exists.
   'auth/google',
   // Mints a token whose scopes are filtered to a subset of the caller's own — cannot escalate.
@@ -270,6 +272,10 @@ function hasWriteGate(text: string): boolean {
   if (CONTROLLER_WRITE_GATE.test(text)) return true
   // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
   if (/outreachGuard\([^)]*'write'\)/.test(text)) return true
+  // Country prices: countryPricesGate(req, 'write') checks ecom_billing:write plus platform admin (pinned below).
+  if (/countryPricesGate\([^)]*'write'/.test(text)) return true
+  // Merging customers and its undo: mergeGate(req) checks ecom_customers:write plus platform admin (pinned below).
+  if (/const actor = await mergeGate\(request\)\n\s*if \(actor instanceof Response\) return actor\n/.test(text)) return true
   // Shared channel routes: channelGate(req, route, 'write' | 'orders') checks the channel's own :write scope
   // (lib/marketplace/channel-gate; pinned below).
   if (/channelGate\([^)]*'(?:write|orders)'\)/.test(text)) return true
@@ -392,6 +398,18 @@ describe('an admin action is never reachable with read-only access', () => {
     expect(support).toMatch(/requireController\(request, SUPPORT_SCOPES\[action\]\)/)
     const map = support.match(/SUPPORT_SCOPES[^{]*\{([^}]*)\}/)?.[1] ?? ''
     for (const a of SUPPORT_WRITE_ACTIONS) expect(map).toMatch(new RegExp(`${a}: 'support:write'`))
+  })
+
+  it("maps the country prices gate's write need to ecom_billing:write", () => {
+    const gate = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/region/country-prices-access.ts'), 'utf8')
+    expect(gate).toMatch(/need: 'read' \| 'write'/)
+    expect(gate).toMatch(/isPlatformAdmin\(admin\.role\) \|\| !hasScope\(admin\.role, admin\.scopes, `ecom_billing:\$\{need\}`\)/)
+  })
+
+  it('maps the customer merge gate to ecom_customers:write', () => {
+    const gate = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/customers/merge-access.ts'), 'utf8')
+    expect(gate).toMatch(/mayMerge = \(.*\) => isPlatformAdmin\(admin\.role\) && hasScope\(admin\.role, admin\.scopes \?\? \[\], 'ecom_customers:write'\)/)
+    expect(gate).toMatch(/if \(!mayMerge\(admin\)\) return NextResponse\.json\(.*\{ status: 403 \}\)/)
   })
 
   it('gates admin-only write handlers outside /api/admin on a :write scope', () => {

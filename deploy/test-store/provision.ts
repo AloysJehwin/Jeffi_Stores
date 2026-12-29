@@ -5,7 +5,7 @@
 // controller's settings: `before` the services move, `after` they are up. A finished job is left alone, so what a tester
 // changed stays. The business is made up.
 import { execFileSync } from 'node:child_process'
-import { X509Certificate } from 'node:crypto'
+import { X509Certificate, createHash } from 'node:crypto'
 import fs from 'node:fs'
 import type { Pool } from 'pg'
 import { PRESETS } from '@/lib/compute/presets'
@@ -114,6 +114,24 @@ async function controllerMember(serial: string, expiresAt: Date) {
   if (moved.rowCount || added.rowCount) console.log(`controller: ${email} signs in with the owner's certificate`)
 }
 
+/** The runner's made-up member has a made-up certificate of its own, so the deployed controller can be photographed:
+ *  the runner's edge (scripts/razer/box-shots.mjs, runnerCertHeaders) works out the same serial from the owner's. */
+async function runnerCertificate(ownerSerial: string, expiresAt: Date) {
+  if (!team().includes(RUNNER)) return
+  const { ensureBootstrapUser } = await import('@/lib/controller-auth/users')
+  const { normaliseCertSerial } = await import('@/lib/auth/admin-principal')
+  const { query } = await import('@/lib/shared/db')
+  const u = await ensureBootstrapUser(RUNNER)
+  if (!u) throw new Error(`${RUNNER} is not in CONTROLLER_OWNER_EMAILS (settings.ts)`)
+  const serial = `7e${createHash('sha256').update(`runner:${normaliseCertSerial(ownerSerial)}`).digest('hex').slice(0, 30)}`
+  const added = await query(
+    `INSERT INTO controller_certificates (user_id, serial, common_name, expires_at)
+     SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM controller_certificates WHERE serial = $2)`,
+    [u.id, serial, RUNNER, expiresAt]
+  )
+  if (added.rowCount) console.log(`controller: ${RUNNER} signs in with a made-up certificate`)
+}
+
 /** The team's accounts own the store too, so the owner's certificate signs them in (a super_admin's signs in anyone). */
 async function teamAdmins(pool: Pool) {
   for (const email of team()) {
@@ -168,6 +186,7 @@ async function ownerCertificateRoute(tenantId: string) {
   // The controller, and the edge on localhost, take one owner's certificate: the Indian store's.
   if (isAbroad(slug)) return
   await controllerMember(row.serial_number, row.expires_at)
+  await runnerCertificate(row.serial_number, row.expires_at)
   if (process.env.SCHEME === 'https') return
   const pem = execFileSync('openssl', ['pkcs12', '-nokeys', '-clcerts', '-passin', 'env:P12'], { input: row.p12_data, env: { ...process.env, P12: row.p12_password } }).toString()
   const cert = new X509Certificate(pem)

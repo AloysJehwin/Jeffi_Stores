@@ -1796,7 +1796,7 @@
       "openReturns": "Permintaan pengembalian barang yang terbuka",
       "rtoInTransit": "RTO dalam pengiriman",
       "unpaidOnline": "Pesanan online yang belum dibayar",
-      "awaitingPayment": "Rs {amount} menunggu pembayaran",
+      "awaitingPayment": "₹{amount} menunggu pembayaran",
       "service": "Layanan & Ulasan",
       "openChats": "Obrolan dukungan yang terbuka",
       "chatsInRange": "Obrolan dalam rentang ini",
@@ -7586,12 +7586,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "Rs {amount} tagihan pemasok telah jatuh tempo",
+        "title": "₹{amount} tagihan pemasok telah jatuh tempo",
         "sub": "{count, plural, other {{count} tagihan}}"
       },
       "payablesDue": {
         "sub": "{count, plural, other {{count} tagihan}}",
-        "title": "Rs {amount} harus dibayar ke pemasok dalam {days} hari ke depan"
+        "title": "₹{amount} harus dibayar ke pemasok dalam {days} hari ke depan"
       },
       "poOverdue": {
         "title": "{count, plural, other {{count} pesanan pembelian}} melewati tanggal yang diharapkan",
@@ -7888,7 +7888,7 @@
         "sub": "Terlama: {company}, {days} hari lalu"
       },
       "overdue": {
-        "title": "Rs {amount} terutang oleh pembeli B2B selama lebih dari {days} hari",
+        "title": "₹{amount} terutang oleh pembeli B2B selama lebih dari {days} hari",
         "sub": "{count, plural, other {{count} pesanan belum dibayar}}",
         "titleAbroad": "{amount} terutang oleh pembeli B2B selama lebih dari {days} hari"
       },
@@ -8052,7 +8052,7 @@
         "title": "{count, plural, other {{count} pesanan pembelian terkirim tanpa tanggal kedatangan yang diharapkan}}"
       },
       "payables": {
-        "title": "Rs {amount} tagihan pemasok telah jatuh tempo",
+        "title": "₹{amount} tagihan pemasok telah jatuh tempo",
         "sub": "{count, plural, other {{count} tagihan}}"
       },
       "drafts": {

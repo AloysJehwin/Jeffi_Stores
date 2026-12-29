@@ -12,7 +12,9 @@ const h = vi.hoisted(() => ({
   qa: vi.fn(),
   preview: vi.fn(),
   change: vi.fn(),
+  aiChat: vi.fn(),
 }))
+vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => h.aiChat(...a) }))
 vi.mock('@controller/lib/outreach/agent/invoke', () => ({ invokeTool: (...a: unknown[]) => h.invokeTool(...a) }))
 vi.mock('@controller/lib/outreach/agent/catalog', () => ({ MANDATORY_TOOLS: ['optOut'], getTool: (name: string) => ({ channels: name === 'sendSms' ? ['follow_up'] : ['voice', 'follow_up'] }) }))
 vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () => ({}), UNLIMITED_LIMITS: {} }))
@@ -195,5 +197,106 @@ describe('callTool on a live call', () => {
     expect(await callTool(ctx({}, { liveCall: undefined }), 'publishSite', {})).toEqual(outcome)
     expect(await callTool(ctx(), 'sendSms', {})).toEqual(outcome)
     for (const [i] of h.invokeTool.mock.calls) expect(i).toMatchObject({ channel: 'follow_up', call: null, actor: 'workflow:w1' })
+  })
+})
+
+describe("the owner's answer on WhatsApp", () => {
+  const answer = (text: string, over: Record<string, unknown> = {}) => ({ ...ctx({}, { scope: {}, liveCall: undefined, ...over }), config: { resource: 'site', operation: 'details', text } })
+  const read = (j: unknown) => h.aiChat.mockResolvedValue({ content: JSON.stringify(j) })
+  const tools = () => h.invokeTool.mock.calls.map(([i]) => i)
+
+  it('saves the details in it as said in a chat, and changes nothing on the page', async () => {
+    read({ no: false, details: { hours: '10 am to 9 pm', address: '12 Main Road', highlights: ['Fresh every morning', ''], years_running: 12, phone: '+919000000001', style: 'Bigger heading' } })
+    const r = await showcase.execute(answer('Open 10 to 9, at 12 Main Road. Running 12 years.'))
+    expect(r).toMatchObject({ kind: 'next', port: 'saved', output: { sortedAs: 'saved', saved: ['hours', 'address', 'highlights', 'contact', 'years_running'] } })
+    expect(tools()).toEqual([
+      expect.objectContaining({
+        name: 'addDetails',
+        channel: 'whatsapp',
+        actor: 'outreach:whatsapp',
+        args: { hours: '10 am to 9 pm', address: '12 Main Road', highlights: ['Fresh every morning'], contact: { phone: '+919000000001' }, years_running: 12 },
+      }),
+    ])
+    expect(h.change).not.toHaveBeenCalled()
+    expect(h.aiChat.mock.calls[0][0].messages[1].content).toContain('<answer>')
+  })
+
+  it('a no ends it: the lead is marked not interested, as on a call', async () => {
+    for (const text of ['Not interested, thanks', 'vendam', 'Please remove my website']) {
+      h.invokeTool.mockClear()
+      expect(await showcase.execute(answer(text)), text).toMatchObject({ kind: 'next', port: 'no', output: { sortedAs: 'no', text } })
+      expect(tools(), text).toEqual([expect.objectContaining({ name: 'markOutcome', channel: 'whatsapp', actor: 'outreach:whatsapp', args: { outcome: 'not_interested', note: text } })])
+    }
+    expect(h.aiChat).not.toHaveBeenCalled()
+    read({ no: true, details: { hours: '9 to 9' } })
+    h.invokeTool.mockClear()
+    expect(await showcase.execute(answer('We already have someone for this, leave it'))).toMatchObject({ port: 'no' })
+    expect(tools().map(i => i.name)).toEqual(['markOutcome'])
+  })
+
+  it("anything else is the team's: a voice note or picture, an answer without details, or one that could not be read", async () => {
+    expect(await showcase.execute(answer(''))).toMatchObject({ kind: 'next', port: 'other', output: { reason: 'no_text', note: expect.stringContaining('voice note') } })
+    read({ no: false, details: {} })
+    expect(await showcase.execute(answer('Can you make it in Tamil?'))).toMatchObject({ port: 'other', output: { reason: 'no_details', text: 'Can you make it in Tamil?' } })
+    h.aiChat.mockRejectedValue(new Error('gateway down'))
+    expect(await showcase.execute(answer('Open 9 to 9'))).toMatchObject({ port: 'other', output: { reason: 'unread' } })
+    h.aiChat.mockResolvedValue({ content: 'Sorry, I cannot help with that.' })
+    expect(await showcase.execute(answer('Open 9 to 9'))).toMatchObject({ port: 'other', output: { reason: 'unread' } })
+    expect(h.invokeTool).not.toHaveBeenCalled()
+    expect(h.change).not.toHaveBeenCalled()
+  })
+
+  it('details the tool does not save go to the team; one who opted out meanwhile ends the run', async () => {
+    read({ no: false, details: { hours: '9 to 9' } })
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'number_not_saved' })
+    expect(await showcase.execute(answer('Open 9 to 9'))).toMatchObject({ port: 'other', output: { reason: 'not_saved', note: expect.stringContaining('number_not_saved') } })
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'opted_out' })
+    expect(await showcase.execute(answer('Open 9 to 9'))).toEqual({ kind: 'end', outcome: 'opted_out' })
+  })
+
+  it('a dry run saves and marks nothing', async () => {
+    read({ no: false, details: { hours: '9 to 9' } })
+    expect(await showcase.execute(answer('Open 9 to 9', { dry: true }))).toMatchObject({ port: 'saved', output: { dry: true, applied: false, wouldDo: { hours: '9 to 9' } } })
+    expect(await showcase.execute(answer('vendam', { dry: true }))).toMatchObject({ port: 'no', output: { dry: true } })
+    expect(h.invokeTool).not.toHaveBeenCalled()
+  })
+})
+
+describe('a picture they sent on WhatsApp, onto their site', () => {
+  const step = (config: Record<string, unknown>, over: Record<string, unknown> = {}) => ({ ...ctx({}, { scope: {}, liveCall: undefined, ...over }), config: { resource: 'site', operation: 'picture', ...config } })
+  const LINK = '/api/admin/ecom/outreach/contacts/c1/media/f1'
+
+  it('places the file the step names, as it says, through usePicture on the WhatsApp channel', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, data: { placed: 'photo', note: 'The picture is on their website as the opening photo.' } })
+    expect(await showcase.execute(step({ useAs: 'photo', picture: LINK, caption: 'Our shop front' }))).toEqual({
+      kind: 'next',
+      port: 'out',
+      output: { ok: true, placed: 'photo', summary: 'The picture is on their website as the opening photo.' },
+    })
+    expect(h.invokeTool).toHaveBeenCalledTimes(1)
+    const [input] = h.invokeTool.mock.calls[0]
+    expect(input).toMatchObject({ name: 'usePicture', channel: 'whatsapp', call: null, actor: 'workflow:w1' })
+    expect(input.args).toEqual({ as: 'photo', file: LINK, caption: 'Our shop front' })
+    expect(input.allowed).toContain('usePicture')
+  })
+
+  it('takes their newest picture as the logo when the step says nothing more', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, data: {} })
+    expect(await showcase.execute(step({ useAs: 'banner' }))).toEqual({ kind: 'next', port: 'out', output: { ok: true, placed: 'logo', summary: '' } })
+    expect(h.invokeTool.mock.calls[0][0].args).toEqual({ as: 'logo' })
+  })
+
+  it('a refusal is a failed step with its code', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'not_a_picture', data: { note: 'That file is not a photo.' } })
+    expect(await showcase.execute(step({ useAs: 'work' }))).toEqual({ kind: 'fail', error: 'not_a_picture' })
+  })
+
+  it('a dry run calls no tool and says what it would place', async () => {
+    expect(await showcase.execute(step({ useAs: 'work', picture: LINK }, { dry: true }))).toEqual({
+      kind: 'next',
+      port: 'out',
+      output: { dry: true, ok: true, applied: false, operation: 'picture', wouldDo: { as: 'work', file: LINK } },
+    })
+    expect(h.invokeTool).not.toHaveBeenCalled()
   })
 })

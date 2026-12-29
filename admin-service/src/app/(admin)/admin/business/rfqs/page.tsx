@@ -50,7 +50,7 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
       at="xl"
       className="animate-fade-in"
       wide={
-        <WidgetArea area="business.rfqs.list.kpis" tour="businessRfqs.stats" className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
+        <WidgetArea area="business.rfqs.list.kpis" tour="businessRfqs.stats" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:auto-rows-fr">
           {tiles.map((tile, i) => (
             <Kpi key={tile.id} label={tile.label} value={formatNumber(tile.value)} highlight={i === 0} />
           ))}
@@ -156,7 +156,7 @@ function StatsSkeleton() {
     <SplitRow
       at="xl"
       wide={
-        <div className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:auto-rows-fr">
           {labels.map(l => (
             <div key={l} className="flex flex-col gap-1 rounded-xl border border-border-default bg-surface-elevated p-3 sm:p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{l}</p>

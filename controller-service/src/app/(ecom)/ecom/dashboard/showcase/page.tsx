@@ -1,15 +1,16 @@
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { Plus } from 'lucide-react'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { consoleShowcases, showcaseConsoleState } from '@controller/lib/showcase/state'
 import { openRevisions } from '@controller/lib/showcase-builder/revisions'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
+import { pagePrices } from '../../_ui/page-prices'
+import { withPrice } from '../../_ui/shown-price'
 import PageHeader from '../_components/PageHeader'
 import SitesList from './SitesList'
 import { EmptyStudio, StudioTips } from './Studio'
 import Truncate from './Truncate'
-import { showcasePrice } from './hosting-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,13 +25,15 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
   const { tenant: tenantSlug } = await searchParams
   const { owner, tenant } = await loadOwnerContext({ tenantSlug })
   const sites = await consoleShowcases(owner.id)
-  const t = await getTranslations('controller.ecom')
+  const [t, locale] = await Promise.all([getTranslations('controller.ecom'), getLocale()])
+  const priceFor = (tenantId: string) => pagePrices({ tenantId }, locale).then(p => p.showcase_site)
 
   if (!sites.length) {
+    const price = await priceFor(tenant.id)
     const points = [
       t('showcase.list.pointPage'),
       t('showcase.list.pointEnquiries'),
-      t('showcase.list.pointOffer', { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice() }),
+      t('showcase.list.pointOffer', { days: SHOWCASE_TRIAL_DAYS, price: price.text }),
     ]
     return (
       <>
@@ -40,7 +43,15 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
     )
   }
 
-  const [states, revisions] = await Promise.all([Promise.all(sites.map(showcaseConsoleState)), openRevisions(sites.map(s => s.id)).catch(() => undefined)])
+  // A site may be paid by another of the owner's workspaces, at that one's price.
+  const pays = sites.map(s => s.tenantId ?? tenant.id)
+  const payers = [...new Set(pays)]
+  const [states, prices, revisions] = await Promise.all([
+    Promise.all(sites.map(showcaseConsoleState)),
+    Promise.all(payers.map(priceFor)),
+    openRevisions(sites.map(s => s.id)).catch(() => undefined),
+  ])
+  const priced = states.map((s, i) => withPrice(s, prices[payers.indexOf(pays[i])]))
   return (
     <>
       <PageHeader
@@ -54,7 +65,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
           </Link>
         }
       />
-      <SitesList sites={states} tenantSlug={tenant.slug} revisions={revisions} />
+      <SitesList sites={priced} tenantSlug={tenant.slug} revisions={revisions} />
       <StudioTips />
     </>
   )

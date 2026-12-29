@@ -26,7 +26,7 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 | `run <branch> --background -- <command…>`, `run <branch> --background --stop` | A long job (a video render) in the background lane: detached from the laptop, so the command returns at once. See Limits. |
 | `check <branch> <steps…> [--verbose]` | CI's own commands (`.github/workflows/ci.yml`). Prints a PASS/FAIL summary and the last 120 lines of each failure; `--verbose` streams everything. |
 | `shots --app <app> --paths /a,/b --out <dir>` | Phone screenshots on the box, copied back to `<dir>` with `shots.json`. |
-| `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--restart`, `--stop`, `--webpack`; `preview --list`. |
+| `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--set SHOWCASE_CUSTOM_DESIGN=on` turns a switch on for this preview alone; `--restart`, `--stop`, `--webpack`; `preview --list`. |
 | `status` | The runner's memory against its budget, jobs and shots running, copies, previews, the runner's databases, free memory and disk. |
 | `log <path> [--tail N] [--grep text]` | A check's full log (the path a failed step prints); `--grep` keeps lines with the text: `\|` separates alternatives, `*` matches anything between (`'FAIL\|Error'`, `'route*500'`). |
 | `clean <branch>` | Removes the branch's copy, its logs and previews. |
@@ -48,7 +48,8 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 
 `shots` options: `--widths 375,360,412,768` (default; DPR 3 at 375 and 360, 2.625 at 412, 2 at 768, all with `isMobile` and
 touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin,
-controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
+controller, business or portal, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper;
+`portal` is the shop owners' site, `--guest` for its public pages),
 `--guest` (no sign-in), `--abroad` (the German store, while `sudo test-store abroad up` has it running), `--fresh-login`,
 `--no-full` (viewport only), `--wait <ms>` before each shot, `--mirrored` (each page again with `<html dir="rtl">` as
 `…-rtl.png`; `mirror.off` in `shots.json` lists the outermost boxes that do not sit where the mirror image has them),
@@ -162,8 +163,10 @@ and storefront their sign-in pages' calls; the email code comes from the box's m
 second factor is a TOTP whose secret stays in `/data/jeffi-runs/secret`; the runner enrols one only on
 `runner@example.com`, never on a real account. A passkey prompt is cancelled so the form offers its other ways. The
 signed-in session is kept there too and reused until it expires. The deployed controller also wants a client
-certificate registered to the member, which the runner's account has none of: shoot the controller on a preview
-(`--base preview:<branch>`), where development mode skips that check.
+certificate registered to the member: the test store registers a made-up one for the runner's account at each release
+(`deploy/test-store/provision.ts`, `runnerCertificate`), and the pictures' edge presents it. So the finished build can be
+shot without a preview: `--app controller`, and `--app portal` for the owners' site, which goes straight to the
+deployed controller. A preview (`--base preview:<branch>`) is for a branch that is not on the test store.
 
 ## Preview
 

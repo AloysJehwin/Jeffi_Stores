@@ -10,6 +10,7 @@ import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound } from '@controller/lib/messaging/inbound-number'
 import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
+import { contactsFromCloud, locationFromCloud, mediaRefsFromCloud } from '@controller/lib/outreach/reply-media'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 import { callService } from '@/lib/ecom/service-client'
 import { PLATFORM_TENANT_ID } from '@/lib/messaging/audiences'
@@ -118,6 +119,8 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
       const profile = value.contacts?.find(c => c.wa_id === m.from)?.profile?.name ?? null
       const from = `+${m.from.replace(/\D/g, '')}`
       const repliedToSid = m.context?.id ?? null
+      // What outreach keeps from the reply: the file (with its kind and caption), a place, a contact card.
+      const carried = { media: mediaRefsFromCloud(m), location: locationFromCloud(m), contacts: contactsFromCloud(m) }
       const inbound = {
         provider: 'aws' as const,
         providerSid: m.id,
@@ -136,17 +139,17 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
         // The platform team's own number: the Team WhatsApp inbox, nothing else.
         if (target.audience === 'team') {
           const { handleTeamWhatsApp } = await import('@controller/lib/team-whatsapp/inbound')
-          await handleTeamWhatsApp(inbound)
+          await handleTeamWhatsApp({ ...inbound, location: carried.location, contacts: carried.contacts })
           return
         }
         if (target.audience === 'ecom') {
           // An owner an outreach workflow or agent is waiting on is handled there first; the inbox still gets its copy.
-          await routeOwnerOutreachReply({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null })
+          await routeOwnerOutreachReply({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null, ...carried })
           await handleOwnerWhatsApp(inbound)
           return
         }
         // An owner the outreach program is talking to (flagship customer number): handled there, never by the shopper bot.
-        if (!target.tenantId && (await routeOutreachWhatsApp({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null }))) return
+        if (!target.tenantId && (await routeOutreachWhatsApp({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null, ...carried }))) return
         if (await routeAdminWhatsApp({ providerSid: m.id, from, to: ours, text: inbound.text, hasMedia: !!media, repliedToSid, receivedOn: 'customer', separateAdminNumber: target.separateAdminNumber })) return
         const r = await handleInboundWhatsApp(inbound)
         if (r) await onCustomerMessage(r.session, r.message, { repliedToSid, phone: m.from })

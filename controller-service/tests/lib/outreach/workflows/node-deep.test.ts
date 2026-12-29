@@ -593,6 +593,49 @@ describe('call.place: retries, timeouts and what it leaves behind', () => {
     expect(keys).toEqual(['workflow:r1:n:3', 'workflow:r1:n:3'])
   })
 
+  describe('the controller restarts while the number is dialled', () => {
+    // The first try dialled and died before its wait was saved: the engine runs the same attempt again (same step number).
+    const restart = (rows: (sql: string) => unknown[]) => {
+      h.createJob.mockResolvedValue({ job: { id: 'job1' }, created: false, errors: [] })
+      h.query.mockImplementation(async (sql: string) => ({ rows: rows(String(sql)) }))
+    }
+
+    it('the same attempt takes up the call it placed and rings nobody a second time', async () => {
+      expect(await place()).toMatchObject({ kind: 'wait', wait: { match: { callId: 'call1' } } })
+      restart(sql => (sql.startsWith('SELECT id, ended_at') ? [{ id: 'call1', ended_at: null }] : []))
+      expect(await place()).toMatchObject({ kind: 'wait', wait: { event: 'call.ended', match: { callId: 'call1' } }, output: { callId: 'call1', jobId: 'job1' } })
+      expect(h.dialJobCall).toHaveBeenCalledTimes(1)
+      const [, params] = h.query.mock.calls.find(([sql]) => String(sql).startsWith('SELECT id, ended_at'))!
+      expect(params).toEqual(['r1', 'n', 3, 'c1'])
+    })
+
+    it('a call that ended while it was down ends the step as it was told, without a new call', async () => {
+      restart(sql =>
+        sql.startsWith('SELECT id, ended_at')
+          ? [{ id: 'call1', ended_at: '2026-12-02T06:04:00.000Z' }]
+          : sql.startsWith('SELECT data FROM workflow_events')
+            ? [{ data: { callId: 'call1', answered: true, status: 'completed', hangupBy: 'agent' } }]
+            : []
+      )
+      expect(await place()).toMatchObject({ kind: 'next', port: 'answered', output: { callId: 'call1', answered: true } })
+      expect(h.dialJobCall).not.toHaveBeenCalled()
+      expect(h.completeJob).toHaveBeenCalledWith('job1', 'call_ended', expect.anything())
+      // No end stored for the inbox: the call row says how it went.
+      restart(sql => (sql.startsWith('SELECT id, ended_at') ? [{ id: 'call1', ended_at: '2026-12-02T06:04:00.000Z', answered_at: null, status: 'no_answer' }] : []))
+      expect(await place()).toMatchObject({ kind: 'next', port: 'no_answer', output: { callId: 'call1', answered: false } })
+      expect(h.dialJobCall).not.toHaveBeenCalled()
+    })
+
+    it('one that died before its dial dials once; one that cannot tell takes the failed exit', async () => {
+      restart(() => [])
+      expect(await place()).toMatchObject({ kind: 'wait', wait: { match: { callId: 'call1' } } })
+      expect(h.dialJobCall).toHaveBeenCalledTimes(1)
+      h.query.mockRejectedValue(new Error('db down'))
+      expect(await place()).toEqual({ kind: 'next', port: 'failed', output: { error: 'db down' } })
+      expect(h.dialJobCall).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('outside the calling window it holds the node until the dialler says, and releases the job', async () => {
     h.dialJobCall.mockResolvedValue({ reschedule: new Date('2026-12-02T09:30:00.000Z'), reason: 'outside_window' })
     const r: any = await place()

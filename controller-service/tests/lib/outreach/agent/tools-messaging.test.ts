@@ -8,6 +8,7 @@ vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVo
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachTemplate: h.send, sendOutreachText: h.sendText, windowOpen: vi.fn() }))
 vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft }))
 vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: h.createClaimToken }))
+vi.mock('@controller/lib/ecom/sign-in-link', () => ({ ownerSignInPage: async (o: { next?: string }) => `https://ecom.example/signin?k=${o.next}` }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), sendQuota: h.sendQuota }))
@@ -96,7 +97,7 @@ describe('sendLink', () => {
   it('claim: the token URL goes only into the template, never into the reply', async () => {
     h.createClaimToken.mockResolvedValue({ token: 'TOK', expiresAt: 'x', url: 'https://ecom.example/claim/TOK' })
     const r = await sendLink.run(ctx({ status: 'published' }), { kind: 'claim' })
-    expect(h.send.mock.calls[0][1]).toMatchObject({ template: 'claim', url: 'https://ecom.example/claim/TOK' })
+    expect(h.send.mock.calls[0][1]).toMatchObject({ template: 'claim', url: 'https://ecom.example/signin?k=/claim/TOK' })
     expect(JSON.stringify(r)).not.toContain('TOK')
     expect(r.data).toEqual({ sent: true, kind: 'claim', mode: 'captured' })
     expect(await sendLink.run(ctx({ status: 'claimed' }), { kind: 'claim' })).toMatchObject({ ok: false, error: 'already_claimed' })
@@ -191,6 +192,7 @@ describe('readMessages', () => {
   it('returns the last messages oldest first with claim links masked', async () => {
     h.query.mockResolvedValueOnce({
       rows: [
+        { direction: 'out', template_slug: 'outreach/claim', body: '[outreach/claim] → https://ecom.example/signin?k=abcdefghij_klmnopqrstu', created_at: '2026-11-27T05:59:30Z' },
         { direction: 'out', template_slug: 'outreach/claim', body: '[outreach/claim] → https://ecom.example/claim/abc.def_123', created_at: '2026-11-27T05:59:00Z' },
         { direction: 'in', template_slug: null, body: 'thanks', created_at: '2026-11-27T05:58:00Z' },
       ],
@@ -198,9 +200,9 @@ describe('readMessages', () => {
     const r = await readMessages.run(ctx(), { limit: 5 })
     expect(h.query.mock.calls[0][1]).toEqual(['k1', 5])
     const m = (r.data as { messages: { direction: string; body: string; template: string | null }[] }).messages
-    expect(m.map(x => x.direction)).toEqual(['in', 'out'])
-    expect(m[1].body).toBe('[outreach/claim] → [claim link]')
-    expect(JSON.stringify(r)).not.toContain('abc.def')
+    expect(m.map(x => x.direction)).toEqual(['in', 'out', 'out'])
+    expect(m.slice(1).map(x => x.body)).toEqual(['[outreach/claim] → [claim link]', '[outreach/claim] → [claim link]'])
+    expect(JSON.stringify(r)).not.toMatch(/abc\.def|signin/)
   })
 
   it('defaults to 10 messages', async () => {

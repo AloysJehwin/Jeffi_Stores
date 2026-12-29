@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react'
 import { formatList } from '@jeffi/i18n'
+import { changeStr } from '@/components/admin/kit/format'
 import { colorOf, seriesDelta } from '@/lib/dashboards/format'
 import type { AlertRule, CatalogMeta, Format, NumberLook, ResultSeries, WidgetConfig } from '@/lib/dashboards/types'
 import { TONE_COLOR, hitRule } from './card-look'
@@ -124,7 +125,7 @@ function Arrow({ d, better }: { d: number; better: 'up' | 'down' }) {
   return (
     <span className={`inline-flex items-center gap-0.5 font-normal ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
       <Icon className="h-3 w-3" aria-hidden />
-      {(d * 100).toFixed(1)}%
+      {changeStr(d * 100)}
     </span>
   )
 }

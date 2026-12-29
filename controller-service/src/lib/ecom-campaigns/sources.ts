@@ -67,7 +67,7 @@ const PLATFORM_SQL: Record<PlatformKind, string> = {
            ${day('COALESCE(d.updated_at, o.updated_at)')} AS "Last active"
       FROM owners o
       LEFT JOIN LATERAL (SELECT * FROM onboarding_drafts d WHERE d.owner_id = o.id ORDER BY d.updated_at DESC LIMIT 1) d ON true
-     WHERE NOT EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = o.id)
+     WHERE NOT EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = o.id) AND o.merged_into IS NULL
      ORDER BY o.created_at`,
   enquiries: `
     SELECT DISTINCT ON (k) "Name", "Email", "Phone", "Subject", "Channel", "Status", "Last message" FROM (

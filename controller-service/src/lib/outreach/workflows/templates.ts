@@ -1,4 +1,5 @@
 import { nodeSpec, refKind, visibleFields } from './node-manifest'
+import { LEAD_TEMPLATES } from './lead-templates'
 import { isMainEdge, type WorkflowGraph, type WorkflowNode } from './types'
 import showcaseWhatsapp from './templates/showcase-whatsapp.json'
 import showcaseCall from './templates/showcase-call.json'
@@ -97,7 +98,8 @@ export function detectRequirements(graph: WorkflowGraph): TemplateRequirement[] 
       // A {{template}} picks the workflow at run time (an inbound call router): nothing to install.
       else if (kind === 'workflow') add('workflow', str(v).includes('{{') ? '' : str(v))
       else if (kind === 'workflows') for (const w of Array.isArray(v) ? v : []) add('workflow', str(w))
-      else if (kind === 'template') add('whatsapp_template', str(v))
+      // A bare lead template is the platform's, filled by the outreach tool: a store has nothing to install.
+      else if (kind === 'template') add('whatsapp_template', LEAD_TEMPLATES.includes(str(v)) ? '' : str(v))
       else if (kind === 'sms_template') add('sms_template', str(v))
     }
   }

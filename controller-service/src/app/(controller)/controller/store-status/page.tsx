@@ -45,34 +45,37 @@ export default async function EcomStoreStatusPage({ searchParams }: { searchPara
   const failed = count(r => r.job_status === 'failed')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
+    <div className="p-4 sm:p-6 space-y-5 max-md:flex max-md:flex-col max-md:space-y-4">
       <PageHeader title={t('storeStatus.title')} description={t('storeStatus.description')} />
       <EcomTabs base="/store-status" active="list" listLabel={t('storeStatus.listLabel')} />
 
-      <WidgetArea area="console.store_status.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <EcomHero
-          key="stores"
-          label={t('storeStatus.fleetHealth')}
-          value={t('storeStatus.activeOfTotal', { active: totals.active, total: totals.total })}
-          tiles={[
-            { value: totals.provisioning, label: t('storeStatus.tiles.provisioning') },
-            { value: failed, label: t('storeStatus.tiles.failedJobs') },
-            { value: totals.review, label: t('storeStatus.tiles.needsReview') },
-            { value: count(r => r.status === 'suspended'), label: t('storeStatus.tiles.suspended') },
-          ]}
-        />
-        <EcomStatCard
-          key="states"
-          title={t('storeStatus.serving')}
-          note={fleet ? undefined : t('overview.fleetUnknown')}
-          rows={[
-            { label: t('storeStatus.podsReady'), value: totals.podsTotal == null ? '—' : `${totals.podsReady}/${totals.podsTotal}`, tone: amber((totals.podsTotal ?? 0) - (totals.podsReady ?? 0)) },
-            { label: t('storeStatus.notFullyServing'), value: fleet ? degraded : '—', tone: amber(degraded) },
-            { label: t('storeStatus.serversRunning'), value: totals.serversRunning ?? '—' },
-            { label: t('storeStatus.customDomainsLive'), value: count(r => !!r.custom_domain) },
-          ]}
-        />
-      </WidgetArea>
+      {/* On phones the list comes first, the cards below it. */}
+      <div className="max-md:order-last">
+        <WidgetArea area="console.store_status.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <EcomHero
+            key="stores"
+            label={t('storeStatus.fleetHealth')}
+            value={t('storeStatus.activeOfTotal', { active: totals.active, total: totals.total })}
+            tiles={[
+              { value: totals.provisioning, label: t('storeStatus.tiles.provisioning') },
+              { value: failed, label: t('storeStatus.tiles.failedJobs') },
+              { value: totals.review, label: t('storeStatus.tiles.needsReview') },
+              { value: count(r => r.status === 'suspended'), label: t('storeStatus.tiles.suspended') },
+            ]}
+          />
+          <EcomStatCard
+            key="states"
+            title={t('storeStatus.serving')}
+            note={fleet ? undefined : t('overview.fleetUnknown')}
+            rows={[
+              { label: t('storeStatus.podsReady'), value: totals.podsTotal == null ? '—' : `${totals.podsReady}/${totals.podsTotal}`, tone: amber((totals.podsTotal ?? 0) - (totals.podsReady ?? 0)) },
+              { label: t('storeStatus.notFullyServing'), value: fleet ? degraded : '—', tone: amber(degraded) },
+              { label: t('storeStatus.serversRunning'), value: totals.serversRunning ?? '—' },
+              { label: t('storeStatus.customDomainsLive'), value: count(r => !!r.custom_domain) },
+            ]}
+          />
+        </WidgetArea>
+      </div>
 
       <EcomFilters plans={plans} />
 

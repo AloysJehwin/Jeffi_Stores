@@ -1,15 +1,18 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
+import { SHOWCASE_PRICES_INR } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { AD_FREE_PRICE_INR } from '@/lib/billing/ad-free'
 import { getMessagingAddonPricing } from '@/lib/billing/messaging-addon'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { showcaseHost } from '@/lib/showcase/host'
 import type { BillingInterval } from '@controller/lib/payments/razorpay-subscriptions'
+import type { StoreMoney } from '@controller/lib/region/country-prices'
 import type { LineCoupon } from './coupon-math'
+import { lineMinor } from './currency'
 
 // What a workspace is billed for (billing_lines) and the arithmetic over it. Prices are monthly and GST-inclusive;
-// a yearly subscription bills 10× monthly for every line (decision 10).
+// a yearly subscription bills 10× monthly for every line (decision 10). Every …Paise amount counts the smallest unit of
+// its row's currency (paise for rupees, cents for dollars): a bill never adds up two currencies (currency.ts).
 
 export type LineKind = 'store_plan' | 'showcase_site' | 'messaging_addon' | 'ad_free' | 'showcase_multilingual'
 export type LineStatus = 'trial' | 'awaiting_payment' | 'active' | 'ending' | 'legacy_wallet' | 'ended'
@@ -26,6 +29,8 @@ export interface BillingLine {
   kind: LineKind
   ref: string
   amountPaise: number
+  /** ISO 4217: what amountPaise and nextAmountPaise count in. */
+  currency: string
   status: LineStatus
   subscriptionId: string | null
   nextAmountPaise: number | null
@@ -56,6 +61,7 @@ export function toLine(r: Record<string, any>): BillingLine {
     kind: r.kind,
     ref: r.ref ?? '',
     amountPaise: Number(r.amount_paise),
+    currency: r.currency ? String(r.currency).trim() : 'INR',
     status: r.status,
     subscriptionId: r.subscription_id ?? null,
     nextAmountPaise: r.next_amount_paise == null ? null : Number(r.next_amount_paise),
@@ -135,18 +141,23 @@ export const LINE_LABEL: Record<LineKind, string> = {
 /** Store-only add-ons: they end with the store. */
 export const STORE_ONLY: readonly LineKind[] = ['store_plan', 'messaging_addon', 'ad_free']
 
-/** The current monthly price of a new line (decision 11: existing lines keep the price they were added at). */
-export async function listPricePaise(kind: LineKind, tenantId: string): Promise<number> {
-  if (kind === 'showcase_site') return SHOWCASE_PRICE_INR * 100
-  if (kind === 'ad_free') return AD_FREE_PRICE_INR * 100
-  if (kind === 'showcase_multilingual') return SHOWCASE_MULTILINGUAL_PRICE_INR * 100
-  if (kind === 'messaging_addon') return (await getMessagingAddonPricing()).priceInr * 100
-  const r = await controlPlanePool().query<{ price: string | null; fee: string | null }>(
-    `SELECT c.price_inr_month AS price, p.monthly_price_inr AS fee FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
+/**
+ * The current monthly price of a new line (decision 11: existing lines keep the price they were added at), in the
+ * smallest unit of the store's currency: rupees without `m`, else its country's own price or the rupee price converted.
+ */
+export async function listPricePaise(kind: LineKind, tenantId: string, m?: StoreMoney): Promise<number> {
+  const priced = (inr: number, plan: { slug: string; size: string } | null = null) => (m ? lineMinor(m, kind, inr, plan) : Math.round(inr * 100))
+  if (kind === 'showcase_site') return priced(SHOWCASE_PRICES_INR.showcase_site)
+  if (kind === 'ad_free') return priced(AD_FREE_PRICE_INR)
+  if (kind === 'showcase_multilingual') return priced(SHOWCASE_PRICES_INR.showcase_multilingual)
+  if (kind === 'messaging_addon') return priced((await getMessagingAddonPricing()).priceInr)
+  const r = await controlPlanePool().query<{ price: string | null; fee: string | null; slug: string | null; preset: string | null }>(
+    `SELECT c.price_inr_month AS price, p.monthly_price_inr AS fee, p.slug, c.preset FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
        LEFT JOIN tenant_compute c ON c.tenant_id = t.id WHERE t.id = $1`,
     [tenantId]
   )
-  return Math.round(Number(r.rows[0]?.price ?? r.rows[0]?.fee ?? 0) * 100)
+  const row = r.rows[0]
+  return priced(Number(row?.price ?? row?.fee ?? 0), row?.slug && row.preset && row.preset !== 'custom' ? { slug: row.slug, size: row.preset } : null)
 }
 
 /** Labels for a workspace's lines: the store's plan name and each site's address. */
@@ -195,16 +206,29 @@ export async function getOpenLine(tenantId: string, kind: LineKind, ref = '', cl
   return r.rows[0] ? toLine(r.rows[0]) : null
 }
 
-/** Opens a line unless one is already open for the same thing (then that one is returned). */
+/** Opens a line unless one is already open for the same thing (then that one is returned). Rupees unless `currency`. */
 export async function openLine(
-  input: { tenantId: string; kind: LineKind; ref?: string; amountPaise: number; status: LineStatus; trialEndsAt?: string | null; graceUntil?: string | null; legacyRef?: string | null },
+  input: {
+    tenantId: string
+    kind: LineKind
+    ref?: string
+    amountPaise: number
+    currency?: string
+    status: LineStatus
+    trialEndsAt?: string | null
+    graceUntil?: string | null
+    legacyRef?: string | null
+  },
   client?: Q
 ): Promise<BillingLine> {
   const r = await q(client).query(
-    `INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, trial_ends_at, grace_until, legacy_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, trial_ends_at, grace_until, legacy_ref, currency)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (tenant_id, kind, ref) WHERE status <> 'ended' DO NOTHING RETURNING *`,
-    [input.tenantId, input.kind, input.ref ?? '', Math.round(input.amountPaise), input.status, input.trialEndsAt ?? null, input.graceUntil ?? null, input.legacyRef ?? null]
+    [
+      input.tenantId, input.kind, input.ref ?? '', Math.round(input.amountPaise), input.status, input.trialEndsAt ?? null, input.graceUntil ?? null,
+      input.legacyRef ?? null, input.currency ?? 'INR',
+    ]
   )
   if (r.rows[0]) return toLine(r.rows[0])
   return (await getOpenLine(input.tenantId, input.kind, input.ref ?? '', client))!

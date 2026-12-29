@@ -44,6 +44,13 @@ export async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'time
 const matches = (wait: WaitSpec | null, data: Record<string, unknown>): boolean =>
   !!wait && Object.entries(wait.match ?? {}).every(([k, v]) => (Array.isArray(v) ? v.some(x => String(x) === String(data?.[k])) : String(data?.[k]) === String(v)))
 
+// How strongly a wait claims an event: the first of its `prefer` entries the data matches (lower goes first), else none.
+const NO_CLAIM = 1e6
+export const claimOf = (wait: WaitSpec | null, data: Record<string, unknown>): number => {
+  const i = (wait?.prefer ?? []).findIndex(m => !!m && Object.keys(m).length > 0 && matches({ ...wait!, match: m }, data))
+  return i < 0 ? NO_CLAIM : i
+}
+
 /** A resume that is not done: saves the node's progress (and a narrowed match) on the run, which stays parked. False when the run could not be claimed. */
 async function keepWaiting(runId: string, k: KeepWaiting, waitNodeId: string | null = null, branchId: string | null = null): Promise<boolean> {
   const run = await claim(runId, new Date(), branchId ? null : waitNodeId)
@@ -113,8 +120,11 @@ async function store(event: WorkflowEvent, now: Date): Promise<string | 'duplica
   }
 }
 
-/** Kinds every matching wait hears: the call node and a mid-call wait of the same run both need the end of the call. Any other kind wakes one wait. */
-const FAN_OUT = new Set<string>(['call.event', 'call.ended'])
+/**
+ * Kinds every matching wait hears: the call node and a mid-call wait of the same run both need the end of the call; each wait
+ * decides whether a failed message is its own. Any other kind wakes one wait.
+ */
+const FAN_OUT = new Set<string>(['call.event', 'call.ended', 'contact.stopped', 'message.failed'])
 
 type Hit = { run: WorkflowRunRow; leased: boolean; branchId: string | null }
 
@@ -146,7 +156,7 @@ async function handOver(found: Hit, event: WorkflowEvent): Promise<Fate> {
   return done ? 'delivered' : 'busy'
 }
 
-/** Finds the run waiting for the event (the newest wait; every one for FAN_OUT kinds) and hands it over through advanceRun. Never claims a run itself. */
+/** Finds the run waiting for the event (one that claims it, else the newest; every one for FAN_OUT kinds) and hands it over through advanceRun. Never claims a run itself. */
 export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; gate: SinceGate; now: Date; first?: boolean }): Promise<Delivery> {
   if (!SUBJECT_TYPES.includes(event.subjectType) || (event.subjectType !== 'none' && !event.subjectId)) return { fate: 'none', runId: null }
   // A no-subject event reaches no-subject runs and, by the run ids it carries, the parent run waiting on that child whatever its subject.
@@ -189,7 +199,8 @@ export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; g
     ]
   }
   if (!hits.length) return { fate: 'none', runId: null }
-  if (!all) hits = hits.slice(0, 1)
+  // One run hears it: a wait that claims it (an Ask step's tapped or typed option), else the newest.
+  if (!all) hits = [...hits].sort((a, b) => claimOf(a.run.wait, event.data ?? {}) - claimOf(b.run.wait, event.data ?? {})).slice(0, 1)
   // All or nothing while a run is mid-advance: the inbox retries the whole event, so no wait hears it twice.
   const leased = hits.find(h => h.leased)
   if (leased) {

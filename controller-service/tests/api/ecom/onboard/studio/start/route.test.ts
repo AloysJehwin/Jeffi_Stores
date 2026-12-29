@@ -7,8 +7,6 @@ const m = vi.hoisted(() => ({
   start: vi.fn(),
   update: vi.fn(),
   aiUp: vi.fn(),
-  ownedShowcase: vi.fn(),
-  startShowcase: vi.fn(),
 }))
 
 vi.mock('@controller/lib/site-studio/http', async () => (await import('../http-mock')).httpMock(m))
@@ -28,8 +26,6 @@ vi.mock('@controller/lib/site-studio/context', () => ({
   studioStoreContext: async () => ({ categories: ['shoes', 'bags'] }),
   studioStoreAnswers: () => ({ name: 'Lens' }),
 }))
-vi.mock('@controller/lib/showcase-builder/site', () => ({ ownedShowcase: m.ownedShowcase }))
-vi.mock('@controller/lib/showcase-builder/studio', () => ({ startShowcaseStudio: m.startShowcase }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/onboard/studio/start/route'
 
@@ -75,14 +71,11 @@ describe('POST /api/ecom/onboard/studio/start', () => {
     expect(m.start).not.toHaveBeenCalled()
   })
 
-  it('starts a Showcase studio from its saved site, or 409s without one', async () => {
-    m.ownedShowcase.mockResolvedValue(null)
-    expect((await post({}, `?product=showcase&site=${SITE_ID}`)).status).toBe(409)
-    m.ownedShowcase.mockResolvedValue({ id: SITE_ID })
-    m.startShowcase.mockResolvedValue({ id: 'sess-2', product: 'showcase' })
+  it('opens no studio for a Showcase: its design step does (studio/showcase), even with the AI down', async () => {
+    m.aiUp.mockResolvedValue(false)
     const res = await post({ restart: true }, `?product=showcase&site=${SITE_ID}`)
-    expect(res.status).toBe(200)
-    expect(m.ownedShowcase).toHaveBeenCalledWith('o-1', SITE_ID)
-    expect(m.startShowcase).toHaveBeenCalledWith('o-1', { id: SITE_ID }, true)
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
+    expect(m.start).not.toHaveBeenCalled()
   })
 })

@@ -35,7 +35,8 @@ export const contactCheck: NodeExecutor = {
         }
         if (!optedIn) reasons.push('no_whatsapp_consent')
       }
-      if ((channel === 'sms' || channel === 'call') && c.dnd_status === 'dnd') reasons.push('dnd')
+      // SMS and calls ask after the whole number: any contact of it on the DND list stops them.
+      if ((channel === 'sms' || channel === 'call') && (await (await import('../../dnd-checked')).onDndList(c))) reasons.push('dnd')
       if (channel === 'call') {
         const { inCallingWindow } = await import('../../worker')
         if (!inCallingWindow(ctx.now, state) && !isTestNumber(state, c.phone)) reasons.push('outside_calling_window')

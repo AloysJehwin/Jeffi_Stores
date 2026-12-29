@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('the workflow hook in handleOutreachInbound', () => {
   it('emits whatsapp.reply with the text, message id and media flag, once the message is stored', async () => {
     await handleOutreachInbound(db.contact as any, msg('Yes please', 'wamid.9', { hasMedia: true }))
-    expect(h.emit).toHaveBeenCalledWith({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: CONTACT.id, data: { text: 'Yes please', messageId: 'm1', hasMedia: true, buttonId: null }, dedupeKey: 'wa:m1' })
+    expect(h.emit).toHaveBeenCalledWith({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: CONTACT.id, data: { text: 'Yes please', messageId: 'm1', hasMedia: true, media: [], mediaUrl: '', mediaKind: '', buttonId: null, answer: 'yes please' }, dedupeKey: 'wa:m1' })
   })
 
   it('hands the tapped button id to the workflow (null for typed text)', async () => {
@@ -42,6 +42,11 @@ describe('the workflow hook in handleOutreachInbound', () => {
     h.emit.mockClear()
     await handleOutreachInbound(db.contact as any, msg('typed', 'wamid.11'))
     expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ buttonId: null }) }))
+  })
+
+  it('names the question a tapped option of an Ask step belongs to, so the answer reaches that question', async () => {
+    await handleOutreachInbound(db.contact as any, msg('Mornings', 'wamid.12', { buttonId: 'qa1b2c3d4e5f6.2' }))
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ buttonId: 'qa1b2c3d4e5f6.2', ask: 'a1b2c3d4e5f6', answer: 'mornings' }) }))
   })
 
   it('skips the legacy agent turn when a workflow took the reply', async () => {
@@ -57,9 +62,10 @@ describe('the workflow hook in handleOutreachInbound', () => {
     expect(h.runAgentTurn).toHaveBeenCalledTimes(1)
   })
 
-  it('does not emit for an opt-out: STOP always wins', async () => {
+  it('does not hand STOP to a workflow as a reply: it only ends their waiting questions', async () => {
     await handleOutreachInbound(db.contact as any, msg('STOP'))
-    expect(h.emit).not.toHaveBeenCalled()
+    expect(h.emit).toHaveBeenCalledTimes(1)
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'contact.stopped', subjectId: CONTACT.id }))
     expect(h.runAgentTurn).not.toHaveBeenCalled()
   })
 

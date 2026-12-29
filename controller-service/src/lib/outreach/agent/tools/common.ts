@@ -82,8 +82,8 @@ export const setCall = (callId: string, cols: Record<string, unknown>) => {
 
 export const lastTurns = (transcript: unknown, n: number) => (Array.isArray(transcript) ? transcript.slice(-n) : [])
 
-const CLAIM_RE = /\S*\/claim\/[A-Za-z0-9._-]+/g
-/** A claim link is a bearer credential: never shown to the LLM or kept in an excerpt. */
+const CLAIM_RE = /\S*\/(?:claim\/[A-Za-z0-9._-]+|signin\?[^\s"'<>]+)/g
+/** A claim link, or the sign-in that lands on it, is a bearer credential: never shown to the LLM or kept in an excerpt. */
 export const maskClaimLinks = (t: string) => t.replace(CLAIM_RE, '[claim link]')
 
 /** The last n WhatsApp messages, oldest first, claim links masked. */

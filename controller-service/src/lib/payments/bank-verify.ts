@@ -6,7 +6,7 @@
 // 'unverified'. (A ₹1 penny-drop used to confirm the holder name, but it needed a RazorpayX
 // balance and RazorpayX is no longer used.)
 
-import { saveBankVerification } from '@/lib/tenant-registry'
+import { saveBankVerification, savePinnedBank } from '@/lib/tenant-registry'
 
 export interface BankDetails {
   accountNumber?: string
@@ -27,17 +27,14 @@ export interface BankVerifier {
   verify(details: BankDetails): Promise<BankVerifyResult>
 }
 
-export async function recordBankAccount(ownerId: string, details: BankDetails): Promise<BankVerifyResult> {
+/** `pinnedTo`: the store whose pinned bank row takes the details (tenant-registry/pinned-bank) instead of the owner's. */
+export async function recordBankAccount(ownerId: string, details: BankDetails, pinnedTo?: string): Promise<BankVerifyResult> {
   const fmt = validateBankFormat(details)
   if (fmt.status === 'failed') return fmt
   try {
-    await saveBankVerification({
-      ownerId,
-      ...details,
-      status: 'unverified',
-      ref: 'route_pending',
-      verifiedName: details.holderName,
-    })
+    const fields = { ...details, status: 'unverified' as const, ref: 'route_pending', verifiedName: details.holderName }
+    if (!pinnedTo) await saveBankVerification({ ownerId, ...fields })
+    else if (!(await savePinnedBank(pinnedTo, fields))) throw new Error('no pinned bank')
   } catch {
     // This row is the only record that the account was given. Reporting success would strand the
     // owner at the go-live gate with nothing to explain it, so surface the failure and let them retry.

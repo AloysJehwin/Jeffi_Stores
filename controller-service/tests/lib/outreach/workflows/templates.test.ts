@@ -7,6 +7,7 @@ import { LANGUAGES } from '@controller/lib/outreach/types'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { graphAgentIds, triggerNode } from '@controller/lib/outreach/workflows/graph'
 import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 
 const TOOLS = ['sendReviewLink', 'confirmCodOrder', 'sendWhatsAppTemplate']
 const AGENTS = {
@@ -124,6 +125,113 @@ describe('the Showcase site builder in the templates', () => {
       combinator: 'or',
     })
     expect(g.nodes.find(n => n.id === 'site_compose')!.config).toMatchObject({ timeoutMinutes: 45 })
+  })
+
+  it('after the preview, asks on WhatsApp for what the site still needs, and every way that wait ends goes on', () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    expect(to('preview', 'out')).toEqual(['ask_check'])
+    expect(to('ask_need', 'true')).toEqual(['ask_missing'])
+    expect(to('ask_need', 'false')).toEqual(['watch'])
+    expect(g.nodes.find(n => n.id === 'ask_missing')).toMatchObject({ type: 'whatsapp.ask', config: { template: 'details_needed', templateAsks: true, answerType: 'free' } })
+    expect(to('ask_missing', 'answered')).toEqual(['ask_apply'])
+    expect(to('ask_missing', 'no_answer')).toEqual(['watch'])
+    expect(to('ask_missing', 'failed')).toEqual(['ask_alert'])
+    expect(g.nodes.find(n => n.id === to('ask_missing', 'stopped')[0])).toMatchObject({ type: 'end', config: { outcome: 'opted_out' } })
+    // The answer is read for details, never run as a change to the page.
+    expect(g.nodes.find(n => n.id === 'ask_apply')).toMatchObject({ type: 'showcase', config: { resource: 'site', operation: 'details', text: '{{nodes.ask_missing.answer}}' } })
+    expect(g.nodes.filter(n => n.config?.operation === 'update' && JSON.stringify(n.config).includes('ask_missing'))).toEqual([])
+    expect(to('ask_apply', 'saved')).toEqual(['ask_tell'])
+    expect(to('ask_tell', 'out')).toEqual(['watch'])
+    // A no ends the run as not interested: the team hears of it, and no wait, call or message follows.
+    expect(to('ask_apply', 'no')).toEqual(['ask_no'])
+    expect(g.nodes.find(n => n.id === 'ask_no')).toMatchObject({ type: 'team', config: { operation: 'notify_staff', message: '{{nodes.ask_missing.answer}}' } })
+    for (const port of ['out', 'error']) expect(to('ask_no', port)).toEqual(['ask_declined'])
+    expect(g.nodes.find(n => n.id === 'ask_declined')).toMatchObject({ type: 'end', config: { outcome: 'not_interested' } })
+    expect(g.edges.filter(e => e.from === 'ask_declined')).toEqual([])
+    // Anything else (a question, a voice note, a picture) is the team's: the existing replied way, without an automatic call.
+    for (const port of ['other', 'error']) expect(to('ask_apply', port)).toEqual(['ask_other'])
+    expect(g.nodes.find(n => n.id === 'ask_other')!.config).toMatchObject({ operation: 'notify_staff', message: '{{nodes.ask_missing.answer}}{{nodes.ask_apply.note}}' })
+    for (const port of ['out', 'error']) expect(to('ask_other', port)).toEqual(['in_chat'])
+    expect(g.nodes.find(n => n.id === 'in_chat')).toMatchObject({ type: 'end', config: { outcome: 'replied' } })
+    for (const id of ['ask_check', 'ask_apply', 'ask_tell', 'ask_alert', 'ask_no', 'ask_other']) expect(g.edges.some(e => e.from === id && e.fromPort === 'error'), id).toBe(true)
+  })
+
+  it('a preview that does not go out is tried again 10 minutes later, in calling hours, before the team hears of it', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    expect(to('preview', 'error')).toEqual(['preview_wait'])
+    expect(g.nodes.find(n => n.id === 'preview_wait')!.config).toEqual({ resume: 'interval', amount: 10, unit: 'minutes', callingHoursOnly: true })
+    expect(to('preview_wait', 'out')).toEqual(['preview_again'])
+    // The same step again: a preview that did go out the first time says alreadySent, so nothing is sent twice.
+    const step = (id: string) => g.nodes.find(n => n.id === id)!
+    expect(step('preview_again').config).toEqual(step('preview').config)
+    // Each try is retried twice more (after 2 and 4 minutes) before its error exit: about 20 minutes in all.
+    expect(step('preview_again').settings).toEqual(step('preview').settings)
+    expect(step('preview').settings).toMatchObject({ retry: { maxAttempts: 3, delaySeconds: 120 }, onError: 'errorOutput' })
+    expect(to('preview_again', 'out')).toEqual(to('preview', 'out'))
+    expect(to('preview_again', 'error')).toEqual(['send_alert'])
+    const message = g.nodes.find(n => n.id === 'send_alert')!.config.message
+    expect(await renderTemplateAsync(message, { nodes: { preview: { error: 'provider_error' }, preview_again: { error: 'not_on_whatsapp' } } })).toBe('not_on_whatsapp')
+  })
+
+  it('a WhatsApp of ours that does not arrive tells the team why, and the run goes on', async () => {
+    const graph = (key: string) => getWorkflowTemplate(key)!.build({ showcaseAgentId: 'agent-1' })
+    type G = ReturnType<typeof graph>
+    const to = (g: G, from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    const node = (g: G, id: string) => g.nodes.find(n => n.id === id)!
+    const notify = (message: string) => ({ type: 'team', config: { operation: 'notify_staff', message: expect.stringContaining(message) }, settings: { onError: 'errorOutput' } })
+
+    const wa = graph('showcase-whatsapp')
+    expect(node(wa, 'decision').config).toMatchObject({ operation: 'wait_reply', endIfUndelivered: true })
+    expect(to(wa, 'decision', 'error')).toEqual(['not_delivered'])
+    expect(node(wa, 'not_delivered')).toMatchObject(notify('{{nodes.decision.error}}'))
+    for (const port of ['out', 'error']) expect(to(wa, 'not_delivered', port)).toEqual(['person'])
+
+    // The call template keeps watching after the team is told; the failure it acted on is not acted on again.
+    const call = graph('showcase-call')
+    expect(node(call, 'watch').config.events).toContain('message.failed')
+    expect(to(call, 'watch_by', 'message.failed')).toEqual(['lost'])
+    expect(node(call, 'lost')).toMatchObject(notify('{{nodes.watch.reason}}'))
+    for (const port of ['out', 'error']) expect(to(call, 'lost', port)).toEqual(['watch'])
+    expect(to(call, 'ask_missing', 'failed')).toEqual(['ask_alert'])
+
+    // Short calls: a link that does not arrive within 2 minutes is told to the team; call 2 still goes ahead.
+    const short = graph('showcase-short-calls')
+    expect(to(short, 'send', 'out')).toEqual(['arrived'])
+    expect(node(short, 'arrived').config).toEqual({ resume: 'events', events: ['message.failed'], timeoutMinutes: 2 })
+    expect(to(short, 'arrived_by', 'message.failed')).toEqual(['lost'])
+    expect(to(short, 'arrived_by', 'timeout')).toEqual(['settle'])
+    for (const port of ['out', 'error']) expect(to(short, 'lost', port)).toEqual(['settle'])
+    expect(await renderTemplateAsync(node(short, 'lost').config.message, { nodes: { arrived: { reason: 'not on WhatsApp' } } })).toBe('Why: not on WhatsApp. Call 2 still goes ahead; send the preview another way.')
+  })
+
+  it('a call cut off before an outcome is called back once after 3 minutes, or their call is taken; a second cut-off takes the slow path', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: 'agent-1' })
+    const to = (from: string, fromPort: string) => g.edges.filter(e => e.from === from && e.fromPort === fromPort).map(e => e.to)
+    const exit = (step: string, out: Record<string, unknown>) => renderTemplateAsync(g.nodes.find(n => n.id === `${step}_result`)!.config.value, { nodes: { [step]: out }, vars: {} })
+    for (const step of ['call', 'back', 'nudge']) {
+      expect(await exit(step, { status: 'completed', cutOff: true, output: {} }), step).toBe('cut_off')
+      // What they said before the line went still decides; a call that just ended is no cut-off.
+      expect(await exit(step, { status: 'completed', cutOff: true, output: { outcome: 'interested' } }), step).toBe('interested')
+      expect(await exit(step, { status: 'completed', output: {} }), step).toBe('ended')
+      expect(await exit(step, { status: 'busy', output: {} }), step).toBe('busy')
+    }
+    expect(to('call_result', 'cut_off')).toEqual(['cut_once'])
+    expect(to('back_result', 'cut_off')).toEqual(['cut_once'])
+    expect(to('nudge_result', 'cut_off')).toEqual(['fcut_once'])
+    expect(to('cut_once', 'false')).toEqual(['cut_mark'])
+    expect(to('fcut_once', 'false')).toEqual(['fcut_mark'])
+    expect(to('cut_once', 'true')).toEqual(['later'])
+    expect(to('fcut_once', 'true')).toEqual(['warm'])
+    expect(g.nodes.find(n => n.id === 'cut_wait')!.config).toMatchObject({ resume: 'events', events: ['call.incoming'], timeoutMinutes: 3 })
+    expect(to('cut_by', 'call.incoming')).toEqual(['back_cut'])
+    expect(to('back_cut', 'out')).toEqual(['back'])
+    expect(to('cut_by', 'timeout')).toEqual(['cut_from'])
+    expect(to('cut_from', 'call')).toEqual(['count'])
+    expect(to('cut_from', 'nudge')).toEqual(['nudge'])
+    expect(g.nodes.find(n => n.id === 'cut_mark')!.config).toEqual({ values: { cutOff: 'true', cutFrom: 'call' } })
+    expect(g.nodes.find(n => n.id === 'fcut_mark')!.config).toEqual({ values: { cutOff: 'true', cutFrom: 'nudge' } })
   })
 })
 
@@ -303,16 +411,28 @@ describe('templates on the generic input model', () => {
     }
   })
 
-  it('Showcase reach on call: the 14-field schema, both calls carry the context, the site facts are seeded', () => {
+  it('Showcase reach on call: the grouped schema, both calls carry the context, the site facts are seeded', () => {
     const t = getWorkflowTemplate('showcase-call')!
     expect(t.name).toBe('Showcase reach on call')
     const g = t.build(ids)
     const inputs = workflowInputs(g)
-    expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'address', 'hours', 'google_maps_url', 'owner_name', 'language', 'notes'])
+    const need = ['business_name', 'phone', 'category', 'city', 'language', 'source']
+    const better = ['google_maps_url', 'reviews', 'notes', 'google_rating', 'rating_source', 'review_count', 'customers_like', 'services', 'address', 'hours', 'years_running', 'owner_name']
+    expect(inputs.map(i => i.name)).toEqual([...need, ...better])
+    // What the call needs first, what makes the site better after; the Maps link is the one boxed.
+    expect(new Set(inputs.filter(i => need.includes(i.name)).map(i => i.group))).toEqual(new Set(['Needed for the call']))
+    expect(new Set(inputs.filter(i => better.includes(i.name)).map(i => i.group))).toEqual(new Set(['Makes the site better']))
+    expect(inputs.filter(i => i.highlight).map(i => i.name)).toEqual(['google_maps_url'])
     expect(inputs.find(i => i.name === 'language')!.options).toEqual([...LANGUAGES])
     expect(inputs.find(i => i.name === 'source')).toMatchObject({ type: 'select', required: true })
-    expect(inputs.find(i => i.name === 'notes')!.type).toBe('long_text')
+    // A shop found on the open map can be named as the source, in every template that asks for one.
+    for (const key of ['showcase-call', 'showcase-whatsapp', 'showcase-short-calls', 'hot-lead-routing']) {
+      expect(workflowInputs(getWorkflowTemplate(key)!.build(ids)).find(i => i.name === 'source')!.options, key).toContain('open_map')
+    }
+    for (const n of ['notes', 'reviews', 'customers_like', 'services']) expect(inputs.find(i => i.name === n)!.type, n).toBe('long_text')
     expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
+    // The notes fill the empty inputs before the call.
+    expect(triggerNode(g)!.config.readNotes).toBe(true)
     const calls = g.nodes.filter(n => n.type === 'phone_call' && n.config.operation === 'place')
     expect(calls).toHaveLength(2)
     for (const c of calls) {
@@ -334,6 +454,39 @@ describe('templates on the generic input model', () => {
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     // After the call, steps read what is known about the lead (what they said beats the run's inputs).
     expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}', address: '{{lead.address}}', hours: '{{lead.hours}}' })
+  })
+
+  it('a call-back waits for the time given on the call that just ended; a time already past counts as none', async () => {
+    const g = getWorkflowTemplate('showcase-call')!.build(ids)
+    const node = (id: string) => g.nodes.find(n => n.id === id)!
+    const next = (from: string, port: string) => g.edges.filter(e => e.from === from && e.fromPort === port).map(e => e.to)
+    const paths = [['call_result', 'cb_from_call', 'cb_known', 'cb_wait', 'call'], ['back_result', 'cb_from_back', 'cb_known', 'cb_wait', 'back'], ['nudge_result', 'fcb_from_nudge', 'fcb_known', 'fcb_wait', 'nudge']]
+    for (const [result, set, known, wait, step] of paths) {
+      expect(next(result, 'callback'), result).toEqual([set])
+      expect(node(set).config.values).toEqual({ callbackAt: `{{nodes.${step}.output.callbackAt}}` })
+      expect(next(set, 'out')).toEqual([known])
+      expect(next(known, 'true')).toEqual([wait])
+      expect(node(wait).config.date).toBe('{{vars.callbackAt}}')
+    }
+    const left = (id: string) => (node(id).config.conditions as { left: string }[])[0].left
+    expect(left('fcb_known')).toBe(left('cb_known'))
+    const given = (callbackAt: unknown) => renderTemplateAsync(left('cb_known'), { vars: { callbackAt } })
+    expect(await given('2099-01-01T10:30:00.000Z')).toBe('2099-01-01T10:30:00.000Z')
+    expect(await given('2020-01-01T10:30:00.000Z')).toBe('')
+    expect(await given('')).toBe('')
+    expect(await given(null)).toBe('')
+  })
+
+  it('Showcase sites are English unless chosen on the call, and show what customers like', () => {
+    for (const key of ['showcase-call', 'showcase-short-calls']) {
+      const sites = getWorkflowTemplate(key)!.build(ids).nodes.filter(n => n.type === 'showcase')
+      expect(sites.length, key).toBeGreaterThan(0)
+      for (const n of sites) {
+        // The call's language is the agent's; the site's comes from what the owner chose on the call (addDetails).
+        expect(n.config.language, `${key}/${n.id}`).toBeUndefined()
+        if (n.config.highlights !== undefined) expect(n.config.highlights, `${key}/${n.id}`).toBe('{{= $input.customers_like ? $input.customers_like : $lead.highlights }}')
+      }
+    }
   })
 
   it('every Showcase call asks for the ready-made flags after the outcome and the call-back time', () => {

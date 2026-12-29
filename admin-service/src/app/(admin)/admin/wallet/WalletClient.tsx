@@ -283,7 +283,7 @@ export default function WalletClient({
               mobileCard={e => {
                 const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
                 return (
-                  <div className="mx-3 space-y-1.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-3 text-sm">
+                  <div data-list-card="" className="space-y-1.5 rounded-xl border border-border-default bg-surface-elevated p-4 text-sm">
                     <OwnCardBody id={e.id}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 [overflow-wrap:anywhere]">{cell('what')}</div>

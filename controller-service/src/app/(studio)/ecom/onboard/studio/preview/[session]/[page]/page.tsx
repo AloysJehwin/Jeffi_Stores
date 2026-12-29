@@ -11,6 +11,7 @@ import CodeSection, { GUARD_CSS } from '@/components/visitor/site/code/CodeSecti
 import type { StudioPlan } from '@/lib/site/studio/types'
 import { getStudioSessionById } from '@controller/lib/site-studio/sessions'
 import { themePreviewSession } from '@controller/lib/site-studio/themes'
+import { designPreviewSession } from '@controller/lib/showcase-builder/design-actions'
 import { StorePreviewConfig } from '@/contexts/StoreConfigContext'
 import { previewRegion } from '@/lib/i18n/store-formatters'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
@@ -63,9 +64,9 @@ function Sections({ doc, pageKey, data, lead = false }: { doc: PageDoc; pageKey:
   )
 }
 
-export default async function StudioPreviewPage({ params, searchParams }: { params: Promise<{ session: string; page: string }>; searchParams: Promise<{ surface?: string; catalog?: string; theme?: string; editor?: string }> }) {
+export default async function StudioPreviewPage({ params, searchParams }: { params: Promise<{ session: string; page: string }>; searchParams: Promise<{ surface?: string; catalog?: string; theme?: string; editor?: string; design?: string; colours?: string }> }) {
   const { session: id, page } = await params
-  const { catalog: as, theme: themeId, editor } = await searchParams
+  const { catalog: as, theme: themeId, editor, design, colours } = await searchParams
   const h = await headers()
   const owner = await resolveOwnerSession((await cookies()).get(OWNER_COOKIE)?.value, {
     userAgent: h.get('user-agent'),
@@ -75,10 +76,11 @@ export default async function StudioPreviewPage({ params, searchParams }: { para
   const own = owner ? await getStudioSessionById(id) : null
   if (!own || own.owner_id !== owner!.id) notFound()
   // A ready-made theme before it is applied (`theme=minimalist.ocean`): its pages and palette over the owner's details.
-  const s = themeId ? ((await themePreviewSession(own, themeId, studioKey(page))) ?? notFound()) : own
+  // A Showcase's ready-made design before it is worn (`design=glass-local&colours=mint`), over the owner's details and words.
+  const s = themeId ? ((await themePreviewSession(own, themeId, studioKey(page))) ?? notFound()) : design ? ((await designPreviewSession(own, design, colours)) ?? notFound()) : own
   // A Showcase's one page, over the owner's own details and content.
   // `editor=1`: the visual editor's canvas (node ids and its bridge), only while the editor is switched on.
-  if (s.product === 'showcase') return <ShowcasePreview session={s} editing={editor === '1' && !themeId && (await siteEditorEnabled().catch(() => false))} />
+  if (s.product === 'showcase') return <ShowcasePreview session={s} editing={editor === '1' && !themeId && !design && (await siteEditorEnabled().catch(() => false))} />
 
   const t = await getTranslations('controller.console')
   const key = studioKey(page)

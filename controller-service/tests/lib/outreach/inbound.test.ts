@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   db: null as any,
   runAgentTurn: vi.fn(),
   markRead: vi.fn(),
+  keep: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -23,8 +24,11 @@ vi.mock('@/lib/support/translate', () => ({
   detectLang: (t: string, fallback?: string | null) => (/[ऀ-ॿ]/.test(t) ? 'hi' : /[஀-௿]/.test(t) ? 'ta' : fallback ?? 'en'),
 }))
 vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
+vi.mock('@controller/lib/outreach/reply-files', () => ({ keepReplyMedia: h.keep }))
 
 import { briefFromArgs, handleOutreachInbound, isOptOut, OPT_OUT_CONFIRMATION, replyLanguage, routeOutreachWhatsApp } from '@controller/lib/outreach/inbound'
+import { saidNo } from '@controller/lib/outreach/said-no'
+import { emitWorkflowEvent } from '@controller/lib/outreach/workflows/engine'
 
 let db: FakeDb
 const msg = (text: string, id = 'wamid.1') => ({ from: 'whatsapp:+919876543210', text, providerMessageId: id, receivedAt: new Date() })
@@ -54,6 +58,20 @@ describe('isOptOut', () => {
     '%s does not',
     text => expect(isOptOut(text)).toBe(false)
   )
+})
+
+describe('saidNo', () => {
+  it.each([
+    'Not interested, thanks', 'We are not interested', 'vendam', 'Vendam sir 🙏', 'Please remove my website', 'please remove it', 'No thanks',
+    'no', 'Kindly delete my website.', "I don't want a website", 'नहीं चाहिए', 'वेबसाइट नहीं चाहिए', 'nahi chahiye bhai', 'मुझे रुचि नहीं है',
+    'வேண்டாம்', 'எனக்கு ஆர்வம் இல்லை', 'website vendam anna', 'వద్దు', 'ಬೇಡ', 'വേണ്ട', 'नको', 'লাগবে না', 'નથી જોઈતું',
+  ])('%s is a no', text => expect(saidNo(text)).toBe(true))
+
+  it.each([
+    "Don't show my phone number", 'போன் நம்பர் போட வேண்டாம்', 'Remove my website\'s old photo', 'Please remove the price list from the page',
+    "I don't want the website to show my number", 'No interest on EMI, open 9 to 9', 'नहीं, हम रविवार को भी खुले हैं', 'Not on Sundays',
+    "Don't call before 10", 'Thank you', 'Open 10 am to 9 pm, 12 Main Road', '',
+  ])('%s is not', text => expect(saidNo(text)).toBe(false))
 })
 
 describe('replyLanguage', () => {
@@ -156,6 +174,39 @@ describe('the agent turn', () => {
     vi.stubEnv('OUTREACH_TEST_MODE', '0')
     expect(await handleOutreachInbound(db.contact as any, msg('ok'))).toEqual({ action: 'no_reply', tools: [] })
     expect(h.markRead).toHaveBeenCalledWith('wamid.1', 'customer')
+  })
+})
+
+describe('a reply that carries files', () => {
+  const PHOTO = { kind: 'image' as const, mime: 'image/jpeg', ref: 'MEDIA-1' }
+  const KEPT = `/api/admin/ecom/outreach/contacts/${CONTACT.id}/media/f1`
+  const withPhoto = (id: string, text = '') => ({ ...msg(text, id), media: [PHOTO] })
+  const replied = (data: Record<string, unknown>) => expect(emitWorkflowEvent).toHaveBeenCalledWith(expect.objectContaining({ kind: 'whatsapp.reply', data: expect.objectContaining(data) }))
+
+  it('keeps a photo sent without words, names it in the stored chat and hands it to the workflow', async () => {
+    h.keep.mockResolvedValueOnce([{ kind: 'image', mime: 'image/jpeg', url: KEPT, name: 'photo-1.jpg', size: 2048, kept: true, fileId: 'f1' }])
+    expect(await handleOutreachInbound(db.contact as any, withPhoto('wamid.20'))).toEqual({ action: 'no_reply', tools: [] })
+    expect(h.keep).toHaveBeenCalledWith(db.contact, [PHOTO], { number: 'customer', providerMessageId: 'wamid.20' })
+    expect(db.messages.map(m => m.body)).toEqual([`[photo: photo-1.jpg, kept at ${KEPT}]`])
+    expect(db.events.find(e => e.kind === 'whatsapp_in')!.data).toMatchObject({ has_media: true, media: [{ kind: 'image', kept: true, file_id: 'f1' }] })
+    replied({ text: '', hasMedia: true, media: [{ kind: 'image', mime: 'image/jpeg', url: KEPT, name: 'photo-1.jpg', size: 2048 }], mediaUrl: KEPT, mediaKind: 'image' })
+  })
+
+  it('still records the message when its files cannot be kept, and says so in it', async () => {
+    h.keep.mockRejectedValueOnce(new Error('storage down'))
+    expect(await handleOutreachInbound(db.contact as any, withPhoto('wamid.21'))).toEqual({ action: 'no_reply', tools: [] })
+    replied({ hasMedia: true, media: [{ kind: 'image', mime: 'image/jpeg', url: '', kept: false, error: 'storage unavailable' }], mediaUrl: '', mediaKind: 'image' })
+    h.keep.mockResolvedValueOnce([{ kind: 'image', mime: 'image/jpeg', url: '', kept: false, error: 'too large' }])
+    await handleOutreachInbound(db.contact as any, withPhoto('wamid.22', 'our logo'))
+    expect(db.messages.map(m => m.body)).toEqual(['[photo, not kept: storage unavailable]', 'our logo\n[photo, not kept: too large]'])
+    expect(db.events.filter(e => e.kind === 'whatsapp_in').map(e => e.data.media)).toEqual([[{ kind: 'image', kept: false }], [{ kind: 'image', kept: false }]])
+  })
+
+  it('a reply in words only never loads the file store, and the workflow gets empty media fields', async () => {
+    await handleOutreachInbound(db.contact as any, msg('open 9 to 9', 'wamid.23'))
+    expect(h.keep).not.toHaveBeenCalled()
+    expect(db.messages.map(m => m.body)).toEqual(['open 9 to 9'])
+    replied({ text: 'open 9 to 9', hasMedia: false, media: [], mediaUrl: '', mediaKind: '' })
   })
 })
 

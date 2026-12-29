@@ -183,6 +183,16 @@ describe('wallet hold around a billed call', () => {
     })
   })
 
+  it('logs a Claude prompt\'s cache reads and writes with its input, priced as before', async () => {
+    const usage = { promptTokens: 9000, completionTokens: 300, cacheReadTokens: 7000, cacheWriteTokens: 1500, billedPromptTokens: 2725, costInr: 1.2 }
+    mockFetch.mockResolvedValueOnce(okJson({ ...GATEWAY_REPLY, provider: 'anthropic', model: 'claude-opus-5-5', usage }))
+    await aiChat({ feature: 'site_studio', messages: [{ role: 'user', content: 'x' }] })
+    expect(settleCall.mock.calls[0][1]).toMatchObject({
+      units: [{ type: 'token_1k_in', qty: 2.725, cacheReadK: 7, cacheWriteK: 1.5 }, { type: 'token_1k_out', qty: 0.3 }],
+      costInr: 1.2,
+    })
+  })
+
   it('never calls the gateway when the wallet refuses the hold', async () => {
     holdCall.mockRejectedValueOnce(new Error('Insufficient wallet balance for AI call'))
     await expect(aiChat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow('Insufficient wallet balance')

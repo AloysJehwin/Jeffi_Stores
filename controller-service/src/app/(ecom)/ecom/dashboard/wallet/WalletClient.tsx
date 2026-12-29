@@ -3,14 +3,14 @@
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { intlTag, zonedToday } from '@jeffi/i18n'
+import { formatMoney, intlTag, zonedToday } from '@jeffi/i18n'
 import { Wallet } from 'lucide-react'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { ChoiceChips, fieldCls } from '../../_ui'
 import { primaryBtn } from '../../onboard/ui'
-import { fmt, fmtDate, fmtWhole, walletEntryLabel, walletEntryNote } from '../_components/finance'
+import { fmt, fmtDate, fmtIn, fmtWhole, walletEntryLabel, walletEntryNote } from '../_components/finance'
 import Pager from '../_components/Pager'
 import { signed, tone, toneFill } from '../ledger/MoneyTable'
 import Meter from '../billing/Meter'
@@ -20,6 +20,7 @@ import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { JEFFI_SUPPORT_EMAIL, type PlatformPay } from '@/lib/billing/platform-pay'
 import { usdText } from '@controller/lib/ecom/usd'
+import { topupBody } from '@controller/lib/billing/topup-body'
 import { PaymentSections, UpiManualDialog, cardDisplayConfig, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 
 interface Entry { entry_type: string; category: string | null; amount: number; note: string | null; occurred_at: string }
@@ -30,8 +31,10 @@ const legend = 'mb-2 text-xs font-semibold text-foreground-muted'
 const lift = '[&_button]:transition motion-safe:[&_button:hover]:-translate-y-0.5 [&_button:hover]:shadow-md'
 const fmtDay = (s: string, locale: string, timeZone: string) => new Date(s).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 
-export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false, pay = 'india', usdRate = null }: {
+export default function WalletClient({ initial, keyId, tenantName, upiEnabled = false, pay = 'india', usdRate = null, own = null }: {
   initial: { balance: number; ledger: Entry[] }
+  /** A store paying in its own currency: amounts here are in it, with its top-up choices and least amount. */
+  own?: { currency: string; min: number; amounts: number[] } | null
   keyId: string
   tenantName: string
   upiEnabled?: boolean
@@ -44,7 +47,12 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
   const zone = useStoreZone()
   const router = useRouter()
   const india = pay === 'india'
-  const [amount, setAmount] = useState(1000)
+  const [amount, setAmount] = useState(own ? (own.amounts[1] ?? own.amounts[0]) : 1000)
+  const money = (n: number) => (own ? formatMoney(Math.abs(n), { currency: own.currency, locale, fractionDigits: Math.round(Math.abs(n) * 100) % 100 ? undefined : 0 }) : fmtWhole(n))
+  const exact = (n: number) => (own ? fmtIn(n, own.currency, locale) : fmt(n))
+  const sign = (n: number) => (own ? `${n >= 0 ? '+' : '−'}${fmtIn(n, own.currency, locale)}` : signed(n))
+  const shown = (n: number, whole = false) => (own ? <bdi>{n < 0 && '−'}{fmtIn(n, own.currency, locale)}</bdi> : <Money value={n} whole={whole} />)
+  const min = own?.min ?? MIN_TOPUP
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -60,7 +68,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
     }
     setBusy(true); setMsg(null)
     try {
-      const r = await fetch('/api/ecom/wallet/topup/create-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amountInr: amount }) })
+      const r = await fetch('/api/ecom/wallet/topup/create-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(topupBody(amount, own)) })
       const o = await r.json()
       if (!r.ok) throw new Error(o.error)
       if (!(window as any).Razorpay) await new Promise<void>((res, rej) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = () => res(); s.onerror = () => rej(new Error(t('wallet.checkoutFailed'))); document.body.appendChild(s) })
@@ -76,17 +84,17 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
         })
         rz.open()
       })
-      setMsg(india ? t('wallet.added', { amount: fmtWhole(amount) }) : t('wallet.addedAbroad', { amount: fmtWhole(amount) })); router.refresh()
+      setMsg(india ? t('wallet.added', { amount: fmtWhole(amount) }) : t('wallet.addedAbroad', { amount: money(amount) })); router.refresh()
     } catch (e: any) { setMsg(e.message) } finally { setBusy(false) }
   }
 
   const today = zonedToday(zone)
   const spentToday = initial.ledger.filter(e => e.entry_type === 'debit' && zonedToday(zone, new Date(e.occurred_at)) === today).reduce((a, e) => a + Math.abs(e.amount), 0)
   const lastTopUp = initial.ledger.find(e => e.entry_type === 'recharge')
-  const valid = amount >= MIN_TOPUP
+  const valid = amount >= min
   const due = topupAmounts(amount, india)
   const strong = (chunks: ReactNode) => <strong className="text-foreground">{chunks}</strong>
-  const payLabel = busy || upi.busy ? t('wallet.opening') : valid ? t('wallet.pay', { amount: fmtWhole(due.total) }) : t('wallet.payShort')
+  const payLabel = busy || upi.busy ? t('wallet.opening') : valid ? t('wallet.pay', { amount: money(due.total) }) : t('wallet.payShort')
   const rows = initial.ledger.slice((page - 1) * 20, page * 20)
   const spend = new Map<string, number>()
   for (const e of initial.ledger) if (e.amount < 0) spend.set(walletEntryLabel(t, e), (spend.get(walletEntryLabel(t, e)) ?? 0) - e.amount)
@@ -97,11 +105,11 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
       <WidgetArea area="portal.wallet.summary" kind="blocks" cols={1} className="max-md:space-y-4">
         <MoneyHero key="balance">
           <HeroLabel>{t('wallet.balance')}</HeroLabel>
-          <p className={`mt-2 ${heroFigure}`}><Money value={initial.balance} /></p>
+          <p className={`mt-2 ${heroFigure}`}>{shown(initial.balance)}</p>
           <HeroStats>
-            <HeroStat label={t('wallet.spentToday')}><Money value={spentToday} /></HeroStat>
+            <HeroStat label={t('wallet.spentToday')}>{shown(spentToday)}</HeroStat>
             <HeroStat label={t('wallet.lastTopUp')}>
-              {lastTopUp ? <><Money value={lastTopUp.amount} whole /><span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale, zone)}</span></> : '—'}
+              {lastTopUp ? <>{shown(lastTopUp.amount, true)}<span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDay(lastTopUp.occurred_at, locale, zone)}</span></> : '—'}
             </HeroStat>
           </HeroStats>
         </MoneyHero>
@@ -121,10 +129,10 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
               <p className={legend}>{t('wallet.amount')}</p>
               <div className={`flex flex-wrap items-center gap-3 ${lift}`}>
                 <ChoiceChips size="md" ariaLabel={t('wallet.topUpAmount')} value={String(amount)} onChange={v => setAmount(Number(v))}
-                  options={AMOUNTS.map(a => ({ value: String(a), label: fmtWhole(a) }))} />
-                <input type="number" min={MIN_TOPUP} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-md:!h-control ${fieldCls}`} />
+                  options={(own?.amounts ?? AMOUNTS).map(a => ({ value: String(a), label: money(a) }))} />
+                <input type="number" min={min} value={amount} onChange={e => setAmount(Number(e.target.value))} aria-label={t('wallet.customAmount')} className={`!h-[38px] w-32 max-w-full rounded-xl bg-surface-elevated px-3 text-sm tabular-nums max-md:!h-control ${fieldCls}`} />
               </div>
-              {!valid && <p className="mt-2 text-xs text-foreground-muted">{t('wallet.minimum', { amount: fmtWhole(MIN_TOPUP) })}</p>}
+              {!valid && <p className="mt-2 text-xs text-foreground-muted">{t('wallet.minimum', { amount: money(min) })}</p>}
             </div>
             {upiEnabled && (
               <div className="max-w-md">
@@ -134,7 +142,9 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
             <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
               {valid && (
                 <p className="min-w-0 text-xs tabular-nums text-foreground-muted">
-                  {india
+                  {own
+                    ? t.rich('wallet.breakdownOwn', { total: money(due.total), strong })
+                    : india
                     ? t.rich('wallet.breakdown', { credit: fmtWhole(amount), gst: fmtWhole(due.gst), total: fmtWhole(due.total), strong })
                     : usdRate
                       ? t.rich('wallet.breakdownUsd', { total: fmtWhole(due.total), usd: usdText(due.total, usdRate, locale), strong })
@@ -156,7 +166,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
           <Card key="spend" title={t('wallet.spend.title')}>
             <p className="mb-4 text-sm text-foreground-secondary">{t('wallet.spend.note', { count: initial.ledger.length })}</p>
             <div className="space-y-4">
-              {topSpend.map(([label, v]) => <Meter key={label} label={label} detail={`${fmt(v)} · ${Math.round((v / spent) * 100)}%`} pct={(v / spent) * 100} />)}
+              {topSpend.map(([label, v]) => <Meter key={label} label={label} detail={`${exact(v)} · ${Math.round((v / spent) * 100)}%`} pct={(v / spent) * 100} />)}
             </div>
           </Card>
         </WidgetArea>
@@ -177,7 +187,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                       <p className="break-words text-sm font-medium text-foreground">{walletEntryLabel(t, e)}</p>
                       <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{fmtDate(e.occurred_at, locale, zone)}{note && ` · ${note}`}</p>
                     </div>
-                    <span className={`shrink-0 text-sm font-semibold tabular-nums ${tone(e.amount)}`}>{signed(e.amount)}</span>
+                    <span className={`shrink-0 text-sm font-semibold tabular-nums ${tone(e.amount)}`}>{sign(e.amount)}</span>
                   </Rise>
                 )
               })}
@@ -194,7 +204,7 @@ export default function WalletClient({ initial, keyId, tenantName, upiEnabled = 
                       <td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(e.occurred_at, locale, zone)}</td>
                       <td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${toneFill(e.amount)}`}>{walletEntryLabel(t, e)}</span></td>
                       <td className="px-6 py-2.5 text-xs text-foreground-secondary"><span className="block min-w-[10rem] [overflow-wrap:anywhere]">{walletEntryNote(t, e) ?? '—'}</span></td>
-                      <td className={`px-6 py-2.5 text-end font-semibold tabular-nums whitespace-nowrap ${tone(e.amount)}`}>{signed(e.amount)}</td>
+                      <td className={`px-6 py-2.5 text-end font-semibold tabular-nums whitespace-nowrap ${tone(e.amount)}`}>{sign(e.amount)}</td>
                     </Rise>
                   ))}
                 </tbody>

@@ -14,7 +14,7 @@ import {
   snapshot,
   type OverviewKpi,
 } from './ops-kpi'
-import { CURRENCY_COL, amountParam, billsInRupees, countText, wholeMoney } from './store-figures'
+import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
 
 // B2B customers overview. A B2B order is one placed on the business channel (orders.source =
 // 'business') or by a user with a business profile. Sales are billed value on the invoice date
@@ -88,7 +88,7 @@ export function b2bAttention(
     out.push({
       key: 'overdue',
       severity: 'warning',
-      title: `${billsInRupees(currency) ? `Rs ${countText(Math.round(overdue.amount))}` : wholeMoney(overdue.amount, currency)} owed by B2B buyers for over ${OVERDUE_DAYS} days`,
+      title: `${wholeMoney(overdue.amount, currency)} owed by B2B buyers for over ${OVERDUE_DAYS} days`,
       sub: plural(overdue.count, 'unpaid order', undefined, currency),
       i18n: {
         title: billsInRupees(currency) ? 'b2b.overdue.title' : 'b2b.overdue.titleAbroad',

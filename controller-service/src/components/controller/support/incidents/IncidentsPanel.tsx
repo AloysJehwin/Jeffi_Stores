@@ -136,7 +136,7 @@ function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
         </WidgetArea>
         <IncidentSuggestions onCreate={setDraft} />
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label={t('support.incidents.views')} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+          <div role="tablist" aria-label={t('support.incidents.views')} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto max-md:basis-full">
             {VIEWS.map(v => (
               <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={chip(view === v)}>
                 {v === 'open' ? t('support.incidents.viewOpen') : v === 'all' ? t('support.incidents.viewAll') : statusText(t, v)}

@@ -35,13 +35,16 @@ import { periodPaise, prepaidPeriod, type LineCoupon, type SubscriptionCoupon } 
 import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
 export { CouponHoldLost }
 import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
-import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
+import { storeMoney, type StoreMoney } from '@controller/lib/region/country-prices'
+import { RUPEE } from '@jeffi/pricing'
+import { billRefusal, couponsApply, lineMinor, logRefusal, rebill, specSize, storePlanKey, type PlanKey } from './currency'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
 // Razorpay rejects subscriptions.update for UPI and eMandate, so every change of amount is a replacement: a new
 // subscription starting at the old one's current_end (the billing date doesn't move). An increase collects the
 // difference for the rest of the cycle upfront and takes effect at the replacement's authentication (webhook.ts); a
 // decrease takes effect at cycle end with no mid-cycle refund. Nothing is cancelled before the owner authorises.
+// A subscription charges one currency, the store's (currency.ts); its …Paise amounts count that currency's smallest unit.
 
 export interface PendingChange {
   /** Store plan move applied when the replacement takes effect. */
@@ -64,8 +67,11 @@ export interface BillingSubscription {
   status: string
   isCurrent: boolean
   interval: BillingInterval
+  /** amountPaise and upfrontPaise count the smallest unit of `currency` (ISO 4217); inrRate is rupees per unit. */
   amountPaise: number
   upfrontPaise: number
+  currency: string
+  inrRate: number
   lines: SnapshotLine[]
   pendingChange: PendingChange | null
   paymentMethod: string | null
@@ -94,6 +100,8 @@ export function toSubscription(r: Record<string, any>): BillingSubscription {
     interval: r.billing_interval === 'yearly' ? 'yearly' : 'monthly',
     amountPaise: Number(r.amount_paise),
     upfrontPaise: Number(r.upfront_paise ?? 0),
+    currency: r.currency ? String(r.currency).trim() : 'INR',
+    inrRate: Number(r.inr_rate ?? 1) || 1,
     lines: Array.isArray(r.lines) ? r.lines : [],
     pendingChange: r.pending_change ?? null,
     paymentMethod: r.payment_method ?? null,
@@ -147,10 +155,15 @@ export const isPaying = (s: BillingSubscription | null) => !!s && ['authenticate
 
 // ── Planning a change (pure) ─────────────────────────────────────────────────
 
-export interface LineInput {
+/** A line's monthly price: in the bill's currency, or the Indian list's rupees with the plan size they are for. */
+export interface LinePrice {
+  amountPaise?: number
+  inrMonth?: number
+  plan?: PlanKey
+}
+export interface LineInput extends LinePrice {
   kind: LineKind
   ref?: string
-  amountPaise?: number
   trialEndsAt?: string | null
 }
 export type LineRef = { kind: LineKind; ref?: string }
@@ -159,7 +172,9 @@ export interface Change {
   add?: LineInput[]
   remove?: LineRef[]
   /** A new monthly price for an open line (a store plan or server change). */
-  amounts?: (LineRef & { amountPaise: number })[]
+  amounts?: (LineRef & LinePrice)[]
+  /** What the bill counts in (the store's currency); new lines take it. Rupees when not set. */
+  currency?: string
   interval?: BillingInterval
   pendingChange?: PendingChange
   /** Start now rather than at the current cycle end (a first subscription always does). */
@@ -281,6 +296,7 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
       kind: a.kind,
       ref: a.ref ?? '',
       amountPaise: Math.round(a.amountPaise ?? 0),
+      currency: change.currency ?? RUPEE,
       status: trial ? 'trial' : 'awaiting_payment',
       subscriptionId: null,
       nextAmountPaise: null,
@@ -300,7 +316,7 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
 
   for (const c of change.amounts ?? []) {
     const l = find(c)
-    if (!l) continue
+    if (!l || c.amountPaise == null) continue
     const amount = Math.round(c.amountPaise)
     if (amount === l.amountPaise && l.nextAmountPaise == null) continue
     if (wasOnCurrent.has(l.id) && knownCycle && amount < l.amountPaise) {
@@ -395,6 +411,8 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
 export interface Quote {
   kind: ChangeKind
   interval: BillingInterval
+  /** What every amount here counts in (ISO 4217, smallest unit). */
+  currency: string
   lines: SnapshotLine[]
   monthlyPaise: number
   cyclePaise: number
@@ -405,9 +423,13 @@ export interface Quote {
   current: { id: string; status: string; currentEnd: string | null } | null
 }
 
-async function priced(tenantId: string, change: Change): Promise<Change> {
-  const add = await Promise.all((change.add ?? []).map(async a => (a.amountPaise != null ? a : { ...a, amountPaise: await listPricePaise(a.kind, tenantId) })))
-  return { ...change, add }
+/** Every added line and new price in the bill's currency: a rupee price becomes the store's, a missing one its list price. */
+async function priced(tenantId: string, change: Change, m: StoreMoney): Promise<Change> {
+  const minor = async (x: LineInput | (LineRef & LinePrice)) =>
+    x.amountPaise ?? (x.inrMonth != null ? lineMinor(m, x.kind, x.inrMonth, x.plan ?? null) : await listPricePaise(x.kind, tenantId, m))
+  const add = await Promise.all((change.add ?? []).map(async a => ({ ...a, amountPaise: await minor(a) })))
+  const amounts = change.amounts && (await Promise.all(change.amounts.filter(a => a.amountPaise != null || a.inrMonth != null).map(async a => ({ ...a, amountPaise: await minor(a) }))))
+  return { ...change, add, ...(amounts ? { amounts } : {}), currency: m.terms.currency }
 }
 
 /** Fills a paying subscription's current cycle from Razorpay when it isn't known yet (a backfilled one). */
@@ -423,15 +445,20 @@ async function withCycle(sub: BillingSubscription | null): Promise<BillingSubscr
   return { ...sub, currentStart: start, currentEnd: end }
 }
 
+/** The workspace as the change sees it: its lines (unpaid rupee lines repriced for a bill in another currency), its bill. */
 async function load(tenantId: string, change: Change) {
-  const [lines, current, full] = await Promise.all([listLines(tenantId), currentSubscription(tenantId).then(withCycle), priced(tenantId, change)])
-  return { lines, current, change: full }
+  const m = await storeMoney(tenantId)
+  const [stored, current, full] = await Promise.all([listLines(tenantId), currentSubscription(tenantId).then(withCycle), priced(tenantId, change, m)])
+  const plan = stored.some(l => l.currency !== m.terms.currency && l.kind === 'store_plan') ? await storePlanKey(tenantId) : null
+  const lines = stored.map(l => rebill(l, m, plan))
+  return { lines, current, change: full, m, rebilled: lines.filter((l, i) => l !== stored[i]) }
 }
 
-function toQuote(p: PlannedChange, current: BillingSubscription | null, lines: SnapshotLine[]): Quote {
+function toQuote(p: PlannedChange, current: BillingSubscription | null, lines: SnapshotLine[], currency: string): Quote {
   return {
     kind: p.kind,
     interval: p.interval,
+    currency,
     lines,
     monthlyPaise: p.monthlyPaise,
     cyclePaise: p.cyclePaise,
@@ -444,9 +471,9 @@ function toQuote(p: PlannedChange, current: BillingSubscription | null, lines: S
 }
 
 export async function quote(tenantId: string, change: Change = {}): Promise<Quote> {
-  const { lines, current, change: full } = await load(tenantId, change)
+  const { lines, current, change: full, m } = await load(tenantId, change)
   const p = planChange(tenantId, lines, current, full)
-  return toQuote(p, current, await snapshot(tenantId, p.after, p.at, p.onBill))
+  return toQuote(p, current, await snapshot(tenantId, p.after, p.at, p.onBill), m.terms.currency)
 }
 
 export type ChangeResult =
@@ -465,11 +492,18 @@ export interface Payer {
  * owner authorises. Throws on a Razorpay or database failure before anything is written.
  */
 export async function applyChange(tenantId: string, change: Change, payer: Payer): Promise<ChangeResult> {
-  const { lines, current, change: full } = await load(tenantId, change)
+  const { lines, current, change: full, m, rebilled } = await load(tenantId, change)
+  const currency = m.terms.currency
   const planned = planChange(tenantId, lines, current, full)
+  const paying = isPaying(current)
+  const replaces = paying || current?.status === 'halted' ? current : null
+  const refused = billRefusal(tenantId, planned, m, replaces)
+  if (refused) throw refused
+  const withCoupons = planned.kind === 'new' && !!full.firstCoupons
+  if (withCoupons && !couponsApply(currency)) logRefusal(tenantId, new Error(`coupons are not held on a bill in ${currency}`))
   // Priced on the bill as planned: a plan coupon's months are paid at checkout, the subscription starts after them.
   const coupons: CheckoutCoupons | null =
-    planned.kind === 'new' && full.firstCoupons
+    withCoupons && couponsApply(currency)
       ? await firstCheckoutCoupons({
           tenantId,
           interval: planned.interval,
@@ -480,12 +514,12 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
   const first = coupons?.first ?? null
   const p: PlannedChange = first ? { ...planned, startAt: first.startAt, upfrontPaise: first.paise } : planned
   const snap = await snapshot(tenantId, p.after, p.at, p.onBill)
-  const qt = toQuote(p, current, snap)
+  const qt = toQuote(p, current, snap, currency)
   const pool = controlPlanePool()
-  const paying = isPaying(current)
 
   if (p.kind === 'unchanged') {
     // Nothing more to charge (the store's included site): it goes straight onto the paying subscription.
+    await writeRebilled(p, rebilled)
     await writeLines(p, paying ? current!.id : null)
     await startFree(tenantId, p, current)
     // A line taken out of a checkout nobody approved yet: that checkout goes, the next one asks the right amount.
@@ -499,15 +533,11 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     return { status: 'cancelled', endsAt: current!.currentEnd, quote: qt }
   }
 
-  // Paying less asks nothing new of the owner's card.
-  if (p.kind !== 'decrease' && (await platformPay(tenantId)) === 'ask') throw new PaymentAbroadOff()
-
   const tenant = (await pool.query<{ slug: string }>(`SELECT slug FROM tenants WHERE id = $1`, [tenantId])).rows[0]
   // Applied at authorisation: only an increase (or Pay now) carries it; a decrease moves the store at cycle end.
   const amounts = p.raised.map(r => ({ kind: r.line.kind, ref: r.line.ref, amountPaise: r.amountPaise }))
   const pendingChange: PendingChange | null =
     p.kind === 'increase' || p.replaceNow ? { ...(full.pendingChange ?? {}), ...(amounts.length ? { amounts } : {}), ...(p.replaceNow ? { replaceNow: true } : {}) } : null
-  const replaces = paying || current?.status === 'halted' ? current : null
   const isFirst = !replaces
   // A replacement made during a coupon's prepaid months starts after them and keeps them for the next change.
   const during = replaces ? prepaidPeriod(replaces, Date.now()) : null
@@ -516,15 +546,18 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     : null
   const couponCol = coupons?.state ?? carried
 
+  // A bill in the store's own currency notes the version it was priced at; its first payment fixes it (webhook.ts).
+  const version: Record<string, string> = currency !== RUPEE && m.terms.set ? { price_set_id: m.terms.set.id } : {}
   const id = (await pool.query<{ id: string }>(`SELECT public.uuid_generate_v4() AS id`)).rows[0].id
   const created = await createBillingSubscription({
     interval: p.interval,
     amountPaise: p.cyclePaise,
+    currency,
     startAt: p.startAt ? Math.floor(p.startAt / 1000) : null,
     upfrontPaise: p.upfrontPaise,
     upfrontLabel: first?.label ?? 'Added for the rest of this billing cycle',
     ownerEmail: payer.email,
-    notes: { tenant_id: tenantId, tenant_slug: tenant?.slug ?? '', billing: '1', billing_subscription_id: id },
+    notes: { tenant_id: tenantId, tenant_slug: tenant?.slug ?? '', billing: '1', billing_subscription_id: id, ...version },
   })
 
   const client = await pool.connect()
@@ -536,12 +569,13 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     }
     await client.query(
       `INSERT INTO billing_subscriptions (id, tenant_id, razorpay_subscription_id, razorpay_plan_id, mode, status, is_current, billing_interval,
-         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url${couponCol ? ', coupon' : ''})
-       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14${couponCol ? ', $15::jsonb' : ''})`,
+         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url, currency, inr_rate${couponCol ? ', coupon' : ''})
+       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14, $15, $16${couponCol ? ', $17::jsonb' : ''})`,
       [
         id, tenantId, created.subscriptionId, created.planId, await centralRazorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
         JSON.stringify(snap), pendingChange ? JSON.stringify(pendingChange) : null, replaces?.id ?? null,
-        p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null,
+        // A replacement keeps the rate of the subscription it replaces.
+        p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null, currency, replaces ? replaces.inrRate : m.terms.inrRate,
         ...(couponCol ? [JSON.stringify(couponCol)] : []),
       ]
     )
@@ -550,6 +584,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
        VALUES ($1, $2, 'billing', $3) ON CONFLICT (razorpay_subscription_id) DO NOTHING`,
       [created.subscriptionId, tenantId, id]
     )
+    await writeRebilled(p, rebilled, client)
     await writeLines(p, id, client)
     if (coupons) await holdCheckoutCoupons(tenantId, id, isFirst ? (current?.id ?? null) : null, coupons, client)
     await client.query('COMMIT')
@@ -603,6 +638,12 @@ async function startFree(tenantId: string, p: PlannedChange, current: BillingSub
   await extendEntitlements(tenantId, free, new Date(Date.parse(current!.currentEnd) + DAY_MS)).catch(() => [])
 }
 
+/** Unpaid rupee lines the bill charges take its currency first; the plan's own changes are written over them. */
+async function writeRebilled(p: PlannedChange, rebilled: readonly BillingLine[], client?: Q): Promise<void> {
+  const billed = new Set(p.after.filter(x => p.onBill(x, p.at)).map(x => x.id))
+  for (const l of rebilled.filter(x => billed.has(x.id))) await patchLine(l.id, { amount_paise: l.amountPaise, next_amount_paise: l.nextAmountPaise, currency: l.currency }, client)
+}
+
 /**
  * Writes the planned lines. Lines waiting for a payment (new, migrated, or left by an earlier replacement this one
  * replaces) and newly chosen trials point at `subscriptionId`; free ones start at once.
@@ -628,7 +669,7 @@ async function writeLines(p: PlannedChange, subscriptionId: string | null, clien
     }
   }
   for (const l of p.added) {
-    const row = await openLine({ tenantId: l.tenantId, kind: l.kind, ref: l.ref, amountPaise: l.amountPaise, status: isFree(l) ? 'active' : l.status, trialEndsAt: l.trialEndsAt }, c)
+    const row = await openLine({ tenantId: l.tenantId, kind: l.kind, ref: l.ref, amountPaise: l.amountPaise, currency: l.currency, status: isFree(l) ? 'active' : l.status, trialEndsAt: l.trialEndsAt }, c)
     if (subscriptionId && (row.status === 'awaiting_payment' || row.status === 'trial' || isFree(l))) await patchLine(row.id, sub, c)
   }
 }
@@ -694,7 +735,7 @@ export async function startStoreSubscription(tenantId: string, payer: Payer, pri
   const pool = controlPlanePool()
   const t = (await pool.query<{ requested_addons: string[] | null; billing_interval: string | null }>(`SELECT requested_addons, billing_interval FROM tenants WHERE id = $1`, [tenantId])).rows[0]
   const requested = (t?.requested_addons ?? []).filter(a => a === 'ad_free' || a === 'messaging')
-  const plan: LineInput = { kind: 'store_plan', ...(priceInrMonth && priceInrMonth > 0 ? { amountPaise: Math.round(priceInrMonth * 100) } : {}) }
+  const plan: LineInput = { kind: 'store_plan', ...(priceInrMonth && priceInrMonth > 0 ? { inrMonth: priceInrMonth, plan: await storePlanKey(tenantId) } : {}) }
   const add: LineInput[] = [plan, ...requested.map(a => (a === 'ad_free' ? { kind: 'ad_free' as const } : { kind: 'messaging_addon' as const, ref: 'both' }))]
   const interval: BillingInterval = t?.billing_interval === 'yearly' ? 'yearly' : 'monthly'
   const start = () => applyChange(tenantId, { add, interval, immediate: true, firstCoupons: true }, payer)
@@ -716,13 +757,15 @@ export function changeStorePlan(
   c: { planSlug: string; interval: BillingInterval; priceInrMonth: number; spec?: unknown; applyMode?: 'window' | 'now'; ownerId?: string | null },
   payer: Payer
 ): Promise<ChangeResult> {
-  const amountPaise = Math.round(c.priceInrMonth * 100)
+  // The Indian list's rupees, made the store's price in its currency (the plan size's own price first).
+  const size = specSize(c.spec)
+  const price = { inrMonth: c.priceInrMonth, plan: size ? { slug: c.planSlug, size } : null }
   return applyChange(
     tenantId,
     {
       // add is a no-op when the store already has its line (a store from before the backfill gets one).
-      add: [{ kind: 'store_plan', amountPaise }],
-      amounts: [{ kind: 'store_plan', ref: '', amountPaise }],
+      add: [{ kind: 'store_plan', ...price }],
+      amounts: [{ kind: 'store_plan', ref: '', ...price }],
       interval: c.interval,
       pendingChange: { plan: { slug: c.planSlug, interval: c.interval }, spec: c.spec, applyMode: c.applyMode, ownerId: c.ownerId ?? null },
     },

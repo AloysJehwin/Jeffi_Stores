@@ -1,6 +1,7 @@
 import { forOps, serviceFields, TOOL_FIELDS } from './ops'
 import { casePorts, saveAs } from './shared'
 import type { FieldSpec, NodeSpec, OperationSpec } from './types'
+import { aboutUsNotice } from '../../about-us'
 
 const HANDOVER_OPERATIONS: readonly OperationSpec[] = [
   { value: 'agent', label: 'Hand over to an agent', description: 'Gives the contact to a saved agent until it sets an outcome or hands off.', ports: ['done', 'handed_off', 'failed'], outputs: [{ key: 'jobId', type: 'string', help: 'The agent job.' }, { key: 'status', type: 'string', help: 'completed, handed_off or failed.' }, { key: 'outcome', type: 'string', help: 'What the agent recorded.' }] },
@@ -276,6 +277,8 @@ export const AI_NODES: Record<string, NodeSpec> = {
     fields: [
       { key: 'skillId', label: 'Agent', kind: 'skill', help: 'A saved agent: its voice, facts and rules. Needed when this is a Phone Call’s agent; on its own, optional.' },
       { key: 'instruction', label: 'Instructions', kind: 'textarea', help: 'Who the agent is and what it may do; added to the saved agent’s prompt.' },
+      { key: 'aboutUsNotice', label: 'What the agent knows about us', kind: 'notice', help: aboutUsNotice() },
+      { key: 'aboutUs', label: 'Your additions', kind: 'textarea', help: 'More it should know about us, a line each; it learns them after the list above. Only for agents that talk with businesses.' },
       { key: 'message', label: 'Message to answer', kind: 'text', help: 'When it runs as a step: the text it answers, for example {{nodes.reply.text}}. Not used on a call.' },
       { key: 'greeting', label: 'Greeting', kind: 'textarea', help: "What it says first on a call. Empty keeps the agent's own greeting." },
       { key: 'language', label: 'Language', kind: 'text', help: 'e.g. {{input.language}}; empty: the agent decides.' },

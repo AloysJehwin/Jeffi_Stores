@@ -64,10 +64,11 @@ export const CHANGES: AgentModule = {
     ].join('\n'),
     whatsapp: [
       '- When they ask to change something on the site, call requestChange with their request, one call per change.',
+      '- When they send a photo for the website (their logo, their shop, their work), call usePicture with as logo, photo or work. Other files they send (a PDF, a video, a voice note) are kept for the team: say you got it and the team will look at it.',
       '- Never say a change is done unless the tool returned ok. For anything else (prices, payments, complaints), say the team will get back to them here.',
     ].join('\n'),
   },
-  tools: { voice: ['requestChange'], whatsapp: ['requestChange'] },
+  tools: { voice: ['requestChange'], whatsapp: ['requestChange', 'usePicture'] },
   reads: ['what they ask for'],
   records: ['requestChange (what they want changed)'],
   done: 'They have nothing more to change.',
@@ -123,15 +124,15 @@ export const CLAIM: AgentModule = {
 export const CALLBACK: AgentModule = {
   name: 'callback',
   title: 'Callback',
-  summary: 'Book a call back inside 09:30 to 20:30 IST and never promise what a tool did not confirm.',
+  summary: 'Book a call back inside 10:00 to 20:30 IST and never promise what a tool did not confirm.',
   text: {
     voice: [
-      '- Only when they are busy or ask you to call later: ask what day and time suits them. Turn it into an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST. Repeat the day and time back and wait for a yes.',
-      '- After the yes call scheduleCallback with that time. Never say a call is booked unless it returned ok; if it refuses a time, offer another one inside 09:30 to 20:30 IST.',
+      '- Only when they are busy or ask you to call later: ask what day and time suits them. Turn it into an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST. Repeat the day and time back and wait for a yes.',
+      '- After the yes call scheduleCallback with that time. Never say a call is booked unless it returned ok; if it refuses a time, offer another one inside 10:00 to 20:30 IST.',
       '- If WhatsApp consent is not given, never promise a WhatsApp message; say our team will call at the time agreed.',
     ].join('\n'),
     whatsapp: [
-      '- Only when they want a call: ask what day and time suit them, repeat it back, and after a clear yes call scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST. If they want a call right now, call placeCall.',
+      '- Only when they want a call: ask what day and time suit them, repeat it back, and after a clear yes call scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST. If they want a call right now, call placeCall.',
       '- Never say a call is booked unless the tool returned ok.',
     ].join('\n'),
   },

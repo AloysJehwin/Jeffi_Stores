@@ -65,6 +65,13 @@ describe('POST /api/ecom/onboard/studio/tweak', () => {
     expect((await post(GOOD)).status).toBe(401)
   })
 
+  it('refuses a Showcase: its changes go through its design step', async () => {
+    m.session.mockResolvedValue({ ...SESSION, product: 'showcase' })
+    const res = await post({ page: 'store:home', blockId: 'x', instruction: 'Make it blue' })
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
+  })
+
   it('404s for a section that is gone, 400s for a missing instruction, 409s mid-build', async () => {
     expect((await post({ ...GOOD, blockId: 'zz' })).status).toBe(404)
     expect((await post({ ...GOOD, instruction: 'a' })).status).toBe(400)
@@ -94,6 +101,16 @@ describe('POST /api/ecom/onboard/studio/tweak', () => {
       ...DOC,
       blocks: { b1: { type: 'hero', props: { label: 'Hero 2' }, id: 'b1', visibility: { hidden: true } } },
     })
+  })
+
+  it('claims at the price shown with its currency, and answers what was charged in it', async () => {
+    const charged = { amount: 0.25, currency: 'USD', text: '$0.25' }
+    m.run.mockResolvedValue({ charged })
+    const { priceInr: _p, ...body } = GOOD
+    const answer = await (await post({ ...body, price: { amount: 0.25, currency: 'USD' } })).json()
+    expect(m.claim).toHaveBeenCalledWith(SESSION, 1, { amount: 0.25, currency: 'USD' })
+    expect(answer.charged).toEqual(charged)
+    expect(answer).not.toHaveProperty('chargedInr')
   })
 
   it('402s with a top-up link on a paid-generation error, and 502s on any other failure', async () => {

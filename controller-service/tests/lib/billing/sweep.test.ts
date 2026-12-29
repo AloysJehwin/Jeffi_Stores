@@ -128,6 +128,18 @@ describe('trials', () => {
   })
 })
 
+describe('closed workspaces', () => {
+  it("leave a deleted customer's lines alone: no reminder, end or notice, and no new line for its sites", async () => {
+    await runBillingSweep()
+    const sqlOf = (frag: string) => st.calls.find(c => c.sql.includes(frag))!.sql
+    const closed = "NOT EXISTS (SELECT 1 FROM tenants t WHERE t.id = l.tenant_id AND t.status = 'terminated')"
+    for (const frag of ["last_notice IS DISTINCT FROM 'trial_ending'", "l.status = 'trial' AND l.trial_ends_at <= now()", "l.last_notice IS DISTINCT FROM 'grace_paused'", "l.kind = 'showcase_multilingual' AND l.status IN", "WHERE status = 'legacy_wallet'"]) {
+      expect(sqlOf(frag)).toContain(closed)
+    }
+    expect(sqlOf('INSERT INTO billing_lines')).toContain("t.id = s.tenant_id AND t.status <> 'terminated'")
+  })
+})
+
 describe('grace and ends', () => {
   it('pauses sites whose halted subscription ran out of grace', async () => {
     const l = line({ kind: 'showcase_site', ref: 'site-2', graceUntil: iso(Date.now() - DAY) })

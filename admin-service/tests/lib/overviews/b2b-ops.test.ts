@@ -26,8 +26,8 @@ describe('ops-kpi', () => {
   it('formats each kind', () => {
     expect(formatKpi(null, 'count')).toBe('-')
     expect(formatKpi(1234.4, 'count')).toBe('1,234')
-    expect(formatKpi(0.2959, 'money')).toBe('Rs 0.30')
-    expect(formatKpi(150000, 'money')).toBe('Rs 1,50,000')
+    expect(formatKpi(0.2959, 'money')).toBe('₹0.30')
+    expect(formatKpi(150000, 'money')).toBe('₹1,50,000')
     expect(formatKpi(0.125, 'pct')).toBe('12.5%')
     expect(formatKpi(0.5, 'hours')).toBe('30 min')
     expect(formatKpi(5, 'hours')).toBe('5.0 h')

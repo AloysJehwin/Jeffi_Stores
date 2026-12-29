@@ -4,11 +4,12 @@ import { RECORDING_KEY } from './call-events'
 import { normalizePhone } from './phone'
 
 // Deleting a contact's data on request: the contact with everything that cascades from it (calls, messages, events,
-// agent runs and tasks, jobs), its workflow runs, memory and inbox events, the typed execution rows that carry its
-// number, its Showcase on ecom (the site with its leads, sessions and preview links, its studio session, its analytics
-// events, its billing line ended) and the files only it used (call recordings, the site's uploaded pictures). The ecom
-// owner account stays, and so does the number's suppression entry, so we never call someone who asked us not to.
-// Refused while a call is live, or when the site is paid up or has a custom domain.
+// agent runs and tasks, jobs), its workflow runs, memory and inbox events, the staff bells about it, its runs or its
+// calls, the typed execution rows that carry its number, its Showcase on ecom (the site with its leads, sessions and
+// preview links, its studio session, its analytics events, its billing line ended) and the files only it used (call
+// recordings, the site's uploaded pictures, what they sent on WhatsApp). The ecom owner account stays, and so does the number's suppression entry,
+// so we never call someone who asked us not to. Refused while a call is live, or when the site is paid up or has a
+// custom domain.
 
 export class EraseRefusedError extends Error {
   constructor(message: string) {
@@ -23,6 +24,8 @@ export interface EraseResult {
   executions: number
   recordings: number
   images: number
+  /** Files they sent on WhatsApp, kept under the contact (reply-files.ts). */
+  files: number
 }
 
 const UPLOAD_KEY = /showcase\/[0-9a-f-]{36}\/(?:logo|service|work|avatar)-[0-9a-f-]{36}\.webp/g
@@ -60,9 +63,8 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
       [contactId]
     )
     if (liveCall.rowCount) await refuse('A call to this contact is live. Delete the data once it ends.')
-    recordings = (await client.query(`SELECT recording_key FROM outreach_calls WHERE contact_id = $1 AND recording_key IS NOT NULL`, [contactId])).rows
-      .map(r => r.recording_key as string)
-      .filter(k => RECORDING_KEY.test(k))
+    const calls = (await client.query(`SELECT id, recording_key FROM outreach_calls WHERE contact_id = $1`, [contactId])).rows
+    recordings = calls.map(r => r.recording_key as string | null).filter((k): k is string => !!k && RECORDING_KEY.test(k))
 
     const siteId: string | null = c.showcase_site_id
     const shared = siteId && (await client.query(`SELECT 1 FROM outreach_contacts WHERE showcase_site_id = $1 AND id <> $2 LIMIT 1`, [siteId, contactId])).rowCount
@@ -84,9 +86,14 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
       siteDeleted = true
     }
     // Workflow runs hold the contact's call transcripts and messages (steps and logs cascade); no FK reaches them.
-    await client.query(
-      `DELETE FROM workflow_runs WHERE (subject_type = 'contact' AND subject_id = $1) OR id IN (SELECT workflow_run_id FROM outreach_calls WHERE contact_id = $2::uuid AND workflow_run_id IS NOT NULL)`,
+    const runs = await client.query(
+      `DELETE FROM workflow_runs WHERE (subject_type = 'contact' AND subject_id = $1) OR id IN (SELECT workflow_run_id FROM outreach_calls WHERE contact_id = $2::uuid AND workflow_run_id IS NOT NULL) RETURNING id`,
       [contactId, contactId]
+    )
+    // Its staff bells: a step's entity_id starts with its run's id, others link to the contact, a run or a call. Whole ids only.
+    await client.query(
+      `DELETE FROM admin_notifications WHERE split_part(entity_id, ':', 1) = ANY($1::text[]) OR substring(link from '^/(?:workflows/contacts|workflows/runs|outreach/calls)/([^/?#]+)') = ANY($1::text[])`,
+      [[contactId, ...runs.rows.map(r => String(r.id)), ...calls.map(r => String(r.id))]]
     )
     await client.query(`DELETE FROM workflow_memory WHERE subject_type = 'contact' AND subject_id = $1`, [contactId])
     await client.query(`DELETE FROM workflow_events WHERE subject_type = 'contact' AND subject_id = $1`, [contactId])
@@ -110,8 +117,9 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
     client.release()
   }
   const removed = await removeFiles(recordings, images)
-  console.info(`[outreach] ${actor} deleted contact ${contactId} (${maskPhone(phone)})${siteDeleted ? ' and its Showcase' : ''}; executions cleared ${executions}; files removed ${removed.recordings + removed.images}`)
-  return { siteDeleted, executions, ...removed }
+  const files = await eraseSentFiles(contactId)
+  console.info(`[outreach] ${actor} deleted contact ${contactId} (${maskPhone(phone)})${siteDeleted ? ' and its Showcase' : ''}; executions cleared ${executions}; files removed ${removed.recordings + removed.images + files}`)
+  return { siteDeleted, executions, ...removed, files }
 }
 
 type InputRow = Record<string, unknown>
@@ -177,6 +185,16 @@ async function scrubExecutions(client: Queryable, held: HeldExecution[], phone: 
       ])
   }
   return n
+}
+
+/** Best effort, after the commit: the files they sent and their folder (the contact row is gone, nothing links to them). */
+async function eraseSentFiles(contactId: string): Promise<number> {
+  try {
+    return await (await import('./reply-files')).eraseKeptFiles(contactId)
+  } catch (e) {
+    console.warn('[outreach] erase: sent files were not removed:', (e as Error)?.message)
+    return 0
+  }
 }
 
 /** Best effort, after the commit: a file left behind is unreachable without its row. */

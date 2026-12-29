@@ -73,6 +73,18 @@ describe('MarketplaceAdsConsole', () => {
     expect(push).toHaveBeenCalledWith(expect.stringContaining('tab=import'), { scroll: false })
   })
 
+  it('says in a note that can be closed for good that there is no ads API', async () => {
+    routeFetch([[/tab=overview/, res({ data: { coverage: null } })]])
+    const { unmount } = renderAs(<MarketplaceAdsConsole channel="flipkart_ads" />)
+    expect(screen.getByRole('note')).toHaveTextContent(/no campaign API/)
+    fireEvent.click(screen.getByRole('button', { name: 'Close note' }))
+    expect(screen.queryByRole('note')).toBeNull()
+    unmount()
+    renderAs(<MarketplaceAdsConsole channel="flipkart_ads" />)
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(await screen.findByText(/Import a report from the Flipkart Ads/)).toBeInTheDocument()
+  })
+
   it('does not offer a read-only admin the import button', async () => {
     routeFetch([[/tab=overview/, res({ data: { coverage: null } })]])
     renderAs(<MarketplaceAdsConsole channel="myntra_ads" />, 'reader')

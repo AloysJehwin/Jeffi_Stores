@@ -91,6 +91,22 @@ export async function designQuote(ownerId: string, s: StudioSession | null): Pro
   return { pay, ai: ai.line, theme: theme.line }
 }
 
+/**
+ * A theme or the AI's design chosen in Your site (the draft's site.mode; none is the standard design) that is neither
+ * paid for, promised free, begun before payment moved here, made already, nor payable online: the application waits for
+ * the payment or the standard design (the wizard's rule: onboard/_studio/site-step.ts).
+ */
+export async function designUnpaid(ownerId: string): Promise<boolean> {
+  const { getDraft } = await import('@/lib/tenant-registry')
+  const mode = ((await getDraft(ownerId))?.data?.site as { mode?: string } | undefined)?.mode
+  if (mode !== 'ai' && mode !== 'theme') return false
+  const s = await getStudioSession(ownerId)
+  const paid = designPaid(s)
+  if (paid === 'ai' || paid === mode || s?.free_promised_at || s?.free_used_at) return false
+  if (s && (s.status === 'building' || Object.keys(s.pages ?? {}).length > 0)) return false
+  return (await designPay(ownerId)) !== 'ask'
+}
+
 /** Whether a ready-made theme may be applied: paid for (an AI design covers it), promised free, the free generation
  *  used before payment moved here, or not payable online. */
 export async function themeAllowed(ownerId: string, s: StudioSession): Promise<boolean> {

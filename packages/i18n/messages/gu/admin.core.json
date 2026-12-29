@@ -1786,7 +1786,7 @@
       "openReturns": "ખુલ્લી રિટર્ન વિનંતીઓ",
       "rtoInTransit": "રસ્તામાં RTO",
       "unpaidOnline": "ન ચૂકવાયેલા ઑનલાઇન ઑર્ડર",
-      "awaitingPayment": "Rs {amount} નું પેમેન્ટ બાકી",
+      "awaitingPayment": "₹{amount} નું પેમેન્ટ બાકી",
       "service": "સેવા અને રિવ્યૂ",
       "openChats": "ખુલ્લી સપોર્ટ ચેટ",
       "chatsInRange": "આ ગાળાની ચેટ",

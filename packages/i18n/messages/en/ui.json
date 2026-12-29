@@ -845,6 +845,33 @@
     "services": "Services",
     "testimonials": "Testimonials",
     "numbers": "Numbers",
+    "showAll": "Show all ({count})",
+    "map": {
+      "title": "Map of {name}",
+      "show": "Show the map",
+      "consent": "Loads Google Maps, which may set cookies.",
+      "directions": "Directions"
+    },
+    "labels": {
+      "call": "Call",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "directions": "Get directions",
+      "hours": "Hours",
+      "address": "Address",
+      "phone": "Phone",
+      "backToTop": "Back to top",
+      "sections": "Sections",
+      "viewProject": "View project",
+      "follow": "Follow us",
+      "rated": "Rated",
+      "about": "About",
+      "services": "Services",
+      "gallery": "Gallery",
+      "reviews": "Reviews",
+      "questions": "Questions",
+      "contact": "Contact"
+    },
     "leadForm": {
       "name": "Your name",
       "phone": "Phone",

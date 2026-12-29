@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { studioAiAvailable, studioOwner, studioProductOf, studioSiteOf, studioView } from '@controller/lib/site-studio/http'
-import { showcaseStudioState } from '@controller/lib/showcase-builder/studio'
+import { showcaseElsewhere, studioAiAvailable, studioOwner, studioProductOf, studioView } from '@controller/lib/site-studio/http'
 import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { designQuote, reconcileDesignOrders } from '@controller/lib/site-studio/design-payment'
 import { studioStoreContext, syncStudioStore } from '@controller/lib/site-studio/context'
@@ -19,13 +18,13 @@ export async function GET(request: NextRequest) {
   const owner = await studioOwner(request)
   if (owner instanceof NextResponse) return owner
   const fresh = request.nextUrl.searchParams.get('fresh') === '1'
-  if (studioProductOf(request) === 'showcase') return NextResponse.json(await showcaseStudioState(owner.id, studioSiteOf(request), { fresh }))
+  if (studioProductOf(request) === 'showcase') return showcaseElsewhere()
   const [session, store, available] = await Promise.all([getStudioSession(owner.id), studioStoreContext(owner.id), studioAiAvailable({ fresh })])
   const setup = request.nextUrl.searchParams.get('setup') === '1'
   const hidden = !!session && setup && !(await installedBySetup(session))
   let current = session && !hidden ? await syncStudioStore(session, store).catch(() => session) : null
-  if (setup) return NextResponse.json({ ...studioView(current), store, ai: { available } })
+  if (setup) return NextResponse.json({ ...(await studioView(current)), store, ai: { available } })
   if (current?.design_payments?.some(p => !p.payment)) current = (await reconcileDesignOrders(current).catch(() => null)) ?? current
   const quote = await designQuote(owner.id, current)
-  return NextResponse.json({ ...studioView(current), store, ai: { available }, quote })
+  return NextResponse.json({ ...(await studioView(current)), store, ai: { available }, quote })
 }

@@ -1796,7 +1796,7 @@
       "openReturns": "طلبات الإرجاع المفتوحة",
       "rtoInTransit": "RTO قيد النقل",
       "unpaidOnline": "الطلبات الإلكترونية غير المدفوعة",
-      "awaitingPayment": "Rs {amount} بانتظار الدفع",
+      "awaitingPayment": "₹{amount} بانتظار الدفع",
       "service": "الخدمة والمراجعات",
       "openChats": "محادثات الدعم المفتوحة",
       "chatsInRange": "المحادثات في الفترة",
@@ -7586,12 +7586,12 @@
     },
     "suppliers": {
       "payablesOverdue": {
-        "title": "فواتير المورّدين المتأخرة: Rs {amount}",
+        "title": "فواتير المورّدين المتأخرة: ₹{amount}",
         "sub": "{count, plural, zero {{count} فاتورة} one {فاتورة واحدة} two {فاتورتان} few {{count} فواتير} many {{count} فاتورة} other {{count} فاتورة}}"
       },
       "payablesDue": {
         "sub": "{count, plural, zero {{count} فاتورة} one {فاتورة واحدة} two {فاتورتان} few {{count} فواتير} many {{count} فاتورة} other {{count} فاتورة}}",
-        "title": "Rs {amount} مستحقة للمورّدين خلال {days} يوم القادمة"
+        "title": "₹{amount} مستحقة للمورّدين خلال {days} يوم القادمة"
       },
       "poOverdue": {
         "title": "{count, plural, zero {{count} أمر شراء} one {أمر شراء واحد} two {أمرا شراء} few {{count} أوامر شراء} many {{count} أمر شراء} other {{count} أمر شراء}} تجاوزت التاريخ المتوقع",
@@ -7888,7 +7888,7 @@
         "sub": "الأقدم: {company}، منذ {days} يوم"
       },
       "overdue": {
-        "title": "Rs {amount} مستحقة على مشتري B2B منذ أكثر من {days} يوم",
+        "title": "₹{amount} مستحقة على مشتري B2B منذ أكثر من {days} يوم",
         "sub": "{count, plural, zero {لا توجد طلبات غير مدفوعة} one {طلب واحد غير مدفوع} two {طلبان غير مدفوعين} few {{count} طلبات غير مدفوعة} many {{count} طلبًا غير مدفوع} other {{count} طلب غير مدفوع}}",
         "titleAbroad": "{amount} مستحقة على مشتري B2B منذ أكثر من {days} يوم"
       },
@@ -8052,7 +8052,7 @@
         "title": "{count, plural, zero {لا توجد أوامر شراء مرسلة بدون تاريخ توصيل متوقع} one {أمر شراء واحد مرسل بدون تاريخ توصيل متوقع} two {أمرا شراء مرسلان بدون تاريخ توصيل متوقع} few {{count} أوامر شراء مرسلة بدون تاريخ توصيل متوقع} many {{count} أمر شراء مرسل بدون تاريخ توصيل متوقع} other {{count} أمر شراء مرسل بدون تاريخ توصيل متوقع}}"
       },
       "payables": {
-        "title": "فواتير المورّدين المتأخرة: Rs {amount}",
+        "title": "فواتير المورّدين المتأخرة: ₹{amount}",
         "sub": "{count, plural, zero {{count} فاتورة} one {فاتورة واحدة} two {فاتورتان} few {{count} فواتير} many {{count} فاتورة} other {{count} فاتورة}}"
       },
       "drafts": {

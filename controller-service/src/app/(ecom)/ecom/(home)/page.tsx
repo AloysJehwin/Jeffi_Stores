@@ -12,6 +12,7 @@ import AppsGrid from '../_sections/AppsGrid'
 import ApiServices from '../_sections/ApiServices'
 import { domainAnswer, fromLabel, loadPlanFacts, plansLine } from '../_sections/plan-facts'
 import { Display, Eyebrow, Pill } from '../_ui'
+import { visitorPrices } from '../_ui/page-prices'
 import { ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
@@ -83,7 +84,7 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
 
 // In the order an owner asks: what do I get (their store, under their name), can I trust it, what is in it, can I try
 // it, how do I start, what does it cost, the questions. Tools, APIs and partners are in the footer and on /help.
-export default async function EcomLandingPage() {
+export default async function EcomLandingPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
   const { plans, matrix, fromInr } = await loadPlanFacts()
   const t = await getTranslations('controller.ecom')
   const facts = plansLine(t, fromInr)
@@ -91,9 +92,10 @@ export default async function EcomLandingPage() {
   const domain = domainAnswer(t, plans)
   const intlOpen = await intlSignupsEnabled()
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
+  const showcasePrice = (await visitorPrices((await searchParams).country, locale)).showcase_site.text
   return (
     <div className="bg-surface text-foreground relative isolate overflow-hidden">
-      <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(faqs(t, domain, pricingNote))]} />
+      <JsonLd data={[organizationLd(origin), websiteLd(origin, locale), faqLd(faqs(t, domain, pricingNote, showcasePrice))]} />
       <section className="relative">
         <HeroShapes />
         <HeroStart facts={facts} abroad={intlOpen} />
@@ -114,7 +116,7 @@ export default async function EcomLandingPage() {
       <HowItWorks fromInr={fromInr} />
       <PricingTeaser fromInr={fromInr} plans={plans.length} />
       <ApiServices />
-      <Faq domainAnswer={domain} pricingNote={pricingNote} />
+      <Faq domainAnswer={domain} pricingNote={pricingNote} showcasePrice={showcasePrice} />
     </div>
   )
 }

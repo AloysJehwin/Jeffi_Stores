@@ -1,4 +1,5 @@
 import 'server-only'
+import { RUPEE } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { chargedAt, cyclePaise, effectivePaise, lineLabels, listLines, monthlyTotal, paymentMethodsFor, type LineKind, type LineStatus, type PaymentMethod } from './lines'
 import { couponView, currentSubscription, pendingReplacement, type BillingSubscription, type LineCouponView } from './subscription'
@@ -6,6 +7,7 @@ import { addMonths, couponShare, lineOffPaise, prepaidPeriod } from './coupon-ma
 import { planSlugOf } from './coupons'
 
 // What the owner's Billing page (and GET /api/ecom/billing/subscription) shows about the workspace's subscription.
+// Every …Paise counts the smallest unit of the currency beside it (the bill's: rupees, or the store's own).
 
 export interface OverviewLine {
   id: string
@@ -13,6 +15,8 @@ export interface OverviewLine {
   ref: string
   label: string
   status: LineStatus
+  /** What its amounts count in; rupees when absent. */
+  currency?: string
   /** Monthly, after the store's included site and any lower price that has started. */
   amountPaise: number
   /** A lower price from changesAt. */
@@ -29,6 +33,7 @@ export interface OverviewSubscription {
   id: string
   status: string
   interval: 'monthly' | 'yearly'
+  currency?: string
   amountPaise: number
   currentEnd: string | null
   startAt: string | null
@@ -44,12 +49,14 @@ export interface BillingOverview {
   /** A change waiting for the owner's approval. */
   pending: (OverviewSubscription & { upfrontPaise: number }) | null
   lines: OverviewLine[]
+  /** What monthlyPaise, cyclePaise and the coupons count in: the bill's currency. */
+  currency?: string
   monthlyPaise: number
   cyclePaise: number
   methods: PaymentMethod[]
   /** Lines still paid from the wallet: the owner should subscribe (/dashboard/billing/subscribe). */
   legacy: number
-  charges: { paymentId: string; amountPaise: number; refundedPaise: number; chargedAt: string; periodEnd: string | null }[]
+  charges: { paymentId: string; currency?: string; amountPaise: number; refundedPaise: number; chargedAt: string; periodEnd: string | null }[]
   /** What the lines' coupons give back of the next charge, and their codes. Absent without one. */
   nextCoupon?: { paise: number; codes: string[] }
 }
@@ -58,6 +65,7 @@ const view = (s: BillingSubscription): OverviewSubscription => ({
   id: s.id,
   status: s.status,
   interval: s.interval,
+  currency: s.currency,
   amountPaise: s.amountPaise,
   currentEnd: s.currentEnd,
   startAt: s.startAt,
@@ -79,7 +87,7 @@ export async function billingOverview(tenantId: string): Promise<BillingOverview
     pendingReplacement(tenantId),
     controlPlanePool()
       .query(
-        `SELECT razorpay_payment_id, amount_paise, refunded_paise, charged_at, period_end FROM billing_charges WHERE tenant_id = $1 ORDER BY charged_at DESC LIMIT 12`,
+        `SELECT razorpay_payment_id, currency, amount_paise, refunded_paise, charged_at, period_end FROM billing_charges WHERE tenant_id = $1 ORDER BY charged_at DESC LIMIT 12`,
         [tenantId]
       )
       .catch(() => ({ rows: [] as any[] })),
@@ -98,6 +106,7 @@ export async function billingOverview(tenantId: string): Promise<BillingOverview
       ref: l.ref,
       label: label(l),
       status: l.status,
+      currency: l.currency,
       amountPaise: chargedAt(l, at) || l.status === 'trial' ? effectivePaise(l, lines, at) : l.amountPaise,
       nextAmountPaise: l.nextAmountPaise,
       changesAt: l.changesAt,
@@ -106,12 +115,14 @@ export async function billingOverview(tenantId: string): Promise<BillingOverview
       graceUntil: l.graceUntil,
       ...(coupons?.lines.has(l.id) ? { coupon: coupons.lines.get(l.id) } : {}),
     })),
+    currency: current?.currency ?? lines[0]?.currency ?? RUPEE,
     monthlyPaise: monthly,
     cyclePaise: cyclePaise(monthly, interval),
     methods: paymentMethodsFor(),
     legacy: lines.filter(l => l.status === 'legacy_wallet').length,
     charges: charges.rows.map((c: any) => ({
       paymentId: c.razorpay_payment_id,
+      currency: String(c.currency ?? RUPEE).trim(),
       amountPaise: Number(c.amount_paise),
       refundedPaise: Number(c.refunded_paise),
       chargedAt: new Date(c.charged_at).toISOString(),

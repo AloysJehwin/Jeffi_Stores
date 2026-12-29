@@ -12,6 +12,7 @@ import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
 import { NoteMark, TitleIcon, figureFit, figureStep, sizeOf } from './own-card'
 import { badgeCls, type Tone } from './tones'
+import { changeStr } from './format'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
 import { useOnePopup } from '@/hooks/useOnePopup'
@@ -121,7 +122,7 @@ export function Kpi({
           {delta != null && (
             <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
               {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {deltaText ?? <>{(delta * 100).toFixed(1)}%</>}
+              {deltaText ?? changeStr(delta * 100)}
             </span>
           )}
           {/* Shortened in a narrow card rather than spilling out of it. */}
@@ -273,6 +274,8 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
       measure()
     })
     ro.observe(el)
+    // A tab grows without the line changing width: its count arrives with the data.
+    for (const tab of Array.from(el.children)) ro.observe(tab)
     return () => ro.disconnect()
   }, [n])
   useEffect(() => {
@@ -814,6 +817,28 @@ const HIDE_UNDER = {
 // overflow-wrap:anywhere, not break-words: it also lets an unbroken token (a URL, an SKU) shrink the column.
 const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'}`
 
+/** Whether a table scrolls sideways further than its end edge shows. */
+function useGoesOn(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!on || !el) return
+    const look = () => setMore(scrolled(el) + el.clientWidth < el.scrollWidth - 2)
+    look()
+    el.addEventListener('scroll', look, { passive: true })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look)
+    for (const box of [el, el.firstElementChild]) if (box) ro?.observe(box)
+    return () => {
+      el.removeEventListener('scroll', look)
+      ro?.disconnect()
+    }
+  }, [on])
+  return [ref, more] as const
+}
+// Phones have no scrollbar to tell it: the end fades out instead.
+const GOES_ON = 'max-md:[mask-image:linear-gradient(to_left,transparent,black_2rem)] max-md:rtl:[mask-image:linear-gradient(to_right,transparent,black_2rem)]'
+
 // A table inside a section: a fixed page of rows with ‹ › arrows, never an endless list.
 export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_SIZE, noun }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; empty?: string; pageSize?: number; noun?: string }) {
   const [sortKey, setSortKey] = useState<string | null>(null)
@@ -829,12 +854,13 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
     return desc ? s.reverse() : s
   }, [rows, cols, sortKey, desc])
   const { shown, pager } = usePagedRows(sorted, pageSize, `${sortKey}|${desc}`)
+  const [box, more] = useGoesOn(rows.length > 0)
   if (!rows.length) return <Empty msg={empty} />
   // Only a table that hides columns measures itself: inline-size containment would collapse one inside a shrink-to-fit box.
   const measured = cols.some(c => c.hideUnder)
   return (
     <div className={`min-w-0 ${measured ? '[container-type:inline-size]' : ''}`}>
-      <div className="overflow-x-auto">
+      <div ref={box} className={`overflow-x-auto ${more ? GOES_ON : ''}`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border-default text-xs text-foreground-muted">

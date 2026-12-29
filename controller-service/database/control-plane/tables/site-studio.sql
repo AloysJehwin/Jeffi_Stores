@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS public.site_studio_sessions (
     design_kind   character varying(8),                            -- ai|theme: what was paid for (ai covers a theme too)
     design_payments jsonb NOT NULL DEFAULT '[]'::jsonb,            -- its Razorpay orders: {order, payment?, kind, theme?, inr, gst, at, paidAt?, coupon?}; free with a coupon: order and payment 'coupon:…', inr 0
     free_promised_at timestamp with time zone,                     -- told it was free once the plan is paid (2026-12-25 migration)
+    spent_before_inr numeric(10,4),                                -- a Showcase's spend before its site budget, set aside (2026-12-29 migration)
     tweaks_today  integer NOT NULL DEFAULT 0,
     tweaks_day    date,
     tenant_id     uuid,                                            -- the store it was installed into

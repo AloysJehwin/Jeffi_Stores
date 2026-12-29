@@ -635,6 +635,17 @@ export default function AdminAuditClient() {
     return out
   }, [events])
 
+  const reload = {
+    audit: null,
+    mail_log: { busy: mailLoading, run: loadMailLog },
+    sms_log: { busy: smsLoading, run: loadSmsLog },
+    whatsapp_log: { busy: waLoading, run: loadWaLog },
+    cron: { busy: cronLoading, run: () => loadCronJobs() },
+  }[pageTab]
+  const refresh = reload && <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={reload.busy} onClick={reload.run} />
+  // On phones a log's button waits behind its list's "…" instead of taking a line of its own.
+  const phoneRefresh = <div className="hidden max-md:contents">{refresh}</div>
+
   // Each card's own event: a group's is the one it shows.
   const cardEvents = useMemo<AuditEvent[]>(() => rows.map(r => (r.kind === 'event' ? r : r.representative)), [rows])
   const activity = useActivityDetails(cardEvents)
@@ -674,29 +685,19 @@ export default function AdminAuditClient() {
           ]}
           value={pageTab}
           onChange={setPageTab}
-          actions={
-            pageTab === 'mail_log' ? (
-              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={mailLoading} onClick={loadMailLog} />
-            ) : pageTab === 'sms_log' ? (
-              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={smsLoading} onClick={loadSmsLog} />
-            ) : pageTab === 'whatsapp_log' ? (
-              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={waLoading} onClick={loadWaLog} />
-            ) : pageTab === 'cron' ? (
-              <IconButton icon={RefreshCw} label={t('audit.refresh')} busy={cronLoading} onClick={() => loadCronJobs()} />
-            ) : null
-          }
+          actions={pageTab === 'cron' ? refresh : refresh && <div className="max-md:hidden">{refresh}</div>}
         />
       </div>
 
       {pageTab === 'mail_log' && (
-        <div className="max-md:flex max-md:flex-col">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 max-md:hidden">
             <p className="text-sm text-foreground-muted">
               {t('audit.mail.intro')}
             </p>
           </div>
 
-          <div className="mb-4 max-md:order-first">
+          <div className="mb-4">
             <ListFilters
               entity="logs.email" cards="audit.email.kpis"
               windowDays={LOG_DEFAULT_DAYS}
@@ -705,7 +706,9 @@ export default function AdminAuditClient() {
               search={EMAIL_LOG_SEARCH}
               noun={t('audit.nouns.emailsTitle')}
               exportable={canExport}
-            />
+            >
+              {phoneRefresh}
+            </ListFilters>
           </div>
           <LogWindowNote meta={mailMeta} kind="emails" />
 
@@ -823,12 +826,12 @@ export default function AdminAuditClient() {
       )}
 
       {pageTab === 'sms_log' && (
-        <div className="max-md:flex max-md:flex-col">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 max-md:hidden">
             <p className="text-sm text-foreground-muted">{t('audit.message.smsIntro')}</p>
           </div>
 
-          <div className="mb-4 max-md:order-first">
+          <div className="mb-4">
             <ListFilters
               entity="logs.sms" cards="audit.sms.kpis"
               windowDays={LOG_DEFAULT_DAYS}
@@ -837,7 +840,9 @@ export default function AdminAuditClient() {
               search={MESSAGE_LOG_SEARCH}
               noun={t('audit.nouns.messagesTitle')}
               exportable={canExport}
-            />
+            >
+              {phoneRefresh}
+            </ListFilters>
           </div>
           <LogWindowNote meta={smsMeta} kind="messages" />
 
@@ -856,12 +861,12 @@ export default function AdminAuditClient() {
       )}
 
       {pageTab === 'whatsapp_log' && (
-        <div className="max-md:flex max-md:flex-col">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 max-md:hidden">
             <p className="text-sm text-foreground-muted">{t('audit.message.whatsappIntro')}</p>
           </div>
 
-          <div className="mb-4 max-md:order-first">
+          <div className="mb-4">
             <ListFilters
               entity="logs.whatsapp" cards="audit.whatsapp.kpis"
               windowDays={LOG_DEFAULT_DAYS}
@@ -870,7 +875,9 @@ export default function AdminAuditClient() {
               search={MESSAGE_LOG_SEARCH}
               noun={t('audit.nouns.messagesTitle')}
               exportable={canExport}
-            />
+            >
+              {phoneRefresh}
+            </ListFilters>
           </div>
           <LogWindowNote meta={waMeta} kind="messages" />
 

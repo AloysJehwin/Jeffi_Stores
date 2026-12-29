@@ -331,7 +331,7 @@
     "tareG": "Tare (g)",
     "tareHint": "Weight of the empty package.",
     "maxG": "Max weight (g)",
-    "costRs": "Cost (Rs)",
+    "costRs": "Cost (₹)",
     "barcode": "Barcode",
     "cancel": "Cancel",
     "save": "Save",

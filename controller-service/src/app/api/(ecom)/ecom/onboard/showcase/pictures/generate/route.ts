@@ -10,8 +10,9 @@ export const maxDuration = 300
 const GONE = 'That site could not be found.'
 
 // A picture made by AI for a Showcase. GET ?siteId=: its price and whether the wallet covers it.
-// POST { siteId, words, shape, priceInr }: makes one → { url, alt, chargedInr }. `priceInr` is the price shown; the
-// wallet is charged only when the picture is ready.
+// POST { siteId, words, shape, price }: makes one → { url, alt, charged }. `price` is the price shown, { amount,
+// currency }, or `priceInr` in rupees; the wallet is charged only when the picture is ready. An answer in rupees carries
+// them as …Inr too (lib/showcase/price-view.ts).
 
 export async function GET(request: NextRequest) {
   const owner = await studioOwner(request)
@@ -28,6 +29,6 @@ export async function POST(request: NextRequest) {
   if (!site) return fail(GONE, 404)
   const words = typeof body?.words === 'string' ? body.words.replace(/\s+/g, ' ').trim().slice(0, 400) : ''
   if (words.length < 3) return fail('Say what the picture should show.')
-  const r = await makePicture(site, words, shapeFrom(body?.shape), body?.priceInr)
-  return r.ok ? NextResponse.json({ url: r.url, alt: r.alt, chargedInr: r.chargedInr }) : fail('The picture could not be made.', r.status, { code: r.code, ...r.extra })
+  const r = await makePicture(site, words, shapeFrom(body?.shape), body?.price ?? body?.priceInr)
+  return r.ok ? NextResponse.json({ url: r.url, alt: r.alt, chargedInr: r.chargedInr, charged: r.charged }) : fail('The picture could not be made.', r.status, { code: r.code, ...r.extra })
 }

@@ -345,6 +345,7 @@ async function failAndRefund(o: DomainOrder, reason: string): Promise<DomainOrde
       category: 'domain',
       externalRef: `domain_refund:${o.id}`,
       note: `Refund: ${o.domain} could not be registered`,
+      refundOf: o.charge_ref,
     })
     if (!r.ok) throw new Error(`refund failed: ${r.error}`)
     refunded = o.price_inr

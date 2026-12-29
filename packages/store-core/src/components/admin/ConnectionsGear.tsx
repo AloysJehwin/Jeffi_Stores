@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { Settings, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { portalRoot } from '@/lib/shared/portal-root'
 
 export type ConnectionState = 'connected' | 'pending' | 'none'
 
@@ -60,7 +62,8 @@ export default function ConnectionsGear({
         />
       </button>
 
-      {open && (
+      {/* At the page's root: on phones the gear waits in the closed "…" menu, where nothing shows. */}
+      {open && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8"
           onClick={() => onOpenChange(false)}
@@ -82,7 +85,7 @@ export default function ConnectionsGear({
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label={tc('actions.close')}
-                className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
+                className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary max-md:relative max-md:hit-44"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -96,7 +99,8 @@ export default function ConnectionsGear({
               {children}
             </div>
           </div>
-        </div>
+        </div>,
+        portalRoot()
       )}
     </>
   )

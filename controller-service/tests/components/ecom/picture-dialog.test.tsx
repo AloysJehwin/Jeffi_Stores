@@ -171,6 +171,32 @@ describe('PictureDialog', () => {
     expect(screen.getByRole('button', { name: 'Make it for ₹25' })).toBeTruthy()
   })
 
+  it('in a wallet of another currency it says, sends and refuses the price in that currency, never in rupees', async () => {
+    const usd = (amount: number) => ({ amount, currency: 'USD', text: `$${amount.toFixed(2)}` })
+    answers['GET generate'] = { body: { price: usd(0.25), balance: usd(4.1), topUpUrl: '/dashboard/wallet', canPay: true } }
+    answers['POST generate'] = { status: 409, body: { code: 'price_changed', price: usd(0.3) } }
+    openAi({ siteId: 's-usd' })
+    expect(await screen.findByText(/^\$0\.25 from your wallet, .*Your balance: \$4\.10\.$/)).toBeTruthy()
+    fireEvent.click(button('Make it for $0.25'))
+    expect(await screen.findByText(/The price is now \$0\.30/)).toBeTruthy()
+    expect(calls.find(c => c.method === 'POST')!.body).toEqual({ siteId: 's-usd', words: 'Brownies', shape: 'landscape', price: { amount: 0.25, currency: 'USD' } })
+    answers['POST generate'] = { status: 402, body: { code: 'wallet_low', price: usd(0.3), balance: usd(0.1) } }
+    fireEvent.click(button('Make it for $0.30'))
+    expect(await screen.findByText('Your wallet does not have $0.30 for a picture yet.')).toBeTruthy()
+    expect(screen.getByText(/Your balance: \$0\.10\.$/)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('₹')
+  })
+
+  it('reads rupees the same once the answer names the currency too', async () => {
+    const inr = (amount: number) => ({ amount, currency: 'INR', text: `₹${amount}` })
+    answers['GET generate'] = { body: { priceInr: 20, price: inr(20), balanceInr: 90, balance: inr(90), topUpUrl: '/dashboard/wallet', canPay: true } }
+    openAi({ siteId: 's-inr' })
+    expect(await screen.findByText(/^₹20 from your wallet, .*Your balance: ₹90\.$/)).toBeTruthy()
+    fireEvent.click(button('Make it for ₹20'))
+    await screen.findByRole('button', { name: 'Use this picture' })
+    expect(calls.find(c => c.method === 'POST')!.body).toMatchObject({ priceInr: 20, price: { amount: 20, currency: 'INR' } })
+  })
+
   it('needs the site’s draft before making one', () => {
     open({ siteId: null })
     fireEvent.click(screen.getByRole('tab', { name: 'Make with AI' }))

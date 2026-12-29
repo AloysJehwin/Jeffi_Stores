@@ -84,7 +84,7 @@ const ANY_POINT_VOICE = (tools: readonly string[]) =>
   [
     'AT ANY POINT',
     '- "Stop calling", "don\'t call me", "remove my number" or anything like it: call optOut at once and nothing else.',
-    ...(tools.includes('scheduleCallback') ? ['- Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 09:30 and 20:30. It is now {{now_ist}} IST.'] : []),
+    ...(tools.includes('scheduleCallback') ? ['- Busy or "call later": scheduleCallback with an ISO 8601 time in IST (+05:30) between 10:00 and 20:30. It is now {{now_ist}} IST.'] : []),
     '- If WhatsApp consent is not given, never promise a WhatsApp message; say our team will call back.',
   ].join('\n')
 

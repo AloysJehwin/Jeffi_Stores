@@ -36,9 +36,10 @@ import { getEditableHomepage, getHomepageDraftSummary, homepageDrafts, type Draf
 import { loadHeroData, loadSectionOptions } from '@/lib/catalog/homepage-editor-options'
 import { siteBuilderEnabled } from '@/lib/site/store'
 import { storeHasApp } from '@/lib/site/app-surface'
-import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
+import SiteBuilderTabs, { MakeLiveAction } from '@/components/admin/site-builder/SiteBuilderTabs'
 import { Badge, PageHeader, TabStrip } from '@/components/admin/kit'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
+import ClosableNote from '@/components/ui/ClosableNote'
 import { resnapshotHomepageSession, startHomepageDraft } from './actions'
 
 // The kit's tabCls is client-only; same classes, usable from this server page.
@@ -143,7 +144,7 @@ export default async function HomepagePage({
   }
 
   const pill = (on: boolean) =>
-    `flex items-center gap-1.5 px-3 text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
+    `flex items-center gap-1.5 px-3 max-md:px-2 text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
   const deviceTabs = (
     <div role="tablist" aria-label={t('homepage.page.deviceLabel')} className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
       {surfaces.map(s => (
@@ -168,7 +169,7 @@ export default async function HomepagePage({
           aria-selected={false}
           aria-disabled="true"
           title={businessNeeds ? t('homepage.page.businessComesWith', { plan: businessNeeds }) : t('homepage.page.notInPlan')}
-          className="flex items-center gap-1.5 px-3 text-xs font-medium rounded-md text-foreground-muted opacity-70 cursor-not-allowed"
+          className="flex items-center gap-1.5 px-3 max-md:px-2 text-xs font-medium rounded-md text-foreground-muted opacity-70 cursor-not-allowed"
         >
           <Lock className="w-3 h-3" aria-hidden="true" />
           {/* i18n-keys: admin.core.homepage.page.audiences.* */}
@@ -208,6 +209,7 @@ export default async function HomepagePage({
               <Badge tone="amber">{t('homepage.page.openDrafts', { count: drafts.length })}</Badge>
             ) : null
           }
+          actions={<MakeLiveAction live={siteBuilderOn ? 'site' : 'homepage'} siteStarted={siteStarted} />}
         />
         <SiteBuilderTabs
           active="homepage"
@@ -217,12 +219,13 @@ export default async function HomepagePage({
           siteStarted={siteStarted}
         />
 
-        {/* One tab line: Editor / Drafts / Translations, then the page tabs; Store / Business and Preview on the right. */}
+        {/* One tab line: Editor / Drafts / Translations, then the page tabs; the switches and Preview on the right (phones: on
+            the line under it). */}
         <TabStrip
           selected={showDrafts ? 'drafts' : showTranslations ? 'translations' : page}
           actions={
             <>
-              <div className="hidden sm:contents">
+              <div className="flex w-full flex-wrap items-center justify-between gap-1.5 md:contents">
                 {editing && deviceTabs}
                 {audienceTabs}
               </div>
@@ -253,11 +256,6 @@ export default async function HomepagePage({
             )
           })}
         </TabStrip>
-        {/* Phones: the switches take their own row so the page tabs keep the tab line. */}
-        <div className="flex flex-wrap items-center gap-2 sm:hidden">
-          {editing && deviceTabs}
-          {audienceTabs}
-        </div>
 
         {showDrafts ? (
           <PageDrafts type="homepage">
@@ -268,9 +266,7 @@ export default async function HomepagePage({
         ) : (
           <>
         {draftGone && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm text-foreground">
-            {t('homepage.page.draftGone')}
-          </p>
+          <ClosableNote id={`homepage-draft-gone:${askedDraft}`}>{t('homepage.page.draftGone')}</ClosableNote>
         )}
         {!draftId && (
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
@@ -280,20 +276,20 @@ export default async function HomepagePage({
                 {t('homepage.page.liveHelp')}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <form action={startHomepageDraft} className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+              <form action={startHomepageDraft} className="flex items-center gap-2 max-md:w-full">
                 {tabFields}
                 <input type="hidden" name="_new" value="1" />
-                <input name="_title" maxLength={120} placeholder={t('homepage.page.draftName')} className="control-sm w-44 border border-border-secondary bg-surface px-2 text-xs" />
+                <input name="_title" maxLength={120} placeholder={t('homepage.page.draftName')} className="control-sm w-44 border border-border-secondary bg-surface px-2 text-xs max-md:min-w-0 max-md:flex-1" />
                 <button type="submit" className="control-sm inline-flex items-center border border-border-secondary bg-surface text-xs text-foreground-secondary hover:bg-surface-secondary">
                   {t('homepage.page.newDraft')}
                 </button>
               </form>
               {myDraft && (
-                <form action={startHomepageDraft}>
+                <form action={startHomepageDraft} className="max-md:w-full">
                   {tabFields}
                   <input type="hidden" name="_draft" value={myDraft.id} />
-                  <button type="submit" className="control-sm inline-flex items-center bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600">
+                  <button type="submit" className="control-sm inline-flex items-center bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600 max-md:w-full max-md:justify-center">
                     {t('homepage.page.continueDraft')}
                   </button>
                 </form>
@@ -315,7 +311,7 @@ export default async function HomepagePage({
 
         <HomepageLockBanner />
         {siteBuilderOn && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+          <ClosableNote id="homepage-site-builder-live">
             {t.rich('homepage.page.siteBuilderLive', {
               link: chunks => (
                 <Link href={ap('/admin/settings/site-builder', host)} className="font-medium underline">
@@ -323,9 +319,8 @@ export default async function HomepagePage({
                 </Link>
               ),
             })}
-          </div>
+          </ClosableNote>
         )}
-
 
         {/* Keyed by homepage, page and device: both managers seed their state from props once. */}
         <HomepageSectionManager

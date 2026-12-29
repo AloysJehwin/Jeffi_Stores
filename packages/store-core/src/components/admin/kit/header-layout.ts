@@ -14,9 +14,9 @@ export const headerText = 'min-w-0 flex-1 max-md:min-h-control max-md:py-0.5'
 
 export const headerH1 = 'min-w-0 break-words text-2xl font-bold text-foreground max-md:line-clamp-2 max-md:text-xl max-md:leading-7'
 
-/** The leading icon, logo or avatar: as given from md up; on phones a 28px box (a 24px glyph) on the title's first line. */
+/** The leading icon, logo or avatar: as given from md up; on phones a 28px box (a 24px glyph, initials at 12px) on the title's first line. */
 export const headerMedia =
-  'contents max-md:mt-0.5 max-md:grid max-md:size-7 max-md:shrink-0 max-md:place-items-center max-md:overflow-hidden max-md:rounded-lg max-md:empty:hidden max-md:[&>svg]:!size-6 max-md:[&>:not(svg)]:!size-7 max-md:[&>:not(svg)]:!rounded-lg'
+  'contents max-md:mt-0.5 max-md:grid max-md:size-7 max-md:shrink-0 max-md:place-items-center max-md:overflow-hidden max-md:rounded-lg max-md:empty:hidden max-md:[&>svg]:!size-6 max-md:[&>:not(svg)]:!size-7 max-md:[&>:not(svg)]:!rounded-lg max-md:[&>:not(svg)]:!text-xs'
 
 /** The action row with the page's states on the line below it, both at the end side. On phones the two are lines of the
  * header itself: the buttons beside the title, the states across the page under it. */

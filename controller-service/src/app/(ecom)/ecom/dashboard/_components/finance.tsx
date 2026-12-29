@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, formatMoney, intlTag } from '@jeffi/i18n'
+import { minorDigits, shownMinor } from '@jeffi/pricing'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import type { CodeTranslator } from '@/lib/i18n/code-label'
@@ -23,6 +24,13 @@ export function fmt(n: number) {
 }
 /** A wallet's balance: fmt, with a minus below zero. */
 export const fmtBalance = (n: number) => (n < 0 ? '−' : '') + fmt(n)
+/** A cost in rupees and the wallet's balance, for one sentence: as the Wallet page shows the wallet when `wallet` is given
+ *  (its balance as shown, the cost at what a rupee is worth in its currency), else in rupees. */
+export function costAndBalance(costInr: number, balanceInr: number, wallet?: { balance: number; currency: string; perInr: number } | null) {
+  if (!wallet) return { cost: fmt(costInr), balance: fmtBalance(balanceInr) }
+  const c = wallet.currency
+  return { cost: fmtIn(shownMinor(costInr, wallet) / 10 ** minorDigits(c), c), balance: (wallet.balance < 0 ? '−' : '') + fmtIn(wallet.balance, c) }
+}
 /** fmt in a store's currency: rupees read exactly as fmt. */
 export function fmtIn(n: number, currency?: string | null, locale?: string) {
   const c = currency?.trim().toUpperCase() || DEFAULT_CURRENCY
@@ -144,15 +152,16 @@ export function MoneyTiles({
 }: {
   /** The adjustable area the tiles stand in (widgets/WidgetArea). */
   area: string
-  balance: { label: string; value: number }
+  /** `currency`: the balance's own (the wallet's as the Wallet page shows it), rupees without one. */
+  balance: { label: string; value: number; currency?: string | null }
   totals: { gross: number; tenantShare: number; commission: number; fees: number }
-  /** The totals' currency, the store's; the balance stays in rupees. */
+  /** The totals' currency, the store's. */
   currency?: string | null
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const tiles = [
-    { key: 'balance', label: balance.label, value: balance.value, accent: true },
+    { key: 'balance', label: balance.label, value: balance.value, currency: balance.currency, accent: true },
     { key: 'gross', label: t('transactions.tiles.gross'), value: totals.gross, currency },
     { key: 'earnings', label: t('transactions.tiles.earnings'), value: totals.tenantShare, currency },
     { key: 'fees', label: t('transactions.tiles.fees'), value: totals.commission + totals.fees, currency },

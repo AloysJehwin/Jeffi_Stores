@@ -14,13 +14,14 @@ import {
 import { loadUsdInr } from '@/lib/billing/fx'
 import { commissionPct } from '@/lib/payments/razorpay-route'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
-import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from '@controller/lib/region/signup-countries'
+import { HOME_COUNTRY, SIGNUP_ALLOWLIST } from '@controller/lib/region/signup-countries'
 import { planPricesFor } from '@controller/lib/region/plan-prices'
-import { addonAmount, bookMoney, bookPlan, fromAmount, localAmount, unitAmount } from '@controller/lib/region/plan-price-book'
+import { addonAmount, bookMoney, bookPlan, fromAmount, localAmount } from '@controller/lib/region/plan-price-book'
+import { customDesignOn } from '@controller/lib/showcase-custom/switch'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 import { firstCouponPayment } from '@controller/lib/billing/coupon-math'
 import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
-import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
+import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import PricingCards from './PricingCards'
 import UnitPrices from './UnitPrices'
 import CountryPicker from './CountryPicker'
@@ -28,7 +29,9 @@ import { Usd, UsdPrices } from './UsdPrices'
 import { ApiArt, FaqList, ScrollItem, ScrollRow, ShowcaseArt } from './PricingMotion'
 import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { Eyebrow } from '../_ui'
+import { pagePrices } from '../_ui/page-prices'
 import { SHOWCASE_SIGNUP } from '../_ui/ShowcaseOffer'
+import { visitorCountry } from '../_visitor/country'
 import { domainAllowanceText, domainAnswer, inrPrice } from '../_sections/plan-facts'
 import { groupLabel, rowLabel } from './rows'
 
@@ -60,13 +63,12 @@ function Dash({ label }: { label: string }) {
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
   const [{ country: asked }, intlOpen] = await Promise.all([searchParams, intlSignupsEnabled()])
-  // India unless sign-ups from abroad are open and the visitor picked a country they are open to.
-  const wanted = normalCountry(asked)
-  const country = intlOpen && SIGNUP_ALLOWLIST.includes(wanted) ? wanted : HOME_COUNTRY
-  const [plans, matrix, book, fx] = await Promise.all([
+  const country = visitorCountry(asked, intlOpen)
+  const [plans, matrix, book, showcase, fx] = await Promise.all([
     listPlans('store', { cached: true }),
     planFeatureMatrix(),
     planPricesFor(country).catch(() => null),
+    pagePrices({ country }),
     loadUsdInr().catch(() => null),
   ])
   const t = await getTranslations('controller.ecom')
@@ -108,16 +110,12 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   }
   const addonPrice = (id: 'ad_free' | 'messaging') => (book ? addonAmount(book, id)?.total : undefined)
   const perMonth = (n: number | undefined) => (n == null ? null : t('pricing.perMonth', { price: money(n) }))
-  const showcasePrice = (book && addonAmount(book, 'showcase_site')?.total) ?? SHOWCASE_PRICE_INR
-  const showcaseLanguages = (book && addonAmount(book, 'showcase_multilingual')?.total) ?? SHOWCASE_MULTILINGUAL_PRICE_INR
-  // The design made only for the owner is sold only while its switch is on (showcase-custom's customDesignOn(), once merged).
-  const ownDesign = /^(1|true|on|yes)$/i.test((process.env.SHOWCASE_CUSTOM_DESIGN ?? '').trim())
-    ? ((book && unitAmount(book, 'showcase_redesign')) ?? SHOWCASE_REDESIGN_PRICE_INR)
-    : null
+  const { showcase_site: site, showcase_multilingual: languages, showcase_redesign: ownDesign } = showcase
   const showcaseCosts = [
-    { label: t('pricing.noStore.showcaseSite'), price: t('pricing.noStore.showcaseSitePrice', { days: SHOWCASE_TRIAL_DAYS, price: money(showcasePrice) }), inr: showcasePrice },
-    { label: t('pricing.noStore.showcaseLanguages'), price: t('pricing.noStore.showcaseLanguagesPrice', { price: money(showcaseLanguages) }), inr: showcaseLanguages },
-    ...(ownDesign == null ? [] : [{ label: t('pricing.noStore.showcaseOwnDesign'), price: t('pricing.noStore.showcaseOwnDesignPrice', { price: money(ownDesign) }), inr: ownDesign }]),
+    { label: t('pricing.noStore.showcaseSite'), price: t('pricing.noStore.showcaseSitePrice', { days: SHOWCASE_TRIAL_DAYS, price: site.text }), cost: site },
+    { label: t('pricing.noStore.showcaseLanguages'), price: t('pricing.noStore.showcaseLanguagesPrice', { price: languages.text }), cost: languages },
+    // The design made only for the owner, while it is on sale.
+    ...(customDesignOn() ? [{ label: t('pricing.noStore.showcaseOwnDesign'), price: t('pricing.noStore.showcaseOwnDesignPrice', { price: ownDesign.text }), cost: ownDesign }] : []),
   ]
   // What we keep of a sale through our payment account, at the rate settlements use; India only, shown once the founder says so.
   const saleFee = india && /^(1|true|on|yes)$/i.test((process.env.ECOM_PRICING_SALE_FEE ?? '').trim())
@@ -425,7 +423,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                         <dt className="min-w-0 text-foreground-secondary">{c.label}</dt>
                         <dd className="ms-auto text-end font-semibold tabular-nums text-foreground">
                           {c.price}
-                          <Usd inr={inRupees ? c.inr : undefined} className="ms-2 font-normal text-foreground-muted" />
+                          <Usd inr={c.cost.currency === PLATFORM_CURRENCY ? c.cost.amount : undefined} className="ms-2 font-normal text-foreground-muted" />
                         </dd>
                       </div>
                     ))}

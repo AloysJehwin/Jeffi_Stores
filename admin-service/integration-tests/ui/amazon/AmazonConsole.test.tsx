@@ -57,7 +57,7 @@ describe('AmazonConsole', () => {
 
   it('lets the store choose its products before the account is connected', () => {
     show(false)
-    expect(screen.getByText(/isn't connected|not connected/i)).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent(/not connected/i)
     expect(screen.getByText('products:amazon:products')).toBeInTheDocument()
     expect(screen.queryByRole('tab')).toBeNull()
   })

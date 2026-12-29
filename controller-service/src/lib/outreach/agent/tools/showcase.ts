@@ -4,12 +4,11 @@ import * as build from '../../build'
 import { missingOf } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
 import { heldBrief, readFacts } from '../../build/facts'
-import type { RevisionAsk } from '../../build/revision'
 import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
 import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, type FactsRow } from '../../lead-facts'
+import { customDesignOn, spokenPrice } from '../../offer'
 import { LINES } from '../../prompt'
-import { LANGUAGES } from '../../types'
 import { sendQuota } from '../guards'
 import { previewSent, siteLinkSent, siteLive, siteOf, testSince } from '../site-state'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
@@ -47,25 +46,36 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s
 
 /**
  * What the run was given as the build's seed: the listing's real numbers (google_rating, review_count, years_running),
- * the city, category, address, opening hours and map link, without another business's (sameBusinessFacts). Notes stay
- * out: they may be written for the caller. The lead row's own are read by the build from the contact.
+ * the city, category, address, opening hours, map link, what customers like and the reviews pasted on the start form, without another
+ * business's (sameBusinessFacts). Notes stay out: they may be written for the caller. The lead row's own are read by the build from the contact.
  */
 export function previewSeed(job: { inputs?: unknown; context?: unknown } | null, contact?: FactsRow): build.BuildSeed | undefined {
   const given = jobFacts(job)
   const i = contact ? sameBusinessFacts(contact, given) : given
-  const out: build.BuildSeed = readFacts({
+  // No reviews go in, so none come out as a list: the pasted text is passed on below.
+  const { reviews: _none, ...facts } = readFacts({
     rating: i.google_rating ?? i.rating,
     reviewCount: i.review_count ?? i.reviewCount,
     yearsRunning: i.years_running ?? i.yearsRunning,
     address: i.address,
     mapsUrl: i.google_maps_url ?? i.maps_url ?? i.mapsUrl,
+    ratingSource: i.rating_source ?? i.ratingSource,
+    // What they sell, one per line (the start form's "Services or products"): they lead the site's services.
+    services: i.services,
   })
+  const out: build.BuildSeed = facts
   const city = text(i.city, 80)
   const category = text(i.category, 120)
   const hours = text(i.hours ?? i.opening_hours, 160)
   if (city) out.city = city
   if (category) out.whatTheyDo = category
   if (hours) out.hours = hours
+  // What customers like, one per line (the start form's customers_like): the site's highlights.
+  const liked = typeof i.customers_like === 'string' ? i.customers_like.split('\n').map(l => text(l, 200)).filter(Boolean).slice(0, 6) : []
+  if (liked.length) out.highlights = liked
+  // Reviews pasted on the start form, as typed and at most 20,000 characters, as the workflow's preview step passes them: the build reads them.
+  const reviews = typeof i.reviews === 'string' ? i.reviews.trim().slice(0, 20000) : ''
+  if (reviews) out.reviews = reviews
   return Object.keys(out).length ? out : undefined
 }
 
@@ -163,27 +173,24 @@ const CALLED_WORDS = /\b(this|same|that|current|called|calling|dialled|dialed|wh
 const NO_NAME_YET = 'Saved, but the website is not started: it needs the name of their business. Ask for it.'
 
 const OWNED = 'The site is theirs now (they claimed it), so it does not change from this call.'
-const DASHBOARD = 'It does not go live by itself: they review it on their Showcase dashboard and publish it or discard it there. Do not say the site has changed.'
 
-/** For a site its owner claimed: what came of what they said (build/revision.ts), in the agent's words. */
-function ownedNote(revision: RevisionAsk | null | undefined): string {
-  if (revision === 'started' || revision === 'building') return `${OWNED} A new version of it is being made from what they said, for them to review. ${DASHBOARD}`
-  if (revision === 'ready') return `${OWNED} A new version made from what they said is ready on their Showcase dashboard. ${DASHBOARD}`
-  if (revision === 'same') return `${OWNED} What they said is saved; it needs no new design, so no new version is being made. They can change the site from their Showcase dashboard.`
-  if (revision === 'discarded') return `${OWNED} They set aside a new version made from the same details, so no new one is being made. If they want something different, save what they want now and a new version is made for them to review.`
-  if (revision === 'not_ready') return `${OWNED} What they said is saved. A new version for them to review is made once you know what their business does.`
-  if (revision === 'limit') return `${OWNED} What they said is saved, but no more new versions can be made for it today. Do not promise a redesign; they can change it from their Showcase dashboard.`
-  return `${OWNED} What they said is saved for the team, but no new version can be made right now. Do not promise a redesign; they can change it from their Showcase dashboard, and the team will follow up.`
+/** For a site its owner claimed: nothing is redesigned from a call; the ready-made designs on their dashboard are free. */
+function ownedNote(): string {
+  const custom = customDesignOn() ? ` A design made just for them costs ${spokenPrice('showcase_redesign')}.` : ''
+  return `${OWNED} What they said is saved for the team. On their Showcase dashboard they can switch to any ready-made design and colours, free and as often as they like, and change the words.${custom} Do not promise a redesign from the call.`
 }
 
+// A run only fills in texts and pictures (build/run.ts): the design they see stays.
+const NO_OTHER_DESIGN = 'Never promise that a different or better design is coming.'
+
 /** What the agent can rely on about the design, in its own words. */
-function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean, revision?: RevisionAsk | null): string {
-  if (owned) return ownedNote(revision)
-  if (design === 'designing') return 'The full design is being made now and will show on the preview.'
-  if (design === 'ready') return 'The full design is on the preview.'
-  if (aiDown) return 'AI design is unavailable right now. The preview shows the ready-made design with their details, which can go live as it is. Do not promise the full design.'
-  if (needsWhat) return 'No full design yet: it starts once you know what their business does.'
-  return 'No full design yet; the preview shows the ready-made design, which can go live as it is.'
+function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean, owned?: boolean): string {
+  if (owned) return ownedNote()
+  if (design === 'designing') return `The design is the one on the preview; only its texts and pictures are still being filled in, and they show on the same link when done. ${NO_OTHER_DESIGN}`
+  if (design === 'ready') return `The design is the one on the preview, with its texts and pictures filled in. ${NO_OTHER_DESIGN}`
+  if (aiDown) return `The design is the one on the preview, with their details, and it can go live as it is. Its texts and pictures cannot be filled in right now: do not promise them. ${NO_OTHER_DESIGN}`
+  if (needsWhat) return `The design is the one on the preview; its texts and pictures are filled in once you know what their business does. ${NO_OTHER_DESIGN}`
+  return `The design is the one on the preview, with their details, and it can go live as it is. ${NO_OTHER_DESIGN}`
 }
 
 const addDetailsArgs = z.object({
@@ -200,11 +207,12 @@ const addDetailsArgs = z.object({
   hours: s(200).optional(),
   address: s(300).optional(),
   style: s(200).optional(),
-  language: z.enum(LANGUAGES).optional(),
+  // A spoken number may come as text ("14").
+  years_running: z.coerce.number().int().min(1).max(150).optional(),
 })
 export const addDetails: ToolDef<typeof addDetailsArgs> = {
   name: 'addDetails',
-  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. What we had about them may be wrong: when they correct the business name, owner, area or town, or what they do, pass the correction. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
+  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. What we had about them may be wrong: when they correct the business name, owner, area or town, what they do or how many years they have run, pass the correction at once; it wins over what we had. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   quiet: true,
@@ -230,7 +238,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       hours: str('opening hours', 200),
       address: str('address or area', 300),
       style: str('a look or style they like', 200),
-      language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
+      years_running: { type: 'integer', minimum: 1, maximum: 150, description: 'how many years the business has been running, when they say it or correct it' },
     },
   },
   async run({ contact, job, channel, language, unlimited, actor }, a) {
@@ -257,7 +265,8 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     }
     // Giving details on a call that opened on another business's name than the lead row's confirms the call's one.
     const opened = jobName(jobFacts(job))
-    const brief: build.BriefPatch = {
+    // yearsRunning: what they said wins over the start form's number (build/facts.ts reads it from the brief).
+    const brief: build.BriefPatch & { yearsRunning?: number } = {
       businessName: a.business_name ?? (opened && otherBusinessThan(contact, opened) ? opened : undefined),
       ownerName: a.owner_name,
       city: a.city,
@@ -268,21 +277,21 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       hours: a.hours,
       address: a.address,
       style: a.style,
-      language: a.language,
+      yearsRunning: a.years_running,
     }
     const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.BriefPatch
     // A number that could not be saved is never confirmed: the say line asks for it again.
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
     const r = await build.mergeBrief(contact.id, given, previewSeed(job ?? null, contact), { unlimited, source: toolSource({ channel, actor }) })
-    const design = r.needsName ? { designNote: NO_NAME_YET } : r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
+    const design = r.needsName ? { designNote: NO_NAME_YET } : r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
     const voiceData = design && (r.needsName || r.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
     return {
       ok: true,
       ...again,
       ...(channel === 'voice' ? voiceData : { data: { building: r.building, missing: r.missing, ...design } }),
-      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.owned ? { revision: r.revision ?? null } : {}), ...(r.needsName ? { needsName: true } : {}), ...(dropped.length ? { dropped } : {}) },
+      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.needsName ? { needsName: true } : {}), ...(dropped.length ? { dropped } : {}) },
     }
   },
 }
@@ -290,7 +299,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
 const setAccountEmailArgs = z.object({ email: s(120) })
 export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
   name: 'setAccountEmail',
-  description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Optional: only when they offer one; never press for it. Pass it as they spelled it.',
+  description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Only when they give one by themselves: never ask for an email. Pass it as they spelled it.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   quiet: true,
@@ -315,8 +324,9 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
   inputSchema: { type: 'object', properties: { instruction: str('the change they asked for, in English; words to show on the site as they gave them') }, required: ['instruction'] },
   async run({ contact, language, channel, unlimited }, a) {
     const r = await build.requestChange(contact.id, a.instruction, { unlimited })
-    // Only noted, or something to ask: the "done" line would not be true.
-    if (r.tell) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
+    // Only noted, something to ask, or still being made ("in a few seconds"): the "done" line would not be true, so the
+    // agent has build's own words. "Done" only for what build marks changed.
+    if (r.tell || (r.ok && !r.changed)) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
     if (r.ok) return { ok: true, say: LINES[language].changeDone, ...nv({ channel }, { changed: true, summary: r.summary }), detail: { summary: r.summary } }
     // build.ts words its refusals in English: spoken as they are on an English call.
     return { ok: false, say: language === 'en' && r.summary ? r.summary : LINES[language].changeFailed, error: 'change_failed', ...nv({ channel }, { summary: r.summary }), detail: { summary: r.summary } }

@@ -27,6 +27,7 @@ const defs = [
   def('addDetails', ['voice', 'whatsapp']),
   def('setAccountEmail', ['voice', 'whatsapp']),
   def('requestChange', ['voice', 'whatsapp']),
+  def('usePicture', ['whatsapp']),
   def('publishSite', ['voice', 'whatsapp'], 'send'),
   def('sendLink', ALL, 'send'),
   def('sendWhatsAppTemplate', ALL, 'send'),

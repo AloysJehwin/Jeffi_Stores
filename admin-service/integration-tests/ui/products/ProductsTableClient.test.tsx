@@ -51,9 +51,9 @@ describe('ProductsTableClient', () => {
   it('renders rows with price, MRP strike-through, stock and status', () => {
     render(asAdmin(<ProductsTableClient {...base} />))
     expect(screen.getAllByText('Power Drill').length).toBeGreaterThan(0)
-    expect(screen.getByText('Rs. 1,999.00')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 2,499.00')).toBeInTheDocument()
-    expect(screen.getByText('From Rs. 300.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,999.00')).toBeInTheDocument()
+    expect(screen.getByText('₹2,499.00')).toBeInTheDocument()
+    expect(screen.getByText('From ₹300.00')).toBeInTheDocument()
     expect(screen.getByText('Out')).toBeInTheDocument()
     expect(screen.getAllByText('Tools').length).toBeGreaterThan(0)
     expect(screen.getAllByText('N/A').length).toBeGreaterThan(0)

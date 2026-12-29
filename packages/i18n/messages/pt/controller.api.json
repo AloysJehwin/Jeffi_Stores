@@ -33,6 +33,7 @@
   "nothingToSubscribeTo": "Não há nada para assinar.",
   "couldNotStartTheSubscriptionPleaseTry": "Não foi possível iniciar a assinatura. Tente novamente.",
   "notAllowed": "Não permitido",
+  "designUnpaid": "O design do seu site ainda não foi pago. Volte a Seu site para pagar ou fique com nosso design padrão, que é grátis.",
   "siteNotFound2": "Site não encontrado",
   "invalidFormData": "Dados do formulário inválidos",
   "theFileIsOver5MbUpload": "O arquivo tem mais de 5 MB. Envie uma versão menor.",
@@ -48,6 +49,7 @@
   "aVerificationCodeHasBeenSentTo": "Um código de verificação foi enviado para o seu e-mail.",
   "tenantNotFound": "Locatário não encontrado",
   "invalidWorkflowId": "ID de fluxo de trabalho inválido",
+  "notesEmpty": "Escreva ou cole as notas primeiro",
   "invalidRunId": "ID de execução inválido",
   "invalidAgentId": "ID de agente inválido",
   "unknownProgram": "Programa desconhecido",
@@ -112,5 +114,8 @@
   "topUpAbroad": "As recargas online ainda não estão disponíveis para lojas fora da Índia. Escreva para support@jeffistores.in para adicionar saldo.",
   "upiIndiaOnly": "O UPI funciona apenas para lojas na Índia.",
   "payAbroad": "Os pagamentos online ainda não estão disponíveis para lojas fora da Índia. Escreva para support@jeffistores.in e combinaremos isso com você.",
-  "mandatoryAbroad": "Os pagamentos com cartão de fora da Índia estão desativados, por isso esta loja não conseguiu pagar. Aprove-a com pagamento opcional."
+  "mandatoryAbroad": "Os pagamentos com cartão de fora da Índia estão desativados, por isso esta loja não conseguiu pagar. Aprove-a com pagamento opcional.",
+  "topUpReload": "A moeda da sua carteira mudou. Recarregue a página e tente novamente.",
+  "regionSubscribed": "Este espaço de trabalho tem uma assinatura ativa, então o país dele não pode ser alterado agora.",
+  "regionWalletHeld": "A carteira deste espaço de trabalho tem saldo na própria moeda, então o país dele não pode ser alterado agora."
 }

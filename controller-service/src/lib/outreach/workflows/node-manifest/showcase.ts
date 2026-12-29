@@ -55,6 +55,33 @@ const OPERATIONS: OperationSpec[] = [
   },
   {
     resource: 'site',
+    value: 'picture',
+    label: 'Use a sent picture',
+    description:
+      "Puts a picture the owner sent on WhatsApp on their website: as the logo, the opening photo or with their work. Only photos (JPEG, PNG, WebP) go on; a site its owner claimed is never changed. The picture they sent stays kept for the team.",
+    outputs: [
+      { key: 'placed', help: 'Where the picture went: logo, photo or work.' },
+      { key: 'summary', help: 'What was done, in one line.' },
+    ],
+  },
+  {
+    resource: 'site',
+    value: 'details',
+    label: 'Save details',
+    description:
+      "Reads the owner's answer, such as a WhatsApp reply. The details in it (what they do, hours, address, numbers) are saved to the website's facts as on a call; the page is never changed from it. A no marks them not interested. Anything else, a voice note or picture too, leaves by other for the team.",
+    noTool: true,
+    ports: ['saved', 'no', 'other'],
+    outputs: [
+      { key: 'sortedAs', help: 'saved, no or other.' },
+      { key: 'saved', help: 'The details that were saved.', type: 'array' },
+      { key: 'text', help: 'The answer as it was read.' },
+      { key: 'reason', help: 'Why it left by other: no_text, unread, no_details or not_saved.' },
+      { key: 'note', help: 'A line for the team when there were no words to read or nothing was saved.' },
+    ],
+  },
+  {
+    resource: 'site',
     value: 'send_link',
     label: 'Send link',
     description:
@@ -160,7 +187,7 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
     ports: ['out'],
     waits: true,
     usableAsTool: true,
-    toolDescription: "Works on the website of the person you are talking to: create it from what they told you, read where it stands and its preview link, change something on it, or make it live once they agree.",
+    toolDescription: "Works on the website of the person you are talking to: create it from what they told you, read where it stands and its preview link, change something on it, put a picture they sent on it, or make it live once they agree.",
     resources: RESOURCES,
     operations: OPERATIONS,
     fields: [
@@ -200,6 +227,23 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
       },
       { key: 'resend', label: 'Send the preview again', kind: 'boolean', default: false, displayOptions: forOps(['send_link'], ['site']), help: 'Only when the owner says they cannot find it.' },
       { key: 'instruction', label: 'Change', kind: 'textarea', required: true, displayOptions: forOps(['update'], ['site']), placeholder: 'Make the heading bigger', help: 'In the owner’s words, 3 to 300 characters.' },
+      {
+        key: 'useAs',
+        label: 'Use as',
+        kind: 'select',
+        required: true,
+        default: 'logo',
+        fromAI: true,
+        displayOptions: forOps(['picture'], ['site']),
+        options: [
+          { value: 'logo', label: 'Logo' },
+          { value: 'photo', label: 'Opening photo' },
+          { value: 'work', label: 'Work photo' },
+        ],
+      },
+      { key: 'picture', label: 'Picture', kind: 'text', default: '{{json.mediaUrl}}', displayOptions: forOps(['picture'], ['site']), help: 'The link of a file they sent, such as a reply’s {{json.mediaUrl}}. Empty: the newest picture they sent.' },
+      { key: 'caption', label: 'Caption', kind: 'text', displayOptions: forOps(['picture'], ['site']), help: 'A few words for a work photo.' },
+      { key: 'text', label: 'Answer', kind: 'textarea', required: true, displayOptions: forOps(['details'], ['site']), placeholder: '{{nodes.ask.answer}}', help: 'The owner’s message, up to 2000 characters.' },
       { key: 'businessName', label: 'Business name', kind: 'text', default: '{{input.business_name}}', displayOptions: forOps(['preview'], ['advanced']), help: 'Used only when the draft is new.' },
       { key: 'language', label: 'Language', kind: 'text', displayOptions: forOps(['preview'], ['advanced']), help: 'e.g. {{input.language}}; empty: English.' },
       { key: 'whatTheyDo', label: 'What they do', kind: 'text', default: '{{json.kind}}', displayOptions: forOps(['copy'], ['advanced']), help: "Empty: the contact's category." },

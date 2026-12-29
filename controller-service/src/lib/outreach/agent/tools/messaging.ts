@@ -2,7 +2,7 @@ import { z } from 'zod'
 import * as build from '../../build'
 import { missingOf } from '../../build/brief'
 import { heldBrief } from '../../build/facts'
-import { createClaimToken } from '../../claim'
+import { dashboardLink } from '../../dashboard-link'
 import { outreachPool } from '../../db'
 import { nameOf } from '../../lead-facts'
 import { LINES } from '../../prompt'
@@ -62,7 +62,7 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
       if (contact.status === 'claimed') return refusal('already_claimed', ctx)
       template = 'claim'
       // The claim link is a bearer credential: straight into the template, never into data, detail or the audit row.
-      url = (await createClaimToken(contact.id))?.url ?? null
+      url = await dashboardLink(contact)
     }
     if (!url) return refusal('no_site', ctx)
     const sent = await sendOutreachTemplate(contact.id, { template, url, language, actor, callId: call?.id ?? null }, now)

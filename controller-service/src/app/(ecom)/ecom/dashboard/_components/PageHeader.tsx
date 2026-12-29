@@ -33,7 +33,8 @@ export default function PageHeader({
           {status && <div className="mt-1.5 flex min-w-0 items-center gap-2 text-sm font-medium text-foreground-secondary">{status}</div>}
           {description && <p className={`text-sm text-foreground-secondary mt-2 max-w-2xl break-words ${briefOnPhone ? 'max-md:hidden' : ''}`}>{description}</p>}
         </div>
-        {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
+        {/* On a phone "…" stands on the title's line, below the one line of crumbs. */}
+        {actions && <div className={`flex max-w-full flex-wrap items-center gap-2 flex-shrink-0 ${folded ? 'max-md:mt-5' : ''}`}>{actions}</div>}
       </div>
       <span aria-hidden className="ecom-zari mt-4 block w-28" />
     </div>

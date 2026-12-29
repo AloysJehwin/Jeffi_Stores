@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(''), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/workflows', useSearchParams: () => new URLSearchParams(''), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }))
+// The kit's header buttons ask through the confirm context; here they need no dialog of their own.
+vi.mock('@/contexts/ConfirmContext', async orig => ({ ...(await orig<typeof import('@/contexts/ConfirmContext')>()), useConfirm: () => async () => true }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
 import OutreachSkillsClient from '@controller/app/(controller)/controller/workflows/OutreachSkillsClient'
@@ -114,6 +116,38 @@ describe('OutreachSkillsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Make v1 current' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
     expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ current_version_id: 'v1' })
+  })
+})
+
+describe('Skill detail on a phone', () => {
+  it('keeps one status, Activate and "…", moves the other marks into the card and asks before archiving', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 1, height: 1 }] as unknown as DOMRectList)
+    try {
+      routes = {
+        [`DELETE ${B}/skills/s1`]: () => ({ ok: true }),
+        [`GET ${B}/skills/s1`]: () => ({ skill: skill({ status: 'paused' }), versions: [version(2, 'v2')], lists: [] }),
+        [`GET ${B}/skills`]: () => listing,
+      }
+      render(<OutreachSkillsClient />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Open Showcase offer' }))
+      const activate = await screen.findByRole('button', { name: 'Activate' })
+      expect(activate.closest('[data-fold-primary]')).toBeTruthy()
+      expect(activate.closest('.action-corner')!.getAttribute('data-fold')).toBe('menu')
+      expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Back to agents', 'Edit', 'Upload new version', 'Archive'])
+      const marks = screen.getAllByText('Default').map(b => !!b.closest('.max-md\\:hidden'))
+      expect(marks.sort()).toEqual([false, true])
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog.textContent).toContain('New runs will skip it.')
+      expect(calls.some(c => c.init?.method === 'DELETE')).toBe(false)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm archive' }))
+      await waitFor(() => expect(calls.some(c => c.init?.method === 'DELETE' && c.url === `${B}/skills/s1`)).toBe(true))
+    } finally {
+      window.matchMedia = real
+      rects.mockRestore()
+    }
   })
 })
 

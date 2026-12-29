@@ -845,6 +845,33 @@
     "services": "ಸೇವೆಗಳು",
     "testimonials": "ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು",
     "numbers": "ಅಂಕಿಅಂಶಗಳು",
+    "showAll": "ಎಲ್ಲವನ್ನೂ ನೋಡಿ ({count})",
+    "map": {
+      "title": "ನಕ್ಷೆ: {name}",
+      "show": "ನಕ್ಷೆ ತೋರಿಸಿ",
+      "consent": "Google Maps ಲೋಡ್ ಆಗುತ್ತದೆ, ಅದು ಕುಕೀಗಳನ್ನು ಇರಿಸಬಹುದು.",
+      "directions": "ದಿಕ್ಕುಗಳು"
+    },
+    "labels": {
+      "call": "ಕರೆ ಮಾಡಿ",
+      "whatsapp": "WhatsApp",
+      "email": "ಇಮೇಲ್",
+      "directions": "ದಾರಿ ನೋಡಿ",
+      "hours": "ಸಮಯ",
+      "address": "ವಿಳಾಸ",
+      "phone": "ಫೋನ್",
+      "backToTop": "ಮೇಲಕ್ಕೆ ಹೋಗಿ",
+      "sections": "ವಿಭಾಗಗಳು",
+      "viewProject": "ಕೆಲಸ ನೋಡಿ",
+      "follow": "ನಮ್ಮನ್ನು ಫಾಲೋ ಮಾಡಿ",
+      "rated": "ರೇಟಿಂಗ್",
+      "about": "ನಮ್ಮ ಬಗ್ಗೆ",
+      "services": "ಸೇವೆಗಳು",
+      "gallery": "ಗ್ಯಾಲರಿ",
+      "reviews": "ವಿಮರ್ಶೆಗಳು",
+      "questions": "ಪ್ರಶ್ನೆಗಳು",
+      "contact": "ಸಂಪರ್ಕ"
+    },
     "leadForm": {
       "name": "ನಿಮ್ಮ ಹೆಸರು",
       "phone": "ಫೋನ್",

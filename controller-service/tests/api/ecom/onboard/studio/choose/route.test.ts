@@ -32,6 +32,13 @@ describe('POST /api/ecom/onboard/studio/choose', () => {
     expect(m.update).not.toHaveBeenCalled()
   })
 
+  it('refuses a Showcase, whose design its design step keeps', async () => {
+    m.session.mockResolvedValue({ id: 'sess-1', product: 'showcase', directions: DIRS })
+    const res = await post({ index: 0 })
+    expect(res.status).toBe(410)
+    expect(m.update).not.toHaveBeenCalled()
+  })
+
   it('409s when the design is locked', async () => {
     m.locked.mockReturnValue('Locked')
     const res = await post({ index: 0 })

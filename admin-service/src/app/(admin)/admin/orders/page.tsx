@@ -51,8 +51,6 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
     getRevenueTrendBySource('12m', filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx })),
   ])
 
-  // India keeps its "Rs." figure; abroad the store's currency.
-  const money = (v: number) => (region.isIndia ? `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(v))
   // Changed cards: the order date as the period, the other filters in use as the catalogue's or by name.
   const fields = regionFields(ORDER_FIELDS, region)
   const cards = listCardProps('orders', fields, q, { date: fields.find(x => x.key === 'created'), search: { param: ORDER_SEARCH.param, label: tc('actions.search') } })
@@ -66,9 +64,9 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
       narrowFirst
       className="animate-fade-in"
       narrow={
-        <WidgetArea area="orders.list.kpis" {...cards} className="grid grid-cols-2 auto-rows-fr gap-3">
+        <WidgetArea area="orders.list.kpis" {...cards} className="grid grid-cols-2 gap-3 md:auto-rows-fr">
           <div className="col-span-2 grid">
-            <Kpi label={t('orders.kpi.totalRevenue')} value={money(summary.paidRevenue)} sub={t('orders.kpi.paidOrders')} highlight />
+            <Kpi label={t('orders.kpi.totalRevenue')} value={f.money(summary.paidRevenue)} sub={t('orders.kpi.paidOrders')} highlight />
           </div>
           <Kpi label={t('orders.kpi.total')} value={f.number(summary.total)} />
           <Kpi label={tc('status.pending')} value={f.number(summary.pending)} />
