@@ -1,6 +1,7 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { SUBSCRIPTION_FIELDS } from '../fields/subscriptions'
 import { localTime } from './shared'
+import { changedBy, lc } from './columns'
 
 type SubscriptionKey = FieldKeys<typeof SUBSCRIPTION_FIELDS>
 
@@ -27,6 +28,15 @@ export const SUBSCRIPTIONS_ENTITY: FilterEntity<SubscriptionKey> = {
   noun: 'Subscriptions',
   root: 'subscriptions',
   alias: 's',
+  columns: [
+    lc('created', 's.created_at', 'datetime', { label: 'created_at' }),
+    lc('updated_at', 's.updated_at', 'datetime'),
+    changedBy(['subscriptions', 'subscription'], 's.id'),
+    lc('email', '(SELECT lcu.email FROM users lcu WHERE lcu.id = s.user_id)'),
+    lc('quantity', 's.quantity', 'number'),
+    lc('last_renewed_at', 's.last_renewed_at', 'datetime'),
+    lc('cancelled_at', 's.cancelled_at', 'datetime'),
+  ],
   // Razorpay-backed subscriptions only; legacy rows are not managed here.
   base: ["s.source <> 'legacy'"],
   fields: SUBSCRIPTION_FIELDS,

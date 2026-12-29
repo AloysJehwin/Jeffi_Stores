@@ -71,6 +71,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
             return (
               <MobileListCard
                 key={customer.id}
+                ownId={customer.id}
                 ariaLabel={t('customers.list.open', { name: nameOf(customer) })}
                 href={ap(`/admin/customers/${customer.id}/view?back=${encodeURIComponent(backUrl)}`)}
                 name={nameOf(customer)}

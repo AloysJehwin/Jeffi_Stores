@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { TIME_ZONE, formatDate, formatNumber } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -16,6 +16,7 @@ import { AGENT_LOG_DEFAULT_DAYS, AGENT_LOG_FIELDS } from '@/lib/filters/fields/a
 import { LOG_COUNT_CAP } from '@/lib/filters/fields/audit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { LogRowsSkeleton } from '../_components/AgentLoadingParts'
+import { DetailLines, useCardDetails, type CardDetail } from '@/components/admin/kit/card-details'
 
 interface ToolLogMessage {
   id: string
@@ -28,6 +29,9 @@ interface ToolLogMessage {
 }
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
+const logId = (m: ToolLogMessage) => m.id
+const tools = (m: ToolLogMessage) => m.tool_calls.map(tc => tc.tool).join(', ')
+const adminOf = (m: ToolLogMessage) => [m.admin_first_name, m.admin_last_name].filter(Boolean).join(' ') || m.admin_username
 
 function relTime(t: T, locale: string, iso: string, timeZone: string) {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
@@ -62,6 +66,19 @@ export default function AgentLogsPage() {
   })
   const toolLogs = list.rows
   useExportRows('agent.actions', toolLogs.map(r => String(r.id)))
+  // The column menu shows or hides these where they sit in a card; added columns line up under its line.
+  const logDetails = useMemo<CardDetail<ToolLogMessage>[]>(
+    () => [
+      { key: 'errors', label: t('agent.logs.details.errors'), render: m => String(m.tool_calls.filter(tc => tc.isError).length) },
+      { key: 'time', label: t('agent.logs.details.time'), render: m => relTime(t, locale, m.created_at, storeTz) },
+      { key: 'by', label: t('agent.logs.details.by'), render: m => adminOf(m) || t('agent.logs.admin') },
+      { key: 'tools', label: t('agent.logs.details.tools'), render: tools },
+    ],
+    [t, locale, storeTz]
+  )
+  const details = useCardDetails({ list: 'agent.actions', details: logDetails, rows: toolLogs, id: logId })
+  const shows = new Set(details.map(d => d.key))
+  const extras = details.filter(d => d.extra)
   const loading = list.loading || list.loadingMore
 
   return (
@@ -113,8 +130,7 @@ export default function AgentLogsPage() {
           <div data-tour="agentLogs.list" className="space-y-2">
             {toolLogs.map(msg => {
               const isExpanded = expandedId === msg.id
-              const adminName =
-                [msg.admin_first_name, msg.admin_last_name].filter(Boolean).join(' ') || msg.admin_username || t('agent.logs.admin')
+              const adminName = adminOf(msg) || t('agent.logs.admin')
               const errorCount = msg.tool_calls.filter(tc => tc.isError).length
               return (
                 <div
@@ -135,20 +151,20 @@ export default function AgentLogsPage() {
                         <span className="text-xs font-semibold text-foreground">
                           {t('agent.logs.toolCalls', { count: msg.tool_calls.length, n: formatNumber(msg.tool_calls.length) })}
                         </span>
-                        {errorCount > 0 && (
+                        {shows.has('errors') && errorCount > 0 && (
                           <span className="flex items-center gap-0.5 text-[10px] text-red-500">
                             <XCircle className="w-3 h-3" /> {t('agent.logs.errors', { count: errorCount, n: formatNumber(errorCount) })}
                           </span>
                         )}
-                        <span className="text-[10px] text-foreground-muted">{relTime(t, locale, msg.created_at, storeTz)}</span>
-                        <span className="text-[10px] text-foreground-muted">{t('agent.logs.by', { name: adminName })}</span>
+                        {shows.has('time') && <span className="text-[10px] text-foreground-muted">{relTime(t, locale, msg.created_at, storeTz)}</span>}
+                        {shows.has('by') && <span className="text-[10px] text-foreground-muted">{t('agent.logs.by', { name: adminName })}</span>}
                       </div>
-                      <p
-                        title={msg.tool_calls.map(tc => tc.tool).join(', ')}
-                        className="text-[11px] text-foreground-muted mt-0.5 font-mono truncate"
-                      >
-                        {msg.tool_calls.map(tc => tc.tool).join(', ')}
-                      </p>
+                      {shows.has('tools') && (
+                        <p title={tools(msg)} className="text-[11px] text-foreground-muted mt-0.5 font-mono truncate">
+                          {tools(msg)}
+                        </p>
+                      )}
+                      <DetailLines r={msg} details={extras} />
                     </div>
                     <ChevronDown aria-hidden className={`mt-1 h-4 w-4 shrink-0 text-foreground-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                   </button>

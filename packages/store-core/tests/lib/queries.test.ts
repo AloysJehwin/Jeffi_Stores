@@ -427,18 +427,28 @@ describe('getFilteredProducts', () => {
     expect(result.total).toBe(1)
   })
 
-  it('applies category_id filter', async () => {
+  const CAT = '11111111-1111-4111-8111-111111111111'
+  const CAT2 = '22222222-2222-4222-8222-222222222222'
+  const BRAND = '33333333-3333-4333-8333-333333333333'
+
+  it('applies category_id filter, one value or several', async () => {
     mockQueryMany.mockResolvedValue([])
     mockQueryCount.mockResolvedValue(0)
-    await getFilteredProducts({ category_id: 'cat-1' })
-    expect(mockQueryMany).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['cat-1']))
+    await getFilteredProducts({ category_id: CAT })
+    expect(mockQueryMany).toHaveBeenCalledWith(expect.stringContaining('WHERE id = ANY($'), expect.arrayContaining([[CAT]]))
+    mockQueryMany.mockClear()
+    await getFilteredProducts({ category_id: `${CAT}|${CAT2}` })
+    expect(mockQueryMany).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining([[CAT, CAT2]]))
   })
 
-  it('applies brand_id filter', async () => {
+  it('applies brand_id filter, and leaves out what is no id', async () => {
     mockQueryMany.mockResolvedValue([])
     mockQueryCount.mockResolvedValue(0)
+    await getFilteredProducts({ brand_id: BRAND })
+    expect(mockQueryMany).toHaveBeenCalledWith(expect.stringContaining('p.brand_id = ANY($'), expect.arrayContaining([[BRAND]]))
+    mockQueryMany.mockClear()
     await getFilteredProducts({ brand_id: 'brand-1' })
-    expect(mockQueryMany).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['brand-1']))
+    expect(mockQueryMany.mock.calls[0][0]).not.toContain('p.brand_id = ANY(')
   })
 
   it('applies is_active=true filter', async () => {
@@ -459,16 +469,23 @@ describe('getFilteredProducts', () => {
     mockQueryMany.mockResolvedValue([])
     mockQueryCount.mockResolvedValue(0)
     await getFilteredProducts({ stock: 'low' })
-    const sql = mockQueryMany.mock.calls[0][0] as string
-    expect(sql).toContain('Low Stock')
+    const [sql, params] = mockQueryMany.mock.calls[0] as [string, unknown[]]
+    expect(sql).toContain('p.stock_status = ANY($')
+    expect(params).toContainEqual(['Low Stock'])
+  })
+
+  it('applies several stock values at once', async () => {
+    mockQueryMany.mockResolvedValue([])
+    mockQueryCount.mockResolvedValue(0)
+    await getFilteredProducts({ stock: 'low|out' })
+    expect(mockQueryMany.mock.calls[0][1]).toContainEqual(['Low Stock', 'Out of Stock'])
   })
 
   it('applies stock=out filter', async () => {
     mockQueryMany.mockResolvedValue([])
     mockQueryCount.mockResolvedValue(0)
     await getFilteredProducts({ stock: 'out' })
-    const sql = mockQueryMany.mock.calls[0][0] as string
-    expect(sql).toContain('Out of Stock')
+    expect(mockQueryMany.mock.calls[0][1]).toContainEqual(['Out of Stock'])
   })
 
   it('applies search filter', async () => {

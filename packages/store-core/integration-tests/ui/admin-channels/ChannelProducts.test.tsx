@@ -40,6 +40,7 @@ const URL_ = '/api/admin/channels/amazon/products'
 const posted = (_u: string, init?: RequestInit) => {
   const b = JSON.parse(String(init!.body))
   if (b.preview) return res({ products: 1240, there: 60, theirs: 2 })
+  if (b.action === 'ids') return res({ ids: ['p1', 'p2'], more: 0 })
   if (b.action === 'send') return res({ ok: true, products: 1, sent: 2, off: 1, still: 0, theirs: 0, failed: 0, problems: [] })
   return res({ ok: true, chosen: 1, changed: 1, batch: '2026-12-26 10:00:00.123456+00' })
 }
@@ -59,6 +60,8 @@ const toast = () => {
   const [text, kind, opts] = showToast.mock.lastCall ?? []
   return { text, kind, sub: opts?.sub, action: opts?.action }
 }
+/** The line a run leaves over the list, found by one of its sentences. */
+const runLine = async (text: string) => (await screen.findByText(text)).closest('[role="status"]') as HTMLElement
 
 beforeEach(() => {
   canWrite = true
@@ -176,7 +179,43 @@ describe('ChannelProducts', () => {
       { action: 'choose', listed: false, filter: 'listed=true' },
     ])
     await waitFor(() => expect(screen.queryByText(/that match the filters are selected/)).not.toBeInTheDocument())
-    expect(toast()).toMatchObject({ text: '1 product is taken off Amazon.', action: { label: 'Send now' } })
+    // What came of it stays over the list, with the way to send it at once.
+    const line = await runLine('1 product is taken off Amazon.')
+    expect(line).toHaveTextContent('The stock there goes to 0 with the next stock push.')
+    fireEvent.click(within(line).getByRole('button', { name: 'Send now' }))
+    expect(await runLine('2 listings sent to Amazon.')).toHaveTextContent('1 listing is off sale there.')
+    expect(posts(fetch).slice(2)).toEqual([{ action: 'ids', batch: '2026-12-26 10:00:00.123456+00' }, { action: 'send', ids: ['p1', 'p2'] }])
+    expect(showToast).not.toHaveBeenCalled()
+  })
+
+  it('sends everything the filters match a part at a time, while the bar waits', async () => {
+    const many = Array.from({ length: 120 }, (_, i) => `x${i}`)
+    let release = () => {}
+    const fetch = api({
+      post: (u, init) => {
+        const b = JSON.parse(String(init!.body))
+        if (b.action === 'ids') return res({ ids: many, more: 0 })
+        if (b.action !== 'send') return posted(u, init)
+        return new Promise(r => { release = () => r(res({ ok: true, products: b.ids.length, sent: b.ids.length, off: 0, still: 0, theirs: 0, failed: 0, problems: [] })) })
+      },
+    })
+    render(<ChannelProducts channel="amazon" tab="products" />)
+    await screen.findByText('Drill')
+    fireEvent.click(within(screen.getByText('Drill').closest('tr')!).getByRole('checkbox'))
+    fireEvent.click(button('Select all 1,240 that match the filters'))
+    fireEvent.click(within(screen.getByText('All 1,240 that match the filters are selected').parentElement!).getByRole('button', { name: 'Send to Amazon' }))
+    await waitFor(() => expect(posts(fetch)).toHaveLength(2))
+    expect(screen.getByRole('progressbar', { name: 'Sending to Amazon…' })).toHaveAttribute('aria-valuemax', '120')
+    expect(screen.getByText('0 of 120')).toBeInTheDocument()
+    expect(button('Clear selection')).toBeDisabled()
+    for (let part = 0; part < 3; part++) {
+      await waitFor(() => expect(posts(fetch)).toHaveLength(2 + part))
+      await act(async () => release())
+    }
+    expect(await screen.findByText('120 listings sent to Amazon.')).toBeInTheDocument()
+    expect(posts(fetch)[0]).toEqual({ action: 'ids', filter: '' })
+    expect(posts(fetch).slice(1).map(b => b.ids.length)).toEqual([50, 50, 20])
+    expect(screen.queryByText(/that match the filters are selected/)).not.toBeInTheDocument()
   })
 
   it('gives the export the ticked rows, and with "all that match" everything', async () => {
@@ -197,8 +236,29 @@ describe('ChannelProducts', () => {
     for (const name of ['Saw', 'Glue']) fireEvent.click(within(screen.getByText(name).closest('tr')!).getByRole('checkbox'))
     fireEvent.click(within(screen.getByText('2 selected').parentElement!).getByRole('button', { name: 'Send to Amazon' }))
     await waitFor(() => expect(posts(fetch)).toEqual([{ action: 'send', ids: ['p3', 'p4'] }]))
-    await waitFor(() => expect(toast()).toMatchObject({ kind: 'error', text: "2 couldn't be sent. SW: No HSN code" }))
+    expect(await runLine("2 listings couldn't be sent.")).toHaveTextContent('SW: No HSN code')
     expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
+  })
+
+  it('unticks what went and keeps what a refusal left ticked', async () => {
+    const sixty = Array.from({ length: 60 }, (_, i) => product({ id: `q${i}`, name: `Item ${i}`, sku: `IT-${i}` }))
+    const fetch = api({
+      rows: () => sixty,
+      post: (_u, init) => {
+        const b = JSON.parse(String(init!.body))
+        return b.ids.length === 50 ? res({ ok: true, products: 50, sent: 50, off: 0, still: 0, theirs: 0, failed: 0, problems: [] }) : res({ error: 'Amazon is busy.' }, false)
+      },
+    })
+    render(<ChannelProducts channel="amazon" tab="products" />)
+    await screen.findByText('Item 59')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all loaded rows' }))
+    fireEvent.click(within(screen.getByText('60 selected').parentElement!).getByRole('button', { name: 'Send to Amazon' }))
+    await runLine('Stopped after 50 of 60: Amazon is busy.')
+    expect(posts(fetch).map(b => b.ids.length)).toEqual([50, 10])
+    expect(screen.getByText('10 selected')).toBeInTheDocument()
+    const box = (name: string) => within(screen.getByText(name).closest('tr')!).getByRole('checkbox')
+    expect(box('Item 49')).not.toBeChecked()
+    expect(box('Item 50')).toBeChecked()
   })
 
   it('keeps the rule for new products behind an icon', async () => {

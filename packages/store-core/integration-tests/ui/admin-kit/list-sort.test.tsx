@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { SortArrow, SortTh } from '@/components/admin/kit/list-sort'
+import { SortArrow, SortBar, SortTh } from '@/components/admin/kit/list-sort'
 
 // next/navigation: usePathname/useSearchParams drive the sort state; useRouter.push captures the
 // URL the header click would navigate to.
@@ -73,5 +73,18 @@ describe('SortTh (render + interaction)', () => {
     render(table(<SortTh col={{ key: 'name', label: 'Name', type: 'text' }} />))
     fireEvent.click(screen.getByText('Name'))
     expect(push.mock.calls[0][0]).not.toContain('sort=')
+  })
+})
+
+describe('SortBar', () => {
+  it('hides from md up, unless wide', () => {
+    const bar = (wide?: boolean) => {
+      const { container, unmount } = render(<SortBar wide={wide} cols={[{ key: 'name', label: 'Name' }]} sort={null} dir="asc" onChange={vi.fn()} />)
+      const cls = (container.firstChild as HTMLElement).className
+      unmount()
+      return cls
+    }
+    expect(bar()).toContain('md:hidden')
+    expect(bar(true)).not.toContain('md:hidden')
   })
 })

@@ -31,7 +31,7 @@ export const ENQUIRY_FIELDS = defineFields({
   changed: { label: 'Status changed on', type: 'date-range', section: 'Enquiry' },
   whose: {
     label: 'Whose',
-    type: 'select',
+    type: 'multi-select',
     options: opts([
       ['mine', 'Assigned to me'],
       ['nobody', 'Assigned to nobody'],

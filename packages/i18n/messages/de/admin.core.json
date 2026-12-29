@@ -542,7 +542,8 @@
     "filters": {
       "exportFailed": "Export fehlgeschlagen",
       "invalidField": "Ungültiges Feld",
-      "valuesFailed": "Werte konnten nicht geladen werden"
+      "valuesFailed": "Werte konnten nicht geladen werden",
+      "tooManyValues": "Ein Filter nimmt höchstens {max} Werte; dieser hat {count}."
     },
     "heroSlides": {
       "slideNotFound": "Folie nicht gefunden",
@@ -2282,6 +2283,13 @@
       "noEmail": "{count} ohne E-Mail-Adresse",
       "missing": "{count} ohne Wert für einen Platzhalter, den die E-Mail verwendet",
       "failed": "{count} fehlgeschlagen"
+    },
+    "details": {
+      "message": "Nachricht",
+      "sent": "Gesendet",
+      "addresses": "An und von",
+      "record": "Datensatz",
+      "template": "Vorlage"
     }
   },
   "dataSource": {

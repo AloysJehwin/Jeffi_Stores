@@ -2,38 +2,18 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
-import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { moneyText } from '@/lib/orders/store-money'
-import {
-  InfiniteFooter,
-  ListBusy,
-  ListFilters,
-  SortTh,
-  TONE_CLS,
-  fetchJson,
-  useActionToast,
-  useFilterQuery,
-  useInfiniteList,
-  useListSort,
-  type SortCol,
-} from '@/components/admin/kit'
-import { MobileSort } from '@/components/admin/kit/list-sort'
-import { ap } from '@/lib/shared/admin-path'
+import { ListFilters, TONE_CLS, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort } from '@/components/admin/kit'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS, PACKING_SEARCH } from '@/lib/filters/fields/packing-slips'
-import PackingSlipsMobileList from './_components/PackingSlipsMobileList'
-import { LoadingTable } from '@/components/admin/kit/skeleton'
+import PackingSlipsTable from './_components/PackingSlipsTable'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import {
-  DOC_META,
   DOC_ORDER,
   DOWNLOAD_ICON,
   DocumentSetPicker,
   Icon,
   docAvailable,
-  docMissing,
   downloadDocuments,
   useDocumentSet,
   type DocKey,
@@ -41,7 +21,7 @@ import {
   type SkippedDocs,
 } from './_components/order-documents'
 
-interface Order extends DocOrder {
+export interface Order extends DocOrder {
   customer_name: string
   created_at: string
   status: string
@@ -73,17 +53,7 @@ function titleCase(s: string) {
 // header: the page title and tab bar, from the tabs wrapper.
 export default function PackingSlipsClient({ header }: { header?: React.ReactNode }) {
   const t = useTranslations('admin.commerce')
-  const f = useStoreFormatters()
-  const storeCurrency = useStoreConfig().region?.currency
   const india = useStoreIsIndia()
-  const sortCols: SortCol[] = [
-    { key: 'order', label: t('packingSlips.cols.order') },
-    { key: 'customer', label: t('packingSlips.cols.customer') },
-    { key: 'created_at', label: t('packingSlips.cols.date'), type: 'date' },
-    { key: 'status', label: t('packingSlips.cols.status') },
-    { key: 'total', label: t('packingSlips.cols.total'), type: 'number' },
-  ]
-  const col = (k: string) => sortCols.find(c => c.key === k)!
   // i18n-keys: admin.commerce.packingSlips.status.*
   const statusLabel = (s: string) => (KNOWN_STATUSES.has(s) ? t(`packingSlips.status.${s}`) : titleCase(s))
   // "no invoice for #1043, #1051 · …"
@@ -135,17 +105,6 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
   const searching = /(^|&)search=/.test(filters)
   const windowed = !searching && !/(^|&)(from|to)=/.test(filters)
   const error = orders.length ? '' : list.error || ''
-
-  // Select-all covers the loaded rows only.
-  const allSelected = orders.length > 0 && orders.every(o => selectedIds.has(o.id))
-
-  function toggleAll() {
-    setSelectedIds(prev => {
-      const next = new Set(prev)
-      orders.forEach(o => (allSelected ? next.delete(o.id) : next.add(o.id)))
-      return next
-    })
-  }
 
   function toggleOne(id: string) {
     setSelectedIds(prev => {
@@ -232,127 +191,23 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
           </div>
         </div>
 
-        <ListBusy busy={list.loading} dim={orders.length > 0}>
-        {orders.length === 0 && list.loading ? (
-          <LoadingTable bare columns={[...sortCols.map(c => c.label), t('packingSlips.documents')]} numeric={[t('packingSlips.cols.total')]} />
-        ) : orders.length === 0 ? (
-          <div className="px-4 py-12 text-center text-foreground-muted text-sm sm:px-5">
-            {filters ? t('packingSlips.noMatch') : t('packingSlips.noneInRange')}
-          </div>
-        ) : (
-          <>
-            <div className="lg:hidden p-4 space-y-3">
-              <MobileSort cols={sortCols} />
-              <PackingSlipsMobileList
-                orders={orders}
-                statusColors={STATUS_COLORS}
-                statusLabel={statusLabel}
-                selectedIds={selectedIds}
-                onToggleOne={toggleOne}
-                docs={rowDocs}
-                setLabel={docSet.docs.length > 1 ? setLabel : null}
-                setReady={o => docSet.docs.some(d => docAvailable(o, d))}
-                onDownload={downloadRow}
-              />
-            </div>
-            <div className="hidden lg:block overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border-default bg-surface">
-                    <th className="px-4 py-3 text-start w-10">
-                      <input
-                        type="checkbox"
-                        checked={allSelected}
-                        onChange={toggleAll}
-                        aria-label={t('packingSlips.selectAll')}
-                        title={t('packingSlips.selectAll')}
-                        className="rounded border-border-default"
-                      />
-                    </th>
-                    <SortTh col={col('order')} className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <SortTh col={col('customer')} className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <SortTh col={col('created_at')} className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <SortTh col={col('status')} className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <SortTh col={col('total')} align="right" className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <th className="px-4 py-3 text-end font-semibold text-foreground-secondary">{t('packingSlips.documents')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-default">
-                  {orders.map(order => (
-                    <tr key={order.id} className="hover:bg-surface transition-colors">
-                      <td className="px-4 py-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(order.id)}
-                          onChange={() => toggleOne(order.id)}
-                          className="rounded border-border-default"
-                        />
-                      </td>
-                      <td className="px-4 py-3 font-mono">
-                        <a
-                          href={ap(`/admin/orders/${order.id}/view`)}
-                          className="text-foreground font-medium hover:text-accent-500 hover:underline transition-colors"
-                        >
-                          #{order.order_number}
-                        </a>
-                      </td>
-                      <td className="px-4 py-3 text-foreground">{order.customer_name || '—'}</td>
-                      <td className="px-4 py-3 text-foreground-secondary">
-                        {f.date(order.created_at, { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_COLORS[order.status] || TONE_CLS.muted}`}
-                        >
-                          {statusLabel(order.status)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-end tabular-nums whitespace-nowrap text-foreground font-medium">
-                        {moneyText(Number(order.total_amount), order.currency || storeCurrency, f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {rowDocs.map(doc => {
-                            const ok = docAvailable(order, doc)
-                            return (
-                              <button
-                                key={doc}
-                                type="button"
-                                onClick={() => downloadRow(order, [doc])}
-                                disabled={!ok || busy === `${order.id}:${doc}`}
-                                // i18n-keys: admin.commerce.packingSlips.download.*
-                                title={ok ? t(`packingSlips.download.${doc}`) : docMissing(order, doc, t)}
-                                // i18n-keys: admin.commerce.packingSlips.docFor.*
-                                aria-label={t(`packingSlips.docFor.${doc}`, { number: order.order_number })}
-                                className="inline-flex items-center justify-center w-control h-control rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                              >
-                                <Icon d={DOC_META[doc].icon} />
-                              </button>
-                            )
-                          })}
-                          <button
-                            type="button"
-                            onClick={() => downloadRow(order, 'set')}
-                            disabled={!docSet.docs.some(d => docAvailable(order, d)) || busy === `${order.id}:set`}
-                            title={t('packingSlips.setTitle', { docs: setLabel })}
-                            aria-label={t('packingSlips.chosenFor', { number: order.order_number })}
-                            className="inline-flex items-center justify-center w-control h-control rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Icon d={DOWNLOAD_ICON} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        </ListBusy>
-
-        <div className="px-4 pb-4">
-          <InfiniteFooter shown={orders.length} control={list} noun={t('packingSlips.footerNoun')} />
+        {/* Cards below lg keep the padding they had; the table sits flush. */}
+        <div className="p-4 lg:p-0 lg:pb-4">
+          <PackingSlipsTable
+            list={list}
+            filtered={!!filters}
+            selected={selectedIds}
+            onSelect={setSelectedIds}
+            onToggleOne={toggleOne}
+            statusColors={STATUS_COLORS}
+            statusLabel={statusLabel}
+            docs={rowDocs}
+            busy={busy}
+            setLabel={setLabel}
+            several={docSet.docs.length > 1}
+            setReady={o => docSet.docs.some(d => docAvailable(o, d))}
+            onDownload={downloadRow}
+          />
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { defineFields } from '../client'
 import { STORE_TZ } from '../clauses'
 import { buildSearchClause } from '../search'
 import type { FieldSql, FilterEntity } from '../types'
+import { changedBy, createdBy, lc, needs } from '../column-sql'
 import { PO_ALIASES, PO_FIELDS } from './purchase-orders.fields'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -52,6 +53,21 @@ export const PURCHASE_ORDERS_ENTITY: FilterEntity<PoKey> = {
     total: 'po.total_amount',
     status: 'po.status',
   },
+  // Own columns; the export's keys where it has the same value.
+  // The order's panel shows its date, not when or by whom it was made or changed.
+  columns: [
+    ...needs(
+      'inventory:write',
+      lc('created_at', 'po.created_at', 'datetime'),
+      lc('updated_at', 'po.updated_at', 'datetime'),
+      createdBy(['purchase_orders', 'purchase_order'], 'po.id'),
+      changedBy(['purchase_orders', 'purchase_order'], 'po.id')
+    ),
+    lc('tax', 'po.tax_amount', 'money'),
+    lc('notes', 'po.notes', 'text', { label: 'note' }),
+    lc('phone', '(SELECT s.phone FROM suppliers s WHERE s.id = po.supplier_id)'),
+    lc('email', '(SELECT s.email FROM suppliers s WHERE s.id = po.supplier_id)'),
+  ],
   defaultSql: 'po.created_at DESC',
   tiebreak: 'po.id DESC',
   facets: true,

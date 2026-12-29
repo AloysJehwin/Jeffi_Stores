@@ -180,7 +180,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         ),
     },
     { key: 'total', label: t('orders.columns.total'), sortParam: 'total', num: true, render: o => <span className="font-medium text-foreground">{money(o.total_amount, o.currency)}</span> },
-    { key: 'payment', label: t('orders.columns.payment'), sortParam: 'payment', hideBelow: 'lg', render: o => <StatusBadge status={o.payment_status} map={paymentStatuses} /> },
+    { key: 'payment', exportKey: 'payment_status', label: t('orders.columns.payment'), sortParam: 'payment', hideBelow: 'lg', render: o => <StatusBadge status={o.payment_status} map={paymentStatuses} /> },
     { key: 'status', label: t('orders.columns.status'), sortParam: 'status', render: o => <StatusBadge status={o.status} map={orderStatuses} /> },
     ...warehouseCol,
   ]
@@ -193,6 +193,8 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         cols={cols}
         rowKey={o => o.id}
         exportKey="orders"
+        ownColumns={{ list: 'orders' }}
+        cardHead={{ title: 'order_number', status: 'status', amount: 'total' }}
         total={total}
         page={page}
         pageSize={pageSize}
@@ -206,7 +208,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         rowActions={o => [
           { key: 'packing-slip', kind: 'print', label: t('orders.actions.packingSlip'), href: `/api/admin/packing-slips/${o.id}`, target: '_blank', hidden: !canPackingSlips },
           { key: 'shipping-label', kind: 'print', label: t('orders.actions.shippingLabel'), href: `/api/admin/orders/${o.id}/shipping-label?size=4R&print=1`, target: '_blank', hidden: !india || !o.awb_number || o.shipping_provider === 'manual' },
-          { key: 'invoice', kind: 'document', label: t('orders.actions.invoicePdf'), href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number || !!o.ajio_invoice },
+          { key: 'invoice', exportKey: 'invoice_number', kind: 'document', label: t('orders.actions.invoicePdf'), href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number || !!o.ajio_invoice },
           { key: 'view', kind: 'view', label: t('orders.actions.viewDetails'), href: viewHref(o) },
         ]}
       />

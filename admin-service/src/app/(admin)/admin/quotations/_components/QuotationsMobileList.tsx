@@ -56,7 +56,8 @@ export default function QuotationsMobileList({
   const fmtDate = (d: string) => (d ? f.date(d) : '')
   const statusLabel = (status: string) => (status === 'final' ? t('quotations.status.final') : t('quotations.status.draft'))
   const [selected, setSelected] = useState<Quotation | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  // The action sheet takes the details sheet's place: one sheet at a time.
+  const [actionsFor, setActionsFor] = useState<Quotation | null>(null)
   const confirm = useConfirm()
 
   async function deleteQuote(q: Quotation) {
@@ -120,7 +121,7 @@ export default function QuotationsMobileList({
     <div className="md:hidden space-y-3">
       {quotations.map(q => (
         <div key={q.id}>
-          <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} href={ap(`/admin/quotations/${q.id}/view`)} name={q.quote_number} onTap={() => setSelected(q)}>
+          <MobileListCard ownId={q.id} ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} href={ap(`/admin/quotations/${q.id}/view`)} name={q.quote_number} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 font-mono font-semibold text-sm text-foreground [overflow-wrap:anywhere]"><Ltr>{q.quote_number}</Ltr></div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">{cur(q.total_amount)}</span>
@@ -152,7 +153,10 @@ export default function QuotationsMobileList({
         footer={
           <button
             type="button"
-            onClick={() => setActionsOpen(true)}
+            onClick={() => {
+              setActionsFor(selected)
+              setSelected(null)
+            }}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
           >
             {t('quotations.cols.actions')}
@@ -195,10 +199,10 @@ export default function QuotationsMobileList({
       </MobileDetailSheet>
 
       <MobileActionSheet
-        open={actionsOpen && !!selected}
-        onClose={() => setActionsOpen(false)}
-        title={selected?.quote_number}
-        actions={selected ? buildActions(selected) : []}
+        open={!!actionsFor}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor?.quote_number}
+        actions={actionsFor ? buildActions(actionsFor) : []}
       />
     </div>
   )

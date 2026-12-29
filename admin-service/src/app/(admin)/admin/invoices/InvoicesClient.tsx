@@ -4,11 +4,10 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, formatNumber } from '@jeffi/i18n'
-import { isRegistered } from '@jeffi/gst/src/e-invoice'
 import { separateBilling } from '@jeffi/gst/src/order-address'
-import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
+import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
-import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
+import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
@@ -53,7 +52,7 @@ import SerialEntryModal, {
 import DatePicker from '@/components/ui/DatePicker'
 import Toggle from '@/components/ui/Toggle'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
-import InvoicesMobileList from './_components/InvoicesMobileList'
+import InvoicesTable from './_components/InvoicesTable'
 import { MobileSort } from '@/components/admin/kit/list-sort'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -79,17 +78,6 @@ const DRAFT_SORT_VALUE: Record<string, (d: any) => string | number> = {
   stock: d => Number(d.short_items ?? 0) + Number(d.out_of_stock_items ?? 0),
   created: d => String(d.created_at ?? ''),
 }
-
-// i18n-keys: admin.commerce.invoices.cols.*
-const INVOICE_SORT_COLS: SortCol[] = [
-  { key: 'invoice_number', label: 'invoiceNo' },
-  { key: 'customer_name', label: 'customer' },
-  { key: 'invoice_date', label: 'date', type: 'date' },
-  { key: 'total_amount', label: 'amount', type: 'number' },
-  { key: 'payment_status', label: 'payment' },
-  { key: 'source', label: 'source' },
-  { key: 'irn_status', label: 'irn' },
-]
 
 export interface Invoice {
   id: string
@@ -199,8 +187,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const sourceText = (source: string) => t(`invoices.source.${SOURCE_KEY[source] ?? 'offline'}`)
   // i18n-keys: admin.commerce.invoices.cols.*
   const draftCols = DRAFT_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
-  // i18n-keys: admin.commerce.invoices.cols.*
-  const invoiceCols = INVOICE_SORT_COLS.filter(c => india || c.key !== 'irn_status').map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   const { showToast } = useToast()
   const confirm = useConfirm()
   const searchParams = useSearchParams()
@@ -415,9 +401,6 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       return { rows: data.invoices || [], total: data.total || 0 }
     },
   })
-  const invoices = list.rows
-  const sortedInvoices = invoices
-  const loading = list.loading
   const fetchInvoices = list.reload
 
   // Quiet (after a change here or a live refresh): no skeleton, the drafts shown stay until the new list lands.
@@ -2152,165 +2135,21 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           </section>
         )}
 
-        {section === 'list' && <ListBusy busy={loading} dim={!loading}>{loading ? (
-          <LoadingTable columns={[...invoiceCols.map(c => c.label), '']} numeric={invoiceCols.filter(c => c.type === 'number').map(c => c.label)} />
-        ) : invoices.length === 0 ? (
-          <EmptyState title={t('invoices.list.emptyTitle')} body={t('invoices.list.emptyBody')} />
-        ) : (
-          <>
-            <div data-tour="invoices.table" className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
-              <div className="relative overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      {invoiceCols.map(c => (
-                        <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-3 py-2.5 font-medium" />
-                      ))}
-                      <th className="px-3 py-2.5 text-end font-medium">
-                        <span className="sr-only">{t('invoices.cols.actions')}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedInvoices.map(inv => (
-                      <tr key={inv.id} className="cursor-pointer border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/60" onClick={() => setSelectedInvoice(inv)}>
-                        <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
-                          <HoverCard
-                            trigger={
-                              <a
-                                href={ap(inv.source === 'cash_sale' ? `/admin/cash-sale/${inv.id}/view` : `/admin/invoices/${inv.id}/view`)}
-                                className="font-mono text-sm font-semibold text-accent-500 hover:text-accent-600 hover:underline"
-                              >
-                                {inv.invoice_number}
-                              </a>
-                            }
-                            align="left"
-                            side="bottom"
-                            width="260px"
-                          >
-                            <div className="space-y-2 p-3">
-                              <p className="font-mono text-sm font-semibold text-foreground"><Ltr>{inv.invoice_number}</Ltr></p>
-                              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                                <span className="text-foreground-muted">{t('invoices.cols.customer')}</span>
-                                <span className="truncate font-medium text-foreground" title={inv.customer_name || undefined}>{inv.customer_name || '—'}</span>
-                                {inv.customer_phone && (
-                                  <>
-                                    <span className="text-foreground-muted">{t('invoices.cols.phone')}</span>
-                                    <span className="text-foreground">{india && '+91 '}{inv.customer_phone}</span>
-                                  </>
-                                )}
-                                <span className="text-foreground-muted">{t('invoices.cols.date')}</span>
-                                <span className="text-foreground">{fmtDate(inv.invoice_date)}</span>
-                                <span className="text-foreground-muted">{t('invoices.list.total')}</span>
-                                <span className="font-semibold text-foreground">{cur(inv.total_amount)}</span>
-                                <span className="text-foreground-muted">{t('invoices.cols.payment')}</span>
-                                <span>
-                                  <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
-                                </span>
-                                <span className="text-foreground-muted">{t('invoices.cols.source')}</span>
-                                <span className="text-foreground">{sourceText(inv.source)}</span>
-                              </div>
-                            </div>
-                          </HoverCard>
-                          {inv.order_number && <div className="mt-0.5 font-mono text-xs text-foreground-muted"><Ltr>{inv.order_number}</Ltr></div>}
-                          {inv.ajio_invoice && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.badges.ajioInvoice')}</div>}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="font-medium text-foreground">{inv.customer_name}</div>
-                          {inv.customer_phone && <div className="mt-0.5 text-xs text-foreground-muted">{india && '+91 '}{inv.customer_phone}</div>}
-                          {inv.buyer_gstin && <div className="mt-0.5 font-mono text-xs text-foreground-muted"><Ltr>{inv.buyer_gstin}</Ltr></div>}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(inv.invoice_date)}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-end tabular-nums">
-                          <div className="font-semibold text-foreground">{cur(inv.total_amount)}</div>
-                          {india && parseFloat(inv.taxable_amount) > 0 && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.list.taxableAmount', { amount: cur(inv.taxable_amount) })}</div>}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex flex-wrap items-center gap-1">
-                            <StatusBadge status={inv.source} map={SOURCE_STATUS} label={sourceText(inv.source)} />
-                            {inv.status === 'cancelled' && <span className={badgeCls('red')}>{tc('status.cancelled')}</span>}
-                          </div>
-                        </td>
-                        {india && <td className="px-3 py-2.5">
-                          {inv.irn ? (
-                            <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
-                              {inv.irn_status === 'generated' ? (
-                                <>
-                                  {/* i18n-ignore */}
-                                  <Check className="h-3 w-3" /> IRN
-                                </>
-                              ) : (
-                                t('invoices.badges.stub')
-                              )}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-foreground-muted">—</span>
-                          )}
-                        </td>}
-                        <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
-                          <RowActions
-                            size="sm"
-                            actions={
-                              inv.source === 'cash_sale'
-                                ? [
-                                    { key: 'download-receipt', kind: 'download', label: t('invoices.list.downloadReceiptPdf'), href: `/api/admin/cash-sale/${inv.id}/receipt`, target: '_blank' },
-                                    { key: 'view-sale', kind: 'open', label: t('invoices.list.viewSale'), href: ap(`/admin/cash-sale/${inv.id}/view`) },
-                                  ]
-                                : [
-                                    { key: 'download-invoice', kind: 'download', label: t('invoices.list.downloadInvoicePdf'), href: `/api/orders/${inv.id}/invoice`, target: '_blank', hidden: !!inv.ajio_invoice },
-                                    { key: 'view-invoice', kind: 'open', label: t('invoices.list.viewInvoice'), href: ap(`/admin/invoices/${inv.id}/view`) },
-                                    {
-                                      key: 'send-email',
-                                      kind: 'email',
-                                      label: t('invoices.list.sendEmailTo', { email: inv.customer_email }),
-                                      hidden: !inv.customer_email,
-                                      busy: sendingEmailId === inv.id,
-                                      onSelect: () => sendInvoiceEmail(inv),
-                                    },
-                                    {
-                                      key: 'edit',
-                                      kind: 'edit',
-                                      label: t('invoices.list.editInvoice'),
-                                      scope: 'invoices:write',
-                                      hidden: inv.source !== 'offline' || inv.status === 'cancelled' || isRegistered(inv),
-                                      onSelect: () => openEdit(inv.id),
-                                    },
-                                    {
-                                      key: 'cancel',
-                                      label: t('invoices.cancelConfirm.title'),
-                                      icon: X,
-                                      variant: 'danger',
-                                      scope: 'invoices:write',
-                                      hidden: inv.source !== 'offline' || inv.status === 'cancelled',
-                                      busy: cancellingId === inv.id,
-                                      onSelect: () => cancelInvoice(inv),
-                                      confirm: {
-                                        title: t('invoices.cancelConfirm.title'),
-                                        message: t('invoices.cancelConfirm.message', { number: inv.invoice_number }),
-                                        confirmLabel: t('invoices.cancelConfirm.title'),
-                                        cancelLabel: t('invoices.discard.keep'),
-                                        variant: 'danger',
-                                      },
-                                    },
-                                  ]
-                            }
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <MobileSort cols={invoiceCols} className="mb-2" />
-            <InvoicesMobileList invoices={invoices} canWrite={canWrite} sendingEmailId={sendingEmailId} cancellingId={cancellingId} onSendEmail={sendInvoiceEmail} onCancel={cancelInvoice} />
-          </>
-        )}</ListBusy>}
-        {section === 'list' && <InfiniteFooter shown={invoices.length} control={list} noun={t('invoices.nounLower')} />}
+        {section === 'list' && (
+          <InvoicesTable
+            list={list}
+            canWrite={canWrite}
+            cur={cur}
+            date={fmtDate}
+            sourceText={sourceText}
+            sendingEmailId={sendingEmailId}
+            cancellingId={cancellingId}
+            onOpen={setSelectedInvoice}
+            onSendEmail={sendInvoiceEmail}
+            onCancel={cancelInvoice}
+            onEdit={openEdit}
+          />
+        )}
         <InvoiceDetailModal inv={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
       </div>
     </>

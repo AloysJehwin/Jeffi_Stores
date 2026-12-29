@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { LabelSpec, LabelSize, MM, SHEET_STOCK } from '@/lib/documents/label-sizes'
 import { barcodeFits, type LabelCodes } from '@/lib/documents/label-layout'
-import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
+import AdminMultiSelect from '@/components/admin/AdminMultiSelect'
+import { joinFilterValues } from '@jeffi/list-filters/client'
 import BatchSerialLabels from '@/components/admin/BatchSerialLabels'
 import { CodesToggle, LabelPreview, fmtPrice, previewActionUrl, type PreviewProduct } from '@/components/admin/label-preview'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -108,8 +109,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const [outputMode, setOutputMode] = useState<'thermal' | 'sheet'>('thermal')
   const [copies, setCopies] = useState(1)
   const [query, setQuery] = useState('')
-  const [selectedMainCat, setSelectedMainCat] = useState('')
-  const [selectedSubCat, setSelectedSubCat] = useState('')
+  const [cats, setCats] = useState<string[]>([])
   const [searchResults, setSearchResults] = useState<ProductResult[]>([])
   const [searching, setSearching] = useState(false)
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([])
@@ -131,10 +131,15 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const taInputRef = useRef<HTMLInputElement | null>(null)
   const taBoxRef = useRef<HTMLDivElement | null>(null)
 
-  const mainCategories = categories.filter(c => !c.parent_category_id)
-  const subCategories = selectedMainCat ? categories.filter(c => c.parent_category_id === selectedMainCat) : []
-
-  const activeCategoryId = selectedSubCat || selectedMainCat
+  // As on the product list: each main category with its sub-categories under it; a main one takes them along.
+  const categoryOptions = useMemo(
+    () =>
+      categories
+        .filter(c => !c.parent_category_id)
+        .flatMap(m => [{ value: m.id, label: m.name }, ...categories.filter(c => c.parent_category_id === m.id).map(s => ({ value: s.id, label: `— ${s.name}` }))]),
+    [categories]
+  )
+  const activeCategoryId = joinFilterValues(cats)
 
   const activeSize = labelSizes.find(s => s.size === selectedSize)!
 
@@ -178,11 +183,6 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   useEffect(() => {
     setPreviewIndex(0)
   }, [selectedProducts.length])
-
-  function onMainCatChange(id: string) {
-    setSelectedMainCat(id)
-    setSelectedSubCat('')
-  }
 
   function toggleProduct(p: ProductResult) {
     setSelectedProducts(prev => {
@@ -415,39 +415,15 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5" data-tour="labels.pick">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('labels.selectProducts')}</h2>
 
-              {/* Category filters */}
-              <div className="flex gap-2 mb-3">
-                <div className="flex-1 min-w-0">
-                  <AdminSelect
-                    sm
-                    value={selectedMainCat}
-                    placeholder={t('labels.allCategories')}
-                    options={
-                      [
-                        { value: '', label: t('labels.allCategories') },
-                        ...mainCategories.map(c => ({ value: c.id, label: c.name })),
-                      ] as SelectOption[]
-                    }
-                    onChange={v => onMainCatChange(v)}
-                  />
-                </div>
-                {subCategories.length > 0 && (
-                  <div className="flex-1 min-w-0">
-                    <AdminSelect
-                      sm
-                      value={selectedSubCat}
-                      placeholder={t('labels.allSubcategories')}
-                      options={
-                        [
-                          { value: '', label: t('labels.allSubcategories') },
-                          ...subCategories.map(c => ({ value: c.id, label: c.name })),
-                        ] as SelectOption[]
-                      }
-                      onChange={v => setSelectedSubCat(v)}
-                    />
-                  </div>
-                )}
-              </div>
+              <AdminMultiSelect
+                sm
+                className="mb-3"
+                label={t('labels.category')}
+                emptyLabel={t('labels.allCategories')}
+                values={cats}
+                options={categoryOptions}
+                onChange={setCats}
+              />
 
               {/* Search box */}
               <div ref={taBoxRef} className="relative mb-3">

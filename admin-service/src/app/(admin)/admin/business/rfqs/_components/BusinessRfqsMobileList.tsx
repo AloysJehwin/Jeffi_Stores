@@ -54,7 +54,7 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
   return (
     <div className="space-y-3">
       {rfqs.map(r => (
-        <MobileListCard key={r.id} ariaLabel={t('business.openItem', { name: r.rfq_number })} onTap={() => setSelected(r)}>
+        <MobileListCard key={r.id} ownId={r.id} ariaLabel={t('business.openItem', { name: r.rfq_number })} onTap={() => setSelected(r)}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-xs font-semibold text-foreground [overflow-wrap:anywhere]"><Ltr>{r.rfq_number}</Ltr></p>

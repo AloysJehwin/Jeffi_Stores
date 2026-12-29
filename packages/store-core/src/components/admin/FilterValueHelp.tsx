@@ -4,7 +4,9 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { X, Search } from 'lucide-react'
-import { joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
+import { MAX_FILTER_VALUES, joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { CheckList } from './kit/check-list'
 
 interface ValueRow {
   value: string
@@ -23,6 +25,8 @@ interface Props {
   noun?: string
   /** The list's other filters (a query string); the counts are narrowed to them. */
   context?: string
+  /** Phones: the values open in place under the field, as rows to tap, not in a window over the sheet. */
+  inline?: boolean
 }
 
 const PAGE_SIZE = 50
@@ -37,6 +41,7 @@ export default function FilterValueHelp({
   endpoint = '/api/admin/products/attribute-values',
   noun,
   context = '',
+  inline = false,
 }: Props) {
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
@@ -48,6 +53,8 @@ export default function FilterValueHelp({
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [full, setFull] = useState(false)
+  const f = useStoreFormatters()
   const selected = splitFilterValues(value)
   const searchRef = useRef<HTMLInputElement>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -80,8 +87,8 @@ export default function FilterValueHelp({
   useEffect(() => {
     if (!open) return
     fetchValues('')
-    setTimeout(() => searchRef.current?.focus(), 50)
-  }, [open, fetchValues])
+    if (!inline) setTimeout(() => searchRef.current?.focus(), 50)
+  }, [open, fetchValues, inline])
 
   useEffect(() => {
     if (!open) return
@@ -98,6 +105,8 @@ export default function FilterValueHelp({
       setOpen(false)
       return
     }
+    if (!selected.includes(v) && selected.length >= MAX_FILTER_VALUES) return setFull(true)
+    setFull(false)
     const next = selected.includes(v) ? selected.filter(s => s !== v) : [...selected, v]
     onChange(joinFilterValues(next))
   }
@@ -113,7 +122,7 @@ export default function FilterValueHelp({
         <div
           className={`w-full min-h-control flex items-center flex-wrap gap-1 ps-2 pe-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
             ${selected.length > 0 ? 'border-accent-400' : 'border-border-secondary hover:border-border-default'}`}
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(o => !inline || !o)}
         >
           {selected.length === 0 && (
             <span className="text-foreground-muted text-sm px-1">{placeholder || t('filters.values.any', { label })}</span>
@@ -141,7 +150,8 @@ export default function FilterValueHelp({
         {/* Browse icon */}
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(o => !inline || !o)}
+          aria-expanded={inline ? open : undefined}
           className="hit-44 absolute end-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
           title={t('filters.values.browse', { label })}
           aria-label={t('filters.values.browse', { label })}
@@ -153,8 +163,32 @@ export default function FilterValueHelp({
         </button>
       </div>
 
+      {inline && open && (
+        <div className="mt-1.5">
+          <CheckList
+            label={label}
+            multi={multi}
+            options={rows.map(r => ({ value: r.value, label: r.value, hint: String(r.count) }))}
+            values={selected}
+            onChange={next => {
+              onChange(joinFilterValues(next))
+              if (!multi) setOpen(false)
+            }}
+            search={{ value: search, onChange: setSearch }}
+            busy={loading}
+            more={
+              hasMore && !loading ? (
+                <button type="button" disabled={loadingMore} onClick={() => fetchValues(search, page + 1)} className="control-md w-full border border-border-default text-foreground-secondary disabled:opacity-50">
+                  {loadingMore ? t('filters.values.loading') : t('filters.values.loadMore')}
+                </button>
+              ) : null
+            }
+          />
+        </div>
+      )}
+
       {/* Value Help Popup (portalled: it can open from inside a sheet) */}
-      {open && typeof document !== 'undefined' && createPortal(
+      {open && !inline && typeof document !== 'undefined' && createPortal(
         <div
           className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/50"
           onClick={() => setOpen(false)}
@@ -302,6 +336,11 @@ export default function FilterValueHelp({
               )}
             </div>
 
+            {full && (
+              <p role="alert" className="border-t border-border-default px-5 py-2 text-xs text-amber-700 dark:text-amber-400">
+                {t('listTools.multi.limit', { max: f.number(MAX_FILTER_VALUES) })}
+              </p>
+            )}
             {/* Footer */}
             <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border-default bg-surface-secondary rounded-b-xl">
               <button

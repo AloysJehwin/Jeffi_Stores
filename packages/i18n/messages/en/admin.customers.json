@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n} error} other {{n} errors}}",
       "by": "by {name}",
       "input": "Input",
-      "output": "Output"
+      "output": "Output",
+      "details": {
+        "errors": "Errors",
+        "time": "Time",
+        "by": "Run by",
+        "tools": "Tools used"
+      }
     },
     "proposed": {
       "title": "Proposed Tools",

@@ -141,14 +141,17 @@ describe('LabelsClient', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Too many labels', 'error'))
   })
 
-  it('filters by category and subcategory in the product search', async () => {
+  it('filters the product search by several categories, sub-categories listed under their main one', async () => {
     render(asAdmin(<LabelsClient labelSizes={labelSizes} categories={categories} />))
     await screen.findByText('Power Drill')
-    expect(screen.queryByLabelText('All subcategories')).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('All categories'), { target: { value: 'c1' } })
-    await waitFor(() => expect(fetchMock.mock.calls.some(c => String(c[0]).includes('category_id=c1'))).toBe(true))
-    fireEvent.change(screen.getByLabelText('All subcategories'), { target: { value: 'c2' } })
-    await waitFor(() => expect(fetchMock.mock.calls.some(c => String(c[0]).includes('category_id=c2'))).toBe(true))
+    const field = screen.getByRole('combobox', { name: 'Category: All categories' })
+    fireEvent.click(field)
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Tools', '— Drills', 'Paint'])
+    fireEvent.click(screen.getByRole('option', { name: '— Drills' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Paint' }))
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+    expect(field).toHaveTextContent('Category: — Drills +1')
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => String(c[0]).includes(`category_id=${encodeURIComponent('c2|c3')}`))).toBe(true))
   })
 
   it('searching re-queries after the debounce, and shows the empty result', async () => {

@@ -9,7 +9,7 @@ import { productLabel as grainLabel } from '@/lib/catalog/product-label'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { PO_ALIASES, PO_FIELDS, PO_SEARCH } from '@jeffi/list-filters/fields'
-import { MobileSort, SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
+import { useListSort } from '@/components/admin/kit/list-sort'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
@@ -21,29 +21,26 @@ import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { RequireWrite, useCanWrite } from '@/contexts/AdminScopesContext'
-import RowActions, { type RowAction } from '@/components/admin/RowActions'
+import type { RowAction } from '@/components/admin/RowActions'
 import { round3 } from '@/lib/shared/number-display'
-import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
+import PurchaseOrdersTable from './PurchaseOrdersTable'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { Ban, CheckCircle2, ChevronLeft, Clock, Copy, FilePen, FileText, PackageCheck, RotateCcw, ScanBarcode, X } from 'lucide-react'
 import { Kpi } from '@/components/admin/kit/core'
 import { signLabel } from '@/components/admin/kit/format'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
+import { fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { LoadingTable } from '@/components/admin/kit/skeleton'
-import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
-import { inputCls, labelCls, btnPrimary, btnSecondary, PAGE_SIZE, STATUS_BADGE } from '@/components/admin/purchasing/shared'
+import { inputCls, labelCls, btnPrimary, btnSecondary, PAGE_SIZE } from '@/components/admin/purchasing/shared'
 import { FormButton, FormFooter } from '@/components/admin/kit/form'
-import { DraftLockBadge, DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lock'
-import { useExportRows } from '@/components/admin/export/export-rows'
+import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lock'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { resnapshotPoReceiveSession } from './receive-actions'
@@ -62,19 +59,7 @@ const poStatusMap = (t: T): StatusMap => ({
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const SORT_TH = 'px-4 py-3 text-xs font-medium text-foreground-muted uppercase tracking-wider'
-
-const poSortCols = (t: T): SortCol[] => [
-  { key: 'po_number', label: t('purchaseOrders.list.cols.poNumber') },
-  { key: 'supplier', label: t('purchaseOrders.orderForm.supplier') },
-  { key: 'date', label: t('purchaseOrders.list.cols.date'), type: 'date' },
-  { key: 'expected', label: t('purchaseOrders.mobile.expected'), type: 'date' },
-  { key: 'items', label: t('purchaseOrders.mobile.items'), type: 'number' },
-  { key: 'total', label: t('purchaseOrders.mobile.total'), type: 'number' },
-  { key: 'status', label: t('purchaseOrders.mobile.status') },
-]
-
-type PO = {
+export type PO = {
   id: string
   po_number: string
   supplier_id: string
@@ -219,7 +204,6 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const unitCost = (n: number) => (india && Number.isInteger(n) ? money0(n) : sf.money(n))
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusMap = poStatusMap(t)
-  const sortCols = poSortCols(t)
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')
@@ -429,8 +413,6 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     },
   })
   const pos = list.rows
-  useExportRows('purchase-orders', pos.map(p => String(p.id)))
-  const loading = list.loading
   const load = list.reload
 
 
@@ -1542,108 +1524,21 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       />
       </div>
 
-      <ListBusy busy={loading} dim={!loading}>
-      {loading ? (
-        <LoadingTable columns={[...sortCols.map(c => c.label), t('purchaseOrders.mobile.actions')]} numeric={sortCols.filter(c => c.type === 'number').map(c => c.label)} />
-      ) : (
-        <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="purchaseOrders.table">
-          <div className="md:hidden p-4 space-y-3">
-            <MobileSort cols={sortCols} />
-            {pos.length === 0 ? (
-              <p className="py-8 text-center text-foreground-secondary text-sm">
-                {filters ? t('purchaseOrders.list.emptyFiltered') : t('purchaseOrders.list.empty')}
-              </p>
-            ) : (
-              <PurchaseOrdersMobileList
-                pos={pos}
-                statusBadge={STATUS_BADGE}
-                sendingEmailId={sendingEmailId}
-                onView={openPO}
-                onSend={sendPO}
-                onReceive={openReceive}
-                onSendEmail={sendPOEmail}
-                onCancel={cancelPO}
-              />
-            )}
-          </div>
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-surface-secondary border-b border-border-default">
-                <tr>
-                  <SortTh col={sortCols[0]} className={SORT_TH} />
-                  <SortTh col={sortCols[1]} className={SORT_TH} />
-                  <SortTh col={sortCols[2]} className={`${SORT_TH} hidden sm:table-cell`} />
-                  <SortTh col={sortCols[3]} className={`${SORT_TH} hidden md:table-cell`} />
-                  <SortTh col={sortCols[4]} align="right" className={`${SORT_TH} hidden lg:table-cell`} />
-                  <SortTh col={sortCols[5]} align="right" className={SORT_TH} />
-                  <SortTh col={sortCols[6]} className={SORT_TH} />
-                  <th className={`${SORT_TH} text-end`}>
-                    {t('purchaseOrders.mobile.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-default">
-                {pos.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-foreground-secondary text-sm">
-                      {filters ? t('purchaseOrders.list.emptyFiltered') : t('purchaseOrders.list.empty')}
-                    </td>
-                  </tr>
-                )}
-                {pos.map(po => (
-                  <tr key={po.id} className="hover:bg-surface-secondary/50 transition-colors">
-                    <td className="px-4 py-3 font-mono text-xs font-medium">
-                      <button
-                        type="button"
-                        onClick={() => openPO(po.id)}
-                        className="text-accent-500 hover:underline cursor-pointer font-mono"
-                      >
-                        {po.po_number}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 font-medium text-foreground">
-                      <Link
-                        href={ap(`/admin/suppliers/${po.supplier_id}/view`)}
-                        className="hover:text-accent-500 hover:underline"
-                      >
-                        {po.supplier_name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap hidden sm:table-cell">
-                      {formatDate(po.order_date)}
-                    </td>
-                    <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap hidden md:table-cell">
-                      {po.expected_date ? formatDate(po.expected_date) : '—'}
-                      {poDaysLate(po, storeDay) > 0 && (
-                        <span className={`ms-1.5 ${badgeCls('red')}`}>
-                          {t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po, storeDay) })}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary hidden lg:table-cell">
-                      {po.item_count}
-                    </td>
-                    <td className="px-4 py-3 text-end tabular-nums font-semibold text-foreground">
-                      {exact(parseFloat(po.total_amount))}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <StatusBadge status={po.status} map={statusMap} />
-                      {po.lock && <span className="ms-1.5"><DraftLockBadge lock={po.lock} mine={po.lock.mine} /></span>}
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      <RowActions actions={rowActions(po)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="px-4 pb-4">
-            <InfiniteFooter shown={pos.length} control={list} noun={t('purchaseOrders.insights.noun')} />
-          </div>
-        </div>
-      )}
-      </ListBusy>
+      <PurchaseOrdersTable
+        list={list}
+        filtered={!!filters}
+        statusMap={statusMap}
+        money={exact}
+        date={formatDate}
+        storeDay={storeDay}
+        rowActions={rowActions}
+        sendingEmailId={sendingEmailId}
+        onView={openPO}
+        onSend={sendPO}
+        onReceive={openReceive}
+        onSendEmail={sendPOEmail}
+        onCancel={cancelPO}
+      />
     </div>
   )
 }

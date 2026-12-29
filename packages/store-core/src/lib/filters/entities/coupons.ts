@@ -1,6 +1,7 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { COUPON_ALIASES, COUPON_FIELDS } from '../fields/coupons'
 import { localTime } from './shared'
+import { changedBy, createdBy, lc } from './columns'
 
 type CouponKey = FieldKeys<typeof COUPON_FIELDS>
 
@@ -47,6 +48,14 @@ export const COUPONS_ENTITY: FilterEntity<CouponKey> = {
   noun: 'Coupons',
   root: 'coupons',
   alias: 'c',
+  columns: [
+    lc('created', 'c.created_at', 'datetime', { label: 'created_at' }),
+    createdBy(['coupons', 'coupon'], 'c.id'),
+    changedBy(['coupons', 'coupon'], 'c.id'),
+    lc('valid_from', 'c.valid_from', 'datetime'),
+    lc('max_discount', 'c.max_discount_amount', 'money'),
+    lc('per_user_limit', 'c.usage_limit_per_user', 'number'),
+  ],
   // Never-published drafts live only in the Drafts section.
   base: ['c.is_draft = false'],
   fields: COUPON_FIELDS,

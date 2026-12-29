@@ -1,4 +1,4 @@
-import { buildWhere, hasFilters, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, hasFilters, normalizeQuery, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { AMAZON_LISTINGS_ENTITY } from '@/lib/filters/entities/amazon-listings'
 import { searchListingsItems } from './client'
@@ -168,11 +168,14 @@ export interface AmazonPageParams {
   sort?: { get(name: string): string | null }
 }
 
-const LISTING_SORT: SortDef = {
-  sorts: { sku: 'al.sku', title: 'al.title', status: 'al.status', issue: "al.issues->0->>'message'" },
-  defaultSql: "(al.status = 'disapproved') DESC, (al.status = 'pending') DESC",
-  tiebreak: 'al.sku',
-}
+const LISTING_SORT: SortDef = withColumnSorts(
+  {
+    sorts: { sku: 'al.sku', title: 'al.title', status: 'al.status', issue: "al.issues->0->>'message'" },
+    defaultSql: "(al.status = 'disapproved') DESC, (al.status = 'pending') DESC",
+    tiebreak: 'al.sku',
+  },
+  AMAZON_LISTINGS_ENTITY
+)
 
 export async function getAmazonStatusPage(
   params: AmazonPageParams

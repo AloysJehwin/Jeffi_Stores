@@ -5,7 +5,7 @@ import { normalizeQuery } from '@jeffi/list-filters'
 import { hasScope } from '@/lib/auth/scopes'
 import { PRODUCT_CHANNELS, productChannel, type ProductChannel } from '@/lib/channels/product-channels'
 import { batchProducts, setListed, setNewProductsRule, type ChoiceTarget, type Moved, type UnitRef } from '@/lib/channels/product-choice'
-import { channelProducts, filterTarget, onSaleThere, targetIds } from '@/lib/channels/product-list'
+import { brandHeldCount, channelProducts, filterTarget, onSaleThere, targetIds } from '@/lib/channels/product-list'
 import { forgetWaiting } from '@/lib/channels/product-ready'
 import { productsAdmin } from '@/lib/channels/product-route'
 import { sendNow } from '@/lib/channels/product-send'
@@ -50,8 +50,16 @@ const moved = z.array(z.object({ channel: z.enum(PRODUCT_CHANNELS), batch })).ma
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('choose'), listed: z.boolean(), preview: z.boolean().optional(), ids, units, filter, moved }),
   z.object({ action: z.literal('send'), batch: batch.optional(), remove: z.boolean().optional(), ids, filter }),
+  z.object({ action: z.literal('ids'), batch: batch.optional(), ids, filter, moved }),
   z.object({ action: z.literal('rule'), rule: z.enum(['list', 'wait']) }),
 ])
+
+/** The products a send names: a choice's batch, ids, or a list's filter; null for options. */
+async function productsOf(channel: ProductChannel, b: { batch?: string; ids?: string[]; filter?: string; moved?: Moved[] }): Promise<string[] | null> {
+  if (b.batch !== undefined) return batchProducts(channel, b.batch)
+  const target = await targetOf(channel, b)
+  return target && !('units' in target) ? targetIds(target) : null
+}
 
 async function targetOf(channel: ProductChannel, b: { ids?: string[]; units?: UnitRef[]; filter?: string; moved?: Moved[] }): Promise<ChoiceTarget | null> {
   if ([b.ids, b.units, b.filter].filter(x => x !== undefined).length !== 1) return null
@@ -64,7 +72,9 @@ async function targetOf(channel: ProductChannel, b: { ids?: string[]; units?: Un
  * What the store lists there:
  * { action: 'choose', listed, ids | units | filter + moved? } puts products or options on the channel or takes them off;
  * with `preview` it only answers how many are on sale there. { action: 'send', batch | ids | filter, remove? } brings a choice
- * (the `batch` it answered) to the channel at once. { action: 'rule', rule } is the rule for new products.
+ * (the `batch` it answered) to the channel at once; { action: 'ids', batch | ids | filter } names its products, for a send
+ * in parts. { action: 'rule', rule } is the rule for new products. Putting products on answers how many of them a brand
+ * the channel doesn't take keeps back (`held`).
  */
 export async function POST(request: NextRequest, { params }: Ctx) {
   const who = await productsAdmin(request, (await params).channel)
@@ -92,16 +102,16 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       if (body.preview) return 'units' in target ? invalid() : NextResponse.json(await onSaleThere(channel, target))
       const out = await setListed(channel, target, body.listed, actor)
       forgetWaiting()
-      return out.ok ? NextResponse.json({ ok: true, ...out.result }) : refused(out.problems)
+      if (!out.ok) return refused(out.problems)
+      // Of the products just put on (the batch: the filter may no longer match them), those whose brand waits there.
+      const made = out.result
+      const held = body.listed && made?.changed && !('units' in target) ? await brandHeldCount(channel, await batchProducts(channel, made.batch)) : 0
+      return NextResponse.json({ ok: true, ...made, held })
     }
 
-    let products: string[]
-    if (body.batch !== undefined) products = await batchProducts(channel, body.batch)
-    else {
-      const target = await targetOf(channel, body)
-      if (!target || 'units' in target) return invalid()
-      products = await targetIds(target)
-    }
+    const products = await productsOf(channel, body)
+    if (!products) return invalid()
+    if (body.action === 'ids') return NextResponse.json({ ids: products.slice(0, MAX_PICKED), more: Math.max(0, products.length - MAX_PICKED) })
     if (products.length > WAIT_FOR) {
       await afterAnswer(() => sendNow(channel, products, body, actor))
       return NextResponse.json({ ok: true, started: true, products: products.length })

@@ -1,4 +1,4 @@
-import { buildWhere, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { queryCount, queryMany, queryOne } from '@/lib/shared/db'
 import { B2B_ENTITY } from '@/lib/filters/entities/business-customers'
 
@@ -20,7 +20,7 @@ export interface BusinessCustomerRow {
 
 const FROM = 'FROM business_profiles bp JOIN users u ON u.id = bp.user_id'
 
-const SORT: SortDef = {
+const SORT: SortDef = withColumnSorts({
   sorts: {
     company: 'bp.company_name',
     contact: "concat_ws(' ', u.first_name, u.last_name)",
@@ -31,7 +31,7 @@ const SORT: SortDef = {
   },
   defaultSql: 'bp.created_at DESC',
   tiebreak: 'bp.id DESC',
-}
+}, B2B_ENTITY)
 
 export async function listBusinessCustomers(q: FilterQuery, page: number, pageSize: number, sort?: { get(name: string): string | null }) {
   const w = buildWhere(B2B_ENTITY, q)

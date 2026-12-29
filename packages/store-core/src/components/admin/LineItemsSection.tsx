@@ -11,6 +11,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { toResolvableCode } from '@/lib/admin/scan-code'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
+import { splitFilterValues } from '@jeffi/list-filters'
 import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, lineItemInclGst, pickedLinePrice } from '@/lib/catalog/pricing'
@@ -2047,7 +2048,10 @@ export default function LineItemsSection({
                 <div className="min-w-0 break-words">
                   <h3 className="text-sm font-semibold text-foreground">{t('lineItems.selectProduct')}</h3>
                   <p className="text-xs text-foreground-muted mt-0.5">
-                    {categories.find(c => c.id === new URLSearchParams(pickerQuery).get('category_id'))?.name || t('lineItems.allProducts')}
+                    {splitFilterValues(new URLSearchParams(pickerQuery).get('category_id'))
+                      .map(id => categories.find(c => c.id === id)?.name)
+                      .filter(Boolean)
+                      .join(', ') || t('lineItems.allProducts')}
                   </p>
                 </div>
                 <button

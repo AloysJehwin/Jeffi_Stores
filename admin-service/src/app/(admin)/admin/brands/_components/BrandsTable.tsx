@@ -198,6 +198,8 @@ export default function BrandsTable({
         cols={cols}
         rowKey={b => b.id}
         exportKey="brands"
+        ownColumns={{ list: 'brands' }}
+        cardHead={{ title: 'name', status: 'status' }}
         total={total}
         page={page}
         pageSize={pageSize}

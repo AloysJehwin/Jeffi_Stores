@@ -4653,13 +4653,29 @@
       "addHint": "Suchen Sie Ihre Produkte, haken Sie an, was dieser Lieferant verkauft, und fügen Sie alles auf einmal hinzu.",
       "pickSearch": "Nach Name, Marke oder SKU suchen",
       "onList": "Auf der Liste",
-      "tickPage": "Alle auf dieser Seite anhaken",
-      "addCount": "{count, plural, =0 {Produkte hinzufügen} one {{count} Produkt hinzufügen} other {{count} Produkte hinzufügen}}",
-      "addedToast": "{count, plural, =0 {Sie waren schon auf der Liste} one {{count} Produkt zur Liste hinzugefügt} other {{count} Produkte zur Liste hinzugefügt}}",
+      "addCount": "{count, plural, =0 {Produkte hinzufügen} one {{shown} Produkt hinzufügen} other {{shown} Produkte hinzufügen}}",
+      "addedToast": "{count, plural, =0 {Sie waren schon auf der Liste} one {{shown} Produkt zur Liste hinzugefügt} other {{shown} Produkte zur Liste hinzugefügt}}",
       "addFailed": "Die Produkte konnten nicht hinzugefügt werden",
+      "pick": {
+        "adding": "{count, plural, one {{shown} Produkt wird hinzugefügt …} other {{shown} Produkte werden hinzugefügt …}}",
+        "matching": "{filtered, select, yes {Alle {count} auswählen, die passen} other {Alle {count} auswählen, die hinzugefügt werden können}}",
+        "allPicked": "{filtered, select, yes {Alle {count}, die passen, sind ausgewählt} other {Alle {count}, die hinzugefügt werden können, sind ausgewählt}}",
+        "capped": "Nur die ersten {shown} sind ausgewählt. Fügen Sie diese hinzu und wählen Sie dann den Rest aus."
+      },
       "removeTitle": "Dieses Produkt von der Liste nehmen?",
       "removeMessage": "{product} steht dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis es jemand wieder hinzufügt. Frühere Einkaufsbestellungen und der Preisverlauf bleiben erhalten.",
       "removed": "Von der Liste genommen",
+      "bulk": {
+        "remove": "Von der Liste nehmen",
+        "title": "{count, plural, one {{shown} Produkt von der Liste nehmen?} other {{shown} Produkte von der Liste nehmen?}}",
+        "message": "Sie stehen dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis sie jemand wieder hinzufügt. Frühere Bestellungen und der Preisverlauf bleiben.",
+        "removing": "{count, plural, one {{shown} Produkt wird von der Liste genommen …} other {{shown} Produkte werden von der Liste genommen …}}",
+        "removed": "{count, plural, one {{shown} Produkt von der Liste genommen.} other {{shown} Produkte von der Liste genommen.}}",
+        "missing": "{count, plural, one {{shown} stand schon nicht mehr auf der Liste.} other {{shown} standen schon nicht mehr auf der Liste.}}",
+        "more": "{count, plural, one {{shown} weiteres passt zur Suche: Nehmen Sie es in einer weiteren Runde herunter.} other {{shown} weitere passen zur Suche: Nehmen Sie sie in einer weiteren Runde herunter.}}",
+        "matching": "{search, select, yes {Alle {count} auswählen, die zur Suche passen} other {Alle {count} auf der Liste auswählen}}",
+        "allPicked": "{search, select, yes {Alle {count}, die zur Suche passen, sind ausgewählt} other {Alle {count} auf der Liste sind ausgewählt}}"
+      },
       "empty": "Noch keine Produkte",
       "emptyHint": "Produkte, die Sie bei diesem Lieferanten kaufen, erscheinen hier von selbst. Sie können sie auch jetzt schon hinzufügen.",
       "noMatch": "Kein Produkt dieses Lieferanten entspricht Ihrer Suche",
@@ -7002,6 +7018,14 @@
       "noNegative": "Keine Bewertungen mit 1–2 Sternen in diesem Zeitraum.",
       "negativeOfNew": "{negative} von {total} neuen",
       "footnote": "Produktbewertungen berücksichtigen alle Bewertungen bis {date} (veröffentlicht und ausstehend), mindestens {min} Bewertungen."
+    },
+    "details": {
+      "email": "E-Mail",
+      "verified": "Verifizierter Kauf",
+      "date": "Datum",
+      "rating": "Bewertung",
+      "product": "Produkt",
+      "photos": "Fotos"
     }
   },
   "subscriptions": {
@@ -7607,7 +7631,7 @@
     "noBarcode": "{count, plural, one {Bei {count} von {total} ausgewählten Artikeln ist die SKU für einen Barcode in dieser Größe zu lang. Verwenden Sie ein breiteres Etikett oder scannen Sie stattdessen den aufgedruckten QR-Code.} other {Bei {count} von {total} ausgewählten Artikeln sind die SKUs für einen Barcode in dieser Größe zu lang. Verwenden Sie ein breiteres Etikett oder scannen Sie stattdessen den aufgedruckten QR-Code.}}",
     "selectProducts": "Produkte & Varianten auswählen",
     "allCategories": "Alle Kategorien",
-    "allSubcategories": "Alle Unterkategorien",
+    "category": "Kategorie",
     "searchPlaceholder": "Nach Name, Variante oder SKU suchen…",
     "noProducts": "Keine Produkte gefunden",
     "selectedCount": "Ausgewählt – {count, plural, one {{count} Artikel} other {{count} Artikel}}",

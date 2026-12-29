@@ -542,7 +542,8 @@
     "filters": {
       "exportFailed": "Error al exportar",
       "invalidField": "Campo no válido",
-      "valuesFailed": "No se pudieron cargar los valores"
+      "valuesFailed": "No se pudieron cargar los valores",
+      "tooManyValues": "Un filtro admite como máximo {max} valores; este tiene {count}."
     },
     "heroSlides": {
       "slideNotFound": "No se encontró la diapositiva",
@@ -2282,6 +2283,13 @@
       "noEmail": "{count} sin correo electrónico",
       "missing": "{count} sin valor para un token que usa el correo",
       "failed": "{count, plural, one {{count} fallido} many {{count} fallidos} other {{count} fallidos}}"
+    },
+    "details": {
+      "message": "Mensaje",
+      "sent": "Enviado",
+      "addresses": "Para y de",
+      "record": "Registro",
+      "template": "Plantilla"
     }
   },
   "dataSource": {

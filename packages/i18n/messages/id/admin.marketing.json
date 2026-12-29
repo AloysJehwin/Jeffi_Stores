@@ -4999,6 +4999,12 @@
       "failed": "{count, plural, other {{shown} tidak bisa dikirim. {reason}}}",
       "started": "{count, plural, other {{shown} produk sedang dikirim. Hasilnya bisa dilihat di riwayat perubahan.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, other {Memilih {shown} produk untuk {channel}…}}",
+      "choosingOff": "{count, plural, other {Menurunkan {shown} produk dari {channel}…}}",
+      "failed": "{count, plural, other {{shown} listing tidak bisa dikirim.}}",
+      "held": "{count, plural, other {{shown} di antaranya bermerek yang belum disetujui {channel}, jadi tidak dikirim ke sana.}}"
+    },
     "rule": {
       "title": "Produk baru",
       "toggle": "Pilih produk baru secara otomatis",

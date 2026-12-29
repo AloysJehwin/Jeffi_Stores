@@ -99,7 +99,18 @@ describe('QuotationsClient', () => {
     expect(screen.getByText('Acme Pvt Ltd')).toBeInTheDocument()
     expect(screen.getAllByText('₹1,180.00').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Invoiced/ })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/o9/view'))
-    expect(screen.getByText('mobile-list')).toBeInTheDocument()
+  })
+
+  it('on a phone lists the quotations as cards instead of the table', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as any
+    try {
+      render(asAdmin(<QuotationsClient canWrite />))
+      expect(await screen.findByText('mobile-list')).toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = real
+    }
   })
 
   it('shows the empty state', async () => {

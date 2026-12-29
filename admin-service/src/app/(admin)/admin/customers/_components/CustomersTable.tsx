@@ -270,6 +270,8 @@ export default function CustomersTable({
         cols={cols}
         rowKey={c => c.id}
         exportKey="customers"
+        ownColumns={{ list: 'customers' }}
+        cardHead={{ title: 'name', status: 'status' }}
         selectable
         bulkActions={bulk.actions}
         total={total}

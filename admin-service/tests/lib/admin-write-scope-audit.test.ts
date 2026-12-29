@@ -62,6 +62,10 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   // view with the team checks the list's :write scope (writeScopeOf) in the handler.
   'saved-views',
   'saved-views/[id]',
+  // Self-service: a member's own columns per list (PUT), gated on the list's read scope; the values
+  // route is a read-only POST (the row ids are a body), held to the list's own conditions.
+  'list-columns',
+  'list-columns/values',
   // Self-service: a member's own page-tour progress (finish, dismiss, restart); never another admin's rows.
   'tours',
   // Custom dashboards: the query is a read-only POST checked per measure; a member's own dashboards and

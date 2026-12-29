@@ -170,6 +170,7 @@ export default function ProductsMobileList({
         return (
           <MobileListCard
             key={product.id}
+            ownId={product.id}
             accent={product.is_featured}
             ariaLabel={t('products.mobile.openProduct', { name: product.name })}
             href={ap(`/admin/products/${product.id}/view`)}
