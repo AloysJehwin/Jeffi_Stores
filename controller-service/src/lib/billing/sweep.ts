@@ -136,11 +136,13 @@ async function trials(run: SweepRun): Promise<void> {
   for (const l of remind.rows.map(toLine)) {
     if (l.kind === 'showcase_site' && (await startIncludedSite(l).catch(() => false))) continue
     await patchLine(l.id, { last_notice: 'trial_ending' })
+    // Languages taken along in a site's free days end with them: the site's own reminder speaks for both.
+    if (l.kind === 'showcase_multilingual' && !l.coupon) continue
     // An add-on a coupon made free has its own words; a site's trial keeps the site's.
     const notice: BillingNotice =
       l.coupon && l.kind !== 'showcase_site' && l.kind !== 'store_plan'
         ? { kind: 'coupon_trial_ending', addon: l.kind, code: l.coupon.code, endsAt: l.trialEndsAt! }
-        : { kind: 'trial_ending', site: await siteName(l), endsAt: l.trialEndsAt! }
+        : { kind: 'trial_ending', site: await siteName(l), endsAt: l.trialEndsAt!, siteId: l.kind === 'showcase_site' && l.ref ? l.ref : undefined }
     await notifyBilling(l.tenantId, notice).catch(() => {})
     run.trialReminders++
   }

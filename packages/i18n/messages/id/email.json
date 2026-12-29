@@ -866,7 +866,8 @@
       "trialEnding": {
         "subject": "{site}: masa uji coba gratis Anda berakhir pada {date}",
         "title": "Masa uji coba gratis Anda segera berakhir",
-        "line": "Masa uji coba gratis <strong>{site}</strong> berakhir pada <strong>{date}</strong>. Aktifkan pembayaran otomatis agar situs tetap online."
+        "line": "Masa gratis <strong>{site}</strong> berakhir pada <strong>{date}</strong>. Bayar agar situs tetap online setelah itu.",
+        "cta": "Bayar agar situs tetap online"
       },
       "couponTrialEnding": {
         "subject": "{addon}: gratis dengan kupon Anda sampai {date}",

@@ -866,7 +866,8 @@
       "trialEnding": {
         "subject": "{site}: tu prueba gratuita termina el {date}",
         "title": "Tu prueba gratuita termina pronto",
-        "line": "La prueba gratuita de <strong>{site}</strong> termina el <strong>{date}</strong>. Configura el pago automático para mantenerlo en línea."
+        "line": "Los días gratis de <strong>{site}</strong> terminan el <strong>{date}</strong>. Paga para mantenerlo en línea después.",
+        "cta": "Pagar para mantener tu sitio en línea"
       },
       "couponTrialEnding": {
         "subject": "{addon}: gratis con tu cupón hasta el {date}",

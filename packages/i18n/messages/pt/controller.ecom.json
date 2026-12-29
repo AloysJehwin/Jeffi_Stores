@@ -2092,7 +2092,7 @@
     "priceMonth": "{amount}/mês",
     "note": {
       "freeUntil": "Grátis até {date}",
-      "startsOnApproval": "Começa assim que o pagamento for aprovado",
+      "startsOnApproval": "Começa assim que você pagar",
       "endsOn": "Termina em {date}",
       "moveBy": "Transfira para sua assinatura até {date}",
       "move": "Transfira para sua assinatura",
@@ -2102,7 +2102,7 @@
     "toast": {
       "payFailed": "Não foi possível iniciar o pagamento",
       "openingPay": "Abrindo o Razorpay para concluir o pagamento…",
-      "openingApprove": "Abrindo o Razorpay para aprovar o pagamento…",
+      "openingApprove": "Abrindo o Razorpay para pagar…",
       "network": "Erro de rede",
       "cancelFailed": "Não foi possível cancelar",
       "sitesCancelled": "Assinatura cancelada. Seus sites continuam no ar até o fim deste ciclo de cobrança.",
@@ -2132,7 +2132,7 @@
       "monthly": "mensal"
     },
     "notice": {
-      "approveToStart": "Aprove o pagamento no Razorpay para iniciar sua assinatura.",
+      "approveToStart": "Sua assinatura começa assim que você paga no Razorpay. Leva um minuto.",
       "paymentDue": "<strong>Seu último pagamento não foi concluído.</strong> O Razorpay tentará novamente e tudo continua funcionando enquanto isso.",
       "halted": "<strong>Seus pagamentos foram interrompidos.</strong> A Razorpay não conseguiu cobrar seu último pagamento. Pague agora para manter tudo funcionando.",
       "haltedGrace": "<strong>Seus pagamentos foram interrompidos.</strong> A Razorpay não conseguiu cobrar seu último pagamento. Pague agora para manter tudo funcionando — os sites Showcase e os complementos serão desativados em {date} se o pagamento não for feito.",
@@ -2142,7 +2142,7 @@
       "changeFromUpfront": "<strong>Uma alteração aguarda sua aprovação.</strong> Novo total: {total} a partir de {date}, mais {upfront} agora pelo restante deste ciclo.",
       "legacy": "{count, plural, one {Um item ainda é pago com sua carteira. As cobranças mensais estão sendo transferidas para uma única assinatura.} many {{count} itens ainda são pagos com sua carteira. As cobranças mensais estão sendo transferidas para uma única assinatura.} other {{count} itens ainda são pagos com sua carteira. As cobranças mensais estão sendo transferidas para uma única assinatura.}}"
     },
-    "approvePayment": "Aprovar pagamento",
+    "approvePayment": "Pagar agora",
     "updateMethod": "Atualizar forma de pagamento",
     "opening": "Abrindo…",
     "payNow": "Pagar agora",
@@ -2184,7 +2184,7 @@
       "endsOn": "Sem anúncios termina em {date}",
       "removed": "Sem anúncios removido",
       "confirmRemove": "Remover Sem anúncios? Ele continua ativo até o fim do ciclo pago.",
-      "pendingApprove": "Sem anúncios ({price}) está na sua assinatura. Aprove o pagamento para ativar.",
+      "pendingApprove": "Sem anúncios ({price}) foi adicionado à sua assinatura. Pague para ativar.",
       "pendingWait": "Sem anúncios ({price}) está na sua assinatura. Ele será ativado assim que o pagamento for concluído.",
       "until": "Sem anúncios até {date}",
       "ending": "Sem anúncios está terminando",
@@ -2209,7 +2209,7 @@
       "walletText": "Pago com sua carteira. Transfira para sua assinatura para continuar enviando.",
       "activeUntil": "Ativo até {date}. Adicione à sua assinatura para continuar enviando.",
       "addToKeep": "Adicione à sua assinatura para continuar enviando.",
-      "pendingApprove": "SMS e WhatsApp ({price}) está na sua assinatura. Aprove o pagamento para ativá-lo.",
+      "pendingApprove": "SMS e WhatsApp ({price}) foi adicionado à sua assinatura. Pague para ativar.",
       "pendingWait": "SMS e WhatsApp ({price}) está na sua assinatura. Ele será ativado assim que o pagamento for concluído.",
       "numberAssigned": "número atribuído",
       "waitingNumber": "aguardando seu número da Jeffi",
@@ -2223,8 +2223,8 @@
       "loadFailed": "Não foi possível carregar os detalhes da sua assinatura. Tente novamente em instantes.",
       "dueUpfront": "{upfront} hoje pelo restante deste ciclo de cobrança e, depois, {price} a partir de {date}.",
       "dueFrom": "{price} a partir de {date}, sua data de cobrança habitual.",
-      "dueYearly": "{amount} ao aprovar e, depois, todo ano nessa data.",
-      "dueMonthly": "{amount} ao aprovar e, depois, todo mês nessa data.",
+      "dueYearly": "{amount} ao pagar e, depois, todo ano nessa data.",
+      "dueMonthly": "{amount} ao pagar e, depois, todo mês nessa data.",
       "deadline": "<strong>Configure até {date}.</strong> Tudo o que ainda for pago com a carteira depois disso será pausado: os sites Showcase ficam off-line e os complementos são desativados.",
       "onSubscription": "Na sua assinatura",
       "moving": "Saindo da carteira",
@@ -2237,7 +2237,7 @@
       "paymentAbove": "<b>Pagamento:</b> UPI Autopay, cartão ou eMandate. Acima de {limit} por cobrança, o UPI pede que você aprove cada pagamento. Você recebe um lembrete um dia antes de cada cobrança.",
       "walletUsage": "<b>Sua carteira</b> continua pagando apenas pelo uso: mensagens, documentos, IA e envio.",
       "failed": "Não foi possível iniciar a assinatura. Tente novamente.",
-      "opening": "Abrindo o Razorpay para aprovar sua assinatura…",
+      "opening": "Abrindo o Razorpay para pagar sua assinatura…",
       "openingShort": "Abrindo o Razorpay…",
       "continue": "Continuar para o Razorpay"
     },
@@ -4280,23 +4280,26 @@
     "paidUsed": "Seu design com IA pago já foi usado. Uma nova geração completa fica disponível no Site Builder depois que sua loja estiver no ar, cobrada da sua carteira de IA."
   },
   "showcaseMultilingual": {
-    "heading": "Multilíngue",
-    "offer": "Adicione um rodapé de idiomas ao seu site e traduza a página inteira, incluindo seus próprios textos, para o idioma que cada visitante escolher. {price}, cobrado na sua assinatura.",
-    "toggleAria": "Multilíngue",
+    "heading": "Mostre seu site em mais idiomas",
+    "what": "Os visitantes escolhem o idioma no rodapé do seu site, e a página inteira é traduzida, inclusive seus próprios textos: {languages}.",
+    "offer": "{price}, somado ao seu pagamento mensal.",
+    "toggleAria": "Mostre seu site em mais idiomas",
     "price": "{amount}/mês",
     "on": "Ativado: os visitantes podem trocar o idioma no rodapé, e a página é traduzida para eles.",
     "onUnpaid": "Ativado, mas pausado: o pagamento automático não está funcionando, então o site aparece no idioma original até que o pagamento seja concluído.",
-    "waiting": "Conclua o pagamento de {price} na sua assinatura para ativá-lo.",
+    "waiting": "Conclua o pagamento de {price} para ativar.",
+    "startsOn": "Começa em {date}, com seu primeiro pagamento.",
     "approve": "Concluir pagamento",
     "ending": "Termina em {date}. Até lá, o rodapé e a tradução continuam ativados.",
     "endingSoon": "Termina ao fim deste mês de cobrança.",
-    "needAutopay": "Primeiro, configure o pagamento automático para este site: o Multilíngue é cobrado na sua assinatura.",
-    "confirmTitle": "Desativar o Multilíngue?",
+    "needAutopay": "Pode ser adicionado quando o pagamento mensal do seu site estiver ativo.",
+    "addWhenPaying": "Adicione ao pagar pelo seu site: marque no passo acima.",
+    "confirmTitle": "Desativar mais idiomas?",
     "confirmMessage": "O rodapé de idiomas e a tradução continuam até o fim do mês pago. Depois disso, seu site será exibido em um único idioma.",
     "confirmLabel": "Desativar",
-    "added": "Multilíngue adicionado à sua assinatura.",
-    "removed": "O Multilíngue será encerrado ao fim deste mês de cobrança.",
-    "error": "Não foi possível atualizar o Multilíngue. Tente novamente."
+    "added": "Mais idiomas adicionados ao seu pagamento mensal.",
+    "removed": "Os idiomas extras terminam com este mês de cobrança.",
+    "error": "Não foi possível alterar os idiomas. Tente novamente."
   },
   "showcase": {
     "yourSite": "Seu site",
@@ -4312,10 +4315,9 @@
       "paused": "Pausada"
     },
     "actions": {
-      "setUpAutopay": "Configurar pagamento automático",
-      "approveAutopay": "Concluir pagamento",
+      "approveAutopay": "Pagar para colocar seu site no ar",
       "keepOnline": "Manter online",
-      "moveToSubscription": "Mover para a assinatura",
+      "moveToSubscription": "Mudar para o pagamento mensal",
       "turnOffAutopay": "Desativar pagamento automático",
       "continueSetup": "Continuar configuração",
       "edit": "Editar",
@@ -4324,32 +4326,30 @@
       "newCount": "{count} novos",
       "analytics": "Análises",
       "domain": "Domínio",
-      "hosting": "Hospedagem",
       "openSite": "Abrir site",
       "open": "Abrir",
-      "allSites": "Todos os sites",
       "site": "Site",
       "sites": "Sites"
     },
     "hosting": {
       "notPublished": "Não publicado",
-      "moveToSubscription": "Mover para sua assinatura",
-      "offlineUnlessMoved": "Ficará offline em {date} se não for movido",
+      "moveToSubscription": "Mudar para o pagamento mensal",
+      "offlineUnlessMoved": "Sai do ar em {date} se não mudar",
       "paymentFailed": "Falha no pagamento",
       "offlineUnlessPaid": "Ficará offline em {date} se não for pago",
-      "payToKeep": "Pague para mantê-lo online",
+      "payToKeep": "Pague para mantê-lo no ar",
       "trialEnded": "Teste gratuito encerrado",
       "unpaid": "Hospedagem não paga",
       "offlineUntilPaid": "Offline até o pagamento",
       "free": "Grátis",
       "freeUntil": "Grátis até {date}",
       "autopayNotApproved": "Pagamento não concluído",
-      "approveToKeep": "Conclua o pagamento para mantê-lo online",
-      "online": "Online",
-      "onlineUntil": "Online até {date}",
+      "approveToKeep": "Conclua o pagamento para mantê-lo no ar",
+      "online": "Sai do ar quando este mês terminar",
+      "onlineUntil": "Sai do ar em {date}",
       "autopayOff": "Pagamento automático desativado",
       "autopaySetAfter": "Pagamento automático configurado · {price}/mês depois",
-      "setUpToKeep": "Configure o pagamento automático para mantê-lo online",
+      "setUpToKeep": "Pague para mantê-lo no ar depois disso",
       "paid": "Pago",
       "paidUntil": "Pago até {date}",
       "autopayOn": "Pagamento automático ativado"
@@ -4368,16 +4368,8 @@
       "copyAria": "Copiar o endereço do site",
       "copy": "Copiar",
       "copied": "Copiado",
-      "trialUntil": "Ative o pagamento automático para manter o site no ar: nada será cobrado até {date}, depois {price}/mês. Sem ele, o site sai do ar quando os dias grátis terminarem.",
-      "trialUntilEnd": "Ative o pagamento automático para manter o site no ar: nada será cobrado até o fim dos dias grátis, depois {price}/mês. Sem ele, o site sai do ar quando os dias grátis terminarem.",
-      "approvePrompt": "Você começou o pagamento, mas não o concluiu. Conclua-o no Razorpay para manter seu site online.",
       "firstCharge": "Pagamento automático ativado: a primeira cobrança de {price}/mês será em {date}.",
       "monthlyCharge": "{price}/mês é cobrado na sua assinatura todo mês.",
-      "endingOn": "Pagamento automático desativado: o site sairá do ar em {date}.",
-      "endingAtMonthEnd": "Pagamento automático desativado: o site sairá do ar quando o mês pago terminar.",
-      "turnAutopayOn": "Reativar pagamento automático",
-      "legacyBy": "A hospedagem ainda é paga pela sua carteira. Transfira-a para sua assinatura até {date} para manter o site no ar.",
-      "legacy": "A hospedagem ainda é paga pela sua carteira. Transfira-a para sua assinatura para manter o site no ar.",
       "openingRazorpay": "Abrindo o Razorpay para concluir seu pagamento…",
       "error": "Algo deu errado. Tente novamente.",
       "offConfirmTitle": "Desativar o pagamento automático?",
@@ -4393,14 +4385,9 @@
       "autopayWaiting": "Aguardando seu pagamento",
       "autopayOff": "Desativado",
       "autopayNotSetUp": "Não configurado",
-      "notMade": "Sua página ainda não foi criada. Termine-a no editor e depois publique aqui ou lá.",
-      "finishPage": "Terminar sua página",
-      "notPublished": "Ainda não publicado. Ao publicar, o site fica no ar: {days, plural, one {{days} dia grátis} many {{days} dias grátis} other {{days} dias grátis}}, depois {price}/mês na sua assinatura.",
-      "publish": "Publicar",
       "onlineSince": "No ar desde {date}. As alterações que você publicar no editor aparecem aqui em até um minuto.",
       "online": "No ar. As alterações que você publicar no editor aparecem aqui em até um minuto.",
       "pause": "Pausar site",
-      "offlineUnpaid": "Fora do ar porque a hospedagem não foi paga. Os visitantes veem um aviso curto no lugar da sua página. Sua página e suas mensagens são mantidas.",
       "pausedNote": "Pausado: os visitantes veem um aviso curto no lugar da sua página. Sua página e suas mensagens são mantidas.",
       "goLive": "Colocar no ar novamente",
       "status": "Status",
@@ -4410,21 +4397,84 @@
       "newEnquiries": "{count, plural, one {{count} nova mensagem} many {{count} novas mensagens} other {{count} novas mensagens}} do formulário de contato do seu site.",
       "enquiriesArrive": "As mensagens do formulário de contato do seu site chegam aqui e no seu e-mail.",
       "openEnquiries": "Abrir contatos",
-      "visitors": "Visitantes",
       "visitorsBody": "Quem visita seu site, de onde vem, em que toca e quais visitas geram contatos.",
       "openAnalytics": "Abrir análises",
       "stats": {
-        "title": "Visão geral",
         "newEnquiries": "Novos contatos",
-        "daysPublished": "Dias desde a publicação",
-        "freeDaysLeft": "Dias grátis restantes",
-        "perMonth": "Por mês"
+        "daysPublished": "Dias desde a publicação"
       }
     },
     "upgrade": {
-      "title": "Receba pedidos também",
-      "body": "Com uma loja, seus clientes pedem e pagam online: seus produtos, pagamentos e entregas em um só lugar.",
-      "action": "Abrir uma loja"
+      "title": "Pronto para vender online?",
+      "body": "Com uma loja, os clientes fazem pedidos e pagam online.",
+      "points": {
+        "orders": "Pedidos com carrinho e checkout",
+        "payments": "Pagamentos online",
+        "stock": "Estoque que se atualiza a cada pedido",
+        "delivery": "Entregas que você agenda e acompanha"
+      },
+      "carry": "O nome e os dados do seu negócio vêm junto.",
+      "action": "Ver planos de loja",
+      "from": "A partir de {price}/mês",
+      "hide": "Ocultar esta oferta"
+    },
+    "next": {
+      "openSite": "Abrir {name} em uma nova aba",
+      "price": "{price}/mês",
+      "languages": "Mostrar também em mais idiomas (+{price}/mês)",
+      "languagesHint": "Os visitantes escolhem entre {languages} no rodapé do seu site. Começa com o seu primeiro pagamento.",
+      "finish": {
+        "title": "Seu site ainda não está pronto",
+        "body": "Adicione seus dados e fotos e depois coloque-o no ar.",
+        "action": "Terminar seu site"
+      },
+      "publish": {
+        "title": "Seu site está pronto",
+        "body": "Coloque-o no ar para que os clientes o encontrem: {days, plural, one {{days} dia grátis} many {{days} dias grátis} other {{days} dias grátis}}, depois {price}/mês.",
+        "action": "Colocar seu site no ar"
+      },
+      "pay": {
+        "title": "Seu site está no ar, grátis até {date}",
+        "titleSoon": "Seu site está no ar nos dias grátis",
+        "body": "Configure o pagamento agora e ele continua no ar depois disso. Nada é cobrado até {date}.",
+        "bodySoon": "Configure o pagamento agora e ele continua no ar depois dos dias grátis. Nada é cobrado até eles terminarem.",
+        "action": "Pagar para manter seu site no ar"
+      },
+      "finishPay": {
+        "title": "Seu pagamento não foi concluído",
+        "body": "Você começou a pagar, mas não concluiu. Leva um minuto no Razorpay."
+      },
+      "renew": {
+        "title": "Seu site sai do ar em {date}",
+        "titleSoon": "Seu site sai do ar quando este mês terminar",
+        "body": "Você desativou o pagamento mensal. Ative-o de novo para manter seu site no ar.",
+        "action": "Manter seu site no ar"
+      },
+      "resume": {
+        "title": "Seu site está pausado"
+      },
+      "move": {
+        "title": "Seu site ainda é pago pela sua carteira",
+        "body": "Mude para o pagamento mensal para mantê-lo no ar.",
+        "bodyBy": "Mude para o pagamento mensal até {date} para mantê-lo no ar."
+      },
+      "keep": {
+        "title": "Seu site precisa de um pagamento",
+        "offline": "Seu site está fora do ar",
+        "body": "Escolha acima como mantê-lo: pague pelo seu site ou passe para uma loja."
+      },
+      "share": {
+        "title": "Seu site está no ar",
+        "body": "Compartilhe com seus clientes: no WhatsApp, no Instagram ou no seu cartão de visita.",
+        "bodyFirst": "Seu primeiro pagamento de {price} é em {date}. Agora compartilhe seu site com seus clientes.",
+        "action": "Compartilhar seu site"
+      },
+      "shareCard": "O endereço do seu site",
+      "ownDomain": "Usar seu próprio domínio",
+      "changeCard": "Alterar seu site",
+      "changeBody": "Altere seus textos, fotos e cores quando quiser.",
+      "fromSite": "Do seu site",
+      "paymentCard": "Pagamento"
     },
     "edit": {
       "metaTitle": "Editar seu Showcase",

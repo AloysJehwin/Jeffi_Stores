@@ -2092,7 +2092,7 @@
     "priceMonth": "{amount}/month",
     "note": {
       "freeUntil": "Free until {date}",
-      "startsOnApproval": "Starts once the payment is approved",
+      "startsOnApproval": "Starts once you pay",
       "endsOn": "Ends on {date}",
       "moveBy": "Move it to your subscription by {date}",
       "move": "Move it to your subscription",
@@ -2102,7 +2102,7 @@
     "toast": {
       "payFailed": "Could not start the payment",
       "openingPay": "Opening Razorpay to complete the payment…",
-      "openingApprove": "Opening Razorpay to approve the payment…",
+      "openingApprove": "Opening Razorpay to pay…",
       "network": "Network error",
       "cancelFailed": "Could not cancel",
       "sitesCancelled": "Subscription cancelled. Your sites stay online until the end of this billing cycle.",
@@ -2132,7 +2132,7 @@
       "monthly": "monthly"
     },
     "notice": {
-      "approveToStart": "Approve the payment on Razorpay to start your subscription.",
+      "approveToStart": "Your subscription starts once you pay on Razorpay. It takes a minute.",
       "paymentDue": "<strong>Your last payment didn't go through.</strong> Razorpay will try again, and everything keeps running meanwhile.",
       "halted": "<strong>Your payments have stopped.</strong> Razorpay couldn't collect your last payment. Pay now to keep everything running.",
       "haltedGrace": "<strong>Your payments have stopped.</strong> Razorpay couldn't collect your last payment. Pay now to keep everything running — Showcase sites and add-ons switch off on {date} if it stays unpaid.",
@@ -2142,7 +2142,7 @@
       "changeFromUpfront": "<strong>A change is waiting for your approval.</strong> New total {total} from {date}, plus {upfront} now for the rest of this cycle.",
       "legacy": "{count, plural, one {One item is still paid from your wallet. Monthly charges are moving to one subscription.} other {{count} items are still paid from your wallet. Monthly charges are moving to one subscription.}}"
     },
-    "approvePayment": "Approve payment",
+    "approvePayment": "Pay now",
     "updateMethod": "Update payment method",
     "opening": "Opening…",
     "payNow": "Pay now",
@@ -2184,7 +2184,7 @@
       "endsOn": "Ad-free ends on {date}",
       "removed": "Ad-free removed",
       "confirmRemove": "Remove ad-free? It stays on until the paid cycle ends.",
-      "pendingApprove": "Ad-free ({price}) is on your subscription. Approve the payment to switch it on.",
+      "pendingApprove": "Ad-free ({price}) is added to your subscription. Pay for it to switch it on.",
       "pendingWait": "Ad-free ({price}) is on your subscription. It switches on once the payment goes through.",
       "until": "Ad-free until {date}",
       "ending": "Ad-free is ending",
@@ -2209,7 +2209,7 @@
       "walletText": "Paid from your wallet. Move it to your subscription to keep sending.",
       "activeUntil": "Active until {date}. Add it to your subscription to keep sending.",
       "addToKeep": "Add it to your subscription to keep sending.",
-      "pendingApprove": "SMS & WhatsApp ({price}) is on your subscription. Approve the payment to switch it on.",
+      "pendingApprove": "SMS & WhatsApp ({price}) is added to your subscription. Pay for it to switch it on.",
       "pendingWait": "SMS & WhatsApp ({price}) is on your subscription. It switches on once the payment goes through.",
       "numberAssigned": "number assigned",
       "waitingNumber": "waiting for your number from Jeffi",
@@ -2223,8 +2223,8 @@
       "loadFailed": "We could not load your subscription details. Please try again in a moment.",
       "dueUpfront": "{upfront} today for the rest of this billing cycle, then {price} from {date}.",
       "dueFrom": "{price} from {date}, your usual billing date.",
-      "dueYearly": "{amount} when you approve, then every year on that date.",
-      "dueMonthly": "{amount} when you approve, then every month on that date.",
+      "dueYearly": "{amount} when you pay, then every year on that date.",
+      "dueMonthly": "{amount} when you pay, then every month on that date.",
       "deadline": "<strong>Set it up by {date}.</strong> Anything still paid from the wallet after that is paused: Showcase sites go offline and add-ons switch off.",
       "onSubscription": "On your subscription",
       "moving": "Moving from wallet",
@@ -2237,7 +2237,7 @@
       "paymentAbove": "<b>Payment:</b> UPI Autopay, a card or eMandate. Above {limit} a charge, UPI asks you to approve each payment. You get a reminder a day before each charge.",
       "walletUsage": "<b>Your wallet</b> keeps paying for usage only: messages, documents, AI and shipping.",
       "failed": "Could not start the subscription. Please try again.",
-      "opening": "Opening Razorpay to approve your subscription…",
+      "opening": "Opening Razorpay to pay for your subscription…",
       "openingShort": "Opening Razorpay…",
       "continue": "Continue to Razorpay"
     },
@@ -4280,23 +4280,26 @@
     "paidUsed": "Your paid AI design has been used. Another full generation is available from Site Builder after your store is live, charged to your AI wallet."
   },
   "showcaseMultilingual": {
-    "heading": "Multilingual",
-    "offer": "Add a language footer to your site and translate the whole page, including your own words, into the language each visitor picks. {price}, billed on your subscription.",
-    "toggleAria": "Multilingual",
+    "heading": "Show your site in more languages",
+    "what": "Visitors pick their language at the bottom of your site, and the whole page is translated, your own words too: {languages}.",
+    "offer": "{price}, added to your monthly payment.",
+    "toggleAria": "Show your site in more languages",
     "price": "{amount}/month",
     "on": "On: visitors can switch language in the footer, and the page is translated for them.",
     "onUnpaid": "On, but paused: autopay is not running, so the site shows in its own language until the payment goes through.",
-    "waiting": "Finish the {price} payment on your subscription to switch it on.",
-    "approve": "Finish payment",
+    "waiting": "Finish paying {price} to switch it on.",
+    "startsOn": "Starts on {date}, with your first payment.",
+    "approve": "Finish paying",
     "ending": "Ends on {date}. Until then the footer and translation stay on.",
     "endingSoon": "Ends at the end of this billing month.",
-    "needAutopay": "Set up autopay for this site first: Multilingual is billed on your subscription.",
-    "confirmTitle": "Turn off Multilingual?",
+    "needAutopay": "It can be added once your site’s monthly payment runs.",
+    "addWhenPaying": "Add it when you pay for your site: tick it in the step above.",
+    "confirmTitle": "Turn off more languages?",
     "confirmMessage": "The language footer and translation stay until the end of the paid month, then your site shows in a single language.",
     "confirmLabel": "Turn off",
-    "added": "Multilingual added to your subscription.",
-    "removed": "Multilingual will end with this billing month.",
-    "error": "Could not update Multilingual. Please try again."
+    "added": "More languages added to your monthly payment.",
+    "removed": "More languages end with this billing month.",
+    "error": "Could not change the languages. Please try again."
   },
   "showcase": {
     "yourSite": "Your site",
@@ -4312,10 +4315,9 @@
       "paused": "Paused"
     },
     "actions": {
-      "setUpAutopay": "Set up autopay",
-      "approveAutopay": "Finish payment",
+      "approveAutopay": "Pay to make your site live",
       "keepOnline": "Keep it online",
-      "moveToSubscription": "Move to subscription",
+      "moveToSubscription": "Switch to monthly payment",
       "turnOffAutopay": "Turn off autopay",
       "continueSetup": "Continue setting up",
       "edit": "Edit",
@@ -4324,32 +4326,30 @@
       "newCount": "{count} new",
       "analytics": "Analytics",
       "domain": "Domain",
-      "hosting": "Hosting",
       "openSite": "Open site",
       "open": "Open",
-      "allSites": "All sites",
       "site": "Site",
       "sites": "Sites"
     },
     "hosting": {
       "notPublished": "Not published",
-      "moveToSubscription": "Move to your subscription",
-      "offlineUnlessMoved": "Goes offline on {date} unless moved",
+      "moveToSubscription": "Switch to monthly payment",
+      "offlineUnlessMoved": "Goes offline on {date} unless switched",
       "paymentFailed": "Payment failed",
       "offlineUnlessPaid": "Goes offline on {date} unless paid",
-      "payToKeep": "Pay to keep it online",
+      "payToKeep": "Pay to keep it live",
       "trialEnded": "Free trial ended",
       "unpaid": "Hosting unpaid",
       "offlineUntilPaid": "Offline until it is paid",
       "free": "Free",
       "freeUntil": "Free until {date}",
       "autopayNotApproved": "Payment not finished",
-      "approveToKeep": "Finish the payment to keep it online",
-      "online": "Online",
-      "onlineUntil": "Online until {date}",
+      "approveToKeep": "Finish paying to keep it live",
+      "online": "Goes offline when this month ends",
+      "onlineUntil": "Goes offline on {date}",
       "autopayOff": "Autopay off",
       "autopaySetAfter": "Autopay set · {price}/month after",
-      "setUpToKeep": "Set up autopay to keep it online",
+      "setUpToKeep": "Pay to keep it live after that",
       "paid": "Paid",
       "paidUntil": "Paid until {date}",
       "autopayOn": "Autopay on"
@@ -4368,16 +4368,8 @@
       "copyAria": "Copy the site address",
       "copy": "Copy",
       "copied": "Copied",
-      "trialUntil": "Set up autopay to keep it online: nothing is charged until {date}, then {price}/month. Without it, the site goes offline when the free days end.",
-      "trialUntilEnd": "Set up autopay to keep it online: nothing is charged until the free days end, then {price}/month. Without it, the site goes offline when the free days end.",
-      "approvePrompt": "You started the payment but didn’t finish it. Finish it on Razorpay to keep your site online.",
       "firstCharge": "Autopay is set: the first {price}/month is charged on {date}.",
       "monthlyCharge": "{price}/month is charged on your subscription each month.",
-      "endingOn": "Autopay is off: the site goes offline on {date}.",
-      "endingAtMonthEnd": "Autopay is off: the site goes offline when the paid month ends.",
-      "turnAutopayOn": "Turn autopay back on",
-      "legacyBy": "Hosting is still paid from your wallet. Move it to your subscription by {date} to keep it online.",
-      "legacy": "Hosting is still paid from your wallet. Move it to your subscription to keep it online.",
       "openingRazorpay": "Opening Razorpay to finish your payment…",
       "error": "Something went wrong. Please try again.",
       "offConfirmTitle": "Turn off autopay?",
@@ -4393,14 +4385,9 @@
       "autopayWaiting": "Waiting for your payment",
       "autopayOff": "Off",
       "autopayNotSetUp": "Not set up",
-      "notMade": "Your page isn't made yet. Finish it in the editor, then publish it here or there.",
-      "finishPage": "Finish your page",
-      "notPublished": "Not published yet. Publishing puts it online: {days, plural, one {{days} day} other {{days} days}} free, then {price}/month on your subscription.",
-      "publish": "Publish",
       "onlineSince": "Online since {date}. Changes you publish from the editor show here within a minute.",
       "online": "Online. Changes you publish from the editor show here within a minute.",
       "pause": "Pause site",
-      "offlineUnpaid": "Offline because its hosting is unpaid. Visitors see a short note instead of your page. Your page and enquiries are kept.",
       "pausedNote": "Paused: visitors see a short note instead of your page. Your page and enquiries are kept.",
       "goLive": "Go live again",
       "status": "Status",
@@ -4410,21 +4397,84 @@
       "newEnquiries": "{count, plural, one {{count} new enquiry} other {{count} new enquiries}} from your site's contact form.",
       "enquiriesArrive": "Messages from your site's contact form arrive here and in your email.",
       "openEnquiries": "Open enquiries",
-      "visitors": "Visitors",
       "visitorsBody": "Who visits your site, where they come from, what they tap and which visits bring enquiries.",
       "openAnalytics": "Open analytics",
       "stats": {
-        "title": "At a glance",
         "newEnquiries": "New enquiries",
-        "daysPublished": "Days since publishing",
-        "freeDaysLeft": "Free days left",
-        "perMonth": "Per month"
+        "daysPublished": "Days since publishing"
       }
     },
     "upgrade": {
-      "title": "Take orders too",
-      "body": "A store lets customers order and pay online: your products, payments and delivery in one place.",
-      "action": "Open a store"
+      "title": "Ready to sell online?",
+      "body": "With a store, customers order and pay online.",
+      "points": {
+        "orders": "Orders with a cart and checkout",
+        "payments": "Online payments",
+        "stock": "Stock that updates with every order",
+        "delivery": "Delivery you can book and track"
+      },
+      "carry": "Your business name and details come along.",
+      "action": "See store plans",
+      "from": "From {price}/month",
+      "hide": "Hide this offer"
+    },
+    "next": {
+      "openSite": "Open {name} in a new tab",
+      "price": "{price}/month",
+      "languages": "Also show it in more languages (+{price}/month)",
+      "languagesHint": "Visitors choose {languages} at the bottom of your site. It starts with your first payment.",
+      "finish": {
+        "title": "Your site isn’t finished yet",
+        "body": "Add your details and pictures, then make it live.",
+        "action": "Finish your site"
+      },
+      "publish": {
+        "title": "Your site is ready",
+        "body": "Make it live so customers can find it: free for {days, plural, one {{days} day} other {{days} days}}, then {price}/month.",
+        "action": "Make your site live"
+      },
+      "pay": {
+        "title": "Your site is live, free until {date}",
+        "titleSoon": "Your site is live in its free days",
+        "body": "Set up the payment now and it stays live after that. Nothing is charged until {date}.",
+        "bodySoon": "Set up the payment now and it stays live after its free days. Nothing is charged until they end.",
+        "action": "Pay to keep your site live"
+      },
+      "finishPay": {
+        "title": "Your payment isn’t finished",
+        "body": "You started paying but didn’t finish. It takes a minute on Razorpay."
+      },
+      "renew": {
+        "title": "Your site goes offline on {date}",
+        "titleSoon": "Your site goes offline when this month ends",
+        "body": "You turned off the monthly payment. Turn it back on to keep your site live.",
+        "action": "Keep your site live"
+      },
+      "resume": {
+        "title": "Your site is paused"
+      },
+      "move": {
+        "title": "Your site is still paid from your wallet",
+        "body": "Switch to the monthly payment to keep it live.",
+        "bodyBy": "Switch to the monthly payment by {date} to keep it live."
+      },
+      "keep": {
+        "title": "Your site needs a payment",
+        "offline": "Your site is offline",
+        "body": "Choose above how to keep it: pay for your site, or move up to a store."
+      },
+      "share": {
+        "title": "Your site is live",
+        "body": "Share it with your customers: on WhatsApp, on Instagram or on your visiting card.",
+        "bodyFirst": "Your first {price} is paid on {date}. Now share your site with your customers.",
+        "action": "Share your site"
+      },
+      "shareCard": "Your site’s address",
+      "ownDomain": "Use your own domain",
+      "changeCard": "Change your site",
+      "changeBody": "Change your words, pictures and colours whenever you like.",
+      "fromSite": "From your site",
+      "paymentCard": "Payment"
     },
     "edit": {
       "metaTitle": "Edit your Showcase",

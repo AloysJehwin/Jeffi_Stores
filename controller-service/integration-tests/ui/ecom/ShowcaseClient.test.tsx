@@ -10,6 +10,7 @@ import ShowcaseClient from '@controller/app/(ecom)/ecom/dashboard/showcase/[site
 const original = window.location
 afterEach(() => {
   Object.defineProperty(window, 'location', { value: original, writable: true })
+  localStorage.clear()
 })
 
 const site = (over: Record<string, unknown> = {}) =>
@@ -18,10 +19,12 @@ const site = (over: Record<string, unknown> = {}) =>
     hasPage: true, publishedAt: '2026-11-01T00:00:00Z', paidUntil: '2026-12-15T00:00:00Z', renew: true, lastChargeError: null, unreadLeads: 0, subscriptionStatus: 'active',
     autopay: true, checkoutUrl: null, endsAt: null, graceUntil: null, lineStatus: 'active', free: false, lapsed: false, priceInr: 200, trialEndsAt: null, ...over,
   }) as any
-const view = (s: any, plans: any = null) =>
+const trial = { lineStatus: 'trial', free: true, autopay: false, trialEndsAt: '2026-11-30T00:00:00Z' }
+const plans = [{ slug: 'basic', name: 'Basic', priceInr: 999 }]
+const view = (s: any, p: any = null, more: Record<string, unknown> = {}) =>
   render(
     <ToastProvider>
-      <ShowcaseClient initial={s} tenantSlug="acme ws" plans={plans} />
+      <ShowcaseClient initial={s} tenantSlug="acme ws" plans={p} {...more} />
     </ToastProvider>,
   )
 const mockFetch = (ok: boolean, body: any) => {
@@ -31,20 +34,31 @@ const mockFetch = (ok: boolean, body: any) => {
 }
 // The first card area in a file reads the saved layouts once: leave that call out.
 const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
-const action = (f: any) => JSON.parse(sent(f)[0][1].body).action
+const body = (f: any) => JSON.parse(sent(f)[0][1].body)
+const action = (f: any) => body(f).action
+const heading = (name: string) => screen.getByRole('heading', { name })
 
 describe('ShowcaseClient', () => {
-  it('a live paid site shows its address, status, price and navigation', () => {
+  it('a live paid site shows its status, its one next step, its price and navigation', () => {
     view(site())
-    expect(screen.getByText('Acme Studio')).toBeInTheDocument()
-    expect(screen.getByText('Live', { selector: 'span.rounded-full' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Acme Studio' })).toBeInTheDocument()
+    expect(screen.getByText('Live · Paid until 15 Dec 2026')).toBeInTheDocument()
+    expect(heading('Your site is live')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Share your site' })).toBeInTheDocument()
     expect(screen.getAllByText('acme.jeffi.site').length).toBeGreaterThan(0)
     expect(screen.getByText('₹200/month on your subscription')).toBeInTheDocument()
     expect(screen.getByText('Autopay').nextSibling).toHaveTextContent('On')
-    expect(screen.getByRole('link', { name: /Open site/ })).toHaveAttribute('href', 'https://acme.jeffi.site/?p=1')
     expect(screen.getByRole('link', { name: /Analytics/ })).toHaveAttribute('href', '/dashboard/showcase/s1/analytics?tenant=acme%20ws')
     expect(screen.getByRole('link', { name: /Domain/ })).toHaveAttribute('href', '/dashboard/showcase/s1/domain?tenant=acme%20ws')
     expect(screen.getByText(/Online since/)).toBeInTheDocument()
+  })
+
+  it('the big preview opens the live site in a new tab, by name for keyboards and screen readers', () => {
+    view(site())
+    const open = screen.getByRole('link', { name: 'Open Acme Studio in a new tab' })
+    expect(open).toHaveAttribute('href', 'https://acme.jeffi.site/?p=1')
+    expect(open).toHaveAttribute('target', '_blank')
+    expect(open.getAttribute('rel')).toContain('noopener')
   })
 
   it('copies the site address', async () => {
@@ -62,22 +76,24 @@ describe('ShowcaseClient', () => {
     expect(screen.getByRole('link', { name: 'Open enquiries' })).toHaveAttribute('href', '/dashboard/showcase/s1/leads?tenant=acme%20ws')
   })
 
-  it('a draft without a page asks to finish it, and hides hosting and analytics', () => {
+  it('a draft without a page asks to finish it, and hides payment and analytics', () => {
     view(site({ status: 'draft', hasPage: false, publishedAt: null }))
-    expect(screen.getByText(/Your page isn't made yet/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Finish your page' })).toHaveAttribute('href', '/onboard/showcase?site=s1')
-    expect(screen.queryByText('Hosting')).toBeNull()
+    expect(heading('Your site isn’t finished yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Finish your site' })).toHaveAttribute('href', '/onboard/showcase?site=s1')
+    expect(screen.queryByText('Payment')).toBeNull()
     expect(screen.queryByRole('link', { name: /Analytics/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /in a new tab/ })).toBeNull()
   })
 
-  it('publishes a finished draft and shows the new state', async () => {
+  it('makes a finished draft live, with the free days and the price said in the step', async () => {
     const f = mockFetch(true, site())
     view(site({ status: 'draft', publishedAt: null }))
-    expect(screen.getByText(/Publishing puts it online: 7 days free, then ₹200\/month/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Publish/ }))
-    expect(await screen.findByText('Your site is live')).toBeInTheDocument()
+    expect(heading('Your site is ready')).toBeInTheDocument()
+    expect(screen.getByText('Make it live so customers can find it: free for 7 days, then ₹200/month.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Make your site live' }))
+    expect(await screen.findByRole('heading', { name: 'Your site is live' })).toBeInTheDocument()
     expect(sent(f)[0][0]).toBe('/api/ecom/showcase/s1/hosting?tenant=acme%20ws')
-    expect(action(f)).toBe('publish')
+    expect(body(f)).toEqual({ action: 'publish' })
     expect(await screen.findByText(/Online since/)).toBeInTheDocument()
   })
 
@@ -85,7 +101,7 @@ describe('ShowcaseClient', () => {
     const f = mockFetch(true, site({ status: 'paused', pauseReason: 'owner' }))
     view(site())
     fireEvent.click(screen.getByRole('button', { name: /Pause site/ }))
-    expect(await screen.findByText('Your site is paused')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your site is paused' })).toBeInTheDocument()
     expect(action(f)).toBe('pause')
     expect(await screen.findByRole('button', { name: /Go live again/ })).toBeInTheDocument()
   })
@@ -99,16 +115,34 @@ describe('ShowcaseClient', () => {
     expect(action(f)).toBe('resume')
   })
 
-  it('a trial site offers autopay setup, and a payment-required answer sends the owner to Razorpay', async () => {
+  it('a site in its free days asks to pay with the price beside, and a payment-required answer sends the owner to Razorpay', async () => {
     const loc = { href: '' }
     Object.defineProperty(window, 'location', { value: loc, writable: true })
     const f = mockFetch(false, { checkoutUrl: 'https://rzp.io/auto' })
-    view(site({ lineStatus: 'trial', free: true, autopay: false, trialEndsAt: '2026-11-30T00:00:00Z' }))
-    expect(screen.getByText(/nothing is charged until 30 Nov 2026, then ₹200\/month/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Set up autopay/ }))
+    view(site(trial))
+    expect(heading('Your site is live, free until 30 Nov 2026')).toBeInTheDocument()
+    expect(screen.getByText('Set up the payment now and it stays live after that. Nothing is charged until 30 Nov 2026.')).toBeInTheDocument()
+    expect(screen.getByText('₹200/month')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pay to keep your site live' }))
     expect(await screen.findByText('Opening Razorpay to finish your payment…')).toBeInTheDocument()
-    expect(action(f)).toBe('autopay')
+    expect(body(f)).toEqual({ action: 'autopay' })
     expect(loc.href).toBe('https://rzp.io/auto')
+  })
+
+  it('offers more languages unticked on that payment; ticking adds its price and sends it along', async () => {
+    const f = mockFetch(true, site({ ...trial, autopay: true }))
+    view(site(trial), null, { multilingual: { priceInr: 99, lineStatus: null, endsAt: null, checkoutUrl: null, active: false, canAdd: false } })
+    const box = screen.getByRole('checkbox', { name: /^Also show it in more languages \(\+₹99\/month\)/ }) as HTMLInputElement
+    expect(box.checked).toBe(false)
+    expect(screen.getByText('Add it when you pay for your site: tick it in the step above.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Pay to keep your site live' })).toHaveAttribute('href', '#next-step')
+    expect(screen.queryByRole('switch')).toBeNull()
+    fireEvent.click(box)
+    expect(screen.getByText('₹299/month')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Pay to keep your site live' }))
+    expect(await screen.findByRole('heading', { name: 'Your site is live' })).toBeInTheDocument()
+    expect(body(f)).toEqual({ action: 'autopay', languages: true })
   })
 
   it('shows the API error when an action fails', async () => {
@@ -118,7 +152,7 @@ describe('ShowcaseClient', () => {
     expect(await screen.findByText('Wallet locked')).toBeInTheDocument()
   })
 
-  it('turning autopay off asks first, and does nothing if declined', async () => {
+  it('turning autopay off asks first, does nothing if declined, then says when the site goes offline', async () => {
     const f = mockFetch(true, site({ autopay: false, lineStatus: 'ending', endsAt: '2026-12-15T00:00:00Z' }))
     confirm.mockResolvedValueOnce(false)
     view(site())
@@ -130,43 +164,56 @@ describe('ShowcaseClient', () => {
     fireEvent.click(screen.getByRole('button', { name: /Turn off autopay/ }))
     expect(await screen.findByText('Autopay is off')).toBeInTheDocument()
     expect(action(f)).toBe('renew_off')
-    expect(await screen.findByText(/Autopay is off: the site goes offline on 15 Dec 2026/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your site goes offline on 15 Dec 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Keep your site live' })).toBeInTheDocument()
   })
 
-  it('an unfinished autopay links to finish the payment', () => {
+  it('an unfinished payment leads back to Razorpay, with the price beside', () => {
     view(site({ checkoutUrl: 'https://rzp.io/approve', autopay: false }))
+    expect(heading('Your payment isn’t finished')).toBeInTheDocument()
     expect(screen.getByText('Waiting for your payment')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Finish payment' })).toHaveAttribute('href', 'https://rzp.io/approve')
+    expect(screen.getByRole('link', { name: 'Pay to keep your site live' })).toHaveAttribute('href', 'https://rzp.io/approve')
+    expect(screen.getByText('₹200/month')).toBeInTheDocument()
   })
 
-  it('a live site opens from its preview and offers a store to an owner without one', () => {
-    const { container } = render(
-      <ToastProvider>
-        <ShowcaseClient initial={site()} tenantSlug="acme ws" plans={null} hasStore={false} />
-      </ToastProvider>,
-    )
-    expect(container.querySelector('a[aria-hidden="true"][href="https://acme.jeffi.site/?p=1"]')).not.toBeNull()
-    expect(screen.getByText('Take orders too')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open a store' })).toHaveAttribute('href', '/dashboard/add-store?tenant=acme%20ws')
+  it('offers a store once the site has had enquiries, and the offer can be put away', async () => {
+    view(site(), plans, { hasStore: false, enquiries: 3 })
+    expect(await screen.findByRole('heading', { name: 'Ready to sell online?' })).toBeInTheDocument()
+    expect(screen.getByText('Orders with a cart and checkout')).toBeInTheDocument()
+    expect(screen.getByText('Your business name and details come along.')).toBeInTheDocument()
+    expect(screen.getByText('From ₹999/month')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See store plans' })).toHaveAttribute('href', '/onboard?mode=add-store')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide this offer' }))
+    expect(screen.queryByRole('heading', { name: 'Ready to sell online?' })).toBeNull()
+    expect(localStorage.getItem('showcase-upgrade-hidden:s1')).toBe('1')
+    expect(screen.getByRole('link', { name: 'See store plans' })).toHaveAttribute('href', '/onboard?mode=add-store')
+  })
+
+  it('a new site without enquiries keeps the way to a store among the page actions', () => {
+    view(site({ publishedAt: new Date().toISOString() }), plans, { hasStore: false })
+    expect(screen.queryByRole('heading', { name: 'Ready to sell online?' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'See store plans' })).toHaveAttribute('href', '/onboard?mode=add-store')
   })
 
   it('an owner with a store is not offered another', () => {
-    view(site())
-    expect(screen.queryByText('Take orders too')).toBeNull()
+    view(site({ unreadLeads: 4 }), plans, { enquiries: 9 })
+    expect(screen.queryByRole('heading', { name: 'Ready to sell online?' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'See store plans' })).toBeNull()
   })
 
-  it('a wallet-paid site links to the subscription move', () => {
+  it('a wallet-paid site leads to the monthly payment', () => {
     view(site({ lineStatus: 'legacy_wallet', graceUntil: '2026-12-31T00:00:00Z' }))
-    expect(screen.getByText(/Hosting is still paid from your wallet. Move it to your subscription by 31 Dec 2026/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Move to subscription' })).toHaveAttribute('href', '/dashboard/billing/subscribe?tenant=acme%20ws')
+    expect(heading('Your site is still paid from your wallet')).toBeInTheDocument()
+    expect(screen.getByText('Switch to the monthly payment by 31 Dec 2026 to keep it live.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Switch to monthly payment' })).toHaveAttribute('href', '/dashboard/billing/subscribe?tenant=acme%20ws')
   })
 
   it('a lapsed trial shows KeepOnline, and Keep puts the site on the subscription', async () => {
     const f = mockFetch(true, site())
-    view(site({ status: 'paused', pauseReason: 'unpaid', lineStatus: 'trial', lapsed: true, autopay: false, free: false }), [{ slug: 'basic', name: 'Basic', priceInr: 999 }])
+    view(site({ status: 'paused', pauseReason: 'unpaid', lineStatus: 'trial', lapsed: true, autopay: false, free: false }), plans)
     expect(screen.getByText('Your free trial has ended')).toBeInTheDocument()
     expect(screen.getByText('Offline · unpaid')).toBeInTheDocument()
-    expect(screen.getByText(/Offline because its hosting is unpaid/)).toBeInTheDocument()
+    expect(heading('Your site is offline')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Go live again/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Basic/ })).toHaveAttribute('href', '/onboard?mode=add-store&plan=basic')
     fireEvent.click(screen.getByRole('button', { name: /Keep Showcase/ }))
@@ -174,7 +221,7 @@ describe('ShowcaseClient', () => {
     expect(action(f)).toBe('resume')
   })
 
-  it('a site free with a coupon says so under its hosting', () => {
+  it('a site free with a coupon says so under its payment', () => {
     view(site({ lineStatus: 'trial', autopay: false, free: true, trialEndsAt: '2027-03-01T06:00:00Z', paidUntil: '2027-03-01T06:00:00Z', coupon: { code: 'SITE2', freeUntil: '2027-03-01T06:00:00Z', monthsLeft: 0 } }))
     expect(screen.getByText(/^Free with coupon SITE2 until .*2027$/)).toBeInTheDocument()
   })

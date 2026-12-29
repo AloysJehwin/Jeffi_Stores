@@ -111,7 +111,16 @@ describe('trials', () => {
     const run = await runBillingSweep()
     expect(run.trialReminders).toBe(1)
     expect(patchLine).toHaveBeenCalledWith(t.id, { last_notice: 'trial_ending' })
-    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'trial_ending', site: 'site-1' }))
+    expect(notifyBilling).toHaveBeenCalledWith(T, expect.objectContaining({ kind: 'trial_ending', site: 'site-1', siteId: 'site-1' }))
+  })
+
+  it('sends no reminder of its own for languages taken along in a site’s free days', async () => {
+    const t = line({ kind: 'showcase_multilingual', ref: 'site-1', status: 'trial', trialEndsAt: iso(Date.now() + DAY) })
+    st.answers.push({ frag: "last_notice IS DISTINCT FROM 'trial_ending'", rows: [row(t)] })
+    const run = await runBillingSweep()
+    expect(run.trialReminders).toBe(0)
+    expect(patchLine).toHaveBeenCalledWith(t.id, { last_notice: 'trial_ending' })
+    expect(notifyBilling).not.toHaveBeenCalled()
   })
 })
 
