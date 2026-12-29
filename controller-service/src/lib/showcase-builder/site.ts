@@ -69,7 +69,7 @@ function keptUnnamed(sent: ShowcaseBusiness, raw: Record<string, unknown>, now: 
       else out[k] = rec(now)[k]
     }
   }
-  return out as ShowcaseBusiness
+  return out as unknown as ShowcaseBusiness
 }
 
 /** A pin only beside the link it was read from: a link changed or emptied takes its pin along. */

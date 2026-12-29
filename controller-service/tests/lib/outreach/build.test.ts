@@ -131,6 +131,7 @@ import { STARTER_QUESTIONS } from '@/lib/showcase/starter'
 const contact = (over: Record<string, unknown> = {}) => ({
   id: CONTACT,
   status: 'interested',
+  phone: '+919876543210',
   business_name: 'Lens & Light',
   category: 'Photographer',
   city: 'Chennai',
