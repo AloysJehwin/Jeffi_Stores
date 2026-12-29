@@ -77,11 +77,11 @@ export function wishesReady(w: CustomWishes): boolean {
   return w.text.length >= 3
 }
 
-/** The wishes said on calls (newest first), as the text a new design starts from. */
+/** The wishes no design met yet, said on calls or in the portal (newest first), as the text a new design starts from. */
 export function wishesFromCall(content: unknown): CustomWishes {
   const said = list((content as { wishes?: unknown } | null)?.wishes)
     .map(w => (w && typeof w === 'object' ? (w as { text?: unknown; from?: unknown; at?: unknown }) : null))
-    .filter((w): w is { text?: unknown; from?: unknown; at?: unknown } => !!w && w.from === 'call' && typeof w.text === 'string' && !!w.text.trim())
+    .filter((w): w is { text?: unknown; from?: unknown; at?: unknown } => !!w && (w.from === 'call' || w.from === 'portal') && typeof w.text === 'string' && !!w.text.trim())
     .sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
   let text = ''
   for (const w of said) {

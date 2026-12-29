@@ -150,6 +150,7 @@ import { holdBudget, refundOnce } from '@controller/lib/showcase-custom/money'
 import { resumeStage } from '@controller/lib/showcase-custom/worker'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
 import { walletCanPay } from '@/lib/payments/wallet'
+import { wishesFromCall } from '@controller/lib/showcase-custom/wishes'
 
 const INR = { amount: 199, currency: 'INR' }
 
@@ -541,5 +542,14 @@ describe('custom design: the price in the wallet’s currency', () => {
     expect(await refundOnce(latest() as any)).toBe('failed')
     expect(w.ledger.has(`refund:${latest().chargeRef}`)).toBe(false)
     expect(latest().refundedAt).toBeNull()
+  })
+
+  it('starts from the wishes no design met yet, said on calls or in the portal', () => {
+    const wishes = [
+      { from: 'call', text: 'Warm, and quick to book a table', at: '2026-12-28T09:00:00Z' },
+      { from: 'portal', text: 'More of the terrace', at: '2026-12-29T08:00:00Z' },
+      { from: 'elsewhere', text: 'Not this one', at: '2026-12-29T09:00:00Z' },
+    ]
+    expect(wishesFromCall({ wishes }).text).toBe('More of the terrace Warm, and quick to book a table')
   })
 })
