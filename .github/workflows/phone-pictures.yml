@@ -21,6 +21,7 @@ jobs:
           - { app: controller, port: 3013, walks: controller portal } # it serves the owner portal too
           - { app: admin, port: 3011, walks: admin }
           - { app: storefront, port: 3010, walks: storefront }
+          - { app: business, port: 3012, walks: business-abroad }
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -41,6 +42,8 @@ jobs:
       IN_PROCESS_CRON: 'false'
       COMPUTE_SPEC_ENABLED: 'true'
       CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test
+      WORKFLOW_SECRET_TEST_SHOP_KEY: made-up
+      WORKFLOW_SECRET_TEST_SHEET_KEY: made-up
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -93,6 +96,10 @@ jobs:
           fi
           # The controller's templates come from this one; it sends nothing here.
           (cd messaging-service && MESSAGING_DATABASE_URL="$DATABASE_URL" MESSAGING_API_ONLY=1 PORT=3101 npm start > ../messaging.log 2>&1) &
+          abroad() {
+            psql "$DATABASE_URL" -q -c "DELETE FROM site_settings WHERE key IN ('store_country','store_currency','store_time_zone','tax_regime'); INSERT INTO site_settings (key, value) VALUES ('store_country','US'), ('store_currency','USD'), ('store_time_zone','America/New_York'), ('tax_regime','none')"
+          }
+          [ "${{ matrix.app }}" != business ] || abroad
           npx next start ${{ matrix.app }}-service -p ${{ matrix.port }} > app.log 2>&1 &
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${{ matrix.port }}/api/health || true)
@@ -106,7 +113,7 @@ jobs:
           node tests/phone-pictures/shoot.mjs ${{ matrix.walks }} | tee shots.log
           # The same shop as one in the United States: its country is kept for 30 seconds.
           if [ "${{ matrix.app }}" = storefront ]; then
-            psql "$DATABASE_URL" -q -c "DELETE FROM site_settings WHERE key IN ('store_country','store_currency','store_time_zone','tax_regime'); INSERT INTO site_settings (key, value) VALUES ('store_country','US'), ('store_currency','USD'), ('store_time_zone','America/New_York'), ('tax_regime','none')"
+            abroad
             sleep 35
             node tests/phone-pictures/shoot.mjs storefront-abroad | tee -a shots.log
           fi

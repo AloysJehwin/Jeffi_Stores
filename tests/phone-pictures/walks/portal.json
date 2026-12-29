@@ -109,17 +109,44 @@
   ]
  },
  {
-  "path": "/onboard?mode=add-store",
   "name": "onboard-contact",
+  "path": "/onboard?mode=add-store",
   "do": [
    {
-    "wait": 3500
+    "wait": 2500
    },
    {
-    "to": "Jeffi Commerce may send me"
+    "shot": "top"
    },
    {
-    "shot": "contact"
+    "to": "text=may send me tips and offers"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "shot": "consent"
+   }
+  ]
+ },
+ {
+  "name": "owner-templates",
+  "path": "/dashboard/messaging?tab=templates",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "list"
+   },
+   {
+    "tap": "css=main li button, main ul button"
+   },
+   {
+    "wait": 1200
+   },
+   {
+    "shot": "open"
    }
   ]
  }

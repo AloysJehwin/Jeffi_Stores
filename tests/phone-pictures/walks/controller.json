@@ -157,5 +157,45 @@
     "shot": "coupon-picked"
    }
   ]
+ },
+ {
+  "name": "connections",
+  "path": "/workflows?tab=settings",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "tap": "New connection",
+    "or": [
+     "More",
+     "New connection"
+    ]
+   },
+   {
+    "wait": 600
+   },
+   {
+    "to": "css=#conn-secret-0"
+   },
+   {
+    "tap": "css=#conn-secret-0"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "secrets"
+   },
+   {
+    "tap": "css=#conn-kind"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "kinds"
+   }
+  ]
  }
 ]

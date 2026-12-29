@@ -64,5 +64,43 @@
     "shot": "calendar"
    }
   ]
+ },
+ {
+  "name": "market-ship",
+  "path": "/orders/00000000-0000-4000-9000-000000000344/view",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "tap": "Ship with tracking",
+    "or": [
+     "More",
+     "Ship with tracking"
+    ]
+   },
+   {
+    "wait": 800
+   },
+   {
+    "tap": "css=#mp-act-courier"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "couriers"
+   },
+   {
+    "type": "Del",
+    "into": "css=#mp-act-courier"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "typed"
+   }
+  ]
  }
 ]

@@ -63,6 +63,7 @@ async function store(plans: Record<string, string>) {
     product(4, 12, 'TEST-COMPRESSOR', 'Test Industrial Air Compressor With a Rather Long Product Name, 300 Litres', 125000.5, 98000, 2, '8414', 'Low Stock'),
     product(5, 11, 'TEST-SPANNER', 'Test Adjustable Spanner', 349, 210, 0, '8204', 'Out of Stock'),
     product(6, 13, 'TEST-DRIP-KIT', 'Test Drip Irrigation Kit', 1899, 1240, 4, '8424', 'Low Stock'),
+    { ...product(7, 11, 'TEST-REFILL', 'Test Tool Oil, Refill', 299, 180, 90, '2710'), is_subscription: true, subscription_intervals: ['monthly', 'quarterly'], subscription_price: 279, subscription_prices: J({ monthly: 279, quarterly: 269 }) },
   ])
 
   const user = (n: number, type: string, email: string, first: string, last: string, phone: string, days: number): Row => ({ id: id(n), email, phone, first_name: first, last_name: last, user_type: type, created_at: ago(days) })
@@ -86,6 +87,20 @@ async function store(plans: Record<string, string>) {
     // The period before: one small sale, so this month's change is above 999%.
     order(42, 'ORD-TEST-OLD-1', 34, 'test-customer-three@example.com', 'Test Customer Three', 149, 40, { status: 'delivered', payment_status: 'paid', delivered_at: ago(36) }),
   ])
+  await extra('orders to pay by hand', async () => {
+    const METHOD = { id: 'test-bank', type: 'intl_bank', name: 'International bank transfer', payee: { account: 'DE02120300000000202051', holder: 'Test Shop', bankName: 'Test Bank', swift: 'TESTDEFFXXX', routing: '', bankAddress: '1 Test Street' }, link: '', qrUrl: '', instructions: 'Made-up account for testing.', requireReference: true, requireScreenshot: false }
+    const set = { locales_enabled: 'en,de,pt,ar', feature_bank_transfer_enabled: 'true', bank_holder_name: 'Test Shop', bank_account: '000000000001', bank_ifsc: 'TEST0000001', bank_name: 'Test Bank', bank_branch: 'Bengaluru', manual_payment_methods: J([{ ...METHOD, enabled: true }]) }
+    await add('site_settings', Object.entries(set).map(([key, value]) => ({ key, value })))
+    await add('orders', [
+      order(341, 'ORD-TEST-PAY-1', 31, RUNNER, 'Test Runner', 2499, 0.5, { status: 'pending', payment_status: 'pending' }),
+      order(342, 'ORD-TEST-PAY-2', 31, RUNNER, 'Test Runner', 1899, 0.5, { status: 'pending', payment_status: 'pending', payment_mode: 'manual_method' }),
+    ])
+    await add('payments', [{ id: id(343), order_id: id(342), payment_method: 'manual_method', payment_gateway: 'manual_method', amount: 1899, status: 'pending', gateway_response: J({ method: METHOD }) }])
+  })
+  await extra('marketplace order', async () => {
+    await add('orders', [order(344, 'ORD-TEST-MARKET-1', 33, 'test-customer-two@example.com', 'Test Customer Two', 2499, 0.5, { status: 'confirmed', payment_status: 'paid', source: 'amazon' })])
+    await add('marketplace_orders', [{ id: id(345), channel: 'amazon', external_order_id: 'TEST-000-0000001', order_id: id(344), status: 'accepted', placed_at: ago(0.5), dispatch_by: ago(-1), order_total: 2499, logistics: 'self' }])
+  })
   const item = (n: number, o: number, p: number, name: string, sku: string, price: number, hsn: string): Row => ({ id: id(n), order_id: id(o), product_id: id(20 + p), product_name: name, product_sku: sku, quantity: 1, unit_price: price, total_price: price, tax_amount: r2(price - price / 1.18), hsn_code: hsn, gst_rate: 18, taxable_amount: r2(price / 1.18) })
   await add('order_items', [
     item(43, 41, 4, 'Test Industrial Air Compressor With a Rather Long Product Name, 300 Litres', 'TEST-COMPRESSOR', 125000.5, '8414'),
@@ -196,7 +211,7 @@ async function platform(plans: Record<string, string>) {
     tenant(1, 'test-store-one', 'Test Store One', 'growth', 'active', 60, { subscription_status: 'active', instance_state: 'running' }),
     tenant(2, 'test-store-two', 'Test Store Two With a Longer Shop Name', 'basic', 'pending_approval', 2, { store_request: 'pending_approval' }),
     tenant(3, 'test-store-three', 'Test Store Three', 'pro', 'suspended', 120, { subscription_status: 'halted', billing_interval: 'yearly' }),
-    tenant(4, 'test-showcase-four', 'Test Studio Four', 'services', 'active', 29, { service_types: ['showcase'] }),
+    tenant(4, 'test-showcase-four', 'Test Studio Four', 'services', 'active', 29, { service_types: ['showcase', 'messaging'] }),
   ])
   await add('owner_tenants', [1, 2, 3, 4].map(n => ({ id: id(220 + n), owner_id: id(200 + n), tenant_id: id(210 + n), role: 'owner', created_at: ago(2) })))
   await extra('server sizes', async () => {
@@ -268,7 +283,7 @@ async function platform(plans: Record<string, string>) {
   await add('onboarding_drafts', [{
     id: id(331), owner_id: id(204), current_step: 0, status: 'draft',
     data: J({
-      displayName: 'Test Fourth Store', slug: 'test-fourth-store', planSlug: 'basic', logoS3Key: 'onboarding/test/logo.png', productCats: ['Books & Stationery'],
+      stepId: 'store', displayName: 'Test Fourth Store', slug: 'test-fourth-store', planSlug: 'basic', logoS3Key: 'onboarding/test/logo.png', productCats: ['Books & Stationery'],
       compliance: { answers: { restricted: false, import: false }, docs: {} }, tagline: 'Books and paper, made up for testing', about: 'A made-up shop for testing the pages.',
       contact: { phone: '+919876500024', whatsappSame: true, whatsapp: '', email: OWNER, address: '6 Test Street', city: 'Bengaluru', state: 'Karnataka', pincode: '560001' },
     }),
@@ -287,7 +302,15 @@ async function sessions() {
   const { POLICY_VERSION } = await import('@/lib/legals/policies')
   await pool.query('UPDATE users SET policies_accepted_version = $1, policies_accepted_at = now() WHERE id = $2', [POLICY_VERSION, id(31)])
   const shopper = await createSession({ principalType: 'customer', principalId: id(31), ttlSeconds: ttl, scopes: [] })
-  fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'storefront-state.json'), J({ cookies: [{ ...cookie, name: 'user_sid', value: shopper.sid, domain: 'localhost' }], origins: [] }))
+  const { issueStaffToken, STAFF_COOKIE } = await import('@/lib/auth/staff-session')
+  const member = (await pool.query(`SELECT a.id, u.email FROM admins a JOIN users u ON u.id = a.user_id WHERE a.role = 'super_admin' ORDER BY a.created_at LIMIT 1`)).rows[0]
+  const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
+  const staff = await issueStaffToken({ adminId: member.id, tenantId: await resolveTenantId().catch(() => null), email: member.email, name: 'Test Member' })
+  const here = (name: string, value: string) => ({ ...cookie, name, value, domain: 'localhost' })
+  fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'storefront-state.json'), J({ cookies: [here('user_sid', shopper.sid), here(STAFF_COOKIE, staff)], origins: [] }))
+  await pool.query('UPDATE users SET policies_accepted_version = $1, policies_accepted_at = now() WHERE id = $2', [POLICY_VERSION, id(32)])
+  const buyer = await createSession({ principalType: 'business', principalId: id(32), ttlSeconds: ttl, approvalStatus: 'approved', scopes: [] })
+  fs.writeFileSync(path.join(path.dirname(storageStatePath('admin')), 'business-state.json'), J({ cookies: [here('business_sid', buyer.sid)], origins: [] }))
 }
 
 async function main() {

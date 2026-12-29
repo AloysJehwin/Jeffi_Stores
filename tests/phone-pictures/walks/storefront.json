@@ -85,5 +85,60 @@
     "shot": "address"
    }
   ]
+ },
+ {
+  "name": "staff-notes",
+  "path": "/staff/notes",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=[aria-label=\"Spoken language\"]"
+   },
+   {
+    "tap": "Spoken language"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "languages"
+   }
+  ]
+ },
+ {
+  "name": "shop-subscribe",
+  "path": "/products/test-refill",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "tap": "Subscribe",
+    "maybe": true
+   },
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=[aria-label=\"Quantity per cycle\"]"
+   },
+   {
+    "shot": "amount"
+   },
+   {
+    "tap": "Quantity per cycle"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "amounts"
+   }
+  ]
  }
 ]

@@ -83,5 +83,131 @@
     "shot": "codes"
    }
   ]
+ },
+ {
+  "name": "pay-bank-de-360",
+  "path": "/de/pay/bank/00000000-0000-4000-9000-000000000341",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
+ },
+ {
+  "name": "pay-manual-de-360",
+  "path": "/de/pay/manual/00000000-0000-4000-9000-000000000342",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
+ },
+ {
+  "name": "pay-bank-pt-360",
+  "path": "/pt/pay/bank/00000000-0000-4000-9000-000000000341",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
+ },
+ {
+  "name": "pay-manual-pt-360",
+  "path": "/pt/pay/manual/00000000-0000-4000-9000-000000000342",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
+ },
+ {
+  "name": "pay-bank-ar-360",
+  "path": "/ar/pay/bank/00000000-0000-4000-9000-000000000341",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
+ },
+ {
+  "name": "pay-manual-ar-360",
+  "path": "/ar/pay/manual/00000000-0000-4000-9000-000000000342",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
+ },
+ {
+  "name": "pay-manual-pt-320",
+  "path": "/pt/pay/manual/00000000-0000-4000-9000-000000000342",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "css=button[id$=\"-date\"]"
+   },
+   {
+    "shot": "date"
+   }
+  ]
  }
 ]
