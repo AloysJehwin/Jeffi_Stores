@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 const s = vi.hoisted(() => ({
@@ -25,7 +25,7 @@ vi.mock('@/lib/tenant-registry', () => ({
     const d = String(raw ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
     return /^[6-9]\d{9}$/.test(d) ? { e164: `+91${d}`, local: d } : null
   },
-  ownerPhoneE164: () => null,
+  ownerPhoneE164: (raw: string) => raw,
 }))
 vi.mock('@/lib/messaging/short-links', () => ({ smsShortUrl: async (u: string) => u }))
 vi.mock('@controller/app/(ecom)/ecom/AuthArt', () => ({ default: () => null, authPoints: () => [] }))
@@ -43,6 +43,7 @@ vi.mock('@controller/app/(ecom)/ecom/_auth/LinkChoice', () => ({
 }))
 
 import AuthSplit from '@controller/app/(ecom)/ecom/AuthSplit'
+import { ownerSignInPage } from '@controller/lib/ecom/sign-in-link'
 
 const open = async (p: Parameters<typeof AuthSplit>[0]) => renderToStaticMarkup(await AuthSplit(p))
 
@@ -86,8 +87,14 @@ describe('AuthSplit', () => {
     await expect(open({ mode: 'signup' })).rejects.toThrow('redirect /dashboard')
   })
 
-  const code = 'k'.repeat(22)
-  const live = { phone: '+919876543210', next_path: '/dashboard/showcase/s-1', sends: 3 }
+  // A link as the database holds it: the page to land on is sealed under the link's own code.
+  let code = ''
+  let live = { phone: '+919876543210', next_path: '', sends: 3 }
+  beforeAll(async () => {
+    s.query.mockImplementation(async () => ({ rows: [] }))
+    code = new URL(await ownerSignInPage({ phone: live.phone, next: '/dashboard/showcase/s-1' })).searchParams.get('k')!
+    live = { ...live, next_path: s.query.mock.calls.at(-1)![1][2] }
+  })
 
   it('a sign-in link fills the form with the number masked and lands on its page', async () => {
     s.rows = [live]

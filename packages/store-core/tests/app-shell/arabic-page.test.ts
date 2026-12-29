@@ -67,8 +67,8 @@ describe("a store's own field and card style", () => {
         for (const hook of all.filter(c => /^ui-(card|input|btn|badge|media|raised|addon)$/.test(c)))
           for (const corner of all.filter(c => /^rounded(-|$)/.test(c) && !c.includes('var('))) if (!rules.has(`${hook} ${corner}`)) plain.add(`${hook} ${corner}`)
       }
-    // A sheet at the bottom edge and the home page's large picture keep corners of their own.
-    expect([...plain].sort()).toEqual(['ui-card rounded-[2rem]', 'ui-raised rounded-t-2xl'])
+    // A sheet at the bottom edge, the home page's large picture and the round sign of a missing one keep corners of their own.
+    expect([...plain].sort()).toEqual(['ui-card rounded-[2rem]', 'ui-raised rounded-full', 'ui-raised rounded-t-2xl'])
   })
 })
 

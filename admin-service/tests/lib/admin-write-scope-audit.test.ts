@@ -137,6 +137,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'ecom/outreach/lists/sheet',
   // Workflow editor: evaluates one expression against posted run data for the live preview; writes nothing.
   'ecom/outreach/workflows/[id]/items/expression',
+  // Before a start: where the typed numbers stand for do-not-disturb. A POST so no number is in the URL; writes nothing.
+  'ecom/outreach/executions/dnd',
   // Pre-auth: proves identity before any session exists.
   'auth/google',
   // Mints a token whose scopes are filtered to a subset of the caller's own — cannot escalate.

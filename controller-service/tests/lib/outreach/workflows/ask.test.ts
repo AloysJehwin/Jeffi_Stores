@@ -16,6 +16,9 @@ vi.mock('@controller/lib/outreach/workflows/nodes/messages', () => ({ withSender
 vi.mock('@controller/lib/outreach/workflows/nodes/channels', () => ({ senderOf: () => undefined, since: (c: any) => new Date(c.now.getTime() - 1000) }))
 vi.mock('@controller/lib/outreach/workflows/nodes/whatsapp', () => ({ granted: (c: unknown) => c }))
 vi.mock('@controller/lib/outreach/send-refusal', () => ({ withRefusal: (fn: () => unknown) => fn() }))
+// Only claimOf is taken from the engine: the steps it would drive are not loaded over the mocks above.
+vi.mock('@controller/lib/outreach/workflows/library/registry', () => ({ executorOf: () => undefined }))
+vi.mock('@controller/lib/outreach/workflows/engine/drive', () => ({ advanceRun: vi.fn() }))
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ windowOpen: (...a: unknown[]) => h.open(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: (...a: unknown[]) => h.query(...a) }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: async (...a: unknown[]) => h.event(...a) }))

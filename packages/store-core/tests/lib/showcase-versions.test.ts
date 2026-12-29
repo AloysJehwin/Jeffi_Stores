@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 // Every ready-made Showcase section version: generated from its source and equal to it, it compiles, writes only real
@@ -23,8 +22,8 @@ import { compileShowcase, drawPage, factCounts, halfRows, RICH, RICH_CONTENT, vi
 import type { UiStyleId } from '@/lib/site/studio/ui-styles'
 
 const VERSIONS: SectionVersion[] = SHOWCASE_VERSION_FILES.flatMap(f => f.versions)
-const SOURCES = fileURLToPath(new URL('../../../../scripts/site-themes/showcase', import.meta.url))
-const OUT = fileURLToPath(new URL('../../src/lib/site/themes/showcase/versions', import.meta.url))
+const SOURCES = path.join(__dirname, '../../../../scripts/site-themes/showcase')
+const OUT = path.join(__dirname, '../../src/lib/site/themes/showcase/versions')
 
 describe.skipIf(!existsSync(SOURCES))('the versions files', () => {
   const looks = readdirSync(SOURCES, { withFileTypes: true })

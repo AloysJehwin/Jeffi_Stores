@@ -271,7 +271,8 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect((await contact()).status).toBe('published')
     expect(await eventsOf('published')).toHaveLength(1)
     const sent = (await wa.readCapturedWhatsApp({ contactId })).filter(m => m.kind === 'template').map(m => m.template)
-    expect(sent).toEqual(['preview_ready', 'site_live', 'claim'])
+    // The claim link follows a minute later (tests/lib/outreach/publish-links.test.ts).
+    expect(sent).toEqual(['preview_ready', 'site_live'])
     // the claim link never reaches an audit row
     const publishRow = (await eventsOf('tool_call')).find((e: any) => e.data.tool === 'publishSite' && e.data.ok)
     expect(JSON.stringify(publishRow)).not.toContain('/claim/')
