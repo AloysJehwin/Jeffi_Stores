@@ -29,7 +29,8 @@ export default async function ShowcaseSitePage({ params, searchParams }: { param
   const offer = !hasStore && site.status === 'live'
   const [plans, multilingual, revision, enquiries] = await Promise.all([
     needsKeepOnline(initial) || offer ? storePlanPrices(owner.id, site.tenantId ?? tenant.id) : null,
-    site.status === 'draft' ? null : multilingualState(site).catch(() => null),
+    // A draft's too: once it goes live, its payment step offers them without a reload.
+    multilingualState(site).catch(() => null),
     openRevision(site.id).catch(() => null),
     offer ? listShowcaseLeads(site.id, { limit: 1 }).then(r => r.total, () => 0) : 0,
   ])

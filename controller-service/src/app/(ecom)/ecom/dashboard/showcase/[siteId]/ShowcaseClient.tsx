@@ -286,7 +286,7 @@ export default function ShowcaseClient({
 
             {/* The custom design (showcase-custom) goes here once merged: <CustomDesignOffer siteId={s.id} tenantSlug={tenantSlug} /> */}
 
-            {ml && (
+            {ml && !draft && (
               <Reveal delay={0.07}>
                 <MultilingualCard
                   siteId={s.id}

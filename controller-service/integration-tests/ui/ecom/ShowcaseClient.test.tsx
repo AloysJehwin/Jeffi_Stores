@@ -97,6 +97,15 @@ describe('ShowcaseClient', () => {
     expect(await screen.findByText(/Online since/)).toBeInTheDocument()
   })
 
+  it('a draft made live offers the languages on its payment at once, without a reload', async () => {
+    mockFetch(true, site(trial))
+    view(site({ status: 'draft', publishedAt: null }), null, { multilingual: { priceInr: 99, lineStatus: null, endsAt: null, checkoutUrl: null, active: false, canAdd: false } })
+    expect(screen.queryByText('Show your site in more languages')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Make your site live' }))
+    expect(await screen.findByRole('checkbox', { name: /^Also show it in more languages/ })).toBeInTheDocument()
+    expect(screen.getByText('Show your site in more languages')).toBeInTheDocument()
+  })
+
   it('pauses a live site', async () => {
     const f = mockFetch(true, site({ status: 'paused', pauseReason: 'owner' }))
     view(site())
