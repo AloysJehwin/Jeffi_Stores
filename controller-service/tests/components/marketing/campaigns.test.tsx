@@ -121,9 +121,11 @@ describe('CampaignEditorClient', () => {
 
   it('puts a coupon into a step and tells the AI what it gives', async () => {
     const ID = '11111111-2222-4333-8444-555555555555'
+    const forAll = { audience: 'everyone', region: 'any', named: 0 }
     const coupons = [
-      { id: ID, code: 'FIRST50', name: 'First 50 shops', state: 'active', benefits: [{ kind: 'design', design: 'ai', percentOff: 100 }] },
-      { id: 'x', code: 'OLD', name: 'Old one', state: 'ended', benefits: [] },
+      { ...forAll, id: ID, code: 'FIRST50', name: 'First 50 shops', state: 'active', benefits: [{ kind: 'design', design: 'ai', percentOff: 100 }] },
+      { ...forAll, id: 'x', code: 'OLD', name: 'Old one', state: 'ended', benefits: [] },
+      { id: 'n', code: 'PARTNERS', name: 'Two partners', state: 'active', benefits: [], audience: 'new', region: 'india', named: 2 },
     ]
     const calls = stubApi(c => {
       if (c.url === '/api/controller/marketing/coupons') return { json: { coupons, totals: {} } }
@@ -136,8 +138,12 @@ describe('CampaignEditorClient', () => {
     fireEvent.change(field('Name'), { target: { value: 'Coupon push' } })
     fireEvent.change(field('Message'), { target: { value: 'Your code: {coupon}' } })
     expect(screen.getByText('The text has {coupon}, so pick a coupon.')).toBeTruthy()
+    // One for named owners can be picked too; the step says whom it is for.
+    fireEvent.change(field('Coupon'), { target: { value: 'n' } })
+    expect(screen.getByText(/Only for: 2 named email addresses, Never paid for a plan, India\. Others in the list are skipped/)).toBeTruthy()
     fireEvent.change(field('Coupon'), { target: { value: ID } })
     expect(screen.queryByText('The text has {coupon}, so pick a coupon.')).toBeNull()
+    expect(screen.queryByText(/Only for:/)).toBeNull()
     expect(screen.getByRole('button', { name: '{coupon}' })).toBeTruthy()
     expect((screen.getByTitle('Preview') as HTMLIFrameElement).srcdoc).toContain('Your code: FIRST50')
     fireEvent.click(screen.getByRole('button', { name: 'Improve with AI' }))
@@ -156,13 +162,13 @@ describe('CampaignEditorClient', () => {
 })
 
 describe('CampaignViewClient', () => {
+  const reach = { channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, held: 2, duplicates: 0, coupon: 0, eligible: 4 }
+  const dryRun = (over = {}) => ({ json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ ...reach, ...over }], minutes: 1, days: null, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } })
   const answer = (status = 'draft', problems: string[] = []) => (c: { url: string; method: string }) => {
     if (c.url.startsWith(`${API}/c1?`)) return { json: { campaign: campaign({ status }), readiness: { problems, blocked: {} } } }
     if (c.url.startsWith(`${API}/c1/insights`)) return { json: { insights: { totals: { ...zero, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [] } } }
     if (c.url === `${API}/c1/action`) return { json: { campaign: campaign({ status: 'scheduled' }) } }
-    if (c.url === `${API}/c1/dry-run`) {
-      return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, held: 2, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
-    }
+    if (c.url === `${API}/c1/dry-run`) return dryRun()
   }
 
   it('shows in the insights what each step brought', async () => {
@@ -260,6 +266,35 @@ describe('CampaignViewClient', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Recipients' }))
     expect((await screen.findAllByText('WhatsApp · Tamil')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Delivered', { selector: 'td, td *' }).length).toBeGreaterThan(0)
+  })
+
+  it('says in words why somebody did not get it', async () => {
+    const base = { contact_id: null, step: 0, channel: 'email', status: 'skipped', locale: null, test: false, sent_at: null }
+    const rows = [
+      { ...base, id: 'r1', destination: 'asha@example.com', name: 'Asha', reason: 'in_support' },
+      { ...base, id: 'r2', destination: 'ravi@example.com', name: 'Ravi', status: 'failed', reason: 'Mailbox full' },
+    ]
+    const insights = { totals: { ...zero, skipped: 1, failed: 1, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [{ reason: 'duplicate', n: 3 }, { reason: 'coupon_region', n: 1 }] }
+    stubApi(c => (c.url.startsWith(`${API}/c1/recipients`) ? { json: { rows, total: 2 } } : c.url.startsWith(`${API}/c1/insights`) ? { json: { insights } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('Same person as another contact')).toBeTruthy()
+    expect(screen.getByText('The coupon is for another region')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Recipients' }))
+    expect((await screen.findAllByText('In a support talk')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Mailbox full').length).toBeGreaterThan(0)
+  })
+
+  it('counts in the dry run whom the coupon is not for, only when there are any', async () => {
+    let misses = 3
+    stubApi(c => (c.url === `${API}/c1/dry-run` ? dryRun({ coupon: misses }) : answer()(c)))
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Test' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Run dry run' }))
+    expect((await screen.findAllByText('Coupon not for them')).length).toBeGreaterThan(0)
+    misses = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Run dry run' }))
+    await waitFor(() => expect(screen.queryByText('Coupon not for them')).toBeNull())
+    expect(screen.getByText(/as long as the campaign still runs/)).toBeTruthy()
   })
 
   it('shows recipients as cards on a phone, ten at a time', async () => {

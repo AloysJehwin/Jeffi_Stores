@@ -11,6 +11,8 @@ export interface ShopState {
   /** Steps of the setup guide that are the owner's turn: not done, not waiting for us, not skipped. */
   needsProducts: boolean
   needsPayments: boolean
+  /** Products, online payments and payouts are all done: nothing under review, rejected or skipped. */
+  readyToSell: boolean
   /** Any order at all, one made at the counter too. */
   ordered: boolean
 }
@@ -30,14 +32,20 @@ async function read(id: string, guide: Guide): Promise<ShopState | null> {
     const [region, marked] = await Promise.all([getStoreRegion(), listStoreProgress()])
     const facts = await guide.buildContext(id, region)
     // One by one, not detectAll: that one calls a check that failed "todo".
-    const open = async (step: string) => mergeStatus((await guide.RESOLVERS[step](facts)).status, marked.get(step)?.state) === 'todo'
-    const [needsProducts, online, payout, order] = await Promise.all([
-      open('products'),
-      region.isIndia ? open('razorpay') : false,
-      open('kyc-bank'),
+    const status = async (step: string) => mergeStatus((await guide.RESOLVERS[step](facts)).status, marked.get(step)?.state)
+    const [products, online, payout, order] = await Promise.all([
+      status('products'),
+      // Abroad kyc-bank is how a shop is paid.
+      region.isIndia ? status('razorpay') : 'done',
+      status('kyc-bank'),
       queryOne<{ found: boolean }>(`SELECT EXISTS (SELECT 1 FROM orders) AS found`),
     ])
-    return { needsProducts, needsPayments: online || payout, ordered: !!order?.found }
+    return {
+      needsProducts: products === 'todo',
+      needsPayments: online === 'todo' || payout === 'todo',
+      readyToSell: [products, online, payout].every(s => s === 'done'),
+      ordered: !!order?.found,
+    }
   })
 }
 

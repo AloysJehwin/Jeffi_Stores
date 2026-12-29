@@ -32,14 +32,28 @@ beforeEach(() => {
 
 describe("a shop's own state", () => {
   it('counts the steps that are the owner’s turn', async () => {
-    expect(await one()).toEqual({ needsProducts: true, needsPayments: false, ordered: false })
+    expect(await one()).toEqual({ needsProducts: true, needsPayments: false, readyToSell: false, ordered: false })
     Object.assign(m.steps, { products: says('done'), razorpay: says('todo') })
     m.order.mockResolvedValue({ found: true })
-    expect(await one()).toEqual({ needsProducts: false, needsPayments: true, ordered: true })
+    expect(await one()).toEqual({ needsProducts: false, needsPayments: true, readyToSell: false, ordered: true })
     // Abroad nobody uses Razorpay; waiting for us is not their turn.
     m.region.mockResolvedValue({ isIndia: false })
-    m.steps['kyc-bank'] = says('waiting')
+    m.steps['kyc-bank'] = says('in_progress')
     expect(await one()).toMatchObject({ needsPayments: false })
+  })
+
+  it('is ready to sell only when products, payments and payouts are all done', async () => {
+    m.steps.products = says('done')
+    expect(await one()).toMatchObject({ readyToSell: true })
+    for (const [step, status] of [['kyc-bank', 'needs_attention'], ['kyc-bank', 'in_progress'], ['razorpay', 'needs_attention'], ['razorpay', 'todo'], ['products', 'todo']]) {
+      const done = m.steps[step]
+      m.steps[step] = says(status)
+      expect((await one())?.readyToSell, `${step} ${status}`).toBe(false)
+      m.steps[step] = done
+    }
+    m.region.mockResolvedValue({ isIndia: false })
+    m.steps.razorpay = says('todo')
+    expect(await one()).toMatchObject({ readyToSell: true })
   })
 
   it('leaves a step alone that the owner skipped', async () => {

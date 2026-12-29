@@ -7,7 +7,7 @@ import { Card, CardTable, ErrorState, FormButton, StatusBadge, TableSkeleton, Te
 import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import type { RecipientRow } from '@controller/lib/ecom-campaigns/insights'
-import { API, languageName, recipientStatusMap, useLoad } from './shared'
+import { API, languageName, reasonText, recipientStatusMap, useLoad } from './shared'
 
 const PAGE = 50
 // i18n-keys: controller.marketing.campaigns.recipients.filter.*
@@ -36,8 +36,8 @@ export default function RecipientsPanel({ id, refresh }: { id: string; refresh: 
     ) },
     { key: 'channel', label: t('campaigns.recipients.channel'), render: r => `${t(`campaigns.channels.${r.channel}`)}${r.locale ? ` · ${languageName(r.locale, page)}` : ''}`, hideUnder: 'sm' },
     { key: 'step', label: t('campaigns.recipients.step'), render: r => r.step + 1, num: true, hideUnder: 'md' },
-    { key: 'status', label: t('campaigns.recipients.status'), render: r => <StatusBadge status={r.status} map={map} title={r.reason} /> },
-    { key: 'reason', label: t('campaigns.recipients.reason'), render: r => r.reason ?? '', wrap: true, hideUnder: 'lg' },
+    { key: 'status', label: t('campaigns.recipients.status'), render: r => <StatusBadge status={r.status} map={map} title={reasonText(t, r.reason) || undefined} /> },
+    { key: 'reason', label: t('campaigns.recipients.reason'), render: r => reasonText(t, r.reason), wrap: true, hideUnder: 'lg' },
     { key: 'sent', label: t('campaigns.recipients.sentAt'), render: r => when(r.sent_at), hideUnder: 'md' },
     { key: 'engaged', label: t('campaigns.recipients.engaged'), render: r => r.complained_at ? t('campaigns.recipients.complained') : r.bounced_at ? t('campaigns.recipients.bounced') : r.unsubscribed_at ? t('campaigns.recipients.unsubscribed') : r.clicked_at ? t('campaigns.recipients.clicked') : r.opened_at ? t(r.channel === 'email' ? 'campaigns.recipients.opened' : 'campaigns.recipients.read') : r.delivered_at ? t('campaigns.recipients.delivered') : '-' },
   ]

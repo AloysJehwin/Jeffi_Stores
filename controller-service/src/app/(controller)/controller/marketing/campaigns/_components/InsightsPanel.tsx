@@ -5,7 +5,7 @@ import { Card, CardTable, ErrorState, Kpi, TrendChart, count, type Col } from '@
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Counts, Insights } from '@controller/lib/ecom-campaigns/insights'
 import { BroughtFigures, BroughtSteps } from './Brought'
-import { API, rate, useLoad } from './shared'
+import { API, rate, reasonText, useLoad } from './shared'
 
 type ByChannel = Insights['byChannel'][number]
 type ByStep = Insights['bySteps'][number]
@@ -72,7 +72,7 @@ export default function InsightsPanel({ id, refresh, coupon }: { id: string; ref
             <ul className="space-y-1 text-sm">
               {i.reasons.map(r => (
                 <li key={r.reason} className="flex justify-between gap-3">
-                  <span className="text-foreground [overflow-wrap:anywhere]">{r.reason}</span>
+                  <span className="text-foreground [overflow-wrap:anywhere]">{reasonText(t, r.reason)}</span>
                   <span className="tabular-nums text-foreground-muted">{count(r.n)}</span>
                 </li>
               ))}

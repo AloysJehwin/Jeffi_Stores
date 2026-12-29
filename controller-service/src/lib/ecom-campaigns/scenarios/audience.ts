@@ -115,13 +115,13 @@ const SQL: Record<ScenarioKey, string> = {
 const SHOP_TEST: Partial<Record<ScenarioKey, (s: ShopState) => boolean>> = {
   payments_open: s => s.needsPayments,
   shop_empty: s => s.needsProducts,
-  no_order_yet: s => !s.needsProducts && !s.needsPayments && !s.ordered,
+  no_order_yet: s => s.readyToSell && !s.ordered,
 }
 
 const stepLabel = (key: string) => WIZARD_STEPS.find(s => s.key === key)?.label ?? 'Plan'
 
-/** The people a scenario matches now, as the table a dataset is made from. */
-export async function readScenario(key: ScenarioKey, after: number): Promise<Table> {
+/** The people a scenario matches now, as the table a dataset is made from; unread: the rows of shops that can't be read just now. */
+export async function readScenario(key: ScenarioKey, after: number): Promise<Table & { unread: Table['rows'] }> {
   const sql = SQL[key]
   const r = await pool().query(sql, sql.includes('$2') ? [inHours(key, after), FLAGSHIP_TENANT_ID] : [inHours(key, after)])
   let rows = r.rows.filter(x => !isSystemOwnerEmail(x.Email))
@@ -131,9 +131,12 @@ export async function readScenario(key: ScenarioKey, after: number): Promise<Tab
     rows = rows.filter(x => signupAccess(x.Country, intl) === 'open').map(x => ({ ...x, Country: countryName(x.Country, 'en') }))
   }
   const test = SHOP_TEST[key]
+  let unread: typeof rows = []
   if (test) {
     const shops = await readShops(rows.map(x => x.shop))
+    unread = rows.filter(x => !shops.has(x.shop))
     rows = rows.filter(x => shops.has(x.shop) && test(shops.get(x.shop)!))
   }
-  return toTable(r.fields.map(f => f.name).filter(n => n !== 'shop'), rows)
+  const headers = r.fields.map(f => f.name).filter(n => n !== 'shop')
+  return { ...toTable(headers, rows), unread: toTable(headers, unread).rows }
 }

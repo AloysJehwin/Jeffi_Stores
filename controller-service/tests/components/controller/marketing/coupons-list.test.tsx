@@ -12,7 +12,7 @@ import type { CouponRow } from '@controller/lib/platform-coupons/admin'
 
 const coupon = (o: Partial<CouponRow>): CouponRow => ({
   id: 'c1', code: 'START50', name: 'New year', benefits: [{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 3, plans: null }], status: 'active', state: 'active', startsAt: null, endsAt: null,
-  maxClaims: null, useWithinDays: null, audience: 'everyone', region: 'any', offered: false, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', taken: 0, used: 0, discountInr: 0, creditInr: 0, ...o,
+  maxClaims: null, useWithinDays: null, audience: 'everyone', region: 'any', named: 0, offered: false, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', taken: 0, used: 0, discountInr: 0, creditInr: 0, ...o,
 })
 const rows = [
   coupon({ maxClaims: 50, taken: 12, used: 4, discountInr: 12_500, creditInr: 1_000, endsAt: '2027-01-31T18:29:59.999Z', benefits: [{ kind: 'design', design: 'ai', percentOff: 100 }, { kind: 'wallet_credit', amountInr: 250 }] }),

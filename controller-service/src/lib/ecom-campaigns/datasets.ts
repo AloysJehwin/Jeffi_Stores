@@ -70,8 +70,8 @@ export async function previewOrigin(o: Origin, given: Mapping | null, defaultCon
 
 const COLS = 'row_key, name, email, phone, company, city, tags, fields, raw, email_valid, phone_valid, consent, source_row'
 
-/** Upserts by row_key; a row edited by hand keeps its values. With prune, rows the source no longer has go (hand-made ones stay). */
-async function writeContacts(c: PoolClient, datasetId: string, rows: ContactRow[], prune: boolean): Promise<{ inserted: number; updated: number; removed: number }> {
+/** Upserts by row_key; a row edited by hand keeps its values. With prune, rows the source no longer has go (hand-made ones and those in `spare` stay). */
+async function writeContacts(c: PoolClient, datasetId: string, rows: ContactRow[], prune: boolean, spare: string[] = []): Promise<{ inserted: number; updated: number; removed: number }> {
   let inserted = 0
   let updated = 0
   for (let i = 0; i < rows.length; i += 1000) {
@@ -90,11 +90,21 @@ async function writeContacts(c: PoolClient, datasetId: string, rows: ContactRow[
   }
   let removed = 0
   if (prune) {
-    const r = await c.query(`DELETE FROM ecom_campaign_contacts WHERE dataset_id = $1 AND NOT manual AND NOT (row_key = ANY($2::text[]))`, [datasetId, rows.map(x => x.row_key)])
+    const r = await c.query(`DELETE FROM ecom_campaign_contacts WHERE dataset_id = $1 AND NOT manual AND NOT (row_key = ANY($2::text[]))`, [datasetId, [...rows.map(x => x.row_key), ...spare]])
     removed = r.rowCount ?? 0
   }
   await c.query(`UPDATE ecom_campaign_datasets SET row_count = (SELECT count(*) FROM ecom_campaign_contacts WHERE dataset_id = $1), updated_at = now() WHERE id = $1`, [datasetId])
   return { inserted, updated, removed }
+}
+
+/** Which of these are stored already, about the same shop (an owner can have two): their row_keys. */
+async function storedAs(c: PoolClient, datasetId: string, rows: ContactRow[]): Promise<string[]> {
+  const r = await c.query(
+    `SELECT DISTINCT k.row_key FROM ecom_campaign_contacts k JOIN jsonb_to_recordset($2::jsonb) AS x(row_key text, company text) ON x.row_key = k.row_key AND x.company IS NOT DISTINCT FROM k.company
+      WHERE k.dataset_id = $1`,
+    [datasetId, JSON.stringify(rows.map(x => ({ row_key: x.row_key, company: x.company })))]
+  )
+  return r.rows.map(x => x.row_key)
 }
 
 const summary = (p: Prepared, total: number, w: { inserted: number; updated: number; removed: number }, error?: string): SyncSummary => ({
@@ -151,25 +161,31 @@ export async function listDatasets(): Promise<(Dataset & { valid_email: number; 
 }
 
 /** Re-reads a sheet or platform source; uploads and hand-made datasets have nothing to fetch, so they re-map their stored rows. */
-export async function syncDataset(id: string): Promise<SyncSummary> {
+export const syncDataset = async (id: string): Promise<SyncSummary> => (await refreshDataset(id)).sync
+
+/** syncDataset, and the contacts (row_key) of shops that could not be read. They stay as they are; nobody writes to them on a guess. */
+export async function refreshDataset(id: string): Promise<{ sync: SyncSummary; unread: string[] }> {
   const d = await getDataset(id)
   if (!d) throw new ImportError('Dataset not found.', 404)
   const lock = await pool().query(`UPDATE ecom_campaign_datasets SET sync_lock_until = now() + interval '5 minutes' WHERE id = $1 AND (sync_lock_until IS NULL OR sync_lock_until < now()) RETURNING id`, [id])
   if (!lock.rowCount) throw new ImportError('A sync of this dataset is already running.', 409)
   try {
     let table: Table
+    let lost: Table['rows'] = []
     if (d.source === 'google_sheet') table = (await readSheet(d.source_ref.spreadsheetId!, d.source_ref.sheetTitle)).table
-    else if (d.source_ref.scenario) table = await readScenario(d.source_ref.scenario as ScenarioKey, d.source_ref.after ?? 0)
+    else if (d.source_ref.scenario) ({ unread: lost, ...table } = await readScenario(d.source_ref.scenario as ScenarioKey, d.source_ref.after ?? 0))
     else if (d.source === 'platform') table = await readPlatform(d.source_ref.kind!, d.source_ref.listId)
-    else return await remapDataset(id, d.mapping)
+    else return { sync: await remapDataset(id, d.mapping), unread: [] }
     checkSize(table)
     const p = prepareTable(table, d.mapping, d.default_consent)
-    const sync = await tx(async c => {
-      const s = summary(p, table.rows.length, await writeContacts(c, id, p.contacts, true))
+    // Each by itself: of one owner's two shops prepareTable keeps the first.
+    const gone = lost.flatMap(row => prepareTable({ headers: table.headers, rows: [row] }, d.mapping, d.default_consent).contacts)
+    return await tx(async c => {
+      const unread = gone.length ? await storedAs(c, id, gone) : []
+      const s = summary(p, table.rows.length, await writeContacts(c, id, p.contacts.filter(x => !unread.includes(x.row_key)), true, unread))
       await c.query(`UPDATE ecom_campaign_datasets SET columns = $2, last_synced_at = now(), last_sync = $3 WHERE id = $1`, [id, table.headers, JSON.stringify(s)])
-      return s
+      return { sync: s, unread }
     })
-    return sync
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
     await pool().query(`UPDATE ecom_campaign_datasets SET last_sync = COALESCE(last_sync, '{}'::jsonb) || jsonb_build_object('error', $2::text, 'at', now()) WHERE id = $1`, [id, error.slice(0, 500)])
