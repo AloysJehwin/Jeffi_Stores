@@ -185,12 +185,34 @@ describe('changing the worn design, without AI', () => {
     expect(kinds().at(-1)).toBe('footer')
   })
 
-  it('keeps the owner\'s sections when the same design comes again in other colours, and starts afresh in another design', async () => {
+  it('keeps the owner\'s sections when the same design comes again in other colours', async () => {
     await showSection(h.site, 'questions', false)
     await useDesign(h.site, 'glass-trusted', { colours: 'sunset' })
     expect(recipeOf(h.session)).toMatchObject({ colours: 'sunset', hide: ['questions'] })
+  })
+
+  it('keeps hidden sections and the order in another design, and a design worn before comes back as it was left', async () => {
+    await useDesign(h.site, 'glass-trusted', { colours: 'sunset' })
+    await showSection(h.site, 'questions', false)
+    await moveSection(h.site, 'contact', 'first')
+    await useSection(h.site, 'services', 'next')
+    const first = recipeOf(h.session)!
     await useDesign(h.site, 'minimalist-local')
-    expect(recipeOf(h.session)!.hide).toBeUndefined()
+    expect(recipeOf(h.session)).toMatchObject({ id: 'minimalist-local', hide: ['questions'], order: first.order })
+    expect(recipeOf(h.session)!.use).toBeUndefined()
+    expect(kinds()).not.toContain('questions')
+    expect(kinds().slice(0, 3)).toEqual(['header', 'opening', 'contact'])
+    // Tried again, it is shown as it would come back; worn again, it does.
+    const tried = await designPreviewSession(h.session, 'glass-trusted', 'mint')
+    expect(recipeOf(tried)).toMatchObject({ colours: 'sunset', use: first.use, hide: ['questions'] })
+    await useDesign(h.site, 'glass-trusted')
+    expect(recipeOf(h.session)).toMatchObject({ id: 'glass-trusted', colours: 'sunset', use: first.use, hide: ['questions'], order: first.order })
+    expect(Object.keys(recipeOf(h.session)!.kept ?? {})).toEqual(['minimalist-local'])
+    // A paid design between them keeps it all for the way back.
+    h.revisions.set('rev-1', { id: 'rev-1', siteId: 'site-1', status: 'published', page: { blocks: {}, order: [] }, theme: { primary: '#123456' } })
+    await useDesign(h.site, 'custom:rev-1')
+    await useDesign(h.site, 'glass-trusted')
+    expect(recipeOf(h.session)).toMatchObject({ colours: 'sunset', use: first.use, hide: ['questions'], order: first.order })
   })
 
   it('writes a word without a new page, and an empty one goes back to the neutral text', async () => {

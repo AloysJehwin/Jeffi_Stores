@@ -6,7 +6,7 @@ import type { StudioSession } from '@controller/lib/site-studio/sessions'
 import { inOrder } from '@controller/lib/outreach/build/site-queue'
 import { left } from './budget'
 import { changeSite, type ChangeDone } from './change-site'
-import { AI_MIN_INR, designState, drawDesign, moveSection, recipeOf, setWord, showSection, useDesign, useSection, type DesignResult } from './design'
+import { AI_MIN_INR, designState, drawDesign, moveSection, recipeFor, recipeOf, setWord, showSection, useDesign, useSection, type DesignResult } from './design'
 import { firstDesign } from './pick'
 import { sessionShowcase } from './site'
 import { startShowcaseStudio } from './studio'
@@ -73,8 +73,8 @@ export async function designPreviewSession(session: StudioSession, designId: str
   if (session.product !== 'showcase') return null
   const site = await sessionShowcase(session)
   if (!site) return null
-  const now = recipeOf(session)
-  const same = now?.id === designId ? { use: now.use, hide: now.hide, order: now.order } : {}
-  const drawn = await drawDesign(site, { id: designId, colours: colours ?? (now?.id === designId ? now.colours : ''), ...same })
+  // As it would be worn: hidden sections and order along, a design worn before in its own colours and versions.
+  const recipe = recipeFor(recipeOf(session), designId, colours)
+  const drawn = recipe && (await drawDesign(site, recipe))
   return drawn ? { ...session, pages: { ...session.pages, [SHOWCASE_PAGE_KEY]: drawn.page }, theme: drawn.theme, direction: drawn.direction } : null
 }

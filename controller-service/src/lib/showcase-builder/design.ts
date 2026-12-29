@@ -52,6 +52,8 @@ export interface DesignRecipe {
   order?: SectionKind[]
   /** What the site had when the page was drawn: refitDesign draws it again once that changes. */
   has?: Need[]
+  /** The designs worn before, by id: their colours and section versions, which come back with them. */
+  kept?: Record<string, { colours: string; use?: Partial<Record<SectionKind, string>> }>
 }
 
 export type DesignResult = { ok: true; site: ShowcaseSiteRow; session: StudioSession } | { ok: false; status: number; error: string; code?: string }
@@ -59,11 +61,27 @@ export type DesignResult = { ok: true; site: ShowcaseSiteRow; session: StudioSes
 const kinds = (v: unknown): SectionKind[] => (Array.isArray(v) ? [...new Set(v.filter(isSectionKind))] : [])
 const needs = (v: unknown): Need[] => (Array.isArray(v) ? [...new Set(v.filter((n): n is Need => typeof n === 'string'))].sort() : [])
 
+const useOf = (v: unknown): Partial<Record<SectionKind, string>> =>
+  v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, x]) => isSectionKind(k) && typeof x === 'string')) : {}
+
+function keptOf(v: unknown): NonNullable<DesignRecipe['kept']> {
+  const out: NonNullable<DesignRecipe['kept']> = {}
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out
+  for (const [id, k] of Object.entries(v as Record<string, unknown>)) {
+    if (!showcaseDesign(id) || !k || typeof k !== 'object') continue
+    const x = k as { colours?: unknown; use?: unknown }
+    const use = useOf(x.use)
+    out[id] = { colours: typeof x.colours === 'string' ? x.colours : '', ...(Object.keys(use).length ? { use } : {}) }
+  }
+  return out
+}
+
 /** The design a site's studio wears, or null (a page from a theme, an AI design or none). */
 export function recipeOf(s: Pick<StudioSession, 'direction'> | null | undefined): DesignRecipe | null {
   const d = (s?.direction as { design?: Record<string, unknown> } | null)?.design
   if (!d || typeof d.id !== 'string' || !d.id) return null
-  const use = d.use && typeof d.use === 'object' ? Object.fromEntries(Object.entries(d.use).filter(([k, v]) => isSectionKind(k) && typeof v === 'string')) : {}
+  const use = useOf(d.use)
+  const kept = keptOf(d.kept)
   return {
     id: d.id,
     colours: typeof d.colours === 'string' ? d.colours : '',
@@ -72,7 +90,36 @@ export function recipeOf(s: Pick<StudioSession, 'direction'> | null | undefined)
     ...(kinds(d.hide).length ? { hide: kinds(d.hide) } : {}),
     ...(kinds(d.order).length ? { order: kinds(d.order) } : {}),
     ...(Array.isArray(d.has) ? { has: needs(d.has) } : {}),
+    ...(Object.keys(kept).length ? { kept } : {}),
   }
+}
+
+/**
+ * The recipe a design is worn with. Hidden kinds and the order go along to any design; the worn one's colours and
+ * section versions are kept, and a design worn before comes back in its own. Colours named for the worn design change
+ * them; null when the design does not exist.
+ */
+export function recipeFor(now: DesignRecipe | null, designId: string, colours?: string | null): DesignRecipe | null {
+  if (now && now.id === designId) {
+    if (designId.startsWith(CUSTOM_DESIGN)) return now
+    const same = showcaseDesign(designId)
+    return same ? { ...now, colours: (lookPalette(same.look, colours) ?? lookPalette(same.look, now.colours) ?? LOOK_PALETTES[same.look][0]).id } : null
+  }
+  const kept = { ...now?.kept }
+  if (now && !now.id.startsWith(CUSTOM_DESIGN) && showcaseDesign(now.id)) kept[now.id] = { colours: now.colours, ...(now.use ? { use: now.use } : {}) }
+  const back = kept[designId]
+  delete kept[designId]
+  const carried = { ...(now?.hide ? { hide: now.hide } : {}), ...(now?.order ? { order: now.order } : {}), ...(Object.keys(kept).length ? { kept } : {}) }
+  if (designId.startsWith(CUSTOM_DESIGN)) return { id: designId, colours: '', ...carried }
+  const design = showcaseDesign(designId)
+  if (!design) return null
+  const worn = now ? showcaseDesign(now.id) : null
+  const palette =
+    (back ? lookPalette(design.look, back.colours) : null) ??
+    lookPalette(design.look, colours) ??
+    (worn?.look === design.look ? lookPalette(design.look, now!.colours) : null) ??
+    LOOK_PALETTES[design.look][0]
+  return { id: design.id, colours: palette.id, ...(back?.use ? { use: back.use } : {}), ...carried }
 }
 
 /** What the business has of what a section can need, from what its page would show. */
@@ -135,7 +182,8 @@ async function drawCustom(site: ShowcaseSiteRow, recipe: DesignRecipe): Promise<
     theme: own.theme ?? (theme as DesignDirection['theme']),
     fontsHref: own.fontsHref ?? googleFontsHref(theme),
     id: recipe.id,
-    design: { id: recipe.id, colours: '' },
+    // What the owner set on the ready-made designs waits here for the next one.
+    design: { id: recipe.id, colours: '', ...(recipe.hide ? { hide: recipe.hide } : {}), ...(recipe.order ? { order: recipe.order } : {}), ...(recipe.kept ? { kept: recipe.kept } : {}) },
   }
   return { page: rev.page, theme, direction }
 }
@@ -193,17 +241,12 @@ export async function refitDesign(site: ShowcaseSiteRow): Promise<boolean> {
   return (await wearDesign(site, session, recipe)).ok
 }
 
-/** A design (and colour set) as the site's: the same design again keeps the owner's sections, hidden ones and order. */
+/** A design (and colour set) as the site's, as recipeFor makes it: hidden sections and order stay, a design comes back as left. */
 export async function useDesign(site: ShowcaseSiteRow, designId: string, o: { colours?: string | null } = {}): Promise<DesignResult> {
   const session = await startShowcaseStudio(site.ownerId, site)
-  if (designId.startsWith(CUSTOM_DESIGN)) return wearDesign(site, session, { id: designId, colours: '' })
-  const design = showcaseDesign(designId)
-  if (!design) return { ok: false, status: 404, error: 'That design does not exist.', code: 'no_such_design' }
-  const now = recipeOf(session)
-  const worn = now ? showcaseDesign(now.id) : null
-  const palette = lookPalette(design.look, o.colours) ?? (worn?.look === design.look ? lookPalette(design.look, now!.colours) : null) ?? LOOK_PALETTES[design.look][0]
-  const keep = now?.id === design.id ? { use: now.use, hide: now.hide, order: now.order } : {}
-  return wearDesign(site, session, { id: design.id, colours: palette.id, ...keep })
+  const recipe = recipeFor(recipeOf(session), designId, o.colours)
+  if (!recipe) return { ok: false, status: 404, error: 'That design does not exist.', code: 'no_such_design' }
+  return wearDesign(site, session, recipe)
 }
 
 async function worn(site: ShowcaseSiteRow): Promise<{ session: StudioSession; recipe: DesignRecipe; design: ShowcaseDesign } | null> {
