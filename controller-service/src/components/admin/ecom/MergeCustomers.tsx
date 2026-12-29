@@ -8,7 +8,7 @@ import type { CustomerCard, MergePreview } from '@controller/lib/customers/types
 import BusinessLinks from './BusinessLinks'
 
 // Merge one customer found twice into another: choose who stays and which name, see everything that moves, type the
-// other's mail. Undo sits in the past merges list.
+// other's mail. A pair the "same customer?" list doesn't link gets a plain warning. Undo sits in the past merges list.
 // i18n-keys: controller.console.tenants.same.dialog.*
 
 type Load = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; preview: MergePreview }
@@ -79,7 +79,8 @@ export function MergeCustomersDialog({ open, customers, onClose, onDone }: { ope
       }
       if (data.error === 'confirmMismatch') toast.error(t('mismatch', { email: p.other.email }))
       else if (data.error === 'nameInvalid') toast.error(t('nameInvalid'))
-      else if (['same', 'merged', 'system', 'bank', 'notFound'].includes(data.error)) toast.error(t(`blocked.${data.error}`, { email: p.other.email }))
+      else if (['same', 'merged', 'system', 'bank', 'notFound', 'flagship', 'pending', 'payout'].includes(data.error))
+        toast.error(t(`blocked.${data.error}`, { email: p.other.email, name: data.store ?? p.blockedBy ?? '', store: data.store ?? '' }))
       else toast.error(typeof data.error === 'string' ? data.error : t('failed'))
       if (data.error !== 'confirmMismatch') setRound(r => r + 1)
     } catch {
@@ -132,7 +133,8 @@ export function MergeCustomersDialog({ open, customers, onClose, onDone }: { ope
             </FormButton>
           </div>
         )}
-        {p?.blocker && <p className="text-sm text-red-600 dark:text-red-400">{t(`blocked.${p.blocker}`, { email: p.other.email })}</p>}
+        {p?.blocker && <p className="text-sm text-red-600 dark:text-red-400 break-words">{t(`blocked.${p.blocker}`, { email: p.other.email, name: p.blockedBy ?? '', store: '' })}</p>}
+        {p && !p.blocker && !p.matched && <p className="text-sm text-amber-700 dark:text-amber-400">{t('unmatched')}</p>}
         {p && m && !p.blocker && (
           <>
             {twoNames && (
@@ -173,6 +175,7 @@ export function MergeCustomersDialog({ open, customers, onClose, onDone }: { ope
               {p.phoneMoves && p.other.phone && <li className="break-all">{t('phone', { phone: p.other.phone })}</li>}
               {p.stays > 0 && <li className="break-all">{t('stays', { count: p.stays, email: p.other.email })}</li>}
               <li className="break-all">{t('signIn', { email: p.other.email, main: p.main.email })}</li>
+              <li>{t('signedOut')}</li>
             </ul>
             <FormField label={t('typeToConfirm', { email: p.other.email })} htmlFor="merge-customers-confirm">
               <TextInput id="merge-customers-confirm" value={typed} onChange={e => setTyped(e.target.value)} placeholder={p.other.email} autoComplete="off" spellCheck={false} disabled={pending} />

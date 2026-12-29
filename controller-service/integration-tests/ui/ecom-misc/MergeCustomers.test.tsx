@@ -21,6 +21,8 @@ function preview(main: CustomerCard, other: CustomerCard, over: Partial<MergePre
     main,
     other,
     blocker: null,
+    blockedBy: null,
+    matched: true,
     moves: { businesses: [prints], shared: [], sites: [{ slug: 'asha-prints', name: 'Asha Prints' }], walletInr: 300, invoices: 2, invoicedInr: 1180, conversations: 1, leads: 3 },
     stays: 0,
     phoneMoves: false,
@@ -67,6 +69,8 @@ describe('MergeCustomersDialog', () => {
     expect(screen.getByText('The phone +919800000002 moves to the kept customer.')).toBeInTheDocument()
     expect(screen.getByText('2 small records stay with Asha.R@acme.test: the kept customer has its own.')).toBeInTheDocument()
     expect(screen.getByText('From then on Asha.R@acme.test and its phone sign in as asha@acme.test.')).toBeInTheDocument()
+    expect(screen.getByText('Both are signed out and sign in again.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Nothing links these two customers/)).toBeNull()
     expect(confirmButton()).toBeDisabled()
     typeMail('asha@acme.test')
     expect(confirmButton()).toBeDisabled()
@@ -139,6 +143,26 @@ describe('MergeCustomersDialog', () => {
     expect(confirmButton()).toBeDisabled()
   })
 
+  it('names the platform\u2019s own workspace and a store application to finish first', async () => {
+    stubFetch(pair({ blocker: 'pending', blockedBy: 'Asha Prints' }))
+    const { unmount } = render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
+    expect(await screen.findByText('The store application for Asha Prints is not finished. Approve it and let the store go live, or reject it, then merge.')).toBeInTheDocument()
+    expect(confirmButton()).toBeDisabled()
+    unmount()
+    stubFetch(pair({ blocker: 'flagship' }))
+    render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
+    expect(await screen.findByText("Jeffi Stores' own workspace is never merged.")).toBeInTheDocument()
+    expect(screen.queryByLabelText(/to confirm$/)).toBeNull()
+  })
+
+  it('warns plainly when nothing links the two, and still lets them merge', async () => {
+    stubFetch(pair({ matched: false }))
+    render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
+    expect(await screen.findByText('Nothing links these two customers: no shared mail, phone or tax number. Merge only if you know they are one person.')).toBeInTheDocument()
+    typeMail('Asha.R@acme.test')
+    expect(confirmButton()).not.toBeDisabled()
+  })
+
   it('says when nothing moves', async () => {
     stubFetch(pair({ moves: { businesses: [], shared: [], sites: [], walletInr: 0, invoices: 0, invoicedInr: 0, conversations: 0, leads: 0 } }))
     render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
@@ -172,6 +196,24 @@ describe('MergeCustomersDialog', () => {
     fireEvent.click(confirmButton())
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('One of them was merged already.'))
     await waitFor(() => expect(gets(g)).toHaveLength(2))
+  })
+
+  it('names the business whose payouts would move, or the application started meanwhile, and reloads', async () => {
+    const f = stubFetch(pair(), { status: 409, body: { ok: false, error: 'payout', store: 'Asha Prints' } })
+    const { unmount } = render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
+    await screen.findByText('Moves to asha@acme.test')
+    typeMail('Asha.R@acme.test')
+    fireEvent.click(confirmButton())
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Merging would send the takings of Asha Prints to another bank account. Nothing was merged.'))
+    await waitFor(() => expect(gets(f)).toHaveLength(2))
+    unmount()
+
+    stubFetch(pair(), { status: 409, body: { ok: false, error: 'pending', store: 'Asha Prints' } })
+    render(<MergeCustomersDialog open customers={[asha, ashaToo]} onClose={() => {}} onDone={() => {}} />)
+    await screen.findByText('Moves to asha@acme.test')
+    typeMail('Asha.R@acme.test')
+    fireEvent.click(confirmButton())
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('The store application for Asha Prints is not finished. Approve it and let the store go live, or reject it, then merge.'))
   })
 
   it('says so when the network fails', async () => {

@@ -8,8 +8,11 @@ vi.mock('@/lib/auth/system-owners', () => ({
 }))
 const audit = vi.hoisted(() => ({ controllerAudit: vi.fn() }))
 vi.mock('@/lib/controller-auth/audit', () => audit)
+const events = vi.hoisted(() => ({ publishSessionEvent: vi.fn(async () => {}) }))
+vi.mock('@/lib/auth/session-events', () => events)
 
 import { MOVES, mergeCustomers, mergePreview, recentMerges, undoMerge } from '@controller/lib/customers/merge'
+import { PLATFORM_TENANT_ID } from '@/lib/tenant-registry/purge-rule'
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
@@ -25,7 +28,11 @@ const biz = (owner_id: string, id: string, services = ['store']): Biz => ({ owne
 interface World {
   people: Person[]
   businesses?: Biz[]
-  counts?: Record<string, number>
+  counts?: Record<string, unknown>
+  same?: { reason: string; owners: string[] }[]
+  /** Payout accounts by business, one map per read (before the moves, after them). */
+  paid?: Record<string, string | null>[]
+  sessions?: string[]
   sites?: { slug: string; name: string }[]
   locked?: Person[]
   moved?: Record<string, string[]>
@@ -40,17 +47,28 @@ interface World {
 function world(w: World) {
   const counts = { wallet: 0, invoices: 0, invoiced: 0, conversations: 0, leads: 0, loose_bank: 0, stays: 0, ...w.counts }
   const query = vi.fn(async (sql: string, args: unknown[] = []) => {
+    if (/WITH live AS/.test(sql)) return { rows: w.same ?? [] }
     if (/merged_into::text AS merged_into FROM owners/.test(sql)) return { rows: w.people.filter(p => (args[0] as string[]).includes(p.id)) }
     if (/FROM owners WHERE id = ANY/.test(sql)) return { rows: w.people.filter(p => (args[0] as string[]).includes(p.id)) }
-    if (/FROM owner_tenants ot JOIN tenants t/.test(sql)) return { rows: (w.businesses ?? []).filter(b => (args[0] as string[]).includes(b.owner_id)) }
     if (/AS wallet/.test(sql)) return { rows: [counts] }
+    if (/FROM owner_tenants ot JOIN tenants t/.test(sql)) return { rows: (w.businesses ?? []).filter(b => (args[0] as string[]).includes(b.owner_id)) }
     if (/FROM showcase_sites WHERE owner_id = \$1/.test(sql)) return { rows: w.sites ?? [] }
     if (/FROM customer_merges m/.test(sql)) return { rows: [] }
     return { rows: [] }
   })
-  const client = vi.fn(async (sql: string, _args: unknown[] = []) => {
+  let reads = 0
+  const client = vi.fn(async (sql: string, args: unknown[] = []) => {
     if (w.fail?.test(sql)) throw new Error('deadlock detected')
     if (/FOR UPDATE/.test(sql) && /FROM owners WHERE id = ANY/.test(sql)) return { rows: w.locked ?? w.people }
+    if (/^SELECT DISTINCT t\.id::text AS id/.test(sql)) {
+      const mine = (w.businesses ?? []).filter(b => (args[0] as string[]).includes(b.owner_id))
+      return { rows: [...new Map(mine.map(b => [b.id, { id: b.id, name: b.name }])).values()] }
+    }
+    if (/AS linked_account_id FROM tenants t WHERE t\.id = ANY/.test(sql)) {
+      const at = w.paid?.[reads++] ?? w.paid?.at(-1) ?? {}
+      return { rows: (args[0] as string[]).map(id => ({ id, linked_account_id: at[id] ?? null })) }
+    }
+    if (/^UPDATE auth_sessions SET revoked_at/.test(sql)) return { rows: (w.sessions ?? []).map(id => ({ id })), rowCount: (w.sessions ?? []).length }
     if (/^UPDATE tenant_bank_accounts b SET tenant_id = s\.tenant_id/.test(sql)) return { rows: (w.bank ?? []).map(id => ({ id })), rowCount: (w.bank ?? []).length }
     if (/^DELETE FROM owner_tenants/.test(sql)) return { rows: w.removed ?? [], rowCount: (w.removed ?? []).length }
     if (/^UPDATE owner_tenants SET owner_id = \$1 WHERE owner_id = \$2/.test(sql)) return rowsOf(w.moved?.['owner_tenants.owner_id'])
@@ -94,7 +112,7 @@ describe('mergePreview', () => {
     expect(p?.phoneMoves).toBe(true)
     // Wallet and invoices are counted only for the businesses that change hands.
     const counted = w.query.mock.calls.find(c => /AS wallet/.test(String(c[0])))
-    expect(counted?.[1]).toEqual([A, B, ['t-store']])
+    expect(counted?.[1]).toEqual([A, B, ['t-store'], PLATFORM_TENANT_ID])
   })
 
   it('refuses the same customer twice, a merged one and the outreach system', async () => {
@@ -104,6 +122,24 @@ describe('mergePreview', () => {
     await expect(mergePreview(A, B)).resolves.toMatchObject({ blocker: 'merged' })
     world({ people: [person(A, { email: 'outreach-system@shop.test' }), person(B)] })
     await expect(mergePreview(A, B)).resolves.toMatchObject({ blocker: 'system' })
+  })
+
+  it('refuses the platform\u2019s own workspace and a store between application and going live, naming it', async () => {
+    world({ people: [person(A), person(B)], counts: { platform: true } })
+    await expect(mergePreview(A, B)).resolves.toMatchObject({ blocker: 'flagship', blockedBy: null })
+    const w = world({ people: [person(A), person(B)], counts: { pending: 'Asha Studio' } })
+    await expect(mergePreview(A, B)).resolves.toMatchObject({ blocker: 'pending', blockedBy: 'Asha Studio' })
+    const counted = w.query.mock.calls.find(c => /AS wallet/.test(String(c[0])))
+    expect(String(counted?.[0])).toMatch(/t\.id = \$4 OR t\.kind = 'flagship'/)
+    expect(String(counted?.[0])).toMatch(/t\.status IN \('pending_approval', 'awaiting_payment', 'provisioning'\) OR t\.store_request IS NOT NULL/)
+    expect(counted?.[1]).toEqual([A, B, [], PLATFORM_TENANT_ID])
+  })
+
+  it('says whether the "same customer?" list links the two', async () => {
+    world({ people: [person(A), person(B)], same: [{ reason: 'phone', owners: [A, B] }] })
+    await expect(mergePreview(A, B)).resolves.toMatchObject({ matched: true })
+    world({ people: [person(A), person(B)], same: [{ reason: 'mail', owners: [A, '44444444-4444-4444-8444-444444444444'] }] })
+    await expect(mergePreview(A, B)).resolves.toMatchObject({ matched: false })
   })
 
   it('refuses when the other has bank details of its own and more than one business to move', async () => {
@@ -122,6 +158,8 @@ describe('mergeCustomers', () => {
     await expect(mergeCustomers(A, B, { name: 'Someone else', actor })).resolves.toEqual({ ok: false, error: 'nameInvalid' })
     world({ people: [person(A), person(B, { merged_into: A })] })
     await expect(mergeCustomers(A, B, { name: null, actor })).resolves.toEqual({ ok: false, error: 'merged' })
+    world({ people: [person(A), person(B)], counts: { pending: 'Asha Studio' } })
+    await expect(mergeCustomers(A, B, { name: null, actor })).resolves.toEqual({ ok: false, error: 'pending', store: 'Asha Studio' })
     expect(w.connect).not.toHaveBeenCalled()
     expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
@@ -152,6 +190,39 @@ describe('mergeCustomers', () => {
     expect(rec[6]).toBe('ops@example.test')
     expect(audit.controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'merge', entityType: 'owner', entityId: A, metadata: expect.objectContaining({ mergeId: 'merge-1', mergedOwnerId: B, businesses: 1 }) }))
     expect(w.release).toHaveBeenCalledTimes(1)
+  })
+
+  it('signs both out in the same transaction', async () => {
+    const w = world({ people: pair(), sessions: ['sess-a', 'sess-b'] })
+    await expect(mergeCustomers(A, B, { name: null, actor })).resolves.toMatchObject({ ok: true })
+    const sent = w.sent()
+    const ended = sent.findIndex(s => /^UPDATE auth_sessions SET revoked_at = now\(\)/.test(s))
+    expect(ended).toBeGreaterThan(0)
+    expect(ended).toBeLessThan(sent.indexOf('COMMIT'))
+    expect(sent[ended]).toMatch(/principal_type = 'owner' AND principal_id = ANY\(\$1::uuid\[\]\) AND revoked_at IS NULL/)
+    expect(w.call(/^UPDATE auth_sessions/)?.[1]).toEqual([[A, B]])
+    expect(events.publishSessionEvent.mock.calls).toEqual([['sess-a', { type: 'logout', reason: 'revoked' }], ['sess-b', { type: 'logout', reason: 'revoked' }]])
+  })
+
+  it('merges nothing when a business would be paid into another account, and names it', async () => {
+    const w = world({
+      people: pair(),
+      businesses: [biz(A, 't-main'), biz(B, 't-store')],
+      paid: [{ 't-main': 'acc_main', 't-store': 'acc_other' }, { 't-main': 'acc_main', 't-store': 'acc_main' }],
+    })
+    await expect(mergeCustomers(A, B, { name: null, actor })).resolves.toEqual({ ok: false, error: 'payout', store: 'Business t-store' })
+    const sent = w.sent()
+    expect(sent.at(-1)).toBe('ROLLBACK')
+    expect(sent).not.toContain('COMMIT')
+    expect(w.call(/^INSERT INTO customer_merges/)).toBeUndefined()
+    expect(w.call(/^UPDATE auth_sessions/)).toBeUndefined()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
+    // Every business of both is read before the first move and after the last.
+    const reads = sent.flatMap((s, i) => (/AS linked_account_id FROM tenants t/.test(s) ? [i] : []))
+    expect(reads).toHaveLength(2)
+    expect(reads[0]).toBeLessThan(sent.findIndex(s => /^UPDATE tenant_bank_accounts b SET tenant_id/.test(s)))
+    expect(reads[1]).toBeGreaterThan(sent.findIndex(s => /SET merged_into = \$1, merged_at = now\(\)/.test(s)))
+    expect(w.client.mock.calls[reads[0]][1]).toEqual([['t-main', 't-store']])
   })
 
   it('keeps the main one’s name and phone when it has them', async () => {
@@ -203,20 +274,36 @@ describe('undoMerge', () => {
   })
 
   it('moves back exactly what moved and restores the rest', async () => {
-    const w = world({ people: [], merge: record() })
+    const w = world({ people: [], merge: record(), sessions: ['sess-1'] })
     await expect(undoMerge('merge-1', { actor })).resolves.toEqual({ ok: true })
     expect(w.call(/^UPDATE owner_tenants SET owner_id = \$1 WHERE id::text = ANY/)?.[1]).toEqual([B, A, ['ot-1']])
     expect(w.call(/^UPDATE showcase_sites SET owner_id = \$1/)?.[1]).toEqual([B, A, ['s-1', 's-2']])
     expect(w.call(/^UPDATE outreach_contacts/)).toBeUndefined()
     expect(w.call(/^INSERT INTO owner_tenants/)?.[1]).toEqual([B, JSON.stringify(record().removed)])
+    // A link comes back only to a business that still exists.
+    expect(w.call(/^INSERT INTO owner_tenants/)?.[0]).toMatch(/JOIN tenants t ON t\.id = r\.tenant_id/)
     expect(w.call(/SET tenant_id = NULL/)?.[1]).toEqual([['bank-1'], B])
     expect(w.call(/SET phone = \$2, phone_verified_at = \$3/)?.[1]).toEqual([B, '+919800000002', null])
     // A name changed since the merge stays.
     expect(w.call(/SET name = \$2/)?.[0]).toMatch(/name IS NOT DISTINCT FROM \$3/)
     expect(w.call(/SET merged_into = NULL/)?.[1]).toEqual([B])
     expect(w.call(/SET undone_at = now\(\)/)?.[1]).toEqual(['merge-1', 'ops@example.test'])
+    expect(w.call(/^UPDATE auth_sessions/)?.[1]).toEqual([[A, B]])
+    expect(events.publishSessionEvent).toHaveBeenCalledWith('sess-1', { type: 'logout', reason: 'revoked' })
     expect(w.sent().at(-1)).toBe('COMMIT')
     expect(audit.controllerAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'merge_undo', entityId: A, metadata: { mergeId: 'merge-1', mergedOwnerId: B } }))
+  })
+
+  it('changes nothing when a business would be paid into another account', async () => {
+    const w = world({
+      people: [], merge: record(), businesses: [biz(A, 't-shared'), biz(B, 't-store')],
+      paid: [{ 't-shared': 'acc_a', 't-store': 'acc_b' }, { 't-shared': 'acc_a', 't-store': 'acc_a' }],
+    })
+    await expect(undoMerge('merge-1', { actor })).resolves.toEqual({ ok: false, error: 'payout', store: 'Business t-store' })
+    expect(w.sent().at(-1)).toBe('ROLLBACK')
+    expect(w.call(/SET undone_at = now\(\)/)).toBeUndefined()
+    expect(w.call(/^UPDATE auth_sessions/)).toBeUndefined()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
 })
 
