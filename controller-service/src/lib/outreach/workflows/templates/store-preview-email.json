@@ -118,10 +118,10 @@
             "shopId": "{{input.shop}}",
             "preview": "{{nodes.preview.url}}",
             "subject": "What {{input.business_name}} could look like as an online store",
-            "body": "Hello,\n\nwe made a preview of what {{input.business_name}} could look like as an online store:\n\n{{nodes.preview.url}}\n\nIt already has your name and a design for your kind of shop. The products are examples until you send us yours: a list or a few photos is enough, and we put them in for you.\n\nLooking at it costs nothing, and we delete the page after 30 days. Questions? Just answer this email. A person reads it.\n\nKind regards",
+            "body": "Hello,\n\nwe made a preview of what {{input.business_name}} could look like as an online store:\n\n{{nodes.preview.url}}\n\nIt already has your name and a design for your kind of shop. The products are examples until you send us yours: a list or a few photos is enough, and we put them in for you.\n\nLooking at it costs nothing, and the page closes after 30 days. Questions? Just answer this email. A person reads it.\n\nKind regards",
             "followUp1": "Hello again,\n\nin case our email got lost, here is the preview of an online store for {{input.business_name}} once more:\n\n{{nodes.preview.url}}\n\nWould you like to see something different in it? One line is enough, and we change it for you.\n\nKind regards",
             "followUp1Days": 4,
-            "followUp2": "Hello,\n\nthis is our last email about the online store for {{input.business_name}}. The preview is deleted 30 days after our first email:\n\n{{nodes.preview.url}}\n\nIf you would like to sell with it, answer with one line and we help you with the next steps. If not, you don't need to do anything.\n\nKind regards",
+            "followUp2": "Hello,\n\nthis is our last email about the online store for {{input.business_name}}. The preview closes 30 days after our first email:\n\n{{nodes.preview.url}}\n\nIf you would like to sell with it, answer with one line and we help you with the next steps. If not, you don't need to do anything.\n\nKind regards",
             "followUp2Days": 7,
             "waitDays": 10
           },
