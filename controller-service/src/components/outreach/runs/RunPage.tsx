@@ -18,6 +18,7 @@ import { maskPhone, withPhone } from '@controller/app/(controller)/controller/wo
 import ApprovalBar from '../workflows/ApprovalBar'
 import { useNodeText } from '../workflows/node-text'
 import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from '../workflows/types'
+import { versionName } from '../workflows/version-name'
 import RunExtras from './RunExtras'
 import RunGraph from './RunGraph'
 import RunLogStream from './RunLogStream'
@@ -41,6 +42,7 @@ const LOG_PAGE = 500
 export default function RunPage({ runId }: { runId: string }) {
   const tr = useTranslations('controller.workflows.runs')
   const tp = useTranslations('controller.workflows.runPage')
+  const tw = useTranslations('controller.workflows')
   const tc = useTranslations('common')
   const rt = useRunText()
   const nt = useNodeText()
@@ -274,7 +276,7 @@ export default function RunPage({ runId }: { runId: string }) {
             {d.parent && <>{' '}{tp.rich('rerunOf', { id: d.parent.id.slice(0, 8), link: c => <Link className="underline" href={runPath(d.parent!.id)}>{c}</Link> })}</>}
           </KV>
           <KV k={tp('version')}>
-            v{d.workflow?.version ?? '-'}
+            {versionName(d.workflow?.version, tw)}
             {latestDiffers && <span className="text-foreground-muted">{' '}{tp('latestIs', { version: d.workflow!.currentVersion! })}</span>}
           </KV>
           <KV k={tp('started')}>{rt.when(run.started_at)}</KV>

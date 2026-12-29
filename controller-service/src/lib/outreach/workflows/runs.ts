@@ -454,7 +454,8 @@ export async function rerunRun(runId: string, actor: WorkflowActor, o: RerunOpti
   // From the start it dials again: once this run rang them, a re-run goes on from a step instead.
   if (!o.fromNodeId && orig.subject_id && !orig.is_dry && (await rangThem(orig.id))) {
     const at = orig.current_node_id ? (await getVersion(versionId))?.graph.nodes.find(n => n.id === orig.current_node_id) : undefined
-    throw new WorkflowError(`This run already called them, and a re-run from the start calls them again. Re-run from a step instead${at ? `, such as "${at.label || at.type}" where it stopped` : ''}.`, 409)
+    // `code`: the run page offers "Go on from…" on it.
+    throw Object.assign(new WorkflowError(`This run already called them, and a re-run from the start calls them again. Re-run from a step instead${at ? `, such as "${at.label || at.type}" where it stopped` : ''}.`, 409), { code: 'already_called' })
   }
   let context: RerunContext | undefined
   if (o.fromNodeId) {

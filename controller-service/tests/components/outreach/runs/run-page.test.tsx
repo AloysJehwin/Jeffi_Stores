@@ -55,6 +55,16 @@ afterEach(() => {
 })
 
 describe('RunPage', () => {
+  it('names the version of a test run as a draft test, never "v-16"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.endsWith('/logs') ? { logs: [] } : { ...detail, workflow: { ...detail.workflow, version: -16, currentVersion: 3 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    render(<RunPage runId="r1" />)
+    await waitFor(() => expect(screen.getByText('draft test 16', { exact: false })).toBeTruthy())
+    expect(document.body.textContent).not.toContain('v-16')
+  })
+
   it('shows the summary, the error and the timeline of a failed run', async () => {
     render(<RunPage runId="r1" />)
     await waitFor(() => expect(screen.getByText('Welcome flow')).toBeTruthy())
