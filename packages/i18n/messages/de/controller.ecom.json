@@ -3948,8 +3948,6 @@
       "gettingStarted": "Erste Schritte",
       "changedCharged": "„{section}“ geändert. {price} wurde Ihrem Guthaben belastet.",
       "changed": "„{section}“ geändert",
-      "redesignTitle": "Seite neu gestalten?",
-      "redesignPaid": "Das kostet {price} von Ihrem Guthaben. Wenn die neue Seite nicht erstellt werden kann, wird Ihnen nichts berechnet. Ihre aktuelle Seite bleibt bestehen, bis die neue fertig ist.",
       "designAgainPrice": "Neu gestalten · {price}",
       "firstDesignTitle": "Seite mit KI gestalten?",
       "firstDesignMessage": "Dies ist Ihr kostenloses Design. Ihre aktuelle Seite bleibt bestehen, bis die neue fertig ist.",

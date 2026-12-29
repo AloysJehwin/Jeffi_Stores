@@ -3948,8 +3948,6 @@
       "gettingStarted": "Começando",
       "changedCharged": "“{section}” alterada. {price} foi cobrado da sua carteira.",
       "changed": "“{section}” alterada",
-      "redesignTitle": "Criar o design da sua página de novo?",
-      "redesignPaid": "Custa {price} da sua carteira. Se não for possível criar a nova página, você não será cobrado. Sua página atual permanece até que a nova esteja pronta.",
       "designAgainPrice": "Criar de novo · {price}",
       "firstDesignTitle": "Criar o design da sua página com IA?",
       "firstDesignMessage": "Este é o seu design gratuito. Sua página atual permanece até que a nova esteja pronta.",

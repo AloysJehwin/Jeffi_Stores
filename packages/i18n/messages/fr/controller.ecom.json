@@ -3948,8 +3948,6 @@
       "gettingStarted": "Premiers pas",
       "changedCharged": "« {section} » a été modifiée. {price} ont été débités de votre portefeuille.",
       "changed": "« {section} » modifiée",
-      "redesignTitle": "Concevoir à nouveau votre page ?",
-      "redesignPaid": "Cela coûte {price}, débités de votre portefeuille. Si la nouvelle page ne peut pas être créée, rien ne vous est facturé. Votre page actuelle reste en place jusqu’à ce que la nouvelle soit prête.",
       "designAgainPrice": "Concevoir à nouveau · {price}",
       "firstDesignTitle": "Concevoir votre page avec l’IA ?",
       "firstDesignMessage": "Ce design vous est offert. Votre page actuelle reste en ligne jusqu’à ce que la nouvelle soit prête.",

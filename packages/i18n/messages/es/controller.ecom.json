@@ -3948,8 +3948,6 @@
       "gettingStarted": "Primeros pasos",
       "changedCharged": "Se cambió «{section}». Se cargaron {price} a tu monedero.",
       "changed": "Se cambió «{section}»",
-      "redesignTitle": "¿Diseñar tu página de nuevo?",
-      "redesignPaid": "Cuesta {price} de tu monedero. Si no se puede crear la nueva página, no se te cobra. Tu página actual se mantiene hasta que la nueva esté lista.",
       "designAgainPrice": "Diseñar de nuevo · {price}",
       "firstDesignTitle": "¿Diseñar tu página con IA?",
       "firstDesignMessage": "Este es tu diseño gratuito. Tu página actual se mantiene hasta que la nueva esté lista.",

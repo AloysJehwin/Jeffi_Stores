@@ -3948,8 +3948,6 @@
       "gettingStarted": "Getting started",
       "changedCharged": "Changed “{section}”. {price} was charged to your wallet.",
       "changed": "Changed “{section}”",
-      "redesignTitle": "Design your page again?",
-      "redesignPaid": "It costs {price} from your wallet. If the new page can’t be made, you aren’t charged. Your current page stays until the new one is ready.",
       "designAgainPrice": "Design again · {price}",
       "firstDesignTitle": "Design your page with AI?",
       "firstDesignMessage": "This is your free design. Your current page stays until the new one is ready.",

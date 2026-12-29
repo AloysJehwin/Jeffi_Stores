@@ -3948,8 +3948,6 @@
       "gettingStarted": "Memulai",
       "changedCharged": "“{section}” telah diubah. {price} ditagihkan ke dompet Anda.",
       "changed": "“{section}” telah diubah",
-      "redesignTitle": "Desain ulang halaman Anda?",
-      "redesignPaid": "Biayanya {price} dari dompet Anda. Jika halaman baru tidak dapat dibuat, Anda tidak dikenai biaya. Halaman Anda saat ini tetap ada hingga halaman baru siap.",
       "designAgainPrice": "Desain ulang · {price}",
       "firstDesignTitle": "Desain halaman Anda dengan AI?",
       "firstDesignMessage": "Ini adalah desain gratis Anda. Halaman Anda saat ini tetap ditampilkan hingga halaman baru siap.",
