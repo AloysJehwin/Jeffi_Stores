@@ -11,7 +11,7 @@ export default function Section() {
                 {p.image ? (
                   <div className="absolute inset-0 -z-10">
                     <Image src={p.image} alt={p.alt} aspect="auto" fit="cover" sizes="100vw" priority className="h-full w-full object-cover" />
-                    <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-secondary-900/85 via-secondary-900/35 to-secondary-900/5" />
+                    <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-secondary-900/90 via-secondary-900/60 to-secondary-900/20" />
                   </div>
                 ) : (
                   <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-primary-800 via-secondary-900 to-accent-900">

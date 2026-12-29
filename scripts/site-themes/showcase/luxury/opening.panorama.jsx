@@ -10,9 +10,9 @@ export default function Section() {
               <BusinessPicture index={0}>
                 {p => (
                   <div className="w-full">
-                    {p.image && <Image src={p.image} alt={p.alt} aspect="16:9" sizes="100vw" priority className="max-h-[44rem] w-full lg:aspect-[21/9]" />}
+                    {p.image && <Image src={p.image} alt={p.alt} aspect="16:9" sizes="100vw" priority className="max-h-[44rem] w-full lg:aspect-[3/1]" />}
                     <div className="mx-auto max-w-6xl px-5 sm:px-8">
-                      <div className={p.image ? "border-b border-border-default pb-16 pt-12 text-center sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20" : "border-b border-border-default pb-20 pt-20 text-center sm:pb-24 sm:pt-28 lg:pb-28 lg:pt-36"}>
+                      <div className={p.image ? "border-b border-border-default pb-16 pt-12 text-center sm:pb-20 sm:pt-16 lg:pb-20 lg:pt-14" : "border-b border-border-default pb-20 pt-20 text-center sm:pb-24 sm:pt-28 lg:pb-28 lg:pt-36"}>
                         <Reveal effect="fade-up">
                           <h1 className="mx-auto max-w-4xl break-words font-display text-3xl font-light uppercase leading-[1.15] tracking-[0.12em] sm:text-5xl lg:text-6xl text-balance">{w.headline}</h1>
                           <span aria-hidden="true" className="mx-auto mt-8 block h-px w-12 bg-primary-700" />
