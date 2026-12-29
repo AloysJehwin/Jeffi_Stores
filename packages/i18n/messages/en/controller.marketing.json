@@ -4,6 +4,7 @@
     "description": "Email, WhatsApp and SMS campaigns that market ecom's plans and apps to prospects and merchants, from datasets you import or sync.",
     "tabs": {
       "campaigns": "Campaigns",
+      "scenarios": "Scenarios",
       "data": "Data",
       "segments": "Segments",
       "unsubscribes": "Unsubscribes",
@@ -60,7 +61,7 @@
           "who": "Who: owners who started onboarding, have no store yet and left it idle. Anyone who unsubscribed, platform staff and the platform's own accounts are skipped.",
           "first": "Reminder 1: {hours} hours after their last activity in onboarding.",
           "second": "Reminder 2: {hours} hours after their last activity, only if nothing changed since reminder 1. If they come back, the clock starts over.",
-          "gap": "Never more than one reminder in {hours} hours to the same owner.",
+          "gap": "Both keep to the pause between two messages to one person, which you set under Scenarios.",
           "quiet": "Quiet hours: reminders go out between 9:00 and 20:00 India time only. The job runs every hour.",
           "cap": "At most {n} reminders per owner, ever.",
           "stop": "Stops when the owner submits onboarding, gets a store, unsubscribes, or the draft is over {days} days old.",
@@ -88,6 +89,126 @@
           "noun": "reminders"
         }
       }
+    },
+    "scenarios": {
+      "one": "Scenario",
+      "intro": "Messages that go out on their own to people who signed up with us. Each person gets each one once, never at night. WhatsApp only goes to people who allowed it.",
+      "editorHint": "The people are found on their own, right before each send. WhatsApp and SMS only go to those who allowed it.",
+      "unread": "We couldn't read who matches. Try again in a moment.",
+      "state": {
+        "none": "Not set up",
+        "off": "Off",
+        "on": "On",
+        "paused": "Paused"
+      },
+      "channels": {
+        "both": "Email and WhatsApp.",
+        "email": "Email only.",
+        "whatsapp": "WhatsApp only."
+      },
+      "figures": {
+        "people": "Match now",
+        "whatsapp": "Allow WhatsApp",
+        "sent": "Sent",
+        "opened": "Opened",
+        "clicked": "Clicked"
+      },
+      "held": "{n, plural, one {{n} person is} other {{n} people are}} on hold: they got another message lately or are in touch with us.",
+      "hold": {
+        "message": "Got another message lately",
+        "answered": "Wrote to us lately",
+        "support": "Talking to support now"
+      },
+      "template": {
+        "waiting": "WhatsApp starts on its own once Meta approves the template {slug}.",
+        "missing": "For WhatsApp, add the template {slug} from the library and get it approved by Meta."
+      },
+      "actions": {
+        "setUp": "Set up",
+        "on": "Turn on",
+        "pause": "Pause",
+        "people": "Show people",
+        "open": "Text and results"
+      },
+      "confirm": {
+        "title": "Turn on \"{name}\"?",
+        "body": "People who match now: {n}. From then on it goes to everyone who matches, once each."
+      },
+      "done": {
+        "setUp": "Set up. Check the text and send yourself a test, then turn it on.",
+        "saved": "Saved.",
+        "on": "Turned on. The first messages go out in a minute, but never at night.",
+        "paused": "Paused. Nothing more goes out."
+      },
+      "wait": {
+        "hours": "Wait (hours)",
+        "days": "Wait (days)",
+        "hint": "From {min} to {max}. The list below follows along.",
+        "save": "Save the wait"
+      },
+      "people": {
+        "noun": "people",
+        "name": "Name",
+        "store": "Store",
+        "city": "City",
+        "contact": "Contact",
+        "whatsapp": "WhatsApp",
+        "written": "Written to",
+        "hold": "On hold",
+        "freeOn": "Free again on {date}",
+        "freeLater": "Free once the conversation is closed",
+        "unsubscribed": "Unsubscribed",
+        "none": "Nobody matches right now."
+      },
+      "items": {
+        "signup_not_started": {
+          "name": "Signed up, shop not started",
+          "what": "Has an account but never opened the shop setup.",
+          "when": "Goes out {n} hours after signing up."
+        },
+        "setup_unfinished": {
+          "name": "Setup not finished",
+          "what": "Stopped part-way through the setup. The reminder emails go out separately, so this one only uses WhatsApp.",
+          "when": "Goes out {n} hours after their last change."
+        },
+        "plan_unpaid": {
+          "name": "Approved, not paid yet",
+          "what": "The shop is approved, but the first payment is missing.",
+          "when": "Goes out {n} hours after the approval."
+        },
+        "country_open": {
+          "name": "Their country is open now",
+          "what": "Joined the waiting list, and we have opened in their country since.",
+          "when": "Goes out as soon as their country is open."
+        },
+        "site_without_shop": {
+          "name": "Website live, no shop yet",
+          "what": "Has a live website with us but no online shop.",
+          "when": "Goes out {n} days after the website went live."
+        },
+        "wrote_no_account": {
+          "name": "Wrote to us, no account yet",
+          "what": "Wrote to our support by email, got an answer and hasn't signed up.",
+          "when": "Goes out {n} days after their last message."
+        },
+        "owner_away": {
+          "name": "Owner away for a while",
+          "what": "Runs a shop with us but hasn't signed in to the dashboard.",
+          "when": "Goes out after {n} days without a sign-in."
+        },
+        "store_ended": {
+          "name": "Shop closed",
+          "what": "Ended the plan and has no other shop with us.",
+          "when": "Goes out {n} days after the shop closed."
+        }
+      }
+    },
+    "pause": {
+      "title": "One message per person",
+      "hint": "Counts for every campaign, the setup reminders and Outreach's WhatsApp messages. Nobody gets one while they are talking to support, or for {answered} days after they wrote to us. Whoever has to wait gets the message later on its own.",
+      "days": "Days between two messages",
+      "range": "From {min} to {max}.",
+      "save": "Save"
     },
     "common": {
       "cancel": "Cancel",
@@ -398,6 +519,8 @@
       "startHint": "India time. Empty starts as soon as you schedule it.",
       "rate": "Messages per minute",
       "rateHint": "Per campaign, across all channels.",
+      "daily": "Messages per day",
+      "dailyHint": "Across all channels, India time. Empty means no limit.",
       "quietStart": "Quiet hours from",
       "quietEnd": "Quiet hours until",
       "quietHint": "India time. Nothing is sent in quiet hours; the same hour twice turns them off.",
@@ -411,7 +534,7 @@
       "title": "Step {n}",
       "remove": "Remove step",
       "delay": "Wait (hours)",
-      "delayHint": "After the step before was sent.",
+      "delayHint": "After the step before was sent, and never sooner than the pause between two messages.",
       "whenLabel": "Send to",
       "when": {
         "all": "Everyone who got the step before",
@@ -434,12 +557,20 @@
       "unapproved": "not approved",
       "notApproved": "This template isn't approved, so the campaign can't send it.",
       "waHint": "WhatsApp marketing messages must use an approved template.",
+      "languages": "People who use {list} get it in their language, everybody else in English.",
+      "englishOnly": "Everybody gets it in English: no other language of this template is approved yet.",
+      "coupon": "Coupon",
+      "noCoupon": "No coupon",
+      "couponHint": "{field} writes its code. The button link takes it along when it leads to our own site, so nobody has to type it.",
+      "couponOff": "Nobody can take this coupon now, so the campaign waits. Pick another one, or change it under Coupons.",
+      "couponMissing": "The text has {field}, so pick a coupon.",
       "buttonUrl": "Button link",
       "buttonUrlHint": "For the template's link button."
     },
     "view": {
       "back": "Back to campaigns",
       "steps": "{n, plural, one {{n} step} other {{n} steps}}",
+      "perDay": "At most {n} a day",
       "startAt": "Starts {when}",
       "lastRun": "Last run {when}",
       "segment": "Segment",
@@ -480,9 +611,14 @@
       "sent": "Sent",
       "failed": "Failed",
       "skipped": "Skipped",
-      "openRate": "Open rate",
+      "delivered": "Delivered",
+      "ofMessages": "of {n} WhatsApp and SMS",
+      "readHint": "Delivered and read are known for WhatsApp, delivered for SMS. People who switched off read receipts count as delivered only.",
+      "openRate": "Opened or read",
       "clickRate": "Click rate",
       "unsubscribed": "Unsubscribed",
+      "returned": "Came back",
+      "reported": "{n} reported as spam",
       "opened": "Opened",
       "clicked": "Clicked",
       "opens": "{n} opens",
@@ -497,6 +633,22 @@
       "reasons": "Why messages failed or were skipped",
       "tests": "{n, plural, one {{n} test message is} other {{n} test messages are}} left out of these figures."
     },
+    "brought": {
+      "title": "What the messages brought",
+      "hint": "Within {days} days of a message. Each person counts once, for the last message they clicked, or else the last one they got.",
+      "within": "Within {days} days of a message",
+      "signed_up": "Signed up",
+      "started": "Started the setup",
+      "paid": "Paid a plan",
+      "monthly": "Plan price a month",
+      "back": "Signed in again",
+      "took": "Took the coupon",
+      "used": "Used the coupon",
+      "split": "{click} after a click, {sent} without one",
+      "afterClick": "{n} after a click",
+      "bySteps": "What each step brought",
+      "none": "Nobody yet."
+    },
     "recipients": {
       "title": "Recipients",
       "hint": "Every message to every contact, with its result.",
@@ -508,9 +660,13 @@
       "reason": "Reason",
       "sentAt": "Sent",
       "engaged": "Engagement",
+      "delivered": "Delivered",
+      "read": "Read",
       "opened": "Opened",
       "clicked": "Clicked",
       "unsubscribed": "Unsubscribed",
+      "bounced": "Came back",
+      "complained": "Reported as spam",
       "showTests": "Show tests",
       "empty": "No messages yet.",
       "noun": "messages",
@@ -521,9 +677,12 @@
         "failed": "Failed",
         "skipped": "Skipped",
         "suppressed": "Unsubscribed",
-        "opened": "Opened",
+        "delivered": "Delivered",
+        "opened": "Opened or read",
         "clicked": "Clicked",
-        "unsubscribed": "Unsubscribed after"
+        "unsubscribed": "Unsubscribed after",
+        "bounced": "Came back",
+        "complained": "Reported as spam"
       }
     },
     "test": {
@@ -532,6 +691,7 @@
       "step": "Step",
       "email": "Test email",
       "phone": "Test phone",
+      "language": "Language",
       "send": "Send test",
       "result": {
         "sent": "Sent",
@@ -551,11 +711,14 @@
       "optedOut": "Opted out",
       "noConsent": "Not opted in",
       "suppressed": "Unsubscribed",
+      "held": "On hold",
+      "heldHint": "People on hold got another message lately or are in touch with us. They get this one once they are free again.",
       "duplicates": "Duplicates",
       "already": "Already sent",
       "noAudience": "No channels on the first step.",
       "quietNow": "It is quiet hours now: sending waits until they end.",
       "duration": "At the campaign's rate this takes about {minutes} min.",
+      "days": "With the daily limit it takes {n, plural, one {{n} day} other {{n} days}}.",
       "previewFor": "Preview for {name}",
       "sampleContact": "a sample contact"
     }

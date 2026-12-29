@@ -1,6 +1,8 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { logMessage } from '@/lib/shared/message-log'
+import { stopWhatsAppNews } from '@controller/lib/ecom/whatsapp-opt-in'
+import { isOptOut } from '@controller/lib/outreach/opt-out'
 import { addOwnerMessage, addSystemNote, findOwnerByEmail, findOwnerByPhone, openConversation } from './store'
 import type { OwnerMessage, SupportAttachment } from './types'
 
@@ -34,6 +36,7 @@ export async function handleOwnerWhatsApp(m: OwnerWhatsAppInput): Promise<{ conv
     providerSid: m.providerSid,
     provider: m.provider,
   })
+  if (isOptOut(m.text)) await stopWhatsAppNews(phone)
   const conv = await openConversation({
     ownerId: owner?.ownerId ?? null,
     tenantId: owner?.tenantId ?? null,

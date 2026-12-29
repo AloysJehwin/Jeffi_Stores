@@ -22,10 +22,12 @@ import CampaignViewClient from '@controller/app/(controller)/controller/marketin
 const API = '/api/controller/marketing/campaigns'
 const campaign = (over: Record<string, unknown> = {}) => ({
   id: 'c1', name: 'Spring trial', kind: 'broadcast', status: 'draft', segment_id: 's1', start_at: null, quiet_start: 21, quiet_end: 9,
-  rate_per_minute: 60, require_consent: false, last_error: null, last_run_at: null, started_at: null,
+  rate_per_minute: 60, daily_limit: null, require_consent: false, scenario: null, last_error: null, last_run_at: null, started_at: null,
   steps: [{ id: 'a', delayHours: 0, when: 'all', email: { subject: 'Hi', body: 'Try ecom' } }], ...over,
 })
-const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, opened: 0, clicked: 0, unsubscribed: 0 }
+const none = { click: 0, sent: 0 }
+const brought = { signed_up: { click: 2, sent: 1 }, started: none, paid: { click: 1, sent: 0 }, monthly: { click: 2654, sent: 0 }, back: none }
+const zero = { sent: 0, failed: 0, skipped: 0, suppressed: 0, sending: 0, messages: 0, delivered: 0, opened: 0, clicked: 0, unsubscribed: 0, bounced: 0, complained: 0 }
 
 beforeEach(() => {
   h.canWrite = true
@@ -46,6 +48,15 @@ describe('CampaignsHomeClient', () => {
     expect(name.closest('a')?.getAttribute('href')).toBe('/marketing/campaigns/c1')
     expect(screen.getAllByText('40.0%').length).toBeGreaterThan(0)
     expect(document.querySelector('a[href="/marketing/campaigns/new"]')).toBeTruthy()
+  })
+
+  it('says what the messages brought, in all and per campaign', async () => {
+    stubApi(c => (c.url === API ? { json: { campaigns: [{ ...campaign(), sent: 10, opened: 4, clicked: 1, brought }], brought } } : undefined))
+    render(<CampaignsHomeClient tab="campaigns" />)
+    expect(await screen.findByText('What the messages brought')).toBeTruthy()
+    expect(screen.getByText('2 after a click, 1 without one')).toBeTruthy()
+    expect(screen.getByText('₹2,654')).toBeTruthy()
+    expect(screen.getByText('2 after a click')).toBeTruthy()
   })
 
   it('hides the create action from read-only members', async () => {
@@ -94,7 +105,7 @@ describe('CampaignEditorClient', () => {
     const calls = stubApi(c => {
       if (c.url.startsWith(`${API}/segments`)) return { json: { segments: [] } }
       if (c.url === `${API}/ai`) return { json: { result: { subject: 'Grow online', body: 'Hello there', preheader: 'Free trial' } } }
-      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'trial_offer', name: 'Trial offer', category: 'MARKETING', body: 'Hi {{1}}, try ecom', slots: ['1'], approved: true, hasButton: false }] } }
+      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'trial_offer', name: 'Trial offer', category: 'MARKETING', body: 'Hi {{1}}, try ecom', slots: ['1'], approved: true, hasButton: false, languages: ['hi', 'ta'] }] } }
     })
     render(<CampaignEditorClient />)
     fireEvent.click(screen.getByRole('button', { name: 'Write with AI' }))
@@ -105,6 +116,35 @@ describe('CampaignEditorClient', () => {
     fireEvent.change(field('Approved template'), { target: { value: 'trial_offer' } })
     fireEvent.change(field('{{1}}'), { target: { value: '{firstName}' } })
     expect(screen.getByText('Asha, try ecom', { exact: false })).toBeTruthy()
+    expect(screen.getByText('People who use Hindi and Tamil get it in their language, everybody else in English.')).toBeTruthy()
+  })
+
+  it('puts a coupon into a step and tells the AI what it gives', async () => {
+    const ID = '11111111-2222-4333-8444-555555555555'
+    const coupons = [
+      { id: ID, code: 'FIRST50', name: 'First 50 shops', state: 'active', benefits: [{ kind: 'design', design: 'ai', percentOff: 100 }] },
+      { id: 'x', code: 'OLD', name: 'Old one', state: 'ended', benefits: [] },
+    ]
+    const calls = stubApi(c => {
+      if (c.url === '/api/controller/marketing/coupons') return { json: { coupons, totals: {} } }
+      if (c.url.startsWith(`${API}/segments`)) return { json: { segments: [] } }
+      if (c.url === API && c.method === 'POST') return { status: 201, json: { campaign: { id: 'c9' } } }
+    })
+    render(<CampaignEditorClient />)
+    await screen.findByText('FIRST50')
+    expect(screen.queryByText(/OLD/)).toBeNull()
+    fireEvent.change(field('Name'), { target: { value: 'Coupon push' } })
+    fireEvent.change(field('Message'), { target: { value: 'Your code: {coupon}' } })
+    expect(screen.getByText('The text has {coupon}, so pick a coupon.')).toBeTruthy()
+    fireEvent.change(field('Coupon'), { target: { value: ID } })
+    expect(screen.queryByText('The text has {coupon}, so pick a coupon.')).toBeNull()
+    expect(screen.getByRole('button', { name: '{coupon}' })).toBeTruthy()
+    expect((screen.getByTitle('Preview') as HTMLIFrameElement).srcdoc).toContain('Your code: FIRST50')
+    fireEvent.click(screen.getByRole('button', { name: 'Improve with AI' }))
+    await waitFor(() => expect(calls.find(c => c.url === `${API}/ai`)?.body.offer).toContain('Free AI design with the coupon code {coupon}'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save campaign' }))
+    await waitFor(() => expect(h.push).toHaveBeenCalled())
+    expect(calls.find(c => c.url === API && c.method === 'POST')!.body.steps[0].coupon).toBe(ID)
   })
 
   it('is read-only while the campaign is sending', async () => {
@@ -121,9 +161,38 @@ describe('CampaignViewClient', () => {
     if (c.url.startsWith(`${API}/c1/insights`)) return { json: { insights: { totals: { ...zero, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [] } } }
     if (c.url === `${API}/c1/action`) return { json: { campaign: campaign({ status: 'scheduled' }) } }
     if (c.url === `${API}/c1/dry-run`) {
-      return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
+      return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, held: 2, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
     }
   }
+
+  it('shows in the insights what each step brought', async () => {
+    const insights = { totals: { ...zero, sent: 9, tests: 0 }, byChannel: [], bySteps: [{ ...zero, step: 0 }, { ...zero, step: 1 }], daily: [], reasons: [], brought, broughtBySteps: [{ step: 1, brought }] }
+    stubApi(c => (c.url.startsWith(`${API}/c1/insights`) ? { json: { insights } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('What each step brought')).toBeTruthy()
+    expect(screen.getByText('What the messages brought')).toBeTruthy()
+    expect(screen.getAllByText('Paid a plan').length).toBe(2)
+  })
+
+  it('shows who took and used the coupon of a step, and only then', async () => {
+    const got = { ...brought, took: { click: 3, sent: 1 }, used: { click: 2, sent: 0 } }
+    const insights = { totals: { ...zero, sent: 9, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [], brought: got, broughtBySteps: [] }
+    const steps = [{ ...campaign().steps[0], coupon: 'x' }]
+    let withCoupon = true
+    stubApi(c => {
+      if (c.url.startsWith(`${API}/c1/insights`)) return { json: { insights } }
+      if (c.url.startsWith(`${API}/c1?`)) return { json: { campaign: campaign({ status: 'running', ...(withCoupon ? { steps } : {}) }), readiness: { problems: [], blocked: {} } } }
+    })
+    const view = render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('Took the coupon')).toBeTruthy()
+    expect(screen.getByText('3 after a click, 1 without one')).toBeTruthy()
+    expect(screen.getByText('Used the coupon')).toBeTruthy()
+    view.unmount()
+    withCoupon = false
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('What the messages brought')).toBeTruthy()
+    expect(screen.queryByText('Took the coupon')).toBeNull()
+  })
 
   it('lists what blocks sending and sends now after confirming', async () => {
     const calls = stubApi(answer('draft', ['Pick a segment for the campaign']))
@@ -153,6 +222,44 @@ describe('CampaignViewClient', () => {
     render(<CampaignViewClient id="c1" />)
     await screen.findByText('Insights')
     expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull()
+  })
+
+  it('shows how many WhatsApp and SMS arrived, and no reads for SMS', async () => {
+    const wa = { ...zero, sent: 8, messages: 8, delivered: 6, opened: 3 }
+    const sms = { ...zero, sent: 2, messages: 2, delivered: 2 }
+    const insights = { totals: { ...wa, sent: 10, messages: 10, delivered: 8, tests: 0 }, byChannel: [{ ...wa, channel: 'whatsapp' }, { ...sms, channel: 'sms' }], bySteps: [], daily: [], reasons: [] }
+    stubApi(c => (c.url.startsWith(`${API}/c1/insights`) ? { json: { insights } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    expect(await screen.findByText('of 10 WhatsApp and SMS')).toBeTruthy()
+    expect(screen.getByText('80.0%')).toBeTruthy()
+    const cells = (name: string) => Array.from(screen.getAllByText(name).map(e => e.closest('tr')).find(Boolean)!.querySelectorAll('td')).map(c => c.textContent)
+    expect(cells('WhatsApp')).toEqual(expect.arrayContaining(['75.0%', '37.5%']))
+    expect(cells('SMS').slice(-3)).toEqual(['100.0%', '-', '0.0%'])
+  })
+
+  it('sends a test in one of the languages the template is approved in', async () => {
+    const steps = [{ id: 'a', delayHours: 0, when: 'all', whatsapp: { slug: 'offer', vars: {} } }]
+    const calls = stubApi(c => {
+      if (c.url === `${API}/templates?channel=whatsapp`) return { json: { templates: [{ slug: 'offer', name: 'Offer', category: null, body: '', slots: [], approved: true, hasButton: false, languages: ['ta'] }] } }
+      if (c.url.startsWith(`${API}/c1?`)) return { json: { campaign: campaign({ steps }), readiness: { problems: [], blocked: {} } } }
+      return answer()(c)
+    })
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Test' }))
+    await screen.findByRole('option', { name: 'Tamil' })
+    fireEvent.change(field('Language'), { target: { value: 'ta' } })
+    fireEvent.change(field('Test phone'), { target: { value: '+919000000001' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
+    await waitFor(() => expect(calls.find(c => c.url === `${API}/c1/test`)?.body).toMatchObject({ step: 0, phone: '+919000000001', locale: 'ta' }))
+  })
+
+  it('names the language a message went out in', async () => {
+    const row = { id: 'r1', contact_id: null, step: 0, channel: 'whatsapp', destination: '+919000000001', name: 'Asha', status: 'sent', reason: null, locale: 'ta', test: false, sent_at: null, delivered_at: '2027-01-02T06:30:00.000Z', opened_at: null, clicked_at: null, unsubscribed_at: null, bounced_at: null, complained_at: null }
+    stubApi(c => (c.url.startsWith(`${API}/c1/recipients`) ? { json: { rows: [row], total: 1 } } : answer('running')(c)))
+    render(<CampaignViewClient id="c1" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Recipients' }))
+    expect((await screen.findAllByText('WhatsApp · Tamil')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Delivered', { selector: 'td, td *' }).length).toBeGreaterThan(0)
   })
 
   it('runs a dry run from the Test tab', async () => {

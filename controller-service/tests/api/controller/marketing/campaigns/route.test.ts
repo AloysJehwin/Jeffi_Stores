@@ -37,8 +37,8 @@ describe('campaigns list / create', () => {
   })
 
   it('GET lists campaigns', async () => {
-    vi.mocked(listCampaigns).mockResolvedValue([{ id: 'c1' }] as any)
-    expect(await (await GET(req(''))).json()).toEqual({ campaigns: [{ id: 'c1' }] })
+    vi.mocked(listCampaigns).mockResolvedValue({ campaigns: [{ id: 'c1' }], brought: null } as any)
+    expect(await (await GET(req(''))).json()).toEqual({ campaigns: [{ id: 'c1' }], brought: null })
   })
 
   it('POST is gated on marketing:write', async () => {

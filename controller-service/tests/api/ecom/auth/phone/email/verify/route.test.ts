@@ -15,6 +15,8 @@ const m = vi.hoisted(() => ({
   setOwnerPhone: vi.fn(),
   attach: vi.fn(),
   record: vi.fn(),
+  needsTerms: vi.fn(async () => false),
+  saveTerms: vi.fn(async () => {}),
 }))
 
 vi.mock('@/lib/auth/otp', () => ({ verifyOTP: m.verify, deleteOTP: m.del, resetSendOtpCounter: m.reset }))
@@ -38,6 +40,7 @@ vi.mock('@controller/lib/ecom/phone-auth', () => ({
   deletePhoneTicket: m.deletePhoneTicket,
 }))
 vi.mock('@controller/lib/outreach/claim', () => ({ attachOutreachSitesByPhone: m.attach }))
+vi.mock('@controller/lib/ecom/terms', () => ({ needsTerms: m.needsTerms, saveTerms: m.saveTerms }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/auth/phone/email/verify/route'
 
@@ -117,6 +120,22 @@ describe('POST /api/ecom/auth/phone/email/verify', () => {
     expect(m.del).toHaveBeenCalledWith('o@acme.test')
     expect(m.reset).toHaveBeenCalledWith('o@acme.test')
     expect(res.cookies.get('owner_sid')?.value).toBe('sid-1')
+  })
+
+  it('asks for the terms before a new account, keeping ticket and code for the next try', async () => {
+    m.needsTerms.mockResolvedValueOnce(true)
+    const res = await POST(req(good))
+    expect(await res.json()).toEqual({ needTerms: true })
+    expect(m.needsTerms).toHaveBeenCalledWith('o@acme.test', undefined)
+    expect(m.findOrCreateOwner).not.toHaveBeenCalled()
+    expect(m.deletePhoneTicket).not.toHaveBeenCalled()
+    expect(m.del).not.toHaveBeenCalled()
+  })
+
+  it('keeps the tick with the owner', async () => {
+    await POST(req({ ...good, acceptTerms: true }))
+    expect(m.needsTerms).toHaveBeenCalledWith('o@acme.test', true)
+    expect(m.saveTerms).toHaveBeenCalledWith('o-1', true)
   })
 
   it('creates the owner with a null name when none is typed', async () => {

@@ -4,7 +4,7 @@ import { listTemplates } from '@controller/lib/ecom-campaigns/templates'
 
 export const dynamic = 'force-dynamic'
 
-// GET ?channel=whatsapp|sms → { templates: [{ slug, name, category, body, slots, approved, hasButton }] }, approved first.
+// GET ?channel=whatsapp|sms → { templates: [{ slug, name, category, body, slots, approved, hasButton, languages }] }, approved first.
 export async function GET(req: NextRequest) {
   const me = await marketingGuard(req, 'read')
   if (me instanceof NextResponse) return me

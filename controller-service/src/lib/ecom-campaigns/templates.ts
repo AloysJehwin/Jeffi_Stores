@@ -1,6 +1,8 @@
 import { resilientFetch } from '@jeffi/resilience'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
+import type { Locale } from '@jeffi/i18n'
+import { approvedLanguages } from './language'
 import { pool } from './suppression'
 
 // WhatsApp and SMS templates a campaign step can use: the messaging library, else the shared DB when
@@ -19,6 +21,8 @@ export interface CampaignTemplate {
   slots: string[]
   approved: boolean
   hasButton: boolean
+  /** WhatsApp: the languages besides English it is approved in. */
+  languages: Locale[]
 }
 
 type Row = Record<string, any>
@@ -58,6 +62,7 @@ const hasUrlButton = (blocks: any): boolean => {
 export async function listTemplates(channel: 'whatsapp' | 'sms'): Promise<CampaignTemplate[]> {
   const rows = (await fromService(channel)) ?? (await fromDb(channel).catch(() => []))
   const provider = channel === 'whatsapp' ? await activeWhatsAppProvider() : null
+  const languages = provider ? await approvedLanguages().catch(() => null) : null
   return rows
     .filter(t => t.status !== 'archived' && t.slug)
     .map(t => ({
@@ -68,6 +73,7 @@ export async function listTemplates(channel: 'whatsapp' | 'sms'): Promise<Campai
       slots: templateSlots(t.body ?? ''),
       approved: provider ? approvedOnProvider(t, provider) : true,
       hasButton: hasUrlButton(t.blocks) || /_action$/.test(t.slug),
+      languages: languages?.get(t.slug) ?? [],
     }))
     .sort((a, b) => Number(b.approved) - Number(a.approved) || a.name.localeCompare(b.name))
 }

@@ -12,6 +12,8 @@ import DateTimePicker from '@/components/ui/DateTimePicker'
 import { Banner, Card, ErrorState, FormButton, FormField, FormSkeleton, NumberInput, SegmentedControl, TextInput, api } from '@/components/admin/kit'
 import type { MergeContact } from '@controller/lib/ecom-campaigns/render'
 import { CAMPAIGN_KINDS, type Campaign, type CampaignKind, type Segment, type Step } from '@controller/lib/ecom-campaigns/types'
+import type { CouponRow } from '@controller/lib/platform-coupons/admin'
+import { API as COUPONS } from '../coupons/_components/shared'
 import StepEditor, { type Brief, type Templates } from './_components/StepEditor'
 import { API, HOME, HOUR_OPTIONS, isoToIst, istToIso, useLoad } from './_components/shared'
 
@@ -24,6 +26,7 @@ interface Form {
   quiet_start: number
   quiet_end: number
   rate_per_minute: number
+  daily_limit: number | null
   require_consent: boolean
 }
 
@@ -36,7 +39,7 @@ const EDITABLE = ['draft', 'scheduled', 'paused']
 
 const fromCampaign = (c: Campaign): Form => ({
   name: c.name, kind: c.kind, segment_id: c.segment_id ?? '', steps: c.steps, start: isoToIst(c.start_at),
-  quiet_start: c.quiet_start, quiet_end: c.quiet_end, rate_per_minute: c.rate_per_minute, require_consent: c.require_consent,
+  quiet_start: c.quiet_start, quiet_end: c.quiet_end, rate_per_minute: c.rate_per_minute, daily_limit: c.daily_limit, require_consent: c.require_consent,
 })
 
 // i18n-keys: controller.marketing.campaigns.kinds.*
@@ -48,7 +51,8 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
   const canWrite = useCanWrite('marketing')
   const segments = useLoad<{ segments: Segment[] }>(`${API}/segments`)
   const existing = useLoad<{ campaign: Campaign }>(id ? `${API}/${id}` : null)
-  const [form, setForm] = useState<Form | null>(id ? null : { name: '', kind: 'broadcast', segment_id: '', steps: [newStep(0)], start: '', quiet_start: 21, quiet_end: 9, rate_per_minute: 60, require_consent: false })
+  const coupons = useLoad<{ coupons: CouponRow[] }>(COUPONS)
+  const [form, setForm] = useState<Form | null>(id ? null : { name: '', kind: 'broadcast', segment_id: '', steps: [newStep(0)], start: '', quiet_start: 21, quiet_end: 9, rate_per_minute: 60, daily_limit: null, require_consent: false })
   const [brief, setBrief] = useState<Brief>({ goal: '', audience: '', tone: '', offer: '' })
   const [templates, setTemplates] = useState<Templates>({})
   const [saving, setSaving] = useState(false)
@@ -95,7 +99,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
     setSaving(true)
     const payload = {
       name: form!.name, kind: form!.kind, segment_id: form!.segment_id || null, steps: form!.steps, start_at: istToIso(form!.start),
-      quiet_start: form!.quiet_start, quiet_end: form!.quiet_end, rate_per_minute: form!.rate_per_minute, require_consent: form!.require_consent,
+      quiet_start: form!.quiet_start, quiet_end: form!.quiet_end, rate_per_minute: form!.rate_per_minute, daily_limit: form!.daily_limit, require_consent: form!.require_consent,
     }
     const r = await api(id ? `${API}/${id}` : API, { method: id ? 'PATCH' : 'POST', json: payload })
     setSaving(false)
@@ -105,6 +109,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
   }
 
   const sequence = form.kind !== 'broadcast'
+  const scenario = !!existing.data?.campaign.scenario
   return (
     <div className="space-y-4">
       {id && !EDITABLE.includes(status) && <Banner ok={false}>{t('campaigns.editor.pauseToEdit')}</Banner>}
@@ -113,23 +118,27 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
           <FormField label={t('campaigns.editor.name')} required>
             <TextInput value={form.name} disabled={readOnly} onChange={e => patch({ name: e.target.value })} />
           </FormField>
-          <FormField label={t('campaigns.editor.kind')} hint={t(`campaigns.kindHints.${form.kind}`)}>
-            <SegmentedControl
-              ariaLabel={t('campaigns.editor.kind')}
-              value={form.kind}
-              options={CAMPAIGN_KINDS.map(k => ({ value: k, label: t(`campaigns.kinds.${k}`) }))}
-              onChange={k => !readOnly && patch({ kind: k, steps: k === 'broadcast' ? form.steps.slice(0, 1) : form.steps })}
-            />
-          </FormField>
-          <FormField label={t('campaigns.editor.segment')} hint={t('campaigns.editor.segmentHint')}>
-            <AdminSelect
-              value={form.segment_id}
-              disabled={readOnly}
-              placeholder={t('campaigns.editor.pickSegment')}
-              onChange={v => patch({ segment_id: v })}
-              options={(segments.data?.segments ?? []).map(s => ({ value: s.id, label: s.name }))}
-            />
-          </FormField>
+          {scenario ? <p className="text-sm text-foreground-muted">{t('campaigns.scenarios.editorHint')}</p> : (
+            <>
+              <FormField label={t('campaigns.editor.kind')} hint={t(`campaigns.kindHints.${form.kind}`)}>
+                <SegmentedControl
+                  ariaLabel={t('campaigns.editor.kind')}
+                  value={form.kind}
+                  options={CAMPAIGN_KINDS.map(k => ({ value: k, label: t(`campaigns.kinds.${k}`) }))}
+                  onChange={k => !readOnly && patch({ kind: k, steps: k === 'broadcast' ? form.steps.slice(0, 1) : form.steps })}
+                />
+              </FormField>
+              <FormField label={t('campaigns.editor.segment')} hint={t('campaigns.editor.segmentHint')}>
+                <AdminSelect
+                  value={form.segment_id}
+                  disabled={readOnly}
+                  placeholder={t('campaigns.editor.pickSegment')}
+                  onChange={v => patch({ segment_id: v })}
+                  options={(segments.data?.segments ?? []).map(s => ({ value: s.id, label: s.name }))}
+                />
+              </FormField>
+            </>
+          )}
         </div>
       </Card>
 
@@ -174,6 +183,7 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
           index={i}
           brief={brief}
           templates={templates}
+          coupons={coupons.data?.coupons ?? null}
           sample={SAMPLE}
           disabled={readOnly}
           onChange={x => setStep(i, x)}
@@ -189,11 +199,16 @@ export default function CampaignEditorClient({ id }: { id?: string }) {
 
       <Card title={t('campaigns.editor.schedule')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('campaigns.editor.start')} hint={t('campaigns.editor.startHint')}>
-            <DateTimePicker value={form.start} disabled={readOnly} onChange={v => patch({ start: v })} />
-          </FormField>
+          {!scenario && (
+            <FormField label={t('campaigns.editor.start')} hint={t('campaigns.editor.startHint')}>
+              <DateTimePicker value={form.start} disabled={readOnly} onChange={v => patch({ start: v })} />
+            </FormField>
+          )}
           <FormField label={t('campaigns.editor.rate')} hint={t('campaigns.editor.rateHint')}>
             <NumberInput min={1} max={600} value={form.rate_per_minute} disabled={readOnly} onChange={e => patch({ rate_per_minute: Number(e.target.value) || 1 })} />
+          </FormField>
+          <FormField label={t('campaigns.editor.daily')} hint={t('campaigns.editor.dailyHint')}>
+            <NumberInput min={1} value={form.daily_limit ?? ''} disabled={readOnly} onChange={e => patch({ daily_limit: Number(e.target.value) || null })} />
           </FormField>
           <FormField label={t('campaigns.editor.quietStart')} hint={t('campaigns.editor.quietHint')}>
             <AdminSelect value={String(form.quiet_start)} disabled={readOnly} onChange={v => patch({ quiet_start: Number(v) })} options={HOUR_OPTIONS} />

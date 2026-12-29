@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaigns (
     kind             character varying(20) NOT NULL DEFAULT 'broadcast', -- broadcast | drip | follow_up | reengagement
     status           character varying(16) NOT NULL DEFAULT 'draft',     -- draft | scheduled | running | paused | completed | cancelled
     segment_id       uuid,
+    scenario         character varying(40),                                -- the automatic campaign it is (lib/ecom-campaigns/scenarios); null = made by hand
     steps            jsonb NOT NULL DEFAULT '[]'::jsonb,
     start_at         timestamp with time zone,
     started_at       timestamp with time zone,
@@ -82,6 +83,7 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaigns (
     quiet_start      smallint NOT NULL DEFAULT 21,                         -- hours, India time; equal start and end = no quiet hours
     quiet_end        smallint NOT NULL DEFAULT 9,
     rate_per_minute  integer NOT NULL DEFAULT 60,
+    daily_limit      integer,                                              -- messages per India day; null = no limit
     require_consent  boolean NOT NULL DEFAULT false,
     lock_until       timestamp with time zone,
     last_run_at      timestamp with time zone,
@@ -102,10 +104,14 @@ CREATE TABLE IF NOT EXISTS public.ecom_campaign_recipients (
     status           character varying(16) NOT NULL,                 -- sending | sent | failed | skipped | suppressed
     reason           character varying(300),
     provider_ref     character varying(200),
+    locale           character varying(10),                          -- the language a WhatsApp or SMS went out in
     token            character varying(40) NOT NULL,
     test             boolean NOT NULL DEFAULT false,
     sent_at          timestamp with time zone NOT NULL DEFAULT now(),
-    opened_at        timestamp with time zone,
+    delivered_at     timestamp with time zone,                      -- WhatsApp and SMS
+    opened_at        timestamp with time zone,                      -- an email opened, a WhatsApp read
     clicked_at       timestamp with time zone,
-    unsubscribed_at  timestamp with time zone
+    unsubscribed_at  timestamp with time zone,
+    bounced_at       timestamp with time zone,                      -- the address does not exist or refused the mail for good
+    complained_at    timestamp with time zone                       -- the reader marked it as spam
 );

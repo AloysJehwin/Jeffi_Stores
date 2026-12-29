@@ -62,6 +62,15 @@ export function useLoad<D>(url: string | null): { data: D | null; error: string 
   return { data, error, loading, reload }
 }
 
+/** A language by its code, named in the language of the page. */
+export function languageName(code: string, page: string): string {
+  try {
+    return new Intl.DisplayNames([page, 'en'], { type: 'language' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
 /** Hours of the day as select options, labelled 00:00 … 23:00. */
 export const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00` }))
 
