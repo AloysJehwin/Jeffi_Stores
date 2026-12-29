@@ -1,3 +1,1 @@
-[
-  {"app": "controller", "path": "/tenants?tab=list", "name": "customers", "do": [{"shot": "top"}, {"tap": "More", "maybe": true}, {"wait": 300}, {"shot": "note-open"}, {"tap": "Close note"}, {"wait": 400}, {"shot": "closed"}]}
-]
+[]

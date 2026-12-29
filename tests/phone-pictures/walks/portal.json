@@ -1,4 +1,106 @@
 [
-  {"app": "portal", "path": "/onboard?mode=add-store", "name": "apply", "do": [{"wait": 4500}, {"shot": "plan"}, {"tap": "Continue →"}, {"wait": 3000}, {"tap": "Continue →"}, {"wait": 3500}, {"tap": "Our standard design"}, {"wait": 2000}, {"tap": "Continue →"}, {"wait": 2500}, {"to": "text=Business type"}, {"wait": 300}, {"tap": "Sole proprietorship", "maybe": true}, {"wait": 400}, {"shot": "types"}]},
-  {"app": "portal", "path": "/pricing", "name": "pricing", "do": [{"wait": 2500}, {"tap": "css=[role=\"tablist\"] [role=\"tab\"]:nth-of-type(2)"}, {"wait": 1500}, {"shot": "yearly"}]}
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "name-320",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "guest-320",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "name-360",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "guest-360",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "name-375",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "guest-375",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "name-414",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ },
+ {
+  "app": "portal",
+  "path": "/pricing",
+  "name": "guest-414",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   }
+  ]
+ }
 ]

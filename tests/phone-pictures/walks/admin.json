@@ -1,11 +1,36 @@
 [
-  {"app": "admin", "path": "/settings/homepage", "name": "homepage", "do": [{"shot": "top"}, {"tap": "More actions"}, {"wait": 400}, {"shot": "more"}]},
-  {"app": "admin", "path": "/settings/site-builder", "name": "builder", "do": [{"shot": "top"}, {"tap": "More actions"}, {"wait": 400}, {"shot": "more"}]},
-  {"app": "admin", "path": "/orders/packing", "name": "bench", "do": [{"tap": "css=main aside li button"}, {"wait": 1500}, {"shot": "order"}, {"to": "css=[aria-labelledby=\"bench-labels\"]"}, {"wait": 500}, {"shot": "labels"}]},
-  {"app": "admin", "path": "/suppliers", "name": "suppliers", "do": [{"tap": "New supplier"}, {"wait": 3500}, {"shot": "new"}, {"tap": "Close note", "maybe": true}, {"wait": 500}, {"shot": "closed"}, {"tap": "New supplier", "maybe": true}, {"wait": 3500}, {"shot": "again"}]},
-  {"app": "admin", "path": "/suppliers/00000000-0000-4000-9000-000000000051?tab=products", "name": "supplier", "do": [{"wait": 1200}, {"to": "css=[role=\"tab\"][aria-selected=\"true\"]"}, {"wait": 500}, {"shot": "products"}]},
-  {"app": "admin", "path": "/reviews?tab=list", "name": "reviews", "do": [{"shot": "top"}, {"tap": "Read more"}, {"shot": "more"}]},
-  {"app": "admin", "path": "/amazon", "name": "amazon", "do": [{"shot": "top"}, {"tap": "css=[data-tour=\"amazon.connect\"] button"}, {"wait": 900}, {"shot": "connect"}]},
-  {"app": "admin", "path": "/merchant", "name": "merchant", "do": [{"shot": "top"}, {"tap": "css=[data-tour=\"merchant.connect\"] button"}, {"wait": 900}, {"shot": "connect"}]},
-  {"app": "admin", "path": "/flipkart-ads", "name": "flipkart", "do": [{"tap": "More actions"}, {"wait": 400}, {"shot": "more"}, {"key": "Escape"}, {"tap": "Close note"}, {"wait": 400}, {"shot": "closed"}]}
+ {
+  "app": "admin",
+  "path": "/flipkart-ads",
+  "name": "flipkart",
+  "do": [
+   {
+    "tap": "More actions"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "more"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "escaped"
+   },
+   {
+    "tap": "Close note"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "closed"
+   }
+  ]
+ }
 ]

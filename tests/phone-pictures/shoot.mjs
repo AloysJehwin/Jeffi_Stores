@@ -27,16 +27,19 @@ async function shoot(context, app, walk) {
   const errors = []
   const keep = s => { if (errors.length < 20) errors.push(String(s).slice(0, 2000)) }
   let results = []
+  // A name ending in -320 is photographed at that width.
+  const width = Number(walk.name.match(/-(\d{3})$/)?.[1]) || W
   const page = await context.newPage()
+  if (width !== W) await page.setViewportSize({ width, height: 812 })
   page.on('console', m => { if (m.type() === 'error') keep(`${m.text()} (${m.location()?.url ?? ''})`) })
   page.on('pageerror', e => keep(`uncaught: ${e.stack || e.message || e}`))
   try {
     const res = await page.goto(HOSTS[app] + walk.path, { waitUntil: 'load', timeout: 90_000 })
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
     await sleep(400)
-    results = await walkPage(page, walk, { file: s => `${walk.name}__${s}-${W}.png`, dir, width: W, status: res?.status() ?? null, errors: () => [...errors], audit: true, pictures: true })
+    results = await walkPage(page, walk, { file: s => `${walk.name}__${s}-${width}.png`, dir, width, status: res?.status() ?? null, errors: () => [...errors], audit: true, pictures: true })
   } catch (e) {
-    results = [{ file: walk.name, path: walk.path, width: W, status: null, url: page.url(), layers: [], overflowX: null, wide: [], error: String(e.message || e).split('\n')[0] }]
+    results = [{ file: walk.name, path: walk.path, width, status: null, url: page.url(), layers: [], overflowX: null, wide: [], error: String(e.message || e).split('\n')[0] }]
   }
   await page.close().catch(() => {})
   fs.writeFileSync(path.join(dir, 'shots.json'), JSON.stringify({ app, base: HOSTS[app], at: new Date().toISOString(), results, details: {}, links: {} }, null, 1))
@@ -54,9 +57,12 @@ for (const app of apps) {
   // The admin's first-visit tour would cover half the page.
   await context.route(/\/api\/admin\/tours(\?|$)/, r => (r.request().method() === 'GET' ? r.fulfill({ json: { progress: {}, autoStart: false } }) : r.continue()))
   const walks = JSON.parse(fs.readFileSync(path.join(here, 'walks', `${app}.json`), 'utf8')).map(w => walksOf(JSON.stringify([w]))[0])
+  // Names starting with "guest": nobody is signed in.
+  const guest = await browser.newContext({ viewport: { width: W, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA, locale: 'en-IN', timezoneId: 'Asia/Kolkata' })
   // Two at a time; the portal's walks share one draft, so one by one.
-  await Promise.all((app === 'portal' ? [1] : [1, 2]).map(async () => { for (let w; (w = walks.shift()); ) all.push(...(await shoot(context, app, w))) }))
+  await Promise.all((app === 'portal' ? [1] : [1, 2]).map(async () => { for (let w; (w = walks.shift()); ) all.push(...(await shoot(w.name.startsWith('guest') ? guest : context, app, w))) }))
   await context.close()
+  await guest.close()
 }
 await browser.close()
 const bad = all.filter(r => r.error).length
