@@ -27,7 +27,9 @@ const STATE: Record<string, { label: string; tone: string; blurb: string }> = {
   failed: { label: 'payouts.state.failed', tone: 'org-rose org-burgundy-text border-border-default', blurb: 'payouts.state.failedBlurb' },
 }
 
-export default function PayoutsClient({ initial, hasStore }: { initial: BankState | null; hasStore: boolean }) {
+/** `tenant`: the store the page shows, named to the bank endpoints so they change its bank; `store`: its name, shown
+ *  when the owner has more than one business. */
+export default function PayoutsClient({ initial, hasStore, tenant, store = null }: { initial: BankState | null; hasStore: boolean; tenant?: string; store?: string | null }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const id = useId()
@@ -48,12 +50,14 @@ export default function PayoutsClient({ initial, hasStore }: { initial: BankStat
   const upiOk = !upiId || UPI_ID_RE.test(upiId)
   const canSubmit = accountNumber.length >= 9 && !mismatch && ifsc.length === 11 && holderName.trim().length > 0 && upiOk
   const upiDraftOk = !upiDraft || UPI_ID_RE.test(upiDraft)
+  const forStore = tenant ? `?tenant=${encodeURIComponent(tenant)}` : ''
+  const whose = store && <p className="mb-2 break-words text-xs text-foreground-muted">{t('payouts.forStore', { store })}</p>
 
   // UPI ID alone, without re-entering the account number.
   async function saveUpi() {
     setBusy(true)
     try {
-      const res = await fetch('/api/ecom/bank/upi', {
+      const res = await fetch(`/api/ecom/bank/upi${forStore}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ upiId: upiDraft.trim() || null }),
@@ -75,7 +79,7 @@ export default function PayoutsClient({ initial, hasStore }: { initial: BankStat
   async function submit() {
     setBusy(true)
     try {
-      const res = await fetch('/api/ecom/bank/verify', {
+      const res = await fetch(`/api/ecom/bank/verify${forStore}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountNumber, ifsc: ifsc.toUpperCase(), holderName, upiId: upiId.trim() || undefined }),
@@ -121,6 +125,7 @@ export default function PayoutsClient({ initial, hasStore }: { initial: BankStat
           title={t('payouts.account')}
           action={<span className={`max-w-full shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.tone}`}>{t(meta.label)}</span>}
         >
+          {whose}
           <p className="break-all text-sm text-foreground font-mono">
             ••••{bank.last4} · {bank.ifsc}
           </p>
@@ -180,6 +185,7 @@ export default function PayoutsClient({ initial, hasStore }: { initial: BankStat
 
       {editing && (
         <Card title={bank ? t('payouts.updateTitle') : t('payouts.addTitle')}>
+          {whose}
           <p className="mb-5 text-sm text-foreground-secondary">{hasStore ? t('payouts.why.store') : t('payouts.why.none')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {field(
