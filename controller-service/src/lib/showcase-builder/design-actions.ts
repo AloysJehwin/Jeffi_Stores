@@ -10,12 +10,13 @@ import { AI_MIN_INR, designState, drawDesign, moveSection, recipeFor, recipeOf, 
 import { firstDesign } from './pick'
 import { sessionShowcase } from './site'
 import { startShowcaseStudio } from './studio'
-import { writeWords } from './write-words'
+import { openTexts, writeWords } from './write-words'
 
 // What the portal's design step asks (api/(ecom)/ecom/onboard/studio/showcase): one action on the owner's site, the
 // new design state back. All but `write` and `change` run at once and without AI; those two ask the site's budget.
 
-export type DesignAnswer = { ok: true; state: ShowcaseDesignState & { done?: ChangeDone } } | { ok: false; status: number; error: string; code?: string }
+/** `wrote`: how many texts a writing wrote. */
+export type DesignAnswer = { ok: true; state: ShowcaseDesignState & { done?: ChangeDone; wrote?: number } } | { ok: false; status: number; error: string; code?: string }
 
 /** The site's design state as it is now. */
 export async function designStateOf(site: ShowcaseSiteRow, session?: StudioSession): Promise<ShowcaseDesignState> {
@@ -48,7 +49,7 @@ export async function runDesignAction(site: ShowcaseSiteRow, a: ShowcaseDesignAc
     case 'move':
       return answer(await moveSection(site, a.kind, a.by))
     case 'word': {
-      const saved = await setWord(site, a.key, a.text)
+      const saved = await setWord(site, a.key, a.text, { typed: true })
       return saved ? { ok: true, state: await designStateOf(saved) } : { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
     }
     case 'write':
@@ -63,9 +64,17 @@ async function aiAction(site: ShowcaseSiteRow, a: Extract<ShowcaseDesignAction, 
     const r = await changeSite(site, a.wish, 'portal')
     return { ok: true, state: { ...(await designStateOf(r.site)), done: r.done } }
   }
+  // With every text written nothing is asked of the AI: the page asks first whether to write them again (`fresh`),
+  // which keeps the texts the owner typed. The answer says how many texts were written.
+  const o = { notes: a.notes, ...('fresh' in a && a.fresh === true ? { fresh: true } : {}) }
+  const open = openTexts(site, o)
+  if (!open.words.length && !open.more) {
+    if (o.fresh) return { ok: true, state: { ...(await designStateOf(site)), wrote: 0 } }
+    return { ok: false, status: 409, error: 'Every text is written. Write them again? The texts you typed stay as they are.', code: 'all_written' }
+  }
   if ((await left(site)) < AI_MIN_INR) return { ok: false, status: 402, error: 'The AI for this site is used up. Every text can still be changed by hand, for free.', code: 'budget' }
-  const r = await writeWords(site, { notes: a.notes })
-  return r.ok ? { ok: true, state: await designStateOf(r.site) } : r
+  const r = await writeWords(site, o)
+  return r.ok ? { ok: true, state: { ...(await designStateOf(r.site)), wrote: r.written } } : r
 }
 
 /** The session as it would look in a design (and colour set), for the preview before the owner picks it. */

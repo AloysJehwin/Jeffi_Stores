@@ -1,7 +1,7 @@
 import 'server-only'
 import { askJson, orNull, StudioAiDownError, StudioBudgetError } from '@/lib/site/studio/ai'
 import { cleanContent } from '@/lib/showcase/clean'
-import { cleanStarter, makesClaim, sameService, starterFill } from '@/lib/showcase/starter'
+import { bareFaqs, cleanStarter, makesClaim, sameService, starterFill } from '@/lib/showcase/starter'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import type { ShowcaseService } from '@/lib/showcase/types'
 import { cleanWords, fitWord, wordSpec, WORDS, type WordKey } from '@/lib/showcase/words'
@@ -17,7 +17,25 @@ import { ownWordKeys } from './own-words'
 const MAX_OUT = 3500
 const NOTES_MAX = 1200
 
+/** `written`: how many texts were written (words, services' texts, questions). */
 export type WordsResult = { ok: true; site: ShowcaseSiteRow; written: number } | { ok: false; status: number; error: string; code?: string }
+
+type WriteOptions = { notes?: string | null; fresh?: boolean; keep?: readonly string[] }
+
+/**
+ * What a writing would write: the words not written yet (with `fresh` all but those in `keep` and the ones the owner
+ * typed; never the ones their own tagline, About or profession fill), the services' texts and the questions when some
+ * are missing, and the business's kind and story when notes could tell them. Nothing open means no AI call.
+ */
+export function openTexts(site: ShowcaseSiteRow, o: WriteOptions = {}): { words: WordKey[]; more: boolean } {
+  const own = cleanWords(site.content.words)
+  const theirs = ownWordKeys(site.business, siteTrade(site))
+  const keep = [...(o.keep ?? []), ...(site.content.typed ?? [])]
+  const words = WORDS.map(w => w.key).filter(k => !theirs.includes(k) && (!own[k] || (o.fresh && !keep.includes(k))))
+  const { services, faqs } = site.content
+  const notes = !!(o.notes ?? '').trim() && (!site.business.profession || !site.business.about)
+  return { words, more: !services.length || services.some(s => !s.description) || !faqs?.length || bareFaqs(faqs) || notes }
+}
 
 const RULES = `never state a number, year, price, rating, count, phone number, address, email or link (the page shows those from its data); never call them the best, famous, award-winning, certified, trusted or leading, never promise or guarantee, never invent clients or reviews, and say nothing the details do not support.`
 
@@ -85,12 +103,11 @@ function describedServices(have: ShowcaseService[], suggested: ReturnType<typeof
 }
 
 /** The words not written yet, the services' texts and the questions, written in one call and saved on the site. */
-export async function writeWords(site: ShowcaseSiteRow, o: { notes?: string | null; fresh?: boolean; keep?: readonly string[] } = {}): Promise<WordsResult> {
+export async function writeWords(site: ShowcaseSiteRow, o: WriteOptions = {}): Promise<WordsResult> {
   const own = cleanWords(site.content.words)
   // `fresh` writes again every text but the ones in `keep` (the person's own), as for another trade.
-  // Their own tagline, About and profession stay on the page: the words those fill are never written.
-  const theirs = ownWordKeys(site.business, siteTrade(site))
-  const open = WORDS.map(w => w.key).filter(k => !theirs.includes(k) && (!own[k] || (o.fresh && !o.keep?.includes(k))))
+  const { words: open, more } = openTexts(site, o)
+  if (!open.length && !more) return { ok: true, site, written: 0 }
   const notes = (o.notes ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTES_MAX)
   try {
     const out = await siteFunded(site, () => ask(site, open, notes))
@@ -115,6 +132,8 @@ export async function writeWords(site: ShowcaseSiteRow, o: { notes?: string | nu
     if (!business.profession && prof && claimFree(prof)) business.profession = prof
     if (!business.about && about && claimFree(about)) business.about = about
     const content = cleanContent({ ...now.content, words, services: fill.services ?? services, ...(fill.faqs ? { faqs: fill.faqs } : {}) })
+    const described = new Set(now.content.services.filter(s => s.description).map(s => s.title))
+    written += content.services.filter(s => s.description && !described.has(s.title)).length + (fill.faqs ? content.faqs.length : 0)
     const saved = await updateShowcase(site.id, { business, content })
     return saved ? { ok: true, site: saved, written } : { ok: false, status: 404, error: 'Your site could not be found. Reload the page.' }
   } catch (err) {

@@ -306,7 +306,7 @@ export async function moveSection(site: ShowcaseSiteRow, kind: SectionKind, to: 
 }
 
 /** One word of the page, as the owner or a change wrote it ('' goes back to the neutral text); no AI, no new page. */
-export async function setWord(site: ShowcaseSiteRow, key: WordKey, text: string): Promise<ShowcaseSiteRow | null> {
+export async function setWord(site: ShowcaseSiteRow, key: WordKey, text: string, o: { typed?: boolean } = {}): Promise<ShowcaseSiteRow | null> {
   const spec = wordSpec(key)
   if (!spec) return null
   // On the site as it is now: what was saved while the text was written (words, pictures, services) stays.
@@ -315,7 +315,10 @@ export async function setWord(site: ShowcaseSiteRow, key: WordKey, text: string)
   const v = fitWord(text, spec.max)
   if (v) words[key] = v
   else delete words[key]
-  return updateShowcase(site.id, { content: cleanContent({ ...now.content, words }) })
+  // A text the owner typed stays when the words are written again; one written for them does not.
+  const typed = (now.content.typed ?? []).filter(k => k !== key)
+  if (v && o.typed) typed.push(key)
+  return updateShowcase(site.id, { content: cleanContent({ ...now.content, words, typed }) })
 }
 
 // The design's sections in the page's order, hidden ones where they would be: the page's own version of a kind shown,

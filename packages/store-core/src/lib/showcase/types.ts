@@ -1,6 +1,6 @@
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import type { StockCredit } from '../ai/stock-credits'
-import type { ShowcaseWords } from './words'
+import type { ShowcaseWords, WordKey } from './words'
 
 // Showcase: a one-page site for a business (its work, proof, reviews and contacts), sold as its own service. One
 // row per site in the control plane (showcase_sites); the page is a studio page doc that showcase-service renders.
@@ -107,6 +107,8 @@ export interface ShowcaseContent {
   pictures?: ShowcasePagePicture[]
   /** The page's words (words.ts): what a ready-made design's sections say, by key. */
   words?: ShowcaseWords
+  /** The keys of the words the owner typed themselves: writing the words again keeps them. */
+  typed?: WordKey[]
   /** Wishes no ready-made design could meet, kept for a custom design (newest last). */
   wishes?: ShowcaseWish[]
 }

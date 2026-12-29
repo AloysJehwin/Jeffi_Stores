@@ -1,7 +1,7 @@
 import { socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { cleanStockCredit, isStockImageUrl } from '@/lib/ai/stock-credits'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseFaq, ShowcaseMapPin, ShowcasePagePicture, ShowcaseReview, ShowcaseService, ShowcaseStat, ShowcaseWish, ShowcaseWork, SocialNetwork } from './types'
-import { cleanWords } from './words'
+import { cleanWords, type WordKey } from './words'
 
 // What an owner types into a Showcase (the signup's Details step, the dashboard editor), trimmed, capped and checked:
 // links and pictures must be https (pictures are the owner's uploads), socials become profile URLs, WhatsApp digits
@@ -113,12 +113,13 @@ export function cleanContent(input: unknown): ShowcaseContent {
     .filter(x => x.image)
     .slice(0, SHOWCASE_LIMITS.pictures)
   const words = cleanWords(c.words)
+  const typed = [...new Set(list(c.typed).filter((k): k is WordKey => typeof k === 'string' && k in words && k !== 'trade'))]
   const wishes: ShowcaseWish[] = list(c.wishes)
     .map(rec)
     .map(x => ({ text: text(x.text, 300), at: text(x.at, 40), from: x.from === 'call' ? ('call' as const) : ('portal' as const) }))
     .filter(x => x.text && x.at)
     .slice(-SHOWCASE_LIMITS.wishes)
-  return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}), ...(Object.keys(words).length ? { words } : {}), ...(wishes.length ? { wishes } : {}) }
+  return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}), ...(Object.keys(words).length ? { words } : {}), ...(typed.length ? { typed } : {}), ...(wishes.length ? { wishes } : {}) }
 }
 
 /** The ways a visitor can reach the business (a Showcase needs one). */

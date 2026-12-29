@@ -39,7 +39,7 @@ vi.mock('@/lib/showcase/store', () => ({
 vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ query: async () => ({ rows: h.recent }) }) }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: async (_id: string, _b: number, fn: () => unknown) => fn() }))
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: vi.fn(), StudioBudgetError: class StudioBudgetError extends Error {}, StudioAiDownError: class StudioAiDownError extends Error {} }))
-vi.mock('@controller/lib/showcase-builder/write-words', () => ({ writeWords: vi.fn(), rewriteWord: vi.fn() }))
+vi.mock('@controller/lib/showcase-builder/write-words', async orig => ({ ...(await orig<object>()), writeWords: vi.fn(), rewriteWord: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/change-site', () => ({ changeSite: vi.fn() }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ connect: async () => Promise.reject(new Error('no database here')) }) }))
 
@@ -320,6 +320,50 @@ describe('the portal\'s design actions', () => {
     expect(a).toMatchObject({ ok: true })
     expect(b).toMatchObject({ ok: false, status: 402, code: 'budget' })
     expect(writeWords).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the AI nothing once every text is written, asks first, and written again keeps the typed texts and says how many', async () => {
+    await runDesignAction(h.site, { action: 'start' })
+    const { WORDS } = await import('@/lib/showcase/words')
+    const { openTexts, writeWords } = await import('@controller/lib/showcase-builder/write-words')
+    h.site.business = { ...h.site.business, about: 'We bake every morning in our own oven.' }
+    h.site.content = {
+      ...h.site.content,
+      words: Object.fromEntries(WORDS.map(w => [w.key, 'A text'])),
+      services: h.site.content.services.map((s: any) => ({ ...s, description: 'Made fresh.' })),
+      faqs: [{ q: 'Do you take orders?', a: 'Yes, a day ahead.' }],
+    }
+    vi.mocked(writeWords).mockImplementation(async site => ({ ok: true, site, written: 7 }))
+    expect(await runDesignAction(h.site, { action: 'write', notes: 'mention home visits' })).toMatchObject({ ok: false, status: 409, code: 'all_written' })
+    expect(writeWords).not.toHaveBeenCalled()
+    await runDesignAction(h.site, { action: 'word', key: 'cta', text: 'Order a cake' })
+    expect(h.site.content.typed).toEqual(['cta'])
+    expect(openTexts(h.site, { fresh: true }).words).not.toContain('cta')
+    expect(openTexts(h.site, { fresh: true }).words).toContain('lead')
+    const again = await runDesignAction(h.site, { action: 'write', fresh: true } as any)
+    expect(again.ok && again.state.wrote).toBe(7)
+    expect(vi.mocked(writeWords).mock.calls[0][1]).toMatchObject({ fresh: true })
+    // A text written for them is theirs no more.
+    const { setWord } = await import('@controller/lib/showcase-builder/design')
+    await setWord(h.site, 'cta', 'Order today')
+    expect(h.site.content.typed).toBeUndefined()
+  })
+
+  it('writes no words with nothing open, and counts every text it writes', async () => {
+    const real = await vi.importActual<typeof import('@controller/lib/showcase-builder/write-words')>('@controller/lib/showcase-builder/write-words')
+    const { askJson } = await import('@/lib/site/studio/ai')
+    vi.mocked(askJson).mockResolvedValue({
+      words: { headline: 'Fresh bakes every morning', cta: 'Order a cake' },
+      services: [{ title: 'Birthday cakes', description: 'Cakes made to order for birthdays.' }],
+      questions: [{ q: 'Do you take orders?', a: 'Yes, a day ahead.' }],
+    })
+    const r = await real.writeWords(h.site)
+    expect(r.ok && r.written).toBe(2 + 1 + h.site.content.faqs.length)
+    vi.mocked(askJson).mockClear()
+    const { WORDS } = await import('@/lib/showcase/words')
+    const full = { ...h.site, content: { ...h.site.content, words: Object.fromEntries(WORDS.map(w => [w.key, 'A text'])), services: h.site.content.services.map((s: any) => ({ ...s, description: 'Made fresh.' })) } }
+    expect(await real.writeWords(full)).toMatchObject({ ok: true, written: 0 })
+    expect(askJson).not.toHaveBeenCalled()
   })
 
   it('a word answers the state with it written', async () => {
