@@ -82,4 +82,11 @@ describe('redactValue', () => {
     expect(out.err).toMatchObject({ type: 'Error', message: 'bad [email]', code: '23505', detail: 'Key (email)=([email])' })
     expect(out.err.stack).not.toContain('asha@')
   })
+
+  it("keeps Next's digest, so the reference on a fault page is found in the log", () => {
+    for (const digest of ['2754391877', '4294967295@E394', '1803']) {
+      const out = redactValue({ err: Object.assign(new Error('render failed'), { digest }) }) as Record<string, any>
+      expect(out.err.digest).toBe(digest)
+    }
+  })
 })

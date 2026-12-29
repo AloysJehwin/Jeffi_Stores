@@ -5,18 +5,19 @@ import type { ReactNode } from 'react'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { LookIcon, LookNote, NoSlot, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import { StaggerItem } from '../../_ui/motion'
+import { cardCls, cardTitleCls, labelCls, tileCls } from './surface'
 
-/** The console's card. `title` is its eyebrow heading; `action` sits on the heading's right (a link or button).
+/** The console's card. `title` is its heading; `action` sits on the heading's right (a link or button).
  *  `lift` rises under the pointer (not for cards that open dialogs); `zari` draws the gold thread along the top. */
 export function Card({ title, action, children, className = '', lift = false, zari = false }: { title?: string; action?: ReactNode; children: ReactNode; className?: string; lift?: boolean; zari?: boolean }) {
   const { look, attrs } = useOwnCard()
   return (
-    <section {...attrs} data-card="" data-anchor={title ? 'section' : undefined} className={`rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 ${zari ? 'relative' : ''} ${lift ? 'ecom-lift' : ''} ${className}`}>
+    <section {...attrs} data-card="" data-anchor={title ? 'section' : undefined} className={`${cardCls} ${zari ? 'relative' : ''} ${lift ? 'ecom-lift' : ''} ${className}`}>
       {zari && <span aria-hidden className="ecom-zari absolute inset-x-6 -top-px block" />}
       {(title || action) && (
         <div className="group/anchor mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && (
-            <h2 className="min-w-0 break-words text-xs font-semibold text-foreground-muted uppercase tracking-widest">
+            <h2 className={cardTitleCls}>
               {title}
               <LookNote look={look} />
               <AnchorLink label={title} />
@@ -42,11 +43,11 @@ export function Row({ label, value, mono = false }: { label: string; value: Reac
 /** The console's one KPI tile (Overview, Ledger, Wallet): a label over a figure. The accent one carries the gold thread. */
 export function StatTile({ label, value, accent = false, sub, className = '' }: { label: string; value: ReactNode; accent?: boolean; sub?: ReactNode; className?: string }) {
   const { look, attrs } = useOwnCard()
-  const cls = `min-w-0 rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5 ${accent ? 'relative' : ''} ${className}`
+  const cls = `${tileCls} ${accent ? 'relative' : ''} ${className}`
   const inner = (
     <>
       {accent && <span aria-hidden className="ecom-zari absolute inset-x-4 -top-px block" />}
-      <div className="text-xs text-foreground-muted uppercase tracking-widest mb-2 break-words">
+      <div className={`${labelCls} mb-2 break-words`}>
         <LookIcon look={look} />
         {label}
         <LookNote look={look} />

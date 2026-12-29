@@ -252,6 +252,8 @@ export function withLiveWindow<T extends { waWindowExpiresAt: string | null }>(c
   return { ...chat, waWindowExpiresAt: new Date(until).toISOString() }
 }
 
+// The chat languages: every shop language (Arabic and Urdu read right to left) and India's other big ones. A chat
+// language is one to pick; telling it from a message is translate.ts's, which keeps the ones from abroad to stores abroad.
 export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: string }> = [
   { code: 'en', label: 'English', native: 'English' },
   { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
@@ -265,11 +267,14 @@ export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: str
   { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
   { code: 'ur', label: 'Urdu', native: 'اردو' },
   { code: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ' },
+  ...(['es', 'pt', 'fr', 'de', 'id', 'ar'] as const).map(code => ({ code, label: LOCALE_INFO[code].english, native: LOCALE_INFO[code].label })),
 ]
 
 export const isSupportLanguage = (code: unknown): code is string =>
   typeof code === 'string' && SUPPORT_LANGUAGES.some(l => l.code === code)
 
-// A shop language from abroad (German, Arabic...) is named from the language table; it is no support language to pick.
+/** The first of these that is a chat language: the choice remembered, then the page's, then the device's. */
+export const firstSupportLanguage = (...codes: Array<string | null | undefined>): string | null => codes.find(isSupportLanguage) ?? null
+
 export const languageLabel = (code: string | null | undefined) =>
   SUPPORT_LANGUAGES.find(l => l.code === code)?.label ?? (isLocale(code) ? LOCALE_INFO[code].english : code) ?? ''

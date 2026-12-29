@@ -8,6 +8,7 @@ import { Bot, Paperclip, Phone, Workflow } from 'lucide-react'
 import { Badge } from '@/components/admin/kit/core'
 import { humanize } from '@/components/admin/kit/status'
 import type { TeamWaMessage } from '@controller/lib/team-whatsapp/types'
+import Translated from './Translated'
 
 const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true }
 
@@ -21,8 +22,8 @@ export function useClock(): (iso: string) => string {
 // i18n-keys: controller.console.teamWa.sender.*
 
 /** One entry of a lead's timeline: an AI call, a system line, or a message tagged with who sent it. `mark` (the channel
- *  in Support's All view) goes first on its line. */
-export default function TeamWaMessageRow({ m, me, mark }: { m: TeamWaMessage; me: string | null; mark?: ReactNode }) {
+ *  in Support's All view) goes first on its line; `translation`, the lead's words in the member's language. */
+export default function TeamWaMessageRow({ m, me, mark, translation }: { m: TeamWaMessage; me: string | null; mark?: ReactNode; translation?: string }) {
   const t = useTranslations('controller.console')
   const f = createFormatters(useLocale())
 
@@ -101,7 +102,7 @@ export default function TeamWaMessageRow({ m, me, mark }: { m: TeamWaMessage; me
             <Paperclip className="h-3 w-3 shrink-0" /> <span className="min-w-0 break-all">{m.media.name ?? t('support.conversation.attachment')}</span>
           </a>
         ) : null}
-        {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
+        {m.body && <Translated text={m.body} translation={translation} className="whitespace-pre-wrap break-words" />}
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
           {mark}
           {sender}

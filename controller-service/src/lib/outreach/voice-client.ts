@@ -88,6 +88,13 @@ export async function injectToolResult(callId: string, r: { tool: string; toolCa
   return status === 200 && json.ok === true
 }
 
+/** A change to their site for the live call (call-news.ts); false when the call is no longer live. */
+export async function injectChange(callId: string, change: Record<string, unknown>): Promise<boolean> {
+  if (callSimulatorOn()) return false
+  const { status, json } = await post(`/calls/${encodeURIComponent(callId)}/inject`, { change }, 10_000)
+  return status === 200 && json.ok === true
+}
+
 const VOICE_SERVICES = new Set(['voice', 'voice-service'])
 
 /** The voice-service caller of an internal call route, or null. A token bound to another call is refused. */

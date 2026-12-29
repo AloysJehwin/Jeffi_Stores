@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { createFormatters } from '@jeffi/i18n'
@@ -15,10 +15,11 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
-import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
+import PickupHistoryTable from './_components/PickupHistoryTable'
+import { ColumnsMenu } from '@/components/admin/kit/columns-menu'
 import Ltr from '@/components/ui/Ltr'
 
 type DefaultWarehouse = {
@@ -29,7 +30,7 @@ type DefaultWarehouse = {
   originPincode: string
 }
 
-type EligibleOrder = {
+export type EligibleOrder = {
   id: string
   order_number: string
   awb_number: string
@@ -41,7 +42,7 @@ type EligibleOrder = {
   postal_code: string
 }
 
-type PickupRequest = {
+export type PickupRequest = {
   id: string
   pickup_id: string | null
   pickup_date: string
@@ -69,20 +70,6 @@ const ORDER_SORT: Record<string, (o: EligibleOrder) => string | number> = {
   destination: o => [o.city, o.state, o.postal_code].filter(Boolean).join(', ').toLowerCase(),
   placed: o => new Date(o.created_at).getTime(),
   status: o => o.status || '',
-}
-const pickupColumns = (t: (key: string, v?: Record<string, string>) => string, carrier: string): SortCol[] => [
-  { key: 'pickup_date', label: t('delhivery.col.pickupDate'), type: 'date' },
-  { key: 'pickup_id', label: t('delhivery.col.delhiveryId', { carrier }) },
-  { key: 'awbs', label: 'AWBs', type: 'number' },
-  { key: 'created_at', label: t('delhivery.col.requestedAt'), type: 'date' },
-  { key: 'status', label: t('delhivery.col.status') },
-]
-const PICKUP_SORT: Record<string, (r: PickupRequest) => string | number> = {
-  pickup_date: r => new Date(r.pickup_date).getTime(),
-  pickup_id: r => r.pickup_id || '',
-  awbs: r => r.awb_count,
-  created_at: r => new Date(r.created_at).getTime(),
-  status: r => r.pickup_status || 'pending',
 }
 
 /** In-memory sort of a fully loaded list by its header's key; no key keeps the API's order. */
@@ -160,13 +147,14 @@ export default function DelhiveryPageClient({
   const formatters = createFormatters(useLocale())
   const dayTime = (v: string) => formatters.date(v, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   const ORDER_COLS = orderColumns(t)
-  const PICKUP_COLS = pickupColumns(t, carrierLabel)
   const STATUS_OPTIONS: { value: PickupRequest['pickup_status']; label: string }[] = [
     { value: 'pending', label: tc('status.pending') },
     { value: 'picked_up', label: t('delhivery.pickedUpOption') },
     { value: 'failed', label: tc('status.failed') },
   ]
   const canWrite = useCanWrite('delhivery:write')
+  // The pickups list's own columns are read and kept under its list, which takes warehouse read.
+  const canColumns = useHasScope('warehouses:read')
   const [orders, setOrders] = useState<EligibleOrder[]>([])
   const [pickupHistory, setPickupHistory] = useState<PickupRequest[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -194,11 +182,8 @@ export default function DelhiveryPageClient({
   // The endpoint already caps these (100 eligible orders, 20 pickups); the pickup request spans the
   // whole eligible set, so they arrive in one payload and are shown 10 at a time.
   const orderSort = useListSort('eligible')
-  const pickupSort = useListSort('pickups')
   const sortedOrders = useMemo(() => sortRows(orders, orderSort.sort, orderSort.dir, ORDER_SORT), [orders, orderSort.sort, orderSort.dir])
-  const sortedHistory = useMemo(() => sortRows(pickupHistory, pickupSort.sort, pickupSort.dir, PICKUP_SORT), [pickupHistory, pickupSort.sort, pickupSort.dir])
   const { shown: pagedOrders, pager: ordersPager } = usePagedRows(sortedOrders, 10, `${orderSort.sort}|${orderSort.dir}`)
-  const { shown: pagedHistory, pager: historyPager } = usePagedRows(sortedHistory, 10, `${pickupSort.sort}|${pickupSort.dir}`)
 
   // Quiet: no skeleton and an error keeps the rows; keepSelection (live refresh) keeps the ticks on rows still listed.
   const loadData = (quiet = false, keepSelection = false) => {
@@ -632,267 +617,37 @@ export default function DelhiveryPageClient({
                 </button>
               )}
               <ExportButton exportKey="delhivery.pickups" />
+              {canColumns && <ColumnsMenu list="pickups" />}
             </div>
           </div>
-          <div className="md:hidden px-4 py-4 space-y-3">
-            <MobileSort cols={PICKUP_COLS} ns="pickups" />
-            <PickupHistoryMobileList
-              requests={pagedHistory}
+          {/* The cards keep the padding they had; the table sits flush. */}
+          <div className="max-md:px-4 max-md:pt-4">
+            <PickupHistoryTable
+              rows={pickupHistory}
+              carrierLabel={carrierLabel}
               canWrite={canWrite}
+              orders={orders}
               statusStyles={STATUS_STYLES}
               statusOptions={STATUS_OPTIONS}
               downloadingId={downloadingId}
               refreshingId={refreshingId}
               updatingId={updatingId}
+              today={todayIST()}
+              resched={resched}
+              setResched={setResched}
+              addAwbFor={addAwbFor}
+              setAddAwbFor={setAddAwbFor}
+              addAwbOrderId={addAwbOrderId}
+              setAddAwbOrderId={setAddAwbOrderId}
+              addAwbLoading={addAwbLoading}
               onDownloadLabels={handleDownloadLabels}
               onRefresh={handleRefresh}
               onStatusChange={handleStatusChange}
+              onCancel={handleCancel}
+              onReschedule={handleReschedule}
+              onAddAwb={handleAddAwb}
             />
-            {canWrite &&
-              pagedHistory
-                .filter(r => r.pickup_status === 'pending')
-                .map(r => (
-                  <div key={`${r.id}-m`} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-mono text-foreground-secondary">{r.pickup_id ?? r.id.slice(0, 8)}</span>
-                    <button type="button" onClick={() => setResched(resched?.id === r.id ? null : { id: r.id, date: r.pickup_date.slice(0, 10), slot: '14:00' })} className="h-control px-3 rounded-lg border border-border-default text-foreground-secondary">{tw('pickups.reschedule')}</button>
-                    <button type="button" onClick={() => handleCancel(r.id)} className="h-control px-3 rounded-lg border border-red-500/40 text-red-600">{tw('pickups.cancel')}</button>
-                  </div>
-                ))}
           </div>
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border-default bg-surface-secondary">
-                  {PICKUP_COLS.map(c => (
-                    <SortTh key={c.key} ns="pickups" col={c} className={`px-4 py-3 font-medium text-foreground-secondary ${c.key === 'created_at' ? 'hidden lg:table-cell' : ''}`} />
-                  ))}
-                  <th className="px-4 py-3 text-end font-medium text-foreground-secondary">{t('delhivery.history.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedHistory.map(req => {
-                  const awbs = req.awbs ?? []
-                  const status = req.pickup_status || 'pending'
-                  return (
-                    <Fragment key={req.id}>
-                      <tr className="border-b border-border-default last:border-0 hover:bg-surface-secondary/50">
-                        <td className="px-4 py-3 text-foreground font-medium whitespace-nowrap">
-                          {formatters.date(req.pickup_date, { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-foreground-secondary">
-                          {req.pickup_id ?? <span className="italic text-foreground-muted">—</span>}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1">
-                            {awbs.map(awb => (
-                              <span
-                                key={awb}
-                                className="px-1.5 py-0.5 rounded bg-surface-secondary font-mono text-xs text-foreground"
-                              >
-                                {awb}
-                              </span>
-                            ))}
-                            <span className="text-xs text-foreground-secondary self-center">({req.awb_count})</span>
-                          </div>
-                        </td>
-                        <td className="hidden px-4 py-3 text-foreground-secondary whitespace-nowrap lg:table-cell">
-                          {dayTime(req.created_at)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${STATUS_STYLES[status] ?? STATUS_STYLES.pending}`}
-                          >
-                            {pickupStatusWord(t, status)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center justify-end gap-2 lg:flex-nowrap">
-                            {awbs.length > 0 && (
-                              <button
-                                onClick={() => handleDownloadLabels(req)}
-                                disabled={downloadingId === req.id}
-                                title={t('delhivery.history.labelsTitle')}
-                                className="h-control px-3 flex items-center gap-1.5 rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors whitespace-nowrap"
-                              >
-                                {downloadingId === req.id ? (
-                                  <svg className="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
-                                    <circle
-                                      className="opacity-25"
-                                      cx="12"
-                                      cy="12"
-                                      r="10"
-                                      stroke="currentColor"
-                                      strokeWidth="4"
-                                    />
-                                    <path
-                                      className="opacity-75"
-                                      fill="currentColor"
-                                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                                    />
-                                  </svg>
-                                ) : (
-                                  <svg
-                                    className="w-3.5 h-3.5"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={2}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                    />
-                                  </svg>
-                                )}
-                                <span className="text-sm font-medium">{t('delhivery.history.labels')}</span>
-                              </button>
-                            )}
-                            {req.pickup_status === 'pending' && (
-                              <button
-                                onClick={() => handleRefresh(req)}
-                                disabled={refreshingId === req.id}
-                                title={t('delhivery.history.pollTitle')}
-                                aria-label={t('delhivery.history.pollTitle')}
-                                className="h-control w-8 shrink-0 flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors"
-                              >
-                                <svg
-                                  className={`w-3.5 h-3.5 ${refreshingId === req.id ? 'animate-spin' : ''}`}
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={2}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                  />
-                                </svg>
-                              </button>
-                            )}
-                            {req.pickup_status === 'pending' && canWrite && (
-                              <>
-                                <button
-                                  onClick={() => setResched(resched?.id === req.id ? null : { id: req.id, date: req.pickup_date.slice(0, 10), slot: '14:00' })}
-                                  className="h-control px-3 rounded-lg border border-border-default text-sm text-foreground-secondary hover:text-foreground hover:border-accent-500 transition-colors whitespace-nowrap"
-                                >
-                                  {tw('pickups.reschedule')}
-                                </button>
-                                <button
-                                  onClick={() => handleCancel(req.id)}
-                                  title={tw('pickups.cancelNote')}
-                                  className="h-control px-3 rounded-lg border border-red-500/40 text-sm text-red-600 hover:bg-red-500/10 transition-colors whitespace-nowrap dark:text-red-400"
-                                >
-                                  {tw('pickups.cancel')}
-                                </button>
-                              </>
-                            )}
-                            {req.pickup_status === 'pending' && orders.length > 0 && canWrite && (
-                              <button
-                                onClick={() => {
-                                  setAddAwbFor(addAwbFor === req.id ? null : req.id)
-                                  setAddAwbOrderId('')
-                                }}
-                                className="hidden lg:inline-flex items-center justify-center h-control px-3 rounded-lg text-sm font-medium bg-surface border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 transition-colors whitespace-nowrap"
-                              >
-                                {t('delhivery.history.addAwb')}
-                              </button>
-                            )}
-                            {req.pickup_status !== 'picked_up' && canWrite && (
-                              <AdminSelect
-                                sm
-                                value={req.pickup_status}
-                                disabled={updatingId === req.id}
-                                options={STATUS_OPTIONS}
-                                onChange={val => handleStatusChange(req, val as PickupRequest['pickup_status'])}
-                              />
-                            )}
-                            {updatingId === req.id && (
-                              <svg
-                                className="animate-spin w-3.5 h-3.5 text-foreground-secondary"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                              >
-                                <circle
-                                  className="opacity-25"
-                                  cx="12"
-                                  cy="12"
-                                  r="10"
-                                  stroke="currentColor"
-                                  strokeWidth="4"
-                                />
-                                <path
-                                  className="opacity-75"
-                                  fill="currentColor"
-                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                                />
-                              </svg>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                      {resched?.id === req.id && (
-                        <tr key={`${req.id}-resched`} className="bg-surface-secondary border-b border-border-default">
-                          <td colSpan={6} className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-3">
-                              <DatePicker value={resched.date} min={todayIST()} onChange={d => setResched(r => r && { ...r, date: d })} />
-                              <AdminSelect sm value={resched.slot} onChange={v => setResched(r => r && { ...r, slot: v })} options={['10:00', '12:00', '14:00', '16:00', '18:00'].map(v => ({ value: v, label: v }))} className="w-24" />
-                              <button onClick={handleReschedule} className="h-control px-3 text-xs font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white whitespace-nowrap">
-                                {tw('pickups.confirmReschedule')}
-                              </button>
-                              <button onClick={() => setResched(null)} className="h-control px-3 text-xs font-medium rounded-lg border border-border-default text-foreground-secondary hover:text-foreground">
-                                {tc('actions.cancel')}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                      {addAwbFor === req.id && (
-                        <tr key={`${req.id}-add`} className="bg-surface-secondary border-b border-border-default">
-                          <td colSpan={6} className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-3">
-                              <label className="text-xs font-medium text-foreground-secondary whitespace-nowrap w-full sm:w-auto">
-                                {t('delhivery.history.addOrderTo')}
-                              </label>
-                              <AdminSelect
-                                sm
-                                value={addAwbOrderId}
-                                placeholder={t('delhivery.history.selectOrder')}
-                                options={orders.map(o => ({
-                                  value: o.id,
-                                  label: `#${o.order_number || o.id.slice(0, 8)} · ${o.awb_number} · ${o.customer_name}`,
-                                }))}
-                                onChange={val => setAddAwbOrderId(val)}
-                                className="flex-1"
-                              />
-                              <button
-                                onClick={() => handleAddAwb(req.id)}
-                                disabled={!addAwbOrderId || addAwbLoading}
-                                className="h-control px-3 text-xs font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50 transition-colors whitespace-nowrap"
-                              >
-                                {addAwbLoading ? t('delhivery.adding') : tc('actions.confirm')}
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setAddAwbFor(null)
-                                  setAddAwbOrderId('')
-                                }}
-                                className="h-control px-3 text-xs font-medium rounded-lg border border-border-default text-foreground-secondary hover:text-foreground transition-colors"
-                              >
-                                {tc('actions.cancel')}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          <Pager control={historyPager} noun={t('delhivery.history.pickupsNoun')} className="px-4 pb-3 sm:px-5" />
         </div>
       )}
     </div>

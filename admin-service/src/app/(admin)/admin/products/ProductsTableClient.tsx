@@ -119,8 +119,7 @@ function PriceCell({ product }: { product: any }) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
-  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
-  const shown = (n: unknown) => (india ? `Rs. ${rs(n)}` : f.money(Number(n || 0)))
+  const shown = (n: unknown) => f.money(Number(n || 0))
   const price = product.has_variants ? product.variant_min_price : product.base_price
   const mrp = product.has_variants ? product.variant_min_mrp : product.mrp
   return (
@@ -313,7 +312,7 @@ export default function ProductsTableClient({
     { key: 'price', label: t('products.columns.price'), sortParam: 'price', num: true, render: product => <PriceCell product={product} /> },
     { key: 'stock', label: t('products.columns.stock'), sortParam: 'stock', render: product => <StockCell product={product} /> },
     {
-      key: 'status',
+      key: 'status', exportKey: 'active',
       label: t('products.columns.status'),
       sortParam: 'status',
       render: product => {
@@ -355,6 +354,8 @@ export default function ProductsTableClient({
         rowKey={p => p.id}
         hide={p => gone.has(String(p.id))}
         exportKey="products"
+        ownColumns={{ list: 'products' }}
+        cardHead={{ title: 'name', status: 'status', amount: 'price' }}
         total={total}
         page={page}
         pageSize={pageSize}

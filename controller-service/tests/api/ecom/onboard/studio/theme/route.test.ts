@@ -49,10 +49,16 @@ describe('POST /api/ecom/onboard/studio/theme', () => {
     expect(m.open).not.toHaveBeenCalled()
   })
 
+  it('refuses a Showcase, which wears its ready-made designs, and opens nothing', async () => {
+    const res = await post({ action: 'apply', theme: 'minimalist.ocean' }, '?product=showcase')
+    expect(res.status).toBe(410)
+    expect(m.open).not.toHaveBeenCalled()
+  })
+
   it('opens the studio', async () => {
     const res = await post({ action: 'open' })
     expect(res.status).toBe(200)
-    expect(m.open).toHaveBeenCalledWith('o-1', 'store', null)
+    expect(m.open).toHaveBeenCalledWith('o-1', 'store')
     expect(m.apply).not.toHaveBeenCalled()
   })
 

@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cleanAnswers } from '@/lib/site/studio'
-import { aiUnavailable, fail, readJson, studioOwner, studioProductOf, studioSiteOf, studioView } from '@controller/lib/site-studio/http'
+import { aiUnavailable, fail, readJson, showcaseElsewhere, studioOwner, studioProductOf, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, getStudioSession, startStudioSession, updateStudioSession } from '@controller/lib/site-studio/sessions'
 import { studioStoreAnswers, studioStoreContext } from '@controller/lib/site-studio/context'
-import { ownedShowcase } from '@controller/lib/showcase-builder/site'
-import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,19 +11,13 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   const owner = await studioOwner(request)
   if (owner instanceof NextResponse) return owner
+  if (studioProductOf(request) === 'showcase') return showcaseElsewhere()
   const down = await aiUnavailable()
   if (down) return down
   const body = (await readJson(request)) ?? {}
   const restart = body.restart === true
-  const product = studioProductOf(request)
-  const current = await getStudioSession(owner.id, product, studioSiteOf(request))
+  const current = await getStudioSession(owner.id)
   if (restart && current && buildRunning(current)) return fail('Your site is being built. Wait for it to finish first.', 409)
-  // A Showcase site's studio starts from its Details (saved first, as the draft site; ?site= names it).
-  if (product === 'showcase') {
-    const site = await ownedShowcase(owner.id, studioSiteOf(request))
-    if (!site) return fail('Save your business details first.', 409)
-    return NextResponse.json(studioView(await startShowcaseStudio(owner.id, site, restart)))
-  }
   let session = await startStudioSession(owner.id, restart)
   if (!Object.keys(session.answers ?? {}).length) {
     const store = await studioStoreContext(owner.id)
@@ -37,5 +29,5 @@ export async function POST(request: NextRequest) {
     })
     session = (await updateStudioSession(session.id, { answers: answers as unknown as Record<string, unknown> })) ?? session
   }
-  return NextResponse.json(studioView(session))
+  return NextResponse.json(await studioView(session))
 }

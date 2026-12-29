@@ -1,12 +1,32 @@
 import { triggersOfType } from '../graph'
+import { parseInputs } from '../inputs'
+import { currentRunLog } from '../run-log'
 import { outreachPool } from '../../db'
+import { readableInputs } from '../../notes-fields'
+import { readNotes } from '../../notes-read'
 import type { OutreachContact } from '../../types'
 import type { NodeExecutor } from './types'
 
-// A trigger only hands its run's trigger data to the next node.
+// A trigger hands its run's trigger data to the next node. With "Read the notes" on, what the notes say first fills the
+// inputs still empty (address, hours, rating…), so every later step and the site see it as given.
 const start: NodeExecutor = {
   async execute(ctx) {
-    return { kind: 'next', port: 'out', output: { ...(ctx.run.context.trigger.data ?? {}) } }
+    const data = { ...(ctx.run.context.trigger.data ?? {}) } as Record<string, unknown>
+    const notes = typeof data.notes === 'string' ? data.notes : ''
+    const on = ctx.config.readNotes === true || ctx.config.readNotes === 'true'
+    const names = on && notes.trim() ? readableInputs(parseInputs(ctx.node.config?.inputs).map(i => i.name)) : []
+    if (!names.length) return { kind: 'next', port: 'out', output: data }
+    const r = await readNotes(notes, data, names)
+    const fields = Object.keys(r.found)
+    if (!fields.length && !r.dropped.length && !r.error) return { kind: 'next', port: 'out', output: data }
+    currentRunLog()?.add({
+      level: r.error ? 'warn' : 'info',
+      kind: 'log',
+      message: r.error ? 'The notes could not be read (the AI was not reached); the run goes on with the inputs as given' : fields.length ? `Read from the notes: ${fields.join(', ')}` : 'Nothing new in the notes',
+      data: { found: r.found, dropped: r.dropped },
+    })
+    const notesRead = { found: r.found, dropped: r.dropped, ...(r.error ? { error: r.error } : {}) }
+    return { kind: 'next', port: 'out', output: { ...data, ...r.found, notesRead }, input: r.found }
   },
 }
 
@@ -15,7 +35,7 @@ export const TRIGGER_NODES: Record<string, NodeExecutor> = {
   'trigger.list': start,
   'trigger.event': start,
   'trigger.webhook': start,
-  // schedule: { scheduledFor, firedAt, timezone }; message: { text, messageId, hasMedia, buttonId, phone }.
+  // schedule: { scheduledFor, firedAt, timezone }; message: { text, messageId, hasMedia, media, mediaUrl, mediaKind, buttonId, phone }.
   'trigger.schedule': start,
   'trigger.message': start,
 }
@@ -27,6 +47,12 @@ export interface InboundMessage {
   messageId: string | null
   hasMedia?: boolean
   buttonId?: string | null
+  /** The kept files (reply-media.ts replyMediaFields), and a shared place or contact card. */
+  media?: unknown[]
+  mediaUrl?: string
+  mediaKind?: string
+  location?: unknown
+  contacts?: unknown[]
 }
 
 /** Whether a message passes a trigger.message node's filter: a button reply (any, or one button id) when event is 'button'; else any, a keyword it contains or starts with (comma separated), or a regex (case ignored). */
@@ -85,7 +111,18 @@ export async function startMessageTriggeredRuns(contact: OutreachContact, m: Inb
         subject: { type: 'contact', id: contact.id },
         source: 'message',
         sourceRef: m.messageId ? `msg:${m.messageId}` : null,
-        triggerData: { text: m.text, messageId: m.messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null, phone: contact.phone },
+        triggerData: {
+          text: m.text,
+          messageId: m.messageId,
+          hasMedia: !!m.hasMedia,
+          media: m.media ?? [],
+          mediaUrl: m.mediaUrl ?? '',
+          mediaKind: m.mediaKind ?? '',
+          ...(m.location ? { location: m.location } : {}),
+          ...(m.contacts?.length ? { contacts: m.contacts } : {}),
+          buttonId: m.buttonId ?? null,
+          phone: contact.phone,
+        },
       }).catch(() => null)
       if (res && 'run' in res) started++
     }

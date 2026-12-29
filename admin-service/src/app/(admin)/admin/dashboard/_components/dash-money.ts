@@ -7,10 +7,10 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export type DashMoney = { rs: (n: number) => string; rsCompact: (n: number) => string; numStr: (n: number) => string }
 
-/** India keeps the kit's amounts as they were; a store abroad gets whole amounts in its own currency, short from
- *  100,000 up, and its own digit grouping. */
+/** India gets the kit's amounts, short in lakh and crore; a store abroad gets whole amounts in its own currency, short
+ *  from 100,000 up, and its own digit grouping. */
 export function dashMoney(india: boolean, f: Formatters, currency: string): DashMoney {
-  if (india) return { rs, rsCompact, numStr }
+  if (india) return { rs: n => rs(n, currency), rsCompact: n => rsCompact(n, currency), numStr }
   const whole = (n: number) => f.money(Math.round(n), { fractionDigits: 0 })
   return {
     rs: whole,

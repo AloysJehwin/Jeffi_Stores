@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ query: vi.fn(), record: vi.fn() }))
+const m = vi.hoisted(() => ({ query: vi.fn(), record: vi.fn(), leftFiles: vi.fn(async () => 0) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: m.query }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: m.record }))
+vi.mock('@controller/lib/outreach/reply-files', () => ({ eraseLeftFiles: m.leftFiles }))
 
 import { cleanupWorkflowData, getGlobalSettings, updateGlobalSettings } from '@controller/lib/outreach/workflows/retention'
 
@@ -52,13 +53,14 @@ describe('workflow retention', () => {
     m.query.mockResolvedValueOnce({ rows: [] })
     expect(await cleanupWorkflowData()).toBeNull()
     expect(m.query).toHaveBeenCalledTimes(1)
+    expect(m.leftFiles).not.toHaveBeenCalled()
   })
 
   it('force purges runs and executions and records the counts', async () => {
     m.query
       .mockResolvedValueOnce({ rows: [{ retention_days: 14 }] })
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [], rowCount: 5 })
+      .mockResolvedValueOnce({ rows: ['r1', 'r2', 'r3', 'r4', 'r5'].map(id => ({ id })) })
       .mockResolvedValueOnce({ rows: [], rowCount: 2 })
       .mockResolvedValueOnce({ rows: [] })
     const now = new Date('2026-12-03T00:00:00.000Z')
@@ -67,10 +69,20 @@ describe('workflow retention', () => {
     expect(JSON.parse(m.query.mock.calls[4][1][0])).toEqual({ runs: 5, executions: 2, at: now.toISOString() })
   })
 
+  it('tries again for the files of erased contacts, and a failure there is only logged', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    m.query.mockResolvedValue({ rows: [], rowCount: 0 }).mockResolvedValueOnce({ rows: [{ retention_days: 14 }] })
+    m.leftFiles.mockRejectedValueOnce(new Error('storage down'))
+    expect(await cleanupWorkflowData()).toMatchObject({ runs: 0, executions: 0 })
+    expect(m.leftFiles).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls.map(c => c[0])).toEqual(['[outreach] files of erased contacts are still there:'])
+  })
+
   it('keeps annotated runs past retention', async () => {
     m.query.mockResolvedValue({ rows: [{ retention_days: 14 }], rowCount: 0 })
     await cleanupWorkflowData({ force: true })
-    const del = m.query.mock.calls.map(c => String(c[0])).find(s => s.startsWith('DELETE FROM workflow_runs'))!
+    const del = m.query.mock.calls.map(c => String(c[0])).find(s => s.includes('DELETE FROM workflow_runs'))!
     expect(del).toContain('r.annotation IS NULL')
+    for (const t of ['workflow_steps', 'workflow_run_logs', 'workflow_run_data', 'workflow_run_branches']) expect(del).toContain(`DELETE FROM ${t} WHERE run_id IN (SELECT id FROM gone)`)
   })
 })

@@ -17,16 +17,33 @@ up and cut production over to it.
 | `bootstrap/smoke.sh` | Per service: the platform pod's own health check (the Next apps' reporting the release commit), its public host, and the same in every store that runs it |
 | `bootstrap/release-job.py` | A one-off Job from a platform Deployment's pod (release image, env, secrets); the DB stage runs the tenant fan-out in the release's controller this way |
 | `db/` | Production DB release scripts: `release-db.sh` (`--flagship`, `--tenants`), `upgrade-check.sh` (both database stages on a copy of what is live; CI runs it on every pull request and before the approval, so a migration needs no mark), backup, schema, control-plane merge, secrets, tenant fan-out (`40-tenant-fanout.sh`), seeds; see `docs/GO_LIVE_RUNBOOK.md` |
-| `platform/` | Traefik config, cert-manager + wildcard, mTLS edge, the controller/messaging/document/public-api services, Redis, CronJobs, Coroot + Headlamp |
-| `gen-cronjobs.ts` | Regenerates `platform/cronjobs.yaml` from `packages/store-core/src/lib/shared/cron-jobs.ts` (a test fails on drift) |
+| `platform/` | Traefik config, cert-manager + wildcard, mTLS edge, the controller/messaging/document/public-api services, Redis, the cron runner, Coroot + Headlamp |
+| `gen-cronjobs.ts` | Regenerates `../cron-jobs.json` (the cron runner's jobs) and `platform/cronjobs.yaml` from `packages/store-core/src/lib/shared/cron-jobs.ts` (a test fails on drift) |
+| `bootstrap/cron-mode.sh` | Says who starts the scheduled jobs, or switches: `runner` (normal) or `cronjobs` (the way back) |
 | `../aws/edge/` | The site distribution's edge page cache, WAF and origin secret (`site-cdn.sh`), run by hand; `cloudfront-ranges.sh` checks the CloudFront ranges in `platform/10-traefik.yaml` and `30-edge.yaml`. Runbook: `deploy/aws/edge/README.md` |
 
-**Crons.** One CronJob per `CRON_JOBS` entry, in `jeffi`. A job with a `tenantScope` (the nightly Google Merchant and
+**Crons.** One pod in `jeffi`, `jeffi-stores-cron-runner` (`../cron-runner.mjs`, the controller's image), starts every
+`CRON_JOBS` entry at its minute (IST), spread over the minute's first 50 seconds, and waits while the controller is away.
+A claim per job and minute in Redis keeps a job from starting twice while two runners overlap in a rollout. A run that a
+restart of the controller cut off is made again, three times at most; one that was lost with its runner is made up by the
+next, once the records show that nobody did it. A job's time limit is shorter than its interval. The runner is ready only
+when the controller takes its secret (`GET /api/internal/cron-record`), so a release with a wrong one falls back to the
+CronJobs. `/status` on port 8080 lists what runs, waits and keeps failing (three failures in a row are an `error` log
+line); Coroot's own rule about unavailable instances reports a runner that is down.
+
+The same jobs exist as CronJobs (`platform/cronjobs.yaml`), all suspended: `bash deploy/k8s/bootstrap/cron-mode.sh
+cronjobs` stops the runner and resumes them, until the next release puts the runner back. Do that first when rolling
+back to a release older than the runner, or both would start every job. A release that breaks off without a runner
+resumes them by itself, and one made inside a write freeze (`freeze.sh`) leaves the runner in charge. `ecr-refresh` and `flagship-postgres-backup`
+are ordinary CronJobs: they don't call the controller.
+
+A job with a `tenantScope` (the nightly Google Merchant and
 Amazon feed syncs included) calls `POST /api/cron/fanout` on the controller, which runs it for the flagship
 (`CRON_FLAGSHIP_BASE`) and every active store whose plan grants the scope, at `CRON_STORE_BASE`
 (`{slug}`, `{service}`: the store's `admin-service`, or its old all-in-one `controller-service` for the store
 crons that app serves; anything else on it is reported `skipped`). Bases: `controller-service/src/lib/cron/targets.ts`.
-Platform jobs call their own route. Runs are recorded in the flagship's `site_settings` (`cron_log_{id}`); the
+Platform jobs call their own route. Runs are recorded in the flagship's `site_settings` (`cron_log_{id}`), as failed when
+one store's run failed; a job that outlasts its call (the Google Merchant sync) records its own end in the store. The
 store's page in the ecom admin (Provisioning tab, Scheduled jobs) shows its last result per job. A new store's
 pipeline ends with `connect_crons`: once it is live, the controller calls the store's `GET /api/cron/ping`
 exactly as the fan-out will (Host, `CRON_SECRET`) and checks its database, messaging and documents; unreachable
@@ -53,7 +70,7 @@ Tenant namespaces are **not** in git. The provisioning engine renders them
    - `curl --resolve jeffistores.in:443:32.196.38.130 https://jeffistores.in/api/ready`
    - `curl --resolve admin.jeffistores.in:443:32.196.38.130 https://admin.jeffistores.in/` → TLS handshake failure without a cert; works with `--cert certs/client-cert.pem --key certs/client-key.pem`
    - `https://k8s.jeffistores.in` (hosts-file override) → Coroot; `/headlamp` → token from `kubectl -n observability create token headlamp-viewer`
-   - `kubectl -n jeffi get cronjobs`, then `/api/admin/cron/status` shows runs
+   - `bash deploy/k8s/bootstrap/cron-mode.sh` (the runner at 1, no CronJob active), then `/api/admin/cron/status` shows runs
 8. **Cutover:**
    1. Stop the old in-process cron first: the old box must not double-run jobs. Stop its app containers, or set `IN_PROCESS_CRON=false` in `jeffi/production` and restart.
    2. Switch the CloudFront origin to `ec2-32-196-38-130.compute-1.amazonaws.com`.
@@ -82,11 +99,11 @@ Every release is the same three steps: the images (`jeffi-stores-{controller,sto
 
 **From GitHub (the normal path).** A push to `main` (a squash-merged PR) runs `.github/workflows/ci.yml`. The checks, the nine images (arm runners) and the release notes (the commits since the live commit, and whether a `database/` folder changed) start together; once they pass, `Checks passed` waits on the `production` environment. Approve it there; every stage after it runs in `production-release` (no reviewer, same branches) over an SSM tunnel, and a failure stops what depends on it:
 1. **DB** (one card, two jobs side by side; each runs its schema step, then its migrations):
-   - **DB · AWS · flagship**: `release-db.sh --flagship --schema` → `10-platform-schema.sh` (table ownership, the additive diff of the platform set, `manual.sql`), the control-plane diff and the plan seed (then `15-app-roles.sh` refreshes the grants of `jeffi_app` and `jeffi_scenario_reader`), then `--migrations` (pending files, `schema_migrations`), all on `jeffi_stores`. The diff goes statement by statement (`apply-plan.py`): a table live traffic holds is let go after 3 s and tried again.
+   - **DB · AWS · flagship**: `release-db.sh --flagship --schema` → `10-platform-schema.sh` (table ownership, the additive diff of the platform set), the control-plane diff and the plan seed, `12-manual.sh` (`manual.sql`: foreign keys and triggers on tables of either set; then `15-app-roles.sh` refreshes the grants of `jeffi_app` and `jeffi_scenario_reader`), then `--migrations` (pending files, `schema_migrations`), all on `jeffi_stores`. The diff goes statement by statement (`apply-plan.py`): a table live traffic holds is let go after 3 s and tried again.
    - **DB · AWS · tenants**: `release-db.sh --tenants` → `40-tenant-fanout.sh`: a one-off Job (`tenant-db-<sha>-<half>`, `bootstrap/release-job.py`) from the release's controller image runs the tenant-set schema fan-out, then the tenant migrations, on every active store's database, before any service rolls. The Job runs the controller on its own port and calls `/api/internal/migrations/fanout` and `files-fanout` on it; its log is each store's result, and it is kept a day (`kubectl -n jeffi logs job/tenant-db-<sha>-schema`). `40-tenant-fanout.sh live --report` (`--slug=<slug>` for one store) changes nothing: each store database's tables beyond the tenant set, with row counts, and the tenant tables it lacks. The fan-out reads `tenants`, `tenant_infra` and `tenant_migration_runs` on the flagship while DB · flagship may be changing the control plane: a release that adds a column the fan-out itself reads must ship that column one release earlier.
 2. **Deploy · AWS · prepare**: `store-secret.sh` (`jeffi/store` from `jeffi/production`), `build-secret.sh --check` (warns when `jeffi/production/build` lags `jeffi/production`'s `NEXT_PUBLIC_*` keys), then `rollout.sh <tag> platform prep`: room on the core for the flagship's store pods, the ECR pull secret, and what the services share (namespaces, edge, Redis, RBAC, config, and the `release` ConfigMap new stores take their images from).
 3. **Release · AWS · \<service>** (one card, a column of twelve jobs side by side; each smoke-tests its own service with `smoke.sh <sha> <service> flagship|tenants`):
-   - **controller**: once the flagship's storefront, admin and business run the release (the store paths leave the controller first), the platform routes (`platform/49-routes.yaml`, from `npx tsx deploy/k8s/gen-routes.ts`), the controller and the CronJobs (`rollout.sh <tag> platform controller`), then `rollout.sh <tag> stores shared`: every store's namespace re-applied without its service pods (routes, config, database), and a store still on the old all-in-one app moved onto its own services, one at a time (`switch-layout`; one that fails goes back to its old app and the job stops).
+   - **controller**: once the flagship's storefront, admin and business run the release (the store paths leave the controller first), the platform routes (`platform/49-routes.yaml`, from `npx tsx deploy/k8s/gen-routes.ts`), the controller and the cron runner (`rollout.sh <tag> platform controller`), then `rollout.sh <tag> stores shared`: every store's namespace re-applied without its service pods (routes, config, database), and a store still on the old all-in-one app moved onto its own services, one at a time (`switch-layout`; one that fails goes back to its old app and the job stops).
    - **storefront, admin, business, messaging, documents**: the flagship's deployment (`platform <service>`), its smoke test, then, once Release · AWS · controller is done (the release's controller re-applies the stores; `wait-for-job` matches the job's full name), every store's `{slug}-<service>-service` (`rollout.sh <tag> stores <service>`, through `POST /api/internal/provisioning/reconcile-k8s?part=<service>`): a store whose plan has no pod for it is skipped, and a store whose pods fail is rolled back and stops the job. Release · messaging ends with **Templates · catalog** (`deploy/k8s/db/50-seeds.sh`, in the new messaging pod: catalog templates the database lacks, email content brought up to the catalog, WhatsApp bodies moved to `{{brand_name}}`; idempotent).
    - **public-api, mobile, showcase**: their one platform deployment. showcase-service (`platform/48-showcase-service.yaml`) serves every Showcase site at `site-{slug}.jeffistores.in` (a `HostRegexp` route at priority 100, under the wildcard DNS and certificate); its smoke test reads `/api/health` through `site-smoke-check.jeffistores.in`.
    - **ai-gateway**: the gateway is a platform service (`platform/48-ai-gateway-service.yaml`, image `jeffi-stores-ai-gateway-service` built from `ai-platform/gateway/Dockerfile` with `ai-platform/` as context; 2 replicas plus `ai-redis`), rolled by `rollout.sh <tag> platform ai-gateway` and smoke-tested in its pod (`/healthz`; a Razer outage never fails it, `/readyz` is the dependency view).
@@ -100,7 +117,7 @@ Every release is the same three steps: the images (`jeffi-stores-{controller,sto
 - **Release · Azure · \<service>**: the stores, the template seed and the post-deploy smoke as above, waiting on Release · Azure · controller.
 - **CloudFront**.
 
-The AWS cluster stays frozen and its RDS is the pre-cutover copy, so the scripts refuse it once `FLAGSHIP_CLOUD=azure` is set. Release · AWS · razer goes too: its path is the AWS core. With `AZURE_TARGET=true` and `FLAGSHIP_CLOUD` still `aws` (not planned), the Azure lane runs beside AWS on standby (`overlays/azure-standby`): the flagship database and platform only, with the app CronJobs suspended and messaging, documents and voice at 0, so nothing runs twice.
+The AWS cluster stays frozen and its RDS is the pre-cutover copy, so the scripts refuse it once `FLAGSHIP_CLOUD=azure` is set. Release · AWS · razer goes too: its path is the AWS core. With `AZURE_TARGET=true` and `FLAGSHIP_CLOUD` still `aws` (not planned), the Azure lane runs beside AWS on standby (`overlays/azure-standby`): the flagship database and platform only, with the cron runner, messaging, documents and voice at 0, so nothing runs twice.
 
 The release takes no database backup of its own: `jeffi_stores` and dedicated store databases rely on RDS automated backups (point-in-time restore); store databases on the store's own server on the daily `node_db_backup` S3 dumps and EBS snapshots (`bootstrap/tenant-db-snapshots.sh`). Before a risky schema change, take one by hand: `bash deploy/k8s/db/00-backup.sh`. The SQL applied lands in the run summary, and the logs in each DB job's `db-…` artifact. Run it from `main` or `release/k8s-local` (the only branches the build role and the `production` environments allow) with `gh workflow run ci.yml --ref <branch> -f deploy=true`: `dry_run` is on by default (images are built and pushed, DB · flagship prints the SQL it would apply, DB · tenants has the API server validate its Job, each service shows its `kubectl diff` and what it would apply in the stores, nothing in production changes); add `-f dry_run=false` for a real release.
 

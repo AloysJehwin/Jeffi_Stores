@@ -48,6 +48,7 @@ import CustomerLoyaltyCard from '@admin/app/(admin)/admin/customers/[id]/_compon
 import CustomerReferralsCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerReferralsCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import Ltr from '@/components/ui/Ltr'
+import ClosableNote from '@/components/ui/ClosableNote'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -452,26 +453,26 @@ export default async function CustomerDetailPage({
       notices={
         <>
           {customer.is_flagged && customer.flag_reason && (
-            <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/5 px-4 py-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-red-600 dark:text-red-400">{t('customers.detail.accountFlagged')}</p>
-                <p className="mt-0.5 text-sm text-foreground break-words">{customer.flag_reason}</p>
-              </div>
-            </div>
+            <ClosableNote
+              id={`customer-flag:${customer.id}`}
+              tone="red"
+              blocking
+              icon={<AlertTriangle />}
+              title={t('customers.detail.accountFlagged')}
+            >
+              {customer.flag_reason}
+            </ClosableNote>
           )}
           {customer.assigned_coupons && customer.assigned_coupons.length > 0 && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3">
-              <div className="mb-2 flex items-center gap-2">
-                <Tag className="h-4 w-4 shrink-0 text-amber-500" />
-                <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                  {t('customers.detail.couponsAssigned', {
-                    count: customer.assigned_coupons.length,
-                    n: String(customer.assigned_coupons.length),
-                  })}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
+            <ClosableNote
+              id={`customer-coupons:${customer.id}:${customer.assigned_coupons.map((c: { id: string }) => c.id).join(',')}`}
+              tone="amber"
+              icon={<Tag />}
+              title={t('customers.detail.couponsAssigned', {
+                count: customer.assigned_coupons.length,
+                n: String(customer.assigned_coupons.length),
+              })}
+            >
                 {customer.assigned_coupons.map(
                   (c: {
                     id: string
@@ -481,9 +482,9 @@ export default async function CustomerDetailPage({
                     valid_until: string | null
                     times_used: number
                   }) => (
-                    <div
+                    <span
                       key={c.id}
-                      className="flex flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 text-xs"
+                      className="me-2 mt-1 inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 align-middle text-xs"
                     >
                       <span className="min-w-0 break-all font-mono font-bold text-foreground"><Ltr>{c.code}</Ltr></span>
                       <span className="text-foreground-muted">
@@ -499,11 +500,10 @@ export default async function CustomerDetailPage({
                           {t('customers.detail.until', { date: f.date(c.valid_until, { day: '2-digit', month: 'short' }) })}
                         </span>
                       )}
-                    </div>
+                    </span>
                   )
                 )}
-              </div>
-            </div>
+            </ClosableNote>
           )}
         </>
       }

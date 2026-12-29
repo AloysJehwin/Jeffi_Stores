@@ -56,7 +56,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
           const dark = tile.fill === 'band'
           return (
             <StaggerItem key={group.group} className={clsx('min-w-0', tile.span)}>
-              <div className={clsx('ecom-lift relative flex h-full flex-col overflow-hidden rounded-[2rem] p-5 sm:p-7', FILLS[tile.fill])}>
+              <div className={clsx('ecom-lift relative flex h-full flex-col overflow-hidden rounded-3xl p-5 sm:p-7', FILLS[tile.fill])}>
                 {dark && (
                   <>
                     <Zari className="absolute inset-x-8 top-0" />
@@ -92,7 +92,7 @@ export default function AppsGrid({ tags }: { tags: Record<string, string> }) {
           )
         })}
         <StaggerItem className="sm:col-span-2 lg:col-span-12">
-          <Link href="/apps" className="ecom-lift group flex min-h-24 flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-[var(--org-gold)] bg-surface-elevated px-5 py-5 sm:px-8">
+          <Link href="/apps" className="ecom-lift group flex min-h-24 flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--org-gold)] bg-surface-elevated px-5 py-5 sm:px-8">
             <span className="flex min-w-0 items-baseline gap-3">
               <span className="shrink-0 font-display font-black text-5xl org-burgundy-text"><CountUp value={APP_COUNT} /></span>
               <span className="min-w-0 break-words text-base sm:text-lg text-foreground-secondary">{t('apps.grid.countLabel')}</span>

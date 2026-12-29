@@ -23,7 +23,11 @@ const SITE = {
 } as any
 
 const text = (el: any): string => (typeof el === 'string' ? el : Array.isArray(el) ? el.map(text).join('|') : el && typeof el === 'object' ? text(el.props?.children) : '')
-const hasImg = (el: any): boolean => (Array.isArray(el) ? el.some(hasImg) : !!el && typeof el === 'object' && (el.type === 'img' || hasImg(el.props?.children)))
+const imgs = (el: any): string[] => (Array.isArray(el) ? el.flatMap(imgs) : el && typeof el === 'object' ? [...(el.type === 'img' ? [el.props.src] : []), ...imgs(el.props?.children)] : [])
+const MARK = 'data:image/svg+xml'
+// A photo or logo, as opposed to the drawn mark.
+const hasImg = (el: any) => imgs(el).some(src => !src.startsWith(MARK))
+const hasMark = (el: any) => imgs(el).some(src => src.startsWith(MARK)) && text(el).includes('La')
 
 describe('share image', () => {
   beforeEach(() => {
@@ -47,6 +51,19 @@ describe('share image', () => {
     expect(t).not.toMatch(/98765|a@b\.in|MG Road/)
     expect(JSON.stringify(el)).toContain('#ff8800')
     expect(hasImg(el)).toBe(false)
+    expect(hasMark(el)).toBe(true)
+  })
+
+  it('puts their logo above the words when it can be drawn; a logo that cannot leaves the place empty, never the mark', async () => {
+    const file = (type: string) => ({ ok: true, headers: new Headers({ 'content-type': type }), arrayBuffer: async () => new ArrayBuffer(10) })
+    const fetchMock = vi.fn().mockResolvedValue(file('image/png'))
+    vi.stubGlobal('fetch', fetchMock)
+    const withLogo = { ...SITE, business: { ...SITE.business, logo: 'https://cdn.x.in/logo.png' } }
+    await shareImage(withLogo, 'https://x.in', 'public')
+    expect(imgs(og.calls[0].el)).toEqual([expect.stringMatching(/^data:image\/png;base64,/)])
+    fetchMock.mockResolvedValue(file('image/svg+xml'))
+    await shareImage(withLogo, 'https://x.in', 'public')
+    expect(imgs(og.calls[1].el)).toEqual([])
   })
 
   it('puts a small JPEG first picture beside the words, and skips other pictures', async () => {

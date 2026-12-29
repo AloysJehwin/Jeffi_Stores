@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { Store, MessageSquare, FileText, PanelsTopLeft } from 'lucide-react'
 import { SHOWCASE_OFFER } from '@/lib/showcase/offer'
 import { Stagger, StaggerItem } from '../_ui/motion'
@@ -28,7 +27,16 @@ function pick(prev: ServiceChoice[], next: ServiceChoice[]): ServiceChoice[] {
   return added.length ? next.filter(x => x !== 'showcase') : next
 }
 
-export default function ServicePicker({ initial = [], onContinue }: { initial?: ServiceChoice[]; onContinue: (choice: ServiceChoice[]) => void }) {
+export default function ServicePicker({
+  initial = [],
+  showcasePrice,
+  onContinue,
+}: {
+  initial?: ServiceChoice[]
+  /** What a Showcase site costs a month, as the page read it for this visitor. */
+  showcasePrice: string
+  onContinue: (choice: ServiceChoice[]) => void
+}) {
   const [picked, setPickedRaw] = useState<ServiceChoice[]>(initial)
   const setPicked = (next: ServiceChoice[]) => setPickedRaw(prev => pick(prev, next))
   const t = useTranslations('controller.ecom')
@@ -36,7 +44,7 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
   const abroad = useVisitorAbroad()
   const tagOf = (o: (typeof OPTIONS)[number]) => {
     if (o.payg) return t('onboard.picker.payAsYouGo')
-    if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: formatPlatformMoney(SHOWCASE_OFFER.priceInr, { fractionDigits: 0 }) })
+    if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: showcasePrice })
     return t('onboard.picker.options.store.tag')
   }
   return (
@@ -53,7 +61,7 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(on ? picked.filter(x => x !== o.id) : [...picked, o.id])}
-                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-2xl max-md:rounded-xl border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
                 >
                   <div className="flex w-full items-start gap-4 md:block">
                     <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-burgundy-bg' : 'org-sage org-sage-text'}`}>

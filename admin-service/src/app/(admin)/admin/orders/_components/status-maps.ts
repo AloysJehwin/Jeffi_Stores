@@ -36,9 +36,6 @@ export function sourceLabel(s: string, t: Translator) {
 }
 export const sourceTone = (s: string): Tone => SOURCE_TONE[s] ?? 'muted'
 
-export const inr = (v: unknown) =>
-  `Rs. ${Number(v ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
 // Marketplace order stock state (marketplace_orders.stock_state).
 export const STOCK_STATE: StatusMap = {
   none: { label: 'No stock taken', tone: 'muted' },

@@ -539,8 +539,8 @@
     "screenshotComing": "Captura de pantalla próximamente",
     "loading": "Cargando",
     "planFacts": {
-      "from": "{price}/mes + GST",
-      "plansFrom": "Planes desde {price}/mes + GST · activa en 1–2 días hábiles tras la revisión",
+      "from": "{price}/mes con GST",
+      "plansFrom": "Planes desde {price}/mes con GST · activa en 1–2 días hábiles tras la revisión",
       "paidPlans": "Planes mensuales de pago · activa en 1–2 días hábiles tras la revisión"
     },
     "domain": {
@@ -645,7 +645,7 @@
       "seeDemo": "Ver la demo",
       "plansFromLabel": "Planes desde",
       "pricing": "Precios",
-      "perMonthGst": "/mes + GST",
+      "perMonthGst": "/mes con GST",
       "paidPlans": "Planes de pago mensual",
       "teaserBody": "El plan y el servidor propio de tu tienda en una sola suscripción, activa en 1–2 días hábiles tras la revisión. Funciona con Razorpay y Delhivery para pagos y envíos.",
       "comparePlans": "Comparar planes",
@@ -674,6 +674,46 @@
         "bandApps": "Apps de tienda",
         "bandGroups": "Zonas con cobertura",
         "bandFrom": "Precio mensual desde"
+      },
+      "v3": {
+        "start": {
+          "label": "El nombre de tu tienda",
+          "placeholder": "Por ejemplo, Asha Handlooms"
+        },
+        "preview": {
+          "alt": "Vista previa de {name}, la tienda que tendrías",
+          "defaultName": "Tu Tienda",
+          "shop": "Tienda",
+          "about": "Nosotros",
+          "eyebrow": "Novedades de la semana",
+          "headline": "Novedades hechas para durar",
+          "shopNow": "Comprar ahora",
+          "items": {
+            "mug": "Taza de barro",
+            "tote": "Bolsa de algodón",
+            "lamp": "Lámpara de latón"
+          },
+          "newOrder": "Nuevo pedido #{number}",
+          "orderLine": "{item} · {amount}",
+          "paid": "Pagado",
+          "note": "Una muestra dibujada en esta página. Tu tienda mostrará tus propios productos, fotos y colores."
+        },
+        "proof": {
+          "label": "Lo que puedes comprobar",
+          "storeTitle": "Nuestra propia tienda funciona con ella",
+          "storeText": "Jeffi Stores, nuestra propia tienda, vende en la misma plataforma que tendrás.",
+          "storeLink": "Visitar la tienda",
+          "languagesTitle": "{count, plural, one {{count} idioma} many {{count} idiomas} other {{count} idiomas}}",
+          "languagesText": "Tu tienda, su administración y este sitio, en el idioma que elija cada persona.",
+          "demoTitle": "Pruébala antes de pagar",
+          "demoText": "Recorre una tienda de demostración y su administración en esta página. Sin registro.",
+          "demoLink": "Abrir la demo"
+        },
+        "demo": {
+          "eyebrow": "Pruébala",
+          "title": "Una tienda y su administración, lista para recorrer",
+          "body": "Una demo que funciona en esta página: la tienda que ven tus clientes y la administración desde la que la gestionas. Nada que instalar, sin registro."
+        }
       }
     },
     "showcaseOffer": {
@@ -709,7 +749,6 @@
     "yourName": "Tu nombre",
     "email": "Correo electrónico",
     "sending": "Enviando…",
-    "continueEmail": "Continuar con correo electrónico",
     "codeSentTo": "Escribe el código de 6 dígitos enviado a <b>{to}</b>",
     "codeLabel": "Código de 6 dígitos",
     "signingYouIn": "Iniciando sesión…",
@@ -717,7 +756,6 @@
     "signIn": "Iniciar sesión",
     "differentEmail": "← Usar otro correo electrónico",
     "or": "o",
-    "continuePhone": "Continuar con teléfono",
     "haveAccount": "¿Ya tienes una cuenta?",
     "newHere": "¿Eres nuevo en Jeffi Commerce?",
     "getStarted": "Empezar",
@@ -727,12 +765,21 @@
     "continueGoogle": "Continuar con Google",
     "somethingWrong": "Algo salió mal",
     "invalidMobile": "Introduce un número de móvil válido de 10 dígitos",
-    "mobileNumber": "Número de móvil",
+    "abroadNumber": "Por ahora, los códigos solo llegan a números de la India. Usa tu correo electrónico o pon +91 delante de un número de la India.",
+    "identifierLabel": "Correo electrónico o número de móvil",
+    "enterIdentifier": "Introduce tu correo electrónico o número de móvil",
+    "invalidIdentifier": "Introduce un correo electrónico o un número de móvil de 10 dígitos",
+    "numberEnding": "Número de móvil que termina en {last4}",
+    "linkOtherNumber": "Este enlace es para el número que termina en {last4}.",
+    "useAnother": "Usar otro número o correo electrónico",
+    "linkUseNumber": "Iniciar sesión con ese número",
+    "linkUseEmail": "Todavía no podemos enviar un código a tu número. Inicia sesión con tu correo electrónico.",
+    "linkStay": "Seguir en esta cuenta",
+    "linkSendFailed": "No pudimos enviar un código a tu número. Inicia sesión con tu correo electrónico.",
+    "linkEnded": "Este enlace ha caducado. Inicia sesión con tu número o correo electrónico.",
     "sendCode": "Enviar código",
-    "useEmailInstead": "← Usar correo electrónico",
     "continue": "Continuar",
     "checking": "Comprobando…",
-    "differentNumber": "← Usar otro número",
     "numberVerified": "Tu número está verificado. Añade un correo electrónico para terminar; también te enviaremos un código.",
     "numberOnAccount": "Este número está asociado a la cuenta <b>{email}</b>. Escribe ese correo electrónico para iniciar sesión en ella.",
     "showcaseTitle": "Crea tu cuenta",
@@ -759,18 +806,34 @@
       "no_site": "No se ha encontrado el sitio de este enlace."
     }
   },
+  "storePreview": {
+    "label": "Vista previa",
+    "about": "Una vista previa para {name}, hecha por Jeffi Commerce. Los productos, precios y textos son ejemplos.",
+    "aboutOwn": "Una vista previa para {name}, hecha por Jeffi Commerce. Tus propios productos van primero; el resto son ejemplos.",
+    "until": "Estará abierta hasta el {date}.",
+    "take": "Quiero esta tienda",
+    "later": "Esto funcionará cuando la tienda sea tuya.",
+    "remove": "Eliminar",
+    "removeTitle": "¿Eliminar esta vista previa?",
+    "removeBody": "Se elimina al instante y no volveremos a contactarte.",
+    "removeOnly": "Se elimina al instante.",
+    "keep": "Conservarla",
+    "failed": "No ha funcionado. Vuelve a intentarlo.",
+    "share": "Así podría ser la tienda en línea de {name}.",
+    "goneTitle": "Esta vista previa ya no está disponible",
+    "goneBody": "Ha caducado o se ha eliminado. Puedes abrir tu propia tienda cuando quieras.",
+    "goneLink": "Ir a Jeffi Commerce"
+  },
   "phone": {
     "lengthError": "Los números de {name} tienen {len} dígitos después de +{code}.",
     "or": "{a} o {b}"
   },
   "pricing": {
     "metaTitle": "Precios de tiendas en línea en la India",
-    "metaDescription": "Precio mensual de cada plan de Jeffi Commerce antes del GST, qué incluye cada plan y cuánto cuestan los complementos. Paga mensualmente, o anualmente y obtén 12 meses por el precio de 10.",
+    "metaDescription": "Precio mensual de cada plan de Jeffi Commerce con GST incluido, qué incluye cada plan y cuánto cuestan los complementos, los mensajes y la IA. Paga mensualmente, o anualmente y obtén 12 meses por el precio de {months}.",
     "title": "Precios",
     "intro": "Todos los planes incluyen la tienda online completa. A medida que creces, desbloquea más funciones de la plataforma de administración. Pago mensual o anual; cancela cuando quieras.",
     "loadingAria": "Cargando precios",
-    "fromPerMonthGst": "desde {price}/mes + GST",
-    "extraPerMonthGst": "+{price}/mes + GST",
     "perMonth": "{price}/mes",
     "groups": {
       "domain": "Dominio y alojamiento",
@@ -802,23 +865,86 @@
       "title": "No necesitas una tienda",
       "body": "Ambos funcionan por sí solos, sin un plan de tienda.",
       "showcaseCopy": "Un sitio web de una sola página para tu negocio, con tus trabajos, reseñas y datos de contacto. Las consultas te llegan directamente.",
-      "showcasePrice": "Prueba gratuita de {days} días y después {price}/mes desde tu monedero",
+      "showcaseSite": "Tu sitio",
+      "showcaseSitePrice": "{days, plural, one {{days} día gratis} many {{days} días gratis} other {{days} días gratis}}, después {price}/mes",
+      "showcaseLanguages": "Añadir más idiomas",
+      "showcaseLanguagesPrice": "+{price}/mes",
+      "showcaseOwnDesign": "Añadir un diseño hecho solo para ti",
+      "showcaseOwnDesignPrice": "{price} una sola vez",
       "showcaseCta": "Crea un sitio Showcase",
       "apiTitle": "API de mensajería y documentos",
       "apiCopy": "Envía correos electrónicos, SMS y mensajes de WhatsApp, y genera facturas con GST, presupuestos y etiquetas en PDF desde tu propia aplicación.",
       "apiPrice": "Paga según el uso desde tu monedero, con un crédito de bienvenida de {credit} para empezar",
       "apiCta": "Obtener una clave de API"
     },
+    "book": {
+      "perMonth": "/mes",
+      "perYear": "/año",
+      "perMonthTax": "/mes con {tax}",
+      "perYearTax": "/año con {tax}",
+      "fromPerMonth": "desde {price}/mes",
+      "taxLine": "{net} + {tax} {name}",
+      "yearDeal": "12 meses por el precio de {months}",
+      "saveMonths": "{count, plural, one {Ahorra {count} mes} many {Ahorra {count} meses} other {Ahorra {count} meses}}",
+      "oneSubscription": "Plan y servidor en una sola suscripción",
+      "oneSubscriptionTax": "Plan y servidor en una sola suscripción, {tax} incluido",
+      "offerTitle": "Código {code}: {off} de descuento en tu plan {months, plural, one {el primer mes} many {los primeros {months} meses} other {los primeros {months} meses}}",
+      "offerEnds": "hasta el {date}",
+      "offerLeft": "{count, plural, one {Queda {count} plaza} many {Quedan {count} plazas} other {Quedan {count} plazas}}",
+      "offerPrice": "Con {code}: {price} al mes {months, plural, one {el primer mes} many {los primeros {months} meses} other {los primeros {months} meses}}",
+      "offerYear": "Con {code}: {price} el primer año",
+      "sizesTitle": "Precios por tamaño de servidor",
+      "sizesIntro": "Cada tienda funciona en un servidor propio. Eliges su tamaño al registrarte y puedes cambiarlo después.",
+      "sizesIntroTax": "Cada tienda funciona en un servidor propio. Eliges su tamaño al registrarte y puedes cambiarlo después. Los precios incluyen {tax}.",
+      "sizeCol": "Tamaño del servidor",
+      "ownDbPrice": "{price} con base de datos propia",
+      "notOnPlan": "No disponible en este plan",
+      "dbExtra": "+{price}/mes",
+      "unitsTitle": "Paga por lo que usas",
+      "unitsIntro": "Se descuenta del monedero de tu tienda cuando se usa. No pagas por lo que no usas.",
+      "unitsTax": "El {tax} se paga al recargar el monedero, no en cada uso.",
+      "designOnceTax": "Se paga una vez al registrarte, {tax} incluido",
+      "unitsNoTax": "No se añade ningún impuesto a estos precios.",
+      "designOnce": "Se paga una vez al registrarte",
+      "each": "{price} cada uno",
+      "freeThenEach": "{count, plural, one {{count} gratis a la semana, luego {price} cada uno} many {{count} gratis a la semana, luego {price} cada uno} other {{count} gratis a la semana, luego {price} cada uno}}",
+      "countryLabel": "Precios para",
+      "faqIncludesAbroad": "Una sola suscripción para el plan y el servidor propio de tu tienda. Fuera de la India no se añade ningún impuesto: el precio que ves es el que pagas. El servidor se cobra según nuestras tarifas de cómputo en vivo, con el margen fijado para cada plan. La tabla muestra todos los tamaños; eliges el tuyo al registrarte. Tu base de datos funciona en tu servidor, o en una base de datos gestionada propia por un precio mensual mayor.",
+      "fallback": "Ahora no podemos mostrar los precios. Los verás al registrarte.",
+      "groups": {
+        "messages": "Mensajes",
+        "documents": "Documentos",
+        "design": "Diseño de tienda",
+        "ai": "IA"
+      },
+      "units": {
+        "sms": "SMS",
+        "whatsapp": "Mensaje de WhatsApp",
+        "email": "Correo electrónico",
+        "invoice": "Factura",
+        "quotation": "Presupuesto",
+        "receipt": "Recibo",
+        "packing_slip": "Albarán de embalaje",
+        "label": "Etiqueta de envío",
+        "purchase_order": "Orden de compra",
+        "site_design_ai": "Diseño de tienda con IA",
+        "site_design_theme": "Diseño de tienda a partir de un tema",
+        "studio_change": "Cambio con IA en tu sitio",
+        "showcase_picture": "Imagen creada con IA"
+      }
+    },
     "faq": {
       "title": "Preguntas frecuentes",
       "limitedQ": "¿La tienda online tiene limitaciones en los planes más económicos?",
       "limitedA": "No. Todos los planes, incluido Basic, incluyen la tienda online completa: catálogo completo, carrito, finalizar compra, lista de deseos, comparador y contra reembolso. Los planes solo se diferencian en cuánto de la plataforma de administración desbloqueas.",
       "includesQ": "¿Qué incluye el precio?",
-      "includesA": "Una sola suscripción para el plan y el servidor propio de tu tienda. Los precios se muestran sin GST; el {gst} de GST se añade al finalizar la compra. El precio del servidor se basa en nuestras tarifas de computación actuales, con el margen establecido para cada plan. Los precios mostrados corresponden al tamaño más pequeño de cada plan; eliges el tamaño al registrarte. Tu base de datos se ejecuta en tu servidor, o puedes trasladarla a una base de datos gestionada independiente por un precio mensual adicional.",
+      "includesA": "Una sola suscripción para el plan y el servidor propio de tu tienda. Los precios incluyen el {gst} de GST. El servidor se cobra según nuestras tarifas de cómputo en vivo, con el margen fijado para cada plan. La tabla muestra todos los tamaños; eliges el tuyo al registrarte. Tu base de datos funciona en tu servidor, o en una base de datos gestionada propia por un precio mensual mayor.",
       "yearlyQ": "Mensual o anual: ¿cuál es la diferencia?",
-      "yearlyA": "El plan anual se cobra una vez al año a 10 veces el precio mensual, así que obtienes 12 meses por el precio de 10. Puedes cambiar entre mensual y anual en cualquier momento desde tu panel de facturación: el cambio a un plan inferior se aplica en la siguiente renovación y el cambio a un plan superior se aplica de inmediato con un crédito prorrateado.",
+      "yearlyA": "El plan anual se cobra una vez al año a {months} veces el precio mensual, así que obtienes 12 meses por el precio de {months}. Puedes cambiar entre mensual y anual en cualquier momento desde tu panel de facturación: el cambio a un plan inferior se aplica en la siguiente renovación y el cambio a un plan superior se aplica de inmediato con un crédito prorrateado.",
       "payoutsQ": "¿Cómo funcionan los abonos?",
       "payoutsA": "Los pagos de tus clientes se dividen al finalizar la compra y se liquidan en tu cuenta bancaria verificada, descontando las comisiones de la plataforma y de la pasarela de pago. Por defecto, cada semana, o a diario por un 5 % adicional de cada venta.",
+      "saleFeeQ": "¿Cuánto se cobra por cada venta?",
+      "saleFeeA": "Nos quedamos con el {fee} de cada venta pagada a través de nuestra cuenta de pagos y de cada pedido contra reembolso que cobra nuestra cuenta de transportista; con abonos diarios es el {daily}. En los pagos a través de nuestra cuenta también se descuenta la comisión de la empresa de pagos. No cobramos nada de los pagos a tu propia cuenta de pagos, a tu ID de UPI o a tu cuenta bancaria, ni del efectivo que cobra tu propia cuenta de transportista.",
       "domainQ": "¿Puedo usar mi propio dominio?",
       "upgradeQ": "¿Puedo cambiar a un plan superior o inferior más adelante?",
       "upgradeA": "En cualquier momento. El cambio a un plan superior es inmediato: se te cobra la diferencia con un crédito prorrateado. El cambio a un plan inferior se aplica en tu próxima renovación, así que conservas tus funciones actuales hasta entonces.",
@@ -828,16 +954,11 @@
     "intervalAria": "Periodo de facturación",
     "monthly": "Mensual",
     "yearly": "Anual",
-    "saveTwoMonths": "Ahorra 2 meses",
     "mostPopular": "El más popular",
-    "sizedAtSignup": "Tamaño elegido al registrarte",
     "from": "desde",
-    "perYearGst": "/año + GST",
-    "perMonthGst": "/mes + GST",
-    "twelveForTen": "12 meses por el precio de 10",
-    "oneSubscription": "Plan y servidores en una sola suscripción · {gst} de GST añadido al finalizar la compra",
     "choose": "Elegir {plan}",
     "billedAnnually": "Facturación anual. Cambia a mensual en cualquier momento desde tu panel de facturación.",
+    "saleFee": "Además del plan: el {fee} de cada venta pagada a través de nuestra cuenta de pagos, más la comisión de la empresa de pagos. No cobramos nada de los pagos a tu propia cuenta o a tu ID de UPI.",
     "blurb": {
       "basic": "Todo lo necesario para empezar: tienda online completa + administración básica.",
       "growth": "Presupuestos, CRM, devoluciones, cupones, inventario.",
@@ -1567,6 +1688,86 @@
     "via": "a través de {channel}",
     "email": "Correo electrónico"
   },
+  "problems": {
+    "eyebrow": "Ayuda",
+    "title": "Problemas reportados",
+    "description": "Los problemas que nos contaste y que sigue nuestro equipo, y en qué punto está cada uno.",
+    "status": {
+      "new": "Recibido",
+      "investigating": "En revisión",
+      "fixing": "En reparación",
+      "fixed": "Resuelto",
+      "closed": "Cerrado"
+    },
+    "meaning": {
+      "new": "Tenemos tu reporte y lo revisaremos pronto.",
+      "investigating": "Nuestro equipo está buscando la causa.",
+      "fixing": "Conocemos la causa y lo estamos arreglando.",
+      "fixed": "Está resuelto. Si aún lo ves, añade detalles abajo.",
+      "closed": "Este problema está cerrado."
+    },
+    "reportedOn": "Reportado el {date}",
+    "fixedOn": "Resuelto el {date}",
+    "youWrote": "Lo que nos contaste",
+    "additions": "Detalles que añadiste",
+    "addedOn": "Añadido el {date}",
+    "openFile": "Abrir {name}",
+    "media": {
+      "image": "Imagen",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Documento"
+    },
+    "add": "Añadir detalles",
+    "addLabel": "Más detalles",
+    "addPlaceholder": "¿Qué más notaste? ¿Cuándo y dónde ocurre?",
+    "attach": "Añadir archivos",
+    "attachHint": "Capturas de pantalla, grabaciones de pantalla, notas de voz o documentos. Imágenes y documentos de hasta 10 MB, videos de hasta 25 MB y notas de voz de hasta 16 MB.",
+    "filesToSend": "Archivos por enviar",
+    "removeFile": "Quitar {name}",
+    "fileUnsupported": "No se puede añadir {name}. Usa una imagen, un video, una nota de voz o un documento, por ejemplo un PDF.",
+    "fileTooLarge": "{name} es demasiado grande. Las imágenes y los documentos pueden ocupar hasta 10 MB, los videos hasta 25 MB y las notas de voz hasta 16 MB.",
+    "tooManyFiles": "Puedes enviar hasta {count} archivos a la vez.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "Enviado. Nuestro equipo lo ve junto al problema, y también está en tu chat de ayuda.",
+    "sendError": "No se pudo enviar. Inténtalo de nuevo.",
+    "uploadError": "No se pudo enviar {name}. Inténtalo de nuevo.",
+    "loadError": "No se pudieron cargar tus problemas reportados.",
+    "emptyTitle": "No hay problemas reportados",
+    "emptyBody": "Cuando nos cuentes algo que no funciona y lo sigamos, aparecerá aquí con su estado."
+  },
+  "help": {
+    "navLabel": "Ayuda",
+    "metaTitle": "Ayuda: preguntas, contacto y vídeos de la app",
+    "metaDescription": "Respuestas a las preguntas frecuentes sobre Jeffi Commerce, cómo contactar con nuestro equipo y vídeos cortos de la app real.",
+    "title": "¿Cómo podemos ayudarte?",
+    "body": "Respuestas, una forma de contactarnos y vídeos de la app en acción, en una sola página.",
+    "waysLabel": "Formas de obtener ayuda",
+    "owners": {
+      "title": "¿Ya tienes una tienda?",
+      "body": "El chat de ayuda está en todas las páginas de tu panel, y puedes seguir cada problema que reportaste hasta que se solucione.",
+      "dashboard": "Abrir tu panel"
+    },
+    "contact": {
+      "title": "Escríbenos",
+      "body": "Para cualquier otra cosa, escribe a nuestro equipo por correo. Respondemos por correo."
+    },
+    "start": {
+      "title": "¿Eres nuevo?",
+      "body": "Empieza con el nombre de tu tienda y te guiamos en el resto, paso a paso."
+    },
+    "films": {
+      "title": "Míralo en acción",
+      "body": "Vídeos cortos grabados en la app real."
+    },
+    "more": {
+      "title": "Más en este sitio",
+      "tools": "Calculadoras y generadores gratuitos para vendedores.",
+      "apis": "API de WhatsApp, SMS, correo y documentos para tu propio software.",
+      "partners": "Para contables, distribuidores de Tally, agencias y creadores que traen comercios."
+    }
+  },
   "console": {
     "nav": {
       "overview": "Resumen",
@@ -1589,6 +1790,7 @@
       "billing": "Facturación",
       "verification": "Verificación del negocio",
       "licences": "Licencias",
+      "problems": "Problemas reportados",
       "partner": "Socio"
     },
     "navGroups": {
@@ -1924,7 +2126,7 @@
     "priceMonth": "{amount}/mes",
     "note": {
       "freeUntil": "Gratis hasta el {date}",
-      "startsOnApproval": "Comienza cuando se apruebe el pago",
+      "startsOnApproval": "Empieza en cuanto pagues",
       "endsOn": "Finaliza el {date}",
       "moveBy": "Pásalo a tu suscripción antes del {date}",
       "move": "Pásalo a tu suscripción",
@@ -1934,7 +2136,7 @@
     "toast": {
       "payFailed": "No se pudo iniciar el pago",
       "openingPay": "Abriendo Razorpay para completar el pago…",
-      "openingApprove": "Abriendo Razorpay para aprobar el pago…",
+      "openingApprove": "Abriendo Razorpay para pagar…",
       "network": "Error de red",
       "cancelFailed": "No se pudo cancelar",
       "sitesCancelled": "Suscripción cancelada. Tus sitios seguirán en línea hasta el final de este ciclo de facturación.",
@@ -1964,7 +2166,7 @@
       "monthly": "mensual"
     },
     "notice": {
-      "approveToStart": "Aprueba el pago en Razorpay para iniciar tu suscripción.",
+      "approveToStart": "Tu suscripción empieza en cuanto pagas en Razorpay. Se tarda un minuto.",
       "paymentDue": "<strong>Tu último pago no se completó.</strong> Razorpay lo intentará de nuevo y, mientras tanto, todo sigue funcionando.",
       "halted": "<strong>Tus pagos se han detenido.</strong> Razorpay no pudo cobrar tu último pago. Paga ahora para que todo siga funcionando.",
       "haltedGrace": "<strong>Tus pagos se han detenido.</strong> Razorpay no pudo cobrar tu último pago. Paga ahora para que todo siga funcionando: los sitios de Showcase y los complementos se desactivarán el {date} si sigue sin pagarse.",
@@ -1974,7 +2176,7 @@
       "changeFromUpfront": "<strong>Hay un cambio pendiente de tu aprobación.</strong> Nuevo total: {total} a partir del {date}, más {upfront} ahora por el resto de este ciclo.",
       "legacy": "{count, plural, one {Todavía se paga un artículo desde tu monedero. Los cargos mensuales se están unificando en una sola suscripción.} many {Todavía se pagan {count} artículos desde tu monedero. Los cargos mensuales se están unificando en una sola suscripción.} other {Todavía se pagan {count} artículos desde tu monedero. Los cargos mensuales se están unificando en una sola suscripción.}}"
     },
-    "approvePayment": "Aprobar pago",
+    "approvePayment": "Pagar ahora",
     "updateMethod": "Actualizar método de pago",
     "opening": "Abriendo…",
     "payNow": "Pagar ahora",
@@ -2016,7 +2218,7 @@
       "endsOn": "Sin anuncios finaliza el {date}",
       "removed": "Sin anuncios eliminado",
       "confirmRemove": "¿Quitar Sin anuncios? Seguirá activo hasta que termine el ciclo pagado.",
-      "pendingApprove": "Sin anuncios ({price}) está en tu suscripción. Aprueba el pago para activarlo.",
+      "pendingApprove": "Sin anuncios ({price}) se añadió a tu suscripción. Págalo para activarlo.",
       "pendingWait": "Sin anuncios ({price}) está en tu suscripción. Se activará en cuanto se procese el pago.",
       "until": "Sin anuncios hasta el {date}",
       "ending": "Sin anuncios está por finalizar",
@@ -2041,7 +2243,7 @@
       "walletText": "Pagado desde tu monedero. Pásalo a tu suscripción para seguir enviando mensajes.",
       "activeUntil": "Activo hasta el {date}. Añádelo a tu suscripción para seguir enviando mensajes.",
       "addToKeep": "Añádelo a tu suscripción para seguir enviando mensajes.",
-      "pendingApprove": "SMS y WhatsApp ({price}) está en tu suscripción. Aprueba el pago para activarlo.",
+      "pendingApprove": "SMS y WhatsApp ({price}) se añadió a tu suscripción. Págalo para activarlo.",
       "pendingWait": "SMS y WhatsApp ({price}) está en tu suscripción. Se activará en cuanto se procese el pago.",
       "numberAssigned": "número asignado",
       "waitingNumber": "esperando tu número de Jeffi",
@@ -2055,8 +2257,8 @@
       "loadFailed": "No pudimos cargar los detalles de tu suscripción. Inténtalo de nuevo en un momento.",
       "dueUpfront": "{upfront} hoy por el resto de este ciclo de facturación y después {price} a partir del {date}.",
       "dueFrom": "{price} a partir del {date}, tu fecha de facturación habitual.",
-      "dueYearly": "{amount} cuando lo apruebes y después cada año en esa misma fecha.",
-      "dueMonthly": "{amount} cuando lo apruebes y después cada mes en esa misma fecha.",
+      "dueYearly": "{amount} al pagar y después cada año en esa misma fecha.",
+      "dueMonthly": "{amount} al pagar y después cada mes en esa misma fecha.",
       "deadline": "<strong>Configúralo antes del {date}.</strong> Todo lo que se siga pagando desde el monedero después de esa fecha se pausará: los sitios de Showcase dejarán de estar en línea y los complementos se desactivarán.",
       "onSubscription": "En tu suscripción",
       "moving": "Se deja de pagar con el monedero",
@@ -2069,7 +2271,7 @@
       "paymentAbove": "<b>Pago:</b> UPI Autopay, tarjeta o eMandate. Para cargos superiores a {limit}, UPI te pedirá que apruebes cada pago. Recibirás un recordatorio un día antes de cada cargo.",
       "walletUsage": "<b>Tu monedero</b> solo seguirá pagando el uso: mensajes, documentos, IA y envíos.",
       "failed": "No se pudo iniciar la suscripción. Inténtalo de nuevo.",
-      "opening": "Abriendo Razorpay para aprobar tu suscripción…",
+      "opening": "Abriendo Razorpay para pagar tu suscripción…",
       "openingShort": "Abriendo Razorpay…",
       "continue": "Continuar a Razorpay"
     },
@@ -2099,7 +2301,9 @@
         "walletTopup": "Recarga del monedero",
         "siteDesign": "Diseño del sitio"
       },
-      "view": "Ver"
+      "view": "Ver",
+      "held": "Aún no emitida",
+      "heldWhy": "Las facturas a tiendas fuera de la India se emiten con nuestra carta de compromiso para exportaciones (LUT), que aún no está registrada. Tu factura llegará por correo electrónico en cuanto lo esté."
     },
     "close": {
       "title": "Cerrar tienda",
@@ -2177,7 +2381,8 @@
     "secure": {
       "title": "Pago seguro con UPI",
       "note": "Tu PIN de UPI solo lo introduces en tu propia app de UPI. Nunca te lo pediremos."
-    }
+    },
+    "breakdownOwn": "Pagas <strong>{total}</strong>. La factura se envía por correo electrónico tras el pago."
   },
   "ledger": {
     "title": "Registro de liquidaciones",
@@ -2369,7 +2574,8 @@
       "split": "Se descuentan la comisión de la plataforma y la tarifa de la pasarela. El resto es tuyo.",
       "bankTitle": "Se liquida en tu banco",
       "bank": "El proveedor de pagos abona el importe en tu cuenta de liquidación y te da una referencia bancaria (UTR)."
-    }
+    },
+    "forStore": "Para {store}"
   },
   "compute": {
     "metaTitle": "Plan y servidores",
@@ -2413,8 +2619,7 @@
     "billing": {
       "label": "Periodo de facturación",
       "monthly": "Mensual",
-      "yearly": "Anual",
-      "save": "Ahorra 2 meses"
+      "yearly": "Anual"
     },
     "cost": {
       "monthly": "{price}/mes con GST incluido",
@@ -2555,7 +2760,8 @@
         "blurb": "Una parte de un servidor y una base de datos compartidos con otras tiendas nuevas."
       },
       "basic": {
-        "label": "Básico"
+        "label": "Básico",
+        "blurb": "Tu propio servidor con la base de datos en él y una copia de seguridad cada noche."
       },
       "small": {
         "label": "Pequeño",
@@ -3179,7 +3385,8 @@
         "keptBody": "De «{name}», cerrada el {closed}. Marca lo que quieres recuperar; se conservará hasta el {until}. También puedes volver a usar el nombre de tienda «{slug}».",
         "foundTitle": "Hemos encontrado una copia de seguridad de tu tienda anterior",
         "foundBody": "Del {date}. Podemos restaurar tus productos, pedidos y ajustes cuando tu nueva tienda esté configurada.",
-        "restoreMine": "Restaurar los datos de mi tienda anterior"
+        "restoreMine": "Restaurar los datos de mi tienda anterior",
+        "siteBack": "Tu sitio anterior vuelve con los datos de tu tienda, así que aquí no hay ningún diseño que elegir ni pagar. Si quieres un diseño nuevo, vuelve al paso Tienda y desmarca los datos de tu tienda."
       },
       "priceYearly": "{year}/año con GST incluido ({month}/mes)",
       "priceMonthly": "{price}/mes con GST incluido",
@@ -3194,7 +3401,11 @@
         "storeName": "Introduce el nombre de tu tienda.",
         "subdomain": "El subdominio debe tener al menos 3 caracteres.",
         "logo": "Sube el logotipo de tu tienda.",
-        "sell": "Elige qué vendes."
+        "sell": "Elige qué vendes.",
+        "siteChoose": "Elige un diseño para tu sitio. Nuestro diseño estándar es gratis.",
+        "sitePay": "Paga el diseño de arriba o elige nuestro diseño estándar, que es gratis.",
+        "sitePayOrTheme": "Paga el diseño de arriba o vuelve al tema que pagaste.",
+        "designUnpaid": "El diseño de tu sitio aún no está pagado. Págalo en Tu sitio o elige nuestro diseño estándar, que es gratis."
       },
       "domainContactProblem": "Contacto del dominio: {problem}",
       "domainNotReserved": "Solicitud enviada. No se reservó el dominio: {error} Puedes comprar uno desde tu panel.",
@@ -3219,8 +3430,7 @@
         "intervalAria": "Periodo de facturación",
         "monthly": "Mensual",
         "yearly": "Anual",
-        "saveTwo": "Ahorra 2 meses",
-        "billedYearly": "Facturación anual: <b>{price}/año</b> con GST incluido: 12 meses por el precio de 10.",
+        "billedYearly": "Facturación anual: <b>{price}/año</b> con GST incluido: 12 meses por el precio de {months}.",
         "addonsFromWallet": "<b>+ {price}/mes en complementos</b>, desde el monedero: no forman parte de tu suscripción.",
         "addons": "Complementos",
         "perMonth": "/mes",
@@ -3330,7 +3540,8 @@
         "domainTitle": "Tu dominio: {name}",
         "domainBody": "Se compra por {price} (primer año) con tu monedero en cuanto se apruebe tu tienda y luego se renueva cada año por {renewal}. Recarga tu monedero antes de la aprobación para que la compra se complete; si para entonces el nombre ya está ocupado, no se cobra nada.",
         "registry": "El registro enviará un correo a esta dirección para confirmarla. Confírmala en un plazo de 15 días o el dominio se suspenderá.",
-        "afterSubmit": "Después de enviar la solicitud, nuestro equipo revisará tus licencias y certificados ({time}). Recibirás un correo cuando se apruebe; después completarás el pago y tu tienda se publicará."
+        "afterSubmit": "Después de enviar la solicitud, nuestro equipo revisará tus licencias y certificados ({time}). Recibirás un correo cuando se apruebe; después completarás el pago y tu tienda se publicará.",
+        "designPaidNote": "El diseño de tu sitio está pagado. Tu plan se paga aparte, una vez que tu tienda sea aprobada."
       },
       "value": {
         "monthly": "mensual",
@@ -3351,6 +3562,9 @@
         "accepted": "Aceptado",
         "notAccepted": "No aceptado",
         "siteSelf": "Lo diseñas tú en Site Builder",
+        "siteStandard": "Nuestro diseño estándar · gratis, cámbialo cuando quieras en Site Builder",
+        "siteRestored": "Tu sitio anterior vuelve con los datos de tu tienda",
+        "siteUnpaid": "Aún sin pagar",
         "siteThemed": "Creado a partir del tema {style} · {count, plural, one {{count} página} many {{count} páginas} other {{count} páginas}}",
         "siteReadyMade": "Creado a partir del tema predefinido · {count, plural, one {{count} página} many {{count} páginas} other {{count} páginas}}",
         "siteStudio": "Diseñado en AI Site Studio · {count, plural, one {{count} página} many {{count} páginas} other {{count} páginas}}",
@@ -3358,10 +3572,14 @@
         "siteAi": "Creado con IA una vez pagado tu plan",
         "restoreNo": "No, empezar desde cero",
         "restoreYes": "Sí, desde el {date}",
-        "siteAiPaid": "La IA lo está creando"
+        "siteAiPaid": "La IA lo está creando",
+        "designPaid": "Pagado",
+        "siteAiPaidBack": "Pagado · se crea en cuanto la IA vuelva a estar disponible",
+        "siteAiUnfinished": "Diseñado con IA · aún sin terminar"
       },
       "nav": {
         "toContinue": "Para continuar: {issue}",
+        "takeStandard": "Seguir con el diseño estándar",
         "back": "← Atrás",
         "submitting": "Enviando…",
         "submit": "Enviar para aprobación",
@@ -3519,7 +3737,7 @@
       "agree": "Acepto el <agreement>Acuerdo de comerciante</agreement>, los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>, incluidas las normas sobre los productos que vendo en mi país, y autorizo la generación de las páginas legales de mi tienda a partir de estos datos.",
       "licencesIntro": "Debes cumplir las normas de tu país para los productos que vendes y tener las licencias que exijan. Consulta la sección 6 del <a>Acuerdo para comerciantes</a>.",
       "plan": {
-        "billedYearly": "Facturación anual: <b>{price}/año</b>, 12 meses por el precio de 10.",
+        "billedYearly": "Facturación anual: <b>{price}/año</b>, 12 meses por el precio de {months}.",
         "priceYearly": "{year}/año ({month}/mes)"
       },
       "reachBody": "Tu correo electrónico se muestra en tu sitio. Tu número de teléfono se imprime en las facturas; en los países de la UE aparece también en las páginas legales.",
@@ -3743,15 +3961,13 @@
       "introShowcase": "Cinco estilos, con cinco paletas de colores cada uno. Se completa con tu nombre, tu logotipo y tus datos de contacto, junto con tus trabajos y servicios. Después cambia lo que quieras: mueve secciones, edita los textos o pídeselo a la IA. Es gratis, y tu generación gratuita con IA queda disponible para más adelante.",
       "backToSite": "Volver a tu sitio",
       "preparing": "Estamos preparando los temas y pronto estarán disponibles. Mientras tanto, diseña tu sitio con IA o empieza con nuestras páginas estándar.",
+      "failed": "No se pudieron cargar los temas prediseñados.",
       "previewNote": "Una vista previa con tus datos. Navega por ella para ver otras páginas.",
       "closePreview": "Cerrar la vista previa",
       "backHome": "Volver a la página de inicio",
       "listLabel": "Temas",
-      "pageWears": "Tu página usa el tema <b>{theme}</b>.",
-      "offer": "<b>O empieza con un tema predefinido:</b> cinco estilos en cinco paletas de colores, listos al instante con tus datos. Es gratis, y tu diseño gratuito con IA queda disponible para más adelante.",
       "change": "Cambiar tema",
       "browse": "Ver temas",
-      "pageReady": "Tu página está lista con el tema {theme}. Cambia lo que quieras a continuación.",
       "introStoreBase": "Cinco estilos, con cinco paletas de color cada uno. Se rellena con tu nombre, logotipo y datos de contacto, con productos de muestra hasta que lleguen los tuyos. Después puedes cambiar lo que quieras: mover secciones, editar los textos o pedírselo a la IA.",
       "confirmMessagePaid": "Sustituirá las páginas que tienes ahora, junto con los cambios que les hayas hecho."
     },
@@ -3867,13 +4083,16 @@
       "heading": "Un regalo para ti",
       "dismiss": "Descartar",
       "title": "Has conseguido una generación gratuita de sitio con IA",
-      "body": "En el paso <b>Tu sitio</b>, describe tu tienda y elige un estilo. Cuando hayas pagado tu plan, la IA diseñará todas las páginas, para ordenador y móvil.",
+      "body": "En el paso <b>Tu sitio</b>, describe tu tienda y elige un estilo. No te cuesta nada, y la IA diseña cada página ahí mismo, para ordenador y móvil.",
       "gotIt": "Entendido",
       "freeAvailable": "Generación gratuita",
       "freeInProgress": "Generación gratuita en curso",
       "freeUsed": "Generación gratuita utilizada",
       "halfTitle": "50 % de descuento en el diseño de tu sitio con IA",
       "halfBody": "En el paso <b>Tu sitio</b>, describe tu tienda y elige un estilo. Como regalo de bienvenida pagas <b>{price}</b> en lugar de <s>{list}</s>, y la IA diseña cada página ahí mismo, para ordenador y móvil.",
+      "phoneHalf": "Diseño de tu sitio con IA: <b>{price}</b> en lugar de <s>{list}</s>, en el paso Tu sitio.",
+      "phoneTheme": "Tema listo para usar: <b>{price}</b> en lugar de <s>{list}</s>, en el paso Tu sitio.",
+      "phoneFree": "Diseño de tu sitio con IA: gratis, en el paso Tu sitio.",
       "halfChip": "Regalo de bienvenida · 50 % de descuento",
       "paidChip": "Diseño con IA pagado",
       "paidUsed": "Diseño con IA creado",
@@ -3889,16 +4108,20 @@
     "review": {
       "loading": "Cargando tu sitio…",
       "notDesigned": "Tu sitio aún no se ha diseñado. <back>Abrir Tu sitio</back>",
+      "themePaid": "Tu tema está pagado. Tu tienda se abre con nuestro tema predeterminado, salvo que <back>elijas uno en Tu sitio</back>.",
       "building": "Tu sitio todavía se está creando. Aparecerá aquí cuando esté listo.",
       "buildingCount": "Tu sitio todavía se está creando ({done} de {total} páginas). Aparecerá aquí cuando esté listo.",
       "failed": "La creación de tu sitio no terminó. <back>Vuelve a Tu sitio</back> para continuarla.",
+      "stopped": "La creación de tu sitio se detuvo a medias. Vuelve a intentarlo para terminarlo.",
       "pageSelect": "Página para previsualizar",
       "stillBuilding": "Aún en creación: {done} de {total} páginas",
+      "keepsBuilding": "Ya puedes enviar tu solicitud: la IA sigue creando tu sitio.",
       "saved": "Tu diseño está guardado ({style}). La IA lo creará cuando tu plan esté pagado. <back>Cambiarlo</back>",
       "pickLook": "Elige un estilo y la IA creará tu sitio cuando tu plan esté pagado. <back>Abrir Tu sitio</back>",
       "starting": "La IA está a punto de empezar a diseñar tu sitio. Las páginas aparecerán aquí a medida que estén listas.",
       "retrying": "El diseño se detuvo a medias. Lo estamos iniciando de nuevo.",
-      "unpaid": "No has pagado ningún diseño del sitio, así que tu tienda se abre con nuestras páginas estándar para que las diseñes en Site Builder. <back>Paga uno en Tu sitio</back>"
+      "unpaid": "No has pagado ningún diseño del sitio, así que tu tienda se abre con nuestras páginas estándar para que las diseñes en Site Builder. <back>Paga uno en Tu sitio</back>",
+      "payFirst": "Tu diseño aún no está pagado. <back>Págalo en Tu sitio</back> o elige nuestro diseño estándar, que es gratis."
     },
     "visual": {
       "freeChanges": "{count, plural, one {Te queda {count} cambio gratuito con IA esta semana} many {Te quedan {count} cambios gratuitos con IA esta semana} other {Te quedan {count} cambios gratuitos con IA esta semana}}",
@@ -3933,8 +4156,6 @@
       "gettingStarted": "Primeros pasos",
       "changedCharged": "Se cambió «{section}». Se cargaron {price} a tu monedero.",
       "changed": "Se cambió «{section}»",
-      "redesignTitle": "¿Diseñar tu página de nuevo?",
-      "redesignPaid": "Cuesta {price} de tu monedero. Si no se puede crear la nueva página, no se te cobra. Tu página actual se mantiene hasta que la nueva esté lista.",
       "designAgainPrice": "Diseñar de nuevo · {price}",
       "firstDesignTitle": "¿Diseñar tu página con IA?",
       "firstDesignMessage": "Este es tu diseño gratuito. Tu página actual se mantiene hasta que la nueva esté lista.",
@@ -4049,10 +4270,15 @@
       "optionAiDesc": "Describe tu tienda y elige un estilo. La IA diseña todas las páginas, para ordenador y móvil, cuando hayas pagado tu plan. Tu primer diseño con IA es gratis.",
       "optionSelf": "Lo diseñaré yo",
       "optionSelfDesc": "Empieza con nuestras páginas estándar y cámbialas más tarde en Site Builder, donde tu primera generación completa con IA es gratuita.",
+      "optionStandard": "Nuestro diseño estándar",
+      "optionStandardDesc": "Páginas listas con los datos de tu tienda. Cámbialas cuando quieras más tarde en Site Builder.",
+      "free": "Gratis",
+      "paid": "Pagado",
       "offlineWithThemes": "<b>La generación de sitios con IA no está disponible en este momento.</b> Puedes continuar: elige un tema prediseñado o empieza con nuestras páginas estándar y diséñalas con IA más tarde en Site Builder, donde tu primera generación completa es gratuita.",
       "offlineNoThemes": "<b>La generación de sitios con IA no está disponible en este momento.</b> Puedes continuar: tu tienda empieza con nuestras páginas estándar y podrás diseñarlas con IA más tarde en Site Builder, donde tu primera generación completa es gratuita.",
       "checkAgain": "Volver a comprobar",
       "aiChangesDown": "Los cambios con IA no están disponibles en este momento. Tu sitio diseñado se conserva.",
+      "paidAiOut": "Tu diseño está pagado. La IA lo creará en cuanto vuelva a estar disponible.",
       "opening": "Abriendo el estudio…",
       "yourStore": "Tu tienda",
       "appliedToast": "Tu sitio está listo con el tema {theme}. Cambia lo que quieras.",
@@ -4072,6 +4298,9 @@
       "introBodyPaid": "Responde unas preguntas y elige un estilo. Págalo y la IA diseñará aquí mismo tus páginas de inicio, producto, carrito y finalizar compra, con productos de ejemplo para que lo veas de verdad.",
       "continueLaterPaid": "Puedes continuar cuando quieras: tus respuestas se guardan y la IA crea tu sitio en cuanto lo pagues.",
       "designAiPaidMessage": "Se borran las páginas del tema, respondes unas preguntas, eliges un estilo y la IA diseña un sitio nuevo en cuanto lo pagues. Lo que pagaste por el tema se descuenta del precio.",
+      "leavePaidTitle": "¿Seguir sin el diseño que pagaste?",
+      "leavePaidMessage": "Ya pagaste un diseño para tu sitio. Con nuestro diseño estándar, tu tienda se abre sin él.",
+      "leavePaid": "Seguir sin él",
       "offerPrice": "Vale {list}, tuyo por {price} como regalo de bienvenida.",
       "optionSelfDescBase": "Empieza con nuestras páginas estándar y modifícalas más tarde en Site Builder.",
       "offlineWithThemesBase": "<b>La generación de sitios con IA no está disponible en este momento.</b> Puedes continuar: elige un tema predefinido o empieza con nuestras páginas estándar y diséñalas con IA más tarde en Site Builder.",
@@ -4098,6 +4327,7 @@
       "card": "{total}, pagado con tarjeta.",
       "body": "En cuanto pagues, la IA empezará a diseñar aquí mismo tus páginas de inicio, de producto, de carrito y de finalizar compra, con productos de ejemplo para que veas el resultado real. Mira cómo se crea o continúa con los demás pasos.",
       "self": "Lo crearé yo en Site Builder",
+      "backToTheme": "Volver a mi tema",
       "pay": "Pagar {amount} y crear",
       "next": "Crear mi sitio con este estilo",
       "checkoutAi": "Diseño de sitio con IA",
@@ -4114,23 +4344,28 @@
     "paidUsed": "Ya has usado tu diseño con IA pagado. Puedes hacer otra generación completa desde Site Builder cuando tu tienda esté publicada, con cargo a tu monedero de IA."
   },
   "showcaseMultilingual": {
-    "heading": "Multilingüe",
-    "offer": "Añade un pie de página de idiomas a tu sitio y traduce toda la página, incluidos tus propios textos, al idioma que elija cada visitante. {price}, facturado en tu suscripción.",
-    "toggleAria": "Multilingüe",
+    "heading": "Muestra tu sitio en más idiomas",
+    "what": "Los visitantes eligen su idioma al pie de tu sitio y toda la página se traduce, también tus propios textos: {languages}.",
+    "offer": "{price}, se suma a tu pago mensual.",
+    "toggleAria": "Muestra tu sitio en más idiomas",
     "price": "{amount}/mes",
     "on": "Activado: los visitantes pueden cambiar de idioma en el pie de página y la página se traduce para ellos.",
     "onUnpaid": "Activado, pero en pausa: el pago automático no está activo, por lo que el sitio se muestra en su idioma original hasta que se procese el pago.",
-    "waiting": "Esperando tu aprobación de {price} en tu suscripción.",
-    "approve": "Aprobar pago",
+    "waiting": "Termina el pago de {price} para activarlo.",
+    "startsOn": "Empieza el {date}, con tu primer pago.",
+    "approve": "Terminar el pago",
     "ending": "Finaliza el {date}. Hasta entonces, el pie de página y la traducción siguen activos.",
     "endingSoon": "Finaliza al terminar este mes de facturación.",
-    "needAutopay": "Primero configura el pago automático para este sitio: Multilingual se factura en tu suscripción.",
-    "confirmTitle": "¿Desactivar Multilingual?",
+    "needAutopay": "Se puede añadir cuando el pago mensual de tu sitio esté activo.",
+    "addWhenPaying": "Añádelo cuando pagues tu sitio: márcalo en el paso de arriba.",
+    "confirmTitle": "¿Desactivar más idiomas?",
     "confirmMessage": "El pie de página de idiomas y la traducción se mantienen hasta el final del mes pagado; después, tu sitio se mostrará en un solo idioma.",
+    "confirmMessageNow": "El pie de página de idiomas y la traducción se desactivan ahora y tu sitio se muestra en un solo idioma. No se ha cobrado nada por ellos.",
     "confirmLabel": "Desactivar",
-    "added": "Multilingual se ha añadido a tu suscripción.",
-    "removed": "Multilingual finalizará con este mes de facturación.",
-    "error": "No se pudo actualizar Multilingual. Inténtalo de nuevo."
+    "added": "Se añadieron más idiomas a tu pago mensual.",
+    "removed": "Los idiomas adicionales terminan con este mes de facturación.",
+    "removedNow": "Los idiomas adicionales están desactivados. No se cobró nada por ellos.",
+    "error": "No se pudieron cambiar los idiomas. Inténtalo de nuevo."
   },
   "showcase": {
     "yourSite": "Tu sitio",
@@ -4146,10 +4381,9 @@
       "paused": "Pausado"
     },
     "actions": {
-      "setUpAutopay": "Configurar pago automático",
-      "approveAutopay": "Aprobar pago automático",
+      "approveAutopay": "Pagar para publicar tu sitio",
       "keepOnline": "Mantenerlo en línea",
-      "moveToSubscription": "Pasar a suscripción",
+      "moveToSubscription": "Cambiar al pago mensual",
       "turnOffAutopay": "Desactivar pago automático",
       "continueSetup": "Continuar con la configuración",
       "edit": "Editar",
@@ -4158,17 +4392,15 @@
       "newCount": "{count, plural, one {{count} nuevo} many {{count} nuevos} other {{count} nuevos}}",
       "analytics": "Analítica",
       "domain": "Dominio",
-      "hosting": "Alojamiento",
       "openSite": "Abrir sitio",
       "open": "Abrir",
-      "allSites": "Todos los sitios",
       "site": "Sitio web",
       "sites": "Sitios"
     },
     "hosting": {
       "notPublished": "No publicado",
-      "moveToSubscription": "Pasar a tu suscripción",
-      "offlineUnlessMoved": "Se desconectará el {date} si no lo pasas",
+      "moveToSubscription": "Cambiar al pago mensual",
+      "offlineUnlessMoved": "Deja de estar en línea el {date} si no cambias",
       "paymentFailed": "Pago fallido",
       "offlineUnlessPaid": "Se desconectará el {date} si no se paga",
       "payToKeep": "Paga para mantenerlo en línea",
@@ -4177,13 +4409,13 @@
       "offlineUntilPaid": "Desconectado hasta que se pague",
       "free": "Gratis",
       "freeUntil": "Gratis hasta el {date}",
-      "autopayNotApproved": "Pago automático no aprobado",
-      "approveToKeep": "Aprueba el pago automático para mantenerlo en línea",
-      "online": "Online",
-      "onlineUntil": "En línea hasta el {date}",
+      "autopayNotApproved": "Pago sin completar",
+      "approveToKeep": "Termina el pago para mantenerlo en línea",
+      "online": "Deja de estar en línea cuando termine este mes",
+      "onlineUntil": "Deja de estar en línea el {date}",
       "autopayOff": "Pago automático desactivado",
       "autopaySetAfter": "Pago automático activado · después, {price}/mes",
-      "setUpToKeep": "Configura el pago automático para mantenerlo en línea",
+      "setUpToKeep": "Paga para mantenerlo en línea después",
       "paid": "Pagado",
       "paidUntil": "Pagado hasta el {date}",
       "autopayOn": "Pago automático activado"
@@ -4202,21 +4434,14 @@
       "copyAria": "Copiar la dirección del sitio",
       "copy": "Copiar",
       "copied": "Copiado",
-      "trialUntil": "Configura el pago automático para mantenerlo en línea: no se cobra nada hasta el {date} y después {price}/mes. Sin él, el sitio deja de estar en línea cuando terminan los días gratis.",
-      "trialUntilEnd": "Configura el pago automático para mantenerlo en línea: no se cobra nada hasta que terminen los días gratis y después {price}/mes. Sin él, el sitio deja de estar en línea cuando terminan los días gratis.",
-      "approvePrompt": "Iniciaste el pago automático, pero aún no lo has aprobado. Apruébalo en Razorpay para mantener el sitio en línea.",
       "firstCharge": "El pago automático está configurado: el primer cargo de {price}/mes se hará el {date}.",
       "monthlyCharge": "Cada mes se cobran {price}/mes en tu suscripción.",
-      "endingOn": "El pago automático está desactivado: el sitio se desconectará el {date}.",
-      "endingAtMonthEnd": "El pago automático está desactivado: el sitio se desconectará cuando termine el mes pagado.",
-      "turnAutopayOn": "Volver a activar el pago automático",
-      "legacyBy": "El alojamiento aún se paga desde tu monedero. Pásalo a tu suscripción antes del {date} para mantenerlo en línea.",
-      "legacy": "El alojamiento aún se paga desde tu monedero. Pásalo a tu suscripción para mantenerlo en línea.",
-      "openingRazorpay": "Abriendo Razorpay para aprobar el pago automático…",
+      "openingRazorpay": "Abriendo Razorpay para completar tu pago…",
       "error": "Algo salió mal. Inténtalo de nuevo.",
       "offConfirmTitle": "¿Desactivar el pago automático?",
       "offConfirmUntil": "{host} seguirá en línea hasta el {date} y después dejará de estarlo. Tu página y tus consultas se conservan.",
       "offConfirm": "{host} seguirá en línea durante un tiempo y después dejará de estarlo. Tu página y tus consultas se conservan.",
+      "offConfirmLanguages": "Los idiomas adicionales terminan al mismo tiempo.",
       "autopayOffDone": "El pago automático está desactivado",
       "onSubscription": "Tu sitio está incluido en tu suscripción",
       "nowLive": "Tu sitio está publicado",
@@ -4224,17 +4449,12 @@
       "liveAgain": "Tu sitio vuelve a estar publicado",
       "autopaySet": "El pago automático está configurado",
       "autopayOn": "Pago automático activado",
-      "autopayWaiting": "Pendiente de tu aprobación",
+      "autopayWaiting": "Esperando tu pago",
       "autopayOff": "Desactivado",
       "autopayNotSetUp": "No configurado",
-      "notMade": "Tu página aún no está creada. Termínala en el editor y luego publícala aquí o allí.",
-      "finishPage": "Termina tu página",
-      "notPublished": "Aún no está publicado. Al publicarlo, estará en línea: {days, plural, one {{days} día gratis} many {{days} días gratis} other {{days} días gratis}} y después {price}/mes en tu suscripción.",
-      "publish": "Publicar",
       "onlineSince": "En línea desde el {date}. Los cambios que publiques desde el editor aparecerán aquí en menos de un minuto.",
       "online": "En línea. Los cambios que publiques desde el editor aparecerán aquí en menos de un minuto.",
       "pause": "Pausar sitio",
-      "offlineUnpaid": "Sin conexión porque el alojamiento no está pagado. Los visitantes ven un breve aviso en lugar de tu página. Tu página y tus consultas se conservan.",
       "pausedNote": "En pausa: los visitantes ven un breve aviso en lugar de tu página. Tu página y tus consultas se conservan.",
       "goLive": "Volver a publicar",
       "status": "Estado",
@@ -4244,21 +4464,89 @@
       "newEnquiries": "{count, plural, one {{count} consulta nueva} many {{count} consultas nuevas} other {{count} consultas nuevas}} desde el formulario de contacto de tu sitio.",
       "enquiriesArrive": "Los mensajes del formulario de contacto de tu sitio llegan aquí y a tu correo electrónico.",
       "openEnquiries": "Abrir consultas",
-      "visitors": "Visitantes",
       "visitorsBody": "Quién visita tu sitio, de dónde viene, qué toca y qué visitas generan consultas.",
       "openAnalytics": "Abrir estadísticas",
       "stats": {
-        "title": "Resumen",
         "newEnquiries": "Consultas nuevas",
-        "daysPublished": "Días desde la publicación",
-        "freeDaysLeft": "Días gratis restantes",
-        "perMonth": "Por mes"
+        "daysPublished": "Días desde la publicación"
       }
+    },
+    "upgrade": {
+      "title": "¿Listo para vender en línea?",
+      "body": "Con una tienda, tus clientes piden y pagan en línea.",
+      "points": {
+        "orders": "Pedidos con carrito y pago",
+        "payments": "Pagos en línea",
+        "stock": "Inventario que se actualiza con cada pedido",
+        "delivery": "Envíos que puedes reservar y seguir"
+      },
+      "carry": "El nombre y los datos de tu negocio se mantienen.",
+      "action": "Ver planes de tienda",
+      "from": "Desde {price}/mes",
+      "hide": "Ocultar esta oferta"
+    },
+    "next": {
+      "openSite": "Abrir {name} en una pestaña nueva",
+      "price": "{price}/mes",
+      "languages": "Mostrarlo también en más idiomas (+{price}/mes)",
+      "languagesHint": "Los visitantes eligen entre {languages} al pie de tu sitio. Empieza con tu primer pago.",
+      "finish": {
+        "title": "Tu sitio aún no está terminado",
+        "body": "Añade tus datos y fotos, y después publícalo.",
+        "action": "Terminar tu sitio"
+      },
+      "publish": {
+        "title": "Tu sitio está listo",
+        "body": "Publícalo para que tus clientes lo encuentren: {days, plural, one {{days} día gratis} many {{days} días gratis} other {{days} días gratis}} y después {price}/mes.",
+        "action": "Publicar tu sitio"
+      },
+      "pay": {
+        "title": "Tu sitio está en línea, gratis hasta el {date}",
+        "titleSoon": "Tu sitio está en línea en sus días gratis",
+        "body": "Configura el pago ahora y seguirá en línea después. No se cobra nada hasta el {date}.",
+        "bodySoon": "Configura el pago ahora y seguirá en línea después de sus días gratis. No se cobra nada hasta que terminen.",
+        "action": "Pagar para mantener tu sitio en línea"
+      },
+      "finishPay": {
+        "title": "Tu pago no está terminado",
+        "body": "Empezaste a pagar, pero no terminaste. En Razorpay se tarda un minuto."
+      },
+      "renew": {
+        "title": "Tu sitio deja de estar en línea el {date}",
+        "titleSoon": "Tu sitio deja de estar en línea cuando termine este mes",
+        "body": "Desactivaste el pago mensual. Vuelve a activarlo para mantener tu sitio en línea.",
+        "action": "Mantener tu sitio en línea"
+      },
+      "resume": {
+        "title": "Tu sitio está en pausa"
+      },
+      "move": {
+        "title": "Tu sitio todavía se paga desde tu monedero",
+        "body": "Cambia al pago mensual para mantenerlo en línea.",
+        "bodyBy": "Cambia al pago mensual antes del {date} para mantenerlo en línea."
+      },
+      "keep": {
+        "title": "Tu sitio necesita un pago",
+        "offline": "Tu sitio no está en línea",
+        "body": "Elige arriba cómo mantenerlo: paga por tu sitio o pasa a una tienda."
+      },
+      "share": {
+        "title": "Tu sitio está en línea",
+        "body": "Compártelo con tus clientes: en WhatsApp, en Instagram o en tu tarjeta de visita.",
+        "bodyFirst": "Tu primer pago de {price} es el {date}. Ahora comparte tu sitio con tus clientes.",
+        "action": "Compartir tu sitio"
+      },
+      "shareCard": "La dirección de tu sitio",
+      "ownDomain": "Usar tu propio dominio",
+      "changeCard": "Cambiar tu sitio",
+      "changeBody": "Cambia tus textos, fotos y colores cuando quieras.",
+      "fromSite": "Desde tu sitio",
+      "paymentCard": "Pago"
     },
     "edit": {
       "metaTitle": "Edita tu Showcase",
       "title": "Edita tu sitio",
-      "descriptionLive": "Los cambios en tus datos y contenido aparecen en tu sitio en menos de un minuto. Los cambios de diseño se aplican cuando los publicas.",
+      "descriptionLive": "Los cambios en tus datos, contenido y textos de la página aparecen en tu sitio en menos de un minuto. Los colores, las secciones y el resto del diseño se aplican cuando los publicas.",
       "descriptionDraft": "Tu sitio es un borrador: diséñalo y luego publícalo para ponerlo en línea.",
       "tabsAria": "Qué editar",
       "design": "Diseño",
@@ -4397,21 +4685,20 @@
       "hoursPlaceholder": "p. ej., Lun–Sáb, 10 am – 7 pm",
       "streetPlaceholder": "Edificio, calle y zona",
       "pinDigits": "6 dígitos",
+      "mapLink": "Enlace del mapa",
+      "mapLinkHint": "Busca tu negocio en una app de mapas, toca Compartir y pega el enlace. Los visitantes sabrán cómo llegar al lugar exacto.",
       "socialTitle": "Redes sociales",
       "socialHint": "Todo es opcional. Pega el enlace de un perfil o escribe el nombre de usuario; tu sitio enlazará a cada uno que añadas.",
       "instagramHint": "@tunegocio o instagram.com/tunegocio",
       "youtubeHint": "@tunegocio o un enlace al canal",
       "notProfile": "No parece un perfil de {network}."
     },
-    "themes": {
-      "coming": "<name>Temas prediseñados</name>: próximamente en este proceso"
-    },
     "publish": {
       "failed": "No se pudo publicar tu sitio. Inténtalo de nuevo.",
       "offline": "No se pudo publicar tu sitio: revisa tu conexión.",
       "changesTitle": "Publica tus cambios",
       "liveTitle": "Pon tu sitio en línea",
-      "changesBody": "Los cambios en tus datos y contenido ya están en línea. Los cambios de diseño del estudio se publican cuando los publicas.",
+      "changesBody": "Los cambios en tus datos, contenido y textos de la página ya están en línea. Los colores, las secciones y el resto del diseño del estudio se ponen en línea cuando los publicas.",
       "pausedBody": "Al publicar, vuelve a estar en línea mientras su alojamiento esté pagado o cuando lo apruebes en tu suscripción.",
       "draftBody": "En <mono>{address}</mono>. {days, plural, one {{days} día gratis} many {{days} días gratis} other {{days} días gratis}} y después {price}/mes en tu suscripción.",
       "draftBodyNoAddress": "En <mono>tu dirección</mono>. {days, plural, one {{days} día gratis} many {{days} días gratis} other {{days} días gratis}} y después {price}/mes en tu suscripción.",
@@ -4466,7 +4753,10 @@
         "name": "Nombre",
         "source": "Dónde lo dijeron",
         "sourcePlaceholder": "p. ej., Google",
-        "review": "Reseña"
+        "review": "Reseña",
+        "hide": "Ocultar esta reseña",
+        "hidden": "Reseñas ocultas ({count})",
+        "showAgain": "Mostrar de nuevo"
       },
       "stats": {
         "title": "Cifras",
@@ -4485,70 +4775,22 @@
       }
     },
     "studio": {
-      "phase": {
-        "brief": "Resumen",
-        "plan": "Planificar",
-        "direction": "Dirección",
-        "build": "Crear"
-      },
-      "brief": {
-        "sellTitle": "¿A qué te dedicas?",
-        "sellHint": "Tu trabajo y tus servicios, con tus propias palabras.",
-        "sellPlaceholder": "p. ej., Fotografía espontánea de bodas y preboda en todo Tamil Nadu",
-        "audienceTitle": "¿Quiénes son tus clientes?",
-        "audienceHint": "Quiénes acuden a ti y por qué te eligen.",
-        "audiencePlaceholder": "p. ej., Parejas que planean su boda y familias que buscan retratos",
-        "notesHint": "Lo que hace especial a tu negocio. También se usa tu logotipo de Detalles.",
-        "notesPlaceholder": "p. ej., Doce años detrás de la cámara; álbumes entregados en tres semanas",
-        "finish": "Planificar mi página",
-        "finishing": "Planificando tu página…"
-      },
-      "startOverTitle": "¿Empezar de nuevo?",
-      "startOverPaid": "Se borrarán tus respuestas, secciones y diseño, así como la página en el estudio (tu sitio publicado seguirá igual hasta que vuelvas a publicar). Diseñar una página nueva tiene un precio de {price}, que se descontará de tu monedero.",
-      "startOverUsed": "Se borran tus respuestas, secciones y estilo, y también la página en el estudio (tu sitio publicado se mantiene igual hasta que vuelvas a publicar). Diseñar una página nueva cuesta un rediseño, que se descuenta de tu monedero.",
-      "startOverFree": "Se borran tus respuestas, secciones y estilo.",
-      "startOver": "Empezar de nuevo",
-      "seePage": "Ver tu página",
-      "pickLook": "Primero elige un estilo",
-      "confirmTitle": "¿Diseñar tu página con este estilo?",
-      "confirmMessage": "Cuesta {price} de tu monedero. Si no se puede crear la página, no se te cobra nada.",
-      "designPaid": "Diseñar mi página · {price}",
-      "redesignCost": "Un rediseño cuesta {price} de tu monedero; no se te cobra nada si no se puede crear la página.",
-      "continueFree": "Seguir diseñando · Gratis",
-      "designFree": "Diseñar mi página · Gratis",
-      "aiDown": "<strong>El diseño con IA no está disponible en este momento.</strong> Tus datos están guardados; vuelve en un rato para diseñar tu página.",
-      "checkAgain": "Volver a comprobar",
-      "stillDown": "El diseño con IA sigue sin estar disponible. Inténtalo de nuevo en un rato.",
-      "backAgain": "El diseño con IA vuelve a estar disponible.",
-      "addMoney": "Añadir dinero a tu monedero",
-      "dismiss": "Descartar",
-      "changesDown": "Los cambios con IA no están disponibles en este momento. Tu página se conserva.",
-      "freeBlockedPrice": "<strong>El diseño con IA de este sitio no es gratuito.</strong> El diseño gratuito con IA es para un solo sitio sin pagar a la vez, y otro de tus sitios aún no se ha pagado. Para diseñar este gratis, publica y paga ese sitio, o termínalo; o diseña este ahora por {price} de tu monedero.",
-      "freeBlocked": "<strong>El diseño con IA de este sitio no es gratuito.</strong> El diseño gratuito con IA es para un solo sitio sin pagar a la vez, y otro de tus sitios aún no se ha pagado. Para diseñar este gratis, publica y paga ese sitio, o termínalo; o diseña este ahora por el precio de un rediseño, que se descuenta de tu monedero.",
-      "opening": "Abriendo el estudio…",
-      "introTitle": "Diseña tu página con IA",
-      "introBody": "Responde unas preguntas, elige un estilo y la IA diseñará tu página a partir de tus datos, tus trabajos y tus reseñas, en directo en ordenador y móvil.",
-      "firstFree": "Tu primer diseño es gratis.",
-      "start": "Empezar",
-      "stepsAria": "Pasos del estudio",
-      "seeLooks": "Ver los estilos",
-      "chooseLook": "Elige un estilo",
-      "hiddenSections": "Las secciones de servicios, trabajos, reseñas, cifras y preguntas permanecen ocultas hasta que las añadas en Datos."
+      "addMoney": "Añadir dinero a tu monedero"
     },
     "onboard": {
-      "designedLive": "Diseñado en directo con IA",
+      "designedLive": "Elige un diseño y publica",
       "saveFailed": "No se han podido guardar tus datos. Inténtalo de nuevo.",
       "changesLive": "Tus cambios ya están publicados",
       "shareIt": "<site>{url}</site>. Compártelo donde quieras: las consultas que lleguen desde su formulario te llegarán como contactos.",
       "openYourSite": "Abrir tu sitio",
       "toDashboard": "Ir a tu panel",
       "keepEditing": "Seguir editando",
-      "businessBlurb": "Lo que tu página dice de ti. Ahora solo se necesitan el nombre, la dirección y una forma de contactarte; añade el resto cuando quieras.",
+      "businessBlurb": "Lo que tu página dice de ti. Ahora solo se necesitan el nombre, la dirección del sitio y una forma de contactarte; añade el resto cuando quieras.",
       "pageShows": "Lo que muestra tu página",
       "optionalNote": "Todo es opcional y puedes añadirlo más tarde. La IA diseña una sección para cada uno que completes.",
       "saved": "Guardado",
       "continue": "Continuar",
-      "siteBlurb": "Diseña tu página con IA: se crea a partir de tus datos, tus trabajos y lo que dicen tus clientes. Tu primer diseño es gratis.",
+      "siteBlurb": "Tu página ya está aquí, con tus datos. Prueba otros diseños y colores, cambia cualquier sección o texto y luego publícala.",
       "backToDetails": "Vuelve a Datos para completarlos."
     },
     "analytics": {
@@ -4881,6 +5123,117 @@
           "body": "Llama o escribe a la persona y luego marca la consulta como atendida."
         }
       }
+    },
+    "design": {
+      "tabsLabel": "Diseña tu página",
+      "tabs": {
+        "designs": "Diseño",
+        "sections": "Secciones",
+        "texts": "Textos"
+      },
+      "loading": "Preparando tu página…",
+      "retry": "Reintentar",
+      "trying": "Probando {name} en tu página",
+      "wearing": "Diseño: {name}",
+      "changing": "Cambiando tu página…",
+      "use": "Usar este diseño",
+      "keep": "Quedarme con el mío",
+      "colours": "Colores",
+      "colourSet": "Combinación de colores {name}",
+      "designs": "Diseños",
+      "designsHint": "Toca uno para ver tu página con él. Nada cambia hasta que lo uses.",
+      "worn": "En tu página",
+      "own": "Tu propio diseño",
+      "ownOf": "Tu propio diseño · {date}",
+      "fitsLess": "Mejor con más datos",
+      "kinds": {
+        "header": "Encabezado",
+        "opening": "Apertura",
+        "services": "Servicios",
+        "why": "Por qué elegirnos",
+        "story": "Sobre nosotros",
+        "numbers": "Cifras",
+        "work": "Trabajos",
+        "reviews": "Reseñas",
+        "steps": "Cómo funciona",
+        "questions": "Preguntas",
+        "visit": "Ubicación",
+        "call": "Contáctanos",
+        "contact": "Contacto",
+        "footer": "Pie de página"
+      },
+      "hidden": "Oculta",
+      "another": "Otra versión",
+      "anotherOf": "Otra versión de {section}",
+      "show": "Mostrar {section}",
+      "hide": "Ocultar {section}",
+      "up": "Subir {section}",
+      "down": "Bajar {section}",
+      "fields": {
+        "eyebrow": "Línea corta",
+        "headline": "Titular",
+        "lead": "Texto de apertura",
+        "cta": "Botón principal",
+        "cta2": "Segundo botón",
+        "footer": "Línea final",
+        "pointTitle": "Motivo {n}: título",
+        "pointText": "Motivo {n}: texto",
+        "stepTitle": "Paso {n}: título",
+        "stepText": "Paso {n}: texto",
+        "title": "Título",
+        "intro": "Línea bajo el título",
+        "text": "Texto"
+      },
+      "neutral": "Texto inicial",
+      "write": "Escríbelo por mí",
+      "writeHint": "Escribe todos los textos de tu página a partir de tus datos, de una vez.",
+      "writeNotes": "¿Algo a tener en cuenta? (opcional)",
+      "writing": "Escribiendo…",
+      "change": "Di qué cambiar",
+      "changeHint": "Por ejemplo: un aspecto más tranquilo o las reseñas más arriba.",
+      "changePlaceholder": "¿Qué debería cambiar?",
+      "send": "Enviar",
+      "budgetSpent": "Se agotó el saldo de IA de este sitio. Aún puedes cambiar cada texto tú mismo.",
+      "allWritten": "Todos los textos están escritos. ¿Escribirlos todos de nuevo? Los textos que escribiste tú se quedan como están.",
+      "writeAgain": "Escribir de nuevo",
+      "wrote": "{count, plural, =0 {No se escribió ningún texto nuevo.} one {{count} texto escrito.} many {{count} textos escritos.} other {{count} textos escritos.}}",
+      "textsLive": "Tu sitio está publicado: los textos que cambies aquí los verán los visitantes en menos de un minuto. Los colores, las secciones y lo demás esperan a que publiques.",
+      "undo": "Deshacer",
+      "done": {
+        "pickDesign": "Primero elige un diseño.",
+        "busy": "Tu página se está creando. Espera a que termine.",
+        "notDrawn": "Ese diseño no se pudo crear para este sitio. Elige otro.",
+        "noSuchDesign": "Ese diseño no existe.",
+        "siteGone": "No se encontró tu sitio.",
+        "notPossible": "{noted, select, custom {Eso no es posible con los diseños listos para usar. Tu deseo queda anotado para un diseño hecho solo para ti.} other {Eso no es posible con los diseños listos para usar. Tu deseo queda anotado junto a tu sitio.}}",
+        "sectionNeeds": "La sección «{section}» podrá mostrarse cuando el sitio tenga {need, select, photo {una foto} photos3 {tres fotos} work3 {tres fotos de tus trabajos} reviews2 {dos reseñas} rating {una reseña con sus estrellas} hours {el horario de apertura} map {la dirección completa} prices {precios para la mayoría de los servicios} services3 {tres servicios} story {la historia del negocio} numbers2 {dos cifras} other {más datos}}{need2, select, photo { y una foto} photos3 { y tres fotos} work3 { y tres fotos de tus trabajos} reviews2 { y dos reseñas} rating { y una reseña con sus estrellas} hours { y el horario de apertura} map { y la dirección completa} prices { y precios para la mayoría de los servicios} services3 { y tres servicios} story { y la historia del negocio} numbers2 { y dos cifras} other {}}.",
+        "sectionCannot": "La sección «{section}» aún no puede mostrarse en esta página.",
+        "sectionOnlyWay": "La sección «{section}» se muestra de la única forma que tiene este diseño.",
+        "sectionShown": "{how, select, again {La sección «{section}» vuelve a estar en la página.} new {La sección «{section}» ya está en la página.} other {La sección «{section}» se muestra ahora de otra forma.}}",
+        "sectionHidden": "La sección «{section}» se quitó de la página.",
+        "sectionMoved": "{place, select, up {La sección «{section}» está ahora un lugar más arriba.} down {La sección «{section}» está ahora un lugar más abajo.} first {La sección «{section}» va ahora justo después de la apertura.} last {La sección «{section}» va ahora al final.} before {La sección «{section}» va ahora antes de «{other}».} after {La sección «{section}» va ahora después de «{other}».} other {La sección «{section}» se movió.}}",
+        "alwaysShows": "Esta sección siempre se muestra.",
+        "notFit": "Esa sección aún no encaja en este sitio.",
+        "cannotMove": "Esa sección no se puede mover ahí.",
+        "coloursChanged": "Los colores se cambiaron.",
+        "designWorn": "Tu página usa ahora el diseño «{design}».",
+        "textSame": "{word, select, headline {El titular} lead {El texto bajo el titular} cta {El botón} other {Un texto de la sección «{section}»}} se queda como está: ningún texto nuevo encajaba.",
+        "textSet": "{word, select, headline {El titular} lead {El texto bajo el titular} cta {El botón} other {Un texto de la sección «{section}»}} ahora dice: {text}",
+        "textHidden": "{word, select, headline {El titular} lead {El texto bajo el titular} cta {El botón} other {Un texto de la sección «{section}»}} ahora dice: «{text}». Se verá cuando la página tenga un lugar para él.",
+        "detailSet": "{field, select, hours {Tu horario de apertura} address {Tu dirección} city {Tu ciudad} tagline {Tu eslogan} profession {Tu profesión} about {Tu texto «Acerca de»} other {Ese dato}} queda así: {value}",
+        "inDetails": "Ese es uno de los datos de tu negocio: cámbialo en tus datos, cuando quieras y gratis.",
+        "unclear": "Ese deseo no estaba lo bastante claro para cambiar la página. Dilo con otras palabras.",
+        "budget": "Se agotó el saldo de IA de este sitio. Los textos aún se pueden cambiar gratis en el panel.",
+        "aiDown": "La IA no está disponible en este momento. Inténtalo de nuevo en un rato.",
+        "photoSubject": "Di qué debe mostrar la foto.",
+        "photoOffline": "No se puede acceder a los bancos de fotos en este momento. Inténtalo de nuevo en un rato.",
+        "photoNew": "La apertura muestra una foto nueva de «{subject}».",
+        "photoNone": "No se encontró ninguna foto adecuada de «{subject}». Envía una tuya y se añadirá.",
+        "photoNotShown": "{kept, select, yes {La foto se guarda, pero este diseño no muestra ninguna foto arriba.} other {Este diseño no muestra ninguna foto arriba.}}",
+        "photoAbsent": "La apertura no muestra ninguna foto.",
+        "photoWork": "La apertura muestra tu primera foto de trabajos. Cambia con tus fotos de trabajos, en tus datos.",
+        "photoOut": "{next, select, yes {Se quitó esa foto. La apertura muestra ahora la siguiente.} other {Se quitó la foto de la apertura.}}"
+      }
     }
   },
   "showcaseRevision": {
@@ -4914,6 +5267,164 @@
     "listBuilding": "Creando la nueva versión",
     "listReady": "Nueva versión lista para revisar",
     "listFailed": "No se pudo crear la nueva versión"
+  },
+  "showcaseCustom": {
+    "title": "Tu propio diseño",
+    "intro": "Un diseño hecho solo para tu negocio, a partir de lo que nos cuentas. {price} una sola vez, desde tu monedero.",
+    "introNoPrice": "Un diseño hecho solo para tu negocio, a partir de lo que nos cuentas. Todavía no se puede pedir en la moneda de tu monedero.",
+    "failedRefunded": "No pudimos hacer tu último diseño. Los {price} que pagaste ya están de vuelta en tu monedero.",
+    "failedFree": "No pudimos hacer tu último diseño. No se cobró nada.",
+    "open": "Abrir",
+    "note": {
+      "more": "Ver más"
+    },
+    "wishes": {
+      "heading": "¿Cómo debería ser tu nuevo sitio?",
+      "progress": "Pregunta {n} de {count}",
+      "fromCall": "Hemos rellenado lo que nos contaste en la llamada. Cambia lo que quieras.",
+      "bring": "¿Qué debería aportarte el sitio?",
+      "bringPlaceholder": "Más reservas de gente de la zona, y un aire cálido y de confianza",
+      "bringHint": "Basta con una frase.",
+      "looks": "Estilos que te gustan",
+      "looksHint": "Toca hasta dos, o ninguno y elegimos nosotros.",
+      "colours": "Colores",
+      "coloursHint": "Hasta tres, o ninguno y elegimos nosotros.",
+      "otherColour": "Otro color",
+      "remove": "Quitar",
+      "likes": "Sitios que te gustan",
+      "likeLabel": "Sitio que te gusta {n}",
+      "likePlaceholder": "https://…",
+      "addLike": "Añadir un sitio",
+      "likeBad": "Escribe la dirección completa de un sitio público, empezando por https://.",
+      "likesHint": "Hasta tres. Tomamos ideas de su estilo y nunca los copiamos.",
+      "must": "Lo que debe aparecer",
+      "mustPlaceholder": "Horario, un mapa, nuestros mejores trabajos",
+      "mustNot": "Lo que no debe aparecer",
+      "mustNotPlaceholder": "Precios, fotos de personas",
+      "photos": "Tus propias fotos",
+      "photosHint": "Hasta {count} fotos de tu trabajo, tu local o tu equipo.",
+      "takePhoto": "Hacer una foto",
+      "choosePhotos": "Elegir fotos",
+      "uploading": "Subiendo…",
+      "uploadFailed": "No se pudo subir una foto. Inténtalo de nuevo o elige otra.",
+      "next": "Siguiente"
+    },
+    "summary": {
+      "heading": "Esto es lo que haremos",
+      "brings": "El sitio debería aportarte",
+      "ourChoice": "Elegimos nosotros",
+      "photos": "{count, plural, one {{count} foto} many {{count} fotos} other {{count} fotos}}",
+      "steps": "Hacemos dos comienzos distintos para que elijas, luego la página entera con el que elijas, y revisamos cómo se ve en móviles y ordenadores.",
+      "liveStays": "Tu sitio sigue como está hasta que uses el nuevo diseño.",
+      "changes": "Incluye una ronda de cambios.",
+      "refund": "Si no podemos hacerlo, el dinero vuelve a tu monedero.",
+      "price": "Una sola vez, desde tu monedero",
+      "edit": "Cambiar mis deseos",
+      "pay": "Pagar {price} y empezar"
+    },
+    "steps": {
+      "wishes": "Deseos",
+      "openings": "Dos comienzos",
+      "choose": "Tu elección",
+      "building": "La página entera",
+      "checking": "Revisión",
+      "ready": "Listo"
+    },
+    "working": {
+      "openings": "Estamos haciendo dos comienzos para ti",
+      "building": "Estamos haciendo la página entera",
+      "checking": "Estamos revisando cómo se ve en móviles y ordenadores",
+      "changing": "Estamos haciendo tus cambios",
+      "note": "Esto tarda unos minutos. Puedes cerrar esta página: tu diseño se sigue haciendo. Para verlo, vuelve a abrir esta página o la pestaña «Diseño» de tu Showcase.",
+      "aiDown": "Nuestro servicio de diseño va lento ahora mismo. Seguimos intentándolo y no se cobra nada más.",
+      "retrying": "Ha tardado más de lo normal. Lo estamos intentando de nuevo y no se cobra nada más.",
+      "liveStays": "Tu sitio sigue como está mientras trabajamos."
+    },
+    "openings": {
+      "heading": "Elige el comienzo que te guste",
+      "note": "Dos comienzos distintos para tu página. Hacemos el resto con el que elijas.",
+      "label": "Comienzo {n}",
+      "see": "Verlo en grande",
+      "choose": "Elegir este",
+      "take": "Tomar este"
+    },
+    "frame": {
+      "label": "Ver en",
+      "phone": "Móvil",
+      "computer": "Ordenador"
+    },
+    "ready": {
+      "heading": "Tu nuevo diseño está listo",
+      "takenHeading": "Tu propio diseño",
+      "note": "Míralo junto a tu sitio tal como está ahora. Nada cambia hasta que lo uses.",
+      "liveNew": "Tu sitio muestra el nuevo diseño.",
+      "liveOld": "Tu sitio muestra el diseño que tenía antes.",
+      "liveOther": "Tu sitio muestra otro diseño. Tu propio diseño se guarda: puedes volver a usarlo cuando quieras.",
+      "checked": "Revisado para móviles y ordenadores.",
+      "repaired": "{count, plural, one {Revisado para móviles y ordenadores, y se mejoró {count} parte.} many {Revisado para móviles y ordenadores, y se mejoraron {count} partes.} other {Revisado para móviles y ordenadores, y se mejoraron {count} partes.}}",
+      "newDesign": "Nuevo diseño",
+      "oldDesign": "Antes",
+      "now": "Tu sitio ahora",
+      "compare": "Comparar",
+      "onSite": "En tu sitio",
+      "use": "Usar el nuevo diseño",
+      "useTitle": "¿Usar el nuevo diseño?",
+      "useMessage": "Tu sitio mostrará el nuevo diseño al instante. Puedes volver al anterior cuando quieras.",
+      "back": "Volver al diseño anterior",
+      "backTitle": "¿Volver al diseño anterior?",
+      "backMessage": "Tu sitio mostrará el diseño que tenía antes. Puedes volver a usar el nuevo cuando quieras.",
+      "drop": "No usarlo",
+      "dropTitle": "¿Dejar este diseño a un lado?",
+      "dropMessage": "Tu sitio sigue como está. El precio no se devuelve, y puedes pedir un nuevo diseño más adelante.",
+      "used": "Tu sitio ya muestra el nuevo diseño.",
+      "wentBack": "Tu sitio muestra el diseño que tenía antes.",
+      "dropped": "El diseño se ha dejado a un lado. Tu sitio no ha cambiado."
+    },
+    "changes": {
+      "heading": "Cambios",
+      "note": "Incluye una ronda de cambios: hasta tres deseos, enviados juntos.",
+      "label": "Cambio {n}",
+      "placeholder": "Haz más grande la primera foto",
+      "add": "Añadir un cambio",
+      "empty": "Escribe al menos un cambio.",
+      "send": "Hacer estos cambios",
+      "failed": "No se pudieron hacer tus cambios. Tu ronda de cambios sigue disponible: envíalos otra vez.",
+      "unclear": "Esta página no se puede cambiar de esa forma. Tu ronda de cambios sigue disponible: di con otras palabras qué debe cambiar en la página.",
+      "asked": "Pediste: {items}"
+    },
+    "problem": {
+      "wallet_low": "Tu monedero tiene {balance}. Añade {needed} para empezar.",
+      "topUp": "Añadir dinero",
+      "price_changed": "El precio ha cambiado. Revísalo antes de pagar.",
+      "no_price": "Este diseño todavía no se puede pedir en la moneda de tu monedero. Tus deseos quedan guardados.",
+      "ai_down": "Nuestro servicio de diseño no está disponible ahora mismo. No se cobró nada. Inténtalo de nuevo dentro de un rato.",
+      "wallet_unavailable": "No se pudo acceder a tu monedero. No se cobró nada. Inténtalo de nuevo dentro de un rato.",
+      "cannot_make": "No se pudo hacer este diseño. Lo que hayas pagado vuelve a tu monedero.",
+      "busy": "Estamos trabajando en tu diseño ahora mismo. Inténtalo de nuevo en un momento.",
+      "stage": "Ese paso ya está hecho. La página muestra en qué punto está tu diseño.",
+      "running": "Tu sitio se está creando ahora mismo. Inténtalo de nuevo cuando termine.",
+      "apply_failed": "No se pudo poner el diseño en tu sitio. No ha cambiado nada. Inténtalo de nuevo.",
+      "changes_used": "Ya has usado la ronda de cambios incluida.",
+      "wishes": "Cuéntanos en pocas palabras qué debería aportarte el sitio.",
+      "no_old": "No hay ningún diseño anterior al que volver.",
+      "error": "Algo ha fallado. Inténtalo de nuevo."
+    },
+    "offer": {
+      "heading": "Un diseño hecho solo para ti",
+      "text": "Cuéntanos lo que quieres, elige entre dos comienzos y hacemos la página entera para ti. {price} una sola vez.",
+      "wishes": "Empezaste con tus deseos. Termínalos para ver el precio y empezar.",
+      "working": "Estamos haciendo tu diseño.",
+      "choose": "Hay dos comienzos listos. Elige el que te guste.",
+      "ready": "Tu nuevo diseño está listo para verlo.",
+      "taken": "Tu sitio muestra tu propio diseño.",
+      "takenOld": "Tu propio diseño está listo para usarlo de nuevo.",
+      "start": "Cuéntanos lo que quieres"
+    },
+    "preview": {
+      "opening": "Comienzo {n}: el inicio de tu página. Hacemos el resto con el que elijas.",
+      "new": "Tu nuevo diseño. Los visitantes ven tu sitio tal como está hasta que lo uses.",
+      "old": "El diseño que tiene tu sitio sin el nuevo."
+    }
   },
   "apps": {
     "title": "Aplicaciones",

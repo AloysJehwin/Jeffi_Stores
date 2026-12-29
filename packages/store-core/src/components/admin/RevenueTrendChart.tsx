@@ -98,12 +98,12 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   return (
     <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">
+        <p className="text-sm font-semibold text-foreground max-md:flex-1">
           {titleIcon}
           {t('revenueChart.title')}
           {note}
         </p>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 max-md:min-w-0">
           <span className="text-xs text-foreground-muted hidden sm:inline">{t('revenueChart.bySource')}</span>
           <AdminSelect
             xs
@@ -111,7 +111,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
             options={periods}
             onChange={changePeriod}
             disabled={loading}
-            className="w-28"
+            className="w-28 max-md:w-auto max-md:min-w-0"
           />
         </div>
       </div>

@@ -586,6 +586,37 @@ async def test_a_tool_the_dispatcher_runs_reaches_the_call_trace(settings: Setti
     assert rt.activity[0]["tool"] == "ping" and rt.activity[0]["step"] == "wait" and rt.activity[1]["detail"] == "ok"
 
 
+async def test_each_tool_call_carries_the_callers_newest_words(settings: Settings) -> None:
+    from voice_service.controller import ToolResult
+
+    sent: list[tuple[str, str | None]] = []
+
+    class Backend:
+        async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], **kw: Any) -> ToolResult:
+            sent.append((tool, kw.get("heard")))
+            return ToolResult(ok=True, data={"started": True})
+
+    rt = runtime(settings, tools=[{"name": "save", "quiet": True}, {"name": "build", "background": True}])
+    rt.deps.controller = Backend()  # type: ignore[assignment]
+    d = pl.build_dispatcher(rt, None, None)
+    await d.dispatch("askTeam", {})
+    assert sent == [("askTeam", None)]  # nothing heard yet: no `heard` at all
+    for i in range(1, 7):
+        rt.transcript.add("user", f"Line {i}.")
+        rt.transcript.add("agent", f"Answer {i}.")
+    await d.dispatch("askTeam", {})
+    await d.dispatch("build", {}, "tc-1")
+    await d.dispatch("save", {}, spoke=True)
+    await d._behind  # type: ignore[misc]
+    newest = "Line 3. | Line 4. | Line 5. | Line 6."
+    assert sent == [("askTeam", None), ("askTeam", newest), ("build", newest), ("save", newest)]
+    rt.live = SimpleNamespace(user_text=" and one more ")  # Live: what they are still saying is not in the transcript yet
+    assert pl.heard_lately(rt) == newest + " | and one more"
+    rt.live = None
+    rt.transcript.add("user", "x" * 2000)
+    assert pl.heard_lately(rt) == "x" * pl.HEARD_MAX  # the newest words stay
+
+
 def test_the_session_limit_on_tool_calls_per_turn_reaches_the_dispatcher(settings: Settings) -> None:
     from unittest.mock import MagicMock
 

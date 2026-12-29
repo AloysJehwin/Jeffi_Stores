@@ -38,6 +38,8 @@ describe('GET /api/admin/financial/bank/transactions', () => {
     ['?to=2026-1-5', 'date_invalid'],
     ['?from=2026-12-31&to=2026-12-01', 'date_invalid'],
     ['?status=done', 'status_invalid'],
+    ['?status=open|done', 'status_invalid'],
+    ['?channel=upi|swift', 'channel_invalid'],
     ['?direction=credit', 'direction_invalid'],
     ['?channel=swift', 'channel_invalid'],
   ])('400s %s with %s', async (qs, error) => {
@@ -57,6 +59,11 @@ describe('GET /api/admin/financial/bank/transactions', () => {
   it('passes the filters through', async () => {
     await GET(req(`?accountId=${ACCOUNT}&from=2026-11-01&to=2026-11-30&status=open&direction=in&channel=upi&q=acme&page=2&pageSize=20`))
     expect(listTransactions).toHaveBeenCalledWith({ ...none, accountId: ACCOUNT, from: '2026-11-01', to: '2026-11-30', status: 'open', direction: 'in', channel: 'upi', q: 'acme', page: 2, pageSize: 20 })
+  })
+
+  it('takes several states and channels, pipe- or comma-joined', async () => {
+    await GET(req('?status=open,matched&channel=upi|neft|upi'))
+    expect(listTransactions).toHaveBeenCalledWith({ ...none, status: 'open|matched', channel: 'upi|neft' })
   })
 
   it('accepts a stored match status', async () => {

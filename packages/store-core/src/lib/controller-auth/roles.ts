@@ -231,6 +231,8 @@ const ECOM_AREAS: Array<[string, ControllerArea]> = [
   ['margins', 'pricing'],
   ['messaging-addon-pricing', 'pricing'],
   ['domains', 'pricing'],
+  // Pricing → Countries; confirming, the currencies charged and the LUT stay the founder's (countryPricesGate).
+  ['country-prices', 'pricing'],
   ['numbers', 'numbers'],
   ['templates', 'templates'],
   ['outreach', 'outreach'],

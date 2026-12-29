@@ -175,7 +175,7 @@ export function poAttention(
     out.push({
       key: 'payables_overdue',
       severity: 'critical',
-      title: owed ? `${owed} of supplier bills past due` : `Rs ${countText(Math.round(payablesOverdue.amount))} of supplier bills past due`,
+      title: `${rsLine(payablesOverdue.amount, currency)} of supplier bills past due`,
       sub: plural(payablesOverdue.count, 'bill'),
       i18n: owed
         ? { title: 'po.abroad.payables', sub: 'po.payables.sub', params: { amount: owed, count: payablesOverdue.count } }

@@ -1,5 +1,15 @@
 import { branchesOf, buildWhere } from './clauses'
+import { exportGrants, listColumnsOf } from './column-query'
 import type { FilterCtx, FilterEntity, FilterQuery } from './types'
+
+const lit = (v: string) => `'${v.replace(/'/g, "''")}'`
+/** A word column's labels in SQL (an export holds the words, not the codes); a kit word group stays as codes. */
+const wordedSql = (sql: string, words: Record<string, string> | string | undefined) =>
+  words && typeof words === 'object' && Object.keys(words).length
+    ? `(CASE (${sql})::text ${Object.entries(words)
+        .map(([v, l]) => `WHEN ${lit(v)} THEN ${lit(l)}`)
+        .join(' ')} ELSE (${sql})::text END)`
+    : `(${sql})`
 
 export const EXPORT_BATCH = 1000
 export const EXPORT_CAP = 50_000
@@ -13,7 +23,7 @@ export const CSV_BOM = '\uFEFF'
 export function exportQuery<K extends string>(
   entity: FilterEntity<K>,
   q: FilterQuery,
-  opts: { after?: unknown[]; limit?: number; ctx?: FilterCtx; ids?: string[] } = {}
+  opts: { after?: unknown[]; limit?: number; ctx?: FilterCtx; ids?: string[]; extra?: string[] } = {}
 ): { sql: string; params: unknown[] } | null {
   const ex = entity.export
   if (!ex?.columns.length || !ex.keyset.length) return null
@@ -32,7 +42,10 @@ export function exportQuery<K extends string>(
     })
     conds.push(`(${ex.keyset.join(', ')}) > (${binds.join(', ')})`)
   }
-  const cols = [...ex.columns.map(c => `${c.sql} AS "${c.key}"`), ...ex.keyset.map((k, i) => `(${k})::text AS "__k${i}"`)]
+  // Extra columns (own columns) only when asked for: they may be costly.
+  const own = new Set(ex.columns.map(c => c.key))
+  const extra = listColumnsOf(entity, exportGrants(entity)).filter(c => opts.extra?.includes(c.key) && !own.has(c.key))
+  const cols = [...ex.columns.map(c => `${c.sql} AS "${c.key}"`), ...extra.map(c => `${wordedSql(c.sql, c.words)} AS "${c.key}"`), ...ex.keyset.map((k, i) => `(${k})::text AS "__k${i}"`)]
   const sql = `SELECT ${cols.join(', ')}
      FROM ${entity.root} ${entity.alias}
      ${conds.length ? `WHERE ${conds.join(' AND ')}` : ''}

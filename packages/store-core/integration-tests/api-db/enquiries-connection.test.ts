@@ -112,7 +112,8 @@ describe.skipIf(!API_DB_ENABLED)('connected enquiry sources (real DB)', () => {
     })
 
     it('shows the ids of TradeIndia but not its key, and has no address for it', async () => {
-      h.answer = () => new Response('[]')
+      // Their side is down: one call, not six days a second apart.
+      h.answer = () => new Response('', { status: 503 })
       await connection.saveSource('tradeindia', { userid: '1001', profile_id: '2002', key: KEY })
       const s = await connection.sourceStatus('tradeindia', true)
       expect(s.address).toBeNull()

@@ -4,6 +4,7 @@ import type { AttentionItem } from '@/lib/overview/attention'
 import type { LineKind } from '@controller/lib/billing/lines'
 import { PLATFORM_TENANT_ID } from '@jeffi/tenancy'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { PLATFORM_PROVIDERS, minorDigits } from '@jeffi/pricing'
 
 // Shared SQL and maths for the platform (control-plane) overviews: ecom customers, billing,
 // instances and store status. All of it reads the control-plane tables via controlPlanePool().
@@ -70,8 +71,17 @@ export const BILLING_PAYING_SQL = `('authenticated', 'active', 'pending')`
 /** The tenant (alias t) is billed on a workspace subscription, so its MRR comes from billing_subscriptions. */
 export const HAS_BILLING_SQL = `EXISTS (SELECT 1 FROM billing_subscriptions bs WHERE bs.tenant_id = t.id AND bs.is_current)`
 
-/** Monthly value in rupees of a billing subscription (alias b): a yearly one charges ten months, spread over twelve. */
-export const BILLING_MRR_SQL = `(CASE WHEN b.billing_interval = 'yearly' THEN b.amount_paise::numeric / 12 ELSE b.amount_paise::numeric END / 100)`
+/** Smallest units in one unit of a billing row's currency (column `col`): 100 for every currency a provider charges today. */
+export function unitSql(col: string): string {
+  const odd = [...new Set(PLATFORM_PROVIDERS.flatMap(p => p.currencies))].filter(c => minorDigits(c) !== 2)
+  return odd.length ? `CASE ${col} ${odd.map(c => `WHEN '${c}' THEN ${10 ** minorDigits(c)}`).join(' ')} ELSE 100 END` : '100'
+}
+
+/** Rupees of an amount in the smallest unit of a billing row's (alias a) currency, at the rate stored on the row; exact for rupees. */
+export const billRupeesSql = (minor: string, a: string) => `(${minor})::numeric / ${unitSql(`${a}.currency`)} * ${a}.inr_rate`
+
+/** Monthly value in rupees of a billing subscription (alias b), at its stored rate: a yearly one charges ten months, spread over twelve. */
+export const BILLING_MRR_SQL = `(CASE WHEN b.billing_interval = 'yearly' THEN b.amount_paise::numeric / 12 ELSE b.amount_paise::numeric END / ${unitSql('b.currency')} * b.inr_rate)`
 
 const LINES_ARRAY = (col: string) => `jsonb_array_elements(CASE WHEN jsonb_typeof(${col}) = 'array' THEN ${col} ELSE '[]'::jsonb END)`
 const LINE_PAISE = `COALESCE((e->>'amountPaise')::numeric, 0)`
@@ -79,18 +89,19 @@ const LINE_PAISE = `COALESCE((e->>'amountPaise')::numeric, 0)`
 /** Each line (alias e) of a billing subscription's (alias b) lines snapshot. */
 export const BILLING_LINES_SQL = `CROSS JOIN LATERAL ${LINES_ARRAY('b.lines')} e`
 
-/** Monthly value in rupees of a snapshot line (alias e) on billing subscription b. */
-export const BILLING_LINE_MRR_SQL = `(CASE WHEN b.billing_interval = 'yearly' THEN ${LINE_PAISE} * 10 / 12 ELSE ${LINE_PAISE} END / 100)`
+/** Monthly value in rupees of a snapshot line (alias e) on billing subscription b, at b's stored rate. */
+export const BILLING_LINE_MRR_SQL = `(CASE WHEN b.billing_interval = 'yearly' THEN ${LINE_PAISE} * 10 / 12 ELSE ${LINE_PAISE} END / ${unitSql('b.currency')} * b.inr_rate)`
 
 // A legacy settlement row is a charge from before billing_charges: one not matched by a billing charge.
 const LEGACY_CHARGE = `l.entry_type = 'subscription_charge' AND NOT EXISTS (SELECT 1 FROM billing_charges bc WHERE bc.razorpay_payment_id = l.external_ref)`
 
 /**
  * Collected subscription revenue, one row per charge: tenant_id, at, amount and refunded (rupees, amount net of
- * refunds). billing_charges since the switch, settlement_ledger subscription_charge rows before it.
+ * refunds; a charge in another currency at the rate stored on it). billing_charges since the switch,
+ * settlement_ledger subscription_charge rows before it.
  */
 export const SUBSCRIPTION_CHARGES_SQL = `
-SELECT ch.tenant_id, ch.charged_at AS at, (ch.amount_paise - ch.refunded_paise)::numeric / 100 AS amount, ch.refunded_paise::numeric / 100 AS refunded
+SELECT ch.tenant_id, ch.charged_at AS at, ${billRupeesSql('ch.amount_paise - ch.refunded_paise', 'ch')} AS amount, ${billRupeesSql('ch.refunded_paise', 'ch')} AS refunded
   FROM billing_charges ch WHERE ch.amount_paise > 0
 UNION ALL
 SELECT l.tenant_id, l.occurred_at, -l.amount, 0 FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
@@ -101,7 +112,7 @@ SELECT l.tenant_id, l.occurred_at, -l.amount, 0 FROM settlement_ledger l WHERE $
  */
 export const SUBSCRIPTION_CHARGE_KINDS_SQL = `
 SELECT ch.charged_at AS at, COALESCE(x.kind, 'other') AS kind,
-       (ch.amount_paise - ch.refunded_paise)::numeric / 100
+       ${billRupeesSql('ch.amount_paise - ch.refunded_paise', 'ch')}
          * CASE WHEN x.total > 0 THEN x.paise / x.total WHEN x.n > 0 THEN 1.0 / x.n ELSE 1 END AS amount,
        ch.tenant_id
   FROM billing_charges ch

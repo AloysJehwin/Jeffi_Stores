@@ -9,9 +9,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
-import { TransactionsTable, LedgerTable, WalletTable } from '@controller/components/admin/ecom/detail/BillingTables'
+import { TransactionsTable, LedgerTable, WalletTable, BillingChargesTable, BillingLinesTable } from '@controller/components/admin/ecom/detail/BillingTables'
 import type { LedgerEntry, TenantTransaction } from '@/lib/tenant-registry/tenants'
 import type { WalletLedgerEntry } from '@/lib/payments/wallet'
+import type { TenantBillingCharge } from '@controller/lib/overviews/ecom-billing'
+import type { OverviewLine } from '@controller/lib/billing/overview'
 
 const paging = { page: 1, pageSize: 20, param: 'tp' }
 
@@ -62,5 +64,30 @@ describe('WalletTable (render + branches)', () => {
     render(<WalletTable rows={rows} paging={{ ...paging, param: 'wp' }} hasNext={false} />)
     expect(screen.getAllByText('Platform credit').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/\+₹200/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('subscription charges and lines in their currency', () => {
+  const charge = (o: Partial<TenantBillingCharge> = {}): TenantBillingCharge => ({
+    id: 'c1', paymentId: 'pay_1', invoiceId: null, razorpaySubscriptionId: 'sub_1', interval: 'monthly', amountPaise: 349900, refundedPaise: 0,
+    lines: [{ kind: 'store_plan', label: 'Store plan', amountPaise: 349900 }], periodStart: null, periodEnd: null, chargedAt: '2026-12-20T10:00:00Z', ...o,
+  })
+
+  it('shows a rupee charge as before', () => {
+    render(<BillingChargesTable rows={[charge()]} total={1} paging={{ ...paging, param: 'cp' }} />)
+    expect(screen.getAllByText('₹3,499.00').length).toBeGreaterThan(0)
+  })
+
+  it('shows a charge in dollars in dollars, with its refund', () => {
+    render(<BillingChargesTable rows={[charge({ currency: 'USD', amountPaise: 4698, refundedPaise: 499 })]} total={1} paging={{ ...paging, param: 'cp' }} />)
+    expect(screen.getAllByText('$46.98').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/\$4\.99/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/₹/)).toBeNull()
+  })
+
+  it("shows a line's monthly price in its currency", () => {
+    const line = { id: 'l1', kind: 'store_plan', ref: '', label: 'Store plan', status: 'active', currency: 'EUR', amountPaise: 4299, nextAmountPaise: null, changesAt: null, trialEndsAt: null, endsAt: null, graceUntil: null } as OverviewLine
+    render(<BillingLinesTable rows={[line]} />)
+    expect(screen.getAllByText(/€42\.99/).length).toBeGreaterThan(0)
   })
 })

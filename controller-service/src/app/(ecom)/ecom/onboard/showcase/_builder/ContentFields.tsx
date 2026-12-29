@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, ImagePlus, Loader2, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
 import { Card } from '../../../dashboard/_components/Card'
 import { errorCls, fieldInput, fieldLabel, Rise, secondaryBtn } from '../../ui'
 import { SHOWCASE_LIMITS } from '@/lib/showcase/clean'
@@ -38,6 +38,7 @@ function ListCard<T>({
   render,
   extra,
   aiNote,
+  hiding,
 }: {
   title: string
   hint: string
@@ -51,21 +52,37 @@ function ListCard<T>({
   extra?: ReactNode
   /** What an item the AI suggested or made says until the owner edits it. */
   aiNote?: string
+  /** Taking an item off hides it, kept so it can come back; the hidden ones wait folded under the list. */
+  hiding?: { hide: string; title: (count: number) => string; again: string; name: (item: T) => string }
 }) {
   const t = useTranslations('controller.ecom')
-  const move = (i: number, by: number) =>
+  const isHidden = (x: T) => !!hiding && !!(x as { hidden?: boolean }).hidden
+  const all = items.map((item, i) => ({ item, i }))
+  const shown = all.filter(e => !isHidden(e.item))
+  const away = all.filter(e => isHidden(e.item))
+  // An item trades places with its visible neighbour, past any hidden ones between them.
+  const move = (from: number, to: number) =>
     update(list => {
       const next = [...list]
-      const [it] = next.splice(i, 1)
-      next.splice(i + by, 0, it)
+      const [it] = next.splice(from, 1)
+      next.splice(to, 0, it)
       return next
     })
+  const setHidden = (i: number, on: boolean) =>
+    update(list =>
+      list.map((x, j) => {
+        if (j !== i) return x
+        if (on) return { ...x, hidden: true } as T
+        const { hidden: _hidden, ...rest } = x as T & { hidden?: boolean }
+        return rest as T
+      }),
+    )
   return (
     <Rise i={1}>
       <Card title={title}>
         <p className="-mt-2 mb-4 text-xs text-foreground-muted">{hint}</p>
         <ol className="space-y-3">
-          {items.map((item, i) => (
+          {shown.map(({ item, i }, k) => (
             <li key={i} className="rounded-xl border border-border-default bg-surface p-3 motion-safe:animate-fade-in-up sm:p-4">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -77,20 +94,38 @@ function ListCard<T>({
                   {render(item, patch => update(list => list.map((x, j) => (j === i ? edited(x, patch) : x))), i)}
                 </div>
                 <div className="flex shrink-0 flex-col gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
+                  <button type="button" onClick={() => k > 0 && move(i, shown[k - 1].i)} disabled={k === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
                     <ArrowUp className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
+                  <button type="button" onClick={() => k < shown.length - 1 && move(i, shown[k + 1].i)} disabled={k === shown.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
                     <ArrowDown className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 md:h-8 sm:w-8">
-                    <Trash2 className="h-4 w-4" />
+                  <button type="button" onClick={() => (hiding ? setHidden(i, true) : update(list => list.filter((_, j) => j !== i)))} aria-label={hiding ? hiding.hide : t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 md:h-8 sm:w-8">
+                    {hiding ? <EyeOff className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
             </li>
           ))}
         </ol>
+        {hiding && away.length > 0 && (
+          <details className="group mt-3 rounded-xl border border-border-default bg-surface">
+            <summary className="ecom-focus flex cursor-pointer select-none list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground-secondary max-md:min-h-control sm:px-4 [&::-webkit-details-marker]:hidden">
+              {hiding.title(away.length)}
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="space-y-2 border-t border-border-default px-3 py-3 sm:px-4">
+              {away.map(({ item, i }) => (
+                <li key={i} className="flex items-center gap-3">
+                  <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm text-foreground-secondary">{hiding.name(item)}</span>
+                  <button type="button" onClick={() => setHidden(i, false)} className={secondaryBtn}>
+                    <Eye className="h-4 w-4" /> {hiding.again}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {items.length < limit && (
             <button type="button" onClick={() => update(list => [...list, blank()].slice(0, limit))} className={secondaryBtn}>
@@ -302,8 +337,14 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
         items={c.reviews}
         limit={SHOWCASE_LIMITS.reviews}
         update={setList('reviews')}
-        blank={() => ({ name: '', quote: '', rating: 5, source: '' })}
+        blank={() => ({ name: '', quote: '', source: '' })}
         addLabel={t('showcase.content.reviews.add')}
+        hiding={{
+          hide: t('showcase.content.reviews.hide'),
+          title: count => t('showcase.content.reviews.hidden', { count }),
+          again: t('showcase.content.reviews.showAgain'),
+          name: r => r.name || r.quote,
+        }}
         render={(r, set, i) => (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

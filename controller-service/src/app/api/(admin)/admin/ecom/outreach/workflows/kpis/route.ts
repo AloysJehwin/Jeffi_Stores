@@ -15,9 +15,11 @@ const Query = z.object({
   program: z.string().trim().min(1).max(80).optional(),
   agentRef: z.string().trim().min(1).max(200).optional(),
   owner: z.string().trim().min(1).max(200).optional(),
+  tests: z.enum(['1']).optional(),
 })
 
-// GET ?from&to&workflowId&versionId&program&agentRef&owner → { kpis }: calls, channels and runs for the period against the one before.
+// GET ?from&to&workflowId&versionId&program&agentRef&owner&tests=1 → { kpis }: calls, sites, channels and runs for the
+// period against the one before; tests=1 shows test runs only.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
@@ -25,7 +27,8 @@ export async function GET(req: NextRequest) {
   const parsed = Query.safeParse(Object.fromEntries(Object.keys(Query.shape).map(k => [k, sp.get(k) || undefined])))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {
-    return NextResponse.json({ kpis: await getOutreachKpis(parsed.data) })
+    const { tests, ...rest } = parsed.data
+    return NextResponse.json({ kpis: await getOutreachKpis(tests ? { ...rest, tests: true } : rest) })
   } catch (e) {
     return failure(e)
   }

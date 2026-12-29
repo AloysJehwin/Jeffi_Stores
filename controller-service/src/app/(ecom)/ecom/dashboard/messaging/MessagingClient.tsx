@@ -40,7 +40,8 @@ const WA_TONE: Record<string, string> = { approved: 'org-sage org-sage-text', re
 // i18n-keys: controller.ecom.messaging.columns.*
 // i18n-keys: controller.ecom.messaging.status.*
 
-export default function MessagingClient({ storeName, ...props }: { prices: Record<string, number>; balance: number; storeName?: string }) {
+/** `balance`: the wallet's rupees, what costs are checked against; `wallet`: as the Wallet page shows it. */
+export default function MessagingClient({ storeName, ...props }: { prices: Record<string, number>; balance: number; wallet?: { balance: number; currency: string; perInr: number }; storeName?: string }) {
   const t = useTranslations('controller.ecom')
   const phone = useIsMobile()
   const locale = useLocale()
@@ -173,7 +174,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
       {tab === 'log' && (
         <>
         <MessagingHero storeName={storeName} />
-        <MessagingStats rows={msgs} balance={props.balance} />
+        <MessagingStats rows={msgs} balance={props.balance} wallet={props.wallet} />
         <div>
         <Card>
           {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (
@@ -200,7 +201,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               ))}
             </ul>
             ) : (
-            <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
+            <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl max-md:rounded-xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale, zone)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
             )
           )}
@@ -228,7 +229,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
         <>
 
           <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 max-md:gap-4 items-start">
-            <aside className="rounded-2xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
+            <aside className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
                 <div className="relative min-w-0 flex-1">
                   <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -256,7 +257,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                 )}
                 {grouped.map(([cat, list]) => (
                   <div key={cat}>
-                    <div className="sticky top-0 z-10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted org-chrome border-y border-border-default">{cat === 'other' ? t('messaging.otherCategory') : cat}</div>
+                    <div className="sticky top-0 z-10 px-4 py-1.5 text-[11px] font-semibold text-foreground-muted org-chrome border-y border-border-default">{cat === 'other' ? t('messaging.otherCategory') : cat}</div>
                     <ul className="space-y-2 p-2">
                       {list.map((it, i) => {
                         const active = selected?.slug === it.slug && selected.channel === it.channel

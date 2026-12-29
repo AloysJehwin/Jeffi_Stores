@@ -180,13 +180,13 @@ const OWNER_ROUTES: Array<[string, string]> = [
   ['PUT', 'integrations/upi/vpa'],
   ['POST', 'integrations/meta-app'],
   ['POST', 'whatsapp/connect'],
+  ['GET', 'controls/attribute-values'],
+  ['POST', 'controls'],
 ]
 const MANAGER_ROUTES: Array<[string, string]> = [
   ['PATCH', 'settings'],
   ['GET', 'site-builder'],
   ['GET', 'sign-in-methods'],
-  ['GET', 'controls/attribute-values'],
-  ['POST', 'controls'],
   ['GET', 'inflation/overview'],
   ['POST', 'inflation/rollback'],
   ['GET', 'audit/overview'],
@@ -358,10 +358,10 @@ describe('scope matrix: catalog coverage and middleware map', () => {
   })
   it('the middleware refuses an Owner page or API to a Manager, and a Manager one to Staff', () => {
     const below = (role: string) => TENANT_SCOPE_KEYS.filter(s => hasScope(role, TENANT_SCOPE_KEYS, s))
-    for (const path of ['/admin/team', '/admin/service-accounts', '/api/admin/users', '/api/admin/team/overview', '/api/admin/settings/providers']) {
+    for (const path of ['/admin/team', '/admin/service-accounts', '/admin/controls', '/api/admin/users', '/api/admin/team/overview', '/api/admin/settings/providers', '/api/admin/controls']) {
       expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(false)
     }
-    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/settings/shipping', '/admin/settings/taxes', '/admin/controls', '/admin/inflation', '/admin/audit']) {
+    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/settings/shipping', '/admin/settings/taxes', '/admin/inflation', '/admin/audit']) {
       expect(hasScope('moderator', below('moderator'), getScopeForPath(path)!), path).toBe(false)
       expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(true)
     }

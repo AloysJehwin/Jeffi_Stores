@@ -77,9 +77,9 @@ RUN mkdir -p /db && for d in database *-service/database packages/*/database; do
     done
 
 # Only the storefront has public/ files; the others get an empty one so the runner's COPY holds.
-# The same heap the CI build job gives next build: Node's default ran out on admin and controller.
-ARG NEXT_BUILD_HEAP_MB=12288
-# `off` leaves lint and types out (next.base.js); only the test store's box sets it.
+# The same heap the CI build job gives next build: Node's default ran out on admin and controller, 12 GB on a runner of 16.
+ARG NEXT_BUILD_HEAP_MB=8192
+# `off` leaves lint and types out (next.base.js): the pipeline checks them before it builds.
 ARG NEXT_BUILD_CHECKS
 RUN test -n "$APP" && mkdir -p "$APP/public" && NEXT_BUILD_CACHE=off NODE_OPTIONS="--max-old-space-size=$NEXT_BUILD_HEAP_MB" npx next build "$APP"
 
@@ -144,6 +144,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/deploy/load-secrets.mjs ./deploy/
 # The secrets library it imports (../packages/store-core/src/lib/secrets/index.mjs), at the same path as in the repo
 COPY --from=builder --chown=nextjs:nodejs /app/packages/store-core/src/lib/secrets/index.mjs ./packages/store-core/src/lib/secrets/index.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/deploy/k8s-cron.mjs ./deploy/k8s-cron.mjs
+# The cron runner and its list of jobs (deploy/k8s/platform/45-cron-runner.yaml runs them from the controller's image)
+COPY --from=builder --chown=nextjs:nodejs /app/deploy/cron-runner.mjs /app/deploy/cron-jobs.json ./deploy/
 
 # Schema and migration files: database/ and <service>/database/ (the controller's tenant fan-out reads them)
 COPY --from=builder --chown=nextjs:nodejs /db/ ./

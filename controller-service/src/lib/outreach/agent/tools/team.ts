@@ -40,18 +40,18 @@ export async function tellTeam({ contact, call }: Pick<ToolContext, 'contact' | 
   }
 }
 
-/** Keeps something for the team to answer on the contact, and shows it to them. */
-export async function askTheTeam({ contact, actor, call = null, run, channel }: Pick<ToolContext, 'contact' | 'actor'> & Partial<Pick<ToolContext, 'call' | 'run' | 'channel'>>, question: string): Promise<void> {
-  await recordEvent(contact.id, 'team_question', { callId: call?.id ?? null, actor, data: { question, channel: channel ?? null, runId: run?.id ?? null } })
-  await tellTeam({ contact, call }, 'question', question)
+/** Keeps something for the team to answer on the contact, and shows it to them; `words`: the person's own, as said. */
+export async function askTheTeam({ contact, actor, call = null, run, channel }: Pick<ToolContext, 'contact' | 'actor'> & Partial<Pick<ToolContext, 'call' | 'run' | 'channel'>>, question: string, words?: string): Promise<void> {
+  await recordEvent(contact.id, 'team_question', { callId: call?.id ?? null, actor, data: { question, ...(words ? { words } : {}), channel: channel ?? null, runId: run?.id ?? null } })
+  await tellTeam({ contact, call }, 'question', words ? `${question} Their words: "${words}".` : question)
 }
 
 const CARRY_ON = 'The team has the question. If you have not said so yet, tell them in a few words that our team will check and get back to them. Then carry on where you were; do not end the call.'
 export const teamHasIt = (): ToolResult => ({ ok: true, data: { recorded: true, next: CARRY_ON } })
 
 /** A question the agent cannot answer: the team gets it, and the call goes on. */
-export async function leaveQuestion(ctx: ToolContext, question: string): Promise<ToolResult> {
-  await askTheTeam(ctx, question)
+export async function leaveQuestion(ctx: ToolContext, question: string, words?: string): Promise<ToolResult> {
+  await askTheTeam(ctx, question, words)
   return teamHasIt()
 }
 

@@ -6,7 +6,7 @@ import { getSessionDto } from '@/lib/support/sessions'
 import { listMessagePage, listMessages, localize } from '@/lib/support/messages'
 import { ensureTranslations } from '@/lib/support/translate'
 import { agentAttachments, agentReply } from '@/lib/support/admin'
-import { adminChat, adminLanguage, agentRef } from '@/lib/support/http'
+import { adminChat, adminLanguage, agentRef, noteClosedFor } from '@/lib/support/http'
 import { adminApi } from '@/lib/i18n/api-text'
 import { readHistoryQuery } from '@/lib/shared/chat-history'
 
@@ -38,9 +38,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const brand = await currentBrandNameAsync()
     const page = h ? await listMessagePage(sessionId, { before: h.before, limit: h.limit, brand }) : null
     const listed = page ? page.listed : await listMessages(sessionId, { after, brand })
+    const whole = !after && !h?.before
     return NextResponse.json({
       messages: listed.map(l => localize(l.message, l.translations, lang)),
-      session: after || h?.before ? undefined : await getSessionDto(sessionId),
+      session: whole ? await getSessionDto(sessionId) : undefined,
+      ...(whole ? { noteClosedFor: await noteClosedFor(ctx.admin.adminId, sessionId) } : {}),
       lang,
       me: ctx.admin.adminId,
       ...(page ? { hasMore: page.hasMore, nextCursor: page.nextCursor } : {}),

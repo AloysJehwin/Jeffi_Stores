@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
-import { api, Badge, btnGhost, btnPrimary, Tabs } from '@/components/admin/kit/core'
+import { ActionCorner, api, Badge, btnGhost, btnPrimary, Tabs } from '@/components/admin/kit/core'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -102,6 +103,13 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
   const current = versions.find(v => v.id === skill.current_version_id) ?? versions[0] ?? null
   const curMeta = (current?.meta ?? {}) as Partial<SkillMeta>
   const hasMeta = !!curMeta.name
+  const marks = (
+    <>
+      <Badge tone="blue">{text.audience(skill.audience)}</Badge>
+      {skill.purpose === 'promotional' && <Badge tone="amber">{text.purpose('promotional')}</Badge>}
+      {skill.is_default && <Badge tone="green">{t('outreach.skills.default')}</Badge>}
+    </>
+  )
 
   return (
     <div className="space-y-5 max-md:space-y-4">
@@ -109,57 +117,65 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         title={skill.title}
         hint={<span className="font-mono"><Ltr>{skill.slug}</Ltr></span>}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={AGENT_STATUS_TONE[skill.status]}>{text.agentStatus(skill.status)}</Badge>
-            <Badge tone="blue">{text.audience(skill.audience)}</Badge>
-            {skill.purpose === 'promotional' && <Badge tone="amber">{text.purpose('promotional')}</Badge>}
-            {skill.is_default && <Badge tone="green">{t('outreach.skills.default')}</Badge>}
+          // On a phone one status (Archived once archived), Activate and "…"; the other marks wait in the card.
+          <div className="flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:gap-1.5">
+            <span className={archived ? 'max-md:hidden' : undefined}><Badge tone={AGENT_STATUS_TONE[skill.status]}>{text.agentStatus(skill.status)}</Badge></span>
+            <span className="contents max-md:hidden">{marks}</span>
             {archived && <Badge tone="amber">{t('outreach.skills.archived')}</Badge>}
-            <button type="button" className={btnGhost} onClick={onBack}>
-              {t('outreach.detail.back')}
-            </button>
-            {canWrite && !archived && skill.status !== 'active' && (
-              <button type="button" className={btnPrimary} disabled={busy === 'status'} onClick={() => setStatus('active')}>
-                {t('outreach.detail.activate')}
+            <ActionCorner
+              className="flex items-center gap-2 max-md:gap-1.5"
+              primary={
+                canWrite &&
+                !archived &&
+                skill.status !== 'active' && (
+                  <button type="button" className={btnPrimary} disabled={busy === 'status'} onClick={() => setStatus('active')}>
+                    {t('outreach.detail.activate')}
+                  </button>
+                )
+              }
+            >
+              <button type="button" className={btnGhost} onClick={onBack}>
+                {t('outreach.detail.back')}
               </button>
-            )}
-            {canWrite && !archived && skill.status === 'active' && (
-              <button type="button" className={btnGhost} disabled={busy === 'status'} onClick={() => setStatus('paused')}>
-                {t('outreach.detail.pause')}
-              </button>
-            )}
-            {canWrite && !archived && !confirming && current && (
-              <button type="button" className={btnGhost} onClick={() => { setDraft(current.content); setAdding(true); setTab('overview') }}>
-                {tc('actions.edit')}
-              </button>
-            )}
-            {canWrite && !archived && !confirming && (
-              <button type="button" className={btnGhost} onClick={() => { setDraft(''); setAdding(a => !a); setTab('overview') }}>
-                {t('outreach.detail.uploadVersion')}
-              </button>
-            )}
-            {canWrite && !archived && !confirming && (
-              <button type="button" className={btnGhost} onClick={() => setConfirming(true)}>
-                {t('outreach.detail.archive')}
-              </button>
-            )}
-            {confirming && (
-              <>
-                <span className="text-xs text-foreground-muted">{t('outreach.detail.archiveNote')}</span>
-                <button type="button" className={btnGhost} disabled={busy === 'archive'} onClick={archive}>
-                  {t('outreach.detail.confirmArchive')}
+              {canWrite && !archived && skill.status === 'active' && (
+                <button type="button" className={btnGhost} disabled={busy === 'status'} onClick={() => setStatus('paused')}>
+                  {t('outreach.detail.pause')}
                 </button>
-                <button type="button" className={btnGhost} onClick={() => setConfirming(false)}>
-                  {t('outreach.actions.keep')}
+              )}
+              {canWrite && !archived && current && (
+                <button type="button" className={btnGhost} onClick={() => { setDraft(current.content); setAdding(true); setTab('overview') }}>
+                  {tc('actions.edit')}
                 </button>
-              </>
-            )}
+              )}
+              {canWrite && !archived && (
+                <button type="button" className={btnGhost} onClick={() => { setDraft(''); setAdding(a => !a); setTab('overview') }}>
+                  {t('outreach.detail.uploadVersion')}
+                </button>
+              )}
+              {canWrite && !archived && (
+                <button type="button" className={btnGhost} disabled={busy === 'archive'} onClick={() => setConfirming(true)}>
+                  {t('outreach.detail.archive')}
+                </button>
+              )}
+            </ActionCorner>
           </div>
         }
       >
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 empty:hidden md:hidden">{marks}</div>
         {skill.description && <p className="text-sm text-foreground-muted">{skill.description}</p>}
         {skill.status === 'draft' && !archived && <p className="mt-1 text-xs text-foreground-muted">{t('outreach.detail.draftNote')}</p>}
       </Card>
+      <ConfirmDialog
+        open={confirming}
+        title={t('outreach.detail.archive')}
+        message={t('outreach.detail.archiveNote')}
+        confirmLabel={t('outreach.detail.confirmArchive')}
+        cancelLabel={t('outreach.actions.keep')}
+        onClose={yes => {
+          setConfirming(false)
+          if (yes) archive()
+        }}
+      />
 
       <Tabs
         tabs={[{ id: 'overview', label: t('outreach.detail.overview') }, { id: 'jobs', label: t('outreach.detail.jobs') }]}

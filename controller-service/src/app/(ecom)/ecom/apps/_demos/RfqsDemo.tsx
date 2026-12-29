@@ -92,7 +92,7 @@ export default function RfqsDemo() {
               <div className="mx-auto w-full max-w-sm">
                 <Row title="RFQ-012 · Blue Door Studio" sub={`${QTY} × ${rs(AGREED)}`} right={<Chip tone="ok">{t('apps.words.accepted')}</Chip>} />
                 <Show when={beat >= 1} y={-10} className="my-2 flex justify-center"><ArrowDown aria-hidden className="h-6 w-6 org-gold-text" /></Show>
-                <Show when={beat >= 2} y={-20} className="rounded-[1.125rem] border-2 border-border-secondary">
+                <Show when={beat >= 2} y={-20} className="rounded-2xl border-2 border-border-secondary">
                   <Row lead={<Tile kind="lamp" />} title={t('apps.words.orderRef', { id: '#1061' })} sub="Blue Door Studio" right={<b className="text-sm tabular-nums text-foreground">{rs(total)}</b>} />
                 </Show>
                 <Show when={beat >= 3} className="mt-3 text-center"><Chip tone="rose">{t('apps.demos.rfqs.convertedFrom', { id: 'RFQ-012' })}</Chip></Show>

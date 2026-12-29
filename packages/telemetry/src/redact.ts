@@ -88,8 +88,8 @@ export function redactError(err: Error, depth = 0, seen = new WeakSet<object>())
     message: redactString(String(e.message ?? '')),
     stack: e.stack ? redactString(e.stack) : undefined,
   }
-  // pg and provider errors carry the useful part outside `message`.
-  for (const k of ['code', 'status', 'statusCode', 'detail', 'constraint', 'table', 'cause']) {
+  // pg and provider errors carry the useful part outside `message`; Next's digest is the reference a fault page shows.
+  for (const k of ['code', 'status', 'statusCode', 'detail', 'constraint', 'table', 'cause', 'digest']) {
     if (e[k] !== undefined && depth < MAX_DEPTH) out[k] = redactValue(e[k], depth + 1, seen)
   }
   return out

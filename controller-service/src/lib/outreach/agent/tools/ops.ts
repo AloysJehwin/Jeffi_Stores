@@ -5,9 +5,12 @@ import { agentCallQuota, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
 import type { ToolDef } from '../types'
 import { outreachPool } from '../../db'
+import { onDndList } from '../../dnd-checked'
 import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
 import { attachedOutcomes } from './jobs'
 import { leaveQuestion, teamHasIt, tellTeam, wantsCall } from './team'
+import { callerWords, heardIt } from '../heard'
+import { normalizeTurns } from '../../turns'
 
 const optOutArgs = z.object({})
 export const optOut: ToolDef<typeof optOutArgs> = {
@@ -69,18 +72,31 @@ export const handOff: ToolDef<typeof handOffArgs> = {
   },
 }
 
-const askTeamArgs = z.object({ question: s(300) })
+const NOT_THEIR_WORDS = 'Those words were not said on this call. Pass on only a question they really asked, with their words as they said them; if they asked none, ask the team nothing.'
+const askTeamArgs = z.object({ question: s(300), their_words: s(300) })
 export const askTeam: ToolDef<typeof askTeamArgs> = {
   name: 'askTeam',
   description:
-    'They asked something you have no answer to: a price, a payment, a contract, anything you were not told. It gives their question to our team, who will get back to them. The call goes on: say the team will check and get back to them, then carry on.',
+    'They asked something you have no answer to: a price, a payment, a contract, anything you were not told. It gives their question to our team, who will get back to them. Only a question they really asked, with their own words; whenever you say you will ask our team, call this in that same reply. The call goes on: say the team will check and get back to them, then carry on.',
   channels: ['voice'],
   effect: 'write',
   quiet: true,
   mandatory: true,
   args: askTeamArgs,
-  inputSchema: { type: 'object', properties: { question: str('their question in English, with what the team needs to answer it', 300) }, required: ['question'] },
-  run: (ctx, a) => leaveQuestion(ctx, a.question),
+  inputSchema: {
+    type: 'object',
+    properties: {
+      question: str('their question in English, with what the team needs to answer it', 300),
+      their_words: str('their question exactly as they said it on this call, in their language', 300),
+    },
+    required: ['question', 'their_words'],
+  },
+  async run(ctx, a) {
+    // Their words or none: a question nobody asked never reaches the team. What voice-service heard last, and the call's transcript so far.
+    const heard = [ctx.heard ?? '', callerWords(normalizeTurns(ctx.call?.transcript))].join(' | ')
+    if (ctx.call && !heardIt(a.their_words, heard)) return { ok: false, error: 'not_their_words', data: { next: NOT_THEIR_WORDS } }
+    return leaveQuestion(ctx, a.question, a.their_words)
+  },
 }
 
 const scheduleCallbackArgs = z.object({ when: z.string().trim().min(1).max(64) })
@@ -154,7 +170,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
 const placeCallArgs = z.object({})
 export const placeCall: ToolDef<typeof placeCallArgs> = {
   name: 'placeCall',
-  description: 'Call them now, when they ask for a call on WhatsApp. The call goes out within a minute, inside calling hours (09:30 to 20:30 IST); outside them it waits for the next window.',
+  description: 'Call them now, when they ask for a call on WhatsApp. The call goes out within a minute, inside calling hours (10:00 to 20:30 IST); outside them it waits for the next window.',
   channels: ['whatsapp', 'follow_up'],
   effect: 'call',
   args: placeCallArgs,
@@ -162,7 +178,7 @@ export const placeCall: ToolDef<typeof placeCallArgs> = {
   async run(ctx) {
     const { contact, now, limits, actor, run } = ctx
     if (!isEngaged(contact)) return refusal('not_engaged', ctx)
-    if (contact.dnd_status === 'dnd') return refusal('dnd', ctx)
+    if (await onDndList(contact)) return refusal('dnd', ctx)
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
     if (q) return refusal(q, ctx)
     if (!run) return refusal('no_run', ctx)

@@ -8,6 +8,9 @@ export interface CardCol<T> {
   render: (r: T) => ReactNode
 }
 
+/** On phones a table in a card that runs to its edges (Card `flush`) keeps the title's inset. */
+export const flushInset = 'max-md:[[data-flush]_&]:px-4'
+
 /** One table row as a phone card: the title column on top, the rest as labelled pairs, untitled cells (actions) last. */
 export function StackedCard<T>({
   r,

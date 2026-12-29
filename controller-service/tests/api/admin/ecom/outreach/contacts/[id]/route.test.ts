@@ -6,7 +6,10 @@ const m = vi.hoisted(() => ({
   RestoreRefusedError: class RestoreRefusedError extends Error {},
   erase: vi.fn(), recordEvent: vi.fn(),
   EraseRefusedError: class EraseRefusedError extends Error {},
+  markDnd: vi.fn(),
+  DndRefusedError: class DndRefusedError extends Error {},
 }))
+vi.mock('@controller/lib/outreach/dnd-checked', () => ({ DND_EVIDENCE: ['consent', 'checked'], markDndChecked: m.markDnd, DndRefusedError: m.DndRefusedError }))
 vi.mock('@controller/lib/outreach/erase', () => ({ eraseContact: m.erase, EraseRefusedError: m.EraseRefusedError }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
@@ -47,6 +50,26 @@ beforeEach(() => {
 })
 
 describe('/api/admin/ecom/outreach/contacts/[id]', () => {
+  it("dnd_checked clears the number with the admin's word (consent or checked) and returns the contact", async () => {
+    m.markDnd.mockResolvedValue([ID])
+    const r = await patch({ action: 'dnd_checked', evidence: 'consent' })
+    expect(r.status).toBe(200)
+    expect(m.markDnd).toHaveBeenCalledWith(contact.phone, 'consent', { id: 'a1', label: 'admin:a1' })
+    expect(requireAdminScope).toHaveBeenLastCalledWith(expect.anything(), 'ecom_outreach:write')
+    await patch({ action: 'dnd_checked', evidence: 'checked' })
+    expect(m.markDnd).toHaveBeenLastCalledWith(contact.phone, 'checked', { id: 'a1', label: 'admin:a1' })
+  })
+
+  it('dnd_checked needs the evidence, refuses another, and 409s for a number on the DND list', async () => {
+    expect((await patch({ action: 'dnd_checked' })).status).toBe(400)
+    expect((await patch({ action: 'dnd_checked', evidence: 'imported' })).status).toBe(400)
+    expect(m.markDnd).not.toHaveBeenCalled()
+    m.markDnd.mockRejectedValueOnce(new m.DndRefusedError('This number is on the do-not-disturb list, so it is not called'))
+    const r = await patch({ action: 'dnd_checked', evidence: 'checked' })
+    expect(r.status).toBe(409)
+    expect((await r.json()).error).toMatch(/do-not-disturb list/)
+  })
+
   it('401 / 403 gates', async () => {
     vi.mocked(requireAdminScope).mockResolvedValueOnce(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
     expect((await GET(new NextRequest(url), ctx())).status).toBe(401)

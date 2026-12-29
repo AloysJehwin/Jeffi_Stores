@@ -63,7 +63,8 @@ export default function InvoicesMobileList({
   // i18n-keys: admin.commerce.invoices.source.*
   const sourceLabel = (source: string) => t(`invoices.source.${sourceKey(source)}`)
   const [selected, setSelected] = useState<Invoice | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  // The action sheet takes the details sheet's place: one sheet at a time.
+  const [actionsFor, setActionsFor] = useState<Invoice | null>(null)
   const confirm = useConfirm()
   const india = useStoreIsIndia()
 
@@ -125,7 +126,7 @@ export default function InvoicesMobileList({
     <div className="md:hidden space-y-3">
       {invoices.map(inv => (
         <div key={inv.id}>
-          <MobileListCard ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} href={viewHref(inv)} name={inv.invoice_number} onTap={() => setSelected(inv)}>
+          <MobileListCard ownId={inv.id} ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} href={viewHref(inv)} name={inv.invoice_number} onTap={() => setSelected(inv)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-mono font-semibold text-sm text-foreground [overflow-wrap:anywhere]"><Ltr>{inv.invoice_number}</Ltr></div>
@@ -181,7 +182,10 @@ export default function InvoicesMobileList({
         footer={
           <button
             type="button"
-            onClick={() => setActionsOpen(true)}
+            onClick={() => {
+              setActionsFor(selected)
+              setSelected(null)
+            }}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
           >
             {t('invoices.cols.actions')}
@@ -228,10 +232,10 @@ export default function InvoicesMobileList({
       </MobileDetailSheet>
 
       <MobileActionSheet
-        open={actionsOpen && !!selected}
-        onClose={() => setActionsOpen(false)}
-        title={selected?.invoice_number}
-        actions={selected ? buildActions(selected) : []}
+        open={!!actionsFor}
+        onClose={() => setActionsFor(null)}
+        title={actionsFor?.invoice_number}
+        actions={actionsFor ? buildActions(actionsFor) : []}
       />
     </div>
   )

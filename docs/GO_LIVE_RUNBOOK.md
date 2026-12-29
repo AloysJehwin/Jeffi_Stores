@@ -36,7 +36,7 @@ command, and logs to `~/Documents/db-backups/go-live-<stamp>/`. `--skip-rehearsa
 | `deploy/k8s/bootstrap/freeze.sh on\|off` | Suspends the CronJobs and scales the app Deployments to 0; `off` restores what it recorded |
 | `deploy/k8s/db/00-backup.sh` | RDS snapshot, plus `pg_dump` of `jeffi_stores` and `jeffi_control_plane` |
 | `deploy/k8s/db/rehearse.sh <dir>` | Restores those dumps locally and runs 10, 20 and `verify.sql` on the copy (no RDS writes) |
-| `deploy/k8s/db/10-platform-schema.sh` | First `05-table-owner.sh`, then the additive schema diff, each statement in a transaction of its own (`apply-plan.py`), then `manual.sql` (foreign keys, one column change) |
+| `deploy/k8s/db/10-platform-schema.sh` | First `05-table-owner.sh`, then the additive schema diff, each statement in a transaction of its own (`apply-plan.py`). `12-manual.sh` applies `manual.sql` (foreign keys, triggers, one column change) after the control-plane tables exist |
 | `deploy/k8s/db/05-table-owner.sh` | As the master user: the older tables owned by `postgres` go to a new role `jeffi_owner` (members `postgres` and `app_user`), so `app_user` can alter them. Writes a rollback file |
 | `deploy/k8s/db/20-merge-control-plane.sh` | Creates the control-plane tables in `jeffi_stores`, copies the rows, validates the foreign keys, seeds plans |
 | `deploy/k8s/db/30-secrets.sh` | Patches only the DB keys, the bucket, `SERVICE_AUTH_SECRET` and (public-api only) `ADMIN_GATEWAY_SECRET`; creates the bucket; writes a rollback file |

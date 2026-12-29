@@ -23,6 +23,7 @@ export default function PayDesign({
   onPaid,
   onBack,
   onSelf,
+  onTheme,
   onOffline,
 }: {
   session: SessionView
@@ -36,6 +37,8 @@ export default function PayDesign({
   onBack: () => void
   /** Builds the site in Site Builder instead. */
   onSelf: () => void
+  /** Set when a theme is paid for: back to it instead, as it costs nothing more. */
+  onTheme?: () => void
   /** Online payment turned out to be off for this owner: the design is built once the plan is paid instead. */
   onOffline: () => void
 }) {
@@ -115,14 +118,14 @@ export default function PayDesign({
         </button>
         {/* On phones the main button comes first and the long second choice is a text link under it. */}
         <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:flex-col max-md:items-stretch max-md:gap-1">
-          <button type="button" onClick={onSelf} disabled={busy} className={`${secondaryBtn} max-md:hidden`}>
-            {t('studio.pay.self')}
+          <button type="button" onClick={onTheme ?? onSelf} disabled={busy} className={`${secondaryBtn} max-md:hidden`}>
+            {onTheme ? t('studio.pay.backToTheme') : t('studio.pay.self')}
           </button>
           <button type="button" onClick={() => void pay()} disabled={busy || pricing} className={`${primaryBtn} max-sm:w-full`}>
             {busy || pricing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {free ? t('studio.pay.buildFree') : t('studio.pay.pay', { amount: inr(line.totalInr) })}
           </button>
-          <button type="button" onClick={onSelf} disabled={busy} className="ecom-focus inline-flex min-h-control items-center justify-center px-2 text-center text-sm font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-40 md:hidden">
-            {t('studio.pay.self')}
+          <button type="button" onClick={onTheme ?? onSelf} disabled={busy} className="ecom-focus inline-flex min-h-control items-center justify-center px-2 text-center text-sm font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-40 md:hidden">
+            {onTheme ? t('studio.pay.backToTheme') : t('studio.pay.self')}
           </button>
         </div>
       </div>

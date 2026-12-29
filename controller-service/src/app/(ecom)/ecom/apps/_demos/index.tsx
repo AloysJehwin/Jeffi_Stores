@@ -9,7 +9,7 @@ function DemoSkeleton() {
   return (
     <div aria-hidden className="w-full">
       <div className="ecom-shimmer h-11 w-full rounded-full" />
-      <div className="ecom-shimmer mt-3 h-[360px] w-full rounded-[1.25rem] sm:h-[576px] sm:rounded-[2rem]" />
+      <div className="ecom-shimmer mt-3 h-[360px] w-full rounded-2xl sm:h-[576px] sm:rounded-3xl" />
       <div className="ecom-shimmer mt-4 h-11 w-full rounded-full" />
     </div>
   )

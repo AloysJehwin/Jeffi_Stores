@@ -197,6 +197,16 @@ describe('RunOverlay', () => {
     expect(screen.getByRole('status').textContent).toBe('2 pinned, 1 too large')
   })
 
+  it('names a published version "v3" and a test run of the draft "draft test 16", never "v-16"', () => {
+    const { unmount } = render(<RunOverlay detail={detail} error={null} showCounts countsReady onToggleCounts={() => {}} onDebug={() => ({ pinned: 0, skipped: 0 })} onClose={() => {}} canWrite />)
+    expect(screen.getByTestId('run-overlay').textContent).toMatch(/· v3/)
+    unmount()
+    render(<RunOverlay detail={{ ...detail, workflow: { version: -16 } }} error={null} showCounts countsReady onToggleCounts={() => {}} onDebug={() => ({ pinned: 0, skipped: 0 })} onClose={() => {}} canWrite />)
+    const text = screen.getByTestId('run-overlay').textContent!
+    expect(text).toMatch(/· draft test 16/)
+    expect(text).not.toMatch(/v-16/)
+  })
+
   it('offers no debug without write access, toggles the counts and closes', () => {
     const onToggle = vi.fn()
     const onClose = vi.fn()

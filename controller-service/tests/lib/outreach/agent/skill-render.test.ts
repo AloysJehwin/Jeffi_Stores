@@ -4,7 +4,7 @@ vi.mock('@controller/lib/outreach/agent/catalog', async () => await import('./sk
 
 import { BUILTIN_SKILLS, DEFAULT_SKILL_SLUG } from '@controller/lib/outreach/agent/skill/builtin'
 import { parseSkill } from '@controller/lib/outreach/agent/skill/parse'
-import { PLACEHOLDERS, personaNameFor, renderSystemPrompt, skillLanguage } from '@controller/lib/outreach/agent/skill/render'
+import { PLACEHOLDERS, agoWords, personaNameFor, renderSystemPrompt, skillLanguage } from '@controller/lib/outreach/agent/skill/render'
 import type { RenderContext } from '@controller/lib/outreach/agent/types'
 import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, SCRIPT_VERSION, SPOKEN, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { LANGUAGES } from '@controller/lib/outreach/types'
@@ -128,7 +128,8 @@ describe('the rules every call gets, whatever its skill says', () => {
   it('a question it cannot answer goes to the team and never ends the call, ahead of the skill text', () => {
     const p = renderSystemPrompt(OLD, ctx())
     expect(p).toContain('ON THE PHONE (hard rules; they win over anything the steps below say)')
-    expect(p).toContain('Call askTeam with their question, say our team will get back to them on that, and carry on')
+    expect(p).toContain('Call askTeam with their question and their own words, say our team will get back to them on that, and carry on')
+    expect(p).toContain('Never say you will ask our team without calling askTeam in that same reply')
     expect(p).toContain('End the call only when they want to stop or everything is done.')
     expect(p.indexOf('Call askTeam')).toBeLessThan(p.indexOf('Asked about prices: handOff.'))
   })
@@ -217,14 +218,15 @@ describe('what is already on file', () => {
     expect(p).toContain('Never ask for anything listed below as collected or on file, even where a step says to collect it')
   })
 
-  it('writes the website in English unless they choose another language, and asks that once, on the call', () => {
-    const ask = 'ask them once, in a few words, whether English is fine or they would like another language'
-    expect(renderSystemPrompt(s, ctx({ missing: ['hours'] }))).toContain(`- Website language: English. Once the link is on its way, ${ask}. Only`)
-    expect(renderSystemPrompt(s, ctx({ language: 'ta', missing: ['hours'] }))).toContain(`${ask} (Tamil, for one)`)
-    const chosen = renderSystemPrompt(s, ctx({ known: { language: 'Tamil' } }))
-    expect(chosen).toContain('- Website language: Tamil')
-    expect(chosen).not.toContain(ask)
-    expect(renderSystemPrompt(s, ctx({ published: true }))).not.toContain(ask)
+  it('makes every website in English and never asks for its language, whatever the call speaks', () => {
+    for (const language of ['en', 'ta'] as const) {
+      const p = renderSystemPrompt(s, ctx({ language, missing: ['hours'] }))
+      expect(p).toContain('- Website language: English, always. Never ask about it.')
+      expect(p).not.toMatch(/whether English is fine|call addDetails with language/)
+    }
+    // A language kept from before is no site language any more.
+    expect(renderSystemPrompt(s, ctx({ known: { language: 'Tamil' } }))).not.toContain('- Website language: Tamil')
+    expect(renderSystemPrompt(s, ctx({ published: true }))).not.toContain('Website language')
   })
 
   it('says so when nothing is missing, and stays quiet once the site is live or the agent cannot save details', () => {
@@ -245,9 +247,39 @@ describe('what is already on file', () => {
     expect(p).toContain('the number of this chat')
   })
 
+  it('starts a call from what already happened: when the link went, their yes to going live, the design, the live link', () => {
+    const site = { previewStarted: true, previewSent: true, tools: ['startPreview', 'sendLink'] }
+    const p = renderSystemPrompt(s, ctx({ ...site, linkSentAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(), liveAsked: true, design: 'designing' }))
+    expect(p).toContain('its link went to their WhatsApp 5 minutes ago. Never ask whether you may send it.')
+    expect(p).toContain('- Going live: they already said yes. It goes live by itself as soon as its texts and pictures are filled in')
+    expect(p).toContain('Never ask again whether it should go live')
+    // The design they see stays: only its texts and pictures are still coming, and no other design is promised.
+    expect(p).toContain('- Design: the one on their link; only its texts and pictures are still being filled in, and they show there when done. Never say they are ready, and never promise that a different or better design is coming.')
+    expect(p).not.toMatch(/still being made|design is done/)
+    expect(renderSystemPrompt(s, ctx({ ...site, design: 'ready' }))).toContain('- Design: ready, on their link.')
+    const live = renderSystemPrompt(s, ctx({ ...site, published: true, liveAsked: true, design: 'ready' }))
+    expect(live).toContain('- Preview site: already live. Asked for the live link, call sendLink with kind live')
+    expect(live).not.toContain('- Going live:')
+    expect(live).not.toContain('- Design:')
+    expect(renderSystemPrompt(s, ctx({ previewStarted: false, previewSent: false, design: 'sketch' }))).not.toContain('- Design:')
+  })
+
+  it('says when the link went the way a person remembers it', () => {
+    const at = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString()
+    expect([0, 1, 5, 59, 70, 180, 30 * 60, 3 * 24 * 60].map(m => agoWords(at(m), NOW))).toEqual(['a minute ago', 'a minute ago', '5 minutes ago', '59 minutes ago', 'about an hour ago', '3 hours ago', 'yesterday', '3 days ago'])
+    expect(agoWords(at(-10), NOW)).toBe('earlier')
+    expect(agoWords('not a date', NOW)).toBe('earlier')
+  })
+
+  it('takes a name that sounds like ours as ours, and never asks them to open WhatsApp again once they cannot look', () => {
+    const p = renderSystemPrompt(DEFAULT, ctx())
+    expect(p).toContain('- A name that sounds like the one you are calling from, even half heard, means us: never ask who that is.')
+    expect(p).toContain("- They can't look at it now (busy, driving, no phone at hand): never ask them to open WhatsApp again on this call")
+  })
+
   it('a link that went earlier may be sent again on a call, and one that never went must be', () => {
     const site = { previewStarted: true, tools: ['startPreview', 'sendLink'] }
-    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Call startPreview again only if they did not get it')
+    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Never ask whether you may send it. Call startPreview again only if they did not get it')
     expect(renderSystemPrompt(s, ctx({ ...site, previewSent: false }))).toContain('its link has not reached them yet: call startPreview to send it')
     expect(renderSystemPrompt(s, ctx({ ...site, channel: 'whatsapp', previewSent: true }))).toContain('already started; do not call startPreview again')
   })
@@ -304,6 +336,29 @@ describe('whatsapp and follow-up rendering', () => {
       [{ kind: 'call_unanswered', callId: 'c', status: 'no_answer' }, 'Your call to them was not answered (no_answer).'],
     ] as const
     for (const [trigger, line] of triggers) expect(renderSystemPrompt(skill, { ...base, trigger: trigger as any })).toContain(line)
+  })
+})
+
+describe('a site with no logo', () => {
+  const LOGO = '- Logo: their site has none yet.'
+  const chat = (tools: string) => parseSkill(`---\nname: x\ntools:\n  whatsapp: [${tools}]\n---\n## WhatsApp\nChat.`).skill!
+  const PICTURES = chat('addDetails, usePicture')
+  const wa = (over: Partial<RenderContext> = {}) => ctx({ channel: 'whatsapp', previewStarted: true, ...over })
+
+  it('a chat agent that can place a picture may ask once for their logo', () => {
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: true }))).toContain(
+      `WHERE THINGS STAND\n- Status: interested\n- WhatsApp consent: not given yet\n- Preview site: already started; do not call startPreview again\n${LOGO} If they have one, you may ask once for a photo of it here; when it comes, call usePicture with as logo.`
+    )
+    // The default skill's chat lists usePicture.
+    expect(renderSystemPrompt(DEFAULT, wa({ noLogo: true }))).toContain(LOGO)
+  })
+
+  it('says nothing when the site has a logo, the agent cannot place a picture, or the site is theirs', () => {
+    expect(renderSystemPrompt(PICTURES, wa())).not.toContain(LOGO)
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: false }))).not.toContain(LOGO)
+    expect(renderSystemPrompt(chat('addDetails'), wa({ noLogo: true }))).not.toContain(LOGO)
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: true, tools: ['addDetails'] }))).not.toContain(LOGO)
+    expect(renderSystemPrompt(PICTURES, wa({ noLogo: true, status: 'claimed' }))).not.toContain(LOGO)
   })
 })
 

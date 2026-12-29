@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
+import postcss from 'postcss'
+import tailwindcss from 'tailwindcss'
 
 const push = vi.fn()
 let search = ''
@@ -35,6 +37,8 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
 }))
 
 import { DataTable, DataToolbar, type DataCol } from '@/components/admin/kit/data-table'
+import { Card } from '@/components/admin/kit/card'
+import { SelectionBar } from '@/components/admin/kit/selection-bar'
 import { useExportRowsSnapshot } from '@/components/admin/export/export-rows'
 
 type R = { id: string; name: string; qty: number }
@@ -141,6 +145,40 @@ describe('DataTable (client mode)', () => {
     expect(screen.getByText('card Alpha')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
   })
+
+  it("puts a tick box beside its own phone cards when rows can be ticked, and none beside a list's own", () => {
+    media(false)
+    const onChange = vi.fn()
+    const { unmount } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} autoCards selectable selection={{ selected: new Set(['2']), onChange }} />)
+    const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
+    expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, true, false])
+    fireEvent.click(boxes[0])
+    expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
+    unmount()
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable mobileCard={r => <article>{`card ${r.name}`}</article>} />)
+    expect(screen.getByText('card Alpha')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  // globals.css turns list cards in a card into rows with a line under all but the last.
+  it('in a card its phone cards are rows: from the edge of the title, with no gap between them', async () => {
+    media(false)
+    render(
+      <Card title="Items" flush>
+        <DataTable bare rows={rows} cols={cols} rowKey={r => r.id} mobileCard={r => <article data-list-card="">{`card ${r.name}`}</article>} />
+      </Card>
+    )
+    const list = screen.getByText('card Bravo').parentElement!
+    expect(list.lastElementChild).toHaveTextContent('card Charlie')
+    expect(list.closest('[data-flush]')).not.toBeNull()
+    const css = await postcss([tailwindcss({ content: [{ raw: list.className }], corePlugins: { preflight: false } })]).process('@tailwind utilities', { from: undefined })
+    const found: string[] = []
+    css.root.walkDecls(/^(padding-left|margin-top)$/, d => {
+      const { selector } = d.parent as postcss.Rule
+      if (selector.startsWith('[data-')) found.push(`${selector.split(' ')[0]}${selector.endsWith('>[data-list-card]') ? ' row' : ''} ${d.prop}: ${d.value}`)
+    })
+    expect(found.sort()).toEqual(['[data-card] row margin-top: 0px', '[data-flush] padding-left: 1rem'])
+  })
 })
 
 describe('DataTable selection and bulk actions', () => {
@@ -214,6 +252,45 @@ describe('DataTable selection and bulk actions', () => {
     expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
   })
 
+  it('on a phone puts the bar of ticked rows after the list, stuck to the bottom; on a computer above it', () => {
+    const list = () => <DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable bulkActions={[{ key: 'a', label: 'Act', onRun: () => {} }]} />
+    media(false)
+    const { unmount } = render(list())
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    const bar = screen.getByText(/1 selected/).closest('[data-selection-bar]')!
+    expect(bar.className).toContain('sticky')
+    expect(screen.getByRole('table').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clear selection' }).className).toContain('hit-44')
+    unmount()
+    media(true)
+    render(list())
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    const top = screen.getByText(/1 selected/).closest('[data-selection-bar]')!
+    expect(top.className).not.toContain('sticky')
+    expect(screen.getByRole('table').compareDocumentPosition(top) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
+  it("keeps the table's own ticks to the rows it has, so the bar counts what its action gets", async () => {
+    const onRun = vi.fn()
+    const list = (some: R[]) => <DataTable rows={some} cols={cols} rowKey={r => r.id} selectable bulkActions={[{ key: 'a', label: 'Act', onRun }]} />
+    const { rerender } = render(list(rows))
+    const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
+    fireEvent.click(boxes[0])
+    fireEvent.click(boxes[1])
+    expect(screen.getByText(/2 selected/)).toBeInTheDocument()
+    rerender(list([rows[0], rows[2]]))
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    rerender(list(rows))
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Act' }))
+    await vi.waitFor(() => expect(onRun).toHaveBeenCalledWith([rows[0]]))
+  })
+
+  it('counts only the loaded rows of ticks a list holds itself', () => {
+    render(<DataTable rows={rows.slice(0, 2)} cols={cols} rowKey={r => r.id} selectable selection={{ selected: new Set(['2', '3']), onChange: vi.fn() }} bulkActions={[{ key: 'a', label: 'Act', onRun: () => {} }]} />)
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+  })
+
   it('gives an export the ticked rows, and with `all` none: it takes whatever matches, not only what is loaded', () => {
     const Probe = () => <p>{JSON.stringify(useExportRowsSnapshot('probe'))}</p>
     const list = (all: boolean) => (
@@ -229,6 +306,16 @@ describe('DataTable selection and bulk actions', () => {
   })
 })
 
+describe('SelectionBar', () => {
+  it('counts the rows its actions get and clears', () => {
+    const clear = vi.fn()
+    render(<SelectionBar actions={[]} rows={[rows[0]]} total={3} clear={clear} below={false} />)
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(clear).toHaveBeenCalled()
+  })
+})
+
 describe('DataTable detail', () => {
   it('opens a line under a row, as wide as the table', () => {
     render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable rowActions={() => []} detail={r => r.id === '2' && <p>options of {r.name}</p>} />)
@@ -236,6 +323,67 @@ describe('DataTable detail', () => {
     expect(cell).toHaveAttribute('colspan', '4')
     expect(cell.closest('tr')!.previousElementSibling).toHaveTextContent('Alpha')
     expect(screen.getAllByRole('row')).toHaveLength(5)
+  })
+})
+
+describe('DataTable on a page of its own', () => {
+  it('marks the computer table for the tour; a cell that keeps its clicks does not open the row', () => {
+    const open = vi.fn()
+    render(<DataTable rows={rows} cols={[{ ...cols[0], ownClick: true }, cols[1]]} rowKey={r => r.id} onRowClick={open} tour="items.table" mobile={<p>cards</p>} />)
+    expect(document.querySelector('[data-tour="items.table"] table')).toBeTruthy()
+    fireEvent.click(screen.getByText('Alpha'))
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('20'))
+    expect(open).toHaveBeenCalledWith(rows[1])
+  })
+
+  it('loads under the real headings when asked, numbers at the end', () => {
+    const { rerender } = render(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading loadingHeads rowActions={() => []} />)
+    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Name', 'Qty', ''])
+    expect(screen.getByRole('columnheader', { name: 'Qty' })).toHaveClass('text-end')
+    rerender(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading rowActions={() => []} />)
+    expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
+  })
+
+  it('leaves a wide table to cards below lg when asked: a tablet sees the cards', () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes('768px'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    const { container, rerender } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} mobile={<p>cards</p>} wideFrom="lg" />)
+    expect(screen.getByText('cards')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(container.querySelector('.lg\\:hidden')).toBeTruthy()
+    rerender(<DataTable rows={rows} cols={cols} rowKey={r => r.id} mobile={<p>cards</p>} />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText('cards')).toBeNull()
+  })
+
+  it('names the select-all box as the page does', () => {
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable selectAllLabel="Select all loaded orders" />)
+    expect(screen.getByRole('checkbox', { name: 'Select all loaded orders' })).toBeInTheDocument()
+  })
+
+  it('shows a visible heading over the row actions when the page had one, also while loading', () => {
+    const { rerender } = render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} rowActions={() => []} actionsLabel="Actions" />)
+    expect(screen.getByRole('columnheader', { name: 'Actions' }).querySelector('.sr-only')).toBeNull()
+    rerender(<DataTable rows={rows} cols={cols} rowKey={r => r.id} rowActions={() => []} />)
+    expect(screen.getAllByRole('columnheader').at(-1)!.querySelector('.sr-only')).not.toBeNull()
+    rerender(<DataTable rows={[]} cols={cols} rowKey={r => r.id} loading loadingHeads rowActions={() => []} actionsLabel="Actions" />)
+    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Name', 'Qty', 'Actions'])
+  })
+
+  it('puts what a row has besides its actions after them, in the same cell', () => {
+    const open = vi.fn()
+    render(<DataTable rows={rows.slice(0, 1)} cols={cols} rowKey={r => r.id} onRowClick={open} rowActions={r => [{ key: 'v', label: `View ${r.name}` }]} rowAside={r => <button>{`Convert ${r.name}`}</button>} />)
+    const cell = within(screen.getAllByRole('row')[1]).getAllByRole('cell').at(-1)!
+    expect(within(cell).getAllByRole('button').map(b => b.textContent)).toEqual(['View Bravo', 'Convert Bravo'])
+    fireEvent.click(within(cell).getByRole('button', { name: 'Convert Bravo' }))
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+  })
+
+  it("counts a server-paged list's every row on the phone, not only the page", () => {
+    media(false)
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} noun="items" mobile={<p>cards</p>} pager={{ page: 1, pageSize: 3, total: 40, hasNext: true, loading: false, setPage: vi.fn() }} />)
+    expect(screen.getAllByText((_, el) => el?.textContent === '40 items').length).toBeGreaterThan(0)
   })
 })
 

@@ -72,7 +72,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
   return (
     <div className="space-y-6 max-md:space-y-4">
       {!noService && (!services.messaging || !services.documents) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl org-sand px-5 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl max-md:rounded-xl org-sand px-5 py-3 text-sm">
           <span>{t('apiKeys.alsoNeed', { service: t(`shared.serviceName.${other}`) })}</span>
           <Link href="/dashboard/services" className="inline-flex min-h-11 items-center rounded-full text-sm font-semibold ecom-accent-text hover:underline ecom-focus">{t('apiKeys.goToServices')}</Link>
         </div>
@@ -80,7 +80,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
 
       {created && newCurl && (
         <motion.div initial={reduce ? false : { opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden rounded-[2rem] org-peach">
+          transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden rounded-2xl max-md:rounded-xl org-peach">
           <Zari />
           <div className="p-5 max-md:p-4 sm:p-6">
             <p className="font-display font-black text-xl">{t('apiKeys.newKey.title')}</p>
@@ -122,7 +122,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
       <Card title={t('apiKeys.keys')}>
         {keys === null ? (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {[0, 1].map(i => <Sk key={i} className="h-56 w-full rounded-2xl" />)}
+            {[0, 1].map(i => <Sk key={i} className="h-56 w-full rounded-2xl max-md:rounded-xl" />)}
           </div>
         ) : keys.length === 0 ? (
           <EmptyState
@@ -159,7 +159,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
 /** A StatTile that rises under the pointer; `label` names it in its area. */
 function LiftStat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="ecom-lift min-w-0 rounded-2xl [&>div]:h-full">
+    <div className="ecom-lift min-w-0 rounded-2xl max-md:rounded-xl [&>div]:h-full">
       <StatTile label={label} value={value} sub={sub} />
     </div>
   )

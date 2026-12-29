@@ -131,7 +131,7 @@ function Body({ d }: { d: PL }) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <WidgetArea area="financial.pl.kpis">
+      <WidgetArea area="financial.pl.kpis" period={d.range}>
         <Kpi
           label={t('financial.kpi.revenue')}
           value={money(c.revenue)}
@@ -175,7 +175,7 @@ function Body({ d }: { d: PL }) {
         <Kpi label={t('financial.kpi.orders')} value={count(c.order_count)} delta={delta(c.order_count, p.order_count)} />
       </WidgetArea>
 
-      <WidgetArea area="financial.pl.charts" kind="blocks" cols={1}>
+      <WidgetArea area="financial.pl.charts" period={d.range} kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -204,7 +204,7 @@ function Body({ d }: { d: PL }) {
       />
       </WidgetArea>
 
-      <WidgetArea area="financial.pl.monthly" kind="blocks" cols={1}>
+      <WidgetArea area="financial.pl.monthly" period={d.range} kind="blocks" cols={1}>
       <Section title={t('financial.section.monthlyPl')}>
         <Table
           rows={monthly}
@@ -229,6 +229,8 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
   const m = monthly.find(r => r.month === month)
   const backHref = ap(`/admin/financial?tab=pl&from=${d.range.from}&to=${d.range.to}`)
   const { from: mFrom, to: mTo } = monthRange(month)
+  // The month's figures count only its days inside the period.
+  const monthPeriod = { from: mFrom > d.range.from ? mFrom : d.range.from, to: mTo < d.range.to ? mTo : d.range.to }
 
   if (!m) {
     return (
@@ -265,7 +267,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
           {t('financial.pl.backToPl')}
         </Link>
       </div>
-      <WidgetArea area="financial.pl.kpis_2">
+      <WidgetArea area="financial.pl.kpis_2" period={monthPeriod}>
         <Kpi label={t('financial.kpi.revenue')} value={money(m.revenue)} sub={t('financial.counts.orders', { count: count(m.order_count) })} highlight />
         <Kpi label={t('financial.col.refunds')} value={money(m.refunds)} />
         <Kpi label={t('financial.kpi.netRevenue')} value={money(m.net_revenue)} />
@@ -276,7 +278,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
         {(india || m.tax_collected > 0) && <Kpi label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')} value={money(m.tax_collected)} />}
       </WidgetArea>
       {sources.length > 0 && (
-        <WidgetArea area="financial.pl.charts_2" kind="blocks" cols={1}>
+        <WidgetArea area="financial.pl.charts_2" period={monthPeriod} kind="blocks" cols={1}>
         <MixDonutCard
           title={t('financial.section.revenueBySource')}
           segments={sources.map(s => ({

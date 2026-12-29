@@ -72,12 +72,15 @@ describe('compute tiers', () => {
   })
 })
 
-describe('generated k8s CronJobs', () => {
-  it('match the CRON_JOBS registry (run: npx jiti deploy/k8s/gen-cronjobs.ts)', async () => {
+describe("the cron runner's list and its stand-in CronJobs", () => {
+  it('match the CRON_JOBS registry (run: npx tsx deploy/k8s/gen-cronjobs.ts)', async () => {
     const { readFileSync } = await import('node:fs')
-    const { renderCronJobs, CRONJOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
+    const { renderCronJobs, renderRunnerJobs, CRONJOBS_PATH, RUNNER_JOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
     const rendered = renderCronJobs()
     expect(readFileSync(CRONJOBS_PATH, 'utf8')).toBe(rendered)
+    expect(readFileSync(RUNNER_JOBS_PATH, 'utf8')).toBe(renderRunnerJobs())
+    // Started by the runner: a CronJob that is not suspended would start its job a second time.
+    expect(rendered.match(/^  suspend: true$/gm)).toHaveLength(CRON_JOBS.length)
     // Tenant-scoped jobs run through the per-tenant fan-out (POST /api/cron/fanout); platform-only
     // jobs call their own route directly.
     for (const job of CRON_JOBS) {
@@ -87,5 +90,30 @@ describe('generated k8s CronJobs', () => {
           : `deploy/k8s-cron.mjs ${job.id} ${job.method} ${job.path}`
       expect(rendered).toContain(expected)
     }
+  })
+
+  it('a run is over before its next one, and before the runner is made to go', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { runnerJobs, RUNNER_JOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
+    const jobs = runnerJobs()
+    expect(jobs.map(j => j.id)).toEqual(CRON_JOBS.map(j => j.id))
+    expect(jobs.filter(j => j.limitS >= j.everyS)).toEqual([])
+    const manifest = readFileSync(RUNNER_JOBS_PATH.replace('cron-jobs.json', 'k8s/platform/45-cron-runner.yaml'), 'utf8')
+    expect(Number(/terminationGracePeriodSeconds: (\d+)/.exec(manifest)?.[1])).toBeGreaterThan(Math.max(...jobs.map(j => j.limitS)))
+  })
+})
+
+describe('the alert rules in Coroot', () => {
+  it('can fire, and come with every release', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { RUNNER_JOBS_PATH } = await import('../../../../deploy/k8s/gen-cronjobs')
+    const text = (f: string) => readFileSync(RUNNER_JOBS_PATH.replace('cron-jobs.json', f), 'utf8')
+    const rules = text('k8s/platform/51-monitoring.yaml').split('alertingRules:')[1]
+    expect(rules).not.toContain('$') // Coroot reads it as an environment variable
+    const own = rules.split(/^ {8}- id: /m).slice(1)
+    expect(own.map(r => r.split('\n')[0])).toEqual(['disk-nearly-full', 'node-link-slow'])
+    for (const r of own) expect(r).toContain('selector: { type: all }') // without one its alerts close at every check
+    expect(rules).toMatch(/id: dns-nxdomain-errors, selector: \{ type: applications/) // ours, not the cluster's own DNS server
+    expect(text('k8s/bootstrap/rollout.sh')).toContain('k8s/platform/51-monitoring.yaml')
   })
 })

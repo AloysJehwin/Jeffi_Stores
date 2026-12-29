@@ -34,11 +34,14 @@ const m = vi.hoisted(() => ({
   free: vi.fn(),
   used: vi.fn(),
   release: vi.fn(),
+  draft: vi.fn(),
+  storePay: vi.fn(),
 }))
+vi.mock('@/lib/tenant-registry', () => ({ getDraft: m.draft }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { create: m.create, fetch: m.fetch, fetchPayments: m.fetchPayments } }) }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => ({ key_id: 'rzp_test', key_secret: 'secret' }) }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: m.invoice }))
-vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: m.intl }))
+vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: m.intl, platformPay: m.storePay }))
 vi.mock('@controller/lib/region/draft-region', () => ({ ownerDraftRegion: m.region }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({
   addDesignOrder: m.addOrder,
@@ -62,6 +65,8 @@ import {
   createDesignOrder,
   designQuote,
   designSubmitted,
+  designUnpaid,
+  designUnused,
   onDesignPaymentCaptured,
   reconcileDesignOrders,
   sweepDesignPayments,
@@ -86,6 +91,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.region.mockResolvedValue({ isIndia: true })
   m.intl.mockResolvedValue(false)
+  m.storePay.mockResolvedValue('india')
+  m.draft.mockResolvedValue({ status: 'draft', data: {} })
   m.create.mockImplementation(async (o: { amount: number }) => ({ id: 'order_1', amount: o.amount, currency: 'INR' }))
   m.fetch.mockResolvedValue({ id: 'order_1', notes: { purpose: 'site_design', owner_id: 'o-1', session_id: 'sess-1', kind: 'ai' } })
   m.start.mockResolvedValue(true)
@@ -151,6 +158,93 @@ describe('themeAllowed', () => {
   })
 })
 
+describe('designUnpaid', () => {
+  const chose = (mode?: string) => m.draft.mockResolvedValue({ data: { site: mode ? { mode } : {} } })
+
+  it('a theme or the AI chosen with nothing paid, promised or begun, while it can be paid here', async () => {
+    m.byOwner.mockResolvedValue(session())
+    for (const mode of ['theme', 'ai']) {
+      chose(mode)
+      expect(await designUnpaid('o-1')).toBe(true)
+    }
+    m.byOwner.mockResolvedValue(null)
+    expect(await designUnpaid('o-1')).toBe(true)
+  })
+
+  it('never for our standard design, chosen or with no choice, nor without a draft', async () => {
+    for (const mode of ['self', undefined]) {
+      chose(mode)
+      expect(await designUnpaid('o-1')).toBe(false)
+    }
+    m.draft.mockResolvedValue(null)
+    expect(await designUnpaid('o-1')).toBe(false)
+    expect(m.byOwner).not.toHaveBeenCalled()
+  })
+
+  it('not once paid for (a theme paid for covers only a theme), promised, begun, made or building', async () => {
+    chose('theme')
+    for (const over of [{ design_paid_at: 'x', design_kind: 'theme' }, { design_paid_at: 'x', design_kind: 'ai' }, { free_promised_at: 'x' }, { free_used_at: 'x' }, { status: 'building' }, { pages: { 'store:home': {} } }]) {
+      m.byOwner.mockResolvedValue(session(over))
+      expect(await designUnpaid('o-1')).toBe(false)
+    }
+    chose('ai')
+    m.byOwner.mockResolvedValue(session({ design_paid_at: 'x', design_kind: 'theme' }))
+    expect(await designUnpaid('o-1')).toBe(true)
+  })
+
+  it('not from abroad while online payment there is off', async () => {
+    chose('ai')
+    m.byOwner.mockResolvedValue(session())
+    m.region.mockResolvedValue({ isIndia: false })
+    expect(await designUnpaid('o-1')).toBe(false)
+    m.intl.mockResolvedValue(true)
+    expect(await designUnpaid('o-1')).toBe(true)
+  })
+
+  it('as the application says, whatever country the draft still holds', async () => {
+    chose('ai')
+    m.byOwner.mockResolvedValue(session())
+    expect(await designUnpaid('o-1', true)).toBe(false)
+    m.region.mockResolvedValue({ isIndia: false })
+    expect(await designUnpaid('o-1', false)).toBe(true)
+    expect(m.region).not.toHaveBeenCalled()
+  })
+
+  it('never when the earlier store’s site comes back with its data', async () => {
+    m.byOwner.mockResolvedValue(session())
+    for (const back of [{ restorePreviousData: true }, { restore: { database: true, media: false } }]) {
+      m.draft.mockResolvedValue({ data: { site: { mode: 'ai' }, ...back } })
+      expect(await designUnpaid('o-1')).toBe(false)
+    }
+    m.draft.mockResolvedValue({ data: { site: { mode: 'ai' }, restore: { database: false, media: true } } })
+    expect(await designUnpaid('o-1')).toBe(true)
+  })
+})
+
+describe('designUnused', () => {
+  const paid = { design_paid_at: 'x', design_kind: 'theme' }
+
+  it('a paid design left for our standard one, or for the site that comes back with the store’s data', async () => {
+    m.byOwner.mockResolvedValue(session(paid))
+    for (const data of [{ site: { mode: 'self', skip: true } }, { site: { mode: 'theme' }, restorePreviousData: true }]) {
+      m.draft.mockResolvedValue({ data })
+      expect(await designUnused('o-1')).toBe(true)
+    }
+    for (const site of [{ mode: 'theme' }, { mode: 'ai' }, {}]) {
+      m.draft.mockResolvedValue({ data: { site } })
+      expect(await designUnused('o-1')).toBe(false)
+    }
+  })
+
+  it('nothing paid for, or in a store already: nothing to ask', async () => {
+    m.draft.mockResolvedValue({ data: { site: { mode: 'self' } } })
+    for (const s of [null, session(), session({ free_promised_at: 'x' }), session({ ...paid, installed_at: 'x' })]) {
+      m.byOwner.mockResolvedValue(s)
+      expect(await designUnused('o-1')).toBe(false)
+    }
+  })
+})
+
 describe('createDesignOrder', () => {
   it('orders the total in paise with the session in its notes, and records it before checkout', async () => {
     const r = await createDesignOrder('o-1', session(), 'ai')
@@ -201,6 +295,14 @@ describe('createDesignOrder', () => {
     expect(await createDesignOrder('o-1', session({ direction: null }), 'ai')).toMatchObject({ ok: false, code: 'not_ready' })
     m.region.mockResolvedValue({ isIndia: false })
     expect(await createDesignOrder('o-1', session(), 'ai')).toMatchObject({ ok: false, code: 'pay_offline' })
+    expect(m.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses a payment nothing would come of: the application sent from another tab, or the earlier site coming back', async () => {
+    m.draft.mockResolvedValue({ status: 'submitted', data: { site: { mode: 'ai' } } })
+    expect(await createDesignOrder('o-1', session(), 'ai')).toMatchObject({ ok: false, status: 409, code: 'submitted' })
+    m.draft.mockResolvedValue({ status: 'draft', data: { site: { mode: 'ai' }, restorePreviousData: true } })
+    expect(await createDesignOrder('o-1', session(), 'ai')).toMatchObject({ ok: false, status: 409, code: 'restored' })
     expect(m.create).not.toHaveBeenCalled()
   })
 
@@ -445,15 +547,16 @@ describe('the webhook and the invoice', () => {
     expect(m.invoice).toHaveBeenLastCalledWith(expect.objectContaining({ externalRef: 'pay_1', amountInr: 500, description: 'AI site design (coupon START50)' }))
   })
 
-  it('submission from abroad keeps the design free while online payment there is off, and only then', async () => {
+  it('submission from abroad keeps the design free while the store cannot pay online, and only then', async () => {
     m.byOwner.mockResolvedValue(session())
     await designSubmitted('o-1', 't-9')
     expect(m.promise).not.toHaveBeenCalled()
-    m.region.mockResolvedValue({ isIndia: false })
+    m.storePay.mockResolvedValue('ask')
     await designSubmitted('o-1', 't-9')
+    expect(m.storePay).toHaveBeenCalledWith('t-9')
     expect(m.promise).toHaveBeenCalledWith('sess-1')
     m.promise.mockClear()
-    m.intl.mockResolvedValue(true)
+    m.storePay.mockResolvedValue('card')
     await designSubmitted('o-1', 't-9')
     m.byOwner.mockResolvedValue(null)
     await designSubmitted('o-1', 't-9')

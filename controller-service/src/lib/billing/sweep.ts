@@ -1,18 +1,18 @@
 import 'server-only'
+import { SHOWCASE_PRICES_INR } from '@jeffi/pricing'
 import { controlPlanePool, setSubscriptionStatus, stopProvisioningJob } from '@/lib/tenant-registry'
 import { pauseShowcase } from '@/lib/showcase/store'
-import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@controller/lib/payments/razorpay-subscriptions'
 import { triggerProvisioning, type ProvisioningReason } from '@controller/lib/provisioning/trigger'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { DAY_MS, effectivePaise, lineLabels, listLines, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
-import { abandonPending, currentSubscription, isPaying, toSubscription, type BillingSubscription } from './subscription'
+import { abandonPending, applyChange, currentSubscription, isPaying, toSubscription, type BillingSubscription, type Payer } from './subscription'
 import { extendEntitlements } from './entitlements'
 import { notifyBilling, type BillingNotice } from './notify'
 
 // The daily billing_sweep cron: trial reminders and trial-end pauses, grace-end pauses, lines reaching their end,
-// migration notices and deadlines, abandoned checkouts, a subscriptions.fetch catch-up for missed webhooks, and the same
-// for site designs paid for in the wizard, with their tax invoices.
+// languages whose site stopped, migration notices and deadlines, abandoned checkouts, a subscriptions.fetch catch-up
+// for missed webhooks, and the same for site designs paid for in the wizard, with their tax invoices.
 
 export const TRIAL_REMIND_DAYS = 2 // day 5 of the 7-day trial
 export const COUPON_TRIAL_REMIND_DAYS = 7 // an add-on a coupon made free for months
@@ -36,6 +36,9 @@ export interface SweepRun {
 
 const pool = () => controlPlanePool()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+// Lines of a closed (terminated) workspace, a deleted customer's among them, get no notices or changes from here.
+const OPEN_WORKSPACE = `NOT EXISTS (SELECT 1 FROM tenants t WHERE t.id = l.tenant_id AND t.status = 'terminated')`
 
 /** Terminate a store and tear it down (backup first, in the engine). Never Jeffi Stores (kind 'flagship'). */
 export async function closeStore(tenantId: string, status = 'cancelled', reason: ProvisioningReason = 'missed_payment'): Promise<boolean> {
@@ -87,17 +90,18 @@ export async function closeDueStores(): Promise<number> {
   return stores
 }
 
-/** Published sites with a workspace but no line yet get one (trial while it lasts). The platform's own sites are free. */
+/** Published sites with a workspace but no line yet get one (trial while it lasts), at India's price: a bill in another
+ *  currency prices it again when it joins. The platform's own sites are free. */
 export async function syncShowcaseLines(): Promise<number> {
   const r = await pool().query(
     `INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, trial_ends_at)
      SELECT s.tenant_id, 'showcase_site', s.id::text, $1, 'trial', s.trial_ends_at
        FROM showcase_sites s
       WHERE s.tenant_id IS NOT NULL AND s.tenant_id <> $2::uuid AND s.status <> 'draft' AND s.trial_ends_at > now()
-        AND EXISTS (SELECT 1 FROM tenants t WHERE t.id = s.tenant_id)
+        AND EXISTS (SELECT 1 FROM tenants t WHERE t.id = s.tenant_id AND t.status <> 'terminated')
         AND NOT EXISTS (SELECT 1 FROM billing_lines l WHERE l.tenant_id = s.tenant_id AND l.kind = 'showcase_site' AND l.ref = s.id::text AND l.status <> 'ended')
      ON CONFLICT (tenant_id, kind, ref) WHERE status <> 'ended' DO NOTHING`,
-    [SHOWCASE_PRICE_INR * 100, FLAGSHIP_TENANT_ID]
+    [SHOWCASE_PRICES_INR.showcase_site * 100, FLAGSHIP_TENANT_ID]
   )
   return r.rowCount ?? 0
 }
@@ -130,22 +134,24 @@ async function trials(run: SweepRun): Promise<void> {
   const remind = await pool().query(
     `SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND ${UNCOVERED}
         AND l.trial_ends_at > now() AND l.trial_ends_at <= now() + make_interval(days => CASE WHEN l.coupon IS NULL THEN $1::int ELSE $2::int END)
-        AND l.last_notice IS DISTINCT FROM 'trial_ending'`,
+        AND l.last_notice IS DISTINCT FROM 'trial_ending' AND ${OPEN_WORKSPACE}`,
     [TRIAL_REMIND_DAYS, COUPON_TRIAL_REMIND_DAYS]
   )
   for (const l of remind.rows.map(toLine)) {
     if (l.kind === 'showcase_site' && (await startIncludedSite(l).catch(() => false))) continue
     await patchLine(l.id, { last_notice: 'trial_ending' })
+    // Languages taken along in a site's free days end with them: the site's own reminder speaks for both.
+    if (l.kind === 'showcase_multilingual' && !l.coupon) continue
     // An add-on a coupon made free has its own words; a site's trial keeps the site's.
     const notice: BillingNotice =
       l.coupon && l.kind !== 'showcase_site' && l.kind !== 'store_plan'
         ? { kind: 'coupon_trial_ending', addon: l.kind, code: l.coupon.code, endsAt: l.trialEndsAt! }
-        : { kind: 'trial_ending', site: await siteName(l), endsAt: l.trialEndsAt! }
+        : { kind: 'trial_ending', site: await siteName(l), endsAt: l.trialEndsAt!, siteId: l.kind === 'showcase_site' && l.ref ? l.ref : undefined }
     await notifyBilling(l.tenantId, notice).catch(() => {})
     run.trialReminders++
   }
   // Covered by a subscription that is paying (or will charge at the trial end): the charge starts it.
-  const ended = await pool().query(`SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND l.trial_ends_at <= now() AND ${UNCOVERED}`)
+  const ended = await pool().query(`SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND l.trial_ends_at <= now() AND ${UNCOVERED} AND ${OPEN_WORKSPACE}`)
   for (const l of ended.rows.map(toLine)) {
     if (l.kind === 'showcase_site' && (await startIncludedSite(l).catch(() => false))) continue
     await patchLine(l.id, { status: 'ended', ends_at: new Date().toISOString(), last_notice: 'trial_ended' })
@@ -162,7 +168,7 @@ async function graceEnds(run: SweepRun): Promise<void> {
   const r = await pool().query(
     `SELECT l.* FROM billing_lines l
       WHERE l.grace_until <= now() AND l.status IN ('active','ending') AND l.kind = 'showcase_site'
-        AND l.last_notice IS DISTINCT FROM 'grace_paused'`
+        AND l.last_notice IS DISTINCT FROM 'grace_paused' AND ${OPEN_WORKSPACE}`
   )
   for (const l of r.rows.map(toLine)) {
     await patchLine(l.id, { last_notice: 'grace_paused' })
@@ -174,9 +180,43 @@ async function graceEnds(run: SweepRun): Promise<void> {
   }
 }
 
+async function workspacePayer(tenantId: string): Promise<Payer | null> {
+  const r = await pool().query<{ email: string | null; name: string | null }>(
+    `SELECT o.email, o.name FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id WHERE ot.tenant_id = $1 ORDER BY (ot.role = 'owner') DESC, ot.created_at LIMIT 1`,
+    [tenantId]
+  )
+  const o = r.rows[0]
+  return o?.email ? { email: o.email, name: o.name } : null
+}
+
+/** Languages whose site has no running line (taken off, paused for good, deleted, or ended by a failed payment) end too. */
+async function orphanLanguages(run: SweepRun): Promise<void> {
+  const r = await pool().query(
+    `SELECT l.* FROM billing_lines l
+      WHERE l.kind = 'showcase_multilingual' AND l.status IN ('trial','active','awaiting_payment') AND ${OPEN_WORKSPACE}
+        AND NOT EXISTS (SELECT 1 FROM billing_lines s JOIN showcase_sites x ON x.id::text = s.ref
+                         WHERE s.tenant_id = l.tenant_id AND s.kind = 'showcase_site' AND s.ref = l.ref AND s.status <> 'ended')`
+  )
+  for (const l of r.rows.map(toLine)) {
+    try {
+      const current = await currentSubscription(l.tenantId)
+      if (isPaying(current) && (l.status === 'active' || l.subscriptionId === current!.id)) {
+        const payer = await workspacePayer(l.tenantId)
+        if (!payer) continue
+        await applyChange(l.tenantId, { remove: [{ kind: l.kind, ref: l.ref }] }, payer)
+      }
+      // A paid line now runs to its cycle end ('ending'); the rest ends today.
+      await pool().query(`UPDATE billing_lines SET status = 'ended', ends_at = now(), updated_at = now() WHERE id = $1 AND status IN ('trial','active','awaiting_payment')`, [l.id])
+      run.linesEnded++
+    } catch (e) {
+      run.failed.push({ what: 'languages', error: errText(e) })
+    }
+  }
+}
+
 /** Legacy wallet lines: the announcement, a reminder before the deadline, and the deadline itself. */
 async function migrations(run: SweepRun): Promise<void> {
-  const r = await pool().query(`SELECT * FROM billing_lines WHERE status = 'legacy_wallet' ORDER BY tenant_id, created_at`)
+  const r = await pool().query(`SELECT * FROM billing_lines l WHERE status = 'legacy_wallet' AND ${OPEN_WORKSPACE} ORDER BY tenant_id, created_at`)
   const byTenant = new Map<string, BillingLine[]>()
   for (const l of r.rows.map(toLine)) byTenant.set(l.tenantId, [...(byTenant.get(l.tenantId) ?? []), l])
   const now = Date.now()
@@ -307,6 +347,7 @@ export async function runBillingSweep(): Promise<SweepRun> {
     run.linesEnded = r.ended
     run.storesClosed = r.stores
   })
+  await step('languages', () => orphanLanguages(run))
   await step('closing', async () => (run.storesClosed += await closeDueStores()))
   await step('migrations', () => migrations(run))
   await step('abandoned', () => abandoned(run))

@@ -7,8 +7,10 @@ import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { noteRefusal } from './send-refusal'
 import { getContact } from './contacts'
+import { handedOver, storeInbound } from './inbound-order'
 import { isSuppressed } from './suppress'
 import { localValues } from './template-values'
+import { mediaLines, type ReplyContactCard, type ReplyLocation, type ReplyMedia } from './reply-media'
 import type { OutreachContact } from './types'
 
 // WhatsApp to outreach contacts, from the flagship's customer number (sent as the platform). Templates go through
@@ -332,38 +334,55 @@ export interface InboundRecord {
   providerMessageId: string | null
   receivedAt?: Date
   hasMedia?: boolean
+  /** Fetches and keeps the message's files; runs once its row is stored. */
+  keep?: () => Promise<ReplyMedia[]>
+  location?: ReplyLocation | null
+  contacts?: ReplyContactCard[]
 }
 
-/** Stores an inbound message and opens the 24h window from it. Null when this provider message was already stored. */
+/** Stores an inbound message, before its files are fetched (inbound-order.ts), and opens the 24h window from it. Null when this provider message was already stored. */
 export async function recordInbound(
   contact: Pick<OutreachContact, 'id' | 'phone'> & Partial<Pick<OutreachContact, 'kind' | 'owner_name' | 'business_name'>>,
   m: InboundRecord
-): Promise<{ messageId: string; windowExpiresAt: Date } | null> {
+): Promise<{ messageId: string; windowExpiresAt: Date; media: ReplyMedia[]; receiving: boolean; behind: string[] } | null> {
   const pool = outreachPool()
-  if (m.providerMessageId) {
-    const dup = await pool.query(`SELECT id FROM outreach_messages WHERE contact_id = $1 AND direction = 'in' AND provider_message_id = $2 LIMIT 1`, [contact.id, m.providerMessageId])
-    if (dup.rows.length) return null
-  }
   const at = m.receivedAt ?? new Date()
   const windowExpiresAt = new Date(at.getTime() + WA_WINDOW_HOURS * 3600_000)
-  const body = [m.text.trim(), m.hasMedia ? '[attachment]' : ''].filter(Boolean).join('\n')
-  const r = await pool.query(
-    `INSERT INTO outreach_messages (contact_id, direction, body, provider_message_id, status) VALUES ($1,'in',$2,$3,'received') RETURNING id`,
-    [contact.id, body, m.providerMessageId]
-  )
-  // Never moves the window back (a late, out-of-order delivery).
-  await pool.query(
-    `UPDATE outreach_contacts SET wa_window_expires_at = GREATEST(COALESCE(wa_window_expires_at, $2), $2), updated_at = now() WHERE id = $1`,
-    [contact.id, windowExpiresAt]
-  )
-  // A lead's message on their Team WhatsApp timeline too (the team number's handler may have stored it first: same provider id).
-  if (contact.kind && isLead({ kind: contact.kind } as Pick<OutreachContact, 'kind'>)) {
-    await team()
-      .then(t => t.mirrorOutreachInbound(contact, { outreachMessageId: r.rows[0].id, text: m.text, providerMessageId: m.providerMessageId, hasMedia: m.hasMedia, at }))
-      .catch(e => console.error('[outreach] timeline mirror failed', (e as Error)?.message))
+  // The chat the agent reads names each file and where it is kept; a bare [attachment] only when nothing more is known.
+  const bodyWith = (media: ReplyMedia[]) => {
+    const carried = mediaLines(media, { location: m.location, contacts: m.contacts }, m.text)
+    return [m.text.trim(), ...(carried.length ? carried : m.hasMedia || m.keep ? ['[attachment]'] : [])].filter(Boolean).join('\n')
   }
-  await recordEvent(contact.id, 'whatsapp_in', { actor: `whatsapp:${contact.phone}`, data: { message_id: r.rows[0].id, provider_message_id: m.providerMessageId, has_media: !!m.hasMedia } })
-  return { messageId: r.rows[0].id, windowExpiresAt }
+  const row = await storeInbound(contact.id, { body: bodyWith([]), providerMessageId: m.providerMessageId, hasFiles: !!m.keep })
+  if (!row) return null
+  try {
+    // Never moves the window back (a late, out-of-order delivery).
+    await pool.query(
+      `UPDATE outreach_contacts SET wa_window_expires_at = GREATEST(COALESCE(wa_window_expires_at, $2), $2), updated_at = now() WHERE id = $1`,
+      [contact.id, windowExpiresAt]
+    )
+    const media = m.keep ? await m.keep() : []
+    if (m.keep) {
+      const r = await pool.query(`UPDATE outreach_messages SET body = $2 WHERE id = $1`, [row.id, bodyWith(media)])
+      // The contact was erased meanwhile: what was just kept goes too.
+      if (r.rowCount === 0) {
+        await (await import('./reply-files')).eraseKeptFiles(contact.id, media.flatMap(f => f.fileId ?? []))
+        throw new Error('the contact was erased while its files were fetched')
+      }
+    }
+    // A lead's message on their Team WhatsApp timeline too (the team number's handler may have stored it first: same provider id).
+    if (contact.kind && isLead({ kind: contact.kind } as Pick<OutreachContact, 'kind'>)) {
+      await team()
+        .then(t => t.mirrorOutreachInbound(contact, { outreachMessageId: row.id, text: m.text, providerMessageId: m.providerMessageId, hasMedia: m.hasMedia || media.length > 0, media, at }))
+        .catch(e => console.error('[outreach] timeline mirror failed', (e as Error)?.message))
+    }
+    const files = media.length ? { media: media.map(f => ({ kind: f.kind, mime: f.mime, kept: f.kept, ...(f.fileId ? { file_id: f.fileId } : {}) })) } : {}
+    await recordEvent(contact.id, 'whatsapp_in', { actor: `whatsapp:${contact.phone}`, data: { message_id: row.id, provider_message_id: m.providerMessageId, has_media: !!m.hasMedia || media.length > 0, ...files } })
+    return { messageId: row.id, windowExpiresAt, media, receiving: row.receiving, behind: row.behind }
+  } catch (e) {
+    if (row.receiving) await handedOver(row.id)
+    throw e
+  }
 }
 
 export interface CapturedWhatsApp {

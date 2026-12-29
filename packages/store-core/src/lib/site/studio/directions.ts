@@ -126,7 +126,8 @@ function palette(r: () => number, baseHue: number): Pick<ThemeTokens, 'primary' 
   return fixColours({ primary, accent, neutral })
 }
 
-function fixColours(c: Pick<ThemeTokens, 'primary' | 'accent' | 'neutral'>) {
+/** Colours made readable: white text on the primary and the accent, the neutral dark enough for text. */
+export function fixColours(c: Pick<ThemeTokens, 'primary' | 'accent' | 'neutral'>) {
   return { primary: readableOnWhite(c.primary, 3.2), accent: readableOnWhite(c.accent, 3), neutral: readableOnWhite(c.neutral, 9) }
 }
 

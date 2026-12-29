@@ -2,19 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { studioGet, type StudioView } from './api'
+import { studioErrorText, studioGet, studioStream, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import PageAssembling from './PageAssembling'
 import { pageName } from './PlanStep'
 import { designingText, liveBuild, newestPage } from './LiveBuild'
 import { paysHere, waitsForPlan } from './pay'
+import { secondaryBtn } from '../ui'
 
 // A look at the owner's site: the preview when it is built, its progress while it builds (polled; the build runs on the
-// server), a short note otherwise. On the Review step it leads back to Your site; while the store is set up (`setup`)
-// it follows the AI design from before it starts until it is ready, and shows nothing when there is none. While it
-// builds, the preview is drawn again as each page is finished and moves to it, unless the owner picked a page.
+// server, so the application can be sent meanwhile), a short note otherwise. On the Review step it leads back to Your
+// site, and a paid design that stopped is tried again from here; while the store is set up (`setup`) it follows the AI
+// design from before it starts until it is ready, and shows nothing when there is none. While it builds, the preview is
+// drawn again as each page is finished and moves to it, unless the owner picked a page.
 
 const POLL_MS = 5000
 
@@ -38,6 +40,10 @@ export default function ReviewSitePreview({
   const picked = useRef(false)
   const [device, setDevice] = usePreviewDevice()
   const [version, setVersion] = useState(0)
+  // Each start of a fresh look (a build tried again from here); and that try, with what went wrong.
+  const [round, setRound] = useState(0)
+  const [retrying, setRetrying] = useState(false)
+  const [retryErr, setRetryErr] = useState<string | null>(null)
   const report = useRef(onView)
   report.current = onView
   const s = view?.session ?? null
@@ -77,7 +83,19 @@ export default function ReviewSitePreview({
       alive = false
       clearTimeout(timer)
     }
-  }, [setup])
+  }, [setup, round])
+
+  // The build runs on the server: it is followed here from its start, and read once more when the try ends.
+  const tryAgain = () => {
+    setRetrying(true)
+    setRetryErr(null)
+    studioStream('generate', {}, event => event === 'start' && setRound(n => n + 1))
+      .catch(e => setRetryErr(studioErrorText(t, (e as Error).message)))
+      .finally(() => {
+        setRetrying(false)
+        setRound(n => n + 1)
+      })
+  }
 
   const built = s ? Object.keys(s.pages ?? {}).length : 0
   const planned = (s?.plan?.pages ?? []).filter(p => p.enabled && !p.key.startsWith('store:announcement') && s?.pages?.[p.key])
@@ -85,8 +103,14 @@ export default function ReviewSitePreview({
   const homeReady = !!s?.pages?.['store:home']
   const failed = !!s && !building && (s.status === 'failed' || !homeReady)
   const waits = waitsForPlan(view) && !building && !built
-  // Not paid for: the store opens with our standard pages unless the owner pays in Your site.
+  const paid = view?.allowance.designPaid
+  // A theme paid for and none applied: the store opens with the default theme.
+  const themePaid = themeMode && !!paid && !built && !building
+  // Not paid for: Review waits for the payment in Your site, or for the standard design.
   const unpaid = paysHere(view) && !building && !built
+  const aiOut = view?.ai?.available === false
+  // Tried again from here: a design paid for (or begun) whose budget is left, while the AI is reachable.
+  const canRetry = !setup && !aiOut && view?.allowance.free !== 'used'
   const live = liveBuild(s, t)
   const now = live && designingText(live, t)
   const homeSec = building ? s?.progress?.sections?.['store:home'] : undefined
@@ -96,6 +120,8 @@ export default function ReviewSitePreview({
   let body: React.ReactNode
   if (!view && !error) {
     body = <Note spin>{t('studio.review.loading')}</Note>
+  } else if (themePaid) {
+    body = <Note>{t.rich('studio.review.themePaid', { back })}</Note>
   } else if (!s || (themeMode && waits)) {
     body = <Note>{t.rich('studio.review.notDesigned', { back })}</Note>
   } else if (setup && !homeReady && !building) {
@@ -103,7 +129,7 @@ export default function ReviewSitePreview({
   } else if (waits) {
     body = <Note>{s.direction ? t.rich('studio.review.saved', { style: s.direction.name, back }) : t.rich('studio.review.pickLook', { back })}</Note>
   } else if (unpaid) {
-    body = <Note>{t.rich('studio.review.unpaid', { back })}</Note>
+    body = <Note>{t.rich('studio.review.payFirst', { back })}</Note>
   } else if (building && !homeReady) {
     body = (
       <div className="h-64 overflow-hidden rounded-xl border border-border-default">
@@ -111,12 +137,22 @@ export default function ReviewSitePreview({
           <Note spin>
             {total ? t('studio.review.buildingCount', { done: planned.length, total }) : t('studio.review.building')}
             {now && <span className="mt-1 block text-xs [overflow-wrap:anywhere]">{now}</span>}
+            {!setup && <span className="mt-1 block text-xs">{t('studio.review.keepsBuilding')}</span>}
           </Note>
         </PageAssembling>
       </div>
     )
+  } else if (failed && paid === 'ai' && aiOut && !setup) {
+    body = <Note>{t('studio.site.paidAiOut')}</Note>
   } else if (failed) {
-    body = (
+    body = canRetry ? (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Note warn>{retryErr ?? t('studio.review.stopped')}</Note>
+        <button type="button" onClick={tryAgain} disabled={retrying} className={`${secondaryBtn} max-sm:w-full`}>
+          {retrying ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />} {t('studio.build.tryAgain')}
+        </button>
+      </div>
+    ) : (
       <Note warn>
         {t.rich('studio.review.failed', { back })}
       </Note>
@@ -146,6 +182,7 @@ export default function ReviewSitePreview({
                 <span className="min-w-0">
                   {t('studio.review.stillBuilding', { done: planned.length, total })}
                   {now && <span className="block [overflow-wrap:anywhere]">{now}</span>}
+                  {!setup && <span className="block">{t('studio.review.keepsBuilding')}</span>}
                 </span>
               </span>
             )}

@@ -188,15 +188,18 @@ export default async function CampaignDetailPage({
         <WidgetArea area="marketing.messaging.detail.kpis">
           {[
             {
+              id: 'channel',
               label: campaign.template_key === 'library' ? t('messaging.columns.channels') : t('messaging.columns.template'),
               value: channelLabel(campaign, t),
             },
             {
+              id: 'audience',
               label: t('messaging.columns.audience'),
               value: audience.charAt(0).toLocaleUpperCase(locale) + audience.slice(1),
             },
-            { label: t('messaging.columns.recipients'), value: campaign.recipient_count ?? '—' },
+            { id: 'recipients', label: t('messaging.columns.recipients'), value: campaign.recipient_count ?? '—' },
             {
+              id: 'when',
               label: campaign.sent_at ? t('messaging.status.sent') : campaign.scheduled_at ? t('messaging.status.scheduled') : t('messaging.columns.created'),
               value: campaign.sent_at
                 ? medium(campaign.sent_at)
@@ -205,7 +208,7 @@ export default async function CampaignDetailPage({
                   : sf.date(campaign.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' }),
             },
           ].map(stat => (
-            <Kpi key={stat.label} label={stat.label} value={String(stat.value)} />
+            <Kpi key={stat.id} label={stat.label} value={String(stat.value)} />
           ))}
         </WidgetArea>
 

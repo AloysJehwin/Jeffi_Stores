@@ -12,8 +12,10 @@ import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
 import { NoteMark, TitleIcon, figureFit, figureStep, sizeOf } from './own-card'
 import { badgeCls, type Tone } from './tones'
+import { changeStr } from './format'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
+import { useOnePopup } from '@/hooks/useOnePopup'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
 import { forward, scrolled } from '@/lib/shared/reading-direction'
 
@@ -120,7 +122,7 @@ export function Kpi({
           {delta != null && (
             <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
               {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {deltaText ?? <>{(delta * 100).toFixed(1)}%</>}
+              {deltaText ?? changeStr(delta * 100)}
             </span>
           )}
           {/* Shortened in a narrow card rather than spilling out of it. */}
@@ -272,6 +274,8 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
       measure()
     })
     ro.observe(el)
+    // A tab grows without the line changing width: its count arrives with the data.
+    for (const tab of Array.from(el.children)) ro.observe(tab)
     return () => ro.disconnect()
   }, [n])
   useEffect(() => {
@@ -426,9 +430,18 @@ const CONTROL = 'a[href],button,[role="button"]'
 const ITEM = '[data-fold-item]'
 // A customise action (KPI cards, a dashboard's settings): on a phone it never stands as a button of its own.
 const ALWAYS = '[data-fold-always]'
-// A popup a row opened: its control expanded, or a dialog, menu or list rendered in place (not portalled).
-const POPUP = `${ITEM}[aria-expanded="true"], [role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"]`
-const popupIn = (p: HTMLElement | null) => Array.from(p?.querySelectorAll<HTMLElement>(POPUP) ?? []).some(el => el.matches(ITEM) || el.getClientRects().length > 0)
+// A popup a row renders in place (not portalled): never a row of the menu, and it stays when the menu goes.
+const POPUP = '[role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"], [data-popover]'
+const inPopup = (el: Element, panel: Element) => {
+  const p = el.parentElement?.closest(POPUP)
+  return !!p && p !== panel && panel.contains(p)
+}
+const shows = (el: Element, panel: Element) => {
+  for (let e: Element | null = el; e && e !== panel; e = e.parentElement) if (e.hasAttribute('hidden') || getComputedStyle(e).display === 'none') return false
+  return true
+}
+const popupIn = (p: HTMLElement | null) => !!p && Array.from(p.querySelectorAll<HTMLElement>(POPUP)).some(el => shows(el, p))
+const controlsOf = (b: HTMLElement, panel: Element) => Array.from(b.querySelectorAll<HTMLElement>(CONTROL)).filter(c => !inPopup(c, panel))
 
 /** The boxes a fold holds: its children, through display:contents wrappers (a component's group of buttons), the visible
  * ones that hold a control. Read by computed display, since a closed menu hides the panel itself. */
@@ -439,15 +452,15 @@ function foldBoxes(panel: HTMLElement): HTMLElement[] {
     if (d === 'contents') return Array.from(k.children).flatMap(boxes)
     return [k as HTMLElement]
   }
-  return Array.from(panel.children).flatMap(boxes).filter(b => b.matches(CONTROL) || !!b.querySelector(CONTROL))
+  return Array.from(panel.children).flatMap(boxes).filter(b => !b.matches(POPUP) && (b.matches(CONTROL) || controlsOf(b, panel).length > 0))
 }
 
 /** A box's rows: the box itself, a pair of controls side by side (view and download), else the first control inside. */
-function rowsOf(b: HTMLElement): HTMLElement[] {
+function rowsOf(b: HTMLElement, panel: HTMLElement): HTMLElement[] {
   if (b.matches(CONTROL)) return [b]
   const own = (Array.from(b.children) as HTMLElement[]).filter(c => c.matches(CONTROL))
   if (own.length > 1) return own
-  const first = b.querySelector<HTMLElement>(CONTROL)
+  const first = controlsOf(b, panel)[0]
   return first ? [first] : []
 }
 
@@ -467,13 +480,15 @@ function unmarkItem(el: HTMLElement, m: Marked) {
  * a single one shows as it is, unless it is marked data-fold-always. The children stay mounted where they are (a Share
  * popover keeps its button): the menu is their own box, restyled by globals.css. Before the script runs, CSS folds a
  * panel with two children (or a data-fold-always one), so the server's first paint already has the final height. From md
- * up nothing changes: the panel is display:contents. */
+ * up nothing changes: the panel is display:contents.
+ * One pop-up at a time: choosing a row closes the menu, and what the row opened stays alone. A popover hangs on "…"
+ * (shownTrigger, lib/shared/anchor.ts) and gives the focus back to it; one rendered in place keeps the panel (data-held). */
 function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.RefObject<HTMLDivElement | null>, more: React.RefObject<HTMLButtonElement | null>) {
   const [mode, setMode] = useState<'menu' | 'inline'>()
   const [open, setOpen] = useState(false)
+  const [held, setHeld] = useState(false)
   const marked = useRef(new Map<HTMLElement, Marked>())
   const focusOnOpen = useRef<'first' | 'last' | null>(null)
-  const childOpen = useRef(false)
 
   const measure = useCallback(() => {
     const p = panel.current
@@ -484,7 +499,7 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
     const keep = new Set<HTMLElement>()
     if (menu) {
       for (const b of boxes) {
-        for (const ctl of rowsOf(b)) {
+        for (const ctl of rowsOf(b, p)) {
           keep.add(ctl)
           if (marked.current.has(ctl)) continue
           marked.current.set(ctl, { role: ctl.getAttribute('role'), tabindex: ctl.getAttribute('tabindex'), box: b })
@@ -553,35 +568,37 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
   const close = useCallback(
     (focusMore: boolean) => {
       setOpen(false)
-      childOpen.current = false
       if (focusMore) more.current?.focus()
     },
     [more]
   )
+  // Another pop-up or a dialog opening closes the menu.
+  useOnePopup(open, () => close(false))
 
-  // A row that opened a popup of its own (Share, a settings dialog) keeps the menu open, so the popup keeps its anchor
-  // and stays shown; the popup closing closes the menu. A tap outside closes it otherwise.
+  // A tap outside closes it.
   useEffect(() => {
-    const p = panel.current
     const b = box.current
-    if (!open || !p || !b) return
-    const popup = () => popupIn(p)
-    childOpen.current = popup()
-    const mo = new MutationObserver(() => {
-      const now = popup()
-      if (childOpen.current && !now) close(false)
-      childOpen.current = now
-    })
-    mo.observe(p, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded', 'aria-modal', 'role'] })
+    if (!open || !b) return
     const outside = (e: PointerEvent) => {
-      if (!childOpen.current && !b.contains(e.target as Node)) close(false)
+      if (!b.contains(e.target as Node)) close(false)
     }
     document.addEventListener('pointerdown', outside)
-    return () => {
-      mo.disconnect()
-      document.removeEventListener('pointerdown', outside)
-    }
-  }, [open, panel, box, close])
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open, box, close])
+
+  // A popup a row rendered in place keeps the panel until it closes; then the focus, if it was in it, goes to "…".
+  useEffect(() => {
+    const p = panel.current
+    if (!held || !p) return
+    const mo = new MutationObserver(() => {
+      if (popupIn(p)) return
+      setHeld(false)
+      const at = document.activeElement
+      if (!at || at === document.body || p.contains(at)) more.current?.focus({ preventScroll: true })
+    })
+    mo.observe(p, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded', 'aria-modal', 'role', 'class', 'hidden'] })
+    return () => mo.disconnect()
+  }, [held, panel, more])
 
   const onMoreClick = (e: React.MouseEvent) => {
     if (open) return close(false)
@@ -621,16 +638,24 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
       close(true)
     } else if (e.key === 'Tab') close(false)
   }
+  // A row chosen: the menu goes in the same render as what the row opened comes, so that hangs on "…" from its first
+  // frame. Chosen by keyboard, the row hides with the menu and the focus waits on "…".
+  const chosen = useRef<{ focus: boolean } | null>(null)
+  useIsoLayoutEffect(() => {
+    const c = chosen.current
+    if (open || !c) return
+    chosen.current = null
+    setHeld(popupIn(panel.current))
+    if (c.focus) more.current?.focus({ preventScroll: true })
+  }, [open])
   const onPanelClick = (e: React.MouseEvent) => {
     if (mode !== 'menu' || !open) return
     const ctl = (e.target as Element).closest?.(ITEM)
     if (!ctl) return
-    // After the row's own handler has run: a row that opened a popup of its own keeps the menu.
-    setTimeout(() => {
-      if (!popupIn(panel.current)) close(false)
-    }, 0)
+    chosen.current = { focus: document.activeElement === ctl }
+    close(false)
   }
-  return { mode, open, onMoreClick, onMoreKey, onPanelKey, onPanelClick }
+  return { mode, open, held, onMoreClick, onMoreKey, onPanelKey, onPanelClick }
 }
 
 /** An action row that folds behind "…" on phones (useFoldMenu). `primary`, and whatever renders into the slot `register`
@@ -654,7 +679,7 @@ export function ActionCorner({
   const fold = useFoldMenu(box, panel, more)
   const menu = fold.mode === 'menu'
   return (
-    <div ref={box} className={`action-corner ${className}`} data-fold={fold.mode} data-open={fold.open ? '' : undefined}>
+    <div ref={box} className={`action-corner ${className}`} data-fold={fold.mode} data-open={fold.open ? '' : undefined} data-held={fold.held ? '' : undefined}>
       <div
         ref={panel}
         id={id}
@@ -792,6 +817,28 @@ const HIDE_UNDER = {
 // overflow-wrap:anywhere, not break-words: it also lets an unbroken token (a URL, an SKU) shrink the column.
 const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'}`
 
+/** Whether a table scrolls sideways further than its end edge shows. */
+function useGoesOn(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!on || !el) return
+    const look = () => setMore(scrolled(el) + el.clientWidth < el.scrollWidth - 2)
+    look()
+    el.addEventListener('scroll', look, { passive: true })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look)
+    for (const box of [el, el.firstElementChild]) if (box) ro?.observe(box)
+    return () => {
+      el.removeEventListener('scroll', look)
+      ro?.disconnect()
+    }
+  }, [on])
+  return [ref, more] as const
+}
+// Phones have no scrollbar to tell it: the end fades out instead.
+const GOES_ON = 'max-md:[mask-image:linear-gradient(to_left,transparent,black_2rem)] max-md:rtl:[mask-image:linear-gradient(to_right,transparent,black_2rem)]'
+
 // A table inside a section: a fixed page of rows with ‹ › arrows, never an endless list.
 export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_SIZE, noun }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; empty?: string; pageSize?: number; noun?: string }) {
   const [sortKey, setSortKey] = useState<string | null>(null)
@@ -807,12 +854,13 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
     return desc ? s.reverse() : s
   }, [rows, cols, sortKey, desc])
   const { shown, pager } = usePagedRows(sorted, pageSize, `${sortKey}|${desc}`)
+  const [box, more] = useGoesOn(rows.length > 0)
   if (!rows.length) return <Empty msg={empty} />
   // Only a table that hides columns measures itself: inline-size containment would collapse one inside a shrink-to-fit box.
   const measured = cols.some(c => c.hideUnder)
   return (
     <div className={`min-w-0 ${measured ? '[container-type:inline-size]' : ''}`}>
-      <div className="overflow-x-auto">
+      <div ref={box} className={`overflow-x-auto ${more ? GOES_ON : ''}`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border-default text-xs text-foreground-muted">

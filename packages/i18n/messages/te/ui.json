@@ -574,6 +574,16 @@
       "clickAnything": "ఎంచుకోవడానికి కాన్వాస్‌పై దేనినైనా క్లిక్ చేయండి. అక్కడే టైప్ చేయడానికి పదాలపై డబుల్-క్లిక్ చేయండి."
     }
   },
+  "note": {
+    "more": "మరిన్ని",
+    "less": "తక్కువ",
+    "close": "నోట్ మూసివేయండి"
+  },
+  "recordTop": {
+    "details": "వివరాలు",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "వివరాలు: మరో {count}"
+  },
   "warnings": {
     "flammable": "మండే స్వభావం",
     "hazardous": "ప్రమాదకరం",
@@ -835,6 +845,33 @@
     "services": "సేవలు",
     "testimonials": "కస్టమర్ అభిప్రాయాలు",
     "numbers": "గణాంకాలు",
+    "showAll": "అన్నీ చూపించు ({count})",
+    "map": {
+      "title": "మ్యాప్: {name}",
+      "show": "మ్యాప్ చూపించు",
+      "consent": "Google Maps లోడ్ అవుతుంది, ఇది కుకీలను ఉంచవచ్చు.",
+      "directions": "దిశలు"
+    },
+    "labels": {
+      "call": "కాల్ చేయండి",
+      "whatsapp": "WhatsApp",
+      "email": "ఇమెయిల్",
+      "directions": "దారి చూడండి",
+      "hours": "సమయం",
+      "address": "చిరునామా",
+      "phone": "ఫోన్",
+      "backToTop": "పైకి వెళ్లండి",
+      "sections": "విభాగాలు",
+      "viewProject": "పని చూడండి",
+      "follow": "మమ్మల్ని ఫాలో అవ్వండి",
+      "rated": "రేటింగ్",
+      "about": "మా గురించి",
+      "services": "సేవలు",
+      "gallery": "గ్యాలరీ",
+      "reviews": "రివ్యూలు",
+      "questions": "ప్రశ్నలు",
+      "contact": "సంప్రదించండి"
+    },
     "leadForm": {
       "name": "మీ పేరు",
       "phone": "ఫోన్",

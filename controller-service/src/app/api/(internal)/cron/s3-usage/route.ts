@@ -8,6 +8,6 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   if (!verifyCronRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const r = await updateAllTenantS3Usage().catch(e => ({ error: String(e) }))
-  if ('error' in r) return NextResponse.json(r, { status: 500 })
+  if (r.error) return NextResponse.json(r, { status: 500 })
   return NextResponse.json({ ok: true, ...r })
 }

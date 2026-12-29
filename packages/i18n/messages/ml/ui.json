@@ -574,6 +574,16 @@
       "clickAnything": "തിരഞ്ഞെടുക്കാൻ ക്യാൻവാസിൽ എന്തിലും ക്ലിക്ക് ചെയ്യുക. അവിടെത്തന്നെ ടൈപ്പ് ചെയ്യാൻ വാക്കുകളിൽ ഡബിൾ-ക്ലിക്ക് ചെയ്യുക."
     }
   },
+  "note": {
+    "more": "കൂടുതൽ",
+    "less": "കുറവ്",
+    "close": "കുറിപ്പ് അടയ്ക്കുക"
+  },
+  "recordTop": {
+    "details": "വിവരങ്ങൾ",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "വിവരങ്ങൾ: {count} കൂടി"
+  },
   "warnings": {
     "flammable": "തീപിടിക്കുന്നത്",
     "hazardous": "അപകടകരം",
@@ -835,6 +845,33 @@
     "services": "സേവനങ്ങൾ",
     "testimonials": "ഉപഭോക്തൃ അഭിപ്രായങ്ങൾ",
     "numbers": "കണക്കുകൾ",
+    "showAll": "എല്ലാം കാണുക ({count})",
+    "map": {
+      "title": "മാപ്പ്: {name}",
+      "show": "മാപ്പ് കാണിക്കുക",
+      "consent": "Google Maps ലോഡ് ചെയ്യും, അത് കുക്കികൾ സൂക്ഷിച്ചേക്കാം.",
+      "directions": "ദിശകൾ"
+    },
+    "labels": {
+      "call": "വിളിക്കുക",
+      "whatsapp": "WhatsApp",
+      "email": "ഇമെയിൽ",
+      "directions": "വഴി കാണുക",
+      "hours": "സമയം",
+      "address": "വിലാസം",
+      "phone": "ഫോൺ",
+      "backToTop": "മുകളിലേക്ക്",
+      "sections": "ഭാഗങ്ങൾ",
+      "viewProject": "വർക്ക് കാണുക",
+      "follow": "ഞങ്ങളെ ഫോളോ ചെയ്യൂ",
+      "rated": "റേറ്റിംഗ്",
+      "about": "ഞങ്ങളെക്കുറിച്ച്",
+      "services": "സേവനങ്ങൾ",
+      "gallery": "ഗാലറി",
+      "reviews": "റിവ്യൂകൾ",
+      "questions": "ചോദ്യങ്ങൾ",
+      "contact": "ബന്ധപ്പെടുക"
+    },
     "leadForm": {
       "name": "നിങ്ങളുടെ പേര്",
       "phone": "ഫോൺ",

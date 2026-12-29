@@ -9,7 +9,7 @@ const overview = (): AdminPageTab => ({ id: 'overview', label: 'Overview', href:
 const overviewList = (listLabel: string): AdminPageTab[] => [overview(), { id: 'list', label: listLabel }]
 
 export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
-  '/tenants': overviewList('All stores'),
+  '/tenants': [...overviewList('All stores'), { id: 'same', label: 'Same customer?', keywords: ['duplicates', 'twice', 'merge', 'same mail', 'same phone'] }],
   '/store-status': overviewList('All stores'),
   '/billing': overviewList('All billing'),
   '/instances': overviewList('All instances'),
@@ -18,6 +18,7 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'ai', label: 'AI', keywords: ['credits', 'models', 'tokens'] },
     { id: 'messaging', label: 'SMS & WhatsApp add-on', keywords: ['messaging', 'sms', 'whatsapp', 'addon'] },
     { id: 'message-pricing', label: 'Message prices', keywords: ['sms', 'whatsapp', 'email', 'rates'] },
+    { id: 'countries', label: 'Countries', keywords: ['abroad', 'currency', 'exchange rate', 'usd', 'eur', 'gbp', 'international'] },
   ],
   '/providers': [
     { id: 'platform', label: 'Platform default', href: '' },
@@ -32,6 +33,8 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'workflows', label: 'Workflows', href: '', keywords: ['automation', 'n8n', 'flows', 'canvas', 'triggers', 'outreach'] },
     { id: 'executions', label: 'Executions', keywords: ['runs', 'calls', 'campaign', 'test', 'schedule', 'program', 'settings', 'calling window'] },
     { id: 'lists', label: 'Lists' },
+    { id: 'shops', label: 'Shops', href: '/workflows/shops', keywords: ['open map', 'find shops', 'leads'] },
+    { id: 'store-previews', label: 'Store previews', href: '/workflows/previews', keywords: ['preview link', 'demo store', 'store before sign-up'] },
     { id: 'skills', label: 'Agents', keywords: ['skills', 'ai caller', 'prompts'] },
     { id: 'contacts', label: 'Contacts', keywords: ['leads', 'prospects'] },
     { id: 'suppressions', label: 'Suppressions', keywords: ['dnd', 'opt out', 'blocked'] },

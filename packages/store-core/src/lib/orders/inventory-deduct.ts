@@ -2,7 +2,8 @@ import { withTransaction } from '@/lib/shared/db'
 import { grainsOnce, productLabel } from '@/lib/catalog/product-label'
 import type { PoolClient } from 'pg'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { decrementNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
+import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { changeStock } from '@/lib/catalog/stock-level'
 import { toSellingUnit, toBaseQuantity, serialCountForBaseQuantity, type SellingUnit } from '@/lib/catalog/selling-unit'
 import { buildShortfall, type Shortfall } from '@/lib/documents/invoice-line-items'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
@@ -535,7 +536,7 @@ async function deductSerialized(
   for (const b of touchedBatches) await deleteBatchIfEmpty(client, b)
 }
 
-/** Plain product: decrement inventory_quantity by base qty + non-perishable shelf stock. */
+/** Plain product: the stock and its shelves go down together (lib/catalog/stock-level.ts). */
 async function deductPlain(
   client: PoolClient,
   orderId: string,
@@ -556,10 +557,11 @@ async function deductPlain(
       outOfStockMessage(label)
     )
   }
-  await client.query(`UPDATE ${table} SET inventory_quantity = inventory_quantity - $1 WHERE id = $2`, [
-    baseQty,
-    targetId,
-  ])
+  await changeStock(
+    client,
+    { productId: item.product_id, variantId: item.variant_id, subVariantId: item.sub_variant_id },
+    { kind: 'sale', by: -baseQty, before, warehouseId: item.warehouse_id, referenceId: orderId }
+  )
   await logStockMovement(client, {
     productId: item.product_id,
     variantId: item.variant_id,
@@ -570,15 +572,6 @@ async function deductPlain(
     referenceId: orderId,
     currentStock: before,
   })
-  await decrementNonPerishableShelfStock(
-    client,
-    item.product_id,
-    item.variant_id,
-    item.sub_variant_id,
-    baseQty,
-    item.warehouse_id,
-    orderId
-  )
   // If inventory_sync is ON, flip stock_status to match the new quantity (e.g. the
   // storefront buy button goes Out of Stock at qty 0). No-op when OFF.
   await recomputeStockStatusForProduct(client, item.product_id)

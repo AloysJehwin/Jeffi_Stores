@@ -4,18 +4,22 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal, Wrench } from 'lucide-react'
 import { Dialog, FormButton, FormField, SegmentedControl } from '@/components/admin/kit'
+import { joinFilterValues, splitFilterValues } from '@jeffi/list-filters'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { BANK_CHANNELS, type BankAccountRow, type BankMatchStatus } from '@/lib/finance/bank-reconciliation/types'
+import AdminMultiSelect from '@/components/admin/AdminMultiSelect'
+import { BANK_CHANNELS, MATCH_STATUSES, type BankAccountRow, type BankMatchStatus } from '@/lib/finance/bank-reconciliation/types'
 import { accountName } from './bank-ui'
 import { BankSearch } from './BankSearch'
 
 export type StatusFilter = 'all' | 'open' | BankMatchStatus
 
 export interface BankFilters {
-  status: StatusFilter
+  /** all, open, or one or more match states pipe-joined. */
+  status: string
   q: string
   accountId: string | null
   direction: 'in' | 'out' | null
+  /** One or more channels, pipe-joined. */
   channel: string | null
   from: string
   to: string
@@ -38,8 +42,13 @@ export function summaryQuery(f: BankFilters): string {
   return qs ? `?${qs}` : ''
 }
 
-const STATUSES: StatusFilter[] = ['all', 'open', 'unmatched', 'suggested', 'partial', 'matched', 'ignored']
 const QUICK: StatusFilter[] = ['all', 'open', 'suggested', 'matched', 'ignored']
+const OPEN_STATES: BankMatchStatus[] = ['unmatched', 'suggested', 'partial']
+const isQuick = (s: string): s is StatusFilter => (QUICK as string[]).includes(s)
+/** The states a status filter stands for; ticking exactly the open ones reads as Open again. */
+export const statesOf = (s: string) => (s === 'all' ? [] : s === 'open' ? OPEN_STATES : splitFilterValues(s, { commas: true }))
+export const statusOf = (v: string[]) =>
+  !v.length ? 'all' : v.length === OPEN_STATES.length && OPEN_STATES.every(s => v.includes(s)) ? 'open' : joinFilterValues(v)
 const iconBtn = 'relative inline-flex h-control w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'
 
 export function BankFilterRow({ value, onChange, accounts, onTools }: { value: BankFilters; onChange: (f: BankFilters) => void; accounts: BankAccountRow[]; onTools: () => void }) {
@@ -47,14 +56,14 @@ export function BankFilterRow({ value, onChange, accounts, onTools }: { value: B
   const [open, setOpen] = useState(false)
   // i18n-keys: admin.commerce.financial.bank.status.*
   const statusLabel = (s: StatusFilter) => (s === 'all' ? t('filters.all') : s === 'open' ? t('filters.open') : t(`status.${s}`))
-  const extra = [value.accountId, value.direction, value.channel].filter(Boolean).length + (QUICK.includes(value.status) ? 0 : 1)
+  const extra = [value.accountId, value.direction, value.channel].filter(Boolean).length + (isQuick(value.status) ? 0 : 1)
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <div className="max-w-full overflow-x-auto">
         <SegmentedControl
           ariaLabel={t('filters.status')}
           options={QUICK.map(s => ({ value: s, label: statusLabel(s) }))}
-          value={QUICK.includes(value.status) ? value.status : null}
+          value={isQuick(value.status) ? value.status : null}
           onChange={s => onChange({ ...value, status: s })}
         />
       </div>
@@ -116,7 +125,15 @@ function FiltersDialog({
           />
         </FormField>
         <FormField label={t('filters.status')}>
-          <AdminSelect md value={f.status} onChange={v => set({ status: v as StatusFilter })} options={STATUSES.map(s => ({ value: s, label: statusLabel(s) }))} />
+          <AdminMultiSelect
+            commit="live"
+            className="w-full"
+            ariaLabel={t('filters.status')}
+            emptyLabel={t('filters.all')}
+            values={statesOf(f.status)}
+            onChange={v => set({ status: statusOf(v) })}
+            options={MATCH_STATUSES.map(s => ({ value: s, label: statusLabel(s) }))}
+          />
         </FormField>
         <FormField label={t('filters.direction')} span={2}>
           <SegmentedControl
@@ -131,12 +148,15 @@ function FiltersDialog({
           />
         </FormField>
         <FormField label={t('filters.channel')}>
-          <AdminSelect
-            md
-            value={f.channel ?? ''}
-            onChange={v => set({ channel: v || null })}
+          <AdminMultiSelect
+            commit="live"
+            className="w-full"
+            ariaLabel={t('filters.channel')}
+            emptyLabel={t('filters.anyChannel')}
+            values={splitFilterValues(f.channel, { commas: true })}
+            onChange={v => set({ channel: joinFilterValues(v) || null })}
             // i18n-keys: admin.commerce.financial.bank.channels.*
-            options={[{ value: '', label: t('filters.anyChannel') }, ...BANK_CHANNELS.map(c => ({ value: c, label: t(`channels.${c}`) }))]}
+            options={BANK_CHANNELS.map(c => ({ value: c, label: t(`channels.${c}`) }))}
           />
         </FormField>
       </div>

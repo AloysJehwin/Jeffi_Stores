@@ -44,7 +44,7 @@ describe('ProductBreakdownChart', () => {
   it('formats inventory value as rupees without a percent share', () => {
     render(<ProductBreakdownChart {...props} />)
     fireEvent.change(screen.getByLabelText('view'), { target: { value: 'inventory' } })
-    expect(screen.getByText('Rs. 1,23,457')).toBeInTheDocument()
+    expect(screen.getByText('₹1,23,457')).toBeInTheDocument()
     expect(screen.queryByText(/%\)/)).not.toBeInTheDocument()
   })
 })

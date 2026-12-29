@@ -126,6 +126,32 @@ describe('POST /api/webhooks/aws-messaging', () => {
     expect(m.inbound).toHaveBeenCalled()
   })
 
+  it('hands outreach the photo with its kind, mime, media id and caption', async () => {
+    m.outreach.mockResolvedValue(true)
+    const photo = { id: 'wamid.2', from: '919876543210', type: 'image', image: { id: 'MEDIA-1', mime_type: 'image/jpeg', caption: 'Our shop front' }, timestamp: '1' }
+    await POST(req(env(waEvent({ messages: [photo] }))))
+    expect(m.outreach).toHaveBeenCalledWith({
+      from: '+919876543210',
+      text: 'Our shop front',
+      providerMessageId: 'wamid.2',
+      hasMedia: true,
+      buttonId: null,
+      media: [{ kind: 'image', mime: 'image/jpeg', ref: 'MEDIA-1', caption: 'Our shop front' }],
+      location: null,
+      contacts: [],
+    })
+  })
+
+  it('hands outreach a shared place as its location, and a contact card as its contacts', async () => {
+    m.outreach.mockResolvedValue(true)
+    const place = { id: 'wamid.3', from: '919876543210', type: 'location', location: { latitude: 12.97, longitude: 77.59, name: 'Test Bakery', address: '1 Test Street' }, timestamp: '1' }
+    await POST(req(env(waEvent({ messages: [place] }))))
+    expect(m.outreach).toHaveBeenLastCalledWith(expect.objectContaining({ hasMedia: false, media: [], location: { lat: 12.97, lng: 77.59, name: 'Test Bakery', address: '1 Test Street' }, contacts: [] }))
+    const card = { id: 'wamid.4', from: '919876543210', type: 'contacts', contacts: [{ name: { formatted_name: 'Test Person' }, phones: [{ phone: '+91 98765 00000' }] }], timestamp: '1' }
+    await POST(req(env(waEvent({ messages: [card] }))))
+    expect(m.outreach).toHaveBeenLastCalledWith(expect.objectContaining({ media: [], location: null, contacts: [{ name: 'Test Person', phones: ['+91 98765 00000'] }] }))
+  })
+
   it("never consults outreach for a store's number or the ecom number", async () => {
     m.lookup.mockResolvedValue({ tenantId: 't-1' })
     m.resolveInbound.mockResolvedValue({ tenantId: 't-1', audience: 'customer', separateAdminNumber: false })

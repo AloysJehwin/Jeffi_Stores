@@ -53,6 +53,17 @@ describe('POST /api/internal/outreach/calls/[callId]/tools/[tool]', () => {
     expect(await r.json()).toEqual({ ok: true, data: { started: true } })
   })
 
+  it('passes the caller\'s latest words on, newest kept, and nothing that is no text', async () => {
+    runTool.mockResolvedValue({ status: 200, body: { ok: true } })
+    await post({ args: { question: 'q', their_words: 'w' }, heard: 'hello | can it take bookings' }, token(), 'askTeam')
+    expect(runTool).toHaveBeenLastCalledWith(CALL, 'askTeam', { question: 'q', their_words: 'w' }, expect.any(Date), { background: false, heard: 'hello | can it take bookings' })
+    await post({ args: {}, heard: `${'x'.repeat(3000)}end` }, token(), 'askTeam')
+    expect(runTool.mock.lastCall![4].heard).toHaveLength(2000)
+    expect(runTool.mock.lastCall![4].heard.endsWith('end')).toBe(true)
+    await post({ args: {}, heard: 42 }, token(), 'askTeam')
+    expect(runTool.mock.lastCall![4]).toEqual({ background: false })
+  })
+
   it('500s with ok:false when the tool throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     runTool.mockRejectedValueOnce(new Error('boom'))

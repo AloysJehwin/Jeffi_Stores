@@ -4,7 +4,7 @@ import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import { round2 } from '../../lib/gst'
 import { chargesGst, roundStoreLine, roundStoreMoney, roundsAsRupees } from '../../lib/doc-region'
-import { PO_OPEN_SQL, PURCHASE_ORDERS_ENTITY, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
+import { PO_OPEN_SQL, PURCHASE_ORDERS_ENTITY, buildWhere, normalizeQuery, sortClause, withColumnSorts } from '@jeffi/list-filters'
 import { z } from 'zod'
 import { parseBody, zUuid, zCurrency } from '../../lib/validate'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lockBadges, lockNewDraft } from '../../lib/draft-locks'
@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
        LEFT JOIN purchase_order_items poi ON poi.po_id = po.id
        WHERE ${where}
        GROUP BY po.id, s.id
-       ${sortClause(searchParams, { sorts: PURCHASE_ORDERS_ENTITY.sorts ?? {}, defaultSql: 'po.created_at DESC', tiebreak: 'po.id DESC' })}
+       ${sortClause(searchParams, withColumnSorts({ sorts: PURCHASE_ORDERS_ENTITY.sorts ?? {}, defaultSql: 'po.created_at DESC', tiebreak: 'po.id DESC' }, PURCHASE_ORDERS_ENTITY))}
        LIMIT $${i} OFFSET $${i + 1}`,
       [...params, limit, offset]
     )

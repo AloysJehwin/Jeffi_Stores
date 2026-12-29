@@ -132,7 +132,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
   const [stats, summary] = await Promise.all([getProductBreakdowns(), getProductsSummary(q)])
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
+  const f = await getStoreFormatters()
 
   const featuredCount = stats.featured
   const activeCount = summary.active
@@ -148,7 +148,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
         <WidgetArea area="products.list.kpis">
           <Kpi
             label={t('products.stats.inventoryValue')}
-            value={region.isIndia ? `Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(stats.inventoryValue)}
+            value={f.money(stats.inventoryValue)}
             highlight
           />
           <Kpi label={t('products.stats.total')} value={f.number(totalCount)} />

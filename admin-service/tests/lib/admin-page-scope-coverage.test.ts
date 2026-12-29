@@ -15,6 +15,7 @@ const SPECIAL_CASED = new Set([
   '/admin/login', // pre-auth, deliberately null
   '/admin/plan-locked', // a plan-locked page is rewritten here by middleware; it carries no scope of its own
   '/admin/offline', // the install app's offline page: public, no data, rendered from the service worker's cache
+  '/admin/open', // the hand-over page of links from mails: no data; the page it opens is gated by its own scope
   '/admin/cli/authorize', // any signed-in admin approves their own CLI login; the token never exceeds their grant
 ])
 

@@ -23,10 +23,11 @@ import ThemeGallery, { fetchThemes, type ThemeAvailable } from './ThemeGallery'
 import type { StudioAnswers } from '@/lib/site/studio/types'
 import { themeOfDirection } from '@/lib/site/themes/catalog'
 
-// The "Your site" step: a ready-made theme (the default), the AI Site Studio (brief → page plan → design direction, paid
-// for here and built at once, or saved and built once the plan is paid for owners promised it free; a site already built
-// here is previewed and tweaked), or "I'll design it myself". Everything is saved server-side (site_studio_sessions),
-// so the owner can leave and come back to the same place; the wizard keeps the choice (site.mode).
+// The "Your site" step: a ready-made theme, the AI Site Studio (brief → page plan → design direction, paid for here and
+// built at once, or saved and built once the plan is paid for owners promised it free; a site already built here is
+// previewed and tweaked), or our standard design, free. A new application starts with none chosen. Everything is saved
+// server-side (site_studio_sessions), so the owner can leave and come back to the same place; the wizard keeps the
+// choice (site.mode; none saved reads as the standard design).
 
 /** The owner's choice; provisioning applies the default theme when 'theme' was picked and none applied. */
 export type SiteMode = 'ai' | 'theme' | 'self'
@@ -45,6 +46,8 @@ export interface StudioSummary {
   pay?: 'here' | 'theme' | 'paid'
   /** The AI is building the site in the background (the wizard's other steps offer a way back to watch it). */
   building?: boolean
+  /** The AI is unreachable (a paid design is made as soon as it is back). */
+  aiOut?: boolean
   /** What the store sells, for the brief-only fallback build after go-live. */
   description: string
   references: string[]
@@ -82,6 +85,7 @@ export function studioSummary(view: StudioView): StudioSummary {
     saved: !!s?.direction && waitsForPlan(view) && !Object.keys(s.pages ?? {}).length,
     pay: paid === 'ai' ? 'paid' : paysHere(view) ? (paid === 'theme' ? 'theme' : 'here') : undefined,
     building: s?.status === 'building',
+    aiOut: view.ai?.available === false,
     description: describe(a),
     references: a.references ?? [],
   }
@@ -91,7 +95,7 @@ export function studioSummary(view: StudioView): StudioSummary {
  *  does until Your site loads, and only what is still to be paid for is taken over. */
 export function summaryAfter(s: StudioSummary, v: StudioView): StudioSummary {
   const x = studioSummary(v)
-  return v.session ? x : { ...s, free: x.free, pay: x.pay }
+  return v.session ? x : { ...s, free: x.free, pay: x.pay, aiOut: x.aiOut }
 }
 
 export default function SiteStudio({
@@ -103,7 +107,8 @@ export default function SiteStudio({
   onSummary,
   onContinue,
 }: {
-  mode: SiteMode
+  /** Null until the owner picks one. */
+  mode: SiteMode | null
   onModeChange: (mode: SiteMode) => void
   storeName: string
   logoUrl: string | null
@@ -141,23 +146,33 @@ export default function SiteStudio({
   const [aiOff, setAiOff] = useState(false)
   const [checking, setChecking] = useState(false)
   const aiDown = aiOff || view?.ai?.available === false
-  const offline = aiDown && !built
+  // A paid AI design stays the choice while the AI is out: it is made as soon as the AI is back.
+  const paidAi = view?.allowance.designPaid === 'ai'
+  const offline = aiDown && !built && !paidAi
+  const paidWaits = aiDown && paidAi && !built && s?.status !== 'building'
   const autoSkipped = useRef(false)
-  // Ready-made themes (ThemeGallery): offered once a style is ready (and while that is being asked; undefined); they
-  // need no AI, so they work while it is offline.
+  // Ready-made themes (ThemeGallery): offered once a style is ready, while that is being asked (undefined), and when it
+  // could not be asked (null: the gallery says so and asks again); they need no AI, so they work while it is offline.
   const [themes, setThemes] = useState<ThemeAvailable | null | undefined>(undefined)
   const [gallery, setGallery] = useState(false)
   const fromTheme = themeOfDirection(s?.direction)
   const themed = !!fromTheme
-  const themesOffered = themes === undefined || (!!themes && Object.keys(themes).length > 0) || themed
+  const themesOffered = !themes || Object.keys(themes).length > 0 || themed
   // Without themes to offer, a theme choice shows as our standard pages (provisioning falls back to them too).
-  const shown: SiteMode = mode === 'theme' && !themesOffered ? 'self' : mode
+  const shown: SiteMode | null = mode === 'theme' && !themesOffered ? 'self' : mode
   const skip = shown === 'self'
   const showGallery = gallery || (shown === 'theme' && !built && s?.status !== 'building')
 
-  useEffect(() => {
-    fetchThemes().then(setThemes)
+  const loadThemes = useCallback(() => {
+    setThemes(undefined)
+    void fetchThemes().then(setThemes)
   }, [])
+  useEffect(loadThemes, [loadThemes])
+  // Saved as the owner's choice, so never for a design that is paid for or promised.
+  const owed = !!view?.allowance.designPaid || !!s?.free_promised_at || !!s?.free_used_at
+  useEffect(() => {
+    if (view && !themesOffered && mode === 'theme' && !owed) onModeChange('self')
+  }, [view, themesOffered, mode, owed, onModeChange])
 
   // A site made from a theme shows as the theme choice (once, so "Design with AI instead" can leave it).
   const wasThemed = useRef(false)
@@ -299,20 +314,20 @@ export default function SiteStudio({
     await call('restart', 'start', { restart: true, prefill: { storeName, sell: categories.join(', '), logoUrl } }, () => go('brief'))
   }
 
-  // Until the studio has loaded the price is unknown: the choices say what they are, without it.
+  // Each choice's price on a line of its own; until the studio has loaded the price is unknown, and none shows.
   const offer = (line: DesignQuote['ai']) => [t('studio.site.offerPrice', { list: inr(line.listInr), price: inr(line.priceInr) }), couponLine(line)].filter(Boolean).join(' ')
-  const themeDesc = !view
-    ? t('studio.site.optionThemeBase')
-    : themeUnpaid(view) && quote
-      ? `${t('studio.site.optionThemeBase')} ${offer(quote.theme)}`
-      : view.allowance.designPaid || s?.free_used_at
-        ? t('studio.site.optionThemeBase')
-        : t('studio.site.optionThemeDesc')
-  const aiDesc = !view || view.allowance.designPaid === 'ai'
-    ? t('studio.site.optionAiBase')
-    : payHere && quote
-      ? `${t('studio.site.optionAiBase')} ${offer(quote.ai)}`
-      : t('studio.site.optionAiDesc')
+  const paidKind = view?.allowance.designPaid
+  const themePrice = paidKind ? t('studio.site.paid') : themeUnpaid(view) && quote ? offer(quote.theme) : null
+  const aiPrice = paidKind === 'ai' ? t('studio.site.paid') : payHere && quote ? offer(quote.ai) : null
+  // Not payable here (promised free, begun before payment moved here, or abroad while online payment is off): as before.
+  const themeDesc = !view || themePrice || s?.free_used_at ? t('studio.site.optionThemeBase') : t('studio.site.optionThemeDesc')
+  const aiDesc = !view || aiPrice ? t('studio.site.optionAiBase') : t('studio.site.optionAiDesc')
+  const card = (desc: string, price: string | null) => (
+    <>
+      <span className="block">{desc}</span>
+      {price && <span className="mt-2 block text-sm font-semibold text-foreground">{price}</span>}
+    </>
+  )
 
   const at = PHASES.indexOf(phase)
   const reachable = (p: Phase) => {
@@ -339,17 +354,17 @@ export default function SiteStudio({
                 {
                   value: 'theme' as const,
                   label: t('studio.site.optionTheme'),
-                  description: themeDesc,
+                  description: card(themeDesc, themePrice),
                 },
               ]
             : []),
           {
             value: 'ai',
             label: t('studio.site.optionAi'),
-            description: offline ? t('studio.site.optionAiOffline') : aiDesc,
+            description: offline ? t('studio.site.optionAiOffline') : card(aiDesc, aiPrice),
             disabled: offline,
           },
-          { value: 'self', label: t('studio.site.optionSelf'), description: priced ? t('studio.site.optionSelfDescBase') : t('studio.site.optionSelfDesc') },
+          { value: 'self', label: t('studio.site.optionStandard'), description: card(t('studio.site.optionStandardDesc'), t('studio.site.free')) },
         ]}
       />
       {offline && (
@@ -365,12 +380,12 @@ export default function SiteStudio({
           </button>
         </div>
       )}
-      {!skip && (!offline || shown === 'theme') && (
+      {!!shown && !skip && (!offline || shown === 'theme') && (
         <div ref={studio} className="scroll-mt-20">
         <Card className="max-sm:px-4">
           {aiDown && !showGallery && (
             <p role="status" className={`${noteCls} org-peach mb-5 flex items-center gap-2 text-foreground`}>
-              <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> {t('studio.site.aiChangesDown')}
+              <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> {paidWaits ? t('studio.site.paidAiOut') : t('studio.site.aiChangesDown')}
             </p>
           )}
           {loadErr ? (
@@ -395,6 +410,7 @@ export default function SiteStudio({
                 showToast(t('studio.site.appliedToast', { theme: label }), 'success')
               }}
               onCancel={built ? () => setGallery(false) : undefined}
+              onRetry={loadThemes}
             />
           ) : phase === 'intro' || !s ? (
             <div className="flex flex-col items-start gap-4 py-2 motion-safe:animate-fade-in-up sm:flex-row sm:items-center">
@@ -564,6 +580,7 @@ export default function SiteStudio({
                     }}
                     onBack={() => go('direction')}
                     onSelf={() => onModeChange('self')}
+                    onTheme={paidKind === 'theme' ? () => onModeChange('theme') : undefined}
                     onOffline={payOffline}
                   />
                 )}

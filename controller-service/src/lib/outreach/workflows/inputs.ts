@@ -26,6 +26,10 @@ export interface WorkflowInput {
   /** Type 'select' only, 1 to 50 values. */
   options?: string[]
   default?: string | number | boolean
+  /** A heading the start form puts this input under ("Needed for the call"); inputs keep their order inside it. */
+  group?: string
+  /** Shown boxed in the start form, for the input worth filling first. */
+  highlight?: boolean
 }
 
 export const INPUT_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/
@@ -71,6 +75,7 @@ export function parseInputs(raw: unknown): WorkflowInput[] {
     const description = str(x.description, 200)
     const example = typeof x.example === 'number' ? String(x.example) : str(x.example, 200)
     const dflt = typeof x.default === 'string' || typeof x.default === 'number' || typeof x.default === 'boolean' ? x.default : undefined
+    const group = str(x.group, 60)
     out.push({
       name,
       ...(label ? { label } : {}),
@@ -80,7 +85,23 @@ export function parseInputs(raw: unknown): WorkflowInput[] {
       ...(example ? { example } : {}),
       ...(options ? { options } : {}),
       ...(dflt !== undefined && dflt !== '' ? { default: dflt } : {}),
+      ...(group ? { group } : {}),
+      ...(x.highlight === true ? { highlight: true } : {}),
     })
+  }
+  return out
+}
+
+/** The inputs under their headings, in the order each heading first appears; inputs without one come first, unheaded. */
+export function groupInputs(inputs: WorkflowInput[]): { group: string | null; inputs: WorkflowInput[] }[] {
+  const out: { group: string | null; inputs: WorkflowInput[] }[] = []
+  const loose = inputs.filter(i => !i.group)
+  if (loose.length) out.push({ group: null, inputs: loose })
+  for (const i of inputs) {
+    if (!i.group) continue
+    const at = out.find(g => g.group === i.group)
+    if (at) at.inputs.push(i)
+    else out.push({ group: i.group, inputs: [i] })
   }
   return out
 }

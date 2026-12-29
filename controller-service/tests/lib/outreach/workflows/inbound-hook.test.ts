@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('the workflow hook in handleOutreachInbound', () => {
   it('emits whatsapp.reply with the text, message id and media flag, once the message is stored', async () => {
     await handleOutreachInbound(db.contact as any, msg('Yes please', 'wamid.9', { hasMedia: true }))
-    expect(h.emit).toHaveBeenCalledWith({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: CONTACT.id, data: { text: 'Yes please', messageId: 'm1', hasMedia: true, buttonId: null }, dedupeKey: 'wa:m1' })
+    expect(h.emit).toHaveBeenCalledWith({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: CONTACT.id, data: { text: 'Yes please', messageId: 'm1', hasMedia: true, media: [], mediaUrl: '', mediaKind: '', buttonId: null, answer: 'yes please' }, dedupeKey: 'wa:m1' })
   })
 
   it('hands the tapped button id to the workflow (null for typed text)', async () => {
@@ -42,6 +42,11 @@ describe('the workflow hook in handleOutreachInbound', () => {
     h.emit.mockClear()
     await handleOutreachInbound(db.contact as any, msg('typed', 'wamid.11'))
     expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ buttonId: null }) }))
+  })
+
+  it('names the question a tapped option of an Ask step belongs to, so the answer reaches that question', async () => {
+    await handleOutreachInbound(db.contact as any, msg('Mornings', 'wamid.12', { buttonId: 'qa1b2c3d4e5f6.2' }))
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ buttonId: 'qa1b2c3d4e5f6.2', ask: 'a1b2c3d4e5f6', answer: 'mornings' }) }))
   })
 
   it('skips the legacy agent turn when a workflow took the reply', async () => {
@@ -57,9 +62,10 @@ describe('the workflow hook in handleOutreachInbound', () => {
     expect(h.runAgentTurn).toHaveBeenCalledTimes(1)
   })
 
-  it('does not emit for an opt-out: STOP always wins', async () => {
+  it('does not hand STOP to a workflow as a reply: it only ends their waiting questions', async () => {
     await handleOutreachInbound(db.contact as any, msg('STOP'))
-    expect(h.emit).not.toHaveBeenCalled()
+    expect(h.emit).toHaveBeenCalledTimes(1)
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'contact.stopped', subjectId: CONTACT.id }))
     expect(h.runAgentTurn).not.toHaveBeenCalled()
   })
 
@@ -121,8 +127,7 @@ describe('routing a number only a workflow knows', () => {
     expect(db.contact!.status).toBe('opted_out')
     expect(db.suppressed.has(CONTACT.phone)).toBe(true)
     expect(db.messages).toEqual([]) // the confirmation is the usual routing's
-    const lead = String(db.query.mock.calls[1][0])
-    expect(lead).toContain("w.direction = 'out'") // only a lead we wrote to
+    const lead = db.query.mock.calls.map(c => String(c[0])).find(q => q.includes("w.direction = 'out'")) // only a lead we wrote to
     expect(lead).toContain("c.kind IS DISTINCT FROM 'shopper'")
   })
 
@@ -135,10 +140,34 @@ describe('routing a number only a workflow knows', () => {
   })
 
   it('a STOP that cannot be recorded still reaches the usual routing', async () => {
-    db.query.mockImplementationOnce(async () => ({ rows: [] })).mockImplementationOnce(async () => {
+    const none = async () => ({ rows: [] })
+    db.query.mockImplementationOnce(none).mockImplementationOnce(none).mockImplementationOnce(async () => {
       throw new Error('db down')
     })
     expect(await routeOutreachWhatsApp(msg('STOP'))).toBe(false)
+    expect(db.contact!.status).toBe(CONTACT.status)
+  })
+
+  it('a reply sent again when its run has moved on is still ours, so the shop does not answer it too', async () => {
+    db.messages.push({ id: 'm1', direction: 'in', template_slug: null, body: 'Yes', provider_message_id: 'wamid.1', status: 'received' })
+    const again = (m = msg('Yes')) => {
+      db.query.mockImplementationOnce(async () => ({ rows: [] })) // not an engaged lead
+      return routeOutreachWhatsApp(m)
+    }
+    expect(await again()).toBe(true)
+    expect(h.emit).not.toHaveBeenCalled()
+    expect(db.messages).toHaveLength(1)
+    // Another message, another person's, and one on the team's number go on as before.
+    expect(await again(msg('Yes', 'wamid.2'))).toBe(false)
+    expect(await again({ ...msg('Yes'), from: 'whatsapp:+919876500001' })).toBe(false)
+    expect(await again(msg('Yes', 'wamid.1', { audience: 'team' }))).toBe(false)
+  })
+
+  it('a message goes on to the usual routing when nobody can tell whether it is a repeated one', async () => {
+    db.query.mockImplementationOnce(async () => ({ rows: [] })).mockImplementationOnce(async () => {
+      throw new Error('db down')
+    })
+    expect(await routeOutreachWhatsApp(msg('Yes'))).toBe(false)
   })
 
   it('does not claim anything when the workflow lookup fails', async () => {

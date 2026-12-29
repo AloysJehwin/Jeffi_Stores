@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
-import { Check, ChevronLeft, Copy, Loader2 } from 'lucide-react'
+import { Check, ChevronLeft, Copy, Info, Loader2 } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
@@ -12,6 +12,9 @@ import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
 import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerSide, headerStates, headerText, headerTitle } from './header-layout'
 import { ActionCorner } from './core'
+import { TONE_CLS } from './tones'
+import { Sheet } from './dialog'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { ownWay } from '@/components/ui/Ltr'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
@@ -114,11 +117,52 @@ export interface DetailHeaderProps {
   states?: ReactNode
 }
 
+type Identifier = NonNullable<DetailHeaderProps['identifiers']>[number]
+
+function IdentifierList({ items, className }: { items: Identifier[]; className: string }) {
+  return (
+    <div className={className}>
+      {items.map(id => (
+        <span key={id.label} className="inline-flex min-w-0 max-w-full items-center gap-1">
+          <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]"><bdi>{id.value}</bdi></span>
+          {id.copy && <CopyValue value={id.value} />}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** Each chip once: fragments opened, empty slots dropped. */
+const chipsOf = (node: ReactNode): ReactNode[] =>
+  Children.toArray(node).flatMap(c => (isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment ? chipsOf(c.props.children) : [c]))
+
+/** A phone header's "Details": the record's other chips and its facts (subtitle, identifiers). */
+function DetailsSheet({ open, onClose, chips, subtitle, identifiers }: { open: boolean; onClose: () => void; chips: ReactNode[]; subtitle?: ReactNode; identifiers?: Identifier[] }) {
+  const t = useTranslations('admin.kit')
+  return (
+    <Sheet open={open} onClose={onClose} title={t('actions.details')}>
+      <div className="space-y-3 text-sm">
+        {chips.length > 0 && <div className="flex flex-wrap items-center gap-1.5">{chips.map((c, i) => <Fragment key={i}>{c}</Fragment>)}</div>}
+        {subtitle && <p className="break-words text-foreground">{subtitle}</p>}
+        {identifiers && identifiers.length > 0 && <IdentifierList items={identifiers} className="flex flex-col gap-2 text-foreground-muted" />}
+      </div>
+    </Sheet>
+  )
+}
+
 /** Header for [id]/view pages: title, status, identifiers and the action row. On phones the main action is an icon (with
- * its name as label) and the rest folds behind "…" (ActionCorner). */
+ * its name as label) and the rest folds behind "…" (ActionCorner); under the title one status line, the chip that
+ * matters now (the first state, else the first status) and "+n"; the other chips and the facts wait in "Details". */
 export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions, states }: DetailHeaderProps) {
-  const corner = (primary || secondary?.length || actions) && (
+  const t = useTranslations('admin.kit')
+  const phone = useIsMobile()
+  const [details, setDetails] = useState(false)
+  const chips = phone ? [...chipsOf(states), ...chipsOf(status)] : []
+  const rest = chips.slice(1)
+  const facts = phone && (rest.length > 0 || !!subtitle || !!identifiers?.length)
+  const corner = (primary || secondary?.length || actions || facts) && (
     <ActionCorner className={headerActions(!!back)} primary={primary && <ActionButton action={{ ...primary, compact: primary.compact ?? !!primary.icon }} variant="primary" primaryAction />}>
+      {facts && <ActionButton action={{ label: t('actions.details'), icon: Info, onClick: () => setDetails(true) }} />}
       {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
       {actions}
     </ActionCorner>
@@ -138,22 +182,28 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
         <div className={headerText}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <h1 className={headerH1}>{ownWay(title)}</h1>
-            {status}
+            {!phone && status}
           </div>
-          {subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
-          {identifiers && identifiers.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
-              {identifiers.map(id => (
-                <span key={id.label} className="inline-flex min-w-0 max-w-full items-center gap-1">
-                  <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]"><bdi>{id.value}</bdi></span>
-                  {id.copy && <CopyValue value={id.value} />}
-                </span>
-              ))}
-            </div>
-          )}
+          {!phone && subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
+          {!phone && identifiers && identifiers.length > 0 && <IdentifierList items={identifiers} className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted" />}
         </div>
       </div>
-      {states ? (
+      {phone ? (
+        <>
+          {corner}
+          {chips.length > 0 && (
+            <div data-status-line="" className="flex min-w-0 basis-full items-center gap-1.5">
+              <span className="min-w-0 truncate">{chips[0]}</span>
+              {rest.length > 0 && (
+                <button type="button" onClick={() => setDetails(true)} aria-label={t('actions.moreChipsLabel', { count: rest.length })} title={t('actions.moreChipsLabel', { count: rest.length })} className={`relative hit-44 inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[11px] font-medium hover:text-foreground ${TONE_CLS.muted}`}>
+                  {t('actions.moreChips', { count: rest.length })}
+                </button>
+              )}
+            </div>
+          )}
+          <DetailsSheet open={details} onClose={() => setDetails(false)} chips={rest} subtitle={subtitle} identifiers={identifiers} />
+        </>
+      ) : states ? (
         <div className={headerSide}>
           {corner}
           <div className={headerStates}>{states}</div>

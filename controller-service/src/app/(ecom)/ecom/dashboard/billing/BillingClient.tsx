@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
+import { minorDigits } from '@jeffi/pricing'
 import { useToast } from '@/contexts/ToastContext'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { TenantRow } from '@/lib/tenant-registry'
@@ -12,9 +13,11 @@ import { paymentRequired } from '@/lib/billing/payment-required'
 import type { BillingOverview, OverviewLine } from '@controller/lib/billing/overview'
 import { focusRing } from '../../_ui'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
+import { fmtIn } from '../_components/finance'
 import Meter from './Meter'
 import { LineCouponNote } from '../../_ui/CouponBill'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
+import { cardCls } from '../_components/surface'
 
 interface Plan {
   slug: string
@@ -58,7 +61,9 @@ const ENDED = ['cancelled', 'completed', 'expired']
 
 const fmtDate = (iso: string, locale: string) =>
   new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+// Amounts count the smallest unit of the bill's currency (rupees, or the store's own); rupees read as before.
+const rupees = (paise: number, currency = 'INR', locale = 'en') =>
+  currency === 'INR' ? `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : fmtIn(paise / 10 ** minorDigits(currency), currency, locale)
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 const perKey = (interval: string) => (interval === 'yearly' ? 'billing.priceYr' : 'billing.priceMo')
 
@@ -78,7 +83,7 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
   if (l.status === 'awaiting_payment') return t('billing.note.startsOnApproval')
   if (l.status === 'ending' && l.endsAt) return t('billing.note.endsOn', { date: fmtDate(l.endsAt, locale) })
   if (l.status === 'legacy_wallet') return l.graceUntil ? t('billing.note.moveBy', { date: fmtDate(l.graceUntil, locale) }) : t('billing.note.move')
-  if (l.nextAmountPaise != null && l.changesAt && Date.parse(l.changesAt) > Date.now()) return t('billing.note.priceFrom', { amount: rupees(l.nextAmountPaise), date: fmtDate(l.changesAt, locale) })
+  if (l.nextAmountPaise != null && l.changesAt && Date.parse(l.changesAt) > Date.now()) return t('billing.note.priceFrom', { amount: rupees(l.nextAmountPaise, l.currency, locale), date: fmtDate(l.changesAt, locale) })
   if (l.kind === 'showcase_site' && l.amountPaise === 0) return t('billing.note.includedInStore')
   return null
 }
@@ -87,7 +92,7 @@ const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-m
 const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
-const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4'
+const box = cardCls
 // Wraps the action under the text rather than squeezing the text beside it.
 const noticeText = 'min-w-0 flex-1 basis-56'
 
@@ -97,6 +102,7 @@ export default function BillingClient({
   overview: initialOverview,
   isStore,
   priceInrMonth = null,
+  priceOwn = null,
   storage = null,
   yearlyMonths = 10,
   closingDays = 7,
@@ -110,6 +116,8 @@ export default function BillingClient({
   isStore: boolean
   /** tenant_compute.price_inr_month: plan fee + servers + GST on servers. */
   priceInrMonth?: number | null
+  /** That price in the store's own currency (smallest unit), when its bill charges in it. */
+  priceOwn?: { minor: number; currency: string } | null
   /** Files stored against the plan's file-storage size; null when there is no limit to show. */
   storage?: { usedGb: number; capGb: number } | null
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
@@ -272,6 +280,10 @@ export default function BillingClient({
         ? { title: t('billing.cancel.title'), text: t('billing.cancel.sitesText'), sure: t('billing.cancel.confirmSites'), yes: t('billing.cancel.yes'), keep: t('billing.cancel.keep'), run: cancelAll }
         : null
   const heroPrice = overview && lines.length > 0 && overview.monthlyPaise > 0 ? overview.monthlyPaise / 100 : isStore && !storeLine && priceInrMonth ? priceInrMonth : null
+  // The same in the store's own currency, when its bill charges in it.
+  const billOwn = overview?.currency && overview.currency !== 'INR' ? overview.currency : null
+  const heroOwn =
+    heroPrice == null ? null : billOwn && lines.length > 0 && overview!.monthlyPaise > 0 ? rupees(overview!.monthlyPaise, billOwn, locale) : priceOwn && !storeLine ? rupees(priceOwn.minor, priceOwn.currency, locale) : null
   const period = current && ['authenticated', 'active', 'pending'].includes(current.status) && current.currentEnd ? billingPeriod(current.currentEnd, current.interval === 'yearly') : null
 
   return (
@@ -289,7 +301,7 @@ export default function BillingClient({
             </div>
             {heroPrice != null && (
               <div className="min-w-0 sm:text-end">
-                <div className={heroFigure}><Money value={heroPrice} whole /></div>
+                <div className={heroFigure}>{heroOwn ? <bdi>{heroOwn}</bdi> : <Money value={heroPrice} whole />}</div>
                 <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
               </div>
             )}
@@ -308,9 +320,9 @@ export default function BillingClient({
             <HeroStats>
               {nextCharge && current && (
                 <HeroStat label={t('billing.current.nextCharge')}>
-                  <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
+                  <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise, current.currency, locale), date: fmtDate(nextCharge, locale) })}</span>
                   {overview?.nextCoupon && (
-                    <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise), codes: overview.nextCoupon.codes.join(', ') })}</span>
+                    <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise, overview.currency, locale), codes: overview.nextCoupon.codes.join(', ') })}</span>
                   )}
                   {current.prepaid && <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
                 </HeroStat>
@@ -325,7 +337,7 @@ export default function BillingClient({
         </MoneyHero>
       </WidgetArea>
 
-      <div className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
+      <div data-card="" className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
         {closesAt && (
           <div className={`${notice} org-rose org-burgundy-text`}>
             <p className={noticeText}>{t.rich('billing.close.notice', { date: fmtDate(closesAt, locale), strong })}</p>
@@ -369,9 +381,9 @@ export default function BillingClient({
             <p className={noticeText}>
               {/* i18n-keys: controller.ecom.billing.notice.* */}
               {t.rich(pendingKey, {
-                total: t(perKey(pending.interval), { amount: rupees(pending.amountPaise) }),
+                total: t(perKey(pending.interval), { amount: rupees(pending.amountPaise, pending.currency, locale) }),
                 date: pending.startAt ? fmtDate(pending.startAt, locale) : '',
-                upfront: rupees(pending.upfrontPaise),
+                upfront: rupees(pending.upfrontPaise, pending.currency, locale),
                 strong,
               })}
             </p>
@@ -390,7 +402,7 @@ export default function BillingClient({
         )}
 
         {lines.length > 0 && overview && (
-          <div className="mt-6">
+          <div className="mt-6 first:mt-0 [&:first-child>ul]:border-t-0">
             <ul className="divide-y divide-border-default border-y border-border-default">
               {lines.map(l => {
                 const st = LINE_STATUS[l.status]
@@ -403,7 +415,7 @@ export default function BillingClient({
                       <LineCouponNote coupon={l.coupon} pricePaise={l.amountPaise} className="mt-0.5 text-xs text-foreground-secondary" />
                     </div>
                     <span className={`${pill} ${st.color}`}>{t(st.label)}</span>
-                    <div className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
+                    <div className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise, l.currency, locale) })}</div>
                   </li>
                 )
               })}
@@ -411,8 +423,8 @@ export default function BillingClient({
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
               <span className="text-foreground-muted">{india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')}</span>
               <span className="ms-auto text-end font-semibold text-foreground tabular-nums">
-                {t('billing.priceMo', { amount: rupees(overview.monthlyPaise) })}
-                {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise) })}</span>}
+                {t('billing.priceMo', { amount: rupees(overview.monthlyPaise, overview.currency, locale) })}
+                {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise, overview.currency, locale) })}</span>}
               </span>
             </div>
           </div>
@@ -420,8 +432,10 @@ export default function BillingClient({
 
         {isStore && !storeLine && priceInrMonth != null && priceInrMonth > 0 && (
           <div className="mt-4 text-sm text-foreground-secondary">
-            {india ? t.rich('billing.breakdown', breakdown(priceInrMonth)) : t.rich('billing.breakdownAbroad', breakdown(priceInrMonth))}
-            {yearly && <> · {t('billing.billedYear', { amount: inr(priceInrMonth * yearlyMonths) })}</>}
+            {priceOwn
+              ? t('billing.priceMo', { amount: rupees(priceOwn.minor, priceOwn.currency, locale) })
+              : india ? t.rich('billing.breakdown', breakdown(priceInrMonth)) : t.rich('billing.breakdownAbroad', breakdown(priceInrMonth))}
+            {yearly && <> · {t('billing.billedYear', { amount: priceOwn ? rupees(priceOwn.minor * yearlyMonths, priceOwn.currency, locale) : inr(priceInrMonth * yearlyMonths) })}</>}
             {!current && !mandatory && <span className="text-foreground-muted"> {t('billing.startsLater')}</span>}
           </div>
         )}
@@ -435,8 +449,8 @@ export default function BillingClient({
 
       {(period || storage) && (
         <WidgetArea area="portal.billing.usage" kind="blocks" cols={1} className="max-md:space-y-4">
-          <div key="usage" className={box}>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
+          <div key="usage" data-card="" className={box}>
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t('billing.usage.title')}</h2>
             <div className="space-y-5 max-md:space-y-4">
               {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
               {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
@@ -448,8 +462,8 @@ export default function BillingClient({
       {children}
 
       {closing && (
-        <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6 max-md:p-4">
-          <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{closing.title}</h2>
+        <div className="rounded-2xl max-md:rounded-xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6 max-md:p-4">
+          <h2 className="org-burgundy-text text-base font-semibold mb-2">{closing.title}</h2>
           <p className="text-sm text-foreground-muted mb-4">{closing.text}</p>
           {!confirmCancel ? (
             <button

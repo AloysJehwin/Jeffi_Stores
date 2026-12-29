@@ -1,6 +1,8 @@
+import { mediaFieldsOf } from '../../reply-media'
 import { WORKFLOW_EVENT_KINDS, type WorkflowEventKind } from '../types'
 import { at, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor, ResumeResult } from './types'
+import { failureBeforePark, heardFailure, MESSAGE_FAILED } from './undelivered'
 
 const timeout = (): ResumeResult => ({ port: 'timeout', output: { timedOut: true } })
 
@@ -15,7 +17,7 @@ export const waitReply: NodeExecutor = {
   resume(_ctx, event) {
     if (event === 'timeout') return timeout()
     const d = event.data
-    return { port: 'reply', output: { text: typeof d.text === 'string' ? d.text : '', messageId: d.messageId ?? null, hasMedia: !!d.hasMedia } }
+    return { port: 'reply', output: { text: typeof d.text === 'string' ? d.text : '', messageId: d.messageId ?? null, hasMedia: !!d.hasMedia, ...mediaFieldsOf(d) } }
   },
 }
 
@@ -28,10 +30,22 @@ export const waitEvent: NodeExecutor = {
       const name = String(ctx.config.name ?? '').trim()
       return name ? park(ctx, 'custom', { name }) : { kind: 'fail', error: 'no_event_name' }
     }
+    if (ctx.config.event === MESSAGE_FAILED) {
+      // A message of ours that failed before the run got here ends the wait at once.
+      const { early, keep } = await failureBeforePark(ctx)
+      if (early) return { kind: 'next', port: 'event', output: early }
+      return { ...park(ctx, MESSAGE_FAILED), ...(keep.failedSeen ? { output: keep } : {}) }
+    }
     return park(ctx, ctx.config.event as WorkflowEventKind)
   },
-  resume(_ctx, event) {
-    return event === 'timeout' ? timeout() : { port: 'event', output: { ...event.data } }
+  resume(ctx, event) {
+    if (event === 'timeout') return timeout()
+    if (event.kind === MESSAGE_FAILED) {
+      // Only a message of this run (or of no run, like the call agent's) counts, and only once.
+      const failed = heardFailure(ctx, event.data ?? {})
+      return failed ? { port: 'event', output: failed } : { keepWaiting: true }
+    }
+    return { port: 'event', output: { ...event.data } }
   },
 }
 

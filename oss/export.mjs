@@ -16,12 +16,14 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cutGraph, serializeGraph } from '../scripts/lib/graph-cut.mjs'
+import { cutGraph, mapFile, serializeGraph, unitOf } from '../scripts/lib/graph-cut.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const mono = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' }).trim()
 const manifest = JSON.parse(fs.readFileSync(path.join(here, 'repos.json'), 'utf8'))
 const ORG_REPO = '.github'
+// The workspace repo's own folder for the tools in workspace/ and repos.json: fixed there, wherever this folder sits.
+const ORG_TOOLS = 'oss'
 
 const opts = { init: false, upstream: 'HEAD', only: null, dryRun: false, keep: false }
 const argv = process.argv.slice(2)
@@ -88,20 +90,17 @@ function gets(r, file) {
   return file.startsWith(`${r.path}/`) && !covered(file.slice(r.path.length + 1), [...(r.exclude ?? []), ...managedOf(r)])
 }
 
-// Each service repo gets its cut of the merged graph. It names only files that exist at U1 and that some repo
-// publishes, so a stale or private entry in the upstream graph never leaves.
-let graphSource
+// Each service repo gets its unit's code map (branch code-maps, scripts/graphify.mjs), cut again so that it names
+// only files that exist at U1 and that some repo publishes: a stale or private entry never leaves. undefined: the
+// maps can't be read, and the repo keeps the map it has.
+const MAPS = process.env.OSS_CODE_MAPS || 'refs/remotes/origin/code-maps'
+let published
 function serviceGraph(r) {
   if (!r.path) return null
-  if (graphSource === undefined) {
-    const show = run('git', ['show', `${U1}:graphify-out/graph.json`], { allowFail: true })
-    const tree = new Set(monoGit(['ls-tree', '-r', '-z', '--name-only', U1]).split('\0'))
-    const published = new Set([...tree].filter(f => manifest.repos.some(repo => gets(repo, f))))
-    graphSource = show.status === 0 ? { graph: JSON.parse(show.stdout), published } : null
-  }
-  if (!graphSource) return null
-  const { graph, published } = graphSource
-  const cut = cutGraph(graph, { owns: f => published.has(f) && gets(r, f), allowed: f => published.has(f) })
+  const show = run('git', ['show', `${MAPS}:${mapFile(unitOf(`${r.path}/-`))}`], { allowFail: true })
+  if (show.status !== 0) return undefined
+  published ??= new Set(monoGit(['ls-tree', '-r', '-z', '--name-only', U1]).split('\0').filter(f => manifest.repos.some(repo => gets(repo, f))))
+  const cut = cutGraph(JSON.parse(show.stdout), { owns: f => published.has(f) && gets(r, f), allowed: f => published.has(f) })
   return cut.nodes.length ? serializeGraph(cut) : null
 }
 
@@ -135,7 +134,7 @@ function render(text, r) {
 }
 
 // Managed files for a repo: path → contents. Rendered from this checkout's oss/ (the same commit in CI).
-function managedFiles(r) {
+function managedFiles(r, dir) {
   const files = new Map()
   if (r.name === ORG_REPO) {
     const dir = path.join(here, 'templates', 'org')
@@ -145,7 +144,8 @@ function managedFiles(r) {
   files.set('LICENSE', monoGit(['show', `${U1}:LICENSE`], { binary: true }))
   const style = run('git', ['show', `${U1}:docs/CODE_STYLE.md`], { allowFail: true })
   if (style.status === 0) files.set('docs/CODE_STYLE.md', style.stdout)
-  const graph = serviceGraph(r)
+  let graph = serviceGraph(r)
+  if (graph === undefined && dir && fs.existsSync(path.join(dir, 'graphify-out/graph.json'))) graph = fs.readFileSync(path.join(dir, 'graphify-out/graph.json'))
   if (graph) files.set('graphify-out/graph.json', graph)
   const repoDir = path.join(here, 'templates', 'repo')
   for (const f of walk(repoDir)) {
@@ -155,8 +155,8 @@ function managedFiles(r) {
   }
   if (r.name === 'workspace') {
     const ws = path.join(here, 'workspace')
-    for (const f of walk(ws)) files.set(`oss/${f.split(path.sep).join('/')}`, fs.readFileSync(path.join(ws, f)))
-    files.set('oss/repos.json', fs.readFileSync(path.join(here, 'repos.json')))
+    for (const f of walk(ws)) files.set(`${ORG_TOOLS}/${f.split(path.sep).join('/')}`, fs.readFileSync(path.join(ws, f)))
+    files.set(`${ORG_TOOLS}/repos.json`, fs.readFileSync(path.join(here, 'repos.json')))
     files.set('CLAUDE.md', render(fs.readFileSync(path.join(here, 'templates', 'workspace', 'CLAUDE.md'), 'utf8'), r))
   }
   const list = [...files.keys(), '.github/managed-files.txt'].sort()
@@ -165,7 +165,7 @@ function managedFiles(r) {
 }
 
 function writeManaged(dir, r) {
-  const files = managedFiles(r)
+  const files = managedFiles(r, dir)
   const tracked = orgGit(dir, ['ls-files', '-z']).split('\0').filter(Boolean)
   let stale = []
   if (r.name === ORG_REPO) stale = tracked.filter(f => !files.has(f))

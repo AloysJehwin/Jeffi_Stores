@@ -1,5 +1,6 @@
 import type { FilterAlias, KeyedField } from './client'
 import type { SearchClause } from './search'
+import type { ListColumn } from './columns'
 
 /** Binds a value as the next `$n` and returns the placeholder. */
 export type Bind = (value: unknown) => string
@@ -99,6 +100,8 @@ export interface FilterEntity<K extends string = string> {
   /** Loads what context-bound predicates need; called only by the runners. */
   context?: (q: FilterQuery) => Promise<FilterCtx>
   export?: { columns: ExportColumn[]; keyset: string[]; cap?: number }
+  /** Columns a person may add to the list (own columns); values and sorts read the root alias. */
+  columns?: ListColumn[]
   /** Adapter for a list whose filter SQL lives elsewhere (products); replaces `fields` / `sql`. */
   custom?: CustomFilters
   /** UNION entities: root / alias / sql above mirror the first branch (see `unionEntity`). */

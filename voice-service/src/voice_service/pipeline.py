@@ -11,7 +11,8 @@ transcript; a ticker turns its state into actions. A ProviderWatch turns a broke
 recoverable into the apology path, and the filler and the apology go straight to TTS so a stuck LLM can't hold them.
 The greeting goes the same way, with the audio made while the phone rang when there is any (greeting.py). Nothing is said
 before it is heard, a reply to something they said before it included. A greeting that asks them something is itself the reply
-to a hello, or to a "who is this?" before it; the model answers everything else they say.
+to a hello, or to a "who is this?" before it; the model answers everything else they say. While a change they asked for is
+made the quiet is filled with prepared lines on it, and their "okay" gets no reply (work.py, work_step, drop_quiet_run).
 """
 
 from __future__ import annotations
@@ -37,12 +38,14 @@ from .recording import CallRecorder, RecordingGate, Uploader, store_recording
 from .model import CONNECTED_NOTE as CONNECTED_NOTE  # noqa: PLC0414 - part of this module as well
 from .model import call_context, call_llm, usage_row
 from .model import llm_settings as llm_settings  # noqa: PLC0414
+from .our_name import respell
 from .speech import build_stt, build_tts, chosen_engine, speech_opts, stt_model
 from .reaction_words import going
 from .reactions import opening, react, reminder
 from .talk_metrics import AnswerClock, TalkMetrics
 from .tools import ToolDispatcher, max_tool_calls, tool_meta
 from .voicemail import Verdict, VoicemailDetector, is_beep
+from .work import Change, Work, small_words
 
 log = get_logger("voice.pipeline")
 
@@ -74,10 +77,12 @@ LAST_WORDS_S = 1.5  # at most, once they have hung up, for what they were saying
 SECOND_PART_S = 0.3  # and then for the rest of it, when it comes in two parts
 HEAR_OUT_S = 10.0  # at most, for what they are saying when the call is to end
 MAX_WENT_ON = 3  # ends called off in one call, or a radio behind them could keep it open
+HEARD_TURNS = 4  # of theirs, sent with a tool call
+HEARD_MAX = 1200  # characters of them, the newest kept
 
 SUPPORTED_LANGS = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
 MAX_ACTIVITY = 200  # trace items per call
-AGENT_ENDS = ("tool_end", "redial", "silence")
+AGENT_ENDS = ("tool_end", "redial", "silence", "work_slow")
 
 
 def pipecat_language(code: str) -> Any:
@@ -166,6 +171,15 @@ class CallRuntime:
     mutes: int = 0  # such runs in a row
     told: bool = False  # it was handed a tool's result, and has said nothing since
     turn_params: Any = None  # the user aggregator's parameters
+    work: Work = field(default_factory=Work)  # the changes they asked for on the call
+    asking: bool = False  # a note that runs the model is on its way to it
+    asked: bool = False  # the model's latest reply asked them something
+    cut_reply: bool = False  # their turn began over the model's reply, or with one owed: it gets an answer, small words or not
+    quiet: bool = False  # the turn they ended gets no reply (keeps_quiet)
+    _quiet_for: tuple[Any, bool] | None = None  # the turn keeps_quiet was last asked about, and its answer
+
+    def __post_init__(self) -> None:
+        self.work.language = self.session.language
 
     def note(self, kind: str, **detail: Any) -> None:
         """A trace item for the controller's call log, sent with the next tick."""
@@ -217,7 +231,23 @@ class CallRuntime:
         if self.live is not None:
             await self.live.note(note)
             return
+        self.asking = True
         await self.queue(LLMMessagesAppendFrame(messages=[{"role": "developer", "content": note}], run_llm=True))
+
+    def on_change(self, change: Change) -> None:
+        """A change they asked for moved on (POST /calls/{id}/inject): kept in `work`, told with the next tick."""
+        if self.work.on(change, time.monotonic()):
+            self.note("work", step=change.event, detail=change.label or change.what)
+
+    def keeps_quiet(self, text: str, key: Any) -> bool:
+        """Whether their turn gets no reply: only small words ("okay", "hmm") while a change they asked for is made, and it
+        neither cut a reply off nor answers a question. The observer and the ReplyHold both ask, and must agree, so it is
+        decided once for each turn (`key`)."""
+        if self._quiet_for is None or self._quiet_for[0] != key:
+            w = self.work
+            quiet = self.live is None and self.end is None and w.open and not w.handed_over and not self.cut_reply
+            self._quiet_for = (key, quiet and small_words(text))
+        return self._quiet_for[1]
 
     def request_end(self, reason: str, grace_s: float = 12.0, expect_speech_s: float = 6.0) -> None:
         now = time.monotonic()
@@ -280,6 +310,7 @@ class CallObserver:
             FunctionCallsStartedFrame,
             InputAudioRawFrame,
             InterruptionFrame,
+            LLMContextUserTurnFrame,
             LLMFullResponseEndFrame,
             LLMFullResponseStartFrame,
             LLMTextFrame,
@@ -346,6 +377,8 @@ class CallObserver:
                     rt.talk.caller_stopped(ended)
                     rt.clock.caller_stopped(ended)
                 elif isinstance(f, UserStartedSpeakingFrame):
+                    if not rt.turn.user_speaking:  # before what it cuts off is forgotten below
+                        rt.cut_reply, rt.quiet, rt.asking = cuts_reply(rt), False, False
                     if rt.turn.bot_speaking and rt.gate.open:
                         rt.cut_in = True
                     rt.watch.on_interrupted()
@@ -353,11 +386,15 @@ class CallObserver:
                     if not rt.turn.user_speaking:
                         rt.watch.on_user_turn_started()
                         rt.turn.on_user_started(now)
+                elif isinstance(f, LLMContextUserTurnFrame):
+                    if not getattr(f, "speculation", False) and rt.keeps_quiet(f.text, (f.timestamp, f.text)):
+                        rt.quiet = True
+                        rt.turn.awaiting_reply_since = None  # when it came after the end of their turn
                 elif isinstance(f, UserStoppedSpeakingFrame):
                     if rt.turn.user_speaking:
                         rt.clock.turn_over(now)
                         heard = rt.watch.on_user_turn_stopped(now)
-                        owed = heard and not greeting_answers(rt, rt.transcript.said("user"))
+                        owed = heard and not rt.quiet and not greeting_answers(rt, rt.transcript.said("user"))
                         rt.turn.on_user_stopped(now, reply_owed=owed)
                         if owed:
                             await react(rt)
@@ -386,11 +423,12 @@ class CallObserver:
                 elif rt.llm is not None and data.source is rt.llm:
                     if isinstance(f, LLMFullResponseStartFrame):
                         rt.replied = True
-                        rt.worded = False
+                        rt.worded, rt.asking, rt.asked = False, False, False
                         rt.watch.on_llm_started(now)
                     elif isinstance(f, (LLMTextFrame, LLMThoughtStartFrame, FunctionCallsStartedFrame, LLMFullResponseEndFrame)):
                         rt.watch.on_llm_output()
                         if isinstance(f, LLMTextFrame) and f.text.strip():
+                            rt.asked = rt.asked or "?" in f.text
                             rt.clock.worded(now)
                             rt.unsaid = rt.unsaid or rt.turn.filler_speaking or not rt.turn.bot_speaking
                         if isinstance(f, FunctionCallsStartedFrame) or (isinstance(f, LLMTextFrame) and f.text.strip()):
@@ -399,6 +437,37 @@ class CallObserver:
                             rt.worded, rt.mute = True, True
 
         return _Observer()
+
+
+def cuts_reply(rt: CallRuntime) -> bool:
+    """At the start of their turn: it cuts off a reply of the model's (being said, written or awaited, or a tool's), or comes
+    after a question of it, so it is answered whatever they say."""
+    t = rt.turn
+    speaking = t.bot_speaking and not t.filler_speaking  # the lines on the work, and fillers, are no reply
+    return speaking or not rt.worded or rt.unsaid or rt.asking or rt.asked or t.awaiting_reply_since is not None or t.tools_in_flight > 0
+
+
+def drop_quiet_run(rt: CallRuntime, context: Any, turn: Any) -> bool:
+    """For the ReplyHold: the model's run for a turn that gets no reply (keeps_quiet) doesn't start, and the words it was for
+    come out of the context; as does Pipecat's ask to repeat a turn nothing was heard in, when it cut off a line on the work.
+    The work goes on."""
+    messages = context.messages
+    last = messages[-1] if messages and isinstance(messages[-1], dict) else {}
+    content = last.get("content")
+    if turn is not None:
+        ours = last.get("role") == "user" and isinstance(content, str) and content.endswith(turn.text)
+        if getattr(turn, "speculation", False) or not ours or not rt.keeps_quiet(turn.text, (turn.timestamp, turn.text)):
+            return False
+    else:
+        repeat = getattr(getattr(rt.turn_params, "empty_user_turn", None), "interrupted_prompt", None)
+        w = rt.work
+        if not repeat or last.get("role") != "developer" or content != repeat:
+            return False
+        if rt.live is not None or rt.end is not None or not w.open or w.handed_over or rt.cut_reply:
+            return False
+    context.set_messages(messages[:-1])
+    rt.note("work", step="quiet")
+    return True
 
 
 def note_answer(rt: CallRuntime, now: float) -> None:
@@ -438,11 +507,11 @@ def went_on(rt: CallRuntime, said: str, now: float) -> None:
     model ends it again (tools.ENDS_NOTE). An "ok, bye" only answers its goodbye, unless they had been silent before it.
     An end that wasn't the agent's stands."""
     end = rt.end
-    if end is None or not end.talked_over or end.reason not in ("tool_end", "silence") or rt.went_on >= MAX_WENT_ON:
+    if end is None or not end.talked_over or end.reason not in ("tool_end", "silence", "work_slow") or rt.went_on >= MAX_WENT_ON:
         return
     if rt.stopping or now >= end.deadline or rt.call.outcome is not None:  # over, hung up here meanwhile, or failed
         return
-    if end.reason == "tool_end" and says_bye(said):
+    if end.reason in ("tool_end", "work_slow") and says_bye(said):
         end.at = now  # "Okay ... one question": time to go on
         return
     rt.end = None
@@ -570,6 +639,33 @@ async def flush_results(rt: CallRuntime, now: float) -> None:
     await rt.nudge(BACKGROUND_RESULT_NOTE + "\n" + "\n".join(text for _, text, _ in items))
 
 
+async def work_step(rt: CallRuntime, now: float) -> None:
+    """The changes they asked for (work.py): the model reads where they stand whenever that moves on, and while one is made a
+    line on it fills the quiet, straight to the voice and into the context."""
+    from pipecat.frames.frames import LLMMessagesAppendFrame
+
+    w, t = rt.work, rt.turn
+    if w.changed:
+        w.changed = False
+        if not (rt.stopping or rt.left or rt.live is not None):  # a note to Live would be answered
+            await rt.queue(LLMMessagesAppendFrame(messages=[{"role": "developer", "content": w.note()}], run_llm=False))
+    busy = t.user_speaking or t.bot_speaking or t.tools_in_flight or t.filler_pending or t.awaiting_reply_since is not None
+    busy = busy or rt.unsaid or not rt.worded or rt.asking or rt.mute or bool(rt.results) or rt.watch.words_owed(now)
+    busy = busy or (rt.live is not None and rt.live.responding)
+    say = None if busy else w.tick(now, now - t.last_activity)
+    t.on_work(w.open and not w.handed_over, now)
+    if say is None:
+        return
+    rt.note("work", step=say.kind)
+    if say.nudge:
+        await rt.nudge(say.text)  # a failure, told in the model's words
+    else:
+        t.on_filler_queued()
+        await rt.speak(say.text, True, direct=True)
+    if say.end:
+        rt.request_end("work_slow", 30.0, 4.0)
+
+
 async def introduce(rt: CallRuntime, now: float) -> None:
     """After a greeting that broke off the model says who is calling, once, unless the rest of it or a reply is on its way."""
     t = rt.turn
@@ -627,6 +723,7 @@ async def tick(rt: CallRuntime, now: float) -> bool:
     if rt.mute:
         await ask_again(rt, now)
     await flush_results(rt, now)
+    await work_step(rt, now)
     action = rt.turn.tick(now)
     if action is not None:
         await apply_action(rt, action)
@@ -657,6 +754,16 @@ class Built:
     llm: Any
 
 
+def heard_lately(rt: CallRuntime) -> str:
+    """The caller's last turns, with Live the one still being said, for a tool call: the controller checks what a tool
+    says they said against them, and the transcript reaches it only in batches."""
+    turns = [t["text"] for t in rt.transcript.turns if t["role"] == "user"][-HEARD_TURNS:]
+    still = str(getattr(rt.live, "user_text", "") or "").strip() if rt.live is not None else ""
+    if still:
+        turns.append(respell(still))
+    return " | ".join(turns)[-HEARD_MAX:]
+
+
 def build_dispatcher(rt: CallRuntime, speak: Any, filler: Any) -> ToolDispatcher:
     """The call's tool dispatcher; `speak` says a tool's `say`, `filler` covers a slow tool."""
     s, session = rt.deps.settings, rt.session
@@ -677,6 +784,7 @@ def build_dispatcher(rt: CallRuntime, speak: Any, filler: Any) -> ToolDispatcher
         on_failed=lambda tool, reason: rt.note("tool_failed", tool=tool, reason=reason),
         on_note=lambda kind, tool, step, detail: rt.note(kind, tool=tool, step=step, detail=detail),
         on_news=rt.news,
+        heard=lambda: heard_lately(rt),
     )
 
 
@@ -821,7 +929,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
             llm.register_function(name, on_tool, cancel_on_interruption=False)
     rt.dispatcher = dispatcher
 
-    hold = ReplyHold(lambda said: greeting_answers(rt, said))
+    hold = ReplyHold(lambda said: greeting_answers(rt, said), lambda context, turn: drop_quiet_run(rt, context, turn))
     pipeline = Pipeline(
         [
             transport.input(),

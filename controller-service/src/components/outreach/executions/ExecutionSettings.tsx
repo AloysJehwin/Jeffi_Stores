@@ -15,7 +15,7 @@ import type { OutreachProgramState } from '@controller/lib/outreach/types'
 import { API, isE164 } from '@controller/app/(controller)/controller/workflows/shared'
 
 const MAX_NUMBERS = 10
-const OPEN = '09:30'
+const OPEN = '10:00'
 const CLOSE = '20:30'
 const parseNumbers = (s: string) => s.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean)
 
@@ -53,7 +53,9 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
   const numbers = parseNumbers(form.numbers)
   const badNumber = numbers.find(n => !isE164(n))
   const numbersError = badNumber ? ts('notE164', { number: badNumber }) : numbers.length > MAX_NUMBERS ? ts('atMost', { max: MAX_NUMBERS }) : null
-  const windowError = form.window_start < OPEN || form.window_end > CLOSE || form.window_start >= form.window_end ? ts('window', { open: OPEN, close: CLOSE }) : null
+  // A start before OPEN is saved as OPEN (the server raises it too), never refused.
+  const start = form.window_start < OPEN ? OPEN : form.window_start
+  const windowError = form.window_end > CLOSE || start >= form.window_end ? ts('window', { open: OPEN, close: CLOSE }) : null
   const field = 'space-y-1 text-xs text-foreground-muted'
 
   return (
@@ -86,13 +88,14 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
               <TimeSelect className="w-full" value={form.window_end} disabled={!canWrite} onChange={v => setForm({ ...form, window_end: v })} ariaLabel={ts('windowEnd')} />
             </label>
           </div>
+          {start !== form.window_start && <p className="mt-1 break-words text-xs text-foreground-muted">{ts('raised', { open: OPEN, chosen: form.window_start })}</p>}
           {windowError && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{windowError}</p>}
           <div className="mt-3 flex justify-end">
             <button
               type="button"
               className={btnPrimary}
               disabled={!canWrite || saving || !!windowError}
-              onClick={() => patch({ daily_cap: form.daily_cap, concurrency: form.concurrency, window_start: form.window_start, window_end: form.window_end }, ts('saved'))}
+              onClick={() => patch({ daily_cap: form.daily_cap, concurrency: form.concurrency, window_start: start, window_end: form.window_end }, ts('saved'))}
             >
               {ts('save')}
             </button>

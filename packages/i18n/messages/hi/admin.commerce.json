@@ -132,7 +132,7 @@
       "formula": "MRP (GST के बिना) × (1 − छूट%) × (1 + GST%)",
       "discountOffMrp": "छूट % (MRP पर)",
       "discountHint": "MRP (GST के बिना) + छूट % डालें → सभी वेरिएंट की बिक्री कीमत अपने-आप भर जाएगी।",
-      "costPrice": "लागत कीमत (Rs.)",
+      "costPrice": "लागत कीमत (₹)",
       "costPricePlaceholder": "आपकी खरीद / लैंडेड लागत",
       "costPriceHint": "P&L ग्रॉस मार्जिन के लिए — ग्राहकों को नहीं दिखती",
       "gstRate": "GST दर *",
@@ -622,7 +622,7 @@
       "loading": "विवरण लोड हो रहा है…",
       "featured": "फ़ीचर्ड",
       "price": "कीमत",
-      "fromPrice": "Rs. {price} से शुरू",
+      "fromPrice": "₹{price} से शुरू",
       "category": "कैटेगरी",
       "brand": "ब्रांड",
       "inventoryStock": "इन्वेंटरी स्टॉक",
@@ -868,7 +868,7 @@
       "noVariantData": "वेरिएंट की कोई जानकारी नहीं।",
       "listed": "लिस्टेड:",
       "online": "ऑनलाइन:",
-      "fromPrice": "Rs. {price} से",
+      "fromPrice": "₹{price} से",
       "clickRow": "पूरी जानकारी के लिए पंक्ति पर क्लिक करें",
       "clickDeactivate": "निष्क्रिय करने के लिए क्लिक करें",
       "clickActivate": "सक्रिय करने के लिए क्लिक करें",
@@ -998,10 +998,6 @@
       "description": "अपनी इन्वेंटरी में नया प्रोडक्ट बनाएँ"
     },
     "edit": {
-      "errorTitle": "प्रोडक्ट एडिट पेज लोड नहीं हो सका",
-      "errorBody": "यह पेज दिखाते समय कोई अनपेक्षित गड़बड़ी हुई।",
-      "reference": "संदर्भ: {digest}",
-      "reload": "रीलोड करें",
       "title": "प्रोडक्ट बदलें",
       "draftTitle": "ड्राफ़्ट बदलें",
       "draftTitleNamed": "ड्राफ़्ट बदलें · {name}",
@@ -1198,6 +1194,16 @@
       "units": {
         "same": "{count, plural, one {इसके इकलौते वेरिएंट पर लागू} other {सभी {count} वेरिएंट के लिए एक जैसी}}",
         "different": "अलग-अलग यूनिट में बिकता है: नीचे वेरिएंट देखें"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "सूची मूल्य {price}",
+        "exGst": "{price} GST के बिना",
+        "listedOnline": "{qty} ऑनलाइन लिस्टेड",
+        "shelves": "शेल्फ़ पर",
+        "notPlaced": "{qty} अभी शेल्फ़ पर नहीं",
+        "allPlaced": "सब शेल्फ़ पर",
+        "shipping": "शिपिंग"
       },
       "stockNotAssigned": "प्रोडक्ट पब्लिश हो गया, पर मौजूदा स्टॉक असाइन नहीं हो सका: {error} आप प्रोडक्ट का एडिट फ़ॉर्म दोबारा खोलकर स्टॉक फिर से असाइन कर सकते हैं।",
       "ai": {
@@ -2838,6 +2844,7 @@
       "matching": "फ़िल्टर से मिलते",
       "allProducts": "सभी प्रोडक्ट",
       "acrossAll": "सभी प्रोडक्ट में",
+      "totalsFailed": "कुल योग नहीं निकाला जा सका।",
       "actions": "कार्रवाई",
       "noMatch": "इन फ़िल्टर से कोई प्रोडक्ट नहीं मिला",
       "noneInStock": "स्टॉक में कोई प्रोडक्ट नहीं",
@@ -3383,7 +3390,7 @@
     },
     "retryRefund": {
       "confirmTitle": "रिफ़ंड फिर से भेजें?",
-      "confirmMessage": "ग्राहक को Rs. {amount} फिर से लौटाएँ?",
+      "confirmMessage": "ग्राहक को ₹{amount} फिर से लौटाएँ?",
       "retry": "रिफ़ंड फिर भेजें",
       "failed": "रिफ़ंड फिर से नहीं भेजा जा सका।",
       "sent": "रिफ़ंड फिर से भेज दिया गया।",
@@ -3566,7 +3573,7 @@
       "noShipment": "अभी कोई शिपमेंट नहीं। ऑर्डर पैक या शिप होने पर यह दिखेगा।",
       "returns": "रिटर्न",
       "receivedQcOk": "मिल गया / QC ठीक",
-      "refundLine": "रिफ़ंड Rs. {amount}",
+      "refundLine": "रिफ़ंड ₹{amount}",
       "restocked": "स्टॉक में वापस",
       "portalReturns": "{channel} के रिटर्न और रिफ़ंड उसके सेलर पोर्टल पर संभालें।",
       "recentEvents": "हाल की घटनाएँ",
@@ -3814,7 +3821,7 @@
       "processing": "प्रोसेस हो रहा है...",
       "approve": "रिटर्न मंज़ूर करें",
       "reject": "रिटर्न अस्वीकार करें",
-      "reverseCharge": "रिवर्स डिलीवरी शुल्क (Rs)",
+      "reverseCharge": "रिवर्स डिलीवरी शुल्क (₹)",
       "chargeExample": "जैसे 80",
       "saveCharge": "शुल्क सहेजें",
       "walletNote": "रिवर्स पिकअप के लिए स्टोर के वॉलेट से लिया जाता है। दोबारा सहेजने पर रकम अपडेट होती है।",
@@ -3891,7 +3898,7 @@
       "orderItems": "ऑर्डर के आइटम",
       "showAllItems": "सभी {count} आइटम दिखाएँ",
       "showFewerItems": "कम आइटम दिखाएँ",
-      "quantityLine": "मात्रा: {qty} × Rs. {price}",
+      "quantityLine": "मात्रा: {qty} × ₹{price}",
       "totalUnits": "कुल {total}",
       "noItemsInOrder": "इस ऑर्डर में कोई आइटम नहीं",
       "gstIncluded": "GST (शामिल)",
@@ -3953,7 +3960,7 @@
       "netReceived": "शुद्ध प्राप्त रकम",
       "refundedVia": "{method} से रिफ़ंड हुआ",
       "refund": "रिफ़ंड",
-      "waived": "माफ़ — Rs. {charge} का रिटर्न शुल्क लौटाने योग्य Rs. {amount} को पूरा कर देता है",
+      "waived": "माफ़ — ₹{charge} का रिटर्न शुल्क लौटाने योग्य ₹{amount} को पूरा कर देता है",
       "refunds": "रिफ़ंड",
       "atBank": "बैंक के पास",
       "failedRetried": "विफल · दोबारा भेजा",
@@ -4460,13 +4467,29 @@
       "addHint": "अपने प्रोडक्ट खोजें, जो यह सप्लायर बेचता है उन पर टिक करें और सबको एक साथ जोड़ें।",
       "pickSearch": "नाम, ब्रांड या SKU से खोजें",
       "onList": "सूची में है",
-      "tickPage": "इस पेज के सभी चुनें",
-      "addCount": "{count, plural, =0 {प्रोडक्ट जोड़ें} one {{count} प्रोडक्ट जोड़ें} other {{count} प्रोडक्ट जोड़ें}}",
-      "addedToast": "{count, plural, =0 {ये पहले से सूची में थे} one {{count} प्रोडक्ट सूची में जोड़ा गया} other {{count} प्रोडक्ट सूची में जोड़े गए}}",
+      "addCount": "{count, plural, =0 {प्रोडक्ट जोड़ें} one {{shown} प्रोडक्ट जोड़ें} other {{shown} प्रोडक्ट जोड़ें}}",
+      "addedToast": "{count, plural, =0 {ये पहले से सूची में थे} one {{shown} प्रोडक्ट सूची में जोड़ा गया} other {{shown} प्रोडक्ट सूची में जोड़े गए}}",
       "addFailed": "प्रोडक्ट जोड़े नहीं जा सके",
+      "pick": {
+        "adding": "{count, plural, one {{shown} प्रोडक्ट जोड़ा जा रहा है…} other {{shown} प्रोडक्ट जोड़े जा रहे हैं…}}",
+        "matching": "{filtered, select, yes {मेल खाने वाले सभी {count} चुनें} other {जोड़े जा सकने वाले सभी {count} चुनें}}",
+        "allPicked": "{filtered, select, yes {मेल खाने वाले सभी {count} चुने गए हैं} other {जोड़े जा सकने वाले सभी {count} चुने गए हैं}}",
+        "capped": "सिर्फ़ पहले {shown} चुने गए हैं। इन्हें जोड़ें, फिर बाकी चुनें।"
+      },
       "removeTitle": "यह प्रोडक्ट सूची से हटाएँ?",
       "removeMessage": "{product} इस सप्लायर की सूची से हटा रहेगा, दोबारा खरीदने पर भी, जब तक कोई इसे फिर से न जोड़े। पिछले खरीद ऑर्डर और कीमत का इतिहास बने रहेंगे।",
       "removed": "सूची से हटा दिया गया",
+      "bulk": {
+        "remove": "सूची से हटाएँ",
+        "title": "{count, plural, one {{shown} प्रोडक्ट सूची से हटाएँ?} other {{shown} प्रोडक्ट सूची से हटाएँ?}}",
+        "message": "ये इस सप्लायर की सूची से हटे रहेंगे, दोबारा खरीदने पर भी, जब तक कोई इन्हें फिर से न जोड़े। पिछले खरीद ऑर्डर और कीमत का इतिहास बने रहेंगे।",
+        "removing": "{count, plural, one {{shown} प्रोडक्ट सूची से हटाया जा रहा है…} other {{shown} प्रोडक्ट सूची से हटाए जा रहे हैं…}}",
+        "removed": "{count, plural, one {{shown} प्रोडक्ट सूची से हटाया गया।} other {{shown} प्रोडक्ट सूची से हटाए गए।}}",
+        "missing": "{count, plural, one {{shown} पहले से सूची में नहीं था।} other {{shown} पहले से सूची में नहीं थे।}}",
+        "more": "{count, plural, one {खोज से {shown} और मेल खाता है: उसे अगली बार में हटाएँ।} other {खोज से {shown} और मेल खाते हैं: उन्हें अगली बार में हटाएँ।}}",
+        "matching": "{search, select, yes {खोज से मेल खाने वाले सभी {count} चुनें} other {सूची के सभी {count} चुनें}}",
+        "allPicked": "{search, select, yes {खोज से मेल खाने वाले सभी {count} चुने गए हैं} other {सूची के सभी {count} चुने गए हैं}}"
+      },
       "empty": "अभी कोई प्रोडक्ट नहीं",
       "emptyHint": "इस सप्लायर से खरीदे गए प्रोडक्ट यहाँ अपने-आप दिखते हैं। चाहें तो उन्हें अभी जोड़ सकते हैं।",
       "noMatch": "इस सप्लायर का कोई प्रोडक्ट आपकी खोज से मेल नहीं खाता",
@@ -4960,8 +4983,8 @@
     },
     "mobile": {
       "percentOff": "{value}% छूट",
-      "rupeesOff": "Rs. {value} की छूट",
-      "rupees": "Rs. {amount}",
+      "rupeesOff": "₹{value} की छूट",
+      "rupees": "₹{amount}",
       "deleted": "कूपन \"{code}\" हटाया गया",
       "view": "कूपन देखें",
       "delete": "कूपन हटाएँ",
@@ -6809,6 +6832,14 @@
       "noNegative": "इस अवधि में कोई 1-2 स्टार रिव्यू नहीं।",
       "negativeOfNew": "{total} नए में से {negative}",
       "footnote": "प्रोडक्ट रेटिंग में {date} तक के सभी रिव्यू (पब्लिश और बाकी) शामिल हैं, कम से कम {min} रिव्यू।"
+    },
+    "details": {
+      "email": "ईमेल",
+      "verified": "सत्यापित खरीद",
+      "date": "तारीख",
+      "rating": "रेटिंग",
+      "product": "उत्पाद",
+      "photos": "फ़ोटो"
     }
   },
   "subscriptions": {
@@ -7210,6 +7241,11 @@
       "title": "लोकेशन डिलीट करें?",
       "message": "इसमें कोई स्टॉक असाइन नहीं होना चाहिए।"
     },
+    "rackDelete": {
+      "button": "रैक डिलीट करें",
+      "title": "रैक {rack} डिलीट करें?",
+      "message": "इसके शेल्फ़ और बिन भी हट जाएँगे। जिस रैक में अभी स्टॉक है, उसे डिलीट नहीं किया जा सकता।"
+    },
     "chips": {
       "warehouse": "वेयरहाउस",
       "noWarehouses": "अभी कोई वेयरहाउस नहीं",
@@ -7287,7 +7323,6 @@
       "notesPlaceholder": "जैसे: सिर्फ़ नाज़ुक सामान"
     },
     "stock": {
-      "unit": "यूनिट",
       "selectDestination": "मंज़िल चुनें",
       "selectBatch": "मूव करने के लिए कम से कम एक बैच चुनें",
       "invalidQty": "सही मात्रा डालें",
@@ -7308,9 +7343,20 @@
       "totalToMove": "कुल मूव: <b>{amount} {unit}</b>",
       "qtyWithUnit": "मात्रा ({unit})"
     },
+    "placement": {
+      "pieces": "पीस",
+      "placed": "सभी शेल्फ़ पर: {stock} में से {shelved}",
+      "notPlaced": "{amount} अभी रखे नहीं गए",
+      "overStock": "शेल्फ़ पर स्टॉक से {amount} ज़्यादा है",
+      "empty": "खाली",
+      "batchMissing": "बैच नहीं है",
+      "remove": "खाली एंट्री हटाएँ",
+      "removeTitle": "यह खाली एंट्री हटाएँ?",
+      "removeMessage": "इस शेल्फ़ पर इसका कुछ नहीं है। सिर्फ़ एंट्री हटेगी; प्रोडक्ट और उसका स्टॉक बना रहेगा।",
+      "onlyFree": "सिर्फ़ {amount} अभी रखे नहीं गए"
+    },
     "assign": {
       "selectProduct": "पहले प्रोडक्ट चुनें",
-      "onlyUnallocated": "सिर्फ़ {amount} {unit} बिना आवंटन के हैं",
       "title": "<loc>{code}</loc> पर स्टॉक असाइन करें",
       "productSku": "प्रोडक्ट / SKU",
       "searchPlaceholder": "प्रोडक्ट या SKU खोजें…",
@@ -7399,7 +7445,7 @@
     "noBarcode": "{count, plural, one {चुने गए {total} आइटम में से {count} का SKU इस साइज़ के बारकोड के लिए बहुत लंबा है। चौड़ा लेबल लें, या उसकी जगह छपा QR कोड स्कैन करें।} other {चुने गए {total} आइटम में से {count} के SKU इस साइज़ के बारकोड के लिए बहुत लंबे हैं। चौड़ा लेबल लें, या उनकी जगह छपा QR कोड स्कैन करें।}}",
     "selectProducts": "प्रोडक्ट और वेरिएंट चुनें",
     "allCategories": "सभी कैटेगरी",
-    "allSubcategories": "सभी सब-कैटेगरी",
+    "category": "कैटेगरी",
     "searchPlaceholder": "नाम, वेरिएंट या SKU से खोजें…",
     "noProducts": "कोई प्रोडक्ट नहीं मिला",
     "selectedCount": "चुने गए — {count, plural, one {{count} आइटम} other {{count} आइटम}}",

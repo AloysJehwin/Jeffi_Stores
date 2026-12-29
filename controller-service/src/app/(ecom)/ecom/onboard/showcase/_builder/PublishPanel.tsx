@@ -6,7 +6,6 @@ import { ExternalLink, Loader2, Rocket } from 'lucide-react'
 import { Zari } from '../../../_ui/motion'
 import { alertCls, noteCls, primaryBtn } from '../../ui'
 import { SHOWCASE_HOST_PREFIX, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
-import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 import Ltr from '@/components/ui/Ltr'
 
@@ -26,6 +25,7 @@ export default function PublishPanel({
   onPublished,
   siteUrl,
   billingHref,
+  price,
 }: {
   site: ClientSite | null
   /** The studio has a page to publish (or the site already has one). */
@@ -37,6 +37,8 @@ export default function PublishPanel({
   siteUrl?: string | null
   /** Where hosting is paid: the site's page by default. */
   billingHref?: string
+  /** What a month costs after the free days, as the owner reads it. Only a draft names it: null elsewhere. */
+  price: string | null
 }) {
   const t = useTranslations('controller.ecom')
   const [busy, setBusy] = useState(false)
@@ -61,7 +63,7 @@ export default function PublishPanel({
   }
 
   const host = site ? `${SHOWCASE_HOST_PREFIX}${site.slug}.jeffistores.in` : null
-  const offer = { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice(), mono: (chunks: ReactNode) => <span className="break-all font-mono text-foreground">{chunks}</span> }
+  const offer = { days: SHOWCASE_TRIAL_DAYS, price: price ?? '', mono: (chunks: ReactNode) => <span className="break-all font-mono text-foreground">{chunks}</span> }
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <Zari className="absolute inset-x-0 top-0" />
@@ -76,9 +78,7 @@ export default function PublishPanel({
               ? t('showcase.publish.changesBody')
               : paused
                 ? t('showcase.publish.pausedBody')
-                : host
-                  ? t.rich('showcase.publish.draftBody', { ...offer, address: host })
-                  : t.rich('showcase.publish.draftBodyNoAddress', offer)}
+                : price && (host ? t.rich('showcase.publish.draftBody', { ...offer, address: host }) : t.rich('showcase.publish.draftBodyNoAddress', offer))}
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-2 sm:max-w-[16rem] sm:items-end">

@@ -32,6 +32,16 @@ describe('OverviewTab (store)', () => {
     expect(screen.getByText('asha@acme.in')).toBeInTheDocument()
   })
 
+  it("links an owner's other businesses, on a store and on a workspace without one", () => {
+    const others = { o1: [{ id: 't2', slug: 'asha-prints', name: 'Asha Prints', services: ['showcase'], status: 'active' }] }
+    const { unmount } = render(<OverviewTab d={d()} owners={[owner]} others={others} />)
+    expect(screen.getByText('Other businesses')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Asha Prints/ })).toHaveAttribute('href', '/tenants/t2')
+    unmount()
+    render(<OverviewTab d={d({ t: { service_types: ['messaging'] }, d: { isStore: false } })} owners={[owner]} others={others} />)
+    expect(screen.getByRole('link', { name: /Asha Prints/ })).toHaveAttribute('href', '/tenants/t2')
+  })
+
   it('names the add-ons chosen at signup', () => {
     render(<OverviewTab d={d({ t: { requested_addons: ['unknown-addon'] } })} owners={[]} />)
     expect(screen.getByText(/unknown-addon \(from the wallet once live\)/)).toBeInTheDocument()

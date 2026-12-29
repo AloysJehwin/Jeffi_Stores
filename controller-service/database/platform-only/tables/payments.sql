@@ -24,3 +24,13 @@ CREATE TABLE IF NOT EXISTS public.platform_invoices (
 ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS export_country character varying(2);
 ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS fira_ref character varying(64);
 ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS ebrc_ref character varying(64);
+
+-- An invoice in the store's own currency: its total in that currency (total_inr is then the rupee value at the day's
+-- rate, inr_rate rupees per unit) and the letter of undertaking it was issued under. None is issued while the console
+-- has no LUT number: the row keeps error 'lut_missing' so the owner's invoices say why.
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS currency character(3) NOT NULL DEFAULT 'INR';
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS total numeric(12,2);
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS inr_rate numeric(14,6) NOT NULL DEFAULT 1;
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS lut_number character varying(32);
+-- A held invoice's charge, as issuePlatformInvoice took it, so it can go out once a letter holds.
+ALTER TABLE public.platform_invoices ADD COLUMN IF NOT EXISTS charge jsonb;

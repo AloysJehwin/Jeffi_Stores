@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
+import { buildWhere, normalizeQuery, sortClause, withColumnSorts } from '@jeffi/list-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { CASH_SALE_ENTITY, CASH_SALE_SORTS } from '@/lib/filters/entities/cash-sale'
 
@@ -25,11 +25,11 @@ export async function GET(request: NextRequest) {
     const params = w.params
     const i = w.nextIdx
 
-    const orderBy = sortClause(searchParams, {
-      sorts: CASH_SALE_SORTS,
-      defaultSql: 'cs.created_at DESC',
-      tiebreak: 'cs.created_at DESC, cs.id DESC',
-    })
+    // The list's own columns sort too.
+    const orderBy = sortClause(
+      searchParams,
+      withColumnSorts({ sorts: CASH_SALE_SORTS, defaultSql: 'cs.created_at DESC', tiebreak: 'cs.created_at DESC, cs.id DESC' }, CASH_SALE_ENTITY)
+    )
 
     const [rows, countRow] = await Promise.all([
       queryMany(

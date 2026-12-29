@@ -10,16 +10,18 @@ import { buildRunning, saveStudioPage } from '@controller/lib/site-studio/sessio
 import { BUDGET_INR, COST } from '@controller/lib/site-studio/allowance'
 import { reload, studioCtx } from '@controller/lib/site-studio/build'
 import { claimCorrection, runCorrection } from '@controller/lib/site-studio/corrections'
+import type { Charged } from '@controller/lib/showcase/price-view'
 import { WALLET_URL } from '@controller/lib/showcase-builder/build'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 180
 
 // The visual editor's "Change with AI" on a Showcase's selection (docs/plans/SITE_EDITOR_PLAN.md phase 4), while the
-// editor is on. Body: { blockId, ids, instruction, priceInr? }. The section is the saved one (the editor saves first),
-// and the change counts as one AI correction: free within the day's allowance, else charged at the price the owner
-// saw (lib/site-studio/corrections.ts). Saved inside the run, compiled again with the page's required parts, so a
-// change that can't be saved isn't charged. Returns the new tree, the ids it changed, the charge and the allowance.
+// editor is on. Body: { blockId, ids, instruction, price? }. The section is the saved one (the editor saves first),
+// and the change counts as one AI correction: free within the week's allowance, else charged at the price the owner
+// saw ({ amount, currency }, or priceInr in rupees: lib/site-studio/corrections.ts). Saved inside the run, compiled
+// again with the page's required parts, so a change that can't be saved isn't charged. Returns the new tree, the ids it
+// changed, the charge and the allowance.
 
 export async function POST(request: NextRequest) {
   if (!(await siteEditorEnabled())) return fail('The visual editor is not switched on', 404)
@@ -40,10 +42,10 @@ export async function POST(request: NextRequest) {
   if (!tree) return fail('That section can’t be changed in the visual editor.', 422)
   const down = await aiUnavailable()
   if (down) return down
-  const claim = await claimCorrection(session, COST.tweak, body?.priceInr)
+  const claim = await claimCorrection(session, COST.tweak, body?.price ?? body?.priceInr)
   if (!claim.ok) return fail(claim.error, claim.status, claim.extra)
   let out: { tree: CodeNode; changed: string[] }
-  let chargedInr = 0
+  let charge: Charged = { chargedInr: 0 }
   try {
     const run = await runCorrection(claim.correction, BUDGET_INR.small, 'Site studio change', async () => {
       const r = await changeSelection(studioCtx(session), { label: String(block.props.label ?? 'Section'), tree, page: 'showcase', key: SHOWCASE_PAGE_KEY, ids, instruction })
@@ -52,12 +54,12 @@ export async function POST(request: NextRequest) {
       return r
     })
     out = run.result
-    chargedInr = run.chargedInr
+    charge = { chargedInr: run.chargedInr, charged: run.charged }
   } catch (err) {
     if (err instanceof PaidGenerationError) return fail(err.message, err.status, { ...err.body(), topUpUrl: WALLET_URL })
     if (err instanceof CodeSectionInvalid) return fail(`That change doesn’t fit the page: ${err.issues[0]?.message ?? 'it no longer works'}. Try saying it another way.`, 422)
     console.error('[studio] design ai failed:', (err as Error).message)
     return aiDownFrom(err) ?? fail('The AI could not make that change. Try saying it another way.', 502)
   }
-  return NextResponse.json({ tree: out.tree, changed: out.changed, chargedInr, allowance: studioView(await reload(session.id)).allowance })
+  return NextResponse.json({ tree: out.tree, changed: out.changed, ...charge, allowance: (await studioView(await reload(session.id))).allowance })
 }

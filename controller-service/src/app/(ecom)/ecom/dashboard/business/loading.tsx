@@ -17,7 +17,7 @@ export default function Loading() {
     >
       <div className="space-y-6 max-md:space-y-4">
         <div className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map(i => <Sk key={i} className="h-28 w-full rounded-2xl" />)}
+          {[0, 1, 2].map(i => <Sk key={i} className="h-28 w-full rounded-2xl max-md:rounded-xl" />)}
         </div>
         <CardLoading title={t('business.checklist.title')}>
           <LinesLoading lines={3} />

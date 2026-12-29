@@ -15,11 +15,23 @@ The code is under the GNU Affero General Public License v3.0, `AGPL-3.0-only` (t
 
 ## Set up the workspace
 
-The services share root config and build together, so you work in an assembled workspace rather than a single repository. You never need Jeffi Stores' own keys: you generate local secrets, and every integration (AWS, payments, shipping, email, SMS, AI) stays off unless you add your own sandbox key. A one-command setup is planned in [workspace#10](https://github.com/Jeffi-ERP/workspace/issues/10); until then, follow these steps.
+The services share root config and build together, so you work in an assembled workspace rather than a single repository. You never need Jeffi Stores' own keys: you generate local secrets, and every integration (AWS, payments, shipping, email, SMS, AI) stays off unless you add your own sandbox key.
 
-You need:
+One command does it, and is safe to run again:
 
-- Node.js 20.6 or later, and npm
+```bash
+git clone https://github.com/Jeffi-ERP/workspace.git jeffi-erp
+cd jeffi-erp
+npm run setup -- --creds offline
+```
+
+It clones every repository into its folder (`oss/assemble.mjs`), installs the packages, writes local settings with throwaway secrets, creates a local database with the schema and the plans, and adds a local admin; then it says how to start. `npm run setup -- --check` reports what is missing without changing anything. On a Mac it offers to install PostgreSQL and Redis with Homebrew; elsewhere, start PostgreSQL with pgvector first (step 2 below) and pass its URL with `--db-url`.
+
+### By hand
+
+The same steps one at a time. You need:
+
+- Node.js 22 (20.19 at least), and npm
 - Docker, for PostgreSQL 16 with the pgvector extension. A local PostgreSQL with pgvector works too. Use a local database only; never point your environment at a shared or production one.
 - `openssl`, to generate secrets
 
@@ -160,7 +172,7 @@ Migrations (`database/migrations/`) are only for destructive or data changes. Na
 
 ## Code style
 
-The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run them against your change; run the same from the workspace root with `node scripts/check-conventions.mjs --repo <name>`. Each service also has a `CLAUDE.md` for coding agents and a code graph in `graphify-out/`.
+The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run them against your change; run the same from the workspace root with `node scripts/check-conventions.mjs --repo <name>`. Each service also has a `CLAUDE.md` for coding agents and a code map in `graphify-out/`, written by the export: `npm run graphify -- query <service> "<question>"` asks it, and `npm run graphify -- uses "<name>"` finds the callers of something in every service.
 
 - Match the surrounding code.
 - Don't reformat files or lines you aren't changing, and don't run Prettier or another formatter over the code. The repositories are deliberately not auto-formatted, and reformatting buries the real change.
@@ -177,7 +189,7 @@ The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run t
 3. Any new push removes `ok-to-test`. A maintainer adds it again after reading the new commits.
 4. Guard fails if the pull request changes managed files: anything under `.github/` or `graphify-out/`, the `LICENSE` file, `docs/CODE_STYLE.md`, and in workspace the `oss/` folder and `CLAUDE.md`. Those files are generated from the upstream repository; propose changes to them in an issue.
 5. Only the owner and the `maintainers` team can merge, and only once the checks pass.
-6. Merging starts a pipeline: **Pre-build** (lint, type check), then **Build** (tests, production build), then an approval stage. Once a maintainer approves, the change is opened as a pull request in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehwin/Jeffi_Stores) and ships with a later release. When that release lands, the export brings it back to the org repository with nothing lost.
+6. Merging starts a pipeline: **Pre-build** (lint, type check), then **Build** (tests, production build), then an approval stage. Once a maintainer approves, the change is opened as a pull request in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehwin/Jeffi_Stores) and ships with a later release. If an earlier contribution from the same repository is still waiting there, yours is added to that pull request as its own commit, with you as its author, and the review starts again. If it doesn't apply there, the repository gets an issue labelled `promotion-failed` and a maintainer brings it in by hand. When that release lands, the export brings it back to the org repository with nothing lost.
 
 ### What a maintainer checks before adding ok-to-test
 

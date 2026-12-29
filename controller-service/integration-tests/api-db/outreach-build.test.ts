@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): the outreach build on real tables. A draft held by the outreach owner wears a ready-made
-// theme at once (no AI), with a working preview token; the brief fills the site's details and starts (here: claims)
-// one background generation; publish refuses before a full design and, after one, puts the site live with its trial,
+// design at once (no AI), with a working preview token; the brief fills the site's details and, once a person has
+// spoken, starts (here: claims) one background run for its words; publish refuses before a full design and, after one, puts the site live with its trial,
 // cuts the preview link to 30 minutes and stores only the claim token's hash. The generation itself is AI and stays
 // mocked (startRun); the unit tests cover it.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
@@ -78,7 +78,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(s.page.order.length).toBeGreaterThan(3)
     expect(s.theme).toBeTruthy()
     const session = (await cp.query(`SELECT direction, generated_at, free_used_at, spent_inr FROM site_studio_sessions WHERE site_id = $1`, [siteId])).rows[0]
-    expect(session.direction.id).toMatch(/^theme:glass\./)
+    expect(session.direction.id).toMatch(/^design:/)
     expect([session.generated_at, session.free_used_at, Number(session.spent_inr)]).toEqual([null, null, 0])
     const token = new URL(r.previewUrl).searchParams.get('t')
     expect(await previewToken.verifyShowcasePreviewToken(token)).toMatchObject({ siteId })
@@ -182,8 +182,11 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     await holder(systemOwnerId)
   }, 30_000)
 
-  it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {
-    const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } })
+  it('fills the site from the brief at once and starts one generation as soon as a person says what they do', async () => {
+    // What a list or a form brought in only fills the page: the words wait until somebody has spoken.
+    expect(await build.mergeBrief(contactId, { whatTheyDo: 'Bakery' })).toMatchObject({ building: false, design: 'sketch' })
+    expect(startRun).not.toHaveBeenCalled()
+    const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } }, undefined, { source: 'call' })
     expect(first).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false, owned: false })
     expect((await site()).business).toMatchObject({ tagline: 'Eggless cakes and fresh breads, baked every morning', hours: 'Tue-Sun 8am-9pm', phone: '9822012345' })
     let c = await contact()
@@ -191,14 +194,16 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(startRun).toHaveBeenCalledTimes(1)
     expect(startRun).toHaveBeenCalledWith(contactId, c.extra.build.runId)
 
-    // A detail while it runs is queued behind it, not a second generation.
-    const second = await build.mergeBrief(contactId, { audience: 'Families and offices in Kothrud' })
+    // A detail while it runs goes onto the page; the words are not written again for it.
+    const second = await build.mergeBrief(contactId, { audience: 'Families and offices in Kothrud' }, undefined, { source: 'call' })
     expect(second.building).toBe(true)
     c = await contact()
     expect(c.extra.brief).toMatchObject({ audience: 'Families and offices in Kothrud', contact: { phone: '9822012345' } })
-    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1, queued: true })
+    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1, queued: false })
     expect(startRun).toHaveBeenCalledTimes(1)
-    expect((await kinds()).map((e: any) => e.kind)).toEqual(expect.arrayContaining(['build_started', 'build_queued']))
+    const said = (await kinds()).map((e: any) => e.kind)
+    expect(said).toContain('build_started')
+    expect(said).not.toContain('build_queued')
     await expect(build.publish(contactId)).rejects.toMatchObject({ code: 'building' })
   }, 60_000)
 
@@ -209,17 +214,22 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     const r = await build.publish(contactId)
     const s = await site()
     expect(r.liveUrl).toContain(`site-${s.slug}`)
-    expect(r.claimUrl).toMatch(/\/claim\/[0-9a-z]+\.[A-Za-z0-9_-]{43}$/)
+    // The owner's link: the sign-in that knows their number and lands on the claim.
+    const { readSignInLink } = await import('@controller/lib/ecom/sign-in-link')
+    const link = await readSignInLink(new URL(r.claimUrl!).searchParams.get('k'))
+    expect(link).toMatchObject({ phone, next: expect.stringMatching(/^\/claim\/[0-9a-z]+\.[A-Za-z0-9_-]{43}$/) })
+    const token = link!.next!.split('/claim/')[1]
     expect(s.status).toBe('live')
     expect(new Date(s.trial_ends_at).getTime()).toBeGreaterThan(Date.now() + 6 * 86400_000)
     const c = await contact()
     expect(c.status).toBe('published')
-    expect(c.claim_token_hash).toBe(crypto.createHash('sha256').update(r.claimUrl!.split('/claim/')[1]).digest('hex'))
+    expect(c.claim_token_hash).toBe(crypto.createHash('sha256').update(token).digest('hex'))
     const tokens = (await cp.query(`SELECT expires_at FROM showcase_preview_tokens WHERE site_id = $1 AND revoked_at IS NULL`, [siteId])).rows
     for (const t of tokens) expect(new Date(t.expires_at).getTime()).toBeLessThanOrEqual(Date.now() + 31 * 60_000)
     const published = (await kinds()).find((e: any) => e.kind === 'published')
     expect(published.data).toMatchObject({ liveUrl: r.liveUrl, first: true })
-    expect(JSON.stringify(published.data)).not.toContain(r.claimUrl!.split('/claim/')[1])
+    expect(JSON.stringify(published.data)).not.toContain(token)
+    expect(JSON.stringify(published.data)).not.toContain('signin')
   }, 60_000)
 
   it("counts a workflow's lead whose site went live as converted, though its status stays new", async () => {

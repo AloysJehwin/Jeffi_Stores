@@ -18,7 +18,7 @@ export function inr(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '–'
   const a = Math.abs(n)
   const body = a >= 100 || Number.isInteger(a) ? Math.round(a).toLocaleString('en-IN') : a.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return `${n < 0 && body !== '0' && body !== '0.00' ? '−' : ''}Rs ${body}`
+  return `${n < 0 && body !== '0' && body !== '0.00' ? '−' : ''}₹${body}`
 }
 
 /** "1 top-up", "3 top-ups". */

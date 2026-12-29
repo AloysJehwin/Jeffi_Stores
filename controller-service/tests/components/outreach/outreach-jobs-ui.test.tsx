@@ -172,6 +172,17 @@ describe('JobDetailClient', () => {
     expect(await screen.findByText('Job not found')).toBeTruthy()
   })
 
+  it('keeps the outcome out of the top on a phone (it stays in the fields) and asks in a dialog before cancelling', async () => {
+    routes = { [`GET ${B}/jobs/j1`]: () => detail({ job: { status: 'queued', outcome: 'interested' } }) }
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel job' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('nothing more is sent')
+    const badges = screen.getAllByText('interested')
+    expect(badges.some(b => !!b.closest('.max-md\\:hidden'))).toBe(true)
+    expect(badges.some(b => !b.closest('.max-md\\:hidden'))).toBe(true)
+  })
+
   it('Back calls onBack', async () => {
     routes = { [`GET ${B}/jobs/j1`]: () => detail() }
     const onBack = vi.fn()

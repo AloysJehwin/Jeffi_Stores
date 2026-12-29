@@ -38,7 +38,7 @@ describe('ProductMobileDetailBody', () => {
       const { unmount } = render(<ProductMobileDetailBody product={row} />)
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
       await new Promise(r => setTimeout(r))
-      expect(screen.getByText('Rs. 23.60')).toBeInTheDocument()
+      expect(screen.getByText('₹23.60')).toBeInTheDocument()
       expect(screen.queryByText('Selling Units')).toBeNull()
       unmount()
     }

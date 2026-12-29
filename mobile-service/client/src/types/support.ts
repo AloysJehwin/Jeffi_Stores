@@ -1,4 +1,5 @@
 // Support chat (Support 2.0) types: a mirror of controller-service/src/lib/support/types.ts. Keep in step.
+import { LOCALE_INFO } from '@jeffi/i18n'
 
 export type SupportSender = 'customer' | 'admin' | 'ai' | 'bot' | 'system'
 export type SupportChannel = 'web' | 'app' | 'whatsapp'
@@ -126,6 +127,7 @@ export function isActive(lastSeenAt: string | null | undefined, now = Date.now()
   return !!lastSeenAt && now - new Date(lastSeenAt).getTime() < PRESENCE_TTL_MS
 }
 
+// Every shop language (Arabic and Urdu read right to left) and India's other big ones, as on the web.
 export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: string }> = [
   { code: 'en', label: 'English', native: 'English' },
   { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
@@ -139,10 +141,14 @@ export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: str
   { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
   { code: 'ur', label: 'Urdu', native: 'اردو' },
   { code: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ' },
+  ...(['es', 'pt', 'fr', 'de', 'id', 'ar'] as const).map(code => ({ code, label: LOCALE_INFO[code].english, native: LOCALE_INFO[code].label })),
 ]
 
 export const isSupportLanguage = (code: unknown): code is string =>
   typeof code === 'string' && SUPPORT_LANGUAGES.some(l => l.code === code)
+
+/** The first of these that is a chat language: the choice remembered, then the app's, then the phone's. */
+export const firstSupportLanguage = (...codes: Array<string | null | undefined>): string | null => codes.find(isSupportLanguage) ?? null
 
 export const languageLabel = (code: string | null | undefined) =>
   SUPPORT_LANGUAGES.find(l => l.code === code)?.label ?? code ?? ''

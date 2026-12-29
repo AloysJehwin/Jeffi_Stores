@@ -91,8 +91,8 @@ beforeEach(() => {
   cpQuery.mockImplementation(async (sql: string, p: any[] = []) => {
     if (sql.includes('SELECT own_razorpay FROM tenants')) return { rows: [{ own_razorpay: ownFlag }] }
     if (sql.includes('INSERT INTO tenant_transactions')) return { rows: [txnRow(p)] }
-    if (sql.includes('razorpay_linked_account_id') && sql.includes('FROM tenants t'))
-      return { rows: [{ razorpay_linked_account_id: 'acc_store', daily_payout: false, own_delhivery: false, status: 'active' }] }
+    if (sql.includes('AS linked_account_id FROM tenants t')) return { rows: [{ linked_account_id: 'acc_store' }] }
+    if (sql.includes('SELECT daily_payout')) return { rows: [{ daily_payout: false, own_delhivery: false, status: 'active' }] }
     if (sql.includes('UPDATE tenant_transactions'))
       return { rows: [{ ...txnRow([STORE.tenantId, 'x', 118, 'razorpay_route', false, 'pay_1']), transfer_id: 'trf_1', tenant_share: 112, status: 'split' }] }
     return { rows: [] }

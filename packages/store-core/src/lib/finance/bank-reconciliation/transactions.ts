@@ -1,8 +1,10 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
+import { splitFilterValues } from '@jeffi/list-filters'
 import {
   BANK_CATEGORIES,
+  BANK_CHANNELS,
   MATCH_STATUSES,
   recordHref,
   type BankCategory,
@@ -26,8 +28,10 @@ export interface TxnFilter {
   importId?: string | null
   from?: string | null
   to?: string | null
-  status?: BankMatchStatus | 'open' | null
+  /** One or more match states (or `open`), pipe-joined. */
+  status?: string | null
   direction?: 'in' | 'out' | null
+  /** One or more channels, pipe-joined. */
   channel?: string | null
   q?: string | null
   page?: number
@@ -82,6 +86,8 @@ const FROM = `bank_transactions t JOIN bank_accounts a ON a.id = t.account_id
   LEFT JOIN LATERAL (SELECT m.record_type, m.record_id, COUNT(*) OVER () AS n FROM bank_matches m
                       WHERE m.bank_transaction_id = t.id ORDER BY m.matched_at LIMIT 1) fl ON true`
 
+const OPEN_STATES = ['unmatched', 'suggested', 'partial']
+
 function where(f: TxnFilter, params: unknown[]): string {
   const p = (v: unknown) => `$${params.push(v)}`
   const conds: string[] = []
@@ -89,11 +95,12 @@ function where(f: TxnFilter, params: unknown[]): string {
   if (f.importId) conds.push(`t.import_id = ${p(f.importId)}::uuid`)
   if (isIsoDate(f.from)) conds.push(`t.txn_date >= ${p(f.from)}::date`)
   if (isIsoDate(f.to)) conds.push(`t.txn_date <= ${p(f.to)}::date`)
-  if (f.status === 'open') conds.push(`t.match_status IN ('unmatched','suggested','partial')`)
-  else if (f.status && MATCH_STATUSES.includes(f.status)) conds.push(`t.match_status = ${p(f.status)}`)
+  const states = [...new Set(splitFilterValues(f.status, { commas: true }).flatMap(s => (s === 'open' ? OPEN_STATES : MATCH_STATUSES.includes(s as BankMatchStatus) ? [s] : [])))]
+  if (states.length) conds.push(`t.match_status = ANY(${p(states)}::text[])`)
   if (f.direction === 'in') conds.push('t.credit_paise > 0')
   if (f.direction === 'out') conds.push('t.debit_paise > 0')
-  if (f.channel) conds.push(`t.channel = ${p(f.channel)}`)
+  const channels = splitFilterValues(f.channel, { commas: true }).filter(c => (BANK_CHANNELS as readonly string[]).includes(c))
+  if (channels.length) conds.push(`t.channel = ANY(${p(channels)}::text[])`)
   const q = f.q?.trim().slice(0, 80)
   if (q) {
     const like = p(`%${esc(q)}%`)

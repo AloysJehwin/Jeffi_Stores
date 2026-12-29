@@ -120,3 +120,52 @@ export const SAMPLE_CHAT: Record<OutreachLanguage, [they: string, you: string][]
     ['સારું, જોઈને કહીશ.', 'નિરાંતે જોજો, ને કંઈ બદલવું હોય તો મને કહી દેજો. Thank you, આવજો!'],
   ],
 }
+
+// The short call's own rows: they say yes to the link, then cannot look at it now.
+const SHORT_ROWS: Record<OutreachLanguage, [they: string, you: string][]> = {
+  en: [
+    ['Haan, send it.', "Sending it now, to this number. If anything on it is wrong, just tell me."],
+    ["I can't look now, I'm with a customer.", 'No problem, look later. Shall I put it live already? You can change anything after.'],
+  ],
+  hi: [
+    ['हाँ, भेज दो।', 'अभी भेज रही हूँ, इसी number पे। उसमें कुछ गलत लगे तो बस बता दीजिएगा।'],
+    ['अभी नहीं देख सकता, customer है।', 'कोई बात नहीं, बाद में देख लीजिए। Live कर दूँ अभी? बाद में भी कुछ भी बदल सकते हैं।'],
+  ],
+  ta: [
+    ['சரி, அனுப்புங்க.', 'இப்போவே இந்த number-க்கு அனுப்புறேன். அதுல ஏதாவது தப்பா இருந்தா சொல்லுங்க.'],
+    ['இப்போ பாக்க முடியாது, customer இருக்காங்க.', 'பரவால்லங்க, அப்புறம் பாருங்க. இப்போவே live பண்ணிடட்டுமா? அப்புறமும் எதை வேணாலும் மாத்திக்கலாம்.'],
+  ],
+  te: [
+    ['సరే, పంపండి.', 'ఇప్పుడే ఈ number కి పంపిస్తున్నా. అందులో ఏమైనా తప్పుంటే చెప్పండి.'],
+    ['ఇప్పుడు చూడలేను, customer ఉన్నారు.', 'పర్లేదండి, తర్వాత చూడండి. ఇప్పుడే live చేసేయనా? తర్వాత కూడా ఏదైనా మార్చుకోవచ్చు.'],
+  ],
+  kn: [
+    ['ಸರಿ, ಕಳ್ಸಿ.', 'ಈಗ್ಲೇ ಇದೇ number ಗೆ ಕಳಿಸ್ತೀನಿ. ಅದ್ರಲ್ಲಿ ಏನಾದ್ರೂ ತಪ್ಪಿದ್ರೆ ಹೇಳಿ.'],
+    ['ಈಗ ನೋಡೋಕಾಗಲ್ಲ, customer ಇದಾರೆ.', 'ಪರ್ವಾಗಿಲ್ಲ, ಆಮೇಲೆ ನೋಡಿ. ಈಗ್ಲೇ live ಮಾಡ್ಬಿಡ್ಲಾ? ಆಮೇಲೂ ಏನು ಬೇಕಾದ್ರೂ ಬದಲಾಯಿಸ್ಬೋದು.'],
+  ],
+  ml: [
+    ['ശരി, അയച്ചോ.', 'ഇപ്പൊ തന്നെ ഈ number-ലേക്ക് അയക്കുവാ. അതിൽ എന്തെങ്കിലും തെറ്റുണ്ടെങ്കിൽ പറഞ്ഞാ മതി.'],
+    ['ഇപ്പൊ നോക്കാൻ പറ്റില്ല, customer ഉണ്ട്.', 'കുഴപ്പമില്ല, പിന്നെ നോക്കിയാ മതി. ഇപ്പൊ തന്നെ live ആക്കട്ടെ? പിന്നെയും എന്തും മാറ്റാം.'],
+  ],
+  mr: [
+    ['हो, पाठवा.', 'आत्ताच याच number वर पाठवते. त्यात काही चुकीचं वाटलं तर सांगा.'],
+    ['आत्ता बघू शकत नाही, customer आहे.', 'हरकत नाही, नंतर बघा. आत्ताच live करू का? नंतरही काहीही बदलता येईल.'],
+  ],
+  bn: [
+    ['হ্যাঁ, পাঠিয়ে দিন।', 'এখনই এই number-এ পাঠাচ্ছি। ওতে কিছু ভুল থাকলে বলে দেবেন।'],
+    ['এখন দেখতে পারব না, customer আছে।', 'কোনো অসুবিধা নেই, পরে দেখে নেবেন। এখনই live করে দিই? পরেও যা খুশি বদলানো যাবে।'],
+  ],
+  gu: [
+    ['હા, મોકલી દો.', 'હમણાં જ આ જ number પર મોકલું છું. એમાં કંઈ ખોટું લાગે તો કહી દેજો.'],
+    ['હમણાં જોઈ શકું એમ નથી, customer છે.', 'કંઈ વાંધો નહીં, પછી જોઈ લેજો. હમણાં જ live કરી દઉં? પછી પણ કંઈ પણ બદલી શકાય.'],
+  ],
+}
+
+// Of the long call: free and later money (1), person or AI (7), busy (8), the goodbye (9). Not the price (team answers it
+// there), the details asked one after the other, or the website's language: a short call asks none of them.
+const KEPT = [1, 7, 8, 9]
+
+/** A short call (a skill with the offer opening): yes to the link, nothing asked that is known, going live asked on the call. */
+export const SHORT_CHAT = Object.fromEntries(
+  (Object.keys(SAMPLE_CHAT) as OutreachLanguage[]).map(l => [l, [...SHORT_ROWS[l], ...KEPT.map(i => SAMPLE_CHAT[l][i])]]),
+) as Record<OutreachLanguage, [they: string, you: string][]>

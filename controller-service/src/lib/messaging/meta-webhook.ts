@@ -9,6 +9,7 @@ import { editMessageByProviderSid, revokeMessageByProviderSid } from '@/lib/supp
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { cloudMessagePayloads, cloudMessageText, handleInboundWhatsApp, handleWhatsAppEcho, handleWhatsAppReaction, importWhatsAppHistory, type InboundMedia } from '@controller/lib/support/inbound'
+import { contactsFromCloud, locationFromCloud } from '@controller/lib/outreach/reply-media'
 
 // The Meta Cloud API webhook for stores' own WhatsApp numbers (Settings > WhatsApp): one entry per WABA, each change
 // routed to the store that owns the number (phone_number_id / waba_id on its tenant_messaging_senders row).
@@ -165,7 +166,7 @@ async function onTeamMessages(value: Value): Promise<void> {
     if (m.type === 'reaction' || m.type === 'edit' || m.type === 'revoke' || SKIP_TYPES.has(m.type)) continue
     try {
       const profileName = value.contacts?.find(c => c.wa_id === m.from)?.profile?.name ?? null
-      await handleTeamWhatsApp({ provider: 'meta', providerSid: m.id, from: `+${digits(m.from)}`, text: cloudMessageText(m), profileName, media: mediaOf(m) })
+      await handleTeamWhatsApp({ provider: 'meta', providerSid: m.id, from: `+${digits(m.from)}`, text: cloudMessageText(m), profileName, media: mediaOf(m), location: locationFromCloud(m), contacts: contactsFromCloud(m) })
     } catch (err) {
       console.error('[meta-whatsapp] team message failed', err instanceof Error ? err.message : err)
     }

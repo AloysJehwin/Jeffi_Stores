@@ -13,6 +13,8 @@ import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
 import CouponField from '../_ui/CouponField'
 import { AddonCouponNote, PlanCouponLine } from '../_ui/CouponBill'
+import ListPrice from '../_ui/ListPrice'
+import { listPrice } from '@controller/lib/region/list-price'
 import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 import { useToast } from '@/contexts/ToastContext'
 import { PhoneInput } from '../_ui/phone'
@@ -30,6 +32,8 @@ import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
 import SiteStudio, { summaryAfter, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
 import SiteBuildBanner, { buildBannerHidden } from './_studio/SiteBuildBanner'
+import { useLeavePaid } from './_studio/leave-paid'
+import { designPaidFor, paidSomething, siteGap } from './_studio/site-step'
 import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
@@ -65,6 +69,7 @@ import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
 import { contactText, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
 import { defaultContact } from '@controller/lib/domains/contact'
 import Ltr from '@/components/ui/Ltr'
+import { storeSlug } from '../_ui/store-name'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Plan {
@@ -78,11 +83,13 @@ type Interval = 'monthly' | 'yearly'
 const STEPS = WIZARD_STEPS
 const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.8)' }
 
-/** A draft's site choice. Drafts from before it was saved: skipped → self, an AI site or brief → ai, else the theme. */
-function initSiteMode(s: { mode?: string; skip?: boolean; description?: string; studio?: unknown }): SiteMode {
+/** A draft's site choice: none on a new application. Drafts without one: skipped → self, a theme's site → theme, an
+ *  AI site or brief → ai. */
+function initSiteMode(s: { mode?: string; skip?: boolean; description?: string; studio?: { theme?: boolean } }): SiteMode | null {
   if (s.mode === 'ai' || s.mode === 'theme' || s.mode === 'self') return s.mode
   if (s.skip) return 'self'
-  return s.studio || (s.description ?? '').trim().length >= 10 ? 'ai' : 'theme'
+  if (s.studio) return s.studio.theme ? 'theme' : 'ai'
+  return (s.description ?? '').trim().length >= 10 ? 'ai' : null
 }
 
 const S = Object.fromEntries(WIZARD_STEPS.map(s => [s.key, s.id])) as Record<WizardStepKey, number>
@@ -120,18 +127,6 @@ interface RestoreArchive {
 }
 const RESTORE_ITEMS = ['database', 'media', 'config'] as const
 
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    // 'Café' → 'cafe': NFKD splits off the accent, which is then dropped.
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 63)
-}
-
 // ── Main Wizard ────────────────────────────────────────────────────────────────
 export default function OnboardWizard({
   owner,
@@ -144,6 +139,7 @@ export default function OnboardWizard({
   upgrade,
   computeEnabled = false,
   usdRate = null,
+  yearlyMonths,
 }: {
   /** Shown in the rail with the sign-out button. */
   owner: { email: string; name: string | null }
@@ -163,6 +159,8 @@ export default function OnboardWizard({
   reusingPreviousDetails?: boolean
   /** Rupees to the dollar: outside India the plan's price also reads in dollars, as a guide. */
   usdRate?: number | null
+  /** The months a year paid at once costs (billing's YEARLY_MULTIPLIER, the price book's yearlyMonths). */
+  yearlyMonths: number
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
@@ -312,12 +310,13 @@ export default function OnboardWizard({
   const [brandErr, setBrandErr] = useState<string | null>(null)
   const [legalsAccepted, setLegalsAccepted] = useState(init.legalsAccepted ?? false)
 
-  // Your site (site.mode): a ready-made theme (the default; one not applied here is the default theme once live), the
-  // AI Site Studio (site_studio_sessions), or our standard pages. A studio site is installed after go-live. The brief is
+  // Your site (site.mode): a ready-made theme (one paid for and not applied here is the default theme once live), the
+  // AI Site Studio (site_studio_sessions), or our standard design; none chosen on a new application. A theme or the AI's
+  // design is paid for in the step. A studio site is installed after go-live. The brief is
   // kept on the draft too: in AI mode without a built site, the store's AI builds one from it once live. A site
   // already built stays on the draft (site.studio), so the Review row reads it before the studio is opened again.
   const initSite = (init.site ?? {}) as { mode?: string; skip?: boolean; description?: string; references?: string[]; studio?: { pages?: number; style?: string | null; theme?: boolean } }
-  const [siteMode, setSiteMode] = useState<SiteMode>(() => initSiteMode(initSite))
+  const [siteMode, setSiteMode] = useState<SiteMode | null>(() => initSiteMode(initSite))
   const [studio, setStudio] = useState<StudioSummary>({
     free: null,
     ready: !!initSite.studio,
@@ -388,30 +387,38 @@ export default function OnboardWizard({
     }
     return c.database || c.media || c.config ? c : undefined
   }, [restoreArchive, restorePick])
+  // The earlier store's site comes back with its data: no design to choose or pay for.
+  const siteBack = restoreArchive ? !!restoreChoice?.database : !!restoreBackup && restoreOptIn
 
-  const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : slugify(displayName)
+  const effectiveSlug = upgrade ? upgrade.slug : slugEdited ? slug : storeSlug(displayName)
   const selectedPlan = plans.find(p => p.slug === planSlug)
   const monthly = Number(selectedPlan?.monthly_price_inr ?? 0)
   // The configurator only runs on the Plan step; a draft resumed past it keeps what was chosen there.
   const chosenSpec = compute?.spec ?? init.computeSpec ?? null
   const totalMonth: number | null = compute?.total?.total ?? (typeof init.priceInrMonth === 'number' ? init.priceInrMonth : null)
   const inr = (n: number) => formatPlatformMoney(Math.round(n), { fractionDigits: 0 })
-  // Yearly is charged once a year at 10× the month (2 months free).
+  // As charged and as the pricing page shows it: the month in whole rupees; a year paid at once is yearlyMonths of them.
+  const monthCharge = totalMonth == null ? null : Math.round(totalMonth)
+  const yearCharge = monthCharge == null ? null : monthCharge * yearlyMonths
+  const shownCharge = interval === 'yearly' ? yearCharge : monthCharge
+  // The regular price struck through above it, as on the pricing page: a year's is twelve regular months.
+  const listMonth = monthCharge == null ? null : listPrice(monthCharge)
+  const shownList = listMonth == null ? null : interval === 'yearly' ? listMonth * 12 : listMonth
   const priceLabel =
-    totalMonth == null
+    monthCharge == null || yearCharge == null
       ? null
       : interval === 'yearly'
         ? abroad
-          ? t('onboard.intl.plan.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
-          : t('onboard.wizard.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
+          ? t('onboard.intl.plan.priceYearly', { year: inr(yearCharge), month: inr(yearCharge / 12) })
+          : t('onboard.wizard.priceYearly', { year: inr(yearCharge), month: inr(yearCharge / 12) })
         : abroad
-          ? t('compute.perMonth', { price: inr(totalMonth) })
-          : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
-  const usd = abroad && usdRate && totalMonth != null ? t('pricing.usd.approx', { amount: usdText(interval === 'yearly' ? totalMonth * 10 : totalMonth, usdRate, locale) }) : null
+          ? t('compute.perMonth', { price: inr(monthCharge) })
+          : t('onboard.wizard.priceMonthly', { price: inr(monthCharge) })
+  const usd = abroad && usdRate && shownCharge != null ? t('pricing.usd.approx', { amount: usdText(shownCharge, usdRate, locale) }) : null
 
   // ── Auto-save draft ──────────────────────────────────────────────────────────
   const autosave = useCallback(
-    async (nextStep: number, kybNow: KybState = kyb) => {
+    async (nextStep: number, kybNow: KybState = kyb, siteNow: SiteMode | null = siteMode) => {
       setSaving(true)
       const data = {
         stepId: WIZARD_STEPS[nextStep].key,
@@ -450,8 +457,8 @@ export default function OnboardWizard({
         sealUrl,
         legalsAccepted,
         site: {
-          mode: siteMode,
-          skip: siteMode === 'self',
+          ...(siteNow ? { mode: siteNow } : {}),
+          skip: siteNow === 'self',
           description: studio.description.trim(),
           style: 'auto',
           references: studio.references.filter(r => HTTPS_URL.test(r)).slice(0, 3),
@@ -533,11 +540,11 @@ export default function OnboardWizard({
     if (regionLoaded && waitlisted && step > S.plan) setStep(S.plan)
   }, [regionLoaded, waitlisted, step])
 
-  async function goTo(target: number) {
+  async function goTo(target: number, site?: SiteMode) {
     // Outside India, nothing past the Plan step until sign-ups there open; and no GST step, so moving onto it moves past it.
     const next = abroad && target === S.gst ? target + (target > step ? 1 : -1) : target
     if (waitlisted && next > S.plan) return
-    await autosave(next)
+    await autosave(next, undefined, site)
     setStep(next)
     setFurthest(f => Math.max(f, next))
   }
@@ -695,8 +702,23 @@ export default function OnboardWizard({
     return licence ? complianceText(licence, t) : storeDetailsProblem(details, t, country)
   }, [abroad, country, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
+  // Our standard design over one that is paid for: asked once, here or by the submit route, which knows of a payment
+  // made on another device.
+  const leavePaid = useLeavePaid()
+  const leftPaid = useRef(false)
+  async function chooseSite(next: SiteMode, to = step) {
+    if (next !== 'self') leftPaid.current = false
+    else if (siteMode !== 'self' && paidSomething(studio)) {
+      if (!(await leavePaid())) return
+      leftPaid.current = true
+    }
+    setSiteMode(next)
+    // Saved at once: a design paid for right after is never left without its choice on the draft.
+    void (to === step ? autosave(step, undefined, next) : goTo(to, next))
+  }
+
   // ── Final submit ─────────────────────────────────────────────────────────────
-  async function submit() {
+  async function submit(): Promise<void> {
     const domainIssue = domainPick ? contactText(domainContact, t, country) : null
     if (domainIssue) {
       showToast(t('onboard.wizard.domainContactProblem', { problem: domainIssue }), 'error')
@@ -704,6 +726,8 @@ export default function OnboardWizard({
     }
     setBusy(true)
     try {
+      // The submit route and the store's setup read the design's choice from the draft.
+      await autosave(step)
       const res = await fetch('/api/ecom/onboard/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -737,6 +761,7 @@ export default function OnboardWizard({
           legalsAccepted,
           restorePreviousData: restoreBackup && !restoreBackup.archive ? restoreOptIn : undefined,
           restore: restoreChoice,
+          withoutDesign: leftPaid.current || undefined,
           domain: domainPick ? { name: domainPick.name, contact: domainContact } : undefined,
           // Only outside India: an Indian application stays exactly as it was. No Indian licences, couriers, Route
           // payouts or own Razorpay there (IntlOnboardSchema), whatever an earlier choice of country left set.
@@ -760,6 +785,18 @@ export default function OnboardWizard({
       })
       const data = await res.json()
       if (!res.ok) {
+        // The design chosen in Your site isn't paid for (another tab changed it, say): back to that step.
+        if (data.code === 'design_unpaid') {
+          showToast(t('onboard.wizard.issue.designUnpaid'), 'error')
+          void goTo(stepIndex('site'))
+          return
+        }
+        if (data.code === 'design_unused') {
+          leftPaid.current = await leavePaid(data.error)
+          if (leftPaid.current) return await submit()
+          void goTo(stepIndex(siteBack ? 'store' : 'site'))
+          return
+        }
         showToast(data.code === 'signup_country_closed' ? t('onboard.region.closed') : data.error || t('onboard.wizard.submitFailed'), 'error')
         return
       }
@@ -849,6 +886,7 @@ export default function OnboardWizard({
     }
   }, [wh.originPincode, abroad, t])
 
+  const siteGapNow = siteBack ? null : siteGap(siteMode, studio)
   /** Whether a step has what it needs; Continue follows the current one, Review checks them all. */
   function stepDone(k: WizardStepKey): boolean {
     switch (k) {
@@ -858,7 +896,7 @@ export default function OnboardWizard({
       case 'store':
         return !storeIssue
       case 'site':
-        return siteMode !== 'ai' || studio.ready || studio.description.trim().length >= 10
+        return !siteGapNow
       case 'business':
         return abroad ? !intlBusinessIssue(kyb, country) : !businessIssue(kyb)
       // A GSTIN only when registered: a business below the threshold says why and uploads a registration proof
@@ -885,12 +923,54 @@ export default function OnboardWizard({
   const canNext = () => stepDone(key)
   /** What keeps a step from done, for the steps that can say. */
   const issueOf = (k: WizardStepKey): string | null =>
-    k === 'store' ? storeIssue : k === 'business' ? (abroad ? intlBusinessIssue(kyb, country, t) : businessIssue(kyb, t)) : k === 'gst' && !abroad ? gstIssue(kyb, t) : null
+    k === 'store'
+      ? storeIssue
+      : k === 'business'
+        ? abroad
+          ? intlBusinessIssue(kyb, country, t)
+          : businessIssue(kyb, t)
+        : k === 'gst' && !abroad
+          ? gstIssue(kyb, t)
+          : k === 'site' && siteGapNow === 'choose'
+            ? t('onboard.wizard.issue.siteChoose')
+            : k === 'site' && siteGapNow === 'pay'
+              ? studio.pay === 'theme'
+                ? t('onboard.wizard.issue.sitePayOrTheme')
+                : t('onboard.wizard.issue.sitePay')
+              : null
   const stepIssue = issueOf(key)
+  // A theme or the AI's design chosen and not paid for, or none chosen: the standard design is one click away. With a
+  // theme paid for and the AI's design not, that theme is.
+  const standardWay = key === 'site' && (siteGapNow === 'choose' || siteGapNow === 'pay')
+  const themeWay = siteGapNow === 'pay' && studio.pay === 'theme'
 
   const isLast = step === REVIEW
-  // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say).
-  const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key)) : []
+  // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say). Your
+  // site waits quietly while the studio is read.
+  const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key) && !(s.key === 'site' && siteGapNow === 'wait')) : []
+  const designPaid = !siteBack && designPaidFor(siteMode, studio)
+  /** Review's "Your site" row: which design, and that it is paid for. */
+  function siteRow(): string {
+    const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ')
+    const paid = designPaid && t('onboard.wizard.value.designPaid')
+    if (siteBack) return t('onboard.wizard.value.siteRestored')
+    if (!siteMode) return '—'
+    if (siteMode === 'self') return t('onboard.wizard.value.siteStandard')
+    if (studio.ready)
+      return join(
+        studio.themed
+          ? studio.style
+            ? t('onboard.wizard.value.siteThemed', { style: studio.style, count: studio.pages })
+            : t('onboard.wizard.value.siteReadyMade', { count: studio.pages })
+          : join(t('onboard.wizard.value.siteStudio', { count: studio.pages }), studio.style),
+        paid
+      )
+    if (studio.building) return join(t('onboard.wizard.value.siteAiPaid'), studio.style, paid)
+    if (siteGapNow === 'pay') return t('onboard.wizard.value.siteUnpaid')
+    if (siteMode === 'theme') return join(t('onboard.wizard.value.siteDefault'), paid)
+    if (studio.pay === 'paid') return join(studio.aiOut ? t('onboard.wizard.value.siteAiPaidBack') : join(t('onboard.wizard.value.siteAiUnfinished'), paid), studio.style)
+    return join(t('onboard.wizard.value.siteAi'), studio.saved && studio.style)
+  }
 
   const steps = localizeSteps(STEPS, t, abroad).map(s => (s.icon === 'site' && studio.building ? { ...s, busy: true } : s))
   useEffect(() => {
@@ -926,16 +1006,17 @@ export default function OnboardWizard({
       saving={saving}
     >
       <div className="w-full min-w-0">
-        <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
+        {/* The welcome gift is about the site's design: none once a design is chosen or paid for. */}
+        {!siteMode && !siteBack && !paidSomething(studio) && <GiftCard seen={giftSeen} onSeen={onGiftSeen} />}
         {/* Your site and Review show the build themselves. */}
-        <SiteBuildBanner hidden={buildBannerHidden(siteMode, key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
+        <SiteBuildBanner hidden={buildBannerHidden(siteMode ?? 'self', key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
         <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
           // i18n-keys: controller.ecom.onboard.wizard.head.*, controller.ecom.onboard.intl.head.*
           title={t(`${headKey}.title`)}
           description={t(`${headKey}.description`, { amount: formatPlatformMoney(1, { fractionDigits: 0 }) })}
-          actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} pay={studio.pay} /> : undefined}
+          actions={key === 'site' && siteMode === 'ai' && !siteBack ? <FreeChip free={studio.free} pay={studio.pay} /> : undefined}
         />
 
           {/* ── Restore banner (returning owner with a prior backup) ── */}
@@ -1005,7 +1086,7 @@ export default function OnboardWizard({
               ) : (
               <>
               {reusingPreviousDetails && (
-                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
+                <div className="mb-6 rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
                   <p className="text-sm text-foreground">
                     {t('onboard.wizard.plan.carriedTitle')}
                   </p>
@@ -1018,7 +1099,7 @@ export default function OnboardWizard({
               <Card title={t('onboard.wizard.plan.card')} className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
               <div className="space-y-6">
               <Segmented<Interval> ariaLabel={t('onboard.wizard.plan.intervalAria')} value={interval} onChange={setInterval}
-                options={[{ value: 'monthly', label: t('onboard.wizard.plan.monthly') }, { value: 'yearly', label: t('onboard.wizard.plan.yearly'), count: t('onboard.wizard.plan.saveTwo') }]} />
+                options={[{ value: 'monthly', label: t('onboard.wizard.plan.monthly') }, { value: 'yearly', label: t('onboard.wizard.plan.yearly'), ...(yearlyMonths < 12 ? { count: t('pricing.book.saveMonths', { count: 12 - yearlyMonths }) } : {}) }]} />
               <ComputeConfigurator
                 planSlug={planSlug}
                 onPlanChange={setPlanSlug}
@@ -1030,21 +1111,22 @@ export default function OnboardWizard({
               </div>
               </Card>
               {(totalMonth != null || pickedIds.length > 0) && (
-                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 max-md:px-4 sm:p-7">
+                <Reveal className="relative mt-4 overflow-hidden rounded-2xl max-md:rounded-xl org-burgundy-bg p-6 max-md:px-4 sm:p-7">
                   <Zari className="absolute inset-x-0 top-0" />
-                  <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
+                  <div className="text-xs font-bold" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
-                  {totalMonth != null && (
+                  {shownCharge != null && (
                     <div className="mt-2">
-                      <CountUp value={interval === 'yearly' ? totalMonth * 10 : totalMonth} format="inr" duration={0.6} className="font-display text-4xl font-black" />
+                      {shownList != null && shownList > shownCharge && <ListPrice list={shownList} price={shownCharge} money={inr} style={SOFT_WHITE} />}
+                      <CountUp value={shownCharge} format="inr" duration={0.6} className="font-display text-4xl font-black" />
                       <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
                   )}
-                  {interval === 'yearly' && totalMonth != null && (
+                  {interval === 'yearly' && yearCharge != null && (
                     <p className="mt-3 text-sm" style={SOFT_WHITE}>
                       {abroad
-                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })
-                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-white">{chunks}</span> })
+                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(yearCharge), months: yearlyMonths, b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
                   {pickedIds.length > 0 && (
@@ -1067,7 +1149,7 @@ export default function OnboardWizard({
                           type="button"
                           aria-pressed={on}
                           onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
-                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-[1.5rem] p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-2xl max-md:rounded-xl p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
                         >
                           <span className={`block pe-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
@@ -1101,7 +1183,7 @@ export default function OnboardWizard({
               slug={effectiveSlug}
               onSlug={v => {
                 setSlugEdited(true)
-                setSlug(slugify(v))
+                setSlug(storeSlug(v))
               }}
               categories={productCats}
               onCategories={setProductCats}
@@ -1561,10 +1643,11 @@ export default function OnboardWizard({
             </Card>
           )}
 
-          {key === 'site' && (
+          {key === 'site' && siteBack && <p className={`${noteCls} org-peach text-foreground`}>{t('onboard.wizard.restore.siteBack')}</p>}
+          {key === 'site' && !siteBack && (
             <SiteStudio
               mode={siteMode}
-              onModeChange={setSiteMode}
+              onModeChange={next => void chooseSite(next)}
               storeName={displayName}
               logoUrl={logoUrl || null}
               categories={productCats}
@@ -1575,6 +1658,7 @@ export default function OnboardWizard({
 
           {key === 'review' && (
             <div className="space-y-4">
+              {(siteMode === 'theme' || siteMode === 'ai') && !siteBack && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               {unfinished.length > 0 && (
                 <div role="alert" className={`${noteCls} org-peach`}>
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
@@ -1595,7 +1679,6 @@ export default function OnboardWizard({
                   })}
                 </div>
               )}
-              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4 [&>*]:min-w-0">
               <Card title={t('onboard.wizard.review.application')}>
               <div className="space-y-2.5">
@@ -1667,23 +1750,7 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.logo'), logoS3Key ? t('onboard.wizard.value.uploaded') : t('onboard.wizard.value.notUploaded')],
                   [t('onboard.wizard.review.seal'), sealS3Key ? t('onboard.wizard.value.uploaded') : t('onboard.wizard.value.notUploaded')],
                   [t('onboard.wizard.review.legal'), legalsAccepted ? t('onboard.wizard.value.accepted') : t('onboard.wizard.value.notAccepted')],
-                  [
-                    t('onboard.wizard.review.site'),
-                    // Without a design paid for in Your site the owner designs it in Site Builder (a paid theme: the default one).
-                    siteMode === 'self' || (!studio.ready && studio.pay === 'here')
-                      ? t('onboard.wizard.value.siteSelf')
-                      : studio.ready
-                        ? studio.themed
-                          ? studio.style
-                            ? t('onboard.wizard.value.siteThemed', { style: studio.style, count: studio.pages })
-                            : t('onboard.wizard.value.siteReadyMade', { count: studio.pages })
-                          : `${t('onboard.wizard.value.siteStudio', { count: studio.pages })}${studio.style ? ` · ${studio.style}` : ''}`
-                        : siteMode === 'theme' || studio.pay === 'theme'
-                          ? t('onboard.wizard.value.siteDefault')
-                          : studio.pay === 'paid'
-                            ? `${t('onboard.wizard.value.siteAiPaid')}${studio.style ? ` · ${studio.style}` : ''}`
-                            : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
-                  ],
+                  [t('onboard.wizard.review.site'), siteRow()],
                   ...(restoreBackup
                     ? [
                         [
@@ -1744,7 +1811,7 @@ export default function OnboardWizard({
                         className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.ok ? 'ecom-accent-bg' : 'bg-[var(--org-sand-deep)]'}`}
                       />
                       {/* i18n-keys: controller.ecom.onboard.wizard.subdomain.* */}
-                      <span className="w-20 flex-shrink-0 break-words not-italic text-[10px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
+                      <span className="w-20 flex-shrink-0 break-words not-italic text-[11px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
                       <span className="min-w-0 break-all"><Ltr>{s.url}</Ltr></span>
                     </div>
                   ))}
@@ -1766,6 +1833,7 @@ export default function OnboardWizard({
               <div className={`${noteCls} org-peach`}>
                 {/* Assumes payment: the administrator picks Mandatory or Optional at approval. */}
                 {abroad ? t('onboard.intl.review.afterSubmit', { time: t('shared.reviewTime') }) : t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
+                {designPaid && <p className="mt-2 font-semibold text-foreground">{t('onboard.wizard.review.designPaidNote')}</p>}
               </div>
             </div>
           )}
@@ -1774,9 +1842,16 @@ export default function OnboardWizard({
 
           {/* ── Navigation ── */}
           {stepIssue && (
-            <p className="mt-6 text-end text-xs text-foreground-muted" aria-live="polite">
-              {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
-            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <p className="min-w-0 text-end text-xs text-foreground-muted" aria-live="polite">
+                {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
+              </p>
+              {standardWay && (
+                <button type="button" onClick={() => void (themeWay ? chooseSite('theme') : chooseSite('self', step + 1))} className="ecom-focus inline-flex min-h-control items-center text-xs font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground md:min-h-0">
+                  {themeWay ? t('studio.pay.backToTheme') : t('onboard.wizard.nav.takeStandard')}
+                </button>
+              )}
+            </div>
           )}
           <div className={`${stepIssue ? 'mt-2' : 'mt-6'} flex items-stretch justify-between gap-3`}>
             <button
@@ -1788,7 +1863,7 @@ export default function OnboardWizard({
               {t('onboard.wizard.nav.back')}
             </button>
             {isLast ? (
-              <button onClick={submit} disabled={busy || unfinished.length > 0} className={`${primaryBtn} flex-1 sm:flex-none px-6`}>
+              <button onClick={submit} disabled={busy || unfinished.length > 0 || siteGapNow === 'wait'} className={`${primaryBtn} flex-1 sm:flex-none px-6`}>
                 {busy ? t('onboard.wizard.nav.submitting') : t('onboard.wizard.nav.submit')}
               </button>
             ) : (
@@ -1796,7 +1871,8 @@ export default function OnboardWizard({
                 type="button"
                 onClick={() => canNext() && goTo(step + 1)}
                 disabled={!canNext()}
-                className={`${primaryBtn} flex-1 sm:flex-none px-6`}
+                // While the design is to be paid for (or chosen), paying is the step's one main button.
+                className={`${standardWay ? ghostBtn : primaryBtn} flex-1 sm:flex-none px-6`}
               >
                 {t('onboard.wizard.nav.continue')}
               </button>

@@ -3,7 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import { isInterStateSupply, quotationParties, taxPaperRows } from '@jeffi/gst'
-import { QUOTATIONS_ENTITY, QUOTE_SUBTOTAL_SQL, QUOTE_TOTAL_SQL, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
+import { QUOTATIONS_ENTITY, QUOTE_SUBTOTAL_SQL, QUOTE_TOTAL_SQL, buildWhere, normalizeQuery, sortClause, withColumnSorts } from '@jeffi/list-filters'
 import { z } from 'zod'
 import { parseBody, zNonEmpty, zEmail } from '../../lib/validate'
 import {
@@ -36,12 +36,12 @@ export async function GET(request: NextRequest) {
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
     const offset = (page - 1) * pageSize
 
-    // Whitelisted server-side sort (columns/aliases available in the SELECT below).
-    const orderBy = sortClause(searchParams, {
+    // Whitelisted server-side sort (columns/aliases available in the SELECT below, and the list's own columns).
+    const orderBy = sortClause(searchParams, withColumnSorts({
       sorts: QUOTATIONS_ENTITY.sorts ?? {},
       defaultSql: 'q.created_at DESC',
       tiebreak: 'q.created_at DESC, q.id DESC',
-    })
+    }, QUOTATIONS_ENTITY))
 
     const { where, params, nextIdx: i } = buildWhere(QUOTATIONS_ENTITY, normalizeQuery(QUOTATIONS_ENTITY, searchParams))
 

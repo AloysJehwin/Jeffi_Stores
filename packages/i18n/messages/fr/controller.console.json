@@ -74,6 +74,152 @@
       "footer": "{brand}. Ceci est un message de sécurité automatique. Merci de ne pas y répondre."
     }
   },
+  "tenantTabs": {
+    "overview": {
+      "otherBusinesses": "Autres entreprises"
+    }
+  },
+  "tenants": {
+    "same": {
+      "tab": "Même client ?",
+      "title": "Clients qui se ressemblent",
+      "hint": "La même adresse mail, le même téléphone ou le même numéro fiscal chez deux clients ou plus. Fusionnez-les quand c’est une seule personne.",
+      "more": "Les {shown} groupes les plus récents sur {total}. Fusionnez-les pour voir les autres.",
+      "loadFailed": "Impossible de charger les clients qui se ressemblent.",
+      "retry": "Réessayer",
+      "empty": "Aucun client ne ressemble à un autre.",
+      "emptyBody": "Les clients qui partagent une adresse mail, un téléphone ou un numéro fiscal apparaissent ici.",
+      "colCustomers": "Clients",
+      "colWhy": "Pourquoi",
+      "reason": {
+        "mail": "Même mail",
+        "phone": "Même téléphone",
+        "tax": "Même numéro fiscal"
+      },
+      "since": "depuis le {date}",
+      "noBusiness": "Pas encore d’entreprise",
+      "merge": "Fusionner",
+      "noun": "groupes",
+      "merges": {
+        "title": "Fusions passées",
+        "show": "Afficher ({count})",
+        "hide": "Masquer",
+        "empty": "Aucune fusion pour l’instant.",
+        "colKept": "Conservé",
+        "colMerged": "Fusionné",
+        "colBusinesses": "Entreprises déplacées",
+        "colWhen": "Quand",
+        "by": "par {who}",
+        "undo": "Annuler",
+        "undone": "Annulée",
+        "undoTitle": "Annuler cette fusion ?",
+        "undoMessage": "Ce qui a été déplacé retourne à {email}, qui se connecte de nouveau en son propre nom. Les changements faits depuis restent où ils sont.",
+        "undoDone": "Fusion annulée",
+        "undoFailed": "Impossible d’annuler la fusion.",
+        "undoRefused": {
+          "undone": "Cette fusion a déjà été annulée.",
+          "laterMerge": "Le client conservé a depuis été fusionné avec un autre. Annulez d’abord cette fusion.",
+          "notFound": "Cette fusion n’existe plus.",
+          "payout": "L’annulation enverrait les recettes de {store} sur un autre compte bancaire. Rien n’a été modifié."
+        },
+        "noun": "fusions",
+        "locked": "Fusionner des clients et annuler une fusion est réservé à l’équipe de la plateforme autorisée à modifier les clients.",
+        "signedOut": "Les deux sont déconnectés et se reconnectent."
+      },
+      "dialog": {
+        "title": "Fusionner des clients",
+        "description": "Une personne, deux clients : tout passe à celui que vous gardez. L’annulation se trouve dans Fusions passées.",
+        "keep": "Garder",
+        "mergeIn": "Client à fusionner",
+        "name": "Nom à garder",
+        "loading": "Vérification de ce qui change…",
+        "loadFailed": "Impossible de vérifier ce qui change.",
+        "retry": "Réessayer",
+        "moves": "Passe à {email}",
+        "businesses": "{count, plural, one {{count} entreprise, avec ses données fiscales, son portefeuille et ses factures :} many {{count} d’entreprises, chacune avec ses données fiscales, son portefeuille et ses factures :} other {{count} entreprises, chacune avec ses données fiscales, son portefeuille et ses factures :}}",
+        "site": "Le site {name}",
+        "wallet": "Argent du portefeuille : {amount}",
+        "invoices": "{count, plural, one {{count} facture} many {{count} de factures} other {{count} factures}}, {amount} au total",
+        "conversations": "{count, plural, one {{count} conversation d’assistance} many {{count} de conversations d’assistance} other {{count} conversations d’assistance}}",
+        "leads": "{count, plural, one {{count} prospect issu des appels et messages} many {{count} de prospects issus des appels et messages} other {{count} prospects issus des appels et messages}}",
+        "nothingMoves": "Aucune entreprise, aucun site, argent, conversation ni prospect à déplacer.",
+        "shared": "Les deux ont déjà {names} : seul le second lien disparaît.",
+        "phone": "Le téléphone {phone} passe au client conservé.",
+        "stays": "{count, plural, one {{count} petit enregistrement reste chez {email} : le client conservé a déjà le sien.} many {{count} de petits enregistrements restent chez {email} : le client conservé a déjà les siens.} other {{count} petits enregistrements restent chez {email} : le client conservé a déjà les siens.}}",
+        "signIn": "Dès lors, {email} et son téléphone se connectent en tant que {main}.",
+        "blocked": {
+          "same": "Choisissez deux clients différents.",
+          "merged": "L’un d’eux a déjà été fusionné.",
+          "system": "Le compte système de prospection ne peut pas être fusionné.",
+          "bank": "{email} a ses propres coordonnées bancaires et plus d’une entreprise. Donnez d’abord à chaque entreprise ses propres coordonnées bancaires.",
+          "notFound": "L’un d’eux n’existe plus.",
+          "flagship": "L’espace de travail propre à Jeffi Stores n’est jamais fusionné.",
+          "pending": "La demande de boutique pour {name} n’est pas terminée. Approuvez-la et laissez la boutique être mise en ligne, ou refusez-la, puis fusionnez.",
+          "payout": "La fusion enverrait les recettes de {store} sur un autre compte bancaire. Rien n’a été fusionné."
+        },
+        "typeToConfirm": "Saisissez {email} pour confirmer",
+        "confirm": "Fusionner",
+        "merging": "Fusion en cours…",
+        "merged": "{email} fusionné avec {main}",
+        "mismatch": "Saisissez {email} exactement.",
+        "nameInvalid": "Choisissez l’un des deux noms.",
+        "failed": "Impossible de les fusionner.",
+        "networkError": "Erreur réseau. Réessayez.",
+        "signedOut": "Les deux sont déconnectés et se reconnectent.",
+        "unmatched": "Rien ne relie ces deux clients : ni e-mail, ni téléphone, ni numéro fiscal en commun. Ne les fusionnez que si vous savez qu’il s’agit d’une seule personne."
+      },
+      "locked": "Fusionner des clients et annuler une fusion est réservé à l’équipe de la plateforme autorisée à modifier les clients."
+    }
+  },
+  "tenantDetail": {
+    "deleteCustomer": {
+      "button": "Supprimer",
+      "title": "Supprimer « {slug} » ?",
+      "titleResume": "Terminer la suppression de « {slug} »",
+      "description": "Ce client n'a pas de boutique. Ce qu'il utilise part maintenant ; les factures et les paiements restent, comme la loi l'exige.",
+      "loading": "Vérification de ce que possède ce client…",
+      "loadFailed": "Impossible de charger ce que possède ce client.",
+      "retry": "Réessayer",
+      "goes": "Ce qui part",
+      "stays": "Ce qui reste",
+      "site": "Le site {host}",
+      "siteDomains": "et son adresse propre {domains}",
+      "subscriptions": "Son forfait et ses options : plus rien n'est facturé",
+      "keys": "{count, plural, one {{count} clé API} many {{count} clés API} other {{count} clés API}}",
+      "templates": "{count, plural, one {{count} modèle de message} many {{count} modèles de message} other {{count} modèles de message}}",
+      "numbers": "Ses numéros d'envoi : {list}",
+      "messages": "{count, plural, one {{count} message} many {{count} messages} other {{count} messages}} et leurs destinataires",
+      "documents": "{count, plural, one {{count} document} many {{count} documents} other {{count} documents}}",
+      "closes": "Le compte est fermé : ses services s'arrêtent aussitôt",
+      "recordGoes": "La fiche client aussi : rien ne doit être conservé",
+      "invoices": "{count, plural, one {{count} facture} many {{count} factures} other {{count} factures}}, {amount} au total",
+      "payments": "{count, plural, one {{count} paiement} many {{count} paiements} other {{count} paiements}}, {amount} au total",
+      "domains": "{count, plural, one {{count} domaine acheté, à lui jusqu'à son expiration ; nous ne le renouvelons plus} many {{count} domaines achetés, à lui jusqu'à leur expiration ; nous ne les renouvelons plus} other {{count} domaines achetés, à lui jusqu'à leur expiration ; nous ne les renouvelons plus}}",
+      "record": "La fiche client fermée à laquelle ils appartiennent",
+      "walletTick": "Il reste {amount} dans le portefeuille. Ils y restent ; les rembourser est une étape à part.",
+      "typeToConfirm": "Saisissez {slug} pour confirmer",
+      "confirm": "Supprimer",
+      "finish": "Terminer la suppression",
+      "deleting": "Suppression…",
+      "deleted": "{slug} est supprimé. Ses factures et paiements restent.",
+      "deletedAll": "{slug} est supprimé.",
+      "nothingLeft": "Il ne reste rien à supprimer : seulement ce que nous devons garder.",
+      "mismatch": "Ce n'est pas {slug}.",
+      "walletChanged": "Le portefeuille a changé. Vérifiez le montant et cochez à nouveau.",
+      "stopped": "La suppression s'est arrêtée en cours de route. Ce qui est fait reste fait ; rouvrez Supprimer pour terminer.",
+      "failed": "Impossible de supprimer ce client.",
+      "networkError": "Erreur réseau. Réessayez.",
+      "blocked": {
+        "store": "Ce client a une boutique : déprovisionnez-la plutôt.",
+        "storeBuilding": "Une boutique est en cours de création pour ce client. Arrêtez-la d'abord.",
+        "flagship": "La boutique de la plateforme elle-même ne peut pas être supprimée.",
+        "platform": "La plateforme ne peut pas être supprimée."
+      },
+      "siteEnquiries": "{count, plural, one {{count} demande envoyée via {host}} many {{count} demandes envoyées via {host}} other {{count} demandes envoyées via {host}}}",
+      "logins": "{count, plural, one {{count} identifiant enregistré d'un service connecté} many {{count} identifiants enregistrés de services connectés} other {{count} identifiants enregistrés de services connectés}}",
+      "papers": "{count, plural, one {{count} pièce fiscale ou d'identité} many {{count} pièces fiscales et d'identité} other {{count} pièces fiscales et d'identité}}"
+    }
+  },
   "studioPreview": {
     "metaTitle": "Aperçu du site",
     "yourStore": "Votre boutique",
@@ -180,6 +326,128 @@
       }
     }
   },
+  "pricing": {
+    "tabs": {
+      "countries": "Pays"
+    },
+    "countries": {
+      "intro": "Les prix des forfaits de chaque pays, dans sa propre devise : le prix indien GST incluse, au taux d'un jour donné, multiplié par le coefficient du pays et arrondi vers le haut à un prix habituel. Rien ne s'applique avant votre confirmation, et une boutique garde les prix de son abonnement jusqu'à ce que vous la passiez à d'autres prix.",
+      "fill": "Créer les brouillons proposés",
+      "filled": "{count, plural, =0 {Aucun pays n'avait besoin de brouillon} one {Un brouillon créé} many {{count} de brouillons créés} other {{count} brouillons créés}}",
+      "switchOn": "Encaissement à l'étranger en devise locale : activé",
+      "switchOff": "Encaissement à l'étranger en devise locale : désactivé",
+      "billed": "Devises facturées : {currencies}",
+      "rupeesNote": "Tant que la facturation ne se fait pas dans la devise d'un pays, ses boutiques voient et paient des roupies, comme aujourd'hui.",
+      "col": {
+        "country": "Pays",
+        "inForce": "En vigueur",
+        "draft": "Brouillon",
+        "provider": "Encaissé par"
+      },
+      "version": "{currency} {rate} par roupie au {date}, ×{factor}",
+      "ownPrices": "prix personnalisés",
+      "stale": "Taux datant de plus de deux semaines : mettez-le à jour avant de confirmer",
+      "rounding": {
+        "whole": "Entier",
+        "nine": "Finit par 9",
+        "cents": "Au centime"
+      },
+      "since": "depuis le {date}",
+      "stores": "{count, plural, =0 {aucune boutique} one {une boutique} many {{count} de boutiques} other {{count} boutiques}}",
+      "rupees": "Roupies, comme aujourd'hui",
+      "provider": {
+        "razorpay": "Razorpay (cartes internationales)",
+        "paypal": "PayPal",
+        "stripe": "Stripe",
+        "none": "Personne : paie en roupies"
+      },
+      "newDraft": "Rédiger un brouillon",
+      "editDraft": "Modifier le brouillon",
+      "confirm": "Confirmer",
+      "discard": "Supprimer le brouillon",
+      "discardTitle": "{country} : supprimer le brouillon ?",
+      "discardMessage": "Les prix en vigueur restent tels quels.",
+      "discarded": "Brouillon supprimé",
+      "history": "Prix précédents",
+      "historyOf": "{country} : prix précédents",
+      "confirmTitle": "{country} : confirmer les prix ?",
+      "confirmMessage": "{country} : les nouveaux abonnements reçoivent ces prix dès que la facturation se fait en {currency} et que l'encaissement à l'étranger est activé. Les boutiques déjà abonnées gardent les leurs. Saisissez {code} pour confirmer.",
+      "confirmed": "{country} : prix confirmés",
+      "saved": "Brouillon enregistré",
+      "dialogTitle": "{country} : prix",
+      "cancel": "Annuler",
+      "save": "Enregistrer le brouillon",
+      "field": {
+        "currency": "Devise",
+        "rate": "Taux",
+        "rateHint": "Unités de la devise par roupie",
+        "rateAsOf": "Date du taux",
+        "factor": "Coefficient",
+        "factorHint": "1 correspond au prix indien à ce taux",
+        "rounding": "Arrondi",
+        "source": "Source du taux",
+        "note": "Note"
+      },
+      "preview": {
+        "title": "Prix des forfaits par mois",
+        "hint": "Le total indien GST incluse, puis le prix ici. Un prix personnalisé remplace le prix calculé ; laissez-le vide pour garder ce dernier.",
+        "plan": "Forfait",
+        "india": "Inde",
+        "computed": "Calculé",
+        "own": "Prix personnalisé",
+        "ownFor": "Prix personnalisé pour {plan}"
+      },
+      "error": {
+        "country": "Ce pays ne peut pas avoir ses propres prix.",
+        "currency": "Indiquez une devise à trois lettres autre que la roupie.",
+        "rate": "Le taux doit être un nombre supérieur à zéro.",
+        "rateAsOf": "La date du taux doit être un vrai jour, pas dans le futur.",
+        "factor": "Le coefficient doit être compris entre 0,5 et 5.",
+        "rounding": "Choisissez un arrondi.",
+        "planPrice": "Les prix personnalisés doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
+        "confirmMismatch": "Le code pays saisi ne correspond pas.",
+        "notDraft": "Ce brouillon a déjà été confirmé ou supprimé.",
+        "notFound": "Ce brouillon n'existe plus.",
+        "generic": "Cela n'a pas fonctionné. Réessayez.",
+        "itemPrice": "Les prix des articles doivent être supérieurs à zéro, avec au plus autant de décimales que la devise.",
+        "founderOnly": "Seule la personne fondatrice peut faire cela.",
+        "changed": "Ce brouillon a été modifié entre-temps. Relisez-le.",
+        "rateOff": "Ce taux s'écarte de plus d'un quart du dernier taux confirmé (ou de celui de la proposition). Vérifiez-le à nouveau.",
+        "rateInverted": "Ce taux est à l'envers : indiquez combien de devise une roupie permet d'acheter, et non le nombre de roupies pour une unité."
+      },
+      "items": {
+        "title": "Prix de Showcase",
+        "hint": "Le prix indien GST incluse, puis un prix fixe ici pour chaque article. Laissez-en un vide pour prendre le prix calculé.",
+        "item": "Article"
+      },
+      "item": {
+        "showcase_site": "Site Showcase, par mois",
+        "showcase_multilingual": "Langues supplémentaires, par mois",
+        "showcase_redesign": "Design sur mesure, une fois",
+        "showcase_picture": "Une image créée par IA",
+        "studio_change": "Une modification par IA après celle offerte chaque semaine"
+      },
+      "charge": {
+        "title": "Devises dans lesquelles nous facturons",
+        "hint": "Une boutique à l'étranger paie dans sa propre devise dès que celle-ci est cochée ici, que les prix de son pays sont confirmés et que les paiements depuis l'étranger sont activés. Les roupies sont toujours facturées.",
+        "save": "Enregistrer les devises",
+        "saved": "Devises enregistrées"
+      },
+      "founderOnly": "Seule la personne fondatrice peut modifier ceci.",
+      "lut": {
+        "title": "Factures d'exportation",
+        "hint": "Les factures aux boutiques à l'étranger sont émises dans leur devise, sans GST, sous cette lettre d'engagement (LUT), avec à côté la valeur en roupies au taux du jour.",
+        "number": "Numéro de LUT",
+        "year": "Exercice",
+        "save": "Enregistrer la LUT",
+        "saved": "LUT enregistrée",
+        "missing": "Aucune LUT pour {year} : les boutiques à l'étranger ne reçoivent pas de facture tant qu'aucune n'est saisie."
+      },
+      "confirmOwn": "Prix personnalisés : {prices}",
+      "confirmNoOwn": "Aucun prix personnalisé : chaque prix est calculé.",
+      "confirmExample": "Par exemple {plan} : {india} par mois en Inde, {price} ici."
+    }
+  },
   "coupons": {
     "cost": {
       "planAndServers": "Ceci compte la formule et les serveurs : {plan} coûte {amount} par mois, GST incluse."
@@ -187,6 +455,186 @@
     "view": {
       "pause": "Pause",
       "resume": "Reprendre"
+    }
+  },
+  "billing": {
+    "overview": {
+      "kpi": {
+        "inOwn": "dont {amounts} au taux de chaque prélèvement"
+      }
+    }
+  },
+  "support": {
+    "tabs": {
+      "inbox": "Boîte de réception",
+      "incidents": "Incidents"
+    },
+    "conversation": {
+      "translateReply": "Traduire en {language}",
+      "translateFailed": "Impossible de traduire la réponse. Réessayez ou envoyez-la telle quelle."
+    },
+    "incidents": {
+      "title": "Incidents",
+      "new": "Nouvel incident",
+      "noun": "incidents",
+      "views": "États des incidents",
+      "viewOpen": "Ouverts",
+      "viewAll": "Tous",
+      "search": "Rechercher un titre ou un #numéro",
+      "filters": "Filtres",
+      "showResults": "Voir les résultats",
+      "any": "Indifférent",
+      "loadError": "Impossible de charger les incidents.",
+      "saveError": "Impossible d’enregistrer l’incident.",
+      "uploadError": "Impossible d’envoyer le fichier.",
+      "emptyOpenTitle": "Aucun incident ouvert",
+      "emptyOpenBody": "Quand des clients écrivent au sujet d’un dysfonctionnement, signalez-le depuis leur conversation : il apparaîtra ici.",
+      "emptyTitle": "Aucun incident ne correspond",
+      "emptyBody": "Essayez un autre état, un autre filtre ou une autre recherche.",
+      "edit": "Modifier l’incident",
+      "status": {
+        "new": "Nouveau",
+        "investigating": "En cours d’analyse",
+        "fixing": "En cours de correction",
+        "fixed": "Corrigé",
+        "closed": "Clos"
+      },
+      "severity": {
+        "critical": "Critique",
+        "major": "Majeur",
+        "minor": "Mineur"
+      },
+      "area": {
+        "storefront": "Boutique en ligne",
+        "checkout": "Validation de la commande",
+        "payments": "Paiements",
+        "orders": "Commandes",
+        "admin": "Administration de la boutique",
+        "messages": "Messages",
+        "domains": "Domaines",
+        "billing": "Facturation",
+        "other": "Autre"
+      },
+      "span": {
+        "minutes": "{m} min",
+        "hours": "{h} h {m} min",
+        "days": "{d} j {h} h"
+      },
+      "cards": {
+        "open": "Incidents ouverts",
+        "critical": "{count, plural, one {{count} critique} many {{count} critiques} other {{count} critiques}}",
+        "toAnswer": "Délai de réponse",
+        "toFix": "Délai de correction",
+        "window": "Médiane, 30 derniers jours"
+      },
+      "list": {
+        "reports": "{count, plural, one {{count} signalement} many {{count} signalements} other {{count} signalements}}"
+      },
+      "form": {
+        "editTitle": "Modifier l’incident #{number}",
+        "withReports": "{count, plural, one {Avec {count} signalement} many {Avec {count} signalements} other {Avec {count} signalements}}",
+        "create": "Créer l’incident",
+        "title": "Titre",
+        "titleHint": "Les personnes qui l’ont signalé voient ce titre dans leur portail.",
+        "titleExample": "Par exemple : le paiement échoue à la validation de la commande",
+        "severity": "Gravité",
+        "area": "Ce qui est touché",
+        "detail": "Détails pour l’équipe",
+        "owner": "Responsable",
+        "state": "État"
+      },
+      "facts": {
+        "firstReport": "Premier signalement",
+        "told": "Personnes prévenues"
+      },
+      "reports": {
+        "title": "Signalements ({count})",
+        "empty": "Aucun signalement pour l’instant. Ajoutez-en un depuis une conversation de la boîte de réception.",
+        "openConversation": "Ouvrir la conversation avec {name}",
+        "remove": "Retirer le signalement de {name}",
+        "told": "Prévenu",
+        "sending": "Envoi en cours",
+        "failed": "Non distribué"
+      },
+      "timeline": {
+        "title": "Chronologie",
+        "empty": "Rien pour l’instant.",
+        "note": "Note interne",
+        "notePlaceholder": "Ajoutez une note interne. Les clients ne la voient jamais.",
+        "addNote": "Ajouter la note",
+        "attach": "Joindre un fichier",
+        "uploading": "Envoi…",
+        "attachHint": "Images et documents jusqu’à 10 Mo, vidéos jusqu’à 25 Mo, messages vocaux jusqu’à 16 Mo.",
+        "opened": "{who} a ouvert l’incident",
+        "status": "{who} a changé l’état de {from} à {to}",
+        "severity": "{who} a fixé la gravité à {to}",
+        "owner": "{who} a désigné {name} comme responsable",
+        "ownerNone": "{who} a retiré le responsable",
+        "edit": "{who} a modifié {field}",
+        "fields": {
+          "title": "le titre",
+          "area": "la zone touchée",
+          "detail": "les détails"
+        },
+        "report": "{who} a ajouté le signalement de {name}",
+        "unreport": "{who} a retiré le signalement de {name}",
+        "file": "{who} a joint un fichier",
+        "notify": "{who} a prévenu les personnes concernées : {sent} envoyés, {failed} non distribués, {refused} injoignables",
+        "ownerNote": "{who} a ajouté des détails",
+        "ownerFile": "{who} a ajouté un fichier",
+        "noted": "{who} a ajouté une note"
+      },
+      "media": {
+        "title": "Ce que la personne a envoyé",
+        "include": "{count, plural, one {Ajouter le fichier envoyé} many {Ajouter les {count} fichiers envoyés} other {Ajouter les {count} fichiers envoyés}}",
+        "notKept": "Seul son nom a été conservé, pas le fichier.",
+        "open": "Ouvrir {name}",
+        "tooLarge": "{name} est trop volumineux. Les images et les documents peuvent faire jusqu’à 10 Mo, les vidéos jusqu’à 25 Mo et les messages vocaux jusqu’à 16 Mo.",
+        "unsupported": "Impossible d’ajouter {name}. Utilisez une image, une vidéo, un message vocal ou un fichier PDF, texte, CSV, JSON, ZIP, Word ou Excel.",
+        "kind": {
+          "image": "Image",
+          "video": "Vidéo",
+          "audio": "Audio",
+          "document": "Document"
+        }
+      },
+      "notify": {
+        "open": "Prévenir les personnes concernées",
+        "title": "Annoncer que #{number} est corrigé",
+        "intro": "Chaque personne qui l’a signalé reçoit ce message une fois, sur le canal où elle a écrit. Là où les 24 heures de WhatsApp sont passées, il part sous forme du modèle d’assistance approuvé.",
+        "message": "Message",
+        "messageHint": "Tout le monde reçoit les mêmes mots. Modifiez-les avant l’envoi.",
+        "defaultText": "Bonne nouvelle : le problème que vous nous avez signalé (#{number} {title}) est corrigé. Merci de nous l’avoir signalé. Si vous le voyez encore, répondez simplement ici.",
+        "who": "Destinataires",
+        "nobody": "Tout le monde a été prévenu.",
+        "again": "{count, plural, one {Renvoyer à {count} personne déjà prévenue} many {Renvoyer à {count} personnes déjà prévenues} other {Renvoyer à {count} personnes déjà prévenues}}",
+        "send": "{count, plural, one {Envoyer à {count} personne} many {Envoyer à {count} personnes} other {Envoyer à {count} personnes}}",
+        "sending": "Envoi…",
+        "sendError": "Impossible d’envoyer le message.",
+        "viaTemplate": "{channel} · modèle (24 heures passées)",
+        "unreachable": "Aucun moyen de les joindre",
+        "pending": "{count, plural, one {C’est corrigé. {count} personne n’a pas encore été prévenue.} many {C’est corrigé. {count} personnes n’ont pas encore été prévenues.} other {C’est corrigé. {count} personnes n’ont pas encore été prévenues.}}",
+        "allTold": "C’est corrigé et toutes les personnes concernées ont été prévenues."
+      },
+      "suggest": {
+        "title": "Plusieurs personnes ont écrit au sujet de la même chose",
+        "line": "{count, plural, one {{count} personne a écrit au sujet de : {words}} many {{count} personnes ont écrit au sujet de : {words}} other {{count} personnes ont écrit au sujet de : {words}}}",
+        "show": "Afficher",
+        "hide": "Masquer",
+        "create": "Ouvrir un incident",
+        "dismiss": "Masquer cette suggestion"
+      },
+      "report": {
+        "button": "Signaler comme incident",
+        "whatTheyWrote": "Ce que {name} a écrit",
+        "excerptHint": "Conservé avec le signalement. Raccourcissez-le si vous voulez.",
+        "openOnes": "Incidents ouverts, les plus proches d’abord",
+        "noneOpen": "Aucun incident ouvert. Créez-en un nouveau.",
+        "addHere": "Ajouter ici",
+        "added": "Ajouté à l’incident #{number}.",
+        "already": "Cette conversation fait déjà partie de l’incident #{number}.",
+        "openIncident": "Ouvrir #{number}"
+      }
     }
   }
 }

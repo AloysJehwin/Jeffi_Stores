@@ -8,8 +8,9 @@ import { pictureButtons } from './picture-buttons'
 // show it instead), forms don't submit, and in picking mode a click selects the section under the pointer. While the
 // wizard lets the owner arrange the page (`arrange`), a hovered section shows a handle: dragging it draws a drop line
 // between that page's sections and the release asks the wizard to move it ('move'). While it takes pictures
-// (`pictures`), each picture from the content has a button to fill or change it ('picture'). Talks to the wizard by
-// postMessage on the same origin (type 'studio-preview').
+// (`pictures`), each picture from the content has a button to fill or change it ('picture'). While a Showcase's design
+// step takes its texts (`words`, by key), a text that shows one of them is marked and a click on it names its key
+// ('word'). Talks to the wizard by postMessage on the same origin (type 'studio-preview').
 
 // [path, page, the page to show instead when the session has no design for it (an older plan)]
 const PAGE_OF: [RegExp, string, string?][] = [
@@ -62,6 +63,7 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
         mover.refresh()
       }
       if ('pictures' in e.data) pictures = !!e.data.pictures
+      if ('words' in e.data) texts.mark(e.data.words && typeof e.data.words === 'object' ? e.data.words : {})
       if ('picking' in e.data) picking = !!e.data.picking
       buttons.refresh()
       if (!('picking' in e.data)) return
@@ -80,6 +82,12 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
         select(block.dataset.studioBlock ?? null)
         send({ event: 'pick', page: block.dataset.studioPage, blockId: block.dataset.studioBlock, label: block.dataset.studioLabel })
         return
+      }
+      const word = target.closest('[data-studio-word]') as HTMLElement | null
+      if (word?.dataset.studioWord) {
+        e.preventDefault()
+        e.stopPropagation()
+        return send({ event: 'word', key: word.dataset.studioWord })
       }
       const a = target.closest('a[href]') as HTMLAnchorElement | null
       if (!a) return
@@ -108,6 +116,7 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
       { add: t('studioPreview.bridge.addPicture'), change: t('studioPreview.bridge.changePicture') },
       (spot, ratio) => send({ event: 'picture', spot, ratio })
     )
+    const texts = wordMarker()
     window.addEventListener('message', onMessage)
     window.addEventListener('click', onClick, true)
     window.addEventListener('submit', onSubmit, true)
@@ -115,12 +124,38 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
     return () => {
       mover.dispose()
       buttons.dispose()
+      texts.dispose()
       window.removeEventListener('message', onMessage)
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('submit', onSubmit, true)
     }
   }, [audience, planned, t])
   return null
+}
+
+/** Marks the outermost element on the page that shows one of `words` exactly, with its key; nothing for an empty map. */
+function wordMarker() {
+  const style = document.createElement('style')
+  style.textContent = '[data-studio-word]{cursor:text}[data-studio-word]:hover{outline:2px dashed #c46a46;outline-offset:2px}'
+  document.head.appendChild(style)
+  const flat = (s: unknown) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '')
+  const clear = () => document.querySelectorAll('[data-studio-word]').forEach(el => el.removeAttribute('data-studio-word'))
+  return {
+    mark: (words: Record<string, unknown>) => {
+      clear()
+      const keyOf = new Map<string, string>()
+      for (const [key, text] of Object.entries(words)) if (flat(text).length > 1 && !keyOf.has(flat(text))) keyOf.set(flat(text), key)
+      if (!keyOf.size) return
+      for (const el of document.querySelectorAll<HTMLElement>('main :is(h1,h2,h3,h4,p,a,button,li,span,summary,dt,dd,blockquote,figcaption,small,strong,label)')) {
+        const key = keyOf.get(flat(el.textContent))
+        if (key && !el.parentElement?.closest('[data-studio-word]')) el.setAttribute('data-studio-word', key)
+      }
+    },
+    dispose: () => {
+      clear()
+      style.remove()
+    },
+  }
 }
 
 /** The drag handle, drop line and 'move' message for arranging sections; `on` says whether arranging is allowed now. */

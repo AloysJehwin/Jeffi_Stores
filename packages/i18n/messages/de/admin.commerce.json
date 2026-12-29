@@ -312,7 +312,7 @@
       "formula": "MRP (ohne GST) × (1 − Rabatt %) × (1 + GST %)",
       "discountOffMrp": "Rabatt % (auf MRP)",
       "discountHint": "Geben Sie MRP (ohne GST) und Rabatt % ein – der Verkaufspreis wird für alle Varianten automatisch ausgefüllt.",
-      "costPrice": "Einkaufspreis (Rs.)",
+      "costPrice": "Einkaufspreis (₹)",
       "costPricePlaceholder": "Ihr Einkaufspreis bzw. Einstandspreis",
       "costPriceHint": "Wird für die Bruttomarge in der GuV verwendet – für Kunden nicht sichtbar",
       "gstRate": "GST-Satz *",
@@ -805,7 +805,7 @@
       "loading": "Details werden geladen …",
       "featured": "Empfohlen",
       "price": "Preis",
-      "fromPrice": "Ab Rs. {price}",
+      "fromPrice": "Ab ₹{price}",
       "category": "Kategorie",
       "brand": "Marke",
       "inventoryStock": "Lagerbestand",
@@ -1051,7 +1051,7 @@
       "noVariantData": "Keine Variantendaten.",
       "listed": "Gelistet:",
       "online": "Online:",
-      "fromPrice": "Ab Rs. {price}",
+      "fromPrice": "Ab ₹{price}",
       "clickRow": "Klicken Sie auf eine Zeile, um alle Details anzuzeigen",
       "clickDeactivate": "Zum Deaktivieren klicken",
       "clickActivate": "Zum Aktivieren klicken",
@@ -1181,10 +1181,6 @@
       "description": "Neues Produkt im Lagerbestand anlegen"
     },
     "edit": {
-      "errorTitle": "Die Seite zum Bearbeiten des Produkts konnte nicht geladen werden",
-      "errorBody": "Beim Anzeigen dieser Seite ist ein unerwarteter Fehler aufgetreten.",
-      "reference": "Referenz: {digest}",
-      "reload": "Neu laden",
       "title": "Produkt bearbeiten",
       "draftTitle": "Entwurf bearbeiten",
       "draftTitleNamed": "Entwurf bearbeiten · {name}",
@@ -1381,6 +1377,16 @@
       "units": {
         "same": "{count, plural, one {Gilt für die einzige Variante} other {Gleich für alle {count} Varianten}}",
         "different": "In unterschiedlichen Einheiten verkauft: siehe Varianten unten"
+      },
+      "overview": {
+        "mrp": "UVP {price}",
+        "listPrice": "Listenpreis {price}",
+        "exGst": "{price} ohne GST",
+        "listedOnline": "{qty} online gelistet",
+        "shelves": "Auf Lagerplätzen",
+        "notPlaced": "{qty} noch ohne Lagerplatz",
+        "allPlaced": "Alles eingelagert",
+        "shipping": "Versand"
       },
       "stockNotAssigned": "Produkt veröffentlicht, der vorhandene Bestand wurde jedoch nicht zugewiesen: {error} Sie können das Bearbeitungsformular des Produkts erneut öffnen und den Bestand erneut zuweisen.",
       "ai": {
@@ -3021,6 +3027,7 @@
       "matching": "passend zu den Filtern",
       "allProducts": "alle Produkte",
       "acrossAll": "über alle Produkte",
+      "totalsFailed": "Die Summen konnten nicht berechnet werden.",
       "actions": "Aktionen",
       "noMatch": "Keine Produkte entsprechen diesen Filtern",
       "noneInStock": "Keine Produkte auf Lager",
@@ -3750,7 +3757,7 @@
       "noShipment": "Noch keine Sendung. Sie erscheint, sobald die Bestellung verpackt oder versandt ist.",
       "returns": "Rücksendungen",
       "receivedQcOk": "Erhalten / QS in Ordnung",
-      "refundLine": "Rückerstattung Rs. {amount}",
+      "refundLine": "Rückerstattung ₹{amount}",
       "restocked": "Wieder eingelagert",
       "portalReturns": "Bearbeiten Sie Rücksendungen und Rückerstattungen für {channel} im Verkäuferportal von {channel}.",
       "recentEvents": "Letzte Ereignisse",
@@ -3998,7 +4005,7 @@
       "processing": "Wird verarbeitet…",
       "approve": "Rücksendung genehmigen",
       "reject": "Rücksendung ablehnen",
-      "reverseCharge": "Rücksendegebühr (Rs)",
+      "reverseCharge": "Rücksendegebühr (₹)",
       "chargeExample": "z. B. 80",
       "saveCharge": "Gebühr speichern",
       "walletNote": "Für die Abholung der Rücksendung vom Guthaben des Mandanten abgebucht. Durch erneutes Speichern wird der Betrag aktualisiert.",
@@ -4075,7 +4082,7 @@
       "orderItems": "Bestellte Artikel",
       "showAllItems": "Alle {count} Artikel anzeigen",
       "showFewerItems": "Weniger Artikel anzeigen",
-      "quantityLine": "Menge: {qty} × Rs. {price}",
+      "quantityLine": "Menge: {qty} × ₹{price}",
       "totalUnits": "{total} insgesamt",
       "noItemsInOrder": "Keine Artikel in dieser Bestellung",
       "gstIncluded": "GST (inkl.)",
@@ -4139,7 +4146,7 @@
       "netReceived": "Netto erhalten",
       "refundedVia": "Erstattet über {method}",
       "refund": "Rückerstattung",
-      "waived": "Erlassen – die Rücksendegebühr von Rs. {charge} deckt den erstattungsfähigen Betrag von Rs. {amount}",
+      "waived": "Erlassen – die Rücksendegebühr von ₹{charge} deckt den erstattungsfähigen Betrag von ₹{amount}",
       "refunds": "Rückerstattungen",
       "atBank": "Bei der Bank",
       "failedRetried": "Fehlgeschlagen · erneut versucht",
@@ -4646,13 +4653,29 @@
       "addHint": "Suchen Sie Ihre Produkte, haken Sie an, was dieser Lieferant verkauft, und fügen Sie alles auf einmal hinzu.",
       "pickSearch": "Nach Name, Marke oder SKU suchen",
       "onList": "Auf der Liste",
-      "tickPage": "Alle auf dieser Seite anhaken",
-      "addCount": "{count, plural, =0 {Produkte hinzufügen} one {{count} Produkt hinzufügen} other {{count} Produkte hinzufügen}}",
-      "addedToast": "{count, plural, =0 {Sie waren schon auf der Liste} one {{count} Produkt zur Liste hinzugefügt} other {{count} Produkte zur Liste hinzugefügt}}",
+      "addCount": "{count, plural, =0 {Produkte hinzufügen} one {{shown} Produkt hinzufügen} other {{shown} Produkte hinzufügen}}",
+      "addedToast": "{count, plural, =0 {Sie waren schon auf der Liste} one {{shown} Produkt zur Liste hinzugefügt} other {{shown} Produkte zur Liste hinzugefügt}}",
       "addFailed": "Die Produkte konnten nicht hinzugefügt werden",
+      "pick": {
+        "adding": "{count, plural, one {{shown} Produkt wird hinzugefügt …} other {{shown} Produkte werden hinzugefügt …}}",
+        "matching": "{filtered, select, yes {Alle {count} auswählen, die passen} other {Alle {count} auswählen, die hinzugefügt werden können}}",
+        "allPicked": "{filtered, select, yes {Alle {count}, die passen, sind ausgewählt} other {Alle {count}, die hinzugefügt werden können, sind ausgewählt}}",
+        "capped": "Nur die ersten {shown} sind ausgewählt. Fügen Sie diese hinzu und wählen Sie dann den Rest aus."
+      },
       "removeTitle": "Dieses Produkt von der Liste nehmen?",
       "removeMessage": "{product} steht dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis es jemand wieder hinzufügt. Frühere Einkaufsbestellungen und der Preisverlauf bleiben erhalten.",
       "removed": "Von der Liste genommen",
+      "bulk": {
+        "remove": "Von der Liste nehmen",
+        "title": "{count, plural, one {{shown} Produkt von der Liste nehmen?} other {{shown} Produkte von der Liste nehmen?}}",
+        "message": "Sie stehen dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis sie jemand wieder hinzufügt. Frühere Bestellungen und der Preisverlauf bleiben.",
+        "removing": "{count, plural, one {{shown} Produkt wird von der Liste genommen …} other {{shown} Produkte werden von der Liste genommen …}}",
+        "removed": "{count, plural, one {{shown} Produkt von der Liste genommen.} other {{shown} Produkte von der Liste genommen.}}",
+        "missing": "{count, plural, one {{shown} stand schon nicht mehr auf der Liste.} other {{shown} standen schon nicht mehr auf der Liste.}}",
+        "more": "{count, plural, one {{shown} weiteres passt zur Suche: Nehmen Sie es in einer weiteren Runde herunter.} other {{shown} weitere passen zur Suche: Nehmen Sie sie in einer weiteren Runde herunter.}}",
+        "matching": "{search, select, yes {Alle {count} auswählen, die zur Suche passen} other {Alle {count} auf der Liste auswählen}}",
+        "allPicked": "{search, select, yes {Alle {count}, die zur Suche passen, sind ausgewählt} other {Alle {count} auf der Liste sind ausgewählt}}"
+      },
       "empty": "Noch keine Produkte",
       "emptyHint": "Produkte, die Sie bei diesem Lieferanten kaufen, erscheinen hier von selbst. Sie können sie auch jetzt schon hinzufügen.",
       "noMatch": "Kein Produkt dieses Lieferanten entspricht Ihrer Suche",
@@ -5146,8 +5169,8 @@
     },
     "mobile": {
       "percentOff": "{value} % Rabatt",
-      "rupeesOff": "Rs. {value} Rabatt",
-      "rupees": "Rs. {amount}",
+      "rupeesOff": "₹{value} Rabatt",
+      "rupees": "₹{amount}",
       "deleted": "Gutschein „{code}“ gelöscht",
       "view": "Gutschein ansehen",
       "delete": "Gutschein löschen",
@@ -6995,6 +7018,14 @@
       "noNegative": "Keine Bewertungen mit 1–2 Sternen in diesem Zeitraum.",
       "negativeOfNew": "{negative} von {total} neuen",
       "footnote": "Produktbewertungen berücksichtigen alle Bewertungen bis {date} (veröffentlicht und ausstehend), mindestens {min} Bewertungen."
+    },
+    "details": {
+      "email": "E-Mail",
+      "verified": "Verifizierter Kauf",
+      "date": "Datum",
+      "rating": "Bewertung",
+      "product": "Produkt",
+      "photos": "Fotos"
     }
   },
   "subscriptions": {
@@ -7396,6 +7427,11 @@
       "title": "Lagerplatz löschen?",
       "message": "Dem Lagerplatz darf kein Bestand zugeordnet sein."
     },
+    "rackDelete": {
+      "button": "Regal löschen",
+      "title": "Regal {rack} löschen?",
+      "message": "Seine Regalböden und Fächer gehen mit. Ein Regal, das noch Bestand hält, kann nicht gelöscht werden."
+    },
     "chips": {
       "warehouse": "Lager",
       "noWarehouses": "Noch keine Lager",
@@ -7473,7 +7509,6 @@
       "notesPlaceholder": "z. B. nur zerbrechliche Artikel"
     },
     "stock": {
-      "unit": "Einheit",
       "selectDestination": "Ziel auswählen",
       "selectBatch": "Wählen Sie mindestens eine Charge zum Umlagern aus",
       "invalidQty": "Gültige Menge eingeben",
@@ -7494,9 +7529,20 @@
       "totalToMove": "Gesamtmenge zum Umlagern: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Menge ({unit})"
     },
+    "placement": {
+      "pieces": "Stück",
+      "placed": "In allen Regalen: {shelved} von {stock}",
+      "notPlaced": "Noch nicht eingeräumt: {amount}",
+      "overStock": "Die Regale halten {amount} mehr als der Bestand",
+      "empty": "Leer",
+      "batchMissing": "Charge fehlt",
+      "remove": "Leeren Eintrag entfernen",
+      "removeTitle": "Diesen leeren Eintrag entfernen?",
+      "removeMessage": "Davon liegt nichts auf diesem Regalboden. Nur der Eintrag geht; das Produkt und sein Bestand bleiben.",
+      "onlyFree": "Nur {amount} noch nicht eingeräumt"
+    },
     "assign": {
       "selectProduct": "Wählen Sie zuerst ein Produkt aus",
-      "onlyUnallocated": "Nur {amount} {unit} nicht zugewiesen",
       "title": "Bestand <loc>{code}</loc> zuweisen",
       "productSku": "Produkt / SKU",
       "searchPlaceholder": "Produkt oder SKU suchen…",
@@ -7585,7 +7631,7 @@
     "noBarcode": "{count, plural, one {Bei {count} von {total} ausgewählten Artikeln ist die SKU für einen Barcode in dieser Größe zu lang. Verwenden Sie ein breiteres Etikett oder scannen Sie stattdessen den aufgedruckten QR-Code.} other {Bei {count} von {total} ausgewählten Artikeln sind die SKUs für einen Barcode in dieser Größe zu lang. Verwenden Sie ein breiteres Etikett oder scannen Sie stattdessen den aufgedruckten QR-Code.}}",
     "selectProducts": "Produkte & Varianten auswählen",
     "allCategories": "Alle Kategorien",
-    "allSubcategories": "Alle Unterkategorien",
+    "category": "Kategorie",
     "searchPlaceholder": "Nach Name, Variante oder SKU suchen…",
     "noProducts": "Keine Produkte gefunden",
     "selectedCount": "Ausgewählt – {count, plural, one {{count} Artikel} other {{count} Artikel}}",

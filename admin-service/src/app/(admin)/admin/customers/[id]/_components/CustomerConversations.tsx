@@ -69,12 +69,15 @@ const DIRECTION_BADGE: Record<ConversationItem['direction'], string> = {
 
 const PAGE_LIMIT = 10
 
-function relTime(iso: string, t: T, sf: Formatters): string {
+/** `dated`: for a time that no day heading stands above. */
+function relTime(iso: string, t: T, sf: Formatters, dated = false): string {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
   if (sec < 60) return t('customers.rel.justNow')
   if (sec < 3600) return t('customers.rel.minutesAgo', { n: String(Math.round(sec / 60)) })
   if (sec < 86400) return t('customers.rel.hoursAgo', { n: String(Math.round(sec / 3600)) })
-  return sf.date(iso, { hour: '2-digit', minute: '2-digit' })
+  if (!dated) return sf.date(iso, { hour: '2-digit', minute: '2-digit' })
+  if (sec < 86400 * 30) return t('customers.rel.daysAgo', { n: String(Math.round(sec / 86400)) })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function dayGroup(iso: string, t: T, sf: Formatters): string {
@@ -142,10 +145,10 @@ function SummaryStrip({ summary }: { summary: ConversationSummary }) {
   const counts = Object.entries(summary.counts30d).filter(([, n]) => n > 0)
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, sf) : t('customers.conversations.never')} />
-      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, sf) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, sf, true) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, sf, true) : t('customers.conversations.never')} />
       {summary.awaitingReply && summary.awaitingReplySince ? (
-        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, sf)} tone="amber" />
+        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, sf, true)} tone="amber" />
       ) : (
         <Chip label={t('customers.conversations.openChats')} value={String(summary.openChats)} />
       )}

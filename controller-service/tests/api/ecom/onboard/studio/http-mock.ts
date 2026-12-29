@@ -30,12 +30,14 @@ export function httpMock(m: Mocks) {
     studioSiteOf,
     studioOf,
     aiUnavailable,
+    showcaseElsewhere: () => fail('A Showcase is designed from its ready-made designs.', 410, { code: 'design_step' }),
     studioAiAvailable: async (opts?: unknown) => m.aiUp?.('platform', opts),
     aiDownFrom: (err: unknown) => ((err as Error)?.name === 'StudioAiDownError' ? fail('AI is down.', 503, { code: 'ai_unavailable' }) : null),
     readJson: async (r: NextRequest) => {
       const raw = await r.json().catch(() => null)
       return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
     },
-    studioView: (s: { id?: string; pages?: object; catalog?: unknown } | null) => (s ? { session: { id: s.id, hasCatalog: !!s.catalog, ...s } } : { session: null }),
+    pricedAllowance: async () => ({ free: 'available' }),
+    studioView: async (s: { id?: string; pages?: object; catalog?: unknown } | null) => (s ? { session: { id: s.id, hasCatalog: !!s.catalog, ...s } } : { session: null }),
   }
 }

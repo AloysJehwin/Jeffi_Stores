@@ -71,8 +71,8 @@ describe('ProductPreviewDialog', () => {
       return unmount
     }
     const unmount = await open()
-    expect(prices()).toEqual(['Rs. 10.90', 'From Rs. 11.50', 'Rs. 11.50'])
-    expect(screen.getByText('From Rs. 10.90')).toBeInTheDocument()
+    expect(prices()).toEqual(['₹10.90', 'From ₹11.50', '₹11.50'])
+    expect(screen.getByText('From ₹10.90')).toBeInTheDocument()
     unmount()
     region = GERMANY
     readerLocale('de')

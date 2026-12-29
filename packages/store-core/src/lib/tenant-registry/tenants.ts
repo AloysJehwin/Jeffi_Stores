@@ -200,6 +200,8 @@ export interface CreateTenantInput {
   /** The signed-in owner: lets them take back the name of their own terminated store. */
   reclaimForOwnerId?: string
   serviceTypes?: string[]
+  /** The welcome wallet credit; off for an owner who has or had a workspace (it comes once per owner). Default on. */
+  welcomeCredit?: boolean
   warehouse?: {
     originPincode?: string
     pickupLocation?: string
@@ -254,12 +256,15 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
           WHERE id = $1 RETURNING razorpay_linked_account_id`,
         [reclaimId]
       )
-      // Razorpay allows one linked account per owner email: the new store reuses the old one's.
+      // Razorpay allows one linked account per owner email: the new store reuses the old one's. A bank row pinned to
+      // the old store (a merged customer's) keeps that store's account; the owner's own row is left alone then.
       const linked = old.rows[0]?.razorpay_linked_account_id
       if (linked) {
         await client.query(
-          `UPDATE tenant_bank_accounts SET linked_account_id=$2, updated_at=now() WHERE owner_id=$1 AND linked_account_id IS DISTINCT FROM $2`,
-          [input.reclaimForOwnerId, linked]
+          `UPDATE tenant_bank_accounts SET linked_account_id=$2, updated_at=now()
+            WHERE owner_id=$1 AND tenant_id IS NULL AND linked_account_id IS DISTINCT FROM $2
+              AND NOT EXISTS (SELECT 1 FROM tenant_bank_accounts p WHERE p.tenant_id = $3)`,
+          [input.reclaimForOwnerId, linked, reclaimId]
         )
       }
     }
@@ -286,17 +291,17 @@ export async function createTenant(input: CreateTenantInput): Promise<CreateTena
       tenantId,
       `jeffi-tenant-${slug}`,
     ])
-    // Welcome wallet credit so a new store can send messages immediately. Idempotent via external_ref.
-    await client.query(
-      `INSERT INTO tenant_wallets (tenant_id, balance) VALUES ($1, ${SIGNUP_CREDIT_INR}) ON CONFLICT (tenant_id) DO NOTHING`,
-      [tenantId]
-    )
-    await client.query(
-      `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note)
-       VALUES ($1, 'recharge', 'recharge', ${SIGNUP_CREDIT_INR}, $2, 'Welcome wallet credit')
-       ON CONFLICT (tenant_id, external_ref) WHERE external_ref IS NOT NULL DO NOTHING`,
-      [tenantId, `signup_credit:${tenantId}`]
-    )
+    // Welcome wallet credit so a new store can send messages immediately, unless switched off. Idempotent via external_ref.
+    const credit = input.welcomeCredit === false ? 0 : SIGNUP_CREDIT_INR
+    await client.query(`INSERT INTO tenant_wallets (tenant_id, balance) VALUES ($1, ${credit}) ON CONFLICT (tenant_id) DO NOTHING`, [tenantId])
+    if (credit) {
+      await client.query(
+        `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note)
+         VALUES ($1, 'recharge', 'recharge', ${credit}, $2, 'Welcome wallet credit')
+         ON CONFLICT (tenant_id, external_ref) WHERE external_ref IS NOT NULL DO NOTHING`,
+        [tenantId, `signup_credit:${tenantId}`]
+      )
+    }
     await client.query('COMMIT')
     clearTenantCache()
     return { ok: true, tenantId, slug }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
@@ -31,6 +31,7 @@ vi.mock('@admin/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels
 
 import CampaignViewClient from '@admin/app/(admin)/admin/campaigns/[kind]/view/CampaignViewClient'
 import { defaultsForCountry } from '@/lib/region/store-region'
+import { ConfirmProvider } from '@/contexts/ConfirmContext'
 
 const campaign = {
   name: 'Abandoned cart',
@@ -138,5 +139,22 @@ describe('CampaignViewClient', () => {
     expect(await mail()).toContain('worth up to ₹{pointsWorth} off')
     region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     expect(await mail()).toContain('worth up to {pointsWorth} off')
+  })
+
+  it('on a phone keeps the name and one status on top; channels and the description wait behind "+n"', async () => {
+    const mm = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: /max-width/.test(q), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as any
+    try {
+      render(<ConfirmProvider>{asAdmin(<CampaignViewClient kind="abandoned_cart" />, ['campaigns:write'])}</ConfirmProvider>)
+      const line = (await screen.findByText('Active')).closest('[data-status-line]') as HTMLElement
+      expect(within(line).queryByText('chip:email')).not.toBeInTheDocument()
+      expect(screen.queryByText('Nudge shoppers')).not.toBeInTheDocument()
+      fireEvent.click(within(line).getByRole('button', { name: /^Details: \d+ more$/ }))
+      const sheet = screen.getByRole('dialog', { name: 'Details' })
+      expect(within(sheet).getByText('chip:email')).toBeInTheDocument()
+      expect(within(sheet).getByText('Nudge shoppers')).toBeInTheDocument()
+    } finally {
+      window.matchMedia = mm
+    }
   })
 })

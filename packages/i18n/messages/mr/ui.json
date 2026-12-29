@@ -574,6 +574,16 @@
       "clickAnything": "निवडण्यासाठी कॅनव्हासवरील कशावरही क्लिक करा. तिथेच टाइप करण्यासाठी शब्दांवर डबल-क्लिक करा."
     }
   },
+  "note": {
+    "more": "अधिक",
+    "less": "कमी",
+    "close": "टीप बंद करा"
+  },
+  "recordTop": {
+    "details": "तपशील",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "तपशील: आणखी {count}"
+  },
   "warnings": {
     "flammable": "ज्वलनशील",
     "hazardous": "धोकादायक",
@@ -835,6 +845,33 @@
     "services": "सेवा",
     "testimonials": "ग्राहकांचे अभिप्राय",
     "numbers": "आकडेवारी",
+    "showAll": "सर्व पहा ({count})",
+    "map": {
+      "title": "नकाशा: {name}",
+      "show": "नकाशा दाखवा",
+      "consent": "Google Maps लोड होईल, जे कुकीज ठेवू शकते.",
+      "directions": "दिशानिर्देश"
+    },
+    "labels": {
+      "call": "कॉल करा",
+      "whatsapp": "WhatsApp",
+      "email": "ईमेल",
+      "directions": "रस्ता पाहा",
+      "hours": "वेळ",
+      "address": "पत्ता",
+      "phone": "फोन",
+      "backToTop": "वर जा",
+      "sections": "विभाग",
+      "viewProject": "काम पाहा",
+      "follow": "आम्हाला फॉलो करा",
+      "rated": "रेटिंग",
+      "about": "आमच्याबद्दल",
+      "services": "सेवा",
+      "gallery": "गॅलरी",
+      "reviews": "रिव्ह्यू",
+      "questions": "प्रश्न",
+      "contact": "संपर्क"
+    },
     "leadForm": {
       "name": "तुमचे नाव",
       "phone": "फोन",

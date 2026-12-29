@@ -193,7 +193,7 @@ export default function PackagingView() {
                   </div>
                   <div>
                     <dt className="text-foreground-muted">{t('packaging.cost')}</dt>
-                    <dd className="tabular-nums text-foreground">{b.cost == null ? '-' : region?.isIndia === false ? f.money(b.cost) : `Rs ${b.cost}`}</dd>
+                    <dd className="tabular-nums text-foreground">{b.cost == null ? '-' : f.money(b.cost)}</dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-default pt-3">

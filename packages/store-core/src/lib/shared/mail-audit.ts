@@ -10,6 +10,7 @@ import { pacedSesSend, sesTierFor } from '@/lib/shared/ses-pace'
 import { redactOtpBody } from '@/lib/shared/message-log'
 import { EMAIL_LOG_WIDTHS as W, clip, warnLogInsert } from '@/lib/shared/log-columns'
 import { sesConnections } from '@jeffi/mail-shell'
+import { viaOpenLinks, viaOpenText } from '@/lib/admin/open-link'
 
 // Single chokepoint for outbound mail. Wraps transporter.sendMail and writes
 // a row to email_logs (status, body, kind, entity link) so admins can see
@@ -159,7 +160,9 @@ async function themed(html: string, replyHint: boolean): Promise<string> {
 
 export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ messageId?: string }> {
   const tagged = input.locale ? { ...input, metadata: { ...input.metadata, locale: input.locale } } : input
-  const guarded = await guardTokens(tagged)
+  const checked = await guardTokens(tagged)
+  // Links into the admin go through its hand-over page, so they open in an admin already open.
+  const guarded = { ...checked, ...(checked.html && { html: viaOpenLinks(checked.html) }), ...(checked.text && { text: viaOpenText(checked.text) }) }
   // Inside withReplyContext(): the customer's reply comes back to this question.
   const scope = currentReplyScope()
   const scoped = scope && !guarded.replyTo ? { ...guarded, replyTo: scope.replyTo, entityType: guarded.entityType ?? scope.entityType, entityId: guarded.entityId ?? scope.entityId } : guarded

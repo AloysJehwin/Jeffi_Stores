@@ -141,7 +141,8 @@
       },
       "outputs": {
         "text": "The message text.",
-        "buttonId": "The button the contact pressed, if any."
+        "buttonId": "The button the contact pressed, if any.",
+        "location": "A place they shared: lat, lng, name and address."
       }
     },
     "whatsappTemplate": {
@@ -228,6 +229,82 @@
           "label": "Buttons",
           "help": "One to three, up to 20 characters each."
         }
+      }
+    },
+    "whatsapp": {
+      "fields": {
+        "endIfUndelivered": {
+          "label": "End if our message does not arrive",
+          "help": "When on: if the message this step is about fails, or still shows only \"sent\" an hour later, the step takes the error exit and says why. For \"Wait for reply\" that is the last message sent to them."
+        }
+      },
+      "outputs": {
+        "error": "On the error exit: why our message did not arrive, in plain words (not on WhatsApp, phone off…).",
+        "location": "A place they shared: lat, lng, name and address."
+      }
+    },
+    "whatsappAsk": {
+      "label": "Ask on WhatsApp and wait",
+      "description": "Asks one question on WhatsApp (a free answer, reply buttons or a list) and waits for the answer. Answered, no answer in time, stopped (they opted out) and failed (it could not be asked, or it did not arrive) each have their own exit. The answer is kept on the contact.",
+      "fields": {
+        "question": {
+          "help": "Up to 1024 characters, in the language the person speaks."
+        },
+        "answerType": {
+          "label": "Answer",
+          "options": {
+            "free": "Free answer",
+            "buttons": "Reply buttons (up to 3)",
+            "list": "List (up to 10)"
+          }
+        },
+        "options": {
+          "label": "Options",
+          "help": "Buttons: one to three, up to 20 characters each. List: up to ten, up to 24 characters each."
+        },
+        "listButton": {
+          "label": "List button",
+          "help": "The text on the button that opens the list, up to 20 characters."
+        },
+        "template": {
+          "label": "Template when the chat is closed",
+          "help": "WhatsApp lets a business write first only with an approved template. When the person has not written in the last 24 hours this template goes, and the question follows their reply. Without one the step takes \"failed\" then."
+        },
+        "params": {
+          "label": "Template values",
+          "help": "One value for each '{{n}}' of the template, its header media and its button link."
+        },
+        "templateAsks": {
+          "label": "The template asks the question",
+          "help": "On: the template goes every time, in the language of the person, and their reply to it is the answer."
+        },
+        "timeoutMinutes": {
+          "label": "Wait for the answer (minutes)"
+        },
+        "remindAfterMinutes": {
+          "label": "Remind after (minutes)",
+          "help": "Empty or 0: no reminder. Shorter than the wait."
+        },
+        "reminder": {
+          "label": "Reminder",
+          "help": "Empty: the question again. When the chat is closed by then, the template goes again instead."
+        },
+        "saveAs": {
+          "label": "Keep the answer as",
+          "help": "The name the answer is kept under on the contact, like opening_hours. Empty: the id of this step."
+        }
+      },
+      "outputs": {
+        "answer": "The answer: the picked option, else what they wrote. Empty for a voice note or picture without words.",
+        "option": "The option they picked; empty when the answer is not one of them.",
+        "index": "The number of the picked option, 1 for the first; 0 for none.",
+        "hasMedia": "True when the answer was a voice note, a picture or another file.",
+        "messageId": "The id of the answer.",
+        "question": "The question as it went.",
+        "via": "\"question\", or \"template\" when the chat was closed and the template went.",
+        "reminded": "True when the reminder went.",
+        "reason": "Why it stopped: opted_out, suppressed or taken_over; \"timeout\" on no answer.",
+        "error": "Why it could not ask, or why the question did not arrive, in plain words (failed exit)."
       }
     },
     "emailSend": {
@@ -319,6 +396,7 @@
         "transcriptTruncated": "True when only the latest turns of a long call are kept.",
         "summary": "The call summary, when there is one.",
         "hangupBy": "caller, agent, system or operator.",
+        "cutOff": "True when the line went, on their side or ours, before the call reached an outcome.",
         "endReason": "Why the call ended.",
         "error": "The error of a failed call.",
         "hasRecording": "True when a recording was stored."
@@ -378,7 +456,8 @@
       "label": "Wait for WhatsApp reply",
       "description": "Parks the run until the contact replies on WhatsApp, or the time runs out.",
       "outputs": {
-        "text": "The reply text."
+        "text": "The reply text.",
+        "location": "A place they shared: lat, lng, name and address."
       }
     },
     "waitEvent": {
@@ -396,6 +475,7 @@
             "webhook": "Webhook received",
             "workflowFinished": "Another workflow finished",
             "approvalDecided": "Approval decided",
+            "messageFailed": "Our message did not arrive",
             "custom": "Custom event (by name)"
           }
         },
@@ -438,6 +518,7 @@
             "sitePublished": "Showcase site published",
             "agentFinished": "AI agent finished",
             "webhook": "Webhook received",
+            "messageFailed": "Our message did not arrive",
             "custom": "Custom event (by name)"
           }
         }
@@ -1062,6 +1143,13 @@
         },
         "timeoutMinutes": {
           "label": "Give up after (minutes)"
+        },
+        "aboutUsNotice": {
+          "label": "What the agent knows about us"
+        },
+        "aboutUs": {
+          "label": "Your additions",
+          "help": "More it should know about us, a line each; it learns them after the list above. Only for agents that talk with businesses."
         },
         "instruction": {
           "label": "Goal for this step",
@@ -2643,6 +2731,10 @@
     "inputs": {
       "label": "Workflow inputs"
     },
+    "readNotes": {
+      "label": "Read the notes into empty inputs",
+      "help": "Before the next step, the input named notes fills the empty address, city, hours, owner name, rating with its source, review count, years, what customers like, services and map link. Only what stands in the notes; nothing typed is replaced."
+    },
     "listId": {
       "label": "List"
     },
@@ -2781,6 +2873,10 @@
   "nodeOutputs": {
     "messageId": "The provider message id.",
     "hasMedia": "True when it carried media.",
+    "media": "The files they sent, each with kind (image, video, audio, voice, document or sticker), mime, url (our copy, for the team), name, caption and size.",
+    "mediaUrl": "The link to the first file, kept for the team; empty without media.",
+    "mediaKind": "The kind of the first file: image, video, audio, voice, document or sticker.",
+    "contacts": "Contact cards they shared: name and phones.",
     "ok": "True when the app accepted it.",
     "sent": "True when it was sent.",
     "mode": "sent, or why it was held.",
@@ -2825,7 +2921,9 @@
     "rejected": "rejected",
     "done": "done",
     "answered": "answered",
+    "saved": "saved",
     "noAnswer": "no_answer",
+    "stopped": "stopped",
     "true": "true",
     "false": "false",
     "default": "default",
@@ -3100,7 +3198,7 @@
       "loadError": "Could not load the run",
       "loading": "Loading the run…",
       "started": "started {time} · {steps} steps",
-      "startedVersion": "started {time} · {steps} steps · v{version}",
+      "startedVersion": "started {time} · {steps} steps · {version}",
       "counts": "Runs per connection",
       "countsLoading": "Runs per connection…",
       "pinQuestion": "Pin this run's outputs on the draft?",
@@ -3261,6 +3359,28 @@
     "compareFrom": "Compare from",
     "compareTo": "Compare to",
     "draft": "Draft"
+  },
+  "takeOver": {
+    "open": "New version of the template",
+    "title": "Take over the new version of “{name}”",
+    "intro": "This makes a draft from the template's current version. Your agents, providers, numbers, test numbers and your own texts stay as they are. Nothing changes in the live workflow until you publish the draft.",
+    "newSteps": "New steps",
+    "changedSteps": "Steps that change",
+    "newInputs": "New inputs",
+    "keptTexts": "Steps where your own texts are kept",
+    "keptChoices": "Steps where your agents, providers and numbers are kept",
+    "ownSteps": "Your own steps, kept",
+    "ownInputs": "Your own inputs, kept",
+    "unreached": "Your steps that nothing leads to any more: delete them if they are not needed",
+    "links": "Connections: {added} added, {removed} removed",
+    "make": "Make a draft",
+    "cancel": "Cancel",
+    "made": "Draft made from the template's new version. Check it, then publish.",
+    "failed": "Could not make the draft"
+  },
+  "versionName": {
+    "published": "v{n}",
+    "test": "draft test {n}"
   },
   "testRun": {
     "fillRequired": "Fill in every required field (row {rows})",
@@ -3551,6 +3671,11 @@
       "exampleAria": "{label} example {number}",
       "optionsAria": "{label} options {number}",
       "defaultAria": "{label} default {number}",
+      "grouping": {
+        "aria": "{label} heading {number}",
+        "placeholder": "Heading in the start form",
+        "highlight": "Show boxed in the start form"
+      },
       "labelPlaceholder": "Label",
       "descriptionPlaceholder": "Description (shown under the field)",
       "examplePlaceholder": "Example",
@@ -4060,6 +4185,7 @@
     "stale": "Could not refresh. Showing what was last loaded.",
     "rerun": "Re-run",
     "rerunFromNode": "Re-run from a node",
+    "goOnFrom": "Go on from {step}",
     "openWorkflow": "Open workflow",
     "openExecution": "Open execution",
     "versionAria": "Version to re-run",
@@ -4101,7 +4227,7 @@
     },
     "why": {
       "phoneBusy": "The number is busy: another AI conversation, agent job or call is open on it. A test on a test number closes leftover conversations by itself; a live call still holds it.",
-      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 09:30 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
+      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 10:00 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
       "programDisabled": "Live outreach is off and this number is not one of the allowed test numbers (Executions › Settings).",
       "dailyCap": "Today's call limit for the program is used up (Executions › Settings › Daily call cap).",
       "concurrency": "The program is already on as many calls at once as it allows (Executions › Settings › Concurrency).",
@@ -4128,7 +4254,10 @@
       "agentRun": "Held by an earlier AI conversation ({what}), open since {since}.",
       "job": "Held by an agent job ({what}), open since {since}.",
       "call": "Held by a call in progress since {since}."
-    }
+    },
+    "cancelMessage": "The run stops at the step it is on. What it has done so far stays done.",
+    "keepRunning": "Keep it running",
+    "goOnAsk": "This calls or messages them again."
   },
   "executions": {
     "title": "Executions",
@@ -4220,9 +4349,9 @@
       "deleteFailed": "Could not delete the execution",
       "deleted": "Execution deleted",
       "testHint": "Test execution · started {when}",
-      "testHintVersion": "Test execution · v{version} · started {when}",
+      "testHintVersion": "Test execution · {version} · started {when}",
       "productionHint": "Production execution · started {when}",
-      "productionHintVersion": "Production execution · v{version} · started {when}",
+      "productionHintVersion": "Production execution · {version} · started {when}",
       "started": "Started",
       "startedValue": "{started} of {total}",
       "running": "Running",
@@ -4242,7 +4371,10 @@
       "runsHint": "One subject going through the execution's version.",
       "showingNewest": "Showing the newest {shown} of {total} runs.",
       "seeAll": "See all runs of this execution",
-      "noRuns": "No runs started yet."
+      "noRuns": "No runs started yet.",
+      "cancelMessage": "Runs still going stop at the step they are on. What they have done so far stays done.",
+      "deleteMessage": "The execution and all its runs are deleted for good.",
+      "keepRunning": "Keep it running"
     },
     "create": {
       "title": "New execution",
@@ -4257,6 +4389,7 @@
       "workflow": "Workflow",
       "pickPublished": "Pick a published workflow",
       "nonePublished": "No published workflows",
+      "waiting": "Pick a workflow: the details of {name} are filled in then.",
       "loading": "Loading…",
       "size": "Size",
       "modeAria": "Mode",
@@ -4303,8 +4436,36 @@
         "addRow": "Add at least one row",
         "tooMany": "A test takes at most {max} rows",
         "incomplete": "Fill in every required field ({count, plural, one {{count} row} other {{count} rows}} incomplete)",
-        "pickDate": "Pick the date and time"
+        "pickDate": "Pick the date and time",
+        "dndListed": "{count, plural, one {{count} number is} other {{count} numbers are}} on the do-not-disturb list and cannot be called",
+        "dndChecking": "Checking the numbers against the do-not-disturb list",
+        "dndTick": "{count, plural, one {{count} number is} other {{count} numbers are}} not checked against the do-not-disturb list yet: tick that the shop agreed to a call or that you checked it"
       }
+    },
+    "dnd": {
+      "unchecked": "Not checked against the do-not-disturb list yet",
+      "listed": "On the do-not-disturb list: this number is not called",
+      "consent": "The shop agreed to a call",
+      "checked": "I checked this number",
+      "clearedBy": "Cleared by {name} on {date}: {how}",
+      "how": {
+        "consent": "the shop agreed to a call",
+        "checked": "the number was checked against the list"
+      },
+      "confirmTitle": "Clear {phone} for advertising calls?",
+      "confirmMessage": "Your answer (“{choice}”), your name and the time are kept with this contact.",
+      "confirm": "Clear for calls",
+      "saved": "Cleared for advertising calls"
+    },
+    "inputsForm": {
+      "readNotes": "Read the notes",
+      "reading": "Reading the notes…",
+      "readHint": "Fills the empty fields with what the notes say; nothing typed is replaced.",
+      "readTitle": "Read from the notes",
+      "readNothing": "Nothing in the notes for the empty fields",
+      "readDropped": "Left out, not found in the notes as written: {items}",
+      "readCheck": "Check these before you start.",
+      "readFailed": "The notes could not be read just now. Fill the fields yourself or try again."
     },
     "settings": {
       "title": "Settings",
@@ -4315,6 +4476,7 @@
       "notE164": "{number} is not in E.164 form (+919876543210)",
       "atMost": "At most {max} numbers",
       "window": "The window must sit inside {open}-{close} IST, start before end",
+      "raised": "Calls start at {open} at the earliest, so {chosen} is saved as {open}.",
       "live": "Live outreach",
       "onHelp": "On: calls and messages reach any eligible number.",
       "offHelp": "Off: only the numbers listed below can be reached.",
@@ -4373,7 +4535,9 @@
     "duration": {
       "ms": "{value}ms",
       "seconds": "{value}s",
-      "minutes": "{value}m"
+      "minutes": "{value}m",
+      "hours": "{value}h",
+      "days": "{value}d"
     },
     "charts": {
       "runsPerDay": "Runs per day",
@@ -4414,7 +4578,10 @@
       "agentAria": "Agent version",
       "allAgents": "All agent versions",
       "ownerAria": "Owner",
-      "allOwners": "All owners"
+      "allOwners": "All owners",
+      "tests": "Test runs only",
+      "testsHint": "Only runs started as tests, and what the program's test numbers did. Dry runs never count.",
+      "showResults": "Show results"
     },
     "info": {
       "button": "How {label} is measured",
@@ -4432,7 +4599,16 @@
       "channelsHint": "Messages, Showcase and sign-ups for the same period and filters.",
       "runs": "Workflow runs",
       "runsHint": "From the daily run stats, which outlive the 30-day run history.",
-      "runsNotSplit": "Run stats are kept per workflow and day, so they can't be split by version, program or agent."
+      "runsNotSplit": "Run stats are kept per workflow and day, so they can't be split by version, program or agent.",
+      "results": "Results",
+      "resultsHint": "What the contacts this workflow reached went on to do, against the previous period.",
+      "steps": "Its steps",
+      "stepsHint": "From the step log of the runs started in the period. Test and dry runs are left out.",
+      "stepsNotSplit": "The step log keeps runs, not contacts or agents, so it can't be split by program or agent.",
+      "sites": "Sites",
+      "sitesHint": "Showcase sites that went live in the period, what they cost and how the calls led to them.",
+      "stepsHintTests": "From the step log of the test runs started in the period. Dry runs are left out.",
+      "runsNoTests": "The daily run stats leave test runs out, so there are none to show here."
     },
     "sub": {
       "dialled": "{count} placed by us",
@@ -4443,7 +4619,19 @@
       "totalCost": "{value} in all",
       "measured": "{count} measured",
       "runs": "{completed} completed · {failed} failed",
-      "steps": "{count} steps"
+      "steps": "{count} steps",
+      "ofPreviews": "{rate} of previews",
+      "ofClaimed": "{rate} of claimed",
+      "spentPerClaim": "{value} spent · {per} per claim",
+      "noCost": "Only calls and site AI record a cost",
+      "notRecordedYet": "Not recorded yet",
+      "transferred": "{count} moved to a store",
+      "siteAndCalls": "Sites {sites} · calls {calls}",
+      "rounds": "{value} builds per site",
+      "ofAnswered": "{count} of {total} answered",
+      "p90": "9 in 10 within {value}",
+      "wishes": "{done} of {asked} · {failed} failed",
+      "answers": "{count, plural, one {{count} answer} other {{count} answers}} · 9 in 10 within {p90}"
     },
     "metrics": {
       "calls": {
@@ -4496,6 +4684,31 @@
         "measured": "Telephony and AI cost of every call in the period, divided by the calls that ended with a next step.",
         "improve": "Raise the next-step rate or cut wasted dials: wrong numbers, repeated no-answers and early hang-ups."
       },
+      "previewsBuilt": {
+        "label": "Previews built",
+        "measured": "Contacts who were sent a preview of the site built for them in the period.",
+        "improve": "More answered calls that reach the Showcase step, and fewer failures at the build step."
+      },
+      "previewOpens": {
+        "label": "Previews opened",
+        "measured": "Contacts who opened their preview at least once in the period. Bots and chat link previews are left out. Counted from when the preview page started recording opens.",
+        "improve": "Send the link right after the call, with one clear line on what they will see."
+      },
+      "claimed": {
+        "label": "Claimed",
+        "measured": "Contacts this workflow reached who claimed their site in the period.",
+        "improve": "Follow up on previews that were opened but not claimed within a day."
+      },
+      "paid": {
+        "label": "Paid",
+        "measured": "Of the contacts who claimed in the period, those whose site or store is on a paid plan now.",
+        "improve": "Remind claimers before their trial ends and make the first plan easy to choose."
+      },
+      "costPerPaid": {
+        "label": "Cost per paid customer",
+        "measured": "Telephony and AI cost of the period's calls plus the AI spent on sites, divided by the claimers who pay now. Messages record no cost of their own.",
+        "improve": "Spend fewer calls on contacts that rarely convert, and help more claimers to pay."
+      },
       "talkShare": {
         "label": "Agent talk share",
         "measured": "The agent's share of the talking on each measured call, averaged over those calls.",
@@ -4540,6 +4753,46 @@
         "label": "Median run time",
         "measured": "Each day's median run time, weighted by the runs that finished that day.",
         "improve": "Waits and call-backs make runs long by design; Insights shows the slow steps."
+      },
+      "sitesLive": {
+        "label": "Sites live",
+        "measured": "Contacts whose Showcase site went live for the first time in the period.",
+        "improve": "Carry more answered calls through to a finished design, and publish as soon as the owner is happy."
+      },
+      "costPerLiveSite": {
+        "label": "Cost per live site",
+        "measured": "The AI spent on sites in the period plus the period's call cost (telephony and AI), divided by the sites that went live in it.",
+        "improve": "Keep rounds of changes few, and calls short with contacts who rarely go live."
+      },
+      "aiPerSite": {
+        "label": "AI cost per site",
+        "measured": "For the sites that went live: what the site AI has spent on each so far, its running total rather than a sum per build, on average. Below it, the builds that finished per site.",
+        "improve": "Get the brief right on the call, so the first design needs fewer changes."
+      },
+      "answeredToLive": {
+        "label": "Answered calls to live",
+        "measured": "Contacts whose call was answered in the period, and how many of them have a site that went live after that call.",
+        "improve": "Send the preview while the call is fresh, and carry out the wishes quickly."
+      },
+      "timeToLive": {
+        "label": "Time to live",
+        "measured": "From a contact's first answered call to their site going live, for the sites that went live in the period. Median; 9 in 10 went live within the time below it.",
+        "improve": "Build during the call and publish the same day the owner says yes."
+      },
+      "wishesDone": {
+        "label": "Wishes carried out",
+        "measured": "Change wishes asked in the period that were carried out, by a change applied or a new design finished, before the same contact's next wish. Failed ones are counted below it.",
+        "improve": "Look at the failed wishes: what the editor can't do yet is the next thing to build."
+      },
+      "answerTime": {
+        "label": "Answer time",
+        "measured": "From the caller's last word to the agent's answer, from each timed answer in the calls' run logs. Median over all answers; 9 in 10 within the time below it.",
+        "improve": "Shorter prompts and fewer tool calls before speaking make the agent answer sooner."
+      },
+      "firstSound": {
+        "label": "First sound",
+        "measured": "From the caller's last word to the first sound the agent plays, a filler or the answer, from the calls' run logs. Median over all answers.",
+        "improve": "Let the agent acknowledge at once while it works out the answer."
       }
     },
     "funnel": {
@@ -4616,6 +4869,45 @@
         "topError": "Most common error"
       }
     },
+    "steps": {
+      "funnel": {
+        "title": "Step funnel",
+        "hint": "Runs that reached each step, as a share of the runs started.",
+        "empty": "No runs in this period."
+      },
+      "failures": {
+        "title": "Failures per step",
+        "hint": "Where runs failed for good, were held back or retried, worst first.",
+        "empty": "No step failed in this period.",
+        "step": "Step",
+        "failed": "Failed",
+        "rate": "Rate",
+        "held": "Held back",
+        "retries": "Retries",
+        "error": "Most common error"
+      },
+      "waits": {
+        "title": "Waiting times",
+        "hint": "How long runs waited at each step that waits for a reply, a call or a time.",
+        "step": "Step",
+        "waited": "Waited",
+        "median": "Median",
+        "p90": "9 in 10 within",
+        "still": "Waiting now"
+      },
+      "asks": {
+        "title": "Asked on WhatsApp",
+        "hint": "Each question the workflow asks on WhatsApp and waits for: answered, no answer by the deadline, or stopped by the person or by the team taking the chat over.",
+        "step": "Question",
+        "asked": "Asked",
+        "answered": "Answered",
+        "answeredRate": "{count} · {rate}",
+        "noAnswer": "No answer",
+        "stopped": "Stopped",
+        "still": "Waiting now",
+        "median": "Median wait"
+      }
+    },
     "channels": {
       "notRecorded": "Not recorded",
       "names": {
@@ -4646,7 +4938,7 @@
         "whatsapp": "Outreach WhatsApp messages sent in the period. Delivered and read come from Meta's receipts; replied, opted out and converted count contacts, out of contacts reached. Converted means their site was published or claimed. Link clicks aren't recorded.",
         "sms": "Outreach SMS sent in the period, with the operators' delivery receipts. Converted counts contacts whose site was published or claimed. Reads, replies, clicks and SMS opt-outs aren't recorded.",
         "email": "Outreach emails sent by workflows. Converted counts contacts whose site was published or claimed. Delivery, opens, clicks, replies and unsubscribes aren't recorded.",
-        "showcase": "Preview links sent and sites published for contacts; visits and enquiries come from the live sites' sessions. Opening a preview isn't tracked.",
+        "showcase": "Preview links sent, previews opened and sites published for contacts; visits and enquiries come from the live sites' sessions. Opens count from when the preview page started recording them.",
         "signups": "Contacts who claimed their Showcase site, or had it moved to their own store, in the period."
       },
       "improve": {

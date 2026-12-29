@@ -47,6 +47,9 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
     const rows = fake.path('/ims/v3/inventory').flatMap(c => c.body as { sku: string; quantity: number }[]).filter(r => r.sku === sku)
     return rows.at(-1)?.quantity
   }
+  // An order event sends the stock in the background; it can hold the channel's lock while the sync around it ends.
+  const soon = (check: () => void) => vi.waitFor(check, { timeout: 10_000, interval: 100 })
+  const pushedIs = (quantity: number) => soon(() => expect(pushed()).toBe(quantity))
   const order = (id: string, quantity: number) =>
     fake.add({
       id,
@@ -90,7 +93,7 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
     const m = await market(first)
     expect(m).toMatchObject({ status: 'created', stock_state: 'none' })
     expect(m!.order_id).toBeTruthy()
-    expect(pushed()).toBe(7)
+    await pushedIs(7)
   })
 
   it('takes the stock on accept, packs under our invoice number and gives the label', async () => {
@@ -113,12 +116,12 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
   it('gives the pieces back to JioMart when the customer cancels', async () => {
     order(second, 2)
     await sync.runMarketplaceSync('jiomart')
-    expect(pushed()).toBe(5)
+    await pushedIs(5)
     later(second, 'CANCELLED')
     await sync.runMarketplaceSync('jiomart')
     expect((await market(second))!.status).toBe('cancelled')
     expect(await stock()).toBe(7)
-    expect(pushed()).toBe(7)
+    await pushedIs(7)
   })
 
   it('takes the return back piece by piece, one piece bad', async () => {
@@ -279,13 +282,13 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
     await db.query(`UPDATE products SET base_price = 349, mrp = 400 WHERE id = $1`, [productId])
     await db.query(`INSERT INTO channel_products (channel, product_id, listed) VALUES ('jiomart', $1, false)`, [productId])
     await sync.runMarketplaceSync('jiomart')
-    expect(pushed()).toBe(0)
+    await pushedIs(0)
     const before = prices().length
     await pushMarketplacePrices('jiomart')
     expect(prices()).toHaveLength(before)
     await db.query(`DELETE FROM channel_products WHERE channel = 'jiomart' AND product_id = $1`, [productId])
     await sync.runMarketplaceSync('jiomart')
-    expect(pushed()).toBeGreaterThan(0)
+    await soon(() => expect(pushed()).toBeGreaterThan(0))
     await pushMarketplacePrices('jiomart')
     expect(prices().at(-1)?.esp).toBe(349)
   })

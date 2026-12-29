@@ -65,6 +65,12 @@ export async function adminAutoTranslate(adminId: string): Promise<boolean> {
   return r?.inbox_auto_translate !== false
 }
 
+/** The handover (its handoff_at) whose note this member closed in this chat, or null; the next handover shows a new one. */
+export async function noteClosedFor(adminId: string, sessionId: string): Promise<string | null> {
+  const r = await Promise.resolve(queryOne<{ handoff_at: string | Date | null }>(`SELECT handoff_at FROM support_note_closes WHERE admin_id = $1 AND session_id = $2`, [adminId, sessionId])).catch(() => null)
+  return r?.handoff_at ? new Date(r.handoff_at).toISOString() : null
+}
+
 /** The agent as the chat shows them: name and chat language. */
 export async function agentRef(admin: Admin): Promise<{ adminId: string; name: string; lang: string }> {
   const r = await queryOne<{ name: string | null; support_language: string | null }>(

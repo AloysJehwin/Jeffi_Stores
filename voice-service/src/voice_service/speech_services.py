@@ -11,7 +11,9 @@
 - Azure's voice makes a line that may not be interrupted to its end: Pipecat's service stops whatever it is making.
 - Sarvam's voice makes each sentence as soon as the model has written it, not the reply as a whole at its end.
 - ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello (or a "who is
-  this?") the greeting has answered.
+  this?") the greeting has answered. While a change they asked for is made, a turn of only small words ("okay", "hmm") runs
+  nothing either, and is taken out of the context (pipeline.drop_quiet_run).
+- The speech-to-text writes our name as it is spelt (our_name.py) before anything reads what they said.
 - CallVAD hears a hello right at the start, which Pipecat's voice detection can't.
 """
 
@@ -36,6 +38,8 @@ from pipecat.frames.frames import (
     ErrorFrame,
     InterruptionFrame,
     LLMContextFrame,
+    LLMContextUserTurnFrame,
+    TranscriptionFrame,
     TTSAudioRawFrame,
     TTSStoppedFrame,
     VADUserStoppedSpeakingFrame,
@@ -45,6 +49,7 @@ from websockets.protocol import State
 
 from .greeting import LINE_RATE
 from .log import get_logger, mask_text
+from .our_name import respell
 
 log = get_logger("voice.speech_services")
 
@@ -344,10 +349,25 @@ class _MakesLinesWhole(_Service):
             await super()._handle_interruption(frame, direction)
 
 
+class _Respelled(_Service):
+    """Our name as it is spelt in what they said, before the model, the transcript or the turn-taking read it."""
+
+    async def push_frame(self, frame: Any, direction: FrameDirection = FrameDirection.DOWNSTREAM) -> None:
+        if isinstance(frame, TranscriptionFrame) and frame.text:
+            frame.text = respell(frame.text)
+        await super().push_frame(frame, direction)
+
+
 @lru_cache(maxsize=None)
 def stt_class(service: Any) -> Any:
     """Sarvam's speech-to-text service, connecting in the background."""
-    return type(service.__name__, (_SttInBackground, service), {"_service": service})
+    return type(service.__name__, (_Respelled, _SttInBackground, service), {"_service": service})
+
+
+@lru_cache(maxsize=None)
+def respelled_class(service: Any) -> Any:
+    """A speech-to-text service that only has our name spelt (Azure's)."""
+    return type(service.__name__, (_Respelled, service), {"_service": service})
 
 
 @lru_cache(maxsize=None)
@@ -369,17 +389,30 @@ def said_so_far(context: Any) -> str | None:
 class ReplyHold(FrameProcessor):
     """Between the user turn and the model: a reply waits until the greeting is heard (`release`), so the model never
     speaks first. One the greeting has given already (`answered`, asked with all they have said so far) isn't made at all,
-    so the agent doesn't speak twice in a row."""
+    so the agent doesn't speak twice in a row. Nor is one `quiet` says to leave out, asked with the context and the user
+    turn the run is for (None: a run for no turn of theirs)."""
 
-    def __init__(self, answered: Callable[[str], bool] = lambda _said: False, **kw: Any) -> None:
+    def __init__(
+        self,
+        answered: Callable[[str], bool] = lambda _said: False,
+        quiet: Callable[[Any, Any], bool] = lambda _context, _turn: False,
+        **kw: Any,
+    ) -> None:
         super().__init__(**kw)
         self._answered = answered
+        self._quiet = quiet
         self._holding = True
         self._held: LLMContextFrame | None = None
+        self._turn: LLMContextUserTurnFrame | None = None  # written to the context, its run still to come
 
     async def process_frame(self, frame: Any, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
-        if direction == FrameDirection.DOWNSTREAM and isinstance(frame, LLMContextFrame):
+        if direction == FrameDirection.DOWNSTREAM and isinstance(frame, LLMContextUserTurnFrame):
+            self._turn = frame
+        elif direction == FrameDirection.DOWNSTREAM and isinstance(frame, LLMContextFrame):
+            turn, self._turn = self._turn, None
+            if self._quiet(frame.context, turn):
+                return
             if self._holding:
                 self._held = frame  # they all carry the one context, so the latest stands for the ones before
             elif self._wanted(frame):

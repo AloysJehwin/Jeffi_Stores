@@ -2,12 +2,12 @@
 import { describe, it, expect } from 'vitest'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuild, siteLanguage, studioAnswersOf } from '@controller/lib/outreach/build/brief'
 import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
-import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
-import { routeByWords } from '@controller/lib/outreach/build/change'
+import { wornTheme } from '@controller/lib/outreach/build/sketch'
+import { parseThemeId, themeDirection } from '@/lib/site/themes/catalog'
 import { askedBack, besides, takenOff } from '@controller/lib/outreach/build/leave-out'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
-import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
-import { templateReady } from '@/lib/site/themes/pages'
+import { contactFacts, factStatsOf, heldBrief, isFactStat, knownFacts, mergeFacts, mergeStats, ownStatsIn, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
+import type { BuildSeed } from '@controller/lib/outreach/build/patch'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
 // routing a spoken change to a section when the AI can't.
@@ -115,12 +115,53 @@ describe('real data from the lead', () => {
   })
 
   it('drops the listing\'s numbers once a person names another trade or business', () => {
-    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, mapsUrl: 'https://maps.google.com/?cid=1' } }
+    const facts = { facts: { rating: 4.6, reviewCount: 312, yearsRunning: 12, followers: 2300, followersOn: 'Instagram', services: ['Sweet boxes'], mapsUrl: 'https://maps.google.com/?cid=1' } }
     const at = '2026-12-07T18:20:00Z'
     const trade = { business_name: 'Apple Store', category: 'Refurbished phone seller', extra: { ...facts, provenance: { whatTheyDo: { source: 'call', at, was: 'Sweet shop' } } } }
     expect(contactFacts(trade)).toEqual({ mapsUrl: 'https://maps.google.com/?cid=1' })
     const name = { business_name: 'Apple Store', extra: { ...facts, provenance: { businessName: { source: 'call', at, was: 'Sri Ganesh Sweets' } } } }
     expect(contactFacts(name)).toEqual({})
+  })
+
+  it('names the directory a rating comes from, never Google for another one', () => {
+    const jd = readFacts({ google_rating: '4.7', review_count: 120, rating_source: 'Just Dial' })
+    expect(jd).toEqual({ rating: 4.7, reviewCount: 120, ratingSource: 'Justdial' })
+    // The call's notes come as a BuildSeed, with the seed's spelling.
+    const seed: BuildSeed = { rating: 4.2, reviewCount: 30, ratingSource: 'Just Dial' }
+    expect(readFacts(seed)).toEqual({ rating: 4.2, reviewCount: 30, ratingSource: 'Justdial' })
+    expect(factStatsOf(jd)).toEqual([
+      { value: '4.7★', label: 'on Justdial' },
+      { value: '120', label: 'Justdial reviews' },
+    ])
+    // A place we cannot name is shown without one.
+    const other = factStatsOf(readFacts({ google_rating: 4.5, review_count: 40, rating_source: 'Town guide' }))
+    expect(other).toEqual([{ value: '4.5★', label: 'rating' }, { value: '40', label: 'reviews' }])
+    expect(other.every(isFactStat)).toBe(true)
+    expect(factStatsOf(readFacts({ google_rating: 4.5, rating_source: 'Google Maps' }))).toEqual([{ value: '4.5★', label: 'on Google' }])
+  })
+
+  it('reads the services the start form names: one per line or by commas, bullets and repeats dropped', () => {
+    expect(readFacts({ services: 'Birthday cakes\n- Cookies\n2. Breads\ncookies\n24 hour delivery' }).services).toEqual(['Birthday cakes', 'Cookies', 'Breads', '24 hour delivery'])
+    expect(readFacts({ services: 'Cakes, cookies; breads' }).services).toEqual(['Cakes', 'cookies', 'breads'])
+    expect(readFacts({ services: ['Cakes', ' ', 'Cakes'] }).services).toEqual(['Cakes'])
+    expect(readFacts({ services: '' })).toEqual({})
+  })
+
+  it('reads a follower count from the start form or the notes, and shows one worth showing', () => {
+    expect(readFacts({ followers: '2.3k on Instagram' })).toEqual({ followers: 2300, followersOn: 'Instagram' })
+    expect(readFacts({ notes: 'Open since 2009. Their Instagram page has 12K followers; rated 4.5.' })).toMatchObject({ followers: 12000, followersOn: 'Instagram' })
+    expect(readFacts({ notes: 'Family run, 1,20,000 subscribers on YouTube' })).toMatchObject({ followers: 120000, followersOn: 'YouTube' })
+    expect(readFacts({ notes: 'Rated 4.6 by 300 customers' }).followers).toBeUndefined()
+    expect(readFacts({ followers: 2300, followersOn: 'X' })).toEqual({ followers: 2300, followersOn: 'X' })
+    expect(factStatsOf({ yearsRunning: 14, followers: 2300, followersOn: 'Instagram' }, 'Madurai')).toEqual([
+      { value: '14+', label: 'years in Madurai' },
+      { value: '2.3k', label: 'followers on Instagram' },
+    ])
+    expect(factStatsOf({ followers: 120000, followersOn: 'YouTube' })).toEqual([{ value: '120k', label: 'subscribers on YouTube' }])
+    // Too few say little; a site in another language has no words for them.
+    expect(factStatsOf({ followers: 300 })).toEqual([])
+    expect(factStatsOf({ followers: 3000 }, null, 'ta')).toEqual([])
+    expect([isFactStat({ value: '2.3k', label: 'followers on Instagram' }), isFactStat({ value: '500', label: 'happy followers' })]).toEqual([true, false])
   })
 
   it('writes the numbers as stats, only the ones worth showing', () => {
@@ -328,36 +369,40 @@ describe('a failed design that never ran (the site AI down)', () => {
     expect(designOf(planRun(idle, 'h', NOW).next, NOW + 1)).toBe('designing')
     expect(designOf({ ...idle, state: 'done', builtAt: 'x' })).toBe('ready')
   })
+
+  it('starts a waiting wish with the run that carries it, once, and ends it with that run', () => {
+    const wish = { id: 'w1', asked: 'more photos', what: 'text' as const, label: 'the texts on the page', at: '2026-11-24T09:59:00Z' }
+    const s = planRun({ ...idle, wishes: [wish] }, 'h1', NOW)
+    expect(s.told).toEqual([{ kind: 'change_started', wish }])
+    expect(s.next.wishes).toEqual([{ ...wish, runId: s.next.runId }])
+    // A second wish while it runs waits for the follow-up; the first ends with its run.
+    const late = { id: 'w2', asked: 'bigger headline', what: 'text' as const, label: 'the texts on the page', at: '2026-11-24T10:01:00Z' }
+    const f = finishRun({ ...s.next, queued: true, wishes: [...s.next.wishes!, late] }, s.next.runId!, { ok: true, ms: 1 }, 'h2', NOW + 90_000)!
+    expect(f.again).toBe(true)
+    expect(f.told!.map(t => [t.kind, t.wish.id])).toEqual([['change_applied', 'w1'], ['change_started', 'w2']])
+    const g = finishRun(f.next, s.next.runId!, { ok: false, ms: 1, error: 'no words came back' }, 'h2', NOW + 200_000)!
+    expect(g.told).toEqual([{ kind: 'change_failed', wish: { ...late, runId: s.next.runId }, reason: 'no words came back' }])
+    expect(g.next.wishes).toBeUndefined()
+  })
+
+  it('ends a waiting wish failed when no follow-up comes, and carries one of a run that died without telling it again', () => {
+    const run = planRun(idle, 'h1', NOW).next
+    const waiting = { id: 'w3', asked: 'add prices', what: 'text' as const, label: 'the texts on the page', at: '2026-11-24T10:00:30Z' }
+    const f = finishRun({ ...run, builds: MAX_BUILDS, queued: true, wishes: [waiting] }, run.runId!, { ok: true, ms: 1 }, 'h2', NOW + 60_000)!
+    expect(f.again).toBe(false)
+    expect(f.told).toEqual([{ kind: 'change_failed', wish: waiting, reason: 'no more designs on this call' }])
+    const carried = { ...waiting, runId: 'dead-run' }
+    const again = planRun({ ...run, startedAt: new Date(NOW - RUN_STALE_MS - 1).toISOString(), wishes: [carried] }, 'h3', NOW)
+    expect(again.told).toBeUndefined()
+    expect(again.next.wishes).toEqual([{ ...waiting, runId: again.next.runId }])
+  })
 })
 
 describe('the sketch theme', () => {
-  it('picks a look and colour from the owner’s words, else keeps what is worn', () => {
-    expect(pickTheme('bold and orange', 'c1')).toBe('brutalist.safety-orange')
-    // A look whose Showcase template isn't made yet falls back to one that is.
-    expect(pickTheme('modern, blue', 'c1')).toBe(templateReady('glass', 'showcase') ? 'glass.lagoon' : 'minimalist.ocean')
-    expect(pickTheme('something green', 'c1', 'minimalist.ocean')).toBe('minimalist.sage')
-    expect(pickTheme('', 'c1', 'brutalist.acid')).toBe('brutalist.acid')
-    expect(pickTheme(undefined, 'c1')).toMatch(/^glass\./)
-    expect(pickTheme(undefined, 'c1')).toBe(pickTheme(undefined, 'c1'))
-    expect(wornTheme(directionOf('glass.mint'))).toBe('glass.mint')
+  it('names the older theme a site wears, and none for any other look', () => {
+    const t = parseThemeId('glass.mint')!
+    expect(wornTheme(themeDirection(t.style, t.palette))).toBe('glass.mint')
     expect(wornTheme({ id: 'ai-direction' })).toBeNull()
-    expect([namesColourOrLook('make it pink'), namesColourOrLook('add our timings')]).toEqual([true, false])
   })
 })
 
-describe('routing a change without the AI', () => {
-  const sections = [
-    { id: 'a', label: 'Header' },
-    { id: 'b', label: 'Opening' },
-    { id: 'c', label: 'Our services' },
-    { id: 'd', label: 'Get in touch' },
-    { id: 'e', label: 'Footer' },
-  ]
-  it('finds the section the owner means, a colour change, or the whole page', () => {
-    expect(routeByWords(sections, 'change the headline to Fresh every morning')).toEqual({ target: 'section', id: 'b', label: 'Opening' })
-    expect(routeByWords(sections, 'add a price to the services')).toEqual({ target: 'section', id: 'c', label: 'Our services' })
-    expect(routeByWords(sections, 'put the enquiry form higher')).toEqual({ target: 'section', id: 'd', label: 'Get in touch' })
-    expect(routeByWords(sections, 'make it blue')).toEqual({ target: 'colours' })
-    expect(routeByWords(sections, 'it feels too busy')).toEqual({ target: 'page' })
-  })
-})

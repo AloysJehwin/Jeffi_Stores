@@ -1,524 +1,284 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import Ltr from '@/components/ui/Ltr'
 import { useToast } from '@/contexts/ToastContext'
-import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
+import type { SignInLinkView } from '@controller/lib/ecom/sign-in-link'
 import { useEcomHref } from './EcomLink'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { foreignNumber } from '@controller/lib/region/signup-countries'
 import { useVisitorAbroad } from './_visitor/Visitor'
+import GoogleButton from './_auth/GoogleButton'
+import PhoneSteps, { type PhoneTarget } from './_auth/PhoneSteps'
+import { afterAuth, authHref, CODE_INPUT, EMAIL_RE, FieldError, identify, indiaCoded, indianMobile, INPUT, Label, PRIMARY, QUIET, Spinner } from './_auth/parts'
 
-// OTP + Google auth form for ecom owners. mode 'signup' collects a name; 'signin'
-// doesn't. Both hit the same ecom auth endpoints (findOrCreateOwner upserts).
-// onboardQuery ("plan=growth&interval=yearly" or "service=showcase", validated server-side) is carried to /onboard; returnTo
-// (a claim link, validated server-side) sends them back there.
-export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = null }: { mode: 'signup' | 'signin'; onboardQuery?: string | null; returnTo?: string | null }) {
+// OTP + Google auth form for ecom owners: one field takes the email or the mobile number and works out which it is.
+// mode 'signup' also asks for a name. The answer never says whether an account exists (the routes upsert on verify).
+// onboardQuery ("plan=growth&interval=yearly" or "service=showcase", validated server-side) is carried to /onboard;
+// returnTo (validated server-side) sends them back there. `link` comes from a sign-in link: the number is shown masked
+// and the server sends the code to it; where no code can reach it, the form asks for the email in plain words.
+// `linkEnded`: the page was opened from a link that has ended or is used up, which the form says.
+export default function OwnerAuthForm({
+  mode,
+  onboardQuery = null,
+  returnTo = null,
+  link = null,
+  linkEnded = false,
+}: {
+  mode: 'signup' | 'signin'
+  onboardQuery?: string | null
+  returnTo?: string | null
+  link?: SignInLinkView | null
+  linkEnded?: boolean
+}) {
   const t = useTranslations('controller.ecom')
   const localize = useEcomHref()
   const router = useRouter()
   const { showToast } = useToast()
-  const [step, setStep] = useState<'email' | 'otp'>('email')
-  const [email, setEmail] = useState('')
+  const [step, setStep] = useState<'start' | 'emailCode' | 'phoneCode'>('start')
+  const [value, setValue] = useState('')
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
+  const [via, setVia] = useState<SignInLinkView | null>(link?.codes ? link : null)
+  const [note, setNote] = useState<string | null>(link && !link.codes ? t('auth.linkUseEmail') : linkEnded ? t('auth.linkEnded') : null)
+  const [sent, setSent] = useState<{ to: PhoneTarget; shown: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [viaPhone, setViaPhone] = useState(false)
   // The forms are noValidate: these replace the browser's own "fill out this field" bubbles.
-  const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
+  const [errors, setErrors] = useState<{ name?: string; value?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
-  // Codes reach Indian numbers only for now: a visitor whose clock is elsewhere isn't offered the phone.
+  // Codes reach Indian numbers only: a visitor whose clock is elsewhere is shown the email example, and a number of
+  // theirs is taken only with India's code in front (ten digits alone would go to whoever has them in India).
   const abroad = useVisitorAbroad()
 
-  const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 max-md:h-control text-foreground ecom-field border-transparent'
-  const input = `${field} text-[16px] sm:text-sm`
+  const done = (how: 'email' | 'phone') => {
+    trackOwnerAuth(mode, how)
+    go(afterAuth(mode, onboardQuery, returnTo))
+    router.refresh()
+  }
 
-  async function sendOtp(e: React.FormEvent) {
-    e.preventDefault()
-    const found = {
-      name: mode === 'signup' && !name.trim() ? t('auth.enterName') : undefined,
-      email: !email.trim() ? t('auth.enterEmail') : !EMAIL_RE.test(email.trim()) ? t('auth.invalidEmail') : undefined,
-    }
-    setErrors(found)
-    if (found.name || found.email) return
+  async function post(url: string, body: object): Promise<{ ok: boolean; status: number; data: any }> {
     setBusy(true)
     try {
-      const res = await fetch('/api/ecom/auth/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // The code's email greets a new owner by the name they typed.
-        body: JSON.stringify({ email, name: mode === 'signup' ? name.trim() || undefined : undefined }),
-      })
-      const data = await res.json()
-      if (!res.ok) showToast(data.error || t('auth.sendOtpFailed'), 'error')
-      else setStep('otp')
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) }
     } catch {
-      showToast(t('auth.networkError'), 'error')
+      return { ok: false, status: 0, data: { error: t('auth.networkError') } }
     } finally {
       setBusy(false)
     }
   }
 
-  async function verify(e: React.FormEvent) {
+  async function start(e: React.FormEvent) {
     e.preventDefault()
-    if (!/^\d{6}$/.test(otp)) {
-      setErrors({ otp: t('auth.enterCode') })
+    const nameError = mode === 'signup' && !name.trim() ? t('auth.enterName') : undefined
+    if (via) {
+      setErrors({ name: nameError })
+      if (!nameError) await sendToPhone({ link: via.code }, via.masked)
       return
     }
+    const v = value.trim()
+    const kind = identify(v)
+    const valueError = valueProblem(v, kind)
+    setErrors({ name: nameError, value: valueError })
+    if (nameError || valueError) return
+    setNote(null)
+    // 0091 is India's code as dialled from abroad; the server reads it as +91.
+    if (kind === 'phone') return sendToPhone({ phone: v.replace(/^00/, '+') }, v)
+    // The code's email greets a new owner by the name they typed.
+    const r = await post('/api/ecom/auth/send-otp', { email: v, name: mode === 'signup' ? name.trim() || undefined : undefined })
+    if (!r.ok) return showToast(r.data.error || t('auth.sendOtpFailed'), 'error')
+    setEmail(v)
+    setStep('emailCode')
+  }
+
+  function valueProblem(v: string, kind: ReturnType<typeof identify>): string | undefined {
+    if (!v) return t('auth.enterIdentifier')
+    if (kind === 'email') return EMAIL_RE.test(v) ? undefined : t('auth.invalidEmail')
+    if (kind !== 'phone') return t('auth.invalidIdentifier')
+    if (foreignNumber(v)) return t('auth.indiaOnly')
+    if (abroad && !indiaCoded(v)) return t('auth.abroadNumber')
+    return indianMobile(v) ? undefined : t('auth.invalidMobile')
+  }
+
+  async function sendToPhone(to: PhoneTarget, shown: string) {
+    const r = await post('/api/ecom/auth/phone/send-otp', to)
+    if (r.ok) {
+      setSent({ to, shown })
+      setStep('phoneCode')
+      return
+    }
+    // A link that ended, or a number no code reaches: the plain field, with the email asked for in plain words.
+    if ('link' in to && r.status !== 429) {
+      setVia(null)
+      setNote(r.status === 410 ? t('auth.linkEnded') : t('auth.linkSendFailed'))
+      return
+    }
+    showToast(r.data.error || t('auth.somethingWrong'), 'error')
+  }
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault()
+    if (!/^\d{6}$/.test(otp)) return setErrors({ otp: t('auth.enterCode') })
     setErrors({})
-    setBusy(true)
-    try {
-      const res = await fetch('/api/ecom/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp, name: mode === 'signup' ? name : undefined }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        showToast(data.error || t('auth.invalidOtp'), 'error')
-        return
-      }
-      trackOwnerAuth(mode, 'email')
-      // New owner (or one who picked a plan) → onboarding wizard; returning → dashboard.
-      go(afterAuth(mode, onboardQuery, returnTo))
-      router.refresh()
-    } catch {
-      showToast(t('auth.networkError'), 'error')
-    } finally {
-      setBusy(false)
+    const r = await post('/api/ecom/auth/verify-otp', { email, otp, name: mode === 'signup' ? name : undefined })
+    if (!r.ok) return showToast(r.data.error || t('auth.invalidOtp'), 'error')
+    done('email')
+  }
+
+  const backToStart = (message?: string) => {
+    setErrors({})
+    setOtp('')
+    setSent(null)
+    setStep('start')
+    if (message) {
+      setVia(null)
+      setNote(message)
     }
   }
 
   return (
     <div className="w-full max-w-sm mx-auto">
-      <div>
-        <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
-          {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
-        </h1>
-        <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
-          {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
-        </p>
+      <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
+        {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
+      </h1>
+      <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
+        {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
+      </p>
 
-        {viaPhone ? (
-          <PhoneFlow
-            mode={mode}
-            field={field}
-            input={input}
-            onDone={() => {
-              trackOwnerAuth(mode, 'phone')
-              go(afterAuth(mode, onboardQuery, returnTo))
-              router.refresh()
-            }}
-            onBack={() => setViaPhone(false)}
-          />
-        ) : step === 'email' ? (
-          <form noValidate onSubmit={sendOtp} className="mt-6 space-y-4">
-            {mode === 'signup' && (
-              <div>
-                <input
-                  className={input}
-                  placeholder={t('auth.yourName')}
-                  aria-label={t('auth.yourName')}
-                  value={name}
-                  onChange={e => {
-                    setName(e.target.value)
-                    setErrors(v => ({ ...v, name: undefined }))
-                  }}
-                  aria-invalid={!!errors.name || undefined}
-                  aria-describedby={errors.name ? 'owner-name-error' : undefined}
-                />
-                <FieldError id="owner-name-error" message={errors.name} />
-              </div>
-            )}
-            <div>
-              <input
-                className={input}
-                type="email"
-                placeholder="you@business.com"
-                aria-label={t('auth.email')}
-                value={email}
-                onChange={e => {
-                  setEmail(e.target.value)
-                  setErrors(v => ({ ...v, email: undefined }))
-                }}
-                aria-invalid={!!errors.email || undefined}
-                aria-describedby={errors.email ? 'owner-email-error' : undefined}
-              />
-              <FieldError id="owner-email-error" message={errors.email} />
-            </div>
-            <button
-              disabled={busy}
-              className="ecom-accent-bg w-full rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-1.5"
-            >
-              {busy ? t('auth.sending') : t('auth.continueEmail')}
-            </button>
-          </form>
-        ) : (
-          <form noValidate onSubmit={verify} className="mt-6 space-y-4">
-            <p className="text-sm text-foreground-secondary break-words">
-              {t.rich('auth.codeSentTo', { to: email, b: chunks => <span className="font-medium">{chunks}</span> })}
+      {step === 'phoneCode' && sent ? (
+        <PhoneSteps mode={mode} name={name} to={sent.to} shown={sent.shown} onDone={() => done('phone')} onBack={backToStart} />
+      ) : step === 'emailCode' ? (
+        <form noValidate onSubmit={verify} className="mt-6 space-y-4">
+          <p className="text-sm text-foreground-secondary break-words">
+            {t.rich('auth.codeSentTo', { to: email, b: chunks => <span className="font-medium">{chunks}</span> })}
+          </p>
+          <div>
+            <input
+              className={CODE_INPUT}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="••••••"
+              aria-label={t('auth.codeLabel')}
+              value={otp}
+              onChange={e => {
+                setOtp(e.target.value.replace(/\D/g, ''))
+                setErrors({})
+              }}
+              aria-invalid={!!errors.otp || undefined}
+              aria-describedby={errors.otp ? 'owner-otp-error' : undefined}
+            />
+            <FieldError id="owner-otp-error" message={errors.otp} />
+          </div>
+          <button disabled={busy || leaving} className={PRIMARY}>
+            {(busy || leaving) && <Spinner />}
+            {busy || leaving ? t('auth.signingYouIn') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
+          </button>
+          <button type="button" onClick={() => backToStart()} className={QUIET}>
+            {t('auth.useAnother')}
+          </button>
+        </form>
+      ) : (
+        <form noValidate onSubmit={start} className="mt-6 space-y-4">
+          {note && (
+            <p role="status" className="rounded-xl org-sand px-4 py-3 text-sm text-foreground">
+              {note}
             </p>
+          )}
+          {mode === 'signup' && (
             <div>
+              <Label htmlFor="owner-name">{t('auth.yourName')}</Label>
               <input
-                className={`${field} tracking-[0.4em] text-center text-lg`}
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="••••••"
-                aria-label={t('auth.codeLabel')}
-                value={otp}
+                id="owner-name"
+                className={INPUT}
+                autoComplete="name"
+                value={name}
                 onChange={e => {
-                  setOtp(e.target.value.replace(/\D/g, ''))
-                  setErrors({})
+                  setName(e.target.value)
+                  setErrors(v => ({ ...v, name: undefined }))
                 }}
-                aria-invalid={!!errors.otp || undefined}
-                aria-describedby={errors.otp ? 'owner-otp-error' : undefined}
+                aria-invalid={!!errors.name || undefined}
+                aria-describedby={errors.name ? 'owner-name-error' : undefined}
               />
-              <FieldError id="owner-otp-error" message={errors.otp} />
+              <FieldError id="owner-name-error" message={errors.name} />
             </div>
-            <button
-              disabled={busy || leaving}
-              className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-1.5"
-            >
-              {(busy || leaving) && <Spinner />}
-              {busy || leaving ? t('auth.signingYouIn') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
-            </button>
+          )}
+          <div>
+            <Label htmlFor="owner-id">{t('auth.identifierLabel')}</Label>
+            {via ? (
+              <input
+                id="owner-id"
+                className={`${INPUT} tracking-wider`}
+                readOnly
+                dir="ltr"
+                value={via.masked}
+                aria-label={t('auth.numberEnding', { last4: via.masked.slice(-4) })}
+              />
+            ) : (
+              <input
+                id="owner-id"
+                className={INPUT}
+                type="text"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                placeholder={abroad ? 'you@business.com' : 'you@business.com · 98765 43210'}
+                value={value}
+                onChange={e => {
+                  setValue(e.target.value)
+                  setErrors(v => ({ ...v, value: undefined }))
+                }}
+                aria-invalid={!!errors.value || undefined}
+                aria-describedby={errors.value ? 'owner-id-error' : undefined}
+              />
+            )}
+            <FieldError id="owner-id-error" message={errors.value} />
+          </div>
+          <button disabled={busy} className={PRIMARY}>
+            {busy && <Spinner />}
+            {busy ? t('auth.sending') : via ? t('auth.sendCode') : t('auth.continue')}
+          </button>
+          {via && (
             <button
               type="button"
               onClick={() => {
-                setErrors({})
-                setStep('email')
+                setVia(null)
+                setNote(null)
               }}
-              className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground"
+              className={QUIET}
             >
-              {t('auth.differentEmail')}
+              {t('auth.useAnother')}
             </button>
-          </form>
-        )}
-
-        <div className="my-6 flex items-center gap-3 text-xs text-foreground-muted">
-          <span className="flex-1 h-px bg-border-default" /> {t('auth.or')} <span className="flex-1 h-px bg-border-default" />
-        </div>
-
-        <GoogleButton mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
-        {!viaPhone && !abroad && (
-          <button
-            type="button"
-            onClick={() => setViaPhone(true)}
-            className="org-sand org-sand-hover mt-3 w-full inline-flex items-center justify-center gap-2 rounded-full py-3 max-md:min-h-control max-md:py-1.5 text-sm font-semibold text-foreground transition-colors"
-          >
-            {t('auth.continuePhone')}
-          </button>
-        )}
-
-        <p className="mt-6 text-center text-sm text-foreground-muted">
-          {mode === 'signup' ? (
-            <>
-              {t('auth.haveAccount')}{' '}
-              <a href={localize(authHref('/signin', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline md:min-h-0">
-                {t('auth.signIn')}
-              </a>
-            </>
-          ) : (
-            <>
-              {t('auth.newHere')}{' '}
-              <a href={localize(authHref('/signup', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline md:min-h-0">
-                {t('auth.getStarted')}
-              </a>
-            </>
           )}
-        </p>
-      </div>
+        </form>
+      )}
+
+      {step === 'start' && (
+        <>
+          <div className="my-6 flex items-center gap-3 text-xs text-foreground-muted">
+            <span className="flex-1 h-px bg-border-default" /> {t('auth.or')} <span className="flex-1 h-px bg-border-default" />
+          </div>
+          <GoogleButton mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
+        </>
+      )}
+
+      <p className="mt-6 text-center text-sm text-foreground-muted">
+        {mode === 'signup' ? t('auth.haveAccount') : t('auth.newHere')}{' '}
+        <a
+          href={localize(authHref(mode === 'signup' ? '/signin' : '/signup', onboardQuery, returnTo))}
+          className="org-burgundy-text font-semibold hover:underline inline-flex max-md:min-h-control items-center sm:inline"
+        >
+          {mode === 'signup' ? t('auth.signIn') : t('auth.getStarted')}
+        </a>
+      </p>
     </div>
   )
-}
-
-// Google sign-in — uses the same popup OAuth flow as the storefront (returns an
-// access token from Google), then posts it to the ecom owner auth route. This
-// avoids Google Identity Services One Tap, which needs stricter origin config.
-function GoogleButton({
-  mode,
-  onboardQuery,
-  returnTo,
-  onError,
-}: {
-  mode: 'signup' | 'signin'
-  onboardQuery: string | null
-  returnTo: string | null
-  onError: (m: string) => void
-}) {
-  const t = useTranslations('controller.ecom')
-  const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const { leaving, go } = useLeaveTo()
-
-  // Back from Google in this tab: finish sign-in with the returned token.
-  useEffect(() => {
-    if (/(^|[#&])access_token=/.test(window.location.hash)) setBusy(true)
-    import('@/lib/client/google-oauth-popup').then(m => {
-      const r = m.consumeGoogleRedirect()
-      if (r) start(r)
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  async function start(returned?: GoogleOAuthResult) {
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
-    if (!clientId) {
-      onError(t('auth.googleNotConfigured'))
-      return
-    }
-    setBusy(true)
-    try {
-      const { openGoogleOAuthPopup } = await import('@/lib/client/google-oauth-popup')
-      const result = returned ?? (await openGoogleOAuthPopup({ clientId }))
-      if (!result.accessToken) {
-        if (result.error && result.error !== 'popup_closed') onError(result.error)
-        return
-      }
-      const res = await fetch('/api/ecom/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: result.accessToken }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        onError(data.error || t('auth.googleFailed'))
-        return
-      }
-      trackOwnerAuth(mode, 'google')
-      go(afterAuth(mode, onboardQuery, returnTo))
-      router.refresh()
-    } catch {
-      onError(t('auth.networkError'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <button
-        onClick={() => start()}
-        disabled={busy || leaving}
-        className="org-sand org-sand-hover w-full inline-flex items-center justify-center gap-2 rounded-full py-3 max-md:min-h-control max-md:py-1.5 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
-      >
-        {busy || leaving ? (
-          <Spinner />
-        ) : (
-          <svg className="w-4 h-4" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"
-            />
-            <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z" />
-            <path
-              fill="#EA4335"
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z"
-            />
-          </svg>
-        )}
-        {busy || leaving ? t('auth.signingIn') : t('auth.continueGoogle')}
-      </button>
-    </>
-  )
-}
-
-// Phone sign-in: number, code, then (only for a number no account holds yet) an email and its code.
-function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 'signin'; field: string; input: string; onDone: () => void; onBack: () => void }) {
-  const t = useTranslations('controller.ecom')
-  const { showToast } = useToast()
-  const [step, setStep] = useState<'phone' | 'code' | 'email' | 'emailCode'>('phone')
-  const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [email, setEmail] = useState('')
-  const [emailCode, setEmailCode] = useState('')
-  const [ticket, setTicket] = useState('')
-  const [hint, setHint] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | undefined>()
-
-  async function call(url: string, body: object): Promise<any | null> {
-    setBusy(true)
-    try {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        if (res.status === 410) {
-          setTicket('')
-          setStep('phone')
-        }
-        showToast(data.error || t('auth.somethingWrong'), 'error')
-        return null
-      }
-      return data
-    } catch {
-      showToast(t('auth.networkError'), 'error')
-      return null
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function sendPhone(e: React.FormEvent) {
-    e.preventDefault()
-    if (foreignNumber(phone)) return setError(t('auth.indiaOnly'))
-    if (!/^(\+?91)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return setError(t('auth.invalidMobile'))
-    setError(undefined)
-    if (await call('/api/ecom/auth/phone/send-otp', { phone })) setStep('code')
-  }
-  async function verifyPhone(e: React.FormEvent) {
-    e.preventDefault()
-    if (!/^\d{6}$/.test(code)) return setError(t('auth.enterCode'))
-    setError(undefined)
-    const d = await call('/api/ecom/auth/phone/verify-otp', { phone, code })
-    if (!d) return
-    if (d.needEmail) {
-      setTicket(d.ticket)
-      setHint(typeof d.emailHint === 'string' ? d.emailHint : '')
-      setStep('email')
-    } else onDone()
-  }
-  async function sendEmail(e: React.FormEvent) {
-    e.preventDefault()
-    if (!EMAIL_RE.test(email.trim())) return setError(t('auth.invalidEmail'))
-    setError(undefined)
-    if (await call('/api/ecom/auth/phone/email/send-otp', { ticket, email: email.trim() })) setStep('emailCode')
-  }
-  async function verifyEmail(e: React.FormEvent) {
-    e.preventDefault()
-    if (!/^\d{6}$/.test(emailCode)) return setError(t('auth.enterCode'))
-    setError(undefined)
-    if (await call('/api/ecom/auth/phone/email/verify', { ticket, email: email.trim(), code: emailCode })) onDone()
-  }
-
-  const codeInput = (value: string, set: (v: string) => void) => (
-    <div>
-      <input
-        className={`${field} tracking-[0.4em] text-center text-lg`}
-        inputMode="numeric"
-        maxLength={6}
-        placeholder="••••••"
-        aria-label={t('auth.codeLabel')}
-        value={value}
-        onChange={e => {
-          set(e.target.value.replace(/\D/g, ''))
-          setError(undefined)
-        }}
-        aria-invalid={!!error || undefined}
-      />
-      <FieldError id="owner-phone-error" message={error} />
-    </div>
-  )
-  const submit = (label: string, busyLabel: string) => (
-    <button disabled={busy} className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-1.5">
-      {busy && <Spinner />}
-      {busy ? busyLabel : label}
-    </button>
-  )
-  const back = (label: string, to: () => void) => (
-    <button type="button" onClick={() => { setError(undefined); to() }} className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground">
-      {label}
-    </button>
-  )
-
-  if (step === 'phone')
-    return (
-      <form noValidate onSubmit={sendPhone} className="mt-6 space-y-4">
-        <div>
-          <input
-            className={input}
-            type="tel"
-            inputMode="tel"
-            placeholder={t('auth.mobileNumber')}
-            aria-label={t('auth.mobileNumber')}
-            value={phone}
-            onChange={e => {
-              setPhone(e.target.value)
-              setError(undefined)
-            }}
-            aria-invalid={!!error || undefined}
-          />
-          <FieldError id="owner-phone-error" message={error} />
-        </div>
-        {submit(t('auth.sendCode'), t('auth.sending'))}
-        {back(t('auth.useEmailInstead'), onBack)}
-      </form>
-    )
-  if (step === 'code')
-    return (
-      <form noValidate onSubmit={verifyPhone} className="mt-6 space-y-4">
-        <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: phone, b: chunks => <Ltr className="font-medium">{chunks}</Ltr> })}</p>
-        {codeInput(code, setCode)}
-        {submit(mode === 'signup' ? t('auth.continue') : t('auth.signIn'), t('auth.checking'))}
-        {back(t('auth.differentNumber'), () => setStep('phone'))}
-      </form>
-    )
-  if (step === 'email')
-    return (
-      <form noValidate onSubmit={sendEmail} className="mt-6 space-y-4">
-        <p className="text-sm text-foreground-secondary break-words">
-          {hint ? t.rich('auth.numberOnAccount', { email: hint, b: chunks => <span className="font-medium">{chunks}</span> }) : t('auth.numberVerified')}
-        </p>
-        <div>
-          <input
-            className={input}
-            type="email"
-            placeholder="you@business.com"
-            aria-label={t('auth.email')}
-            value={email}
-            onChange={e => {
-              setEmail(e.target.value)
-              setError(undefined)
-            }}
-            aria-invalid={!!error || undefined}
-          />
-          <FieldError id="owner-phone-error" message={error} />
-        </div>
-        {submit(t('auth.sendCode'), t('auth.sending'))}
-      </form>
-    )
-  return (
-    <form noValidate onSubmit={verifyEmail} className="mt-6 space-y-4">
-      <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: email, b: chunks => <span className="font-medium">{chunks}</span> })}</p>
-      {codeInput(emailCode, setEmailCode)}
-      {submit(mode === 'signup' ? t('auth.createAccount') : t('auth.signIn'), t('auth.signingYouIn'))}
-      {back(t('auth.differentEmail'), () => setStep('email'))}
-    </form>
-  )
-}
-
-// The server's check (lib/auth/social/account.ts).
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null
-  return (
-    <p id={id} role="alert" className="mt-1 text-xs text-[var(--org-burgundy-deep)]">
-      {message}
-    </p>
-  )
-}
-
-function afterAuth(mode: 'signup' | 'signin', onboardQuery: string | null, returnTo: string | null): string {
-  if (returnTo) return returnTo
-  if (onboardQuery) return `/onboard?${onboardQuery}`
-  return mode === 'signup' ? '/onboard' : '/dashboard'
-}
-
-function authHref(path: string, onboardQuery: string | null, returnTo: string | null): string {
-  const q = [onboardQuery, returnTo ? `next=${encodeURIComponent(returnTo)}` : null].filter(Boolean).join('&')
-  return q ? `${path}?${q}` : path
-}
-
-function Spinner() {
-  return <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
 }

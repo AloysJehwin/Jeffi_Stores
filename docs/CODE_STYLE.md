@@ -134,22 +134,21 @@ Enforced by `[secret-file]`, `[secret-text]` (errors) and review.
 
 Enforced by `[commit-title]`, `[pr-title]` and the PR title workflow.
 
-## Code graph
+## Code maps
 
-The repository carries a [graphify](https://github.com/safishamsi/graphify) graph (`pipx install graphifyy`) in `graphify-out/`, covering every service and the relations between them. Each service also has its own graph, cut from it into `<service>/graphify-out/` (generated, gitignored).
+Each unit has a [graphify](https://github.com/safishamsi/graphify) map (`pipx install graphifyy==0.8.41`): every `<name>-service`, `packages/store-core`, `packages`, `ai-platform`, and `infra` for the rest (scripts, deploy, docs, tests). A map holds the unit's code, the relations written in it and a stub for each node it reaches in another unit. CI builds every map after each push to `main` (`.github/workflows/code-map.yml`) and publishes them on branch `code-maps`, one commit replaced each time; no other branch carries a map.
 
 ```bash
 npm run graphify -- query <service> "how are invoices numbered"   # that service, plus what it reaches out to
-npm run graphify -- query root "who calls the wallet debit"        # across services
-npm run graphify -- path root "OrderRoute" "sendInvoice"
-npm run graphify:update -- <service>                               # after changing code: rebuild, cut that service
+npm run graphify -- path <service> "OrderRoute" "sendInvoice"
+npm run graphify -- uses "sendInvoice"                             # who uses it, from every unit
+npm run graphify -- query all "who calls the wallet debit"         # every map joined
+npm run graphify:fetch                                             # the maps of main, as CI last built them
 ```
 
-- Ask the graph before grepping: the service's first, the root graph for anything that crosses services or asks who uses something.
-- After changing code, run `graphify:update` (no service named: those your branch touched). It needs no API key.
-- Don't commit the output of a bare `graphify update .`: it skips some source, writes paths from your machine and an oversized graph. `graphify:update` covers every source file git tracks or would add, never a gitignored one, with repo-relative ids.
-- A work branch may leave `graphify-out/` for the merge; a pull request into `main` carries it up to date.
-- Merge conflicts in `graphify-out/`: keep either side and rebuild. `npm run hooks:install` makes git do the first half.
-- In a single-service Jeffi-ERP repository, `graphify-out/graph.json` is written by the export. Read it with `graphify query`; don't edit it.
+- Ask the map before grepping: the service's first; `uses` or `query all` for anything that crosses services.
+- Maps follow `main`. After a merge, `graphify:fetch`; a branch's own changes are not in them until it is merged.
+- Never build maps on a laptop (a build peaks near 7 GB). On the box, `npm run graphify:update -- <service>` (or `all`) builds from one whole-repo extraction in `.graphify-build/`; `graphify -- pack` and `unpack` carry the result (scripts/razer/README.md). It covers every source file git tracks or would add, never a gitignored one, with repo-relative ids; a bare `graphify update .` doesn't.
+- In a single-service Jeffi-ERP repository, `graphify-out/graph.json` is written by the export from that service's map. Read it with `graphify query`; don't edit it.
 
-Enforced by `[graphify]`: committing a per-service graph or a bare run's graph is an error; a stale graph is an error on a pull request into `main`, otherwise a warning.
+Enforced by `[graphify]`: adding or changing a file under any `graphify-out/` or under `.graphify-build/` is an error; deleting one (the old common graph) is allowed.

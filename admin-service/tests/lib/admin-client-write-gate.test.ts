@@ -34,6 +34,10 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Self-service: the member's own saved filter views. Sharing one is offered only when the
   // server reports the list's :write scope (canShare), which the routes enforce again.
   'packages/store-core/src/components/admin/kit/saved-views.tsx',
+  // Self-service: the member's own columns per list (saved with the list's read scope), and the
+  // read-only POST that fetches the extra columns' values of the rows on screen.
+  'packages/store-core/src/components/admin/kit/columns-menu.tsx',
+  'packages/store-core/src/components/admin/kit/own-columns.tsx',
   // Self-service: the member's own Analytics dashboards (create, rename, dates, filters, widgets) need only
   // dashboard:read, and a shared one is changed only with the server's canEdit. Sharing is gated on
   // useCanWrite('dashboard') in AnalyticsClient and ShareDialog, and the routes check dashboard:write.
@@ -199,8 +203,21 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/marketplace/ReturnPiecesCheck.tsx',
   // eBay's categories in the connect panel, which passes canWrite from useCanWrite(channel).
   'packages/store-core/src/components/admin/marketplace/EbayCategories.tsx',
+  // Workflows > Shops and Previews: both dialogs open only from actions the pages show with useCanWrite('ecom_outreach:write').
+  'controller-service/src/app/(controller)/controller/workflows/previews/MakePreview.tsx',
+  'controller-service/src/app/(controller)/controller/workflows/shops/FindShops.tsx',
+  // A contact's do-not-disturb check: ContactDetailClient hands it useCanWrite('ecom_outreach:write').
+  'controller-service/src/app/(controller)/controller/workflows/DndCheck.tsx',
   // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.
   'packages/store-core/src/components/admin/social/PromoteDialog.tsx',
+  // Pricing > Countries: the draft dialog opens only from CountryPricesClient's row action with scope ecom_billing:write;
+  // the currencies charged and the export LUT follow the server's canDecide (the founder), and the route refuses anyone else.
+  'controller-service/src/app/(controller)/controller/pricing/CountryDraftDialog.tsx',
+  'controller-service/src/app/(controller)/controller/pricing/CountryBillingSettings.tsx',
+  // Same customer?: Merge and Undo are grey without the server's mayMerge (founder and platform admins,
+  // lib/customers/merge-access), and the merge dialog opens only from that Merge; both routes check it again.
+  'controller-service/src/components/admin/ecom/SameCustomers.tsx',
+  'controller-service/src/components/admin/ecom/MergeCustomers.tsx',
 ])
 
 function mutatingClientComponents(): string[] {

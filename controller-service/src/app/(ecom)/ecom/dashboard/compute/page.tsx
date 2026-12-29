@@ -20,6 +20,17 @@ import { Server } from 'lucide-react'
 import ComputeClient from './ComputeClient'
 import Meter from '../billing/Meter'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { storeMoney } from '@controller/lib/region/country-prices'
+import { lineMinor, storePlanKey } from '@controller/lib/billing/currency'
+import { RUPEE, type CountryPriceRule } from '@jeffi/pricing'
+
+// A store billed in its own currency sees its prices in it: the running plan's as its bill has it, and the rule to price a pick.
+async function ownCompute(tenantId: string, inr: number): Promise<{ rule: CountryPriceRule; priceMinor: number } | null> {
+  const m = await storeMoney(tenantId)
+  if (m.terms.currency === RUPEE || !m.terms.chargeable || !m.rule) return null
+  const { country, currency, rate, rateAsOf, factor, rounding, planPrices } = m.rule
+  return { rule: { country, currency, rate, rateAsOf, factor, rounding, planPrices }, priceMinor: lineMinor(m, 'store_plan', inr, await storePlanKey(tenantId)) }
+}
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -63,6 +74,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
   const current = row?.applied ?? legacySpecFor(tenant.plan)
   const priceInrMonth = await priceInrMonthForPlan(tenant.plan ?? 'basic', current).catch(() => null)
   const usdRate = region.isIndia ? null : await loadUsdInr().then(f => f.rate, () => null)
+  const own = region.isIndia || priceInrMonth == null ? null : await ownCompute(tenant.id, priceInrMonth).catch(() => null)
   const featureMatrix = Object.fromEntries(Object.entries(matrix).map(([k, v]) => [k, Array.from(v)]))
   const s3CapGb = (row?.desired ?? current)?.storage?.s3Gb ?? 0
   const s3UsedGb = s3Bytes / (1024 * 1024 * 1024)
@@ -89,6 +101,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
           comparisonRows={comparisonRowsFor(region)}
           yearlyMonths={YEARLY_MULTIPLIER}
           usdRate={usdRate}
+          own={own}
         />
         {s3CapGb > 0 ? (
           <WidgetArea area="portal.compute.files" kind="blocks" cols={1} className="max-md:space-y-4">

@@ -15,6 +15,7 @@
     "filters": "Filters",
     "goal": "Target",
     "name": "Name and size",
+    "boards": "Boards",
     "cards": "All cards"
   },
   "preview": "Preview",
@@ -53,6 +54,108 @@
     "indigo": "Indigo"
   },
   "tint": "Colour the background too",
+  "cardKit": {
+    "types": {
+      "combo": "Bars and line",
+      "multi": "Small charts",
+      "gauge": "Gauge",
+      "heat": "Week heat map",
+      "map": "Map of states"
+    },
+    "less": "Less",
+    "more": "More",
+    "offMap": "Not on the map: {names}",
+    "others": "Others",
+    "most": "Most: {name} · {value}",
+    "vsYear": "vs last year",
+    "derived": {
+      "div": "{a} per {b}",
+      "pct": "{a} as % of {b}",
+      "sub": "{a} minus {b}",
+      "add": "{a} plus {b}"
+    },
+    "deriveLabel": "Worked out from the first two",
+    "deriveHint": "One value made from the first two, such as sales per order.",
+    "derive": {
+      "none": "Show them as they are",
+      "div": "First ÷ second",
+      "pct": "First as % of second",
+      "sub": "First − second",
+      "add": "First + second"
+    },
+    "calcLabel": "Each step shows",
+    "calc": {
+      "none": "Its own value",
+      "cum": "Running total",
+      "avg": "Recent average",
+      "share": "Share of the whole"
+    },
+    "othersToggle": "Add the rest as Others",
+    "stackLabel": "Bars",
+    "stack": {
+      "auto": "Automatic",
+      "stack": "Stacked",
+      "group": "Side by side"
+    },
+    "labels": "Numbers on the chart",
+    "legend": "Colour key",
+    "defNote": "This is the page's own number. Pick a picture, dates, filters or a goal and the card draws the same number from the store's data.",
+    "notify": "Tell me in the panel when this happens",
+    "alert": {
+      "below": "{name} fell below {limit}",
+      "above": "{name} went above {limit}",
+      "message": "It is {value} now, for {from} to {to}."
+    },
+    "limit": {
+      "below": "Below {limit}",
+      "above": "Above {limit}"
+    },
+    "download": {
+      "label": "Download",
+      "picture": "Picture (PNG)",
+      "table": "Table (CSV)",
+      "failed": "The file could not be made. Save the card, then try again.",
+      "name": "Name",
+      "value": "Value",
+      "comparison": "{name} (comparison)"
+    },
+    "boards": {
+      "label": "Boards",
+      "standard": "Standard",
+      "copyName": "{name} (copy)",
+      "hint": "A board is a named set of cards for this section. Choose one above the cards; others keep the standard cards until they choose one.",
+      "current": "This board",
+      "name": "Name",
+      "newName": "Name of the new board",
+      "rename": "Rename",
+      "viewOnly": "Shared with you by {name}. Changes you save become a board of your own.",
+      "team": "Your team",
+      "teamHint": "Who else on the team can see or change this board.",
+      "access": {
+        "none": "Only me",
+        "view": "Can see it",
+        "edit": "Can change it"
+      },
+      "delete": "Delete board",
+      "deleteConfirm": "Delete the board “{name}”? Those you shared it with lose it too.",
+      "new": "New board",
+      "startFrom": "Start from",
+      "fromCards": "These cards",
+      "fromBoard": "A copy of {name}",
+      "fromNone": "No cards",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Board {n}",
+      "create": "Create board",
+      "roles": {
+        "owner": "for owners",
+        "warehouse": "for packing and dispatch",
+        "support": "for customer care",
+        "marketing": "for marketing",
+        "accounts": "for accounts",
+        "catalogue": "for stock and catalogue"
+      }
+    }
+  },
   "size": "Size of the value",
   "sizes": {
     "s": "Small",
@@ -141,8 +244,11 @@
   "reset": "Reset",
   "resetCard": "Reset this card",
   "resetAll": "Reset the whole section",
+  "resetAllConfirm": "Your own layout of this section is removed. You see the team's layout again, or the page's own cards.",
   "more": "More",
   "discard": "Discard your changes?",
+  "newer": "Someone else saved these cards in the meantime. Load their version: your changes are kept.",
+  "loadNewer": "Load the newer version",
   "discardYes": "Discard",
   "keepEditing": "Keep editing"
 }

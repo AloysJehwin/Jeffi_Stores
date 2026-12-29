@@ -29,7 +29,7 @@ export default function PaymentsDemo() {
     <Film film={film} caption={film.step === 'checkout' ? 'novastore.jeffistores.in' : t('apps.demos.payments.caption')}>
       {film.step === 'checkout' && (
         <div className="grid h-full grid-cols-1 place-items-center">
-          <div className="w-full max-w-sm space-y-3 rounded-[2rem] org-sand p-4 sm:p-6">
+          <div className="w-full max-w-sm space-y-3 rounded-3xl org-sand p-4 sm:p-6">
             <p className="font-display text-xl font-black">{t('apps.demos.payments.pay', { amount: rs(2499) })}</p>
             <div className="grid grid-cols-2 gap-2">
               {methods.map((m, i) => (

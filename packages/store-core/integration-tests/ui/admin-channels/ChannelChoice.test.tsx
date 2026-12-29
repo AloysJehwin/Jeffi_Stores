@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NewProductsDialog, useChannelChoice, type Picked, type Standing } from '@/components/admin/channels/ChannelChoice'
+import { RunLine } from '@/components/admin/kit/bulk-run'
 import type { ProductChannel } from '@/lib/channels/product-channels'
 import { res, routeFetch } from '../admin-marketplace/marketplace-kit'
 
@@ -15,7 +16,8 @@ const NONE = { connected: false, sends: false, takesOff: false }
 
 const done = vi.fn()
 const changed = vi.fn()
-function Harness({ channel, reach = REACH[channel], what = { ids: ['p1'] }, listed, known }: { channel: ProductChannel; reach?: typeof ALL; what?: Picked; listed: boolean; known?: Standing }) {
+type Many = Exclude<Picked, { units: unknown }>
+function Harness({ channel, reach = REACH[channel], what = { ids: ['p1'] }, listed, known, count = 1 }: { channel: ProductChannel; reach?: typeof ALL; what?: Picked; listed: boolean; known?: Standing; count?: number }) {
   const c = useChannelChoice(channel, reach, changed)
   return (
     <>
@@ -25,6 +27,13 @@ function Harness({ channel, reach = REACH[channel], what = { ids: ['p1'] }, list
       <button type="button" onClick={() => void c.send(what).then(done)}>
         send
       </button>
+      <button type="button" onClick={() => void c.chooseMany(what as Many, listed, count).then(done)}>
+        choose many
+      </button>
+      <button type="button" onClick={() => void c.sendMany(what as Many).then(done)}>
+        send many
+      </button>
+      <RunLine run={c.run} />
       {c.dialog}
     </>
   )
@@ -172,6 +181,125 @@ describe('sending at once', () => {
     vi.useRealTimers()
     await act(async () => answer(res({ ok: true, products: 1, sent: 1, off: 0, theirs: 0, failed: 0, problems: [] })))
     await waitFor(() => expect(toast().text).toBe('1 listing sent to Amazon.'))
+  })
+})
+
+describe('many at once', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`)
+  /** Sends answer for their part; `ids` names the products. */
+  const server = (named: string[], more = 0, over: (b: any) => unknown = () => undefined) =>
+    routeFetch([
+      [
+        '/products',
+        (_u: string, init?: RequestInit) => {
+          const b = JSON.parse(String(init!.body))
+          const own = over(b)
+          if (own) return own
+          if (b.preview) return res({ products: 30, there: 12, theirs: 0 })
+          if (b.action === 'ids') return res({ ids: named, more })
+          if (b.action === 'send') return res({ ok: true, products: b.ids.length, sent: b.remove ? 0 : b.ids.length, off: b.remove ? b.ids.length : 0, still: 0, theirs: 0, failed: 0, problems: [] })
+          return res({ ...chosen, changed: 30 })
+        },
+      ],
+    ])
+  const line = () => screen.getByRole('status')
+
+  it('sends what the filters match in parts of 50, and adds up what came of it in a line', async () => {
+    const fetch = server(ids(120))
+    render(<Harness channel="amazon" listed what={{ filter: 'brand_id=b1' }} />)
+    press('send many')
+    await waitFor(() => expect(done).toHaveBeenCalledWith({ whole: true, done: 120 }))
+    const sent = posts(fetch)
+    expect(sent[0]).toEqual({ action: 'ids', filter: 'brand_id=b1' })
+    expect(sent.slice(1).map(b => b.ids.length)).toEqual([50, 50, 20])
+    expect(sent.slice(1).flatMap(b => b.ids)).toEqual(ids(120))
+    expect(line()).toHaveTextContent('120 listings sent to Amazon.')
+    expect(changed).toHaveBeenCalled()
+    expect(showToast).not.toHaveBeenCalled()
+  })
+
+  it('shows how far it has come, and stops after the part that runs', async () => {
+    let release = () => {}
+    const fetch = server(ids(120), 0, b =>
+      b.action === 'send' ? new Promise(r => { release = () => r(res({ ok: true, products: 50, sent: 50, off: 0, theirs: 0, failed: 0, problems: [] })) }) : undefined
+    )
+    render(<Harness channel="amazon" listed what={{ filter: '' }} />)
+    press('send many')
+    await waitFor(() => expect(posts(fetch)).toHaveLength(2))
+    expect(line()).toHaveTextContent('Sending to Amazon…0 of 120')
+    press('Stop')
+    expect(screen.getByRole('button', { name: 'Stopping…' })).toBeDisabled()
+    await act(async () => release())
+    await waitFor(() => expect(done).toHaveBeenCalledWith({ whole: false, done: 50 }))
+    expect(posts(fetch)).toHaveLength(2)
+    expect(line()).toHaveTextContent('50 listings sent to Amazon.Stopped after 50 of 120.')
+  })
+
+  it('ends where a part is refused, with what went before it and what could not go', async () => {
+    let parts = 0
+    server(ids(70), 0, b =>
+      b.action !== 'send' ? undefined
+      : ++parts === 1 ? res({ ok: true, products: 50, sent: 48, off: 0, theirs: 0, failed: 2, problems: [{ sku: 'SW', error: 'No HSN code' }, { sku: 'GL', error: 'No price' }] })
+      : res({ error: 'Amazon is busy.' }, false)
+    )
+    render(<Harness channel="amazon" listed what={{ filter: '' }} />)
+    press('send many')
+    await waitFor(() => expect(done).toHaveBeenCalledWith({ whole: false, done: 50 }))
+    for (const text of ['48 listings sent to Amazon.', "2 listings couldn't be sent.", 'SW: No HSN code', 'GL: No price', 'Stopped after 50 of 70: Amazon is busy.']) expect(line()).toHaveTextContent(text)
+  })
+
+  it('leaves more than one run takes to the server, as before', async () => {
+    const fetch = server(['p1'], 6000, b => (b.action === 'send' ? res({ ok: true, started: true, products: 6001 }) : undefined))
+    render(<Harness channel="amazon" listed what={{ filter: 'brand_id=b1' }} />)
+    press('send many')
+    await waitFor(() => expect(done).toHaveBeenCalledWith({ whole: true, done: 6001 }))
+    expect(posts(fetch)).toEqual([{ action: 'ids', filter: 'brand_id=b1' }, { action: 'send', filter: 'brand_id=b1' }])
+    expect(line()).toHaveTextContent('6,001 products are being sent. The change history shows the result.')
+  })
+
+  it('puts many on, says how many wait for their brand, and sends them on wish', async () => {
+    const fetch = server(['p1', 'p2'], 0, b => (b.action === 'choose' ? res({ ...chosen, changed: 30, held: 4 }) : undefined))
+    render(<Harness channel="amazon" listed what={{ filter: 'brand_id=b1' }} count={30} />)
+    press('choose many')
+    await waitFor(() => expect(done).toHaveBeenCalledWith(true))
+    expect(posts(fetch)).toEqual([{ action: 'choose', listed: true, filter: 'brand_id=b1' }])
+    for (const text of ['30 products are chosen for Amazon.', "4 of them have a brand Amazon hasn't approved, so they aren't sent there.", 'The next push sends what is new.']) expect(line()).toHaveTextContent(text)
+    expect(changed).toHaveBeenCalledWith('B')
+    fireEvent.click(within(line()).getByRole('button', { name: 'Send now' }))
+    await waitFor(() => expect(line()).toHaveTextContent('2 listings sent to Amazon.'))
+    expect(posts(fetch).slice(1)).toEqual([{ action: 'ids', batch: 'B' }, { action: 'send', ids: ['p1', 'p2'] }])
+  })
+
+  it('takes many off after the question, and deletes them at Amazon on wish', async () => {
+    const fetch = server(['p1', 'p2'])
+    render(<Harness channel="amazon" listed={false} what={{ filter: 'listed=true' }} count={30} />)
+    press('choose many')
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Also delete the listing at Amazon/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Take off/ }))
+    await waitFor(() => expect(done).toHaveBeenCalledWith(true))
+    expect(posts(fetch)).toEqual([
+      { action: 'choose', listed: false, preview: true, filter: 'listed=true' },
+      { action: 'choose', listed: false, filter: 'listed=true' },
+      { action: 'ids', batch: 'B' },
+      { action: 'send', ids: ['p1', 'p2'], remove: true },
+    ])
+    expect(line()).toHaveTextContent('2 listings are off sale there.')
+  })
+
+  it('does nothing when the question is closed, and says what was refused', async () => {
+    const fetch = server([], 0, b => (b.action === 'choose' && !b.preview ? res({ error: 'You may not do that.' }, false) : undefined))
+    const { unmount } = render(<Harness channel="flipkart" listed={false} what={{ filter: '' }} count={30} />)
+    press('choose many')
+    await screen.findByRole('dialog')
+    press('Cancel')
+    await waitFor(() => expect(done).toHaveBeenCalledWith(false))
+    expect(posts(fetch)).toHaveLength(1)
+    expect(screen.queryByRole('status')).toBeNull()
+    unmount()
+    render(<Harness channel="flipkart" listed what={{ filter: '' }} count={30} />)
+    press('choose many')
+    await waitFor(() => expect(done).toHaveBeenLastCalledWith(false))
+    expect(line()).toHaveTextContent('You may not do that.')
   })
 })
 

@@ -127,6 +127,12 @@ describe('updateDraft', () => {
     expect(r.validation.ok).toBe(true)
     expect(sqls()[1]).toContain('UPDATE workflows SET draft_graph = $2')
   })
+  it('a step set up since the template left it out loses its mark on save', async () => {
+    const marked = { ...GOOD, nodes: GOOD.nodes.map((n, i) => (i === 0 ? { ...n, label: 'Start (needs setup)' } : n)) }
+    h.query.mockResolvedValueOnce({ rows: [row()] }).mockResolvedValueOnce({ rows: [row()] })
+    await updateDraft('w1', { graph: marked }, actor)
+    expect(JSON.parse(h.query.mock.calls[1][1][1]).nodes[0].label).toBe('Start')
+  })
   it('ignores an audience in the patch, active or not', async () => {
     h.query.mockResolvedValueOnce({ rows: [row({ status: 'active' })] })
     const r = await updateDraft('w1', { audience: 'shopper' } as never, actor)

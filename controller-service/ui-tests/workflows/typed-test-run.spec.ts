@@ -9,7 +9,7 @@ test.use({ storageState: storageStatePath('controller') })
 
 const CONTROLLER = (process.env.UI_BASE_URL || 'http://localhost:3013').replace('://localhost', '://controller.localhost')
 const API = `${CONTROLLER}/api/admin/ecom/outreach/workflows`
-const LABELS = ['Business name', 'Phone', 'What the business does', 'Where the lead came from', 'Google rating', 'Google reviews', 'Years running', 'City', 'Address', 'Opening hours', 'Google Maps link', 'Owner name', 'Language', 'Notes for the caller']
+const LABELS = ['Business name', 'Phone', 'What the business does', 'City', 'Language of the call', 'Where the lead came from', 'Google Maps link', 'Reviews', 'Notes for the caller', 'Rating', 'Rating from', 'Number of ratings', 'What customers like', 'Services or products', 'Address', 'Opening hours', 'Years running', 'Owner name']
 const CONTROL = 'input:not([type=checkbox]):not([type=hidden]), select, [role=combobox], button.h-control'
 
 let workflowId = ''
@@ -42,7 +42,7 @@ test.describe('typed test run (UI)', () => {
     )
   }
 
-  test('asks for exactly the 14 declared fields, no store and no by-ID lookup', async ({ page }) => {
+  test('asks for exactly the declared fields, no store and no by-ID lookup', async ({ page }) => {
     const errors = watchPageErrors(page)
     await openTest(page)
     const form = page.getByTestId('test-row').first()
@@ -63,8 +63,8 @@ test.describe('typed test run (UI)', () => {
     await field('Business name').fill('Sri Ganesh Sweets')
     await field('Phone').fill('9600000001')
     await field('What the business does').fill('Sweet shop')
-    await field('Google rating').fill('4.6')
-    await field('Google reviews').fill('312')
+    await field('Rating').fill('4.6')
+    await field('Number of ratings').fill('312')
     await field('Years running').fill('12')
     await field('Where the lead came from').click()
     await page.getByRole('option', { name: 'google_maps', exact: true }).click()
@@ -72,8 +72,8 @@ test.describe('typed test run (UI)', () => {
     await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(page.getByText('Dry run started').first()).toBeVisible({ timeout: 15_000 })
     await page.getByRole('link', { name: 'Open run', exact: true }).first().click()
-    await expect(page.getByText('Sri Ganesh Sweets').first()).toBeVisible({ timeout: 15_000 })
-    for (const v of ['4.6', '312', 'google_maps']) await expect(page.getByText(v).first()).toBeVisible()
+    await expect(page.getByText('Sri Ganesh Sweets').filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 })
+    for (const v of ['4.6', '312', 'google_maps']) await expect(page.getByText(v).filter({ visible: true }).first()).toBeVisible()
   })
 
   test('form controls are 32px tall in the test form, the inspector and the new-execution form', async ({ page }) => {

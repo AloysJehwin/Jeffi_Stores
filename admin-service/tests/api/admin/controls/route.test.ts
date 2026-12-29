@@ -1,69 +1,50 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
+// The route answers at once and leaves the work to a job: these tests check what it refuses and what it queues.
+// The operations themselves are in product-ops / taxonomy-ops / image-op tests, the runner in jobs.test.ts.
 const h = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
 vi.mock('@/lib/region/store-region-server', async () => {
   const { INDIA_REGION } = await import('@/lib/region/store-region')
   return { getStoreRegion: async () => h.region ?? INDIA_REGION }
 })
-vi.mock('@/lib/catalog/product-media', () => ({ syncLegacyImagesToMediaSafe: vi.fn(), syncLegacyImagesToMedia: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn(), query: vi.fn(), withTransaction: vi.fn() }))
-vi.mock('@/lib/catalog/gst', () => ({ round2: vi.fn().mockImplementation((n: number) => Math.round(n * 100) / 100) }))
-vi.mock('@/lib/shared/s3', () => ({
-  uploadProductImage: vi.fn().mockResolvedValue({
-    url: 'https://cdn/x.jpg',
-    thumbnailUrl: 'https://cdn/x-t.jpg',
-    s3Key: 'products/p1/x.jpg',
-    s3ThumbnailKey: 'products/p1/thumbnails/x.jpg',
-    fileName: 'x.jpg',
-    fileSize: 1234,
-    mimeType: 'image/jpeg',
-    width: 800,
-    height: 600,
-  }),
-  copyGalleryImageToProduct: vi.fn().mockResolvedValue({
-    url: 'https://cdn/g.jpg',
-    thumbnailUrl: 'https://cdn/g-t.jpg',
-    s3Key: 'products/p1/g.jpg',
-    s3ThumbnailKey: 'products/p1/thumbnails/g.jpg',
-  }),
+vi.mock('@/lib/shared/after-response', () => ({ afterResponse: vi.fn() }))
+vi.mock('@admin/app/api/(admin)/admin/controls/jobs', () => ({
+  ControlsBusyError: class ControlsBusyError extends Error {},
+  startJob: vi.fn(),
+  jobBusy: vi.fn(),
+  runTick: vi.fn(),
 }))
+vi.mock('@admin/app/api/(admin)/admin/controls/image-op', () => ({ readImageForm: vi.fn(), stageImage: vi.fn() }))
 
+import core from '../../../../../packages/i18n/messages/en/admin.core.json'
 import { GET, POST } from '@admin/app/api/(admin)/admin/controls/route'
+import { ControlsBusyError, jobBusy, runTick, startJob } from '@admin/app/api/(admin)/admin/controls/jobs'
+import { readImageForm, stageImage } from '@admin/app/api/(admin)/admin/controls/image-op'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { hasScope } from '@/lib/auth/scopes'
-import { queryMany, queryOne, query, withTransaction } from '@/lib/shared/db'
+import { queryMany, query } from '@/lib/shared/db'
+import { afterResponse } from '@/lib/shared/after-response'
 import { defaultsForCountry } from '@/lib/region/store-region'
 
-const ADMIN = { adminId: 'a1', username: 'admin', role: 'super_admin', scopes: ['controls:read', 'controls:write'] }
-
-const PRODUCTS = [
-  {
-    id: 'p1',
-    name: 'Bolt',
-    mrp_ex_gst: '100',
-    mrp: '118',
-    price_ex_gst: '90',
-    base_price: '106.2',
-    discount_pct: '10',
-    gst_percentage: '18',
-    has_variants: false,
-  },
-]
-
-function makeMockClient(responses: Record<number, any> = {}) {
-  let idx = 0
-  return { query: vi.fn().mockImplementation(async () => responses[idx++] ?? { rows: [] }) } as any
-}
+const msg = core.api.controls
+const OWNER = { adminId: 'a1', username: 'owner', email: 'owner@shop.test', role: 'super_admin', scopes: ['controls:read', 'controls:write'] }
+const P1 = '11111111-1111-4111-8111-111111111111'
+const P2 = '22222222-2222-4222-8222-222222222222'
+const CAT = '33333333-3333-4333-8333-333333333333'
+const CAT2 = '44444444-4444-4444-8444-444444444444'
+const BRAND = '55555555-5555-4555-8555-555555555555'
+const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 
 beforeEach(() => {
   vi.clearAllMocks()
   h.region = null
-  vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
-  vi.mocked(hasScope).mockReturnValue(true)
-  vi.mocked(queryMany).mockResolvedValue(PRODUCTS as any)
+  vi.mocked(authenticateAdmin).mockResolvedValue(OWNER as any)
+  vi.mocked(queryMany).mockResolvedValue([{ id: P1, name: 'Bolt' }] as any)
+  vi.mocked(query).mockResolvedValue({ rows: [] } as any)
+  vi.mocked(jobBusy).mockResolvedValue(false)
+  vi.mocked(startJob).mockResolvedValue('job-1')
 })
 
 function makeGet(params: Record<string, string> = {}) {
@@ -71,732 +52,265 @@ function makeGet(params: Record<string, string> = {}) {
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
   return new NextRequest(url.toString())
 }
-
-function makePost(body: unknown) {
-  return new NextRequest('http://localhost/api/admin/controls', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+const makePost = (body: unknown) =>
+  new NextRequest('http://localhost/api/admin/controls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+function makeImagePost(fields: Record<string, string> = { operation: 'set_images', product_ids: JSON.stringify([P1]), slot: '1' }) {
+  const fd = new FormData()
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v)
+  fd.append('image_0', new File([new Uint8Array([1, 2, 3])], 'x.jpg', { type: 'image/jpeg' }))
+  return new NextRequest('http://localhost/api/admin/controls', { method: 'POST', body: fd })
 }
-
-// ── GET ──────────────────────────────────────────────────────────────────────
+const asRole = (role: string, scopes = OWNER.scopes) => vi.mocked(authenticateAdmin).mockResolvedValue({ ...OWNER, role, scopes } as any)
 
 describe('GET /api/admin/controls', () => {
-  it('returns 401 when unauthenticated', async () => {
+  it('answers 401 without a session and 403 to anyone but the store owner', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
-    const res = await GET(makeGet())
-    expect(res.status).toBe(401)
-  })
-
-  it('returns 403 when scope missing', async () => {
-    vi.mocked(hasScope).mockReturnValue(false)
+    expect((await GET(makeGet())).status).toBe(401)
+    asRole('admin')
     const res = await GET(makeGet())
     expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: msg.jobs.ownerOnly, code: 'owner_only' })
+    expect(queryMany).not.toHaveBeenCalled()
   })
 
-  it('returns products on happy path', async () => {
+  it('lists the products matching the filters', async () => {
     const res = await GET(makeGet())
-    expect(res.status).toBe(200)
-    const body = await res.json()
-    expect(body.products).toHaveLength(1)
+    expect(await res.json()).toEqual({ products: [{ id: P1, name: 'Bolt' }] })
   })
 
-  it('filters by is_active=false', async () => {
-    const res = await GET(makeGet({ is_active: 'false' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by category_id', async () => {
-    const res = await GET(makeGet({ category_id: 'cat-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by brand_id', async () => {
-    const res = await GET(makeGet({ brand_id: 'brand-1' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by grade', async () => {
-    const res = await GET(makeGet({ grade: 'A' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by condition', async () => {
-    const res = await GET(makeGet({ condition: 'new' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by target_gender', async () => {
-    const res = await GET(makeGet({ target_gender: 'unisex' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by shipping_class', async () => {
-    const res = await GET(makeGet({ shipping_class: 'standard' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by tax_class', async () => {
-    const res = await GET(makeGet({ tax_class: 'gst_18' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by hsn_code', async () => {
-    const res = await GET(makeGet({ hsn_code: '7318' }))
-    expect(res.status).toBe(200)
+  it.each([
+    [{ is_active: 'false' }, 'p.is_active = false'],
+    [{ category_id: CAT }, 'parent_category_id = ANY($1::uuid[])'],
+    [{ brand_id: BRAND }, 'p.brand_id = ANY($1::uuid[])'],
+    [{ stock: 'out' }, 'p.stock_status = ANY($1::text[])'],
+    [{ product_ids: 'p1,p2' }, 'p.id = ANY($1::uuid[])'],
+    [{ grade: 'A' }, 'p.is_active = true'],
+    [{ condition: 'new' }, 'p.is_active = true'],
+    [{ hsn_code: '7318' }, 'p.is_active = true'],
+  ])('filters by %o', async (params, fragment) => {
+    expect((await GET(makeGet(params))).status).toBe(200)
+    expect(vi.mocked(queryMany).mock.calls[0][0]).toContain(fragment)
   })
 
   it('lists active and inactive products together, never unpublished drafts', async () => {
-    await GET(makeGet({ is_active: 'any', brand_id: 'brand-1' }))
-    const [sql] = vi.mocked(queryMany).mock.calls[0]
+    await GET(makeGet({ is_active: 'any', brand_id: BRAND, product_ids: '' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
     expect(sql).toContain('p.is_draft = false')
-    expect(sql).not.toContain('p.is_active = true')
-    expect(sql).not.toContain('p.is_active = false')
+    expect(sql).not.toMatch(/p\.is_active = (true|false)/)
+    expect(params).toEqual([[BRAND]])
   })
 
-  it('filters by stock level and searches name or SKU', async () => {
+  it('takes several categories, brands and stock states at once, and every state ticked is still a filter', async () => {
+    await GET(makeGet({ category_id: `${CAT}|${CAT2}`, brand_id: `${BRAND}|${CAT2}`, stock: 'low|out' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('p.stock_status = ANY($1::text[])')
+    expect(sql).toContain('(SELECT id FROM categories WHERE id = ANY($2::uuid[]) OR parent_category_id = ANY($2::uuid[]))')
+    expect(sql).toContain('p.brand_id = ANY($3::uuid[])')
+    expect(params).toEqual([['Low Stock', 'Out of Stock'], [CAT, CAT2], [BRAND, CAT2]])
+  })
+
+  it('matches nothing for a choice nobody knows instead of listing everything', async () => {
+    await GET(makeGet({ category_id: 'gone', brand_id: 'gone', stock: 'gone' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toMatch(/stock_status = ANY\(\$1[^]*id = ANY\(\$2[^]*brand_id = ANY\(\$3/)
+    expect(params).toEqual([[], [], []])
+  })
+
+  it('refuses more choices than one filter takes', async () => {
+    const res = await GET(makeGet({ brand_id: Array.from({ length: 201 }, (_, i) => BRAND.slice(0, -3) + String(i).padStart(3, '0')).join('|') }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ code: 'filter_limit' })
+    expect(queryMany).not.toHaveBeenCalled()
+  })
+
+  it('filters by stock level, several picked values and technical specs, and searches name or SKU', async () => {
     await GET(makeGet({ stock: 'low', search: 'hex bolt' }))
-    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
-    expect(sql).toContain("p.stock_status = 'Low Stock'")
-    expect(sql).toContain('p.is_active = true')
-    expect((params as unknown[]).length).toBeGreaterThan(0)
-  })
-
-  it('filters by several picked values and by technical specs', async () => {
-    const res = await GET(makeGet({ category_id: 'cat-1', grade: '8.8|10.9', 'spec.thread_type': 'BSW' }))
-    expect(res.status).toBe(200)
-    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(vi.mocked(queryMany).mock.calls[0][1]![0]).toEqual(['Low Stock'])
+    await GET(makeGet({ category_id: CAT, grade: '8.8|10.9', 'spec.thread_type': 'BSW' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[1]
     expect(sql).toContain('lower(s.val) IN (lower($2), lower($3))')
-    expect(params).toEqual(['cat-1', '8.8', '10.9', 'grade', 'material grade', 'BSW', 'thread type'])
+    expect(params).toEqual([[CAT], '8.8', '10.9', 'grade', 'material grade', 'BSW', 'thread type'])
   })
 
-  it('filters by is_featured=true', async () => {
-    const res = await GET(makeGet({ is_featured: 'true' }))
-    expect(res.status).toBe(200)
+  it('lists the categories to choose from, with their parent and product count', async () => {
+    const res = await GET(makeGet({ target: 'categories', is_active: 'true', search: '50%_off' }))
+    expect(await res.json()).toEqual({ rows: [{ id: P1, name: 'Bolt' }] })
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('FROM categories t LEFT JOIN categories p ON p.id = t.parent_category_id')
+    expect(sql).toContain('x.category_id = t.id AND NOT x.is_draft')
+    expect(sql).toContain('NOT t.is_draft AND t.is_active = $1 AND t.name ILIKE $2')
+    expect(params).toEqual([true, '%50\\%\\_off%'])
   })
 
-  it('filters by is_featured=false', async () => {
-    const res = await GET(makeGet({ is_featured: 'false' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by is_searchable=true', async () => {
-    const res = await GET(makeGet({ is_searchable: 'true' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by is_searchable=false', async () => {
-    const res = await GET(makeGet({ is_searchable: 'false' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('filters by product_ids', async () => {
-    const res = await GET(makeGet({ product_ids: 'p1,p2' }))
-    expect(res.status).toBe(200)
-  })
-
-  it('ignores empty product_ids', async () => {
-    const res = await GET(makeGet({ product_ids: '' }))
-    expect(res.status).toBe(200)
+  it('lists the brands to choose from', async () => {
+    await GET(makeGet({ target: 'brands' }))
+    const [sql, params] = vi.mocked(queryMany).mock.calls[0]
+    expect(sql).toContain('FROM brands t')
+    expect(sql).toContain('NULL AS parent_name')
+    expect(sql).toContain('x.brand_id = t.id')
+    expect(params).toEqual([])
   })
 })
 
-// ── POST ─────────────────────────────────────────────────────────────────────
-
 describe('POST /api/admin/controls', () => {
-  it('returns 401 when unauthenticated', async () => {
+  it('lets nobody but the store owner start a change', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
-    const res = await POST(makePost({ operation: 'inflate_price', value: '10', product_ids: ['p1'] }))
-    expect(res.status).toBe(401)
+    expect((await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))).status).toBe(401)
+    for (const role of ['admin', 'moderator', 'administrator', 'service_account']) {
+      asRole(role)
+      const res = await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))
+      expect(res.status).toBe(403)
+      expect((await res.json()).code).toBe('owner_only')
+    }
+    asRole('super_admin', ['controls:read'])
+    expect((await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))).status).toBe(403)
+    expect(startJob).not.toHaveBeenCalled()
   })
 
-  it('returns 403 when scope missing', async () => {
-    vi.mocked(hasScope).mockReturnValue(false)
-    const res = await POST(makePost({ operation: 'inflate_price', value: '10', product_ids: ['p1'] }))
-    expect(res.status).toBe(403)
+  it('asks for the operation and for something to change', async () => {
+    const answer = async (body: unknown) => {
+      const res = await POST(makePost(body))
+      return [res.status, (await res.json()).error]
+    }
+    expect(await answer({ product_ids: [P1] })).toEqual([400, msg.operationRequired])
+    expect(await answer({ operation: 'set_featured', value: 'true' })).toEqual([400, msg.productIdsRequired])
+    expect(await answer({ operation: 'set_featured', value: 'true', product_ids: ['p1', 'x'] })).toEqual([400, msg.productIdsRequired])
+    expect(await answer({ operation: 'set_featured', value: 'true', target: 'brands', ids: [] })).toEqual([400, msg.jobs.idsRequired])
+    expect(startJob).not.toHaveBeenCalled()
   })
 
-  it('returns 400 when operation missing', async () => {
-    const res = await POST(makePost({ product_ids: ['p1'] }))
-    expect(res.status).toBe(400)
+  it('wants a new picture as a file, not as JSON', async () => {
+    const res = await POST(makePost({ operation: 'set_images', value: { slot: 1 }, product_ids: [P1] }))
+    expect([res.status, (await res.json()).error]).toEqual([400, msg.imageRequired])
   })
 
-  it('returns 400 when product_ids missing', async () => {
-    const res = await POST(makePost({ operation: 'inflate_price', value: '10' }))
-    expect(res.status).toBe(400)
+  it('refuses a value the operation cannot take before queueing anything', async () => {
+    const product = await POST(makePost({ operation: 'inflate_price', value: '0', product_ids: [P1] }))
+    expect([product.status, (await product.json()).error]).toEqual([400, msg.percentagePositive])
+    const unknown = await POST(makePost({ operation: 'unknown_op', value: '1', product_ids: [P1] }))
+    expect([unknown.status, (await unknown.json()).error]).toEqual([400, msg.unknownOperation.replace('{operation}', 'unknown_op')])
+    const category = await POST(makePost({ operation: 'set_default_handling_days', value: '90', target: 'categories', ids: [P1] }))
+    expect([category.status, (await category.json()).error]).toEqual([400, msg.bulk.invalidValue])
+    expect(startJob).not.toHaveBeenCalled()
   })
 
-  it('returns 400 when product_ids empty', async () => {
-    const res = await POST(makePost({ operation: 'inflate_price', value: '10', product_ids: [] }))
-    expect(res.status).toBe(400)
-  })
-
-  // inflate_price
-  it('inflate_price: updates products and variants', async () => {
-    const client = makeMockClient({
-      0: {
-        rows: [
-          { id: 'p1', name: 'Bolt', mrp_ex_gst: '100', discount_pct: '10', gst_percentage: '18', has_variants: false },
-        ],
-      }, // snapshot
-      1: { rows: [{ id: 'p1', mrp_ex_gst: '100', discount_pct: '10', gst_percentage: '18', has_variants: false }] }, // products
-      2: { rows: [] }, // update product
-      3: { rows: [{ id: 'v1', mrp_ex_gst: '90', discount_pct: '10', gst_percentage: '18' }] }, // variants
-      4: { rows: [] }, // update variant
-      5: { rows: [{ id: 'sv1', mrp_ex_gst: '80', discount_pct: '10', gst_percentage: '18' }] }, // sub_variants
-      6: { rows: [] }, // update sub_variant
-      7: { rows: [{ id: 'log-1' }] }, // log insert
+  it('queues the change and starts on it right after answering', async () => {
+    vi.mocked(runTick).mockResolvedValue({ job: 'job-1' })
+    const res = await POST(makePost({ operation: 'set_discount', value: '10', product_ids: [P1, P2, P1, 'nope'] }))
+    expect(await res.json()).toEqual({ success: true, log_id: 'job-1', status: 'queued', total: 2 })
+    expect(startJob).toHaveBeenCalledWith({
+      operation: 'set_discount',
+      target: 'products',
+      value: '10',
+      options: { input: '10', inherit_to_variants: true },
+      ids: [P1, P2],
+      actor: { email: 'owner@shop.test', adminId: 'a1' },
     })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'inflate_price', value: '10', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).success).toBe(true)
+    expect(afterResponse).toHaveBeenCalledTimes(1)
+    await vi.mocked(afterResponse).mock.calls[0][0]()
+    expect(runTick).toHaveBeenCalledWith(4 * 60_000)
   })
 
-  it('inflate_price: throws when pct <= 0', async () => {
-    const client = makeMockClient({
-      0: { rows: [] }, // snapshot
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'inflate_price', value: '0', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
+  it('queues a change of categories or brands, and keeps "not for variants"', async () => {
+    await POST(makePost({ operation: 'set_featured', value: 'true', target: 'brands', ids: [P2] }))
+    expect(startJob).toHaveBeenLastCalledWith(expect.objectContaining({ operation: 'set_featured', target: 'brands', ids: [P2], options: { input: 'true', inherit_to_variants: true } }))
+    const unit = { unit: 'box', factor: 10, dimension: 'count', display_label: null, min_qty: 1, max_qty: null, qty_step: 1 }
+    expect((await POST(makePost({ operation: 'set_selling_unit', value: unit, product_ids: [P1], inherit_to_variants: false }))).status).toBe(200)
+    expect(startJob).toHaveBeenLastCalledWith(expect.objectContaining({ options: { input: unit, inherit_to_variants: false } }))
   })
 
-  it('inflate_price: skips products with NaN or zero mrp_ex_gst', async () => {
-    const client = makeMockClient({
-      0: { rows: [{ id: 'p1', name: 'P', mrp_ex_gst: '0', discount_pct: '0', gst_percentage: '18' }] },
-      1: { rows: [{ id: 'p1', mrp_ex_gst: '0', discount_pct: '0', gst_percentage: '18', has_variants: false }] },
-      2: { rows: [] }, // variants
-      3: { rows: [] }, // sub_variants
-      4: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'inflate_price', value: '5', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).updated).toBe(0)
+  it('waits for the running change: one at a time', async () => {
+    vi.mocked(jobBusy).mockResolvedValue(true)
+    const res = await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: msg.jobs.busy, code: 'busy' })
+    expect(startJob).not.toHaveBeenCalled()
   })
 
-  // set_discount
-  it('set_discount: updates products and variants', async () => {
-    const client = makeMockClient({
-      0: {
-        rows: [{ id: 'p1', name: 'P', mrp_ex_gst: '100', discount_pct: '0', price_ex_gst: '100', base_price: '118' }],
-      },
-      1: { rows: [{ id: 'p1', mrp_ex_gst: '100', gst_percentage: '18' }] },
-      2: { rows: [] },
-      3: { rows: [{ id: 'v1', mrp_ex_gst: '90', gst_percentage: '18' }] },
-      4: { rows: [] },
-      5: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_discount', value: '15', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-  })
-
-  it('set_discount: throws when discount > 100', async () => {
-    const client = makeMockClient({ 0: { rows: [] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_discount', value: '150', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  it('set_discount: throws when discount is negative', async () => {
-    const client = makeMockClient({ 0: { rows: [] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_discount', value: '-5', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  it('set_discount: skips products with zero mrp_ex_gst', async () => {
-    const client = makeMockClient({
-      0: { rows: [{ id: 'p1', name: 'P', mrp_ex_gst: '0', discount_pct: '0', price_ex_gst: '0', base_price: '0' }] },
-      1: { rows: [{ id: 'p1', mrp_ex_gst: '0', gst_percentage: '18' }] },
-      2: { rows: [] }, // variants (empty)
-      3: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_discount', value: '10', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-    expect((await res.json()).updated).toBe(0)
-  })
-
-  // set_mrp_ex_gst
-  it('set_mrp_ex_gst: updates all products', async () => {
-    const client = makeMockClient({
-      0: {
-        rows: [
-          {
-            id: 'p1',
-            name: 'P',
-            mrp_ex_gst: '100',
-            mrp: '118',
-            price_ex_gst: '90',
-            base_price: '106.2',
-            discount_pct: '10',
-          },
-        ],
-      },
-      1: { rows: [{ id: 'p1', discount_pct: '10', gst_percentage: '18' }] },
-      2: { rows: [] },
-      3: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_mrp_ex_gst', value: '200', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-  })
-
-  it('set_mrp_ex_gst: throws when value <= 0', async () => {
-    const client = makeMockClient({ 0: { rows: [] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_mrp_ex_gst', value: '0', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  // simple field operations
-  const simpleOps = [
-    { op: 'set_tax_class', value: 'gst_18' },
-    { op: 'set_condition', value: 'new' },
-    { op: 'set_shipping_class', value: 'standard' },
-    { op: 'set_target_gender', value: 'unisex' },
-    { op: 'set_hsn_code', value: '7318' },
-    { op: 'set_country_of_origin', value: 'India' },
-    { op: 'set_featured', value: 'true' },
-    { op: 'set_searchable', value: 'false' },
-    { op: 'set_active', value: 'true' },
-    { op: 'set_grade', value: 'A' },
-  ]
-
-  for (const { op, value } of simpleOps) {
-    it(`${op}: updates products`, async () => {
-      const client = makeMockClient({
-        0: { rows: [{ id: 'p1', name: 'P' }] }, // snapshot
-        1: { rows: [] }, // update
-        2: { rows: [{ id: 'log-1' }] }, // log
-      })
-      vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-      const res = await POST(makePost({ operation: op, value, product_ids: ['p1'] }))
-      expect(res.status).toBe(200)
-    })
-  }
-
-  it('set_handling_days: valid value', async () => {
-    const client = makeMockClient({
-      0: { rows: [{ id: 'p1', name: 'P' }] },
-      1: { rows: [] },
-      2: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_handling_days', value: '2', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-  })
-
-  it('set_handling_days: throws for negative value', async () => {
-    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P' }] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_handling_days', value: '-1', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  it('set_warranty_months: valid value', async () => {
-    const client = makeMockClient({
-      0: { rows: [{ id: 'p1', name: 'P' }] },
-      1: { rows: [] },
-      2: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_warranty_months', value: '12', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
-  })
-
-  it('set_warranty_months: throws for negative', async () => {
-    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P' }] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_warranty_months', value: '-1', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  // set_selling_unit
-  it('set_selling_unit: creates base unit row and inherits to variants', async () => {
-    const client = makeMockClient({
-      0: {
-        rows: [
-          {
-            id: 'p1',
-            name: 'P',
-            unit: null,
-            factor: null,
-            dimension: null,
-            display_label: null,
-            min_qty: null,
-            max_qty: null,
-            qty_step: null,
-          },
-        ],
-      },
-      1: { rows: [] }, // upsert product unit
-      2: { rows: [{ id: 'v1', product_id: 'p1' }] }, // variants
-      3: { rows: [] }, // demote existing base
-      4: { rows: [] }, // upsert variant unit
-      5: { rows: [] }, // update variant.unit varchar
-      6: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(
-      makePost({
-        operation: 'set_selling_unit',
-        value: {
-          unit: 'pcs',
-          factor: 1,
-          dimension: 'count',
-          display_label: 'Piece',
-          min_qty: 1,
-          max_qty: 100,
-          qty_step: 1,
-        },
-        product_ids: ['p1'],
-        inherit_to_variants: true,
-      })
-    )
-    expect(res.status).toBe(200)
-  })
-
-  it('set_selling_unit: refuses a pack called "unit"', async () => {
-    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P', unit: null }] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_selling_unit', value: { unit: 'unit', factor: 10 }, product_ids: ['p1'], inherit_to_variants: false }))
-    expect(res.status).toBeGreaterThanOrEqual(400)
-    expect((await res.json()).error).toMatch(/single piece/)
-    expect(client.query.mock.calls.some(([sql]: any[]) => /INTO product_units/.test(sql))).toBe(false)
-  })
-
-  it('set_selling_unit: skips variant inheritance when inherit_to_variants=false', async () => {
-    const client = makeMockClient({
-      0: {
-        rows: [
-          {
-            id: 'p1',
-            name: 'P',
-            unit: null,
-            factor: null,
-            dimension: null,
-            display_label: null,
-            min_qty: null,
-            max_qty: null,
-            qty_step: null,
-          },
-        ],
-      },
-      1: { rows: [] },
-      2: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(
-      makePost({
-        operation: 'set_selling_unit',
-        value: { unit: 'pcs', factor: 1 },
-        product_ids: ['p1'],
-        inherit_to_variants: false,
-      })
-    )
-    expect(res.status).toBe(200)
-  })
-
-  it('set_selling_unit: throws when value is not object', async () => {
-    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P' }] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_selling_unit', value: 'invalid', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  it('set_selling_unit: throws when unit name missing', async () => {
-    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P' }] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_selling_unit', value: { factor: 1 }, product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-  })
-
-  it('set_selling_unit: throws when factor <= 0', async () => {
-    const client = makeMockClient({ 0: { rows: [{ id: 'p1', name: 'P' }] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(
-      makePost({ operation: 'set_selling_unit', value: { unit: 'pcs', factor: 0 }, product_ids: ['p1'] })
-    )
-    expect(res.status).toBe(500)
-  })
-
-  it('set_selling_unit: handles null max_qty', async () => {
-    const client = makeMockClient({
-      0: {
-        rows: [
-          {
-            id: 'p1',
-            name: 'P',
-            unit: null,
-            factor: null,
-            dimension: null,
-            display_label: null,
-            min_qty: null,
-            max_qty: null,
-            qty_step: null,
-          },
-        ],
-      },
-      1: { rows: [] },
-      2: { rows: [] }, // variants empty (no inherit needed)
-      3: { rows: [] }, // update variant.unit varchar
-      4: { rows: [{ id: 'log-1' }] },
-    })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(
-      makePost({
-        operation: 'set_selling_unit',
-        value: { unit: 'box', factor: 12, max_qty: null },
-        product_ids: ['p1'],
-      })
-    )
-    expect(res.status).toBe(200)
-  })
-
-  it('returns 500 for unknown operation', async () => {
-    const client = makeMockClient({ 0: { rows: [] } })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'unknown_op', value: '1', product_ids: ['p1'] }))
-    expect(res.status).toBe(500)
-    expect((await res.json()).error).toContain('Unknown operation')
-  })
-
-  // ── set_images (multipart, slot-based) ──────────────────────────────────────
-  function makeImagePost(fields: Record<string, string>, withFile = true) {
-    const fd = new FormData()
-    for (const [k, v] of Object.entries(fields)) fd.append(k, v)
-    if (withFile) fd.append('image_0', new File([new Uint8Array([1, 2, 3])], 'x.jpg', { type: 'image/jpeg' }))
-    return new NextRequest('http://localhost/api/admin/controls', { method: 'POST', body: fd })
-  }
-
-  it('set_images enqueues a job and returns job_id; background worker replaces the slot', async () => {
-    // Two products selected; only p1 has an image in slot 1 (display_order 0).
-    vi.mocked(queryMany).mockResolvedValueOnce([
-      {
-        id: 'img1',
-        product_id: 'p1',
-        image_url: 'u',
-        thumbnail_url: 't',
-        s3_bucket: 'b',
-        s3_key: 'k',
-        s3_thumbnail_key: 'tk',
-        file_name: 'old.jpg',
-        file_size: 10,
-        mime_type: 'image/jpeg',
-        width: 100,
-        height: 100,
-        alt_text: null,
-        display_order: 0,
-        is_primary: true,
-      },
-    ] as any)
-    // queryOne is called first to INSERT the job row (returns id), then for the log row.
-    vi.mocked(queryOne)
-      .mockResolvedValueOnce({ id: 'job1' } as any)
-      .mockResolvedValueOnce({ id: 'log1' } as any)
-    vi.mocked(query).mockResolvedValue({ rows: [] } as any)
-    const client = makeMockClient({})
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-
-    const res = await POST(
-      makeImagePost({ operation: 'set_images', product_ids: JSON.stringify(['p1', 'p2']), slot: '1' })
-    )
-    expect(res.status).toBe(200)
-    const json = await res.json()
-    expect(json.job_id).toBe('job1')
-    expect(json.total).toBe(1) // only p1 has slot 1
-    expect(json.skipped).toBe(1) // p2 skipped
-
-    // Let the detached worker finish: it replaces the slot in a transaction and
-    // ticks progress via query(). Flush pending microtasks.
-    await new Promise(r => setTimeout(r, 0))
-    await new Promise(r => setTimeout(r, 0))
-    expect(withTransaction).toHaveBeenCalled()
-    // A completion UPDATE to bulk_image_jobs should have been issued.
-    expect(vi.mocked(query).mock.calls.some(c => String(c[0]).includes('bulk_image_jobs'))).toBe(true)
-  })
-
-  it('set_images 400 when no product has the target slot', async () => {
-    vi.mocked(queryMany).mockResolvedValueOnce([] as any)
-    const res = await POST(makeImagePost({ operation: 'set_images', product_ids: JSON.stringify(['p1']), slot: '3' }))
-    expect(res.status).toBe(400)
-    expect((await res.json()).error).toContain('slot 3')
-  })
-
-  it('set_images 400 when no image file provided', async () => {
-    const res = await POST(
-      makeImagePost({ operation: 'set_images', product_ids: JSON.stringify(['p1']), slot: '1' }, false)
-    )
-    expect(res.status).toBe(400)
-  })
-
-  it('set_images 400 for an unsupported multipart operation', async () => {
-    const res = await POST(makeImagePost({ operation: 'set_price', product_ids: JSON.stringify(['p1']), slot: '1' }))
-    expect(res.status).toBe(400)
-    expect((await res.json()).error).toContain('Unsupported multipart operation')
-  })
-
-  it('set_images 400 when product_ids is empty (multipart)', async () => {
-    const res = await POST(makeImagePost({ operation: 'set_images', product_ids: JSON.stringify([]), slot: '1' }))
-    expect(res.status).toBe(400)
-    expect((await res.json()).error).toContain('product_ids required')
-  })
-
-  it('set_images 400 for an invalid slot', async () => {
-    const res = await POST(makeImagePost({ operation: 'set_images', product_ids: JSON.stringify(['p1']), slot: '0' }))
-    expect(res.status).toBe(400)
-    expect((await res.json()).error).toContain('Invalid image slot')
-  })
-
-  it('set_images 404 when the referenced gallery image is not found', async () => {
-    vi.mocked(queryMany).mockResolvedValueOnce([] as any) // gallery lookup returns nothing
-    const res = await POST(
-      makeImagePost(
-        { operation: 'set_images', product_ids: JSON.stringify(['p1']), slot: '1', gallery_image_id: 'g-missing' },
-        false // no file → gallery path
-      )
-    )
-    expect(res.status).toBe(404)
-    expect((await res.json()).error).toContain('Gallery image not found')
-  })
-
-  it('set_images from a GALLERY image enqueues a job and the worker copies via copyGalleryImageToProduct', async () => {
-    vi.mocked(queryMany)
-      .mockResolvedValueOnce([
-        {
-          s3_key: 'gallery/g.png',
-          s3_thumbnail_key: 'gallery/thumbnails/g.png',
-          image_url: 'u',
-          thumbnail_url: 't',
-          file_name: 'g.png',
-          file_size: 5,
-          mime_type: 'image/png',
-          width: 10,
-          height: 10,
-        },
-      ] as any) // gallery row
-      .mockResolvedValueOnce([
-        {
-          id: 'img1',
-          product_id: 'p1',
-          image_url: 'u',
-          thumbnail_url: 't',
-          s3_bucket: 'b',
-          s3_key: 'k',
-          s3_thumbnail_key: 'tk',
-          file_name: 'old.png',
-          file_size: 1,
-          mime_type: 'image/png',
-          width: 1,
-          height: 1,
-          alt_text: null,
-          display_order: 0,
-          is_primary: true,
-        },
-      ] as any) // slot read
-    vi.mocked(queryOne)
-      .mockResolvedValueOnce({ id: 'jobG' } as any)
-      .mockResolvedValueOnce({ id: 'logG' } as any)
-    vi.mocked(query).mockResolvedValue({ rows: [] } as any)
-    const client = makeMockClient({})
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-
-    const res = await POST(
-      makeImagePost(
-        { operation: 'set_images', product_ids: JSON.stringify(['p1']), slot: '1', gallery_image_id: 'g1' },
-        false
-      )
-    )
-    expect(res.status).toBe(200)
-    expect((await res.json()).job_id).toBe('jobG')
-    await new Promise(r => setTimeout(r, 0))
-    await new Promise(r => setTimeout(r, 0))
-    const { copyGalleryImageToProduct } = await import('@/lib/shared/s3')
-    expect(copyGalleryImageToProduct).toHaveBeenCalled()
-  })
-
-  it('set_images worker marks the job FAILED when the per-product replace throws', async () => {
-    vi.mocked(queryMany).mockResolvedValueOnce([
-      {
-        id: 'img1',
-        product_id: 'p1',
-        image_url: 'u',
-        thumbnail_url: 't',
-        s3_bucket: 'b',
-        s3_key: 'k',
-        s3_thumbnail_key: 'tk',
-        file_name: 'old.jpg',
-        file_size: 10,
-        mime_type: 'image/jpeg',
-        width: 100,
-        height: 100,
-        alt_text: null,
-        display_order: 0,
-        is_primary: true,
-      },
-    ] as any)
-    vi.mocked(queryOne).mockResolvedValueOnce({ id: 'jobF' } as any)
-    vi.mocked(query).mockResolvedValue({ rows: [] } as any)
-    // The replace transaction throws → worker catch sets status='failed'.
-    vi.mocked(withTransaction).mockRejectedValue(new Error('db down'))
-
-    const res = await POST(makeImagePost({ operation: 'set_images', product_ids: JSON.stringify(['p1']), slot: '1' }))
-    expect(res.status).toBe(200) // enqueue still succeeds
-    await new Promise(r => setTimeout(r, 0))
-    await new Promise(r => setTimeout(r, 0))
-    // A bulk_image_jobs UPDATE marking failure should have been issued.
-    const calls = vi.mocked(query).mock.calls.map(c => String(c[0]))
-    expect(calls.some(sql => sql.includes('bulk_image_jobs') && sql.includes("'failed'"))).toBe(true)
+  it('answers busy when another change got in first, and 500 when the job cannot be queued', async () => {
+    vi.mocked(startJob).mockRejectedValueOnce(new ControlsBusyError())
+    const race = await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))
+    expect([race.status, (await race.json()).code]).toEqual([409, 'busy'])
+    vi.mocked(startJob).mockRejectedValueOnce(new Error('connection reset'))
+    const broken = await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))
+    expect([broken.status, (await broken.json()).error]).toEqual([500, 'connection reset'])
+    expect(afterResponse).not.toHaveBeenCalled()
   })
 })
 
 describe('POST /api/admin/controls outside India', () => {
-  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
-
   // A GST rate would add tax to every price there; HSN codes and ex-GST MRPs mean nothing there.
-  for (const operation of ['set_gst_percentage', 'set_hsn_code', 'set_mrp_ex_gst']) {
-    it(`${operation}: refused in a German store before anything is written, allowed in an Indian one`, async () => {
-      vi.mocked(withTransaction).mockImplementation(fn => fn(makeMockClient({})))
-      h.region = GERMANY
-      const refused = await POST(makePost({ operation, value: '18', product_ids: ['p1'] }))
-      expect(refused.status).toBe(409)
-      expect(await refused.json()).toMatchObject({ code: 'india_only', error: expect.stringMatching(/for stores in India/) })
-      expect(withTransaction).not.toHaveBeenCalled()
-
-      h.region = null
-      const india = await POST(makePost({ operation, value: '18', product_ids: ['p1'] }))
-      expect(india.status).not.toBe(409)
-      expect(withTransaction).toHaveBeenCalled()
-    })
-  }
-
-  it('set_cod_allowed: refused in a German store, where cash on delivery is off, and not in an Indian one', async () => {
-    vi.mocked(withTransaction).mockImplementation(fn => fn(makeMockClient({})))
+  it.each([
+    ['set_gst_percentage', '18', core.controls.abroad.indiaOnly],
+    ['set_hsn_code', '7318', core.controls.abroad.indiaOnly],
+    ['set_mrp_ex_gst', '100', core.controls.abroad.indiaOnly],
+    ['set_cod_allowed', 'true', core.controls.abroad.codIndiaOnly],
+  ])('%s: refused in a German store before anything is queued, allowed in an Indian one', async (operation, value, text) => {
     h.region = GERMANY
-    const refused = await POST(makePost({ operation: 'set_cod_allowed', value: 'true', product_ids: ['p1'] }))
+    const refused = await POST(makePost({ operation, value, product_ids: [P1] }))
     expect(refused.status).toBe(409)
-    expect(await refused.json()).toMatchObject({ code: 'india_only', error: 'Cash on delivery is for stores in India.' })
-    expect(withTransaction).not.toHaveBeenCalled()
-
+    expect(await refused.json()).toEqual({ error: text, code: 'india_only' })
+    expect(startJob).not.toHaveBeenCalled()
     h.region = null
-    const india = await POST(makePost({ operation: 'set_cod_allowed', value: 'true', product_ids: ['p1'] }))
-    expect(india.status).not.toBe(409)
+    expect((await POST(makePost({ operation, value, product_ids: [P1] }))).status).toBe(200)
+    expect(startJob).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses the categories’ GST and HSN defaults there too', async () => {
+    h.region = GERMANY
+    for (const [operation, value] of [['set_default_gst_rate', '18'], ['set_default_hsn_code', '7318'], ['set_cod_allowed', 'true']]) {
+      const res = await POST(makePost({ operation, value, target: 'categories', ids: [P1] }))
+      expect([res.status, (await res.json()).code]).toEqual([409, 'india_only'])
+    }
+    h.region = null
+    expect((await POST(makePost({ operation: 'set_default_gst_rate', value: '18', target: 'categories', ids: [P1] }))).status).toBe(200)
   })
 
   it('lets every other operation through in a German store', async () => {
     h.region = GERMANY
-    const client = makeMockClient({
-      0: { rows: [{ id: 'p1', name: 'P' }] },
-      1: { rows: [] },
-      2: { rows: [{ id: 'log-1' }] },
+    expect((await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: [P1] }))).status).toBe(200)
+    expect((await POST(makePost({ operation: 'set_show_in_nav', value: 'false', target: 'categories', ids: [P1] }))).status).toBe(200)
+  })
+})
+
+describe('POST /api/admin/controls with a new picture', () => {
+  const READ = { ids: [P1], skipped: 2, slot: 3, alt: null, file: new File(['x'], 'x.jpg', { type: 'image/jpeg' }), gallery: null }
+  const STAGED = { slot: 3, alt: null, upload: { key: 'imports/x.jpg', name: 'x.jpg', type: 'image/jpeg' } }
+
+  beforeEach(() => {
+    vi.mocked(readImageForm).mockResolvedValue(READ as any)
+    vi.mocked(stageImage).mockResolvedValue(STAGED as any)
+  })
+
+  it('passes a refusal of the form on as it is', async () => {
+    vi.mocked(readImageForm).mockResolvedValue({ error: 'Gallery image not found', status: 404 })
+    const res = await POST(makeImagePost())
+    expect([res.status, await res.json()]).toEqual([404, { error: 'Gallery image not found' }])
+    expect(jobBusy).not.toHaveBeenCalled()
+  })
+
+  it('stages the picture and queues one product at a time, counting the skipped ones', async () => {
+    const res = await POST(makeImagePost())
+    expect(await res.json()).toEqual({ success: true, log_id: 'job-1', status: 'queued', total: 1, skipped: 2 })
+    expect(stageImage).toHaveBeenCalledWith(READ)
+    expect(startJob).toHaveBeenCalledWith({
+      operation: 'set_images', target: 'products', value: { slot: 3 }, options: STAGED, ids: [P1], actor: { email: 'owner@shop.test', adminId: 'a1' },
     })
-    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
-    const res = await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: ['p1'] }))
-    expect(res.status).toBe(200)
+    expect(afterResponse).toHaveBeenCalledTimes(1)
+  })
+
+  it('uploads nothing while another change runs', async () => {
+    vi.mocked(jobBusy).mockResolvedValue(true)
+    const res = await POST(makeImagePost())
+    expect([res.status, (await res.json()).code]).toEqual([409, 'busy'])
+    expect(stageImage).not.toHaveBeenCalled()
+  })
+
+  it('refuses a form it cannot read', async () => {
+    const req = makeImagePost()
+    vi.spyOn(req, 'formData').mockRejectedValue(new TypeError('Failed to parse body as FormData.'))
+    const res = await POST(req)
+    expect([res.status, (await res.json()).error]).toEqual([400, msg.invalidFormData])
+    expect(readImageForm).not.toHaveBeenCalled()
   })
 })

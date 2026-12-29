@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+
+vi.mock('@/components/admin/barcodes/ProductBarcodesCard', () => ({ default: ({ productId }: any) => <div>barcodes:{productId}</div> }))
 
 import { DetailSections } from '@admin/app/(admin)/admin/products/[id]/view/_components/DetailSections'
 
@@ -9,14 +11,57 @@ const product = {
 }
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 const openCard = (title: string) => fireEvent.click(screen.getByRole('button', { name: title }))
+const titles = () => screen.getAllByRole('button').map(b => b.textContent)
+const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-describe('the cards of a product', () => {
+describe('the groups of a product', () => {
+  it('stand in one order, all closed, and leave out the ones with nothing to say', () => {
+    const full = {
+      id: 'p1', description: 'Long', short_description: 'Short', specifications: { Voltage: '18V' }, is_subscription: true, model_number: 'M1', weight: 2,
+      manufacturer_name: 'Maker', care_instructions: 'Dry', faqs: [{ id: 'f1', question: 'Q', answer: 'A' }], internal_notes: 'n',
+    }
+    const { unmount } = render(<DetailSections p={full} variants={[]}><p>page-groups</p></DetailSections>)
+    expect(titles()).toEqual([
+      'Description', 'Specifications', 'Details', 'Barcodes', 'Pricing & Finance', 'Subscription', 'Commercial', 'Shipping', 'Physical & Compliance',
+      'Legal Metrology', 'Usage & Care', 'FAQs (1)', 'SEO & Audience', 'Lifecycle & Merchandising', 'Internal',
+    ])
+    expect(screen.getAllByRole('button').every(b => b.getAttribute('aria-expanded') === 'false')).toBe(true)
+    // What the page adds (suppliers, AI) comes after the product's own groups, before the store's notes.
+    expect(follows(screen.getByRole('button', { name: 'Lifecycle & Merchandising' }), screen.getByText('page-groups'))).toBe(true)
+    expect(follows(screen.getByText('page-groups'), screen.getByRole('button', { name: 'Internal' }))).toBe(true)
+    unmount()
+    render(<DetailSections p={{ id: 'p2' }} variants={[]} />)
+    expect(titles()).toEqual(['Details', 'Barcodes', 'Pricing & Finance', 'Physical & Compliance', 'SEO & Audience', 'Lifecycle & Merchandising'])
+  })
+
+  it('hold the short description first, then the full text', () => {
+    render(<DetailSections p={{ id: 'p1', short_description: 'Cordless', description: 'Two speeds.' }} variants={[]} />)
+    expect(screen.queryByText('Cordless')).toBeNull()
+    openCard('Description')
+    expect(valueOf('Short Description')).toBe('Cordless')
+    expect(follows(screen.getByText('Cordless'), screen.getByText('Two speeds.'))).toBe(true)
+  })
+
+  it('open the barcodes only when asked', () => {
+    render(<DetailSections p={{ id: 'p1' }} variants={[]} />)
+    expect(screen.queryByText('barcodes:p1')).toBeNull()
+    openCard('Barcodes')
+    expect(screen.getByText('barcodes:p1')).toBeInTheDocument()
+  })
+
+  it('leave to the top of the page what it shows there', () => {
+    render(<DetailSections p={{ ...product, categories: { name: 'Drills' }, brands: { name: 'Acme' }, mrp: 100, base_price: 80, discount_pct: 20, fragile: true, perishable: true }} variants={[]} />)
+    for (const title of ['Details', 'Pricing & Finance', 'Shipping', 'Physical & Compliance']) openCard(title)
+    for (const label of ['Category', 'Brand', 'Condition', 'Inventory Stock', 'Stock Status', 'Selling Price', 'MRP (incl. GST)', 'Discount %']) expect(screen.queryByText(label)).toBeNull()
+    expect(screen.getByText('Perishable')).toBeInTheDocument()
+    expect(screen.queryByText('Fragile')).toBeNull()
+  })
+
   it("say the stored codes in the product form's words", () => {
     render(<DetailSections p={product} variants={[]} />)
-    expect(valueOf('Condition')).toBe('Open Box')
+    openCard('Shipping')
     expect(valueOf('Package Type')).toBe('Flat Poly (auto)')
     expect(valueOf('Shipping Class')).toBe('Cold Chain')
-    expect(valueOf('Stock Status')).toBe('Low Stock')
     openCard('Pricing & Finance')
     expect(valueOf('Tax Class')).toBe('Reduced')
     openCard('Physical & Compliance')
@@ -25,23 +70,15 @@ describe('the cards of a product', () => {
     expect(valueOf('Target Gender')).toBe('Unisex')
   })
 
-  it('name the lowest price of a product with options, whose own price is 0', () => {
-    const { unmount } = render(<DetailSections p={{ id: 'p1', has_variants: true, base_price: '0.00', variant_min_price: '10.90' }} variants={[]} />)
-    openCard('Pricing & Finance')
-    expect(valueOf('Selling Price')).toBe('From ₹10.90')
-    unmount()
-    render(<DetailSections p={{ id: 'p2', has_variants: false, base_price: '3.50', variant_min_price: null }} variants={[]} />)
-    openCard('Pricing & Finance')
-    expect(valueOf('Selling Price')).toBe('₹3.50')
-  })
-
   it('name the country of origin and the month of manufacture in words', () => {
     const { unmount } = render(<DetailSections p={{ id: 'p1', country_of_origin: 'IN', mfg_month_year: '2026-06' }} variants={[]} />)
+    openCard('Shipping')
     openCard('Legal Metrology')
     expect(valueOf('Country of Origin')).toBe('India')
     expect(valueOf('Mfg. Month/Year')).toBe('June 2026')
     unmount()
     render(<DetailSections p={{ id: 'p2', country_of_origin: 'XQ', mfg_month_year: '06/2026' }} variants={[]} />)
+    openCard('Shipping')
     openCard('Legal Metrology')
     expect(valueOf('Country of Origin')).toBe('XQ')
     expect(valueOf('Mfg. Month/Year')).toBe('06/2026')
@@ -61,9 +98,9 @@ describe('the cards of a product', () => {
   })
 
   it("keep a package code of the store's own as typed, and leave out what is not set", () => {
-    render(<DetailSections p={{ id: 'p1', package_type: 'BOX-12_L', condition: null, shipping_class: '' }} variants={[]} />)
+    render(<DetailSections p={{ id: 'p1', package_type: 'BOX-12_L', shipping_class: '' }} variants={[]} />)
+    openCard('Shipping')
     expect(valueOf('Package Type')).toBe('BOX-12_L')
-    expect(screen.queryByText('Condition')).toBeNull()
     expect(screen.queryByText('Shipping Class')).toBeNull()
   })
 })

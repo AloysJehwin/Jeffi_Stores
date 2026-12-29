@@ -1,7 +1,8 @@
 import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
+import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { changeStock } from '@/lib/catalog/stock-level'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // A line's bought unit ($1) within the set in force for its product / variant / sub-variant ($2-$4).
@@ -339,10 +340,6 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient, 
           continue
         }
         stockBefore = parseFloat(row.rows[0]?.inventory_quantity ?? '0') || 0
-        await client.query(
-          `UPDATE product_sub_variants SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`,
-          [qty, subVariantId]
-        )
       } else if (variantId) {
         const row = await client.query<{ inventory_quantity: string; is_active: boolean }>(
           `SELECT inventory_quantity, is_active FROM product_variants WHERE id = $1 FOR UPDATE`,
@@ -358,21 +355,19 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient, 
           continue
         }
         stockBefore = parseFloat(row.rows[0]?.inventory_quantity ?? '0') || 0
-        await client.query(`UPDATE product_variants SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`, [
-          qty,
-          variantId,
-        ])
       } else {
         const row = await client.query<{ inventory_quantity: string }>(
           `SELECT inventory_quantity FROM products WHERE id = $1 FOR UPDATE`,
           [item.product_id]
         )
         stockBefore = parseFloat(row.rows[0]?.inventory_quantity ?? '0') || 0
-        await client.query(`UPDATE products SET inventory_quantity = inventory_quantity + $1 WHERE id = $2`, [
-          qty,
-          item.product_id,
-        ])
       }
+      // Plain stock goes back to the bin it left; tracked stock is shelved from its batches below.
+      await changeStock(
+        client,
+        { productId: item.product_id, variantId, subVariantId },
+        { kind: 'return', by: qty, before: stockBefore, tracked, warehouseId: item.warehouse_id, referenceId: orderId }
+      )
 
       await logStockMovement(client, {
         productId: item.product_id,
@@ -384,9 +379,6 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient, 
         referenceId: orderId,
         currentStock: stockBefore,
       })
-      // Tracked stock is shelved from its batches below.
-      if (!tracked)
-        await restoreNonPerishableShelfStock(client, item.product_id, variantId, subVariantId, qty, item.warehouse_id, orderId)
     }
 
     // Serials come back to stock only where stock can still be held; the rest are

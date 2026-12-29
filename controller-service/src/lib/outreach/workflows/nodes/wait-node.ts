@@ -5,6 +5,7 @@ import { DEFAULT_DAYS, hhmmToMinutes, nextBusinessTime } from './hours'
 import { at, minutesOf } from './shared'
 import { nextTimeOfDay, parseWhen, UNIT_MS } from './time'
 import type { NodeContext, NodeExecutor } from './types'
+import { failureBeforePark, heardFailure, MESSAGE_FAILED } from './undelivered'
 import { inCallingHours } from './wait'
 
 // Wait (n8n): one node, one exit. How it resumes is a setting; the item it passes on says what woke it (`resumedBy`):
@@ -59,7 +60,11 @@ export const flowWait: NodeExecutor = {
       const events = listenedEvents(ctx.config)
       if (!events.length) return { kind: 'fail', error: 'no_events' }
       if (events.includes('custom') && !String(ctx.config.name ?? '').trim()) return { kind: 'fail', error: 'no_event_name' }
-      return { kind: 'wait', wait: { event: events[0], events, match: {}, timeoutAt: timeoutAt(ctx) }, output: { events } }
+      if (!events.includes(MESSAGE_FAILED)) return { kind: 'wait', wait: { event: events[0], events, match: {}, timeoutAt: timeoutAt(ctx) }, output: { events } }
+      // A message of ours that failed before the run got here wakes the wait at once.
+      const { early, keep } = await failureBeforePark(ctx)
+      if (early) return { kind: 'next', port: 'out', output: { ...early, event: MESSAGE_FAILED, resumedBy: MESSAGE_FAILED, resumedAt: ctx.now.toISOString() } }
+      return { kind: 'wait', wait: { event: events[0], events, match: {}, timeoutAt: timeoutAt(ctx) }, output: { events, ...keep } }
     }
     return { kind: 'fail', error: 'invalid_resume' }
   },
@@ -74,6 +79,11 @@ export const flowWait: NodeExecutor = {
     const events = listenedEvents(ctx.config)
     if (!events.includes(event.kind)) return { keepWaiting: true }
     if (event.kind === 'custom' && String(event.data.name ?? '') !== String(ctx.config.name ?? '').trim()) return { keepWaiting: true }
+    if (event.kind === MESSAGE_FAILED) {
+      // Only a message of this run (or of no run, like the call agent's) counts, and only once.
+      const failed = heardFailure(ctx, event.data ?? {})
+      return failed ? { port: 'out', output: { ...failed, event: event.kind, resumedBy: event.kind, resumedAt } } : { keepWaiting: true }
+    }
     return { port: 'out', output: { ...event.data, event: event.kind, resumedBy: event.kind, resumedAt } }
   },
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { edgeFrom, withDefaults } from '../graph'
-import { heldMessage } from '../hold-text'
+import { heldMessage, waitMessage } from '../hold-text'
 import { installHttpCapture } from '../http-capture'
 import { nodePorts, nodeSpec } from '../node-manifest'
 import { specNeedsContact } from '../node-manifest/types'
@@ -21,6 +21,7 @@ import {
   type WorkflowRunStatus,
 } from '../types'
 import { admit } from './admission'
+import { fillInput } from './fill-input'
 import { descendantsOf, earliestWake, groupsOf, insertBranches, loadLiveBranches, mergeOptions, mergeSatisfied, writeBranch, type BranchRow, type Q } from './branches'
 import { resumeFor } from './events'
 import { execute, retryable, withTimeout } from './execute'
@@ -471,6 +472,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
         await recordStep(run, node, isError || continued !== null ? 'error' : 'ok', result.port, ctx.config, result.output, error, now, attempt, bid)
         A({ level: isError ? 'warn' : 'info', kind: 'node', message: `${labelOf(node)} → ${result.port}${error ? ` (${error})` : ''}`, data: { port: result.port, output: result.output ?? null }, durationMs: took })
         apply(node, result.output, result.vars)
+        if (result.input) fillInput(run, result.input)
         run.steps++
         if (await failIfContextTooLarge(run)) return { out: { status: 'failed' } }
         const edge = follow(run, graph, node, result.port, lg, nodes)
@@ -484,8 +486,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
       }
       case 'wait': {
         await recordStep(run, node, 'waiting', null, ctx.config, result.output ?? result.wait, null, now, attempt, bid)
-        const events = [result.wait.event, ...(result.wait.events ?? [])].filter((e, i, a) => a.indexOf(e) === i)
-        A({ kind: 'wait', message: `Waiting for ${events.join(' or ')}${result.wait.timeoutAt ? ` until ${result.wait.timeoutAt}` : ''}`, data: { wait: result.wait, output: result.output ?? null }, durationMs: took })
+        A({ kind: 'wait', message: waitMessage([result.wait.event, ...(result.wait.events ?? [])], result.wait.timeoutAt, now), data: { wait: result.wait, output: result.output ?? null }, durationMs: took })
         if (result.output) apply(node, result.output)
         run.steps++
         if (await failIfContextTooLarge(run)) return { out: { status: 'failed' } }

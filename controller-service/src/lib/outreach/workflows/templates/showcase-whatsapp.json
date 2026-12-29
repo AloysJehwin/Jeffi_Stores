@@ -64,6 +64,7 @@
                   "instagram",
                   "referral",
                   "walk_in",
+                  "open_map",
                   "other"
                 ]
               },
@@ -290,7 +291,8 @@
           "label": "Wait for decision",
           "config": {
             "operation": "wait_reply",
-            "timeoutMinutes": 2880
+            "timeoutMinutes": 2880,
+            "endIfUndelivered": true
           },
           "position": {
             "x": 3304,
@@ -467,6 +469,24 @@
           "position": {
             "x": 3524,
             "y": 160
+          }
+        },
+        {
+          "id": "not_delivered",
+          "type": "team",
+          "label": "Tell the team",
+          "config": {
+            "operation": "notify_staff",
+            "title": "Preview did not reach {{lead.business_name}}",
+            "message": "Why: {{nodes.decision.error}}. Reach them another way, by phone or SMS.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 3304,
+            "y": 300
+          },
+          "settings": {
+            "onError": "errorOutput"
           }
         }
       ],
@@ -698,6 +718,24 @@
           "from": "decision",
           "fromPort": "out",
           "to": "decision_route"
+        },
+        {
+          "id": "decision.error>not_delivered",
+          "from": "decision",
+          "fromPort": "error",
+          "to": "not_delivered"
+        },
+        {
+          "id": "not_delivered.out>person",
+          "from": "not_delivered",
+          "fromPort": "out",
+          "to": "person"
+        },
+        {
+          "id": "not_delivered.error>person",
+          "from": "not_delivered",
+          "fromPort": "error",
+          "to": "person"
         }
       ],
       "groups": [

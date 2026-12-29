@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Check, Eye, Loader2, X } from 'lucide-react'
+import { ArrowLeft, Check, Eye, Loader2, RotateCcw, X } from 'lucide-react'
 import { paletteFrom } from '@jeffi/site-blocks'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -26,12 +26,15 @@ import { arrowStep } from '@/lib/shared/reading-direction'
 
 export type { ThemeAvailable }
 
-/** Which styles are ready for this page's product (null when the server could not say). */
+/** Which styles are ready for this page's product (null when the server could not say, asked three times). */
 export async function fetchThemes(): Promise<ThemeAvailable | null> {
-  const res = await fetch(studioUrl('theme'), { cache: 'no-store' }).catch(() => null)
-  if (!res?.ok) return null
-  const data = (await res.json().catch(() => null)) as { available?: ThemeAvailable } | null
-  return data?.available ?? null
+  for (let n = 0; n < 3; n++) {
+    if (n) await new Promise(r => setTimeout(r, 700 * n))
+    const res = await fetch(studioUrl('theme'), { cache: 'no-store' }).catch(() => null)
+    const data = res?.ok ? ((await res.json().catch(() => null)) as { available?: ThemeAvailable } | null) : null
+    if (data?.available) return data.available
+  }
+  return null
 }
 
 const FONTS = fontsLink([...new Set(THEME_STYLES.flatMap(s => themeStyle(s).fonts.flat()))])
@@ -174,11 +177,14 @@ export default function ThemeGallery({
   onView,
   onApplied,
   onCancel,
+  onRetry,
 }: {
   /** The store's (or business's) name, on the mini previews. */
   name: string
   view: StudioView | null
+  /** Null when the list could not be read: `onRetry` asks for it again. */
   available: ThemeAvailable | null
+  onRetry: () => void
   /** The price is being read again (onPrice, a store's gallery): a coupon came or went. */
   pricing?: boolean
   onPrice?: () => Promise<StudioView | null>
@@ -337,6 +343,14 @@ export default function ThemeGallery({
       {available && !anyReady && (
         <p className={`${noteCls} org-chrome text-foreground-secondary`}>{t('studio.themes.preparing')}</p>
       )}
+      {!available && (
+        <div role="alert" className={`${noteCls} org-peach flex flex-wrap items-center justify-between gap-3`}>
+          <span className="min-w-0 text-foreground">{t('studio.themes.failed')}</span>
+          <button type="button" onClick={onRetry} className={`${secondaryBtn} max-sm:w-full`}>
+            <RotateCcw className="h-4 w-4" aria-hidden /> {t('studio.site.checkAgain')}
+          </button>
+        </div>
+      )}
 
       {preview && previewId && (
         <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 max-md:p-4 motion-safe:animate-fade-in sm:p-4">
@@ -364,7 +378,7 @@ export default function ThemeGallery({
         </div>
       )}
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('studio.themes.listLabel')}>
+      {available && <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('studio.themes.listLabel')}>
         {THEME_STYLES.map((style, order) => (
           <StyleCard
             key={style}
@@ -384,7 +398,7 @@ export default function ThemeGallery({
             onApply={() => void choose(style, paletteOf(style))}
           />
         ))}
-      </ul>
+      </ul>}
     </div>
   )
 }

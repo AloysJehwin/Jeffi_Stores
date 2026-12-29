@@ -2,6 +2,7 @@ import type { FieldKeys } from '../client'
 import { STORE_TZ } from '../clauses'
 import { buildVectorSearchClause } from '../search'
 import type { FieldSql, FilterEntity } from '../types'
+import { byAdmin, changedBy, lc } from '../column-sql'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTE_STALE_DRAFT_DAYS, QUOTE_VALID_DAYS } from './quotations.fields'
 
 type QuotationKey = FieldKeys<typeof QUOTATION_FIELDS>
@@ -64,6 +65,19 @@ export const QUOTATIONS_ENTITY: FilterEntity<QuotationKey> = {
     total_amount: 'total_amount',
     status: 'status',
   },
+  // Own columns; the export's keys where it has the same value, so "My columns" picks those.
+  columns: [
+    lc('created_at', 'q.created_at', 'datetime'),
+    lc('updated_at', 'q.updated_at', 'datetime'),
+    byAdmin('created_by', 'q.created_by'),
+    changedBy(['quotations', 'quotation'], 'q.id'),
+    lc('consignee_city', 'q.consignee_city', 'text', { label: 'city' }),
+    lc('consignee_state', 'q.consignee_state', 'text', { label: 'state' }),
+    lc('phone', 'q.consignee_phone'),
+    lc('email', 'q.consignee_email'),
+    lc('buyer_gstin', BUYER('gstin'), 'text', { label: 'buyer_tax_id' }),
+    lc('tax', '(COALESCE(q.cgst_amount, 0) + COALESCE(q.sgst_amount, 0) + COALESCE(q.igst_amount, 0))', 'money'),
+  ],
   facets: true,
   export: {
     columns: [

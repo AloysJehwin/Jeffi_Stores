@@ -66,6 +66,7 @@ spec:
     metadata:
       labels: { app: public-api-edge, jeffi.io/service: public-api, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/edge: 'true' }
       tolerations: [{ key: jeffi.io/edge, operator: Exists, effect: NoSchedule }]
@@ -152,6 +153,7 @@ spec:
     metadata:
       labels: { app: mobile-edge, jeffi.io/service: mobile, jeffi.io/tenant: jeffi-stores }
     spec:
+      dnsConfig: { options: [{ name: ndots, value: '2' }] }
       priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/edge: 'true' }
       tolerations: [{ key: jeffi.io/edge, operator: Exists, effect: NoSchedule }]

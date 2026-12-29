@@ -121,6 +121,24 @@ ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_mess
     FOREIGN KEY (author_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_support_canned_replies_created_by_controller_user_id_fkey
     FOREIGN KEY (created_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_owner_controller_user_id_fkey
+    FOREIGN KEY (owner_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_created_by_controller_user_id_fkey
+    FOREIGN KEY (created_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_incident_id_fkey
+    FOREIGN KEY (incident_id) REFERENCES public.support_incidents(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_added_by_controller_user_id_fkey
+    FOREIGN KEY (added_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_incident_id_fkey
+    FOREIGN KEY (incident_id) REFERENCES public.support_incidents(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_actor_controller_user_id_fkey
+    FOREIGN KEY (actor_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.ecom_campaign_contacts ADD CONSTRAINT ecom_campaign_contacts_dataset_id_fkey
@@ -160,9 +178,15 @@ ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registr
     FOREIGN KEY (provider_id) REFERENCES public.provider_registry(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.store_previews ADD CONSTRAINT store_previews_taken_by_fkey
+    FOREIGN KEY (taken_by) REFERENCES public.owners(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_claims_coupon_id_fkey
     FOREIGN KEY (coupon_id) REFERENCES public.platform_coupons(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_claims_owner_id_fkey
     FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_claim_id_fkey
     FOREIGN KEY (claim_id) REFERENCES public.platform_coupon_claims(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tenant_price_sets ADD CONSTRAINT tenant_price_sets_set_id_fkey
+    FOREIGN KEY (set_id) REFERENCES public.country_price_sets(id) ON DELETE RESTRICT;

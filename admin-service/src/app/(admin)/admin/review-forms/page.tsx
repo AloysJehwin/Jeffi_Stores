@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, normalizeQuery, sortClause, withColumnSorts, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
 import { Plus } from 'lucide-react'
@@ -29,7 +29,7 @@ const PAGE_SIZE = 25
 
 type SP = { [key: string]: string | undefined }
 
-const FORM_SORT: SortDef = {
+const FORM_SORT: SortDef = withColumnSorts({
   sorts: {
     title: 'rf.title',
     template: 'rf.template_type',
@@ -40,7 +40,7 @@ const FORM_SORT: SortDef = {
   },
   defaultSql: 'rf.created_at DESC',
   tiebreak: 'rf.id DESC',
-}
+}, REVIEW_FORMS_ENTITY)
 
 async function getForms(q: FilterQuery, page = 1, sp: SP = {}) {
   const w = buildWhere(REVIEW_FORMS_ENTITY, q)

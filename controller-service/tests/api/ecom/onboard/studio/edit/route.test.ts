@@ -57,6 +57,11 @@ describe('GET /api/ecom/onboard/studio/edit', () => {
     expect((await GET(new NextRequest(`${url}?page=store:home&blockId=c`))).status).toBe(401)
   })
 
+  it('refuses a Showcase', async () => {
+    m.session.mockResolvedValue({ ...SESSION, product: 'showcase' })
+    expect((await GET(new NextRequest(`${url}?page=store:home&blockId=c`))).status).toBe(410)
+  })
+
   it('lists a code section’s literals, 404 for any other block', async () => {
     const ok = await GET(new NextRequest(`${url}?page=store:home&blockId=c`))
     expect(await ok.json()).toEqual({ literals: [{ id: 'l1' }] })
@@ -69,6 +74,13 @@ describe('POST /api/ecom/onboard/studio/edit', () => {
   it('401s without an owner session', async () => {
     m.owner.mockResolvedValue(null)
     expect((await post({ page: 'store:home', blockId: 'a', op: 'hide', hidden: true })).status).toBe(401)
+  })
+
+  it('refuses a Showcase: its words and sections change through its design step', async () => {
+    m.session.mockResolvedValue({ ...SESSION, product: 'showcase' })
+    const res = await post({ page: 'store:home', blockId: 'a', op: 'delete' })
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
   })
 
   it('404s for a section that is gone, 409s mid-build, 400s for an unknown op', async () => {

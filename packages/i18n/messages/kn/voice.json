@@ -8,6 +8,14 @@
       "again": "Hello! ಮತ್ತೆ ನಾನೇ, {name}, Jeffi Stores ಇಂದ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಈಗ ಮಾತಾಡ್ಬೋದಾ?",
       "called": "Hello! Jeffi Stores ಇಂದ {name} ಮಾತಾಡ್ತಿದೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಹೇಳಿ, ಏನ್ help ಬೇಕಿತ್ತು?"
     },
+    "opening": {
+      "owner": "Hello {owner} ಅವ್ರೇ! ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಇಲ್ಲಿ ಸುತ್ತಮುತ್ತ ಇರೋ shops ಗೆ ನಾವು free ಆಗಿ website ಮಾಡ್ಕೊಡ್ತಾ ಇದೀವಿ, {business} ಗೂ ಒಂದು ಮಾಡಿ ತೋರಿಸ್ಬೇಕು ಅಂತ. Link ನ ಇದೇ number ಗೆ WhatsApp ಮಾಡ್ಲಾ?",
+      "business": "Hello, {business}! ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಇಲ್ಲಿ ಸುತ್ತಮುತ್ತ ಇರೋ shops ಗೆ ನಾವು free ಆಗಿ website ಮಾಡ್ಕೊಡ್ತಾ ಇದೀವಿ, ನಿಮ್ shop ಗೂ ಒಂದು ಮಾಡಿ ತೋರಿಸ್ಬೇಕು ಅಂತ. Link ನ ಇದೇ number ಗೆ WhatsApp ಮಾಡ್ಲಾ?",
+      "name": "Hello {owner} ಅವ್ರೇ! ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಇಲ್ಲಿ ಸುತ್ತಮುತ್ತ ಇರೋ shops ಗೆ ನಾವು free ಆಗಿ website ಮಾಡ್ಕೊಡ್ತಾ ಇದೀವಿ, ನಿಮ್ shop ಗೂ ಒಂದು ಮಾಡ್ಬೇಕು ಅಂತ. ನಿಮ್ shop ಹೆಸ್ರು ಏನು?",
+      "nobody": "Hello! ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಇಲ್ಲಿ ಸುತ್ತಮುತ್ತ ಇರೋ shops ಗೆ ನಾವು free ಆಗಿ website ಮಾಡ್ಕೊಡ್ತಾ ಇದೀವಿ, ನಿಮ್ shop ಗೂ ಒಂದು ಮಾಡ್ಬೇಕು ಅಂತ. ನಿಮ್ shop ಹೆಸ್ರು ಏನು?",
+      "sent": "Hello, {business}! ನಾನು {name}, Jeffi Stores ಇಂದ, ಚೆನ್ನಾಗಿದೀರಾ ಅಂದ್ಕೋತೀನಿ. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ನಿಮ್ shop ಗೆ ಒಂದು free website WhatsApp ಅಲ್ಲಿ ಕಳ್ಸಿದ್ವಿ. ನೋಡೋಕೆ time ಸಿಕ್ತಾ?",
+      "cutOff": "Hello! ಮತ್ತೆ ನಾನೇ, {name}, Jeffi Stores ಇಂದ, sorry, call cut ಆಯ್ತು. ಈ call record ಆಗ್ತಿದೆ, ಸುಮ್ನೆ ಹೇಳ್ದೆ ಅಷ್ಟೆ. ಎಲ್ಲಿ ನಿಲ್ಸಿದ್ವೋ ಅಲ್ಲಿಂದ ಮಾತಾಡೋಣ್ವಾ?"
+    },
     "hello": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
@@ -72,5 +80,32 @@
     "whatsapp": "ನಿಮ್ಮ ಸ್ಟೋರ್‌ಗೆ WhatsApp ಲಿಂಕ್ ಮಾಡಿ: {url}",
     "domains": "ನಿಮ್ಮ ಡೊಮೇನ್‌ಗಳು: {url}",
     "support": "Jeffi Stores ಟೀಮ್‌ನಿಂದ ಸಹಾಯ: {url}"
+  },
+  "work": {
+    "thing": {
+      "photo": "photo",
+      "text": "text",
+      "look": "design",
+      "section": "section",
+      "detail": "details",
+      "any": "ಆ"
+    },
+    "now": {
+      "first": "ಈಗ {thing} change ಮಾಡ್ತಾ ಇದೀನಿ.",
+      "second": "{thing} change ಆಗ್ತಾ ಇದೆ, ಒಂದ್ ಸ್ವಲ್ಪ seconds ಅಷ್ಟೇ."
+    },
+    "next": "ಈಗ next, {thing} change ಮಾಡ್ತಾ ಇದೀನಿ.",
+    "still": {
+      "first": "{thing} change ಇನ್ನೂ ನಡೀತಾ ಇದೆ, ಸ್ವಲ್ಪ wait ಮಾಡಿ.",
+      "second": "ಇನ್ನೂ ಸ್ವಲ್ಪ seconds ಅಷ್ಟೇ, {thing} change ಆಗ್ತಾ ಇದೆ.",
+      "third": "{thing} change ಮಾಡ್ತಾನೇ ಇದೀನಿ, ಒಂದ್ ನಿಮಿಷ."
+    },
+    "applied": {
+      "first": "{thing} change ಆಯ್ತು, ನಿಮ್ page ಅಲ್ಲಿ ಇದೆ. Time ಸಿಕ್ಕಾಗ ನೋಡಿ.",
+      "second": "{thing} change ಮುಗೀತು, page ಅಲ್ಲಿ ಬಂದಿದೆ. Free ಇದ್ದಾಗ ನೋಡಿ."
+    },
+    "partly": "{thing} change ಸ್ವಲ್ಪ ಮಾತ್ರ ಆಯ್ತು, ಅಷ್ಟು page ಅಲ್ಲಿ ಇದೆ.",
+    "failed": "Sorry, {thing} change ಈಗ ಮಾಡೋಕಾಗ್ಲಿಲ್ಲ.",
+    "longer": "ಇದಕ್ಕೆ ಇನ್ನೂ ಸ್ವಲ್ಪ time ಬೇಕು. ಪೂರ್ತಿ ಆದ್ಮೇಲೆ WhatsApp ಗೆ ಕಳಿಸ್ತೀನಿ. Thank you, bye!"
   }
 }

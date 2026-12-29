@@ -36,7 +36,8 @@ interface CreateParams {
   recipientAdminId?: string | null
 }
 
-export async function createAdminNotification(params: CreateParams): Promise<void> {
+/** False when the message could not be kept (it is logged); true when it is there, also when it already was unread. */
+export async function createAdminNotification(params: CreateParams): Promise<boolean> {
   try {
     if (params.entityType && params.entityId) {
       const existing = await query(
@@ -46,7 +47,7 @@ export async function createAdminNotification(params: CreateParams): Promise<voi
          LIMIT 1`,
         [params.entityType, params.entityId, params.type, params.recipientAdminId ?? null]
       )
-      if (existing.rowCount && existing.rowCount > 0) return
+      if (existing.rowCount && existing.rowCount > 0) return true
     }
     await query(
       `INSERT INTO admin_notifications
@@ -65,6 +66,7 @@ export async function createAdminNotification(params: CreateParams): Promise<voi
         params.recipientAdminId ?? null,
       ]
     )
+    return true
   } catch (err: any) {
     try {
       await query(`INSERT INTO _debug_log (source, payload) VALUES ($1, $2)`, [
@@ -72,6 +74,7 @@ export async function createAdminNotification(params: CreateParams): Promise<voi
         JSON.stringify({ type: params.type, title: params.title, msg: err?.message, code: err?.code }),
       ])
     } catch {}
+    return false
   }
 }
 

@@ -3,6 +3,7 @@
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_kind_ref_key UNIQUE (kind, external_ref);
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_kind_check CHECK (((kind)::text = ANY ((ARRAY['subscription'::character varying, 'wallet_topup'::character varying, 'site_design'::character varying])::text[])));
+ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND inr_rate > 0);
 
 ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_approvals_pkey PRIMARY KEY (tenant_id, service);
 ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_approvals_service_check CHECK (((service)::text = ANY ((ARRAY['messaging'::character varying, 'documents'::character varying])::text[])));
@@ -98,6 +99,10 @@ ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_range
 ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_pkey PRIMARY KEY (meeting_id, email);
 ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_accounts_pkey PRIMARY KEY (admin_id);
 ALTER TABLE ONLY public.outreach_place_searches ADD CONSTRAINT outreach_place_searches_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_source_key UNIQUE (source, source_ref);
+ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_way_check CHECK ((way = ANY (ARRAY['call'::text, 'mail'::text, 'mail_check'::text])));
+ALTER TABLE ONLY public.outreach_shops ADD CONSTRAINT outreach_shops_status_check CHECK ((status = ANY (ARRAY['found'::text, 'dropped'::text])));
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_phone_key UNIQUE (phone);
 ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_status_check CHECK ((status = ANY (ARRAY['open'::text, 'pending'::text, 'resolved'::text])));

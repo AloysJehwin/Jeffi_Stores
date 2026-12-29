@@ -1442,22 +1442,51 @@ describe('publishProductDraft', () => {
     })
 
     it('never zeroes product-grain stock from a snapshot that does not carry it', async () => {
+      for (const missing of [undefined, '', 'abc']) {
+        mockClientQuery.mockClear()
+        const draft = {
+          product_id: 'prod-1',
+          fields: baseFields({ inventory_quantity: missing }),
+          variants: [],
+          images: [],
+          sub_variants: [],
+          units: [],
+        }
+        setupPublish(draft, smartClientMock, { perishable: false, serialized: false, has_variants: false })
+
+        await publishProductDraft('prod-1')
+
+        const upd = calls().find(([sql]) => typeof sql === 'string' && sql.includes('UPDATE products SET'))
+        expect(upd?.[0]).not.toContain('inventory_quantity')
+        // Only the guarded variant rollups may touch it; no write of a typed or zero stock.
+        const sqls = calls().map(([sql]) => String(sql))
+        expect(sqls.some(q => q.includes('inventory_quantity = inventory_quantity') || q.startsWith('SELECT inventory_quantity'))).toBe(false)
+        expect(sqls).not.toContain(ZERO_PRODUCT)
+      }
+    })
+
+    it('a typed product stock goes through the one stock change, as a difference', async () => {
       const draft = {
         product_id: 'prod-1',
-        fields: baseFields(),
+        fields: baseFields({ inventory_quantity: '12' }),
         variants: [],
         images: [],
         sub_variants: [],
         units: [],
       }
-      setupPublish(draft, smartClientMock, { perishable: false, serialized: false, has_variants: false })
+      setupPublish(
+        draft,
+        (sql: string) =>
+          typeof sql === 'string' && sql.startsWith('SELECT inventory_quantity FROM products')
+            ? Promise.resolve({ rows: [{ inventory_quantity: '5' }], rowCount: 1 })
+            : smartClientMock(sql),
+        { perishable: false, serialized: false, has_variants: false }
+      )
 
       await publishProductDraft('prod-1')
 
-      const upd = calls().find(([sql]) => typeof sql === 'string' && sql.includes('UPDATE products SET'))
-      expect(upd?.[0]).toContain(
-        "inventory_quantity       = COALESCE(NULLIF(($2::jsonb)->>'inventory_quantity', '')::numeric, inventory_quantity)"
-      )
+      expect(calls()).toContainEqual(['SELECT inventory_quantity FROM products WHERE id = $1 FOR UPDATE', ['prod-1']])
+      expect(calls()).toContainEqual(['UPDATE products SET inventory_quantity = inventory_quantity + $1 WHERE id = $2', [7, 'prod-1']])
     })
 
     it('forward: the first variants discard the product-grain stock', async () => {

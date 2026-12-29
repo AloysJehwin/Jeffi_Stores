@@ -574,6 +574,16 @@
       "clickAnything": "বেছে নিতে ক্যানভাসের যেকোনো কিছুতে ক্লিক করুন। সেখানেই টাইপ করতে লেখায় ডাবল-ক্লিক করুন।"
     }
   },
+  "note": {
+    "more": "আরও",
+    "less": "কম",
+    "close": "নোট বন্ধ করুন"
+  },
+  "recordTop": {
+    "details": "বিবরণ",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "বিবরণ: আরও {count}টি"
+  },
   "warnings": {
     "flammable": "দাহ্য",
     "hazardous": "বিপজ্জনক",
@@ -835,6 +845,33 @@
     "services": "পরিষেবা",
     "testimonials": "গ্রাহকদের মতামত",
     "numbers": "পরিসংখ্যান",
+    "showAll": "সব দেখুন ({count})",
+    "map": {
+      "title": "মানচিত্র: {name}",
+      "show": "মানচিত্র দেখান",
+      "consent": "Google Maps লোড হবে, যা কুকি রাখতে পারে।",
+      "directions": "দিকনির্দেশ"
+    },
+    "labels": {
+      "call": "কল করুন",
+      "whatsapp": "WhatsApp",
+      "email": "ইমেল",
+      "directions": "পথনির্দেশ দেখুন",
+      "hours": "সময়",
+      "address": "ঠিকানা",
+      "phone": "ফোন",
+      "backToTop": "উপরে ফিরে যান",
+      "sections": "অংশগুলি",
+      "viewProject": "কাজটি দেখুন",
+      "follow": "আমাদের ফলো করুন",
+      "rated": "রেটিং",
+      "about": "আমাদের কথা",
+      "services": "পরিষেবা",
+      "gallery": "গ্যালারি",
+      "reviews": "রিভিউ",
+      "questions": "প্রশ্ন",
+      "contact": "যোগাযোগ"
+    },
     "leadForm": {
       "name": "আপনার নাম",
       "phone": "ফোন",

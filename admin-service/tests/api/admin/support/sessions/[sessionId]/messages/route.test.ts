@@ -159,6 +159,23 @@ describe('GET /api/admin/support/sessions/[sessionId]/messages', () => {
     expect(mockList).toHaveBeenCalledWith(SID, { after: null, brand: 'Jeffi' })
   })
 
+  it("tells the agent which handover's note they closed, with the first page only", async () => {
+    mockQueryOne.mockImplementation(async (sql: string) => (sql.includes('support_note_closes') ? { handoff_at: new Date('2026-12-01T10:00:00Z') } : { support_language: 'hi' }))
+    mockList.mockResolvedValue([])
+    mockDto.mockResolvedValue({ id: SID } as any)
+    const first = await (await GET(makeGet(), PARAMS)).json()
+    expect(first.noteClosedFor).toBe('2026-12-01T10:00:00.000Z')
+    expect(mockQueryOne).toHaveBeenCalledWith(expect.stringContaining('support_note_closes'), ['admin-1', SID])
+    const later = await (await GET(makeGet('?after=m9'), PARAMS)).json()
+    expect('noteClosedFor' in later).toBe(false)
+  })
+
+  it('no closed note when the agent closed none', async () => {
+    mockList.mockResolvedValue([])
+    mockDto.mockResolvedValue({ id: SID } as any)
+    expect((await (await GET(makeGet(), PARAMS)).json()).noteClosedFor).toBeNull()
+  })
+
   it('defaults to English when the agent has no support language', async () => {
     mockQueryOne.mockResolvedValue(null)
     mockList.mockResolvedValue([])

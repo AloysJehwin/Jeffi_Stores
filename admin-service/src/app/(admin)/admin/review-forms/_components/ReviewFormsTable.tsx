@@ -153,7 +153,7 @@ export default function ReviewFormsTable({
     },
     { key: 'template', label: t('reviewForms.template'), sortParam: 'template', render: f => <TemplateTag type={f.template_type} /> },
     {
-      key: 'link',
+      key: 'link', exportKey: 'slug',
       label: t('reviewForms.cols.link'),
       sortParam: 'link',
       hideBelow: 'lg',
@@ -183,7 +183,7 @@ export default function ReviewFormsTable({
         ),
     },
     {
-      key: 'subs',
+      key: 'subs', exportKey: 'submissions',
       label: t('reviewForms.submissions'),
       sortParam: 'subs',
       sortType: 'number',
@@ -210,6 +210,8 @@ export default function ReviewFormsTable({
         cols={cols}
         rowKey={f => f.id}
         exportKey="review_forms"
+        ownColumns={{ list: 'review_forms' }}
+        cardHead={{ title: 'title', status: 'status' }}
         total={total}
         page={page}
         pageSize={pageSize}

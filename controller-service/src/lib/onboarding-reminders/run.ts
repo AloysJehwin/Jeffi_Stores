@@ -45,6 +45,8 @@ const CANDIDATES = `
      AND d.updated_at <= now() - interval '24 hours'
      AND d.created_at > now() - interval '30 days'
      AND NOT EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = o.id)
+     -- A customer merged into another has its businesses there.
+     AND o.merged_into IS NULL
      AND NOT EXISTS (SELECT 1 FROM ecom_marketing_suppressions s WHERE s.channel = 'email' AND s.value = lower(o.email))
      AND NOT EXISTS (SELECT 1 FROM controller_users cu WHERE lower(cu.email) = lower(o.email))
      AND (SELECT count(*) FROM onboarding_reminders r WHERE r.owner_id = o.id) < 2

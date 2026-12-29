@@ -38,7 +38,7 @@ export default function ReviewsDemo() {
 
           {step === 'rate' && (
             <div className="grid h-full grid-cols-1 place-items-center">
-              <div className="w-full max-w-sm rounded-[2rem] org-sand p-6 text-center">
+              <div className="w-full max-w-sm rounded-3xl org-sand p-6 text-center">
                 <p className="text-xs text-foreground-muted">Ananya Iyer · {product}</p>
                 <div className="mt-4"><Stars n={Math.min(beat, 5)} className="h-9 w-9" /></div>
                 <p className="mt-4 min-h-16 text-sm text-foreground"><Typed text={t('apps.demos.reviews.quote')} run={beat >= 5} ms={20} /></p>

@@ -1,22 +1,22 @@
 import { createServer } from 'node:http'
 import IORedis from 'ioredis'
 import pg from 'pg'
-import { CONFIG, claudeModelFor, ollamaModelFor } from './config'
+import { CONFIG, RAZER_MODEL, RETIRED_MODEL_VARS, claudeModelFor } from './config'
 import { authorized } from './auth'
-import { ollamaChat, ollamaEmbed, ollamaInstalledModels, ollamaPool } from './providers/ollama'
+import { ollamaCapabilities, ollamaChat, ollamaEmbed, ollamaInstalledModels, ollamaPool } from './providers/ollama'
 import { startUsdInrRefresh } from './fx'
 import { anthropicAvailable, anthropicChat, anthropicConfigured, anthropicModels, anthropicVision } from './providers/anthropic'
 import { runVision, runOcr, parseOcrRequest, OcrError, OCR_MAX_BASE64, OCR_MODEL, ocrStatus, startOcrProbe, ocrProbe, type OcrHealth } from './providers/paddleocr'
 import { parseTranslateRequest, runTranslate, translateProbe, TranslateError, TRANSLATE_MAX_CHARS } from './providers/mt'
 import { parseTransliterateRequest, runTransliterate } from './providers/xlit'
-import { azureProvider } from './providers/azure'
+import { AZURE_EMBED_MODEL_ID, azureProvider } from './providers/azure'
 import { sarvamProvider } from './providers/sarvam'
 import { BackendProbe, RazerHealthMonitor, guardedMedia, httpCheck, poolSource } from './razer-health'
 import {
   AUDIO_MAX_BASE64, STT_PROVIDER_ORDER, TTS_PROVIDER_ORDER, handleSpeak, handleTranscribe, sttOrder, ttsOrder, type SttRouterDeps, type TtsRouterDeps,
 } from './audio'
 import { embedDefault, handleEmbed, type EmbedDeps } from './embed'
-import { InstalledModels, modelSource, options, parseModels, razerModels, withRegistry, type ModelList } from './models'
+import { InstalledModels, modelSource, options, parseModels, razerModels, razerRefusal, withRegistry, type ModelList } from './models'
 import { registry } from './registry'
 import { activeProviders, pinned, resolvePin, type ChoiceDeps, type PinCap } from './choice'
 import type { RegistryCapability } from './providers/registry/types'
@@ -33,7 +33,7 @@ import { runJob, startWorker, queueHealth, pendingWaiters, closeQueue, type JobD
 import { redacted, shutdownOnSignals, state as lifecycle } from './lifecycle'
 import { policyFor } from './cache/policy'
 import { cacheKey, kvGet, kvSet } from './cache/kv'
-import { semanticKey, semanticGet, semanticSet } from './cache/semantic'
+import { semanticKey, semanticGet, semanticSet, type CacheEmbedder } from './cache/semantic'
 import { tokenUsage } from './pricing'
 import { createFileStore } from './files'
 import { createVideoJobStore } from './video-jobs'
@@ -67,6 +67,8 @@ const razer = new RazerHealthMonitor({ ollama: poolSource(ollamaPool), sd: sdPro
 
 // Model lists per provider and capability: requests' `models` are checked against them, /v1/providers reports them.
 const ollamaModels = new InstalledModels(ollamaInstalledModels, CONFIG.ollamaProbeIntervalMs * 4)
+// What RAZER_MODEL can do (same stale-refresh cache): a tool call it cannot make is refused before it is queued.
+const razerCaps = new InstalledModels(() => ollamaCapabilities(RAZER_MODEL), CONFIG.ollamaProbeIntervalMs * 4)
 const models = withRegistry(modelSource({
   anthropic: anthropicModels,
   razer: razerModels(() => ollamaModels.list()),
@@ -231,8 +233,8 @@ async function processJob(data: JobData): Promise<unknown> {
     }
   }
   if (data.kind === 'vision') {
-    const { images, prompt, model } = data.payload as VisionRequest
-    return runVision(images, prompt, model)
+    const { images, prompt } = data.payload as VisionRequest
+    return runVision(images, prompt)
   }
   throw new Error(`unknown job kind: ${(data as any).kind}`)
 }
@@ -240,6 +242,9 @@ async function processJob(data: JobData): Promise<unknown> {
 const worker = startWorker(processJob)
 ollamaPool.start()
 void ollamaModels.refresh()
+void razerCaps.refresh()
+const staleVars = RETIRED_MODEL_VARS.filter(v => process.env[v])
+if (staleVars.length) console.warn(`[ai-gateway] ${staleVars.join(', ')} no longer read: razer runs ${RAZER_MODEL}`)
 startOcrProbe()
 translateProbe.start()
 sdProbe.start()
@@ -297,15 +302,20 @@ async function handleChat(raw: AiChatRequest, emit?: Emit, signal?: AbortSignal,
   throw new UpstreamError('all text providers failed', failures.map(f => ({ provider: f.split(':')[0], error: f })))
 }
 
+// The semantic cache embeds with the gateway's embeddings provider (AI_EMBED_PROVIDER: razer = RAG_EMBED_MODEL, or azure).
+const cacheEmbedder: CacheEmbedder = CONFIG.embedProvider === 'azure'
+  ? { id: AZURE_EMBED_MODEL_ID, embed: t => azureProvider.embed([t]).then(r => r.embeddings[0]) }
+  : { id: CONFIG.embedModel, embed: t => ollamaEmbed([t]).then(r => r.embeddings[0]) }
+
 async function cached(req: AiChatRequest, model: string, provider: AiChatResponse['provider'], start: number): Promise<AiChatResponse | null> {
   const policy = policyFor(req)
   if (policy.kv) {
     const hit = await kvGet(redis, cacheKey(req, model))
     if (hit) return { content: hit.content, provider, model: hit.model, latencyMs: Date.now() - start, fallbackUsed: false, cache: 'kv', usage: FREE }
   }
-  const sem = policy.semantic ? semanticKey(req, model) : null
+  const sem = policy.semantic ? semanticKey(req, model, cacheEmbedder.id) : null
   if (sem && pgPool) {
-    const hit = await semanticGet(pgPool, sem, policy.similarity)
+    const hit = await semanticGet(pgPool, sem, policy.similarity, cacheEmbedder)
     if (hit) return { content: hit, provider, model, latencyMs: Date.now() - start, fallbackUsed: false, cache: 'semantic', usage: FREE }
   }
   return null
@@ -314,8 +324,8 @@ async function cached(req: AiChatRequest, model: string, provider: AiChatRespons
 async function remember(req: AiChatRequest, model: string, content: string): Promise<void> {
   const policy = policyFor(req)
   if (policy.kv) await kvSet(redis, cacheKey(req, model), { content, model }, policy.ttlSeconds)
-  const sem = policy.semantic ? semanticKey(req, model) : null
-  if (sem && pgPool) await semanticSet(pgPool, sem, content)
+  const sem = policy.semantic ? semanticKey(req, model, cacheEmbedder.id) : null
+  if (sem && pgPool) await semanticSet(pgPool, sem, content, cacheEmbedder)
 }
 
 async function chatAnthropic(req: AiChatRequest, emit?: Emit, signal?: AbortSignal): Promise<AiChatResponse> {
@@ -364,7 +374,9 @@ async function chatCustom(slug: string, req: AiChatRequest, emit?: Emit, signal?
 
 async function chatRazer(req: AiChatRequest, emit?: Emit): Promise<AiChatResponse> {
   const start = Date.now()
-  const model = ollamaModelFor(req)
+  const refusal = razerRefusal(req, razerCaps.list())
+  if (refusal) throw new NotConfiguredError(refusal)
+  const model = RAZER_MODEL
   const hit = await cached(req, model, 'ollama', start)
   if (hit) { emit?.({ type: 'text', text: hit.content }); return hit }
 

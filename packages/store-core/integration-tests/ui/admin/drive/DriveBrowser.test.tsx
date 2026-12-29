@@ -113,6 +113,24 @@ describe('DriveBrowser listing', () => {
     expect(window.location.search).not.toContain('folder=')
   })
 
+  it('offers the link to Google for a folder of the store, not for one with files from chats', async () => {
+    const connected = { configured: true, connected: true, email: null, features: { sheets: false, drive: true, docs: false }, canManage: true }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(connected), { status: 200 })))
+    api.list.mockResolvedValue(listing({ folders: [folder('d1', 'Docs'), folder('d2', 'Outreach', { systemKey: 'outreach' }), folder('d3', 'Support', { systemKey: 'support' })] }))
+    renderBrowser()
+    await screen.findByText('Outreach')
+    const menus = screen.getAllByRole('button', { name: 'More actions' })
+    const offered: boolean[] = []
+    for (const menu of menus.slice(0, 3)) {
+      fireEvent.click(menu)
+      await screen.findByRole('menuitem', { name: 'Save to Google Drive' })
+      offered.push(!!screen.queryByRole('menuitem', { name: 'Link to Google Drive' }))
+      fireEvent.click(menu)
+    }
+    vi.unstubAllGlobals()
+    expect(offered).toEqual([true, false, false])
+  })
+
   it('Show more appends the next page', async () => {
     api.list.mockResolvedValueOnce(listing({ total: 3 })).mockResolvedValueOnce(listing({ files: [file('c')], total: 3 }))
     renderBrowser()

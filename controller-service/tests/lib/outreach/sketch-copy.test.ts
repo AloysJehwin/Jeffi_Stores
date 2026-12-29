@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { businessWith } from '@controller/lib/outreach/build/brief'
-import { pickTheme } from '@controller/lib/outreach/build/sketch'
 import { categoryName, deriveProfession, kindLabel, kindPalette, kindText, offerings, parseHighlight, photoQueries, sketchCopy, statLine, stylesFor } from '@controller/lib/outreach/build/sketch-copy'
 
 // The sketch's words from the brief: no cut sentences, no repetition, nothing invented.
@@ -130,12 +129,4 @@ describe('the kind of business', () => {
     expect(kindPalette('zzz')).toBeNull()
   })
 
-  it('picks a palette for the kind only when no look is described', () => {
-    expect(pickTheme(null, 'c1', null, 'Used car dealer')).toBe('glass.lagoon')
-    expect(pickTheme(null, 'c1', 'minimalist.sage', 'Bakery')).toBe('minimalist.sand')
-    expect(pickTheme('Warm and traditional', 'c1', null, 'Used car dealer')).toBe('glass.sunset')
-    expect(pickTheme('green', 'c1', null, 'Used car dealer')).toBe('glass.mint')
-    expect(pickTheme('simple and clean, green', 'c1', null, 'Used car dealer')).toBe('minimalist.sage')
-    expect(pickTheme(null, 'c1', 'minimalist.blush', 'something unknown')).toBe('minimalist.blush')
-  })
 })

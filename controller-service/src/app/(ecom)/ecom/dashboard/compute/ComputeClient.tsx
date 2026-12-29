@@ -9,7 +9,9 @@ import { Segmented } from '../../_ui'
 import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeConfigurator'
 import { specSummary as summary } from '../../_compute/labels'
 import { describeChange } from '@controller/lib/compute/changes'
-import { specKey } from '@/lib/compute/presets'
+import { presetOf, specKey } from '@/lib/compute/presets'
+import { localMonthly, minorDigits, ownPlanPrice, type CountryPriceRule } from '@jeffi/pricing'
+import { fmtIn } from '../_components/finance'
 import { LIMITS } from '@/lib/compute/validate'
 import type { ComputeSpec } from '@/lib/compute/spec'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
@@ -59,8 +61,9 @@ export default function ComputeClient({
   plans,
   featureMatrix,
   comparisonRows,
-  yearlyMonths = 10,
+  yearlyMonths,
   usdRate = null,
+  own = null,
 }: {
   tenantId: string
   planSlug: string
@@ -76,9 +79,11 @@ export default function ComputeClient({
   featureMatrix: Record<string, string[]>
   comparisonRows: ComparisonRow[]
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
-  yearlyMonths?: number
+  yearlyMonths: number
   /** Rupees to the dollar: abroad the new price also reads in dollars, as a guide. */
   usdRate?: number | null
+  /** A store billed in its own currency: its version's rule and the running plan's price in its smallest unit. */
+  own?: { rule: CountryPriceRule; priceMinor: number } | null
 }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
@@ -107,10 +112,25 @@ export default function ComputeClient({
   const intervalWord = (i: Interval) => t(`compute.interval.${i}`)
   const bold = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
   const boldCap = (chunks: ReactNode) => <span className="font-medium capitalize text-foreground">{chunks}</span>
-  const label = 'text-xs font-semibold uppercase tracking-widest text-foreground-muted'
+  const label = 'text-xs font-semibold text-foreground-muted'
   // The configurator prices what is picked; compare it with what runs.
   const total = choice?.total ? Math.round(choice.total.total) : null
   const dearer = total != null && priceInrMonth != null ? total - Math.round(priceInrMonth) : null
+  // Billed in its own currency: a pick is priced as its bill would price it (the size's own price first), never added to rupees.
+  const unit = own ? 10 ** minorDigits(own.rule.currency) : 100
+  const inOwn = (n: number) => fmtIn(n, own?.rule.currency, locale)
+  const heroOwn = own ? own.priceMinor / unit : null
+  const sizeOf = (s: ComputeSpec | null) => {
+    try {
+      return s ? presetOf(s) : 'custom'
+    } catch {
+      return 'custom'
+    }
+  }
+  const pickSize = sizeOf(next)
+  const ownTotal = own && total != null ? (pickSize !== 'custom' && ownPlanPrice(own.rule, nextPlan, pickSize)) || localMonthly(own.rule, total) : null
+  const ownDearer = ownTotal != null && heroOwn != null ? Math.round((ownTotal - heroOwn) * unit) / unit : null
+  const diff = ownDearer ?? dearer
   const storefront = next?.services.storefront
 
   // A plan or billing change goes through the subscription (/api/ecom/plan); a resize on the same plan is a compute change.
@@ -148,10 +168,12 @@ export default function ComputeClient({
                   {billingInterval === 'yearly'
                     ? india
                       ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
-                      : t('compute.cost.withYearlyAbroad', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                      : heroOwn != null
+                        ? t('compute.cost.withYearlyAbroad', { price: inOwn(heroOwn), yearly: inOwn((own!.priceMinor * yearlyMonths) / unit) })
+                        : t('compute.cost.withYearlyAbroad', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
                     : india
                       ? t('compute.cost.monthly', { price: inr(priceInrMonth) })
-                      : t('billing.priceMonth', { amount: inr(priceInrMonth) })}
+                      : t('billing.priceMonth', { amount: heroOwn != null ? inOwn(heroOwn) : inr(priceInrMonth) })}
                 </span>
               </HeroStat>
             )}
@@ -184,19 +206,19 @@ export default function ComputeClient({
               coupon={{ interval, tenantId, onCoupon: setCoupon }}
             />
             {next && storefront && (
-              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
-                    <p className="org-burgundy-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl"><CountUp value={total} format="inr" duration={0.6} /></p>
+                    <p className="org-burgundy-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl">{ownTotal != null ? <bdi>{inOwn(ownTotal)}</bdi> : <CountUp value={total} format="inr" duration={0.6} />}</p>
                     <p className="text-xs text-foreground-muted">
                       {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
-                      {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: inr(total * yearlyMonths) })}`}
-                      {!india && !!usdRate && ` · ${t('pricing.usd.approx', { amount: usdText(total, usdRate, locale) })}`}
+                      {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: ownTotal != null ? inOwn((Math.round(ownTotal * unit) * yearlyMonths) / unit) : inr(total * yearlyMonths) })}`}
+                      {ownTotal == null && !india && !!usdRate && ` · ${t('pricing.usd.approx', { amount: usdText(total, usdRate, locale) })}`}
                     </p>
-                    {dearer != null && (
-                      <p className={`mt-2 text-sm font-medium ${dearer > 0 ? 'org-burgundy-text' : 'org-sage-text'}`}>
-                        {dearer === 0 ? t('compute.live.same') : t(dearer > 0 ? 'compute.live.more' : 'compute.live.less', { amount: inr(Math.abs(dearer)) })}
+                    {diff != null && (
+                      <p className={`mt-2 text-sm font-medium ${diff > 0 ? 'org-burgundy-text' : 'org-sage-text'}`}>
+                        {diff === 0 ? t('compute.live.same') : t(diff > 0 ? 'compute.live.more' : 'compute.live.less', { amount: ownDearer != null ? inOwn(Math.abs(ownDearer)) : inr(Math.abs(diff)) })}
                       </p>
                     )}
                     <PlanCouponLine coupon={coupon} className="mt-2 text-foreground-secondary" />
@@ -218,12 +240,12 @@ export default function ComputeClient({
                 wrap="fill"
                 value={interval}
                 onChange={setInterval}
-                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), count: t('compute.billing.save') }]}
+                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), ...(yearlyMonths < 12 ? { count: t('pricing.book.saveMonths', { count: 12 - yearlyMonths }) } : {}) }]}
               />
             </div>
 
             {changed && (
-              <div className="space-y-3 rounded-2xl border border-border-default p-4">
+              <div className="space-y-3 rounded-2xl max-md:rounded-xl border border-border-default p-4">
                 <p className="text-sm font-medium text-foreground">{t('compute.diff.title')}</p>
                 {planChanged && (
                   <div className="text-sm text-foreground-secondary">
@@ -237,7 +259,7 @@ export default function ComputeClient({
                 )}
                 {delta.gained.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.gained')}</p>
+                    <p className="text-xs font-semibold text-foreground-muted">{t('compute.diff.gained')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.gained.map(f => <li key={`g:${f}`}>{f}</li>)}
                     </ul>
@@ -245,7 +267,7 @@ export default function ComputeClient({
                 )}
                 {delta.lost.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.lost')}</p>
+                    <p className="text-xs font-semibold text-foreground-muted">{t('compute.diff.lost')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.lost.map(f => <li key={`l:${f}`}>{f}</li>)}
                     </ul>

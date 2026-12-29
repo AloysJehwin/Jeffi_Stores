@@ -38,6 +38,8 @@ export interface Cube {
   time: Record<string, TimeCol>
   joins?: Record<string, string>
   dims: Record<string, Dim>
+  /** SQL giving the currency the cube's money is in when it is the source's own (an ads account's), not the store's. */
+  currency?: string
 }
 
 export interface Measure {

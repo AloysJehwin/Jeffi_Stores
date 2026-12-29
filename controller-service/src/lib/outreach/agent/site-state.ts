@@ -44,6 +44,20 @@ export async function previewSent(contactId: string, since?: string): Promise<bo
   return (r?.rows?.length ?? 0) > 0
 }
 
+// A person who got the link a little while ago remembers it, so a call talks from it even on a test run that sends it again.
+export const RECENT_LINK_MS = 6 * 3600_000
+
+/** When the preview link last went to this contact (and did not fail); null when it never did. */
+export async function previewSentAt(contactId: string): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT max(created_at) AS at FROM outreach_messages
+      WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'`,
+    [contactId]
+  )
+  const at = r?.rows?.[0]?.at
+  return at ? new Date(at) : null
+}
+
 /** Whether the preview link of this site already went to this contact. */
 export function siteLinkSent(ctx: For, site: Pick<ShowcaseSiteRow, 'createdAt'> | null | undefined): Promise<boolean> {
   const since = testSince(ctx)

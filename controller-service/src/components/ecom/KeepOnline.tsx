@@ -7,10 +7,9 @@ import { ArrowRight, Check, Loader2, Store } from 'lucide-react'
 import type { ShowcaseConsoleState, StorePlanOffer } from '@controller/lib/showcase/state'
 import { hostingView } from '@controller/lib/showcase/hosting'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { bookMoney } from '@controller/lib/region/plan-price-book'
 
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 max-md:min-h-control text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-// Jeffi's prices, in rupees whatever the store's currency.
-const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 /** A store plan picked here opens the store application on it (onboard/page.tsx pickedPlan). */
 export const storeOnboardHref = (planSlug: string) => `/onboard?mode=add-store&plan=${encodeURIComponent(planSlug)}`
@@ -46,7 +45,8 @@ export default function KeepOnline({
     : offline
       ? t('keepOnline.offline', { host: site.host })
       : t('keepOnline.soon', { host: site.host })
-  const monthly = (n: number) => t('keepOnline.perMonth', { price: formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 }) })
+  // What its workspace pays, in its currency: the amount the checkout asks.
+  const monthly = t('keepOnline.perMonth', { price: site.price?.text ?? formatPlatformMoney(site.priceInr, { fractionDigits: Number.isInteger(site.priceInr) ? 0 : 2 }) })
   const billingHref = `/dashboard/billing?tenant=${encodeURIComponent(tenantSlug)}`
 
   return (
@@ -59,7 +59,7 @@ export default function KeepOnline({
       <div className={`mt-5 grid gap-4 ${plans?.length ? 'md:grid-cols-2' : ''}`}>
         <div className="flex flex-col rounded-xl border border-border-default p-4 sm:p-5">
           <h3 className="text-sm font-semibold text-foreground">{t('keepOnline.keep')}</h3>
-          <p className="mt-1 font-display text-2xl font-black text-foreground">{monthly(site.priceInr)}</p>
+          <p className="mt-1 font-display text-2xl font-black text-foreground">{monthly}</p>
           <ul className="mt-3 flex-1 space-y-2 text-sm text-foreground-secondary">
             {[t('keepOnline.bulletStays'), t('keepOnline.bulletAutopay'), t('keepOnline.bulletStop')].map(p => (
               <li key={p} className="flex gap-2">
@@ -74,7 +74,7 @@ export default function KeepOnline({
             </Link>
           ) : (
             <button type="button" onClick={onKeep} disabled={busy} className={`${btn} ecom-accent-bg mt-4 text-white`}>
-              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('keepOnline.keepFor', { price: monthly(site.priceInr) })}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('keepOnline.keepFor', { price: monthly })}
             </button>
           )}
         </div>
@@ -94,7 +94,7 @@ export default function KeepOnline({
                   >
                     <span className="min-w-0 font-semibold text-foreground">{p.name}</span>
                     <span className="flex shrink-0 items-center gap-1.5 text-foreground-secondary">
-                      {t('keepOnline.perMonth', { price: inr(p.priceInr) })} <ArrowRight className="h-4 w-4" aria-hidden />
+                      {t('keepOnline.perMonth', { price: bookMoney(p, p.price, locale) })} <ArrowRight className="h-4 w-4" aria-hidden />
                     </span>
                   </Link>
                 </li>

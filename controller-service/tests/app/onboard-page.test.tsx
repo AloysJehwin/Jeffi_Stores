@@ -2,7 +2,16 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
-const owner = vi.hoisted(() => ({ tenants: [] as Record<string, unknown>[], country: 'IN', sub: null as Record<string, unknown> | null, pay: 'ask', backs: [] as Record<string, unknown>[] }))
+const owner = vi.hoisted(() => ({
+  tenants: [] as Record<string, unknown>[],
+  country: 'IN',
+  sub: null as Record<string, unknown> | null,
+  pay: 'ask',
+  backs: [] as Record<string, unknown>[],
+  draft: null as Record<string, unknown> | null,
+  entry: null as Record<string, unknown> | null,
+  release: vi.fn(async () => {}),
+}))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }), headers: async () => new Headers() }))
 vi.mock('next/navigation', () => ({
@@ -15,7 +24,7 @@ vi.mock('@/lib/tenant-registry', () => ({
   getOwnerTenants: async () => owner.tenants,
   hasService: () => true,
   listPlans: async () => [],
-  getDraft: async () => null,
+  getDraft: async () => owner.draft,
   reopenDraft: vi.fn(),
   restartDraft: vi.fn(),
   getOwnerBankAccount: async () => null,
@@ -29,14 +38,23 @@ vi.mock('@controller/lib/region/intl-billing', () => ({ platformPay: async () =>
 vi.mock('@controller/lib/provisioning/start-store', () => ({ startStoreIfReady: async () => false }))
 vi.mock('@controller/lib/compute/catalog', () => ({ computeSpecEnabled: () => false }))
 vi.mock('@controller/lib/site-studio/setup', () => ({ installedBySetup: async () => false, savedDesign: async () => null }))
+vi.mock('@controller/lib/site-studio/sessions', () => ({ releaseStoreStudio: owner.release }))
 vi.mock('@controller/lib/kyb/store', () => ({ getKybRecord: async () => null, listKybDocuments: async () => [] }))
 vi.mock('@controller/lib/billing/subscription', () => ({ currentSubscription: async () => owner.sub }))
 vi.mock('@controller/lib/billing/coupon-preview', () => ({ checkoutAddonBacks: async () => owner.backs }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({}) }))
 vi.mock('@/lib/billing/requested-addons', () => ({ addonPrices: async () => [], getRequestedAddons: async () => [] }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => null }))
-vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => null }))
-vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardEntry', () => ({ default: () => null }))
+vi.mock('@/lib/billing/fx', () => ({ loadUsdInr: async () => ({ rate: 88 }) }))
+vi.mock('@controller/app/(ecom)/ecom/_ui/page-prices', () => ({
+  visitorPrices: async (country: string | undefined, locale: string) => ({ showcase_site: { text: country ? `${country}'s month in ${locale}` : '₹200' } }),
+}))
+vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardEntry', () => ({
+  default: (p: Record<string, unknown>) => {
+    owner.entry = p
+    return null
+  },
+}))
 vi.mock('@controller/app/(ecom)/ecom/onboard/OnboardWizard', () => ({ default: () => null }))
 vi.mock('@controller/app/(ecom)/ecom/onboard/PaymentTrigger', () => ({
   default: (p: { firstPayment?: Record<string, unknown> | null; addonBacks?: { code: string }[] }) =>
@@ -60,6 +78,8 @@ beforeEach(() => {
   owner.sub = null
   owner.pay = 'ask'
   owner.backs = []
+  owner.draft = null
+  owner.entry = null
 })
 
 describe('ecom/onboard with an application', () => {
@@ -107,5 +127,44 @@ describe('ecom/onboard waiting for its first payment', () => {
     owner.pay = 'india'
     owner.sub = { amountPaise: 223500, interval: 'monthly', startAt: null, coupon: null }
     expect(await open()).toContain('first payment none; back none')
+  })
+})
+
+describe('ecom/onboard for a new store', () => {
+  const start = async (q: Record<string, string>) => {
+    owner.tenants = []
+    renderToStaticMarkup(await Page({ searchParams: Promise.resolve(q) }))
+    return owner.entry?.initialDraft
+  }
+
+  it('opens the store step on the shop name typed on the first page', async () => {
+    expect(await start({ name: '  Asha   Handlooms ' })).toEqual({ current_step: 0, data: { displayName: 'Asha Handlooms' } })
+    expect(await start({})).toBeNull()
+  })
+
+  it('leaves a draft in progress as it was', async () => {
+    owner.draft = { status: 'draft', current_step: 2, data: { displayName: 'Werkbank' } }
+    expect(await start({ name: 'Asha' })).toEqual({ current_step: 2, data: { displayName: 'Werkbank' } })
+  })
+
+  it('gives the owner back the site a closed store wore, and opens even when that fails', async () => {
+    await start({})
+    expect(owner.release).toHaveBeenCalledWith('o-1')
+    owner.release.mockRejectedValueOnce(new Error('db down'))
+    expect(await start({ name: 'Asha' })).toMatchObject({ data: { displayName: 'Asha' } })
+  })
+
+  it('starts on the store when a store was chosen before (service=store), else on the choice', async () => {
+    await start({ service: 'store' })
+    expect(owner.entry?.startWithStore).toBe(true)
+    await start({})
+    expect(owner.entry?.startWithStore).toBe(false)
+  })
+
+  it('names the Showcase month the visitor pays: rupees, or the price in the country of the address', async () => {
+    await start({})
+    expect(owner.entry?.showcasePrice).toBe('₹200')
+    await start({ country: 'DE' })
+    expect(owner.entry?.showcasePrice).toBe("DE's month in en")
   })
 })

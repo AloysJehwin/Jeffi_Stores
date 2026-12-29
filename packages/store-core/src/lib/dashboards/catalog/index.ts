@@ -81,6 +81,7 @@ import {
   taskMeasures,
   tasksCube,
 } from './ops'
+import { pageCubes, pageMeasures } from './pages'
 
 export type { Catalog, Cube, Dim, Measure } from './types'
 
@@ -158,6 +159,7 @@ const cubes: Cube[] = [
   tasksCube,
   quotationsCube,
   rfqsCube,
+  ...pageCubes,
 ]
 
 const measures: Measure[] = [
@@ -199,6 +201,7 @@ const measures: Measure[] = [
   ...taskMeasures,
   ...quotationMeasures,
   ...rfqMeasures,
+  ...pageMeasures,
 ]
 
 export const CATALOG: Catalog = {
@@ -209,12 +212,12 @@ export const CATALOG: Catalog = {
 export const measureScope = (m: Measure) => m.scope ?? CATALOG.cubes[m.cube].scope
 
 // What only a store in India has to count: cash on delivery, GST and its split, the marketplaces, Razorpay's settlements and
-// disputes, the courier's returns to origin and its bill, texts.
+// disputes, the courier's returns to origin, its bill, its waybills (AWB) and pickups, texts.
 const INDIA_GROUPS = new Set(['cod', 'gst', 'marketplaces', 'settlements'])
-const INDIA_CUBES = new Set(['disputes', 'texts'])
+const INDIA_CUBES = new Set(['disputes', 'texts', 'pickups'])
 const INDIA_MEASURES = new Set(['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'payments.fee_tax'])
 const INDIA_DIMS = new Set(['b2b', 'interstate', 'gst_rate'])
-const indiaOnly = (m: Measure) => INDIA_GROUPS.has(m.group) || INDIA_CUBES.has(m.cube) || INDIA_MEASURES.has(m.id)
+const indiaOnly = (m: Measure) => INDIA_GROUPS.has(m.group) || INDIA_CUBES.has(m.cube) || INDIA_MEASURES.has(m.id) || m.id.startsWith('orders.awb_')
 const dimValues = (id: string, values: string[], india: boolean) => (india ? values : choicesAbroad(id, values.map((value) => ({ value, label: value }))).map((o) => o.value))
 
 /** `india`: whether the store is in India; abroad the measures only an Indian store has are not offered. */
@@ -227,6 +230,9 @@ export function canUseDim(role: string, scopes: string[], cube: string, dim: str
   const d = CATALOG.cubes[cube]?.dims[dim]
   return !!d && (!d.scope || hasScope(role, scopes, d.scope))
 }
+
+/** A sum or a plain count: its parts add up to the whole. */
+export const adds = (expr: string) => /^\s*(COALESCE\(\s*)?(SUM|COUNT)\((?!\s*DISTINCT)/i.test(expr) && !expr.includes('/')
 
 /** What the caller may pick: measures their scopes allow, and the dimensions of those measures' cubes. */
 export function catalogMeta(role: string, scopes: string[], india = true): CatalogMeta {
@@ -243,6 +249,8 @@ export function catalogMeta(role: string, scopes: string[], india = true): Catal
       format: m.format,
       better: m.better ?? 'up',
       snapshot: m.time === null,
+      ...(adds(m.expr) && { adds: true as const }),
+      ...(m.time && CATALOG.cubes[m.cube]?.time[m.time]?.type === 'date' && { daily: true as const }),
     })),
     cubes: cubes
       .filter((c) => cubeIds.has(c.id))
@@ -250,7 +258,7 @@ export function catalogMeta(role: string, scopes: string[], india = true): Catal
         id: c.id,
         dims: Object.entries(c.dims)
           .filter(([id, d]) => (india || !INDIA_DIMS.has(id)) && (!d.scope || hasScope(role, scopes, d.scope)))
-          .map(([id, d]) => ({ id, kind: d.kind, label: d.label, ...(d.values ? { values: dimValues(id, d.values, india) } : {}) })),
+          .map(([id, d]) => ({ id, kind: d.kind, label: d.label, ...(d.values ? { values: dimValues(id, d.values, india) } : {}), ...(d.label === 'state' && { geo: 'state' as const }) })),
       })),
   }
 }

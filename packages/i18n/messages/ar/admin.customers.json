@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, zero {{n} خطأ} one {خطأ واحد} two {خطآن} few {{n} أخطاء} many {{n} خطأً} other {{n} خطأ}}",
       "by": "بواسطة {name}",
       "input": "المدخلات",
-      "output": "المخرجات"
+      "output": "المخرجات",
+      "details": {
+        "errors": "الأخطاء",
+        "time": "الوقت",
+        "by": "نفّذه",
+        "tools": "الأدوات المستخدمة"
+      }
     },
     "proposed": {
       "title": "الأدوات المقترحة",
@@ -3996,6 +4002,12 @@
       "readOnlyNotice": "يمكنك قراءة هذه المحادثة دون الرد عليها.",
       "takeOverPlaceholder": "اكتب ردًا لتتولى المحادثة بدلًا من المساعد…",
       "replyPlaceholder": "اكتب ردًا"
+    },
+    "handoffNote": {
+      "title": "إحالة من المساعد",
+      "more": "المزيد",
+      "less": "أقل",
+      "close": "إغلاق الملاحظة"
     },
     "info": {
       "close": "إغلاق لوحة العميل",

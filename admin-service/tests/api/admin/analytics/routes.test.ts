@@ -80,11 +80,11 @@ describe('/api/admin/analytics/catalog', () => {
   })
 
   it('leaves out what only a store in India counts for a store abroad', async () => {
-    auth.admin.scopes = ['orders:read', 'financial:read', 'messaging:read']
+    auth.admin.scopes = ['orders:read', 'financial:read', 'messaging:read', 'delhivery:read']
     const read = async () => (await (await catalogGET(req('GET', '/catalog'))).json()).catalog
     const has = (c: { measures: { id: string }[] }, id: string) => c.measures.some((m) => m.id === id)
     const orders = (c: { cubes: { id: string; dims: { id: string; values?: string[] }[] }[] }) => c.cubes.find((x) => x.id === 'orders')!.dims
-    const indian = ['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'orders.cod_outstanding', 'payments.fee_tax']
+    const indian = ['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'orders.cod_outstanding', 'payments.fee_tax', 'orders.awb_shipments', 'orders.awb_on_time_rate', 'pickups.requests']
 
     const india = await read()
     expect(indian.filter((id) => !has(india, id))).toEqual([])
@@ -210,11 +210,12 @@ describe('/api/admin/analytics/dashboards', () => {
       if (text.startsWith('INSERT')) return { id: ID }
       return dashRow()
     })
+    tx.rows = (text) => (text.startsWith('INSERT') ? [{ id: ID }] : [])
     expect((await createPOST(req('POST', '/dashboards', { name: '  ' }))).status).toBe(400)
     const res = await createPOST(req('POST', '/dashboards', { name: 'Sales', template: 'sales' }))
     expect(res.status).toBe(201)
-    const insert = vi.mocked(queryOne).mock.calls.find((c) => String(c[0]).startsWith('INSERT'))!
-    const layout = JSON.parse(String(insert[1]?.[3]))
+    const insert = tx.calls.find((c) => c.text.startsWith('INSERT'))!
+    const layout = JSON.parse(String(insert.values[3]))
     const measures = layout.widgets.flatMap((w: { series: { measure: string }[] }) => w.series.map((s) => s.measure))
     expect(measures.length).toBeGreaterThan(0)
     expect(measures.every((m: string) => m.startsWith('orders.') || m.startsWith('lines.'))).toBe(true)
@@ -222,12 +223,13 @@ describe('/api/admin/analytics/dashboards', () => {
 
   it('starts a store abroad from a template without the courier returns', async () => {
     vi.mocked(queryOne).mockImplementation(async (text: string) => (text.includes('COUNT(*)') ? { n: '0' } : text.startsWith('INSERT') ? { id: ID } : dashRow()))
+    tx.rows = (text) => (text.startsWith('INSERT') ? [{ id: ID }] : [])
     const measuresFor = async (region: StoreRegion) => {
       vi.mocked(getStoreRegion).mockResolvedValue(region)
-      vi.mocked(queryOne).mockClear()
+      tx.calls = []
       expect((await createPOST(req('POST', '/dashboards', { name: 'Fulfilment', template: 'fulfilment' }))).status).toBe(201)
-      const insert = vi.mocked(queryOne).mock.calls.find((c) => String(c[0]).startsWith('INSERT'))!
-      return JSON.parse(String(insert[1]?.[3])).widgets.flatMap((w: { series: { measure: string }[] }) => w.series.map((s) => s.measure)) as string[]
+      const insert = tx.calls.find((c) => c.text.startsWith('INSERT'))!
+      return JSON.parse(String(insert.values[3])).widgets.flatMap((w: { series: { measure: string }[] }) => w.series.map((s) => s.measure)) as string[]
     }
     const india = await measuresFor(INDIA_REGION)
     expect(india).toContain('orders.rto')
@@ -237,6 +239,28 @@ describe('/api/admin/analytics/dashboards', () => {
   it('stops at the dashboard limit', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce({ n: '50' })
     expect((await createPOST(req('POST', '/dashboards', { name: 'One more' }))).status).toBe(409)
+  })
+
+  it("keeps the boards of page sections apart from the Analytics page's dashboards", async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ ...dashRow(), area_key: 'orders.overview.kpis' }])
+    const res = await listGET(req('GET', '/dashboards?pages=1'))
+    expect((await res.json()).dashboards[0].area).toBe('orders.overview.kpis')
+    expect(String(vi.mocked(queryMany).mock.calls[0][0])).toContain('d.area_key IS NOT NULL')
+    vi.mocked(queryMany).mockClear()
+    await listGET(req('GET', '/dashboards'))
+    expect(String(vi.mocked(queryMany).mock.calls[0][0])).toContain('d.area_key IS NULL')
+  })
+
+  it("makes a section's board from a ready-made set with only the tiles a KPI row shows", async () => {
+    vi.mocked(queryOne).mockImplementation(async (text: string) => (text.includes('COUNT(*)') ? { n: '0' } : text.startsWith('INSERT') ? { id: ID } : dashRow()))
+    tx.rows = (text) => (text.startsWith('INSERT') ? [{ id: ID }] : [])
+    expect((await createPOST(req('POST', '/dashboards', { name: 'Mine', area: 'Not a key!' }))).status).toBe(400)
+    expect((await createPOST(req('POST', '/dashboards', { name: 'Owner', area: 'orders.overview.kpis', kind: 'kpis', template: 'sales' }))).status).toBe(201)
+    const insert = tx.calls.find((c) => c.text.startsWith('INSERT'))!
+    const widgets = JSON.parse(String(insert.values[3])).widgets as { type: string }[]
+    expect(widgets.length).toBeGreaterThan(0)
+    expect(widgets.every((w) => w.type === 'tile')).toBe(true)
+    expect(insert.values[6]).toBe('orders.overview.kpis')
   })
 })
 
@@ -255,12 +279,25 @@ describe('/api/admin/analytics/dashboards/[id]', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
+  it("keeps a card's filters and goal from one who may not read it, also when they save the board", async () => {
+    const F = { dim: 'device', op: 'is', values: ['mobile'] }
+    const secret = { v: 1, widgets: [{ id: 'w9', type: 'tile', w: 1, h: 1, series: [{ measure: 'google_ads.spend' }], filters: [F], target: 5000 }] }
+    vi.mocked(queryOne).mockResolvedValue({ ...dashRow(OTHER, 'edit'), layout: secret })
+    const w = (await (await oneGET(req('GET', `/dashboards/${ID}`), ctx)).json()).dashboard.layout.widgets[0]
+    expect([w.id, w.target, w.filters]).toEqual(['w9', undefined, undefined])
+    tx.rows = (text) => (text.startsWith('UPDATE') ? [{ id: ID }] : [])
+    expect((await onePATCH(req('PATCH', `/dashboards/${ID}`, { layout: { v: 1, widgets: [{ ...w, w: 2 }] } }), ctx)).status).toBe(200)
+    const saved = JSON.parse(String(tx.calls.find((c) => c.text.startsWith('UPDATE'))!.values[2]))
+    expect(saved.widgets[0]).toMatchObject({ w: 2, target: 5000, filters: [F] })
+  })
+
   it('sharing with the team needs dashboard:write', async () => {
     vi.mocked(queryOne).mockResolvedValue(dashRow())
     expect((await onePATCH(req('PATCH', `/dashboards/${ID}`, { teamAccess: 'view' }), ctx)).status).toBe(403)
     auth.admin.scopes = ['dashboard:write', 'orders:read']
+    tx.rows = (text) => (text.startsWith('UPDATE') ? [{ id: ID }] : [])
     expect((await onePATCH(req('PATCH', `/dashboards/${ID}`, { teamAccess: 'view', name: 'Team sales' }), ctx)).status).toBe(200)
-    expect(String(vi.mocked(query).mock.calls[0][0])).toContain('team_access')
+    expect(tx.calls.find((c) => c.text.startsWith('UPDATE'))!.text).toContain('team_access')
   })
 })
 

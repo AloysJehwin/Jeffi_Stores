@@ -66,7 +66,7 @@ import { Download, Eye, FileText, ImageIcon, Package, Printer, Truck } from 'luc
 import { Badge, Card, CopyValue, DetailHeader, EntityPage, Field, Fields, StatusBadge } from '@/components/admin/kit'
 import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { ChangeLog, OrderStatusHistory } from '@/components/admin/change-log'
-import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from '../../_components/status-maps'
+import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from '../../_components/status-maps'
 import { isOrderChannel, type OrderChannel } from '@/lib/marketplace/types'
 import { marketplaceOrderSummary } from '@/lib/marketplace/console'
 import { MARKET_STATUS } from '@/components/admin/marketplace/status'
@@ -247,11 +247,8 @@ export default async function OrderDetailsPage({
   const india = region.isIndia
   // Stores abroad: whether Ship24 sends this own-carrier parcel's updates.
   const autoTrack = manualShipment && !india ? await autoTracking(order.id).catch(() => null) : null
-  // India keeps its "Rs." figures; abroad amounts read in the order's currency.
   const orderCurrency = order.currency || region.currency
-  const rs = (n: unknown) =>
-    india ? `Rs. ${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(Number(n), { currency: orderCurrency })
-  const rsFixed = (n: unknown) => (india ? `Rs. ${Number(n).toFixed(2)}` : f.money(Number(n), { currency: orderCurrency }))
+  const rs = (n: unknown) => f.money(Number(n), { currency: orderCurrency })
   // Declarations of withdrawal on this order (stores in Europe), open until staff mark them handled.
   const withdrawals = isEuropeanStore(region.country)
     ? await queryMany<{ open: boolean }>('SELECT handled_at IS NULL AS open FROM withdrawal_requests WHERE order_id = $1', [order.id]).catch(() => [])
@@ -411,7 +408,7 @@ export default async function OrderDetailsPage({
           </>
         ) : undefined
       }
-      identifiers={[{ label: t('orders.view.placed'), value: placedAt }, ...(order.external_order_id ? [{ label: t('orders.view.sourceOrder', { source: sourceLabel(order.source, t) }), value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: t('orders.view.settled'), value: mpSummary.settlement.settledOn ? t('orders.view.amountOnDate', { amount: inr(mpSummary.settlement.net), date: String(mpSummary.settlement.settledOn) }) : inr(mpSummary.settlement.net) }] : []), ...(order.invoice_number ? [{ label: ajioInvoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice'), value: String(order.invoice_number), copy: true }] : [])]}
+      identifiers={[{ label: t('orders.view.placed'), value: placedAt }, ...(order.external_order_id ? [{ label: t('orders.view.sourceOrder', { source: sourceLabel(order.source, t) }), value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: t('orders.view.settled'), value: mpSummary.settlement.settledOn ? t('orders.view.amountOnDate', { amount: rs(mpSummary.settlement.net), date: String(mpSummary.settlement.settledOn) }) : rs(mpSummary.settlement.net) }] : []), ...(order.invoice_number ? [{ label: ajioInvoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice'), value: String(order.invoice_number), copy: true }] : [])]}
       actions={
         <>
           <ShareMenu record={{ kind: 'order', id: order.id }} title={String(order.order_number || order.id.slice(0, 8))} />
@@ -485,7 +482,7 @@ export default async function OrderDetailsPage({
                   <FirstItems>{order.order_items.map((item: any) => (
                     <div
                       key={item.id}
-                      className="flex flex-wrap gap-x-3 gap-y-1 items-start pb-4 border-b border-border-default last:border-0"
+                      className="flex flex-wrap gap-x-3 gap-y-1 items-start pb-4 border-b border-border-default last:border-0 max-md:last:pb-0"
                     >
                       {item.products?.image_url ? (
                         <img
@@ -595,7 +592,7 @@ export default async function OrderDetailsPage({
                 )}
               </div>
 
-              <div className="mt-6 pt-6 border-t border-border-default space-y-2">
+              <div className="mt-6 pt-6 border-t border-border-default space-y-2 max-md:mt-4 max-md:pt-4">
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">{t('orders.amounts.subtotal')}</span>
                   <span className="text-foreground tabular-nums">
@@ -889,7 +886,7 @@ export default async function OrderDetailsPage({
                     currentPaymentStatus={order.payment_status}
                     canOverride={canOverrideStatus}
                     inventoryValidationEnabled={inventoryValidationEnabled}
-                    about={`${order.invoice_number || order.order_number} · ${customerName} · ${rsFixed(order.total_amount)}`}
+                    about={`${order.invoice_number || order.order_number} · ${customerName} · ${rs(order.total_amount)}`}
                     terms={order.payment_mode}
                   />
                 ) : (
@@ -1165,7 +1162,7 @@ export default async function OrderDetailsPage({
                         {Number(p.fee) > 0 && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{india ? t('orders.view.razorpayFee') : t('orders.view.abroad.paymentFee')}</span>
-                            <span className="text-foreground tabular-nums">{rsFixed(p.fee)}</span>
+                            <span className="text-foreground tabular-nums">{rs(p.fee)}</span>
                           </div>
                         )}
                         {p.captured_at && (
@@ -1197,7 +1194,7 @@ export default async function OrderDetailsPage({
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.yourShare')}</span>
                             <span className="min-w-0 text-end text-foreground">
-                              {rsFixed(routePayouts.get(p.transaction_id).tenant_share)}
+                              {rs(routePayouts.get(p.transaction_id).tenant_share)}
                               <span className="block text-[11px] text-foreground-muted">
                                 {routePayouts.get(p.transaction_id).payout_at
                                   ? `${t('orders.view.paidOut', { date: f.date(routePayouts.get(p.transaction_id).payout_at, { dateStyle: 'medium' }) })}${routePayouts.get(p.transaction_id).payout_utr ? ` · UTR ${routePayouts.get(p.transaction_id).payout_utr}` : ''}`
@@ -1267,7 +1264,7 @@ export default async function OrderDetailsPage({
                             <span className="text-foreground-secondary">{t('orders.view.refund')}</span>
                             <span className="min-w-0 text-end text-foreground font-mono text-xs [overflow-wrap:anywhere]">
                               {refunded.id}
-                              {refunded.amount ? ` · ${rsFixed(Number(refunded.amount) / 100)}` : ''}
+                              {refunded.amount ? ` · ${rs(Number(refunded.amount) / 100)}` : ''}
                             </span>
                           </div>
                         )}
@@ -1290,7 +1287,7 @@ export default async function OrderDetailsPage({
                   {refunds.map(r => (
                     <div key={r.id} className="space-y-1 text-sm">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="tabular-nums text-foreground">{rsFixed(r.amount)}</span>
+                        <span className="tabular-nums text-foreground">{rs(r.amount)}</span>
                         <Badge tone={r.status === 'processed' ? 'green' : r.status === 'failed' ? 'red' : 'amber'}>
                           {r.status === 'processed' ? t('orders.view.atBank') : r.status === 'failed' ? (r.retried ? t('orders.view.failedRetried') : t('orders.paymentStatus.failed')) : t('orders.paymentStatus.pending')}
                         </Badge>
@@ -1316,7 +1313,7 @@ export default async function OrderDetailsPage({
                     return (
                       <div key={d.id} className="space-y-1 text-sm">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="tabular-nums text-foreground">{rsFixed(d.amount)}</span>
+                          <span className="tabular-nums text-foreground">{rs(d.amount)}</span>
                           <Badge tone={d.status === 'won' ? 'green' : d.status === 'closed' ? 'muted' : d.status === 'under_review' ? 'amber' : 'red'}>
                             {d.status === 'open' ? t('orders.view.dispute.needsResponse') : d.status === 'under_review' ? t('orders.view.dispute.underReview') : d.status === 'won' ? t('orders.view.dispute.won') : d.status === 'lost' ? t('orders.view.dispute.lost') : t('orders.view.dispute.closed')}
                           </Badge>

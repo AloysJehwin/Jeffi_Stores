@@ -4999,6 +4999,12 @@
       "failed": "{count, plural, one {{shown} konnte nicht gesendet werden. {reason}} other {{shown} konnten nicht gesendet werden. {reason}}}",
       "started": "{count, plural, one {{shown} Produkt wird gesendet. Das Ergebnis finden Sie im Änderungsverlauf.} other {{shown} Produkte werden gesendet. Das Ergebnis finden Sie im Änderungsverlauf.}}"
     },
+    "run": {
+      "choosingOn": "{count, plural, one {{shown} Produkt wird für {channel} ausgewählt …} other {{shown} Produkte werden für {channel} ausgewählt …}}",
+      "choosingOff": "{count, plural, one {{shown} Produkt wird von {channel} genommen …} other {{shown} Produkte werden von {channel} genommen …}}",
+      "failed": "{count, plural, one {{shown} Listing konnte nicht gesendet werden.} other {{shown} Listings konnten nicht gesendet werden.}}",
+      "held": "{count, plural, one {{shown} davon hat eine Marke, die {channel} nicht freigegeben hat, und wird deshalb nicht dorthin gesendet.} other {{shown} davon haben eine Marke, die {channel} nicht freigegeben hat, und werden deshalb nicht dorthin gesendet.}}"
+    },
     "rule": {
       "title": "Neue Produkte",
       "toggle": "Neue Produkte automatisch auswählen",

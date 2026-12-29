@@ -147,6 +147,23 @@ describe('GiftCard', () => {
     expect(await card()).toBeInTheDocument()
   })
 
+  it('on phones: one sentence with the price and its ×, nothing beside it', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+    draw()
+    expect(await card()).toHaveTextContent(/^AI site design: ₹1,000 instead of ₹2,000, at the Your site step\.$/)
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull()
+  })
+
+  it('on phones with a coupon offered: the offer and Take it, in the same sentence', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+    offer = offerOf(design, '2099-01-01T00:00:00Z')
+    draw(true)
+    expect(await card()).toHaveTextContent('50% off the site design by AI')
+    expect(screen.getByRole('button', { name: 'Take it' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
+  })
+
   it('follows a coupon typed at the payment while it is up, and goes when the design is paid for', async () => {
     draw()
     await card()

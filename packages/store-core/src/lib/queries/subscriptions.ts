@@ -1,5 +1,5 @@
 import 'server-only'
-import { buildWhere, orderByClause, parseSort, type FilterQuery, type ScopeSql, type SortDef } from '@jeffi/list-filters'
+import { buildWhere, orderByClause, parseSort, withColumnSorts, type FilterQuery, type ScopeSql, type SortDef } from '@jeffi/list-filters'
 import { queryOne, queryMany, queryCount } from './shared'
 import { CYCLE_PAISE_SQL, SUBSCRIPTIONS_ENTITY } from '@/lib/filters/entities/subscriptions'
 import {
@@ -143,7 +143,7 @@ export async function listAdminSubscriptions(filters: { status?: string; q?: str
 }
 
 /** One page for a normalised filter query (the admin list). */
-const ADMIN_SORT: SortDef = {
+const ADMIN_SORT: SortDef = withColumnSorts({
   sorts: {
     customer: "concat_ws(' ', u.first_name, u.last_name)",
     product: 'p.name',
@@ -155,7 +155,7 @@ const ADMIN_SORT: SortDef = {
   },
   defaultSql: 's.created_at DESC',
   tiebreak: 's.id DESC',
-}
+}, SUBSCRIPTIONS_ENTITY)
 
 export async function queryAdminSubscriptions(q: FilterQuery, page = 1, sort?: { get(name: string): string | null }) {
   const w = buildWhere(SUBSCRIPTIONS_ENTITY, q, 1)

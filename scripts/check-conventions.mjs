@@ -6,19 +6,15 @@
 //     --ci               pull request run: base HEAD^1, PR_TITLE, leaves out checks that have their own job
 //     --repo <name>      a Jeffi-ERP repository inside an assembled workspace
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { changedFiles, defaultBase, git, tryGit } from './lib/changes.mjs'
-import { unitOf } from './lib/graph-cut.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TITLE = /^(feat|fix|perf|refactor|revert|docs|test|ci|build|chore)(\([a-z0-9._/,+ -]+\))?!?: .+/
 const TITLE_EXEMPT = /^(Merge |Revert "|fixup! |squash! )/
 const CODE = /\.(tsx?|[cm]?jsx?|py|sh|kt|java|swift|go|rs|c|cc|cpp|h)$/
-// A graph written by a bare `graphify update`: indented, or with ids and paths from someone's machine.
-const BARE_GRAPH = /^\{\n|"source_file":\s?"\/|"(ref_)?(users|home)_[a-z0-9]+_[a-z0-9_]*?(jeffi_storess?_site|claude_worktrees)_/
 const SECRET_FILE = /(^|\/)(\.env(\.[^/]*)?|[^/]*\.(pem|key|p12|pfx|jks|keystore)|id_(rsa|ed25519)|(credentials|service[-_]account)[^/]*\.json)$/
 const SECRET_FILE_OK = /\.(example|sample|template)$/
 const SECRET_TEXT = /^\s*-----BEGIN [A-Z ]*PRIVATE KEY-----\s*$|PRIVATE KEY-----(\\n)+[A-Za-z0-9+/]{20}|\bAKIA[0-9A-Z]{16}\b|\bsk-(ant|proj)-[A-Za-z0-9_-]{32,}|\bghp_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{40,}|\bxox[abprs]-[0-9A-Za-z-]{20,}|\brzp_live_[A-Za-z0-9]{14}\b|\bAIza[0-9A-Za-z_-]{35}\b/
@@ -244,34 +240,13 @@ function titles() {
 
 function graph() {
   if (mirror) return
+  // Code maps are built by CI and published on branch code-maps (scripts/graphify.mjs); removing the old common
+  // graph is the only change a graphify-out/ folder may carry.
   for (const f of everything) {
-    if (f.status !== 'D' && /^(.+-service|ai-platform|packages(\/[^/]+)?)\/graphify-out\//.test(f.path)) {
-      error('graphify', f.path, 'per-service graphs are generated and gitignored; do not commit them')
+    if (f.status !== 'D' && (generated(f.path) || f.path.startsWith('.graphify-build/'))) {
+      error('graphify', f.path, 'code maps are built by CI and fetched (npm run graphify:fetch); never commit them')
     }
   }
-  const committed = everything.some(f => f.status !== 'D' && f.path === 'graphify-out/graph.json')
-  if (committed && BARE_GRAPH.test(read('graphify-out/graph.json'))) {
-    error('graphify', 'graphify-out/graph.json', 'written by a bare graphify run (oversized, local paths): npm run graphify:update')
-  }
-  const manifestFile = path.join(ROOT, 'graphify-out/manifest.json')
-  if (!fs.existsSync(manifestFile)) return
-  const manifest = JSON.parse(read('graphify-out/manifest.json') || '{}')
-  const inGraph = f => CODE.test(f) && !f.endsWith('.cjs') && unitOf(f)
-  const stale = []
-  for (const f of changed) {
-    if (f.status === 'D') { if (inGraph(f.path) && manifest[f.path]) stale.push(f.path); continue }
-    if (f.from && f.status === 'R' && inGraph(f.from) && manifest[f.from]) stale.push(f.from)
-    if (!inGraph(f.path)) continue
-    const entry = manifest[f.path]
-    if (entry?.ast_hash !== createHash('md5').update(read(f.path)).digest('hex')) stale.push(f.path)
-  }
-  if (!stale.length) return
-  // Work branches refresh the graph once they are merged; a release into main has to carry it. A hotfix back-merge
-  // (docs/HOTFIX.md) carries live code as is: the next work branch refreshes the graph.
-  const head = process.env.HEAD_REF ?? ''
-  const release = ci && process.env.BASE_REF === 'main' && !head.startsWith('oss/') && !head.startsWith('backmerge/')
-  const units = [...new Set(stale.map(unitOf))]
-  ;(release ? error : warn)('graphify', '', `graph is behind ${stale.length} file(s), e.g. ${stale[0]}: npm run graphify:update -- ${units.join(' ')} (commit graphify-out/)`)
 }
 
 // Checks that already exist; CI runs each in its own job.

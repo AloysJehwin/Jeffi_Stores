@@ -54,6 +54,14 @@ describe('GET /api/admin/filters/[entity]/export', () => {
     expect(client.query).not.toHaveBeenCalled()
   })
 
+  it('answers a filter with more values than one takes with a plain 400, not a shorter export', async () => {
+    const statuses = Array.from({ length: 201 }, (_, i) => `s${i}`).join('|')
+    const res = await get(`status=${statuses}`)
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'One filter takes at most 200 values; this one has 201.', code: 'filter_limit' })
+    expect(client.query).not.toHaveBeenCalled()
+  })
+
   it('streams the filtered rows up to the cap, escapes formulas, and audits the export', async () => {
     const res = await get('status=shipped&tab=list')
     expect(res.status).toBe(200)

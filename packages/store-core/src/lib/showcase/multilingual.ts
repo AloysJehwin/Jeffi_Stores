@@ -4,6 +4,7 @@ import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { aiChat } from '@/lib/shared/ai-client'
 import { collect, fieldKey, inPlace, isTranslatable, replaceFrom, walkDoc, type TextVisit } from '@/lib/site/translatable'
 import type { ShowcaseBusiness, ShowcaseContent, ShowcaseSite } from './types'
+import { cleanWords, tradeOf, WORD_KEYS, wordsView, type ShowcaseWords, type WordKey } from './words'
 
 // The Multilingual add-on (a showcase_multilingual line per site, ₹99/month): the footer switcher and the page translated
 // into the visitor's language, both only while the line is paid on a running autopay subscription. Translations are
@@ -56,6 +57,9 @@ export const resetMultilingualGate = () => gate.clear()
 const kindOf = (s: string) => (s.length > 120 || s.includes('\n') ? 'long' : 'short')
 
 /** Every translatable text of a site (its page, business and content) under a stable key, and put back. One walk does both. */
+const usesWords = (page: TranslatableSite['page']) =>
+  !!page && Object.values(page.blocks ?? {}).some(b => String((b?.props as { source?: unknown } | undefined)?.source ?? '').includes('<Words'))
+
 export function walkSiteTexts(site: TranslatableSite, visit: TextVisit): TranslatableSite {
   const put = (path: string, v: unknown, group: string, part: string, n: number | null): string => {
     if (!isTranslatable(v)) return v as string
@@ -74,6 +78,18 @@ export function walkSiteTexts(site: TranslatableSite, visit: TextVisit): Transla
   for (const p of ['tagline', 'profession', 'about', 'hours'] as const) if (typeof b[p] === 'string') business[p] = put(`biz.${p}`, b[p], 'business', p, null)
 
   const c = site.content
+  const words = c.words ? Object.fromEntries(Object.entries(c.words).map(([k, v]) => [k, k === 'trade' || typeof v !== 'string' ? v : put(`words.${k}`, v, 'words', k, null)])) : null
+  // A page that shows <Words> is read in all of them, the starting ones too (its trade's texts and those made from the
+  // business's details): translated into the copy's words, with the trade they came from, which the translated
+  // profession and services could no longer tell.
+  const trade = c.words?.trade ?? tradeOf(b.profession, c.services)
+  const own = cleanWords(c.words)
+  const shown = usesWords(site.page) ? wordsView(c.words, b, trade) : null
+  const started: Partial<Record<WordKey, string>> = {}
+  for (const k of shown ? WORD_KEYS.filter(k => !own[k] && shown[k]) : []) {
+    const out = put(`words.${k}`, shown![k], 'words', k, null)
+    if (out !== shown![k]) started[k] = out
+  }
   const content: ShowcaseContent = {
     ...c,
     services: each(c.services, 'svc', ['title', 'description', 'price']),
@@ -82,6 +98,8 @@ export function walkSiteTexts(site: TranslatableSite, visit: TextVisit): Transla
     stats: each(c.stats, 'stat', ['label']),
     faqs: each(c.faqs, 'faq', ['q', 'a']),
     ...(c.pictures ? { pictures: each(c.pictures, 'pic', ['alt']) } : {}),
+    // A ready-made design's words; the trade is a key, not a text.
+    ...(words || Object.keys(started).length ? { words: { ...words, ...started, ...(Object.keys(started).length ? { trade } : {}) } as ShowcaseWords } : {}),
   }
   return { business, content, page: site.page ? walkDoc(site.page, visit) : site.page }
 }

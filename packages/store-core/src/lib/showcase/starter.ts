@@ -33,14 +33,22 @@ export function reachText(b: ShowcaseBusiness): string {
   return ways.length > 1 ? `${ways.slice(0, -1).join(', ')} or ${ways[ways.length - 1]}` : ways[0]
 }
 
+const IN_TOUCH = 'How can I get in touch?'
+const ASK_MORE = 'Can I ask about something that is not on this page?'
+/** The questions of starterFaqs. */
+export const STARTER_QUESTIONS: readonly string[] = [IN_TOUCH, ASK_MORE]
+
 /** Questions any business gets, answered with nothing but the ways to reach it. */
 export function starterFaqs(b: ShowcaseBusiness): ShowcaseFaq[] {
   const reach = reachText(b)
   return [
-    { q: 'How can I get in touch?', a: `${sentence(reach)}, and we will get back to you.`, ai: true },
-    { q: 'Can I ask about something that is not on this page?', a: `Yes: ${reach}, and tell us what you need.`, ai: true },
+    { q: IN_TOUCH, a: `${sentence(reach)}, and we will get back to you.`, ai: true },
+    { q: ASK_MORE, a: `Yes: ${reach}, and tell us what you need.`, ai: true },
   ]
 }
+
+/** Only starterFaqs, nobody's edit (an outreach sketch's, before any design): a build writes its own over them. */
+export const bareFaqs = (f: ShowcaseFaq[] | undefined): boolean => !!f?.length && f.every(x => x.ai && STARTER_QUESTIONS.includes(x.q))
 
 /** A suggested service; `of` is the one the owner named that it describes. */
 export type SuggestedService = ShowcaseService & { of?: string }
@@ -97,8 +105,8 @@ function describe(titles: ShowcaseService[], suggested: SuggestedService[], tran
 
 /**
  * What a build adds to a business's content: suggested services where it has none (or only bare suggested titles, which
- * keep their place), and questions (the suggested ones and starterFaqs, which are English) where it has none. Its own
- * lists are never touched.
+ * keep their place), and questions (the suggested ones and starterFaqs, which are English) where it has none or only
+ * bare ones (bareFaqs). Its own lists are never touched.
  */
 export function starterFill(content: ShowcaseContent, suggested: { services: SuggestedService[]; faqs: ShowcaseFaq[] }, b: ShowcaseBusiness): Partial<Pick<ShowcaseContent, 'services' | 'faqs'>> {
   const fill: Partial<Pick<ShowcaseContent, 'services' | 'faqs'>> = {}
@@ -108,10 +116,12 @@ export function starterFill(content: ShowcaseContent, suggested: { services: Sug
     const services = describe(have, suggested.services, !!b.language)
     if (JSON.stringify(services) !== JSON.stringify(have)) fill.services = services
   }
-  if (!(content.faqs ?? []).length) {
+  const had = content.faqs ?? []
+  if (!had.length || bareFaqs(had)) {
     const asked = new Set<string>()
     const faqs = [...suggested.faqs, ...(b.language ? [] : starterFaqs(b))].filter(f => !asked.has(f.q.toLowerCase()) && (asked.add(f.q.toLowerCase()), true)).slice(0, STARTER_LIMITS.faqs)
-    if (faqs.length) fill.faqs = faqs
+    // Bare English questions go from a page in another language even when nothing comes in their place.
+    if (faqs.length ? JSON.stringify(faqs) !== JSON.stringify(had) : had.length) fill.faqs = faqs
   }
   return fill
 }

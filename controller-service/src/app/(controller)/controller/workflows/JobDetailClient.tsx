@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost } from '@/components/admin/kit/core'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AgentRunRow, JobRow } from '@controller/lib/outreach/agent/types'
@@ -78,27 +79,17 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
         title={tx('outreach.jobDetail.title')}
         hint={tx('outreach.jobDetail.hint', { source: text.source(job.source), date: text.when(job.created_at) })}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          // On a phone one status and two buttons (Cancel and Retry never show together); the outcome is in the fields below.
+          <div className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
             <JobStatusChip status={job.status} />
-            {job.outcome && <Badge tone="blue">{slugLabel(job.outcome)}</Badge>}
+            {job.outcome && <span className="max-md:hidden"><Badge tone="blue">{slugLabel(job.outcome)}</Badge></span>}
             <button type="button" className={btnGhost} onClick={onBack}>
               {tx('outreach.jobDetail.back')}
             </button>
-            {canWrite && open && !confirming && (
-              <button type="button" className={btnGhost} onClick={() => setConfirming(true)}>
+            {canWrite && open && (
+              <button type="button" className={btnGhost} disabled={busy === 'cancel'} onClick={() => setConfirming(true)}>
                 {tx('outreach.jobDetail.cancel')}
               </button>
-            )}
-            {confirming && (
-              <>
-                <span className="text-xs text-foreground-muted">{tx('outreach.jobDetail.cancelNote')}</span>
-                <button type="button" className={btnGhost} disabled={busy === 'cancel'} onClick={() => act('cancel')}>
-                  {tx('outreach.jobDetail.confirmCancel')}
-                </button>
-                <button type="button" className={btnGhost} onClick={() => setConfirming(false)}>
-                  {tx('outreach.actions.keep')}
-                </button>
-              </>
             )}
             {canWrite && canRetry && (
               <button type="button" className={btnGhost} disabled={busy === 'retry'} onClick={() => act('retry')}>
@@ -120,6 +111,18 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
           <pre dir="ltr" aria-label={tx('outreach.jobDetail.result')} className="mt-3 max-h-48 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{JSON.stringify(job.result, null, 2)}</pre>
         )}
       </Card>
+      <ConfirmDialog
+        open={confirming}
+        variant="danger"
+        title={tx('outreach.jobDetail.cancel')}
+        message={tx('outreach.jobDetail.cancelNote')}
+        confirmLabel={tx('outreach.jobDetail.confirmCancel')}
+        cancelLabel={tx('outreach.actions.keep')}
+        onClose={yes => {
+          setConfirming(false)
+          if (yes) act('cancel')
+        }}
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4 items-start">
         <Card title={tx('outreach.jobDetail.contact')}>

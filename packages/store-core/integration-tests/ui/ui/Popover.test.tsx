@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import Popover from '@/components/ui/Popover'
+import { Dialog } from '@/components/admin/kit/dialog'
+import { useOnePopup } from '@/hooks/useOnePopup'
 
 const point = (top: number, left: number) => ({ getBoundingClientRect: () => ({ top, left, width: 24, height: 24 }) })
 
@@ -118,5 +120,113 @@ describe('Popover', () => {
     expect(onDismiss).not.toHaveBeenCalled()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(onDismiss).toHaveBeenCalledWith('escape')
+  })
+})
+
+// One pop-up at a time (docs/MOBILE_UI.md): opening one closes the others, except those it sits in; dialogs close them too.
+describe('one pop-up at a time', () => {
+  function Pop({ name, children, dismissible = true }: { name: string; children?: ReactNode; dismissible?: boolean }) {
+    const btn = useRef<HTMLButtonElement>(null)
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button ref={btn} onClick={() => setOpen(true)}>
+          {`Open ${name}`}
+        </button>
+        <Popover open={open} anchor={btn} role="menu" aria-label={name} onDismiss={dismissible ? () => setOpen(false) : undefined}>
+          {children}
+        </Popover>
+      </>
+    )
+  }
+  const open = (name: string) => fireEvent.click(screen.getByText(`Open ${name}`), { detail: 0 })
+  const shown = (name: string) => screen.queryByRole('menu', { name })
+
+  it('closes the one shown when another opens', () => {
+    render(
+      <>
+        <Pop name="Status" />
+        <Pop name="Columns" />
+      </>
+    )
+    open('Status')
+    open('Columns')
+    expect(shown('Status')).toBeNull()
+    expect(shown('Columns')).not.toBeNull()
+  })
+
+  it('keeps the pop-up a list sits in', () => {
+    render(
+      <Pop name="Share">
+        <Pop name="Send to" />
+      </Pop>
+    )
+    open('Share')
+    open('Send to')
+    expect(shown('Share')).not.toBeNull()
+    expect(shown('Send to')).not.toBeNull()
+  })
+
+  it('closes pop-ups when a dialog opens, but a pop-up inside the dialog leaves it open', () => {
+    function WithDialog() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Ask</button>
+          <Dialog open={open} onClose={() => setOpen(false)} title="Sure?">
+            <Pop name="Reason" />
+          </Dialog>
+        </>
+      )
+    }
+    render(
+      <>
+        <Pop name="Row actions" />
+        <WithDialog />
+      </>
+    )
+    open('Row actions')
+    fireEvent.click(screen.getByText('Ask'))
+    expect(shown('Row actions')).toBeNull()
+    open('Reason')
+    expect(shown('Reason')).not.toBeNull()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('leaves out pop-ups that close themselves (tooltips, lists that close on blur)', () => {
+    render(
+      <>
+        <Pop name="Hint" dismissible={false} />
+        <Pop name="Status" />
+      </>
+    )
+    open('Hint')
+    open('Status')
+    expect(shown('Hint')).not.toBeNull()
+    expect(shown('Status')).not.toBeNull()
+  })
+
+  it('puts the focus back on the trigger after Escape when the popup could not', async () => {
+    render(
+      <Pop name="Status">
+        <button>Done</button>
+      </Pop>
+    )
+    open('Status')
+    const done = screen.getByText('Done')
+    done.focus()
+    fireEvent.keyDown(done, { key: 'Escape' })
+    await new Promise(r => setTimeout(r, 10))
+    expect(shown('Status')).toBeNull()
+    expect(screen.getByText('Open Status')).toHaveFocus()
+  })
+
+  it('counts a pop-up as open only while shown', () => {
+    function Probe() {
+      const one = useOnePopup(true, () => {})
+      return <span data-dialog={String(one.dialog)}>probe</span>
+    }
+    render(<Probe />)
+    expect(screen.getByText('probe')).toHaveAttribute('data-dialog', 'false')
   })
 })

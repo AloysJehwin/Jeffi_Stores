@@ -17,8 +17,7 @@ export default function ProductMobileCardBody({ product }: Props) {
   const tc = useTranslations('common')
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
-  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
-  const rs = (n: unknown) => (india ? `Rs. ${formatNumber(Number(n || 0))}` : f.money(Number(n || 0)))
+  const rs = (n: unknown) => f.money(Number(n || 0))
   const stock = product.has_variants
     ? Number(product.variant_inventory_total)
     : Number(product.inventory_quantity ?? 0)
@@ -67,7 +66,7 @@ export default function ProductMobileCardBody({ product }: Props) {
           {product.has_variants ? (
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold text-foreground">
-                {india ? t('products.table.fromPrice', { price: formatNumber(Number(product.variant_min_price || 0)) }) : t('products.abroad.fromPrice', { price: rs(product.variant_min_price) })}
+                {india ? t('products.table.fromPrice', { price: formatNumber(Number(product.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }) : t('products.abroad.fromPrice', { price: rs(product.variant_min_price) })}
               </span>
               {product.variant_min_mrp && Number(product.variant_min_mrp) > Number(product.variant_min_price || 0) && (
                 <span className="text-xs text-foreground-muted line-through">

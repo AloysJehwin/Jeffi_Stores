@@ -10,6 +10,8 @@ describe('the server-rendered store config', () => {
   it('says whether delivery comes on top of the prices', () => {
     const start = layout.indexOf('const initialStoreConfig: StoreConfig = {')
     expect(start).toBeGreaterThan(-1)
-    expect(layout.slice(start, layout.indexOf('\n  }\n', start))).toContain('deliveryExtra: await deliveryIsExtra(region),')
+    expect(layout.slice(start, layout.indexOf('\n  }\n', start))).toContain('\n    deliveryExtra,')
+    // Read with the layout's other independent reads, before the config is built.
+    expect(layout.slice(0, start)).toMatch(/\[[^\]]*\bdeliveryExtra\b[^\]]*\] = await Promise\.all\(\[[\s\S]*?deliveryIsExtra\(region\),/)
   })
 })

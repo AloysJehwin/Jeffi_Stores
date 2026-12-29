@@ -135,7 +135,7 @@ describe('createFromTemplate', () => {
     expect(input).not.toHaveProperty('audience')
     expect(input.name).toBe('Showcase reach on call')
     const nodes = input.graph.nodes as { id: string; type: string; config: Record<string, any> }[]
-    expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(14)
+    expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(18)
     expect(nodes.find(n => n.id === 'call')!.config).toMatchObject({ to: '{{input.phone}}', callbackWorkflowId: '' })
     // No workflow for who calls back is no setup that is missing: the call works without one.
     expect(nodes.filter(n => /needs setup/.test(String((n as { label?: string }).label)))).toEqual([])

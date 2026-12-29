@@ -1,6 +1,6 @@
 import type { useTranslations } from 'next-intl'
-import { calendarWeek, formatNumber } from '@jeffi/i18n'
-import { rs } from '@/components/admin/kit/format'
+import { DEFAULT_CURRENCY, calendarWeek, formatNumber } from '@jeffi/i18n'
+import { numStr, rs } from '@/components/admin/kit/format'
 import { fillPrices, type PostPrice } from '@/lib/social/post-price'
 import type { Tone } from '@/components/admin/channels/ui'
 
@@ -182,7 +182,8 @@ export const hashtagCount = (s: string) => (s.match(/#[^\s#]+/g) ?? []).length
 export function fillTemplate(tpl: string, p: (PostPrice & { name: string; url: string }) | null, currency?: string, from?: string): string {
   if (!p) return tpl
   // "Rs 1,234" in India, as the autopost job writes it; the store's sign abroad.
-  return fillPrices(tpl.replace(/\{name\}/g, p.name), p, v => rs(v, currency), from).replace(/\{url\}/g, p.url)
+  const price = (v: number) => (!currency || currency === DEFAULT_CURRENCY ? `Rs ${numStr(Math.round(v))}` : rs(v, currency))
+  return fillPrices(tpl.replace(/\{name\}/g, p.name), p, price, from).replace(/\{url\}/g, p.url)
 }
 
 export function metricsLine(p: Post, t: T): string {
