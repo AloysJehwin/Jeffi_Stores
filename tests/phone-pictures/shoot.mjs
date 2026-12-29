@@ -59,6 +59,8 @@ for (const app of apps) {
   const walks = JSON.parse(fs.readFileSync(path.join(here, 'walks', `${app}.json`), 'utf8')).map(w => walksOf(JSON.stringify([w]))[0])
   // Names starting with "guest": nobody is signed in.
   const guest = await browser.newContext({ viewport: { width: W, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA, locale: 'en-IN', timezoneId: 'Asia/Kolkata' })
+  // The shop's cookie question is answered; it would cover half of every page.
+  for (const c of [context, guest]) await c.addCookies([{ name: 'jeffi_consent', value: 'v1.0.0', url: HOSTS[app] }])
   // Two at a time; the portal's walks share one draft, so one by one.
   await Promise.all((app === 'portal' ? [1] : [1, 2]).map(async () => { for (let w; (w = walks.shift()); ) all.push(...(await shoot(w.name.startsWith('guest') ? guest : context, app, w))) }))
   await context.close()

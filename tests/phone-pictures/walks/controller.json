@@ -58,7 +58,7 @@
     "shot": "opened"
    },
    {
-    "tap": "Templates"
+    "tap": "css=section > button"
    },
    {
     "wait": 800

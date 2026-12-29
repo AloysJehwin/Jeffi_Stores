@@ -31,7 +31,7 @@
     "shot": "page"
    },
    {
-    "tap": "All Methods"
+    "tap": "css=[role=combobox]"
    },
    {
     "wait": 400
@@ -50,6 +50,39 @@
    },
    {
     "shot": "page"
+   }
+  ]
+ },
+ {
+  "name": "shop-checkout",
+  "path": "/products/test-bolt-set",
+  "do": [
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "product"
+   },
+   {
+    "tap": "Buy Now"
+   },
+   {
+    "wait": 3000
+   },
+   {
+    "shot": "checkout"
+   },
+   {
+    "tap": "Add New Address",
+    "or": [
+     "Add address"
+    ]
+   },
+   {
+    "wait": 800
+   },
+   {
+    "shot": "address"
    }
   ]
  }

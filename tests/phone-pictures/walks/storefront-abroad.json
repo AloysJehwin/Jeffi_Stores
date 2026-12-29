@@ -16,17 +16,17 @@
     "shot": "form"
    },
    {
-    "tap": "css=[role=combobox][id]"
+    "tap": "css=#country"
    },
    {
     "wait": 400
    },
    {
-    "shot": "first-list"
+    "shot": "countries"
    },
    {
     "type": "uk",
-    "into": "css=[role=searchbox],input[type=search]"
+    "into": "css=input[type=search]"
    },
    {
     "wait": 300
@@ -50,7 +50,7 @@
     "wait": 800
    },
    {
-    "tap": "State"
+    "tap": "css=#state"
    },
    {
     "wait": 400
