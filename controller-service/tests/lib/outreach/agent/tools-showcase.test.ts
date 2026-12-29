@@ -291,25 +291,25 @@ describe('a call about another business than the lead row', () => {
     expect(h.query.mock.calls.some(([sql, p]) => /UPDATE outreach_contacts SET[\s\S]*business_name =/.test(sql) && (p as unknown[]).includes('Apple Store'))).toBe(true)
   })
 
-  it('on a site its owner claimed, the agent is told a new version is made for them to review and publish from their dashboard', async () => {
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'started' })
+  it('on a site its owner claimed, nothing is redesigned from the call: what they said is saved, the ready-made designs are free on their dashboard', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true })
     const r = await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Sweets across Karnataka' })
-    expect(r.data).toMatchObject({ designNote: expect.stringContaining('A new version of it is being made') })
-    expect((r.data as { designNote: string }).designNote).toMatch(/does not go live by itself.*Showcase dashboard.*publish it or discard it/)
-    expect(r.detail).toMatchObject({ revision: 'started' })
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'ready' })
-    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('is ready on their Showcase dashboard') })
+    const note = (r.data as { designNote: string }).designNote
+    expect(note).toMatch(/does not change from this call.*saved for the team.*switch to any ready-made design and colours, free/)
+    expect(note).toMatch(/Do not promise a redesign from the call\.$/)
+    expect(note).not.toMatch(/is being made|costs/)
+    expect(r.detail).not.toHaveProperty('revision')
   })
 
-  it('on a claimed site where no new version can be made, the agent promises none', async () => {
-    for (const revision of ['limit', 'ai_down', null]) {
-      h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision })
+  it('names the price of a design made just for them only while the custom design is on', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true })
+    process.env.SHOWCASE_CUSTOM_DESIGN = 'on'
+    try {
       const note = ((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data as { designNote: string }).designNote
-      expect(note).toContain('Do not promise a redesign')
-      expect(note).not.toContain('is being made')
+      expect(note).toMatch(/A design made just for them costs ₹[\d,]+\. Do not promise a redesign from the call\.$/)
+    } finally {
+      delete process.env.SHOWCASE_CUSTOM_DESIGN
     }
-    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'ready', owned: true, revision: 'discarded' })
-    expect((await addDetails.run(ctx({ channel: 'voice' }), { style: 'bright' })).data).toMatchObject({ designNote: expect.stringContaining('set aside a new version') })
   })
 })
 
