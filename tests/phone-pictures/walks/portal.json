@@ -1,4 +1,126 @@
 [
- {"path":"/partners","name":"guest-partners","do":[{"wait":2000},{"to":"I am a"},{"tap":"I am a"},{"wait":400},{"shot":"type-open"}]},
- {"path":"/tools/gst-invoice-generator","name":"guest-invoice","do":[{"wait":2500},{"to":"css=[aria-haspopup=\"dialog\"]"},{"shot":"fields"},{"tap":"css=[role=\"combobox\"]"},{"wait":500},{"shot":"state-open"},{"tap":"css=[role=\"dialog\"] input"},{"wait":300},{"type":"kar","into":"css=[role=\"dialog\"] input"},{"wait":400},{"shot":"state-found"},{"key":"Enter"},{"wait":300},{"tap":"css=[data-datepicker-trigger]"},{"wait":400},{"shot":"date-open"}]}
+ {
+  "path": "/partners",
+  "name": "guest-partners",
+  "do": [
+   {
+    "wait": 2000
+   },
+   {
+    "to": "I am a"
+   },
+   {
+    "tap": "I am a"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "type-open"
+   }
+  ]
+ },
+ {
+  "path": "/tools/gst-invoice-generator",
+  "name": "guest-invoice",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "to": "css=[aria-haspopup=\"dialog\"]"
+   },
+   {
+    "shot": "fields"
+   },
+   {
+    "tap": "css=[role=\"combobox\"]"
+   },
+   {
+    "wait": 500
+   },
+   {
+    "shot": "state-open"
+   },
+   {
+    "tap": "css=[role=\"dialog\"] input"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "type": "kar",
+    "into": "css=[role=\"dialog\"] input"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "state-found"
+   },
+   {
+    "key": "Enter"
+   },
+   {
+    "wait": 300
+   },
+   {
+    "tap": "css=[data-datepicker-trigger]"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "date-open"
+   }
+  ]
+ },
+ {
+  "path": "/signup",
+  "name": "guest-signup",
+  "do": [
+   {
+    "wait": 2500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "I agree to the"
+   },
+   {
+    "shot": "terms"
+   }
+  ]
+ },
+ {
+  "path": "/dashboard/account",
+  "name": "account",
+  "do": [
+   {
+    "wait": 3000
+   },
+   {
+    "to": "WhatsApp news"
+   },
+   {
+    "shot": "whatsapp"
+   }
+  ]
+ },
+ {
+  "path": "/onboard",
+  "name": "onboard-contact",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "to": "Jeffi Commerce may send me"
+   },
+   {
+    "shot": "contact"
+   }
+  ]
+ }
 ]

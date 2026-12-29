@@ -67,5 +67,68 @@
     "shot": "back"
    }
   ]
+ },
+ {
+  "path": "/marketing/campaigns?tab=scenarios",
+  "name": "scenarios",
+  "do": [
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "tap": "Show people"
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "shot": "people"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "wait": 600
+   },
+   {
+    "tap": "Set up"
+   },
+   {
+    "wait": 3500
+   },
+   {
+    "shot": "campaign"
+   }
+  ]
+ },
+ {
+  "path": "/marketing/campaigns/new",
+  "name": "campaign-new",
+  "do": [
+   {
+    "wait": 3000
+   },
+   {
+    "shot": "top"
+   },
+   {
+    "to": "Coupon"
+   },
+   {
+    "shot": "coupon"
+   },
+   {
+    "tap": "Coupon"
+   },
+   {
+    "wait": 400
+   },
+   {
+    "shot": "coupon-open"
+   }
+  ]
  }
 ]
