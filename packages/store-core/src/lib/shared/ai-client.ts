@@ -475,9 +475,16 @@ export async function aiActiveProviders(
 function chatUnits(req: Pick<AiChatRequest, 'messages'>, res: Pick<AiChatResponse, 'usage' | 'cache' | 'content'>) {
   const { billedIn, ct } = chatBillableTokens(req, res)
   return [
-    { type: 'token_1k_in' as const, qty: billedIn / 1000 },
+    { type: 'token_1k_in' as const, qty: billedIn / 1000, ...promptCache(res.usage) },
     { type: 'token_1k_out' as const, qty: ct / 1000 },
   ]
+}
+
+/** Claude's prompt-cache reads and writes, in thousands like qty, for the cost log (qty already prices them). */
+function promptCache(u: AiChatUsage | undefined): { cacheReadK?: number; cacheWriteK?: number } {
+  const read = Number(u?.cacheReadTokens ?? 0) || 0
+  const write = Number(u?.cacheWriteTokens ?? 0) || 0
+  return read || write ? { cacheReadK: read / 1000, cacheWriteK: write / 1000 } : {}
 }
 
 /** Tokens of a chat that reported no usage (~4 characters a token). */

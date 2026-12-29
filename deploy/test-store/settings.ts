@@ -131,6 +131,7 @@ const testEnv = (service: string, slug = SLUG): Env => ({
   // Nothing it does may reach a customer, a marketplace or a cloud account.
   SMS_DISABLED: 'true', WHATSAPP_DISABLED: 'true', AMAZON_PUSH_DISABLED: 'true', GMC_PUSH_DISABLED: 'true', ADSENSE_DISABLED: 'true',
   NUMBERS_FAKE: 'true', DOMAIN_FAKE_OP_SECONDS: '5', IN_PROCESS_CRON: 'false', POOL_AUTOSCALE_ENABLED: 'false',
+  SHOWCASE_CUSTOM_DESIGN: 'off',
   GIT_SHA: process.env.SHA ?? '',
 })
 

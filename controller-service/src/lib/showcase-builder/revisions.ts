@@ -12,7 +12,8 @@ import { startShowcaseStudio, syncShowcaseStudio } from './studio'
 // call or WhatsApp chat (lib/outreach/build/revision.ts). It is built beside the site, never onto it or the owner's
 // studio. The owner previews it on the dashboard and publishes it (its page and look onto the site, the details and
 // content it changes merged over theirs, their studio following) or discards it. One open (building, ready or failed)
-// per site; a newer request replaces it.
+// per site; a newer request replaces it. A custom design (kind custom, lib/showcase-custom) shares the table and the
+// one-open rule but none of these functions: they see only kind redesign.
 
 export type RevisionStatus = 'building' | 'ready' | 'failed' | 'published' | 'discarded'
 
@@ -31,6 +32,8 @@ export interface RevisionMade {
 export interface Revision extends Partial<RevisionMade> {
   id: string
   siteId: string
+  /** custom: a custom design, which only lib/showcase-custom handles. */
+  kind?: 'redesign' | 'custom'
   contactId: string | null
   status: RevisionStatus
   source: string | null
@@ -61,7 +64,8 @@ export const REVISION_STALE_MS = 15 * 60_000
 const pool = () => controlPlanePool()
 const STATUS = `(CASE WHEN status = 'building' AND updated_at < now() - make_interval(secs => ${REVISION_STALE_MS / 1000}) THEN 'failed' ELSE status END)`
 const OPEN = `('building', 'ready', 'failed')`
-const COLS = `id, site_id, contact_id, ${STATUS} AS status, source, brief_hash, request, page, theme, business, content, studio, error, created_at, ready_at`
+const REDESIGN = `kind = 'redesign'`
+const COLS = `id, site_id, kind, contact_id, ${STATUS} AS status, source, brief_hash, request, page, theme, business, content, studio, error, created_at, ready_at`
 const VIEW_COLS = `id, site_id, ${STATUS} AS status, source, request, created_at, ready_at`
 
 type Row = Record<string, any>
@@ -73,6 +77,7 @@ function toRevision(r: Row): Revision {
   return {
     id: r.id,
     siteId: r.site_id,
+    kind: r.kind === 'custom' ? 'custom' : 'redesign',
     contactId: r.contact_id ?? null,
     status: r.status,
     source: r.source ?? null,
@@ -114,7 +119,7 @@ export async function getRevision(id: string): Promise<Revision | null> {
 
 /** The site's open new version, if any. */
 export async function openRevision(siteId: string): Promise<RevisionView | null> {
-  const r = await pool().query(`SELECT ${VIEW_COLS} FROM showcase_site_revisions WHERE site_id = $1 AND status IN ${OPEN} ORDER BY created_at DESC LIMIT 1`, [siteId])
+  const r = await pool().query(`SELECT ${VIEW_COLS} FROM showcase_site_revisions WHERE site_id = $1 AND status IN ${OPEN} AND ${REDESIGN} ORDER BY created_at DESC LIMIT 1`, [siteId])
   return r.rows[0] ? toView(r.rows[0]) : null
 }
 
@@ -122,7 +127,7 @@ export async function openRevision(siteId: string): Promise<RevisionView | null>
 export async function openRevisions(siteIds: string[]): Promise<Record<string, RevisionView>> {
   if (!siteIds.length) return {}
   const r = await pool().query(
-    `SELECT DISTINCT ON (site_id) ${VIEW_COLS} FROM showcase_site_revisions WHERE site_id = ANY($1::uuid[]) AND status IN ${OPEN} ORDER BY site_id, created_at DESC`,
+    `SELECT DISTINCT ON (site_id) ${VIEW_COLS} FROM showcase_site_revisions WHERE site_id = ANY($1::uuid[]) AND status IN ${OPEN} AND ${REDESIGN} ORDER BY site_id, created_at DESC`,
     [siteIds]
   )
   return Object.fromEntries(r.rows.map(row => [row.site_id, toView(row)]))
@@ -130,23 +135,24 @@ export async function openRevisions(siteIds: string[]): Promise<Record<string, R
 
 /** The site's newest version of any status: what a request for the same brief finds. */
 export async function latestRevision(siteId: string): Promise<{ id: string; status: RevisionStatus; briefHash: string | null } | null> {
-  const r = await pool().query(`SELECT id, ${STATUS} AS status, brief_hash FROM showcase_site_revisions WHERE site_id = $1 ORDER BY created_at DESC LIMIT 1`, [siteId])
+  const r = await pool().query(`SELECT id, ${STATUS} AS status, brief_hash FROM showcase_site_revisions WHERE site_id = $1 AND ${REDESIGN} ORDER BY created_at DESC LIMIT 1`, [siteId])
   const row = r.rows[0]
   return row ? { id: row.id, status: row.status, briefHash: row.brief_hash ?? null } : null
 }
 
 /** New versions started for the site in the last 24 hours. */
 export async function revisionsToday(siteId: string): Promise<number> {
-  const r = await pool().query(`SELECT count(*)::int AS n FROM showcase_site_revisions WHERE site_id = $1 AND created_at > now() - interval '1 day'`, [siteId])
+  const r = await pool().query(`SELECT count(*)::int AS n FROM showcase_site_revisions WHERE site_id = $1 AND ${REDESIGN} AND created_at > now() - interval '1 day'`, [siteId])
   return Number(r.rows[0]?.n ?? 0)
 }
 
-/** A new version, building, replacing the site's open one. Null when another request took the site at the same moment. */
+/** A new version, building, replacing the site's open one. Null when another request took the site at the same moment,
+ *  or an open custom design holds it. */
 export async function createRevision(input: { siteId: string; contactId: string | null; source: string | null; briefHash: string; request: Record<string, unknown> }): Promise<string | null> {
   const client = await pool().connect()
   try {
     await client.query('BEGIN')
-    await client.query(`UPDATE showcase_site_revisions SET status = 'discarded', decided_at = now(), updated_at = now() WHERE site_id = $1 AND status IN ${OPEN}`, [input.siteId])
+    await client.query(`UPDATE showcase_site_revisions SET status = 'discarded', decided_at = now(), updated_at = now() WHERE site_id = $1 AND status IN ${OPEN} AND ${REDESIGN}`, [input.siteId])
     const r = await client.query(
       `INSERT INTO showcase_site_revisions (site_id, contact_id, source, brief_hash, request) VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING id`,
       [input.siteId, input.contactId, input.source, input.briefHash, JSON.stringify(input.request)]
@@ -193,7 +199,7 @@ export function revisedSite(site: Pick<ShowcaseSiteRow, 'business' | 'content'>,
 
 /** The site's ready version, for its preview. */
 export async function readyRevision(siteId: string): Promise<Revision | null> {
-  const r = await pool().query(`SELECT ${COLS} FROM showcase_site_revisions WHERE site_id = $1 AND status = 'ready' ORDER BY created_at DESC LIMIT 1`, [siteId])
+  const r = await pool().query(`SELECT ${COLS} FROM showcase_site_revisions WHERE site_id = $1 AND status = 'ready' AND ${REDESIGN} ORDER BY created_at DESC LIMIT 1`, [siteId])
   return r.rows[0] ? toRevision(r.rows[0]) : null
 }
 
@@ -201,7 +207,7 @@ const NOT_FOUND: RevisionResult = { ok: false, status: 404, error: 'That version
 const DECIDED: RevisionResult = { ok: false, status: 409, error: 'That version was already published or discarded.', code: 'decided' }
 
 /** The owner's studio takes the new design, so the editor shows it and its Publish keeps it (best effort: the site has it already). */
-async function followStudio(session: StudioSession, rev: Revision, site: ShowcaseSiteRow): Promise<void> {
+export async function followStudio(session: StudioSession, rev: Pick<Revision, 'page' | 'theme' | 'studio'>, site: ShowcaseSiteRow): Promise<void> {
   await saveStudioPage(session.id, SHOWCASE_PAGE_KEY, rev.page!)
   const s = rev.studio
   // The direction carries the look, as after a studio build; a picked ready-made theme would hide it.
@@ -217,13 +223,13 @@ async function followStudio(session: StudioSession, rev: Revision, site: Showcas
 /** The ready version onto the owner's site (live or not, it stays as it is otherwise). */
 export async function publishRevision(ownerId: string, site: ShowcaseSiteRow, id: string): Promise<RevisionResult> {
   const rev = await getRevision(id)
-  if (!rev || rev.siteId !== site.id) return NOT_FOUND
+  if (!rev || rev.siteId !== site.id || rev.kind === 'custom') return NOT_FOUND
   if (rev.status !== 'ready' || !rev.page) return rev.status === 'building' ? { ok: false, status: 409, error: 'This version is still being made.', code: 'building' } : DECIDED
   const session = (await getStudioSession(ownerId, 'showcase', site.id)) ?? (await startShowcaseStudio(ownerId, site))
   if (buildRunning(session)) return { ok: false, status: 409, error: 'Your page is being designed in the editor. Publish this version when that is done.', code: 'running' }
   // Taken once: a second click or tab finds it published.
   const claimed = await pool().query(
-    `UPDATE showcase_site_revisions SET status = 'published', decided_at = now(), decided_by = $3, updated_at = now() WHERE id = $1 AND site_id = $2 AND status = 'ready' RETURNING id`,
+    `UPDATE showcase_site_revisions SET status = 'published', decided_at = now(), decided_by = $3, updated_at = now() WHERE id = $1 AND site_id = $2 AND status = 'ready' AND ${REDESIGN} RETURNING id`,
     [id, site.id, ownerId]
   )
   if (!claimed.rowCount) return DECIDED
@@ -246,7 +252,7 @@ export async function publishRevision(ownerId: string, site: ShowcaseSiteRow, id
 export async function discardRevision(ownerId: string, siteId: string, id: string): Promise<{ contactId: string | null } | null> {
   const r = await pool().query(
     `UPDATE showcase_site_revisions SET status = 'discarded', decided_at = now(), decided_by = $3, updated_at = now()
-      WHERE id = $1 AND site_id = $2 AND ${STATUS} IN ('ready', 'failed') RETURNING contact_id`,
+      WHERE id = $1 AND site_id = $2 AND ${STATUS} IN ('ready', 'failed') AND ${REDESIGN} RETURNING contact_id`,
     [id, siteId, ownerId]
   )
   return r.rows[0] ? { contactId: r.rows[0].contact_id ?? null } : null
