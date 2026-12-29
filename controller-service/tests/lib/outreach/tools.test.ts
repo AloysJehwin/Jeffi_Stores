@@ -313,8 +313,8 @@ describe('scheduleCallback', () => {
     expect(r.body.end).toBe(true)
     const t = h.transition.mock.calls[0]
     expect(t[1]).toBe('callback')
-    // 22:00 IST is outside the window: the next day at 09:30 IST
-    expect(t[2].set.next_attempt_at.toISOString()).toBe('2026-11-26T04:00:00.000Z')
+    // 22:00 IST is outside the window: the next day at 10:00 IST
+    expect(t[2].set.next_attempt_at.toISOString()).toBe('2026-11-26T04:30:00.000Z')
   })
 
   it('asks again for an unreadable time, and refuses past the attempt cap', async () => {
@@ -330,8 +330,11 @@ describe('scheduleCallback', () => {
   })
 
   it('callbackTime: inside the calling window, unless any hour is allowed', () => {
-    expect(callbackTime('2026-11-25T22:30:00+05:30', NOW)!.toISOString()).toBe('2026-11-26T04:00:00.000Z')
+    expect(callbackTime('2026-11-25T22:30:00+05:30', NOW)!.toISOString()).toBe('2026-11-26T04:30:00.000Z')
     expect(callbackTime('2026-11-25T22:30:00+05:30', NOW, true)!.toISOString()).toBe('2026-11-25T17:00:00.000Z')
+    // Before 10:00 is moved to 10:00 the same morning.
+    expect(callbackTime('2026-11-26T09:45:00+05:30', NOW)!.toISOString()).toBe('2026-11-26T04:30:00.000Z')
+    expect(callbackTime('2026-11-26T09:45:00+05:30', NOW, true)!.toISOString()).toBe('2026-11-26T04:15:00.000Z')
   })
 })
 
