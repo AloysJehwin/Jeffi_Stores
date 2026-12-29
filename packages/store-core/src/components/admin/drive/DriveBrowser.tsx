@@ -41,7 +41,7 @@ import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
-import { DOC_FOLDERS, DRIVE_ACCEPT, GALLERY_FOLDER_ID, isDocFolder, type DocFolder, type DriveFile, type DriveFolder, type DriveKind, type DriveVisibility } from '@/lib/drive/types'
+import { DOC_FOLDERS, DRIVE_ACCEPT, GALLERY_FOLDER_ID, isDocFolder, staysOutOfGoogle, type DocFolder, type DriveFile, type DriveFolder, type DriveKind, type DriveVisibility } from '@/lib/drive/types'
 import { driveApi, uploadDriveFile, type DriveListing, type ShareTarget } from './api'
 import { DriveGrid, ItemMenu } from './DriveItems'
 import { KIND_OPTIONS } from './DrivePicker'
@@ -192,7 +192,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
   const canFolderHere = !trash && !inGallery && !inDocs && canWrite && (folder === 'root' || (here?.access ?? 'view') !== 'view')
   const google = useDriveGoogle({ here: !onGoogle && !trash && !inGallery && !inDocs && here?.id === folder ? here : null, canWrite, onChanged: refresh })
   const showGoogle = onGoogle && google.enabled
-  const canSync = (f: DriveFolder) => google.enabled && f.access !== 'view' && !f.systemKey?.startsWith('support')
+  const canSync = (f: DriveFolder) => google.enabled && f.access !== 'view' && !staysOutOfGoogle(f.systemKey)
 
   const upload = async (list: File[]) => {
     if (!list.length) return

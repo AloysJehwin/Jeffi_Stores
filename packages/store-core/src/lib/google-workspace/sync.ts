@@ -3,7 +3,7 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { atLeast, folderLevel, type DriveActor } from '@/lib/drive/access'
 import { DriveError, logDriveAccess, readFileBytes, replaceFileContent, storeFile, type DriveFileRow } from '@/lib/drive/files'
-import { classifyDriveUpload, DRIVE_MAX_FILE_BYTES } from '@/lib/drive/types'
+import { classifyDriveUpload, DRIVE_MAX_FILE_BYTES, staysOutOfGoogle } from '@/lib/drive/types'
 import { workspaceToken } from './connection'
 import * as drive from './drive-api'
 import { WorkspaceError } from './errors'
@@ -50,8 +50,8 @@ async function editableFolder(actor: DriveActor, folderId: string) {
   if (!isUuid(folderId) || !atLeast(await folderLevel(actor, folderId), 'edit')) throw new DriveError('You cannot change this folder', 403)
   const folder = await queryOne<{ id: string; system_key: string | null }>(`SELECT id, system_key FROM drive_folders WHERE id = $1 AND deleted_at IS NULL`, [folderId])
   if (!folder) throw new DriveError('Folder not found', 404)
-  // Support folders hold what customers were sent; a sync must not rewrite them.
-  if (folder.system_key?.startsWith('support')) throw new DriveError('Support folders cannot be synced', 400)
+  // They hold what people sent and were sent; a sync must neither rewrite nor copy it.
+  if (staysOutOfGoogle(folder.system_key)) throw new DriveError('Folders with files from chats cannot be synced', 400)
   return folder
 }
 
@@ -289,7 +289,7 @@ async function syncDir(run: Run, folderId: string, parent: string, depth: number
   }
 
   for (const f of ourFolders) {
-    if (used.has(f.id) || f.system_key?.startsWith('support') || mapped.some(m => m.folder_id === f.id)) continue
+    if (used.has(f.id) || staysOutOfGoogle(f.system_key) || mapped.some(m => m.folder_id === f.id)) continue
     if (!take(run)) continue
     try {
       const made = await drive.createFolder(run.token, f.name, parent)
