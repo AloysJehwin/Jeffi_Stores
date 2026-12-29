@@ -60,6 +60,7 @@ class Talk:
 
 @pytest.fixture
 def talk(monkeypatch: pytest.MonkeyPatch, mute_services: None) -> Talk:
+    from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
     from pipecat.audio.vad.silero import SileroVADAnalyzer
     from pipecat.frames.frames import (
         ErrorFrame,
@@ -115,6 +116,8 @@ def talk(monkeypatch: pytest.MonkeyPatch, mute_services: None) -> Talk:
     monkeypatch.setattr(SarvamTTSService, "run_tts", say)
     monkeypatch.setattr(AnthropicLLMService, "_process_context", answer)
     monkeypatch.setattr(SileroVADAnalyzer, "voice_confidence", lambda _vad, audio: float(any(audio)))
+    # Their voice here is noise, which the model finds finished or not by its length: a slow machine got the other answer.
+    monkeypatch.setattr(LocalSmartTurnAnalyzerV3, "_predict_endpoint", lambda _turn, _audio: {"prediction": 1, "probability": 1.0})
     return t
 
 
