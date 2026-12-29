@@ -5,8 +5,9 @@ import { CheckCircle, Loader2, Sparkles, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { Card, Dialog, StatusBadge, useActionToast, type StatusMap } from '@/components/admin/kit'
+import { Dialog, StatusBadge, useActionToast, type StatusMap } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
+import { CollapsibleCard } from './CollapsibleCard'
 import { useEnrichment } from './hooks'
 import { ProposedFills } from '@/components/admin/enrichment/ProposedFills'
 
@@ -184,7 +185,7 @@ export function AiIntelligenceCard({ p }: { p: any }) {
     p.ai_application
   if (!hasAi) return null
   return (
-    <Card title={t('products.view.ai.cardTitle')}>
+    <CollapsibleCard title={t('products.view.ai.cardTitle')}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {p.ai_product_type && (
           <Fact label={t('products.view.ai.type')}>
@@ -211,6 +212,6 @@ export function AiIntelligenceCard({ p }: { p: any }) {
         <Tags label={t('products.view.ai.features')} tags={p.ai_features} />
         <Tags label={t('products.view.ai.searchTags')} tags={p.ai_search_tags} />
       </div>
-    </Card>
+    </CollapsibleCard>
   )
 }

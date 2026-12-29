@@ -13,6 +13,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { SenderAudience } from '@/lib/messaging/audiences'
 import { reachesAbroad } from '@/lib/messaging/abroad'
+import { viaOpen, viaOpenVars } from '@/lib/admin/open-link'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -105,17 +106,19 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
   const localized = i.channel !== 'email' && i.localize && locale && locale !== 'en'
     ? i.localize(await getTranslator(locale, 'messaging'), await sendFormats(locale, i.asPlatform))
     : undefined
+  // Links into the admin open in an admin already open; an SMS keeps its links, as a longer one can cost a part more.
+  const linked = i.channel !== 'sms'
   const body = {
     channel: i.channel,
     to: i.to,
     template: i.slug,
-    variables: i.variables ?? {},
+    variables: linked ? viaOpenVars(i.variables ?? {}) : i.variables ?? {},
     subject: i.subject,
     reference: i.reference,
     locale,
-    localized_variables: localized,
+    localized_variables: linked ? viaOpenVars(localized) : localized,
     audience: i.channel === 'email' ? undefined : i.audience,
-    button_url: i.channel === 'whatsapp' ? i.buttonUrl : undefined,
+    button_url: i.channel === 'whatsapp' ? i.buttonUrl && viaOpen(i.buttonUrl) : undefined,
     media_url: i.channel === 'whatsapp' ? i.mediaUrl : undefined,
     media_filename: i.channel === 'whatsapp' ? i.mediaFilename : undefined,
     requireUtility: i.channel === 'whatsapp' ? i.requireUtility : undefined,

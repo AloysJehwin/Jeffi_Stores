@@ -574,6 +574,16 @@
       "clickAnything": "चुनने के लिए कैनवास पर किसी भी चीज़ पर क्लिक करें। वहीं टाइप करने के लिए शब्दों पर डबल-क्लिक करें।"
     }
   },
+  "note": {
+    "more": "और",
+    "less": "कम",
+    "close": "नोट बंद करें"
+  },
+  "recordTop": {
+    "details": "विवरण",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "विवरण: {count} और"
+  },
   "warnings": {
     "flammable": "ज्वलनशील",
     "hazardous": "खतरनाक",

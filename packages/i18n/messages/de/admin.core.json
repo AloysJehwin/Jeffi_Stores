@@ -400,7 +400,12 @@
       "imageRequired": "Ein Bild (Upload oder aus der Galerie) ist erforderlich",
       "galleryImageNotFound": "Galeriebild nicht gefunden",
       "noImageInSlot": "Keines der ausgewählten Produkte hat ein Bild an Platz {slot}.",
-      "createJobFailed": "Auftrag konnte nicht erstellt werden",
+      "jobs": {
+        "ownerOnly": "Sammeländerungen kann nur der Shop-Inhaber vornehmen.",
+        "busy": "Eine andere Änderung läuft noch. Warten Sie, bis sie fertig ist, und versuchen Sie es dann erneut.",
+        "notFinished": "Diese Änderung läuft noch. Setzen Sie sie zurück, sobald sie fertig ist.",
+        "idsRequired": "Wählen Sie mindestens eine Kategorie oder Marke aus."
+      },
       "bulk": {
         "invalidValue": "Dieser Wert ist für diese Änderung nicht gültig.",
         "noFields": "Füllen Sie mindestens ein Feld aus.",
@@ -4378,7 +4383,7 @@
     }
   },
   "controls": {
-    "title": "Produktsteuerung",
+    "title": "Steuerung",
     "description": "Filtern Sie Produkte, wählen Sie eine Teilmenge aus und wenden Sie dann eine Massenaktion an. Jede Änderung wird protokolliert und kann im Verlauf rückgängig gemacht werden. Preisänderungen basieren auf dem MRP (ohne GST); GST, Verkaufspreis und Rabatt werden automatisch neu berechnet.",
     "eg": "z. B. {value}",
     "groups": {
@@ -4535,17 +4540,11 @@
       "choose": "Vorgang auswählen …",
       "value": "Wert",
       "select": "Auswählen…",
-      "replacing": "Bilder werden ersetzt …",
       "applying": "Wird angewendet…",
       "applyTo": "Auf {count, plural, one {{count} Produkt} other {{count} Produkte}} anwenden",
-      "progress": "Bild #{slot} wird ersetzt … {done} von {total}",
-      "progressSkipped": "Bild #{slot} wird ersetzt … {done} von {total} · {skipped} übersprungen",
       "inflateHint": "Erhöht die UVP (ohne GST) um den angegebenen Prozentsatz und berechnet anschließend die UVP inkl. GST, den Verkaufspreis (ohne GST) und den Verkaufspreis inkl. GST anhand des bestehenden Rabatts in % und des GST-Satzes jedes Produkts neu.",
       "discountHint": "Legt den Rabatt in % fest und berechnet die Verkaufspreise anhand der bestehenden UVP (ohne GST) neu.",
       "mrpHint": "Legt eine einheitliche UVP (ohne GST) für alle ausgewählten Produkte fest und berechnet alle abgeleiteten Preise neu. Für Produkte mit Festpreis verwenden.",
-      "lastChange": "Letzte Änderung: {label}",
-      "undo": "Rückgängig machen",
-      "undoing": "Wird rückgängig gemacht …",
       "blankClears": "Leer lassen, um den Wert zu löschen."
     },
     "unit": {
@@ -4605,18 +4604,11 @@
       "updateMessage": "Dadurch {count, plural, one {wird {count} Produkt} other {werden {count} Produkte}} aktualisiert. Sind Sie sicher?",
       "yesApply": "Ja, anwenden",
       "undoTitle": "Vorgang rückgängig machen?",
-      "undoMessage": "Dadurch werden die vorherigen Werte für „{label}“ bei allen betroffenen Produkten wiederhergestellt.",
       "yesUndo": "Ja, rückgängig machen",
       "clearMessage": "Dadurch wird der Wert bei {count, plural, one {{count} Produkt} other {{count} Produkten}} gelöscht. Sind Sie sicher?"
     },
-    "result": {
-      "applied": "{label} auf {count, plural, one {{count} Produkt} other {{count} Produkte}} angewendet.",
-      "appliedSkipped": "{label} auf {count, plural, one {{count} Produkt} other {{count} Produkte}} angewendet ({skipped} übersprungen – kein Bild an diesem Platz).",
-      "rolledBack": "„{label}“ rückgängig gemacht – {count, plural, one {{count} Produkt} other {{count} Produkte}} wiederhergestellt."
-    },
     "errors": {
       "load": "Laden fehlgeschlagen",
-      "imageUpdate": "Bildaktualisierung fehlgeschlagen",
       "rollback": "Rückgängigmachen fehlgeschlagen"
     },
     "empty": {
@@ -4640,6 +4632,121 @@
       "noun": "Vorgänge",
       "cleared": "gelöscht",
       "fromSiteControls": "erzwungen durch die Bestandsprüfung der Site Controls"
+    },
+    "jobs": {
+      "status": {
+        "queued": "Wartet",
+        "running": "Läuft",
+        "done": "Fertig",
+        "partial": "Teilweise fertig",
+        "failed": "Fehlgeschlagen"
+      },
+      "progress": "{processed} von {total}",
+      "failedCount": "{count, plural, one {{count} fehlgeschlagen} other {{count} fehlgeschlagen}}",
+      "failures": "Was fehlgeschlagen ist",
+      "moreFailures": "{count, plural, one {{count} weiterer Fehler; nur die ersten 50 sind aufgeführt.} other {{count} weitere Fehler; nur die ersten 50 sind aufgeführt.}}",
+      "more": "{count, plural, one {und {count} weitere} other {und {count} weitere}}",
+      "rollbackOf": "Zurücksetzen: {label}",
+      "categories": "{count, plural, one {{count} Kategorie} other {{count} Kategorien}}",
+      "brands": "{count, plural, one {{count} Marke} other {{count} Marken}}",
+      "started": "{label} wurde gestartet. Der Verlauf unten zeigt den Fortschritt.",
+      "startedSkipped": "{label} wurde gestartet. Der Verlauf unten zeigt den Fortschritt. {skipped, plural, one {{skipped} Produkt wurde übersprungen: Es hat an dieser Stelle kein Bild.} other {{skipped} Produkte wurden übersprungen: Sie haben an dieser Stelle kein Bild.}}",
+      "rollbackStarted": "„{label}“ wird zurückgesetzt. Der Verlauf unten zeigt den Fortschritt.",
+      "ended": {
+        "done": "„{label}“ ist fertig.",
+        "partial": "„{label}“ ist teilweise fertig: {count, plural, one {{count} fehlgeschlagen} other {{count} fehlgeschlagen}}. Der Verlauf nennt die Gründe.",
+        "failed": "„{label}“ ist fehlgeschlagen. Der Verlauf nennt den Grund."
+      },
+      "undoMessage": "Damit wird zurückgesetzt, was „{label}“ geändert hat. Das läuft im Hintergrund; der Verlauf zeigt den Fortschritt.",
+      "since": {
+        "overwrites": "Diese Änderung ist älter als die Prüfung auf spätere Bearbeitungen: Was seitdem bearbeitet wurde, wird ebenfalls überschrieben.",
+        "willStay": "{count, plural, one {{count} davon wurde seitdem geändert und bleibt, wie es ist.} other {{count} davon wurden seitdem geändert und bleiben, wie sie sind.}}",
+        "left": "{count, plural, one {{count} so belassen: seitdem geändert} other {{count} so belassen: seitdem geändert}}",
+        "list": "Seitdem geändert, daher so belassen",
+        "more": "{count, plural, one {{count} weiterer; nur die ersten 50 sind aufgeführt.} other {{count} weitere; nur die ersten 50 sind aufgeführt.}}"
+      },
+      "waitForIt": "Eine Änderung läuft noch. Die nächste kann starten, sobald sie fertig ist.",
+      "ownerOnlyTitle": "Nur für den Shop-Inhaber",
+      "ownerOnlyBody": "Sammeländerungen an Produkten, Kategorien und Marken kann nur der Shop-Inhaber vornehmen."
+    },
+    "taxonomy": {
+      "description": "Wählen Sie Kategorien oder Marken und wenden Sie eine Änderung auf alle an. Jede Änderung läuft im Hintergrund, steht im Verlauf und lässt sich zurücksetzen.",
+      "targetLabel": "Was geändert wird",
+      "targets": {
+        "products": "Produkte",
+        "categories": "Kategorien",
+        "brands": "Marken"
+      },
+      "filter": {
+        "categories": "Kategorien filtern",
+        "brands": "Marken filtern"
+      },
+      "search": {
+        "categories": "Kategorien suchen…",
+        "brands": "Marken suchen…"
+      },
+      "select": {
+        "categories": "Kategorien auswählen",
+        "brands": "Marken auswählen"
+      },
+      "none": {
+        "categories": "Keine Kategorie passt.",
+        "brands": "Keine Marke passt."
+      },
+      "selectFirst": {
+        "categories": "Zuerst Kategorien auswählen",
+        "brands": "Zuerst Marken auswählen"
+      },
+      "parent": "In {parent}",
+      "applyTo": {
+        "categories": "Auf {count, plural, one {{count} Kategorie} other {{count} Kategorien}} anwenden",
+        "brands": "Auf {count, plural, one {{count} Marke} other {{count} Marken}} anwenden"
+      },
+      "confirm": {
+        "categories": "Damit {count, plural, one {wird {count} Kategorie} other {werden {count} Kategorien}} im Hintergrund geändert. Der Verlauf zeigt den Fortschritt, und die Änderung lässt sich zurücksetzen, sobald sie fertig ist.",
+        "brands": "Damit {count, plural, one {wird {count} Marke} other {werden {count} Marken}} im Hintergrund geändert. Der Verlauf zeigt den Fortschritt, und die Änderung lässt sich zurücksetzen, sobald sie fertig ist.",
+        "clearCategories": "Damit wird der Wert bei {count, plural, one {{count} Kategorie} other {{count} Kategorien}} gelöscht, sodass wieder der Standard gilt. Das läuft im Hintergrund und lässt sich zurücksetzen.",
+        "clearBrands": "Damit wird der Wert bei {count, plural, one {{count} Marke} other {{count} Marken}} gelöscht, sodass wieder der Standard gilt. Das läuft im Hintergrund und lässt sich zurücksetzen."
+      },
+      "ops": {
+        "set_active": "Aktiv oder inaktiv",
+        "set_featured": "Hervorgehoben",
+        "set_seo_noindex": "Vor Suchmaschinen verbergen",
+        "set_display_order": "Anzeigereihenfolge",
+        "set_returns": "Rückgaben",
+        "set_replacement": "Ersatz",
+        "set_show_in_nav": "Im Menü anzeigen",
+        "set_listing_layout": "Listenansicht",
+        "set_default_tax_class": "Standard-Steuerklasse",
+        "set_default_shipping_class": "Standard-Versandklasse",
+        "set_default_handling_days": "Standard-Bearbeitungstage",
+        "set_default_gst_rate": "Standard-GST-Satz",
+        "set_default_hsn_code": "Standard-HSN-Code",
+        "set_cod_allowed": "Nachnahme",
+        "set_country_of_origin": "Herkunftsland",
+        "set_default_warranty_months": "Standardgarantie (Monate)",
+        "set_default_warranty_type": "Standard-Garantieart",
+        "set_default_lead_time_days": "Standard-Lieferzeit (Tage)"
+      },
+      "yes": "Ja",
+      "no": "Nein",
+      "allowed": "Erlaubt",
+      "notAllowed": "Nicht erlaubt",
+      "allowedDays": "Erlaubt, {days, plural, one {{days} Tag} other {{days} Tage}}",
+      "storeDefault": "Shop-Standard",
+      "clear": "Leeren (der Standard gilt)",
+      "layout": {
+        "grid": "Raster",
+        "table": "Tabelle"
+      },
+      "coldChain": "Kühlkette",
+      "windowDays": "Frist (Tage)",
+      "countryHint": "Zwei Buchstaben, zum Beispiel IN",
+      "hsnHint": "2 bis 8 Ziffern",
+      "hints": {
+        "activeCategories": "Wird eine Kategorie deaktiviert, gehen auch ihre Unterkategorien und deren Produkte aus dem Verkauf; beim erneuten Aktivieren kommt zurück, was dabei herausgenommen wurde.",
+        "activeBrands": "Wird eine Marke deaktiviert, gehen auch ihre Produkte aus dem Verkauf; beim erneuten Aktivieren kommt zurück, was dabei herausgenommen wurde."
+      }
     },
     "stock": {
       "sync": "Bestandssynchronisierung",
@@ -8013,6 +8120,16 @@
       "title": "Sie sind offline",
       "body": "Sie sind offline. Stellen Sie die Verbindung wieder her, um weiterzuarbeiten.",
       "retry": "Erneut versuchen"
+    },
+    "open": {
+      "opening": "Wird geöffnet…",
+      "inApp": "In der App geöffnet",
+      "inTab": "In Ihrem anderen Tab geöffnet",
+      "closeHint": "Wechseln Sie dorthin, um weiterzumachen. Diesen Tab können Sie schließen.",
+      "here": "Stattdessen hier öffnen",
+      "unsavedTitle": "Link öffnen?",
+      "unsaved": "Diese Seite hat ungespeicherte Änderungen. Sie gehen verloren, wenn Sie den Link öffnen.",
+      "leave": "Link öffnen"
     },
     "install": {
       "action": "App installieren",

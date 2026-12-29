@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { LayoutDashboard, Globe, Truck, Receipt, BookOpen, Landmark, CreditCard, Building2, Wallet, KeyRound, MessageSquare, FileText, Store, LayoutGrid, Server, PanelsTopLeft, BadgeCheck, User, Gift, Handshake } from 'lucide-react'
+import { LayoutDashboard, Globe, Truck, Receipt, BookOpen, Landmark, CreditCard, Building2, Wallet, KeyRound, MessageSquare, FileText, Store, LayoutGrid, Server, PanelsTopLeft, BadgeCheck, User, Gift, Handshake, LifeBuoy } from 'lucide-react'
 import type { ServiceType } from '@/lib/tenant-registry'
 
 export interface NavItem {
@@ -67,6 +67,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/billing', label: 'console.nav.billing', icon: CreditCard, requires: 'store' },
       { href: '/dashboard/business', label: 'console.nav.verification', icon: Building2 },
       { href: '/dashboard/licences', label: 'console.nav.licences', icon: BadgeCheck, requires: 'store', indiaOnly: true },
+      { href: '/dashboard/problems', label: 'console.nav.problems', icon: LifeBuoy },
     ],
   },
 ]

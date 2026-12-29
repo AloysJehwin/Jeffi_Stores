@@ -74,6 +74,179 @@
       "footer": "{brand}. Esta é uma mensagem de segurança automática. Não responda."
     }
   },
+  "support": {
+    "tabs": {
+      "inbox": "Caixa de entrada",
+      "incidents": "Incidentes"
+    },
+    "conversation": {
+      "translateReply": "Traduzir para {language}",
+      "translateFailed": "Não foi possível traduzir a resposta. Tente novamente ou envie-a como está."
+    },
+    "incidents": {
+      "title": "Incidentes",
+      "new": "Novo incidente",
+      "noun": "incidentes",
+      "views": "Estados dos incidentes",
+      "viewOpen": "Abertos",
+      "viewAll": "Todos",
+      "search": "Buscar título ou #número",
+      "filters": "Filtros",
+      "showResults": "Ver resultados",
+      "any": "Qualquer",
+      "loadError": "Não foi possível carregar os incidentes.",
+      "saveError": "Não foi possível salvar o incidente.",
+      "uploadError": "Não foi possível enviar o arquivo.",
+      "emptyOpenTitle": "Nenhum incidente aberto",
+      "emptyOpenBody": "Quando clientes escreverem sobre algo que não funciona, reporte a partir da conversa e ele aparecerá aqui.",
+      "emptyTitle": "Nenhum incidente encontrado",
+      "emptyBody": "Tente outro estado, filtro ou busca.",
+      "edit": "Editar incidente",
+      "status": {
+        "new": "Novo",
+        "investigating": "Em análise",
+        "fixing": "Em correção",
+        "fixed": "Corrigido",
+        "closed": "Fechado"
+      },
+      "severity": {
+        "critical": "Crítico",
+        "major": "Grave",
+        "minor": "Leve"
+      },
+      "area": {
+        "storefront": "Loja online",
+        "checkout": "Finalizar compra",
+        "payments": "Pagamentos",
+        "orders": "Pedidos",
+        "admin": "Administração da loja",
+        "messages": "Mensagens",
+        "domains": "Domínios",
+        "billing": "Cobrança",
+        "other": "Outro"
+      },
+      "span": {
+        "minutes": "{m} min",
+        "hours": "{h} h {m} min",
+        "days": "{d} d {h} h"
+      },
+      "cards": {
+        "open": "Incidentes abertos",
+        "critical": "{count, plural, one {{count} crítico} many {{count} críticos} other {{count} críticos}}",
+        "toAnswer": "Tempo de resposta",
+        "toFix": "Tempo de correção",
+        "window": "Mediana, últimos 30 dias"
+      },
+      "list": {
+        "reports": "{count, plural, one {{count} relato} many {{count} relatos} other {{count} relatos}}"
+      },
+      "form": {
+        "editTitle": "Editar incidente #{number}",
+        "withReports": "{count, plural, one {Com {count} relato} many {Com {count} relatos} other {Com {count} relatos}}",
+        "create": "Criar incidente",
+        "title": "Título",
+        "titleHint": "Quem relatou vê este título no próprio portal.",
+        "titleExample": "Por exemplo: o pagamento falha ao finalizar a compra",
+        "severity": "Gravidade",
+        "area": "O que foi afetado",
+        "detail": "Detalhes para a equipe",
+        "owner": "Responsável",
+        "state": "Estado"
+      },
+      "facts": {
+        "firstReport": "Primeiro relato",
+        "told": "Pessoas avisadas"
+      },
+      "reports": {
+        "title": "Relatos ({count})",
+        "empty": "Nenhum relato ainda. Adicione um a partir de uma conversa da caixa de entrada.",
+        "openConversation": "Abrir a conversa com {name}",
+        "remove": "Remover o relato de {name}",
+        "told": "Avisado",
+        "sending": "Enviando",
+        "failed": "Não entregue"
+      },
+      "timeline": {
+        "title": "Linha do tempo",
+        "empty": "Nada ainda.",
+        "note": "Nota interna",
+        "notePlaceholder": "Adicione uma nota interna. Os clientes nunca a veem.",
+        "addNote": "Adicionar nota",
+        "attach": "Anexar um arquivo",
+        "uploading": "Enviando…",
+        "attachHint": "Imagens e documentos de até 10 MB, vídeos de até 25 MB e mensagens de voz de até 16 MB.",
+        "opened": "{who} abriu o incidente",
+        "status": "{who} mudou o estado de {from} para {to}",
+        "severity": "{who} mudou a gravidade para {to}",
+        "owner": "{who} definiu {name} como responsável",
+        "ownerNone": "{who} removeu o responsável",
+        "edit": "{who} editou {field}",
+        "fields": {
+          "title": "o título",
+          "area": "a área afetada",
+          "detail": "os detalhes"
+        },
+        "report": "{who} adicionou o relato de {name}",
+        "unreport": "{who} removeu o relato de {name}",
+        "file": "{who} anexou um arquivo",
+        "notify": "{who} avisou quem relatou: {sent} enviados, {failed} não entregues, {refused} sem contato",
+        "ownerNote": "{who} adicionou detalhes",
+        "ownerFile": "{who} adicionou um arquivo",
+        "noted": "{who} adicionou uma nota"
+      },
+      "media": {
+        "title": "O que a pessoa enviou",
+        "include": "{count, plural, one {Adicionar o arquivo enviado} many {Adicionar os {count} arquivos enviados} other {Adicionar os {count} arquivos enviados}}",
+        "notKept": "Só o nome foi guardado, não o arquivo.",
+        "open": "Abrir {name}",
+        "tooLarge": "{name} é grande demais. Imagens e documentos podem ter até 10 MB, vídeos até 25 MB e mensagens de voz até 16 MB.",
+        "unsupported": "Não é possível adicionar {name}. Use uma imagem, um vídeo, uma mensagem de voz ou um arquivo PDF, de texto, CSV, JSON, ZIP, Word ou Excel.",
+        "kind": {
+          "image": "Imagem",
+          "video": "Vídeo",
+          "audio": "Áudio",
+          "document": "Documento"
+        }
+      },
+      "notify": {
+        "open": "Avisar quem relatou",
+        "title": "Avisar que #{number} foi corrigido",
+        "intro": "Cada pessoa que relatou recebe esta mensagem uma vez, no canal em que escreveu. Onde as 24 horas do WhatsApp já passaram, ela vai como o modelo de suporte aprovado.",
+        "message": "Mensagem",
+        "messageHint": "Todos recebem as mesmas palavras. Edite antes de enviar.",
+        "defaultText": "Boa notícia: o problema que você nos contou (#{number} {title}) foi corrigido. Obrigado por avisar. Se ainda o vir, é só responder aqui.",
+        "who": "Quem recebe",
+        "nobody": "Todos já foram avisados.",
+        "again": "{count, plural, one {Enviar de novo para {count} pessoa já avisada} many {Enviar de novo para {count} pessoas já avisadas} other {Enviar de novo para {count} pessoas já avisadas}}",
+        "send": "{count, plural, one {Enviar para {count} pessoa} many {Enviar para {count} pessoas} other {Enviar para {count} pessoas}}",
+        "sending": "Enviando…",
+        "sendError": "Não foi possível enviar a mensagem.",
+        "viaTemplate": "{channel} · modelo (24 horas passaram)",
+        "unreachable": "Sem forma de contato",
+        "pending": "{count, plural, one {Está corrigido. {count} pessoa ainda não foi avisada.} many {Está corrigido. {count} pessoas ainda não foram avisadas.} other {Está corrigido. {count} pessoas ainda não foram avisadas.}}",
+        "allTold": "Está corrigido e todos que relataram foram avisados."
+      },
+      "suggest": {
+        "title": "Várias pessoas escreveram sobre a mesma coisa",
+        "line": "{count, plural, one {{count} pessoa escreveu sobre: {words}} many {{count} pessoas escreveram sobre: {words}} other {{count} pessoas escreveram sobre: {words}}}",
+        "show": "Mostrar",
+        "hide": "Ocultar",
+        "create": "Abrir incidente",
+        "dismiss": "Ocultar esta sugestão"
+      },
+      "report": {
+        "button": "Reportar como incidente",
+        "whatTheyWrote": "O que {name} escreveu",
+        "excerptHint": "Fica guardado com o relato. Encurte se quiser.",
+        "openOnes": "Incidentes abertos, os mais parecidos primeiro",
+        "noneOpen": "Nenhum incidente aberto. Crie um novo.",
+        "addHere": "Adicionar aqui",
+        "added": "Adicionado ao incidente #{number}.",
+        "already": "Esta conversa já está no incidente #{number}.",
+        "openIncident": "Abrir #{number}"
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Visualização do site",
     "yourStore": "Sua loja",

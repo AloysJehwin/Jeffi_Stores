@@ -27,6 +27,11 @@ beforeEach(() => {
   region.getStoreRegion.mockResolvedValue(undefined)
 })
 
+// A finished product job that saved before-values.
+const done = {
+  id: '22222222-2222-4222-8222-222222222222', operation: 'set_discount', value: '10', product_count: 2, applied_by: null, applied_at: '2026-12-24T10:00:00Z',
+  rolled_back_at: null, status: 'done', processed: 2, total: 2, kept: true, sample_names: ['Bolt'], later_ops: 0,
+}
 const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 describe('set_selling_unit', () => {
@@ -191,11 +196,42 @@ describe('Controls previews abroad', () => {
   it("tells when an undone change ran on the store's clock", async () => {
     region.getStoreRegion.mockResolvedValue(GERMANY)
     db.queryMany.mockResolvedValueOnce([
-      { id: '22222222-2222-4222-8222-222222222222', operation: 'set_discount', value: '10', product_count: 2, applied_by: 'Ana', applied_at: '2026-12-24T23:30:00Z', rolled_back_at: null, sample_names: ['Bolt'], later_ops: 0 },
+      { ...done, applied_by: 'Ana', applied_at: '2026-12-24T23:30:00Z' },
     ])
     const r = (await rollback.handler({})) as any
     expect(r.proposed).toBe(true)
     expect(r.confirmation).toContain('applied 25 Dec, 0:30')
     expect(JSON.stringify(r.ui_blocks)).toContain('25 Dec, 0:30 by Ana')
+  })
+})
+
+describe('Controls rollback proposals', () => {
+  const rollback = CONTROLS_TOOLS.find(t => t.name === 'propose_rollback_bulk_update')!
+
+  it('reads product jobs alone, and waits for a running one to finish', async () => {
+    db.queryMany.mockResolvedValueOnce([{ ...done, status: 'running', processed: 40, total: 120 }])
+    const r = (await rollback.handler({})) as any
+    expect(r.proposed).toBe(false)
+    expect(r.info).toMatch(/is still running \(40 of 120\)\. It can be rolled back once it has finished\.$/)
+    expect(db.queryMany.mock.calls[0][0]).toContain("l.target = 'products'")
+  })
+
+  it('offers nothing for a job that changed nothing', async () => {
+    db.queryMany.mockResolvedValueOnce([{ ...done, status: 'failed', kept: false }])
+    const r = (await rollback.handler({})) as any
+    expect(r.proposed).toBe(false)
+    expect(r.info).toMatch(/changed nothing, so there is nothing to roll back\.$/)
+  })
+
+  it('lists only finished, rollable older jobs after one already rolled back', async () => {
+    db.queryMany.mockResolvedValueOnce([
+      { ...done, rolled_back_at: '2026-12-26T10:00:00Z' },
+      { ...done, id: '33333333-3333-4333-8333-333333333333', status: 'running' },
+      { ...done, id: '44444444-4444-4444-8444-444444444444', kept: false },
+      { ...done, id: '55555555-5555-4555-8555-555555555555' },
+    ])
+    const r = (await rollback.handler({})) as any
+    expect(r.proposed).toBe(false)
+    expect(r.recent.map((x: any) => x.logId)).toEqual(['55555555-5555-4555-8555-555555555555'])
   })
 })

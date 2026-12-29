@@ -143,6 +143,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'dashboard:read',
   },
   {
+    id: 'card_alerts',
+    name: 'Card limit messages',
+    path: '/api/cron/card-alerts',
+    method: 'GET',
+    intervalMs: 15 * MIN,
+    intervalLabel: 'every 15 min',
+    startDelayMs: 4 * MIN,
+    lockTtlMs: 14 * MIN,
+    tenantScope: 'dashboard:read',
+  },
+  {
     id: 'provisioning_worker',
     name: 'Provisioning worker',
     path: '/api/internal/provisioning/worker',
@@ -447,6 +458,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     startDelayMs: 795 * SEC,
     lockTtlMs: 55 * SEC,
     tenantScope: 'products:read',
+  },
+  {
+    // A Controls job left behind by a restart (or past its first stretch) goes on from its last slice.
+    id: 'controls_jobs',
+    name: 'Controls bulk-change jobs',
+    path: '/api/cron/controls-jobs',
+    method: 'GET',
+    intervalMs: MIN,
+    intervalLabel: 'every 1 min',
+    startDelayMs: 810 * SEC,
+    lockTtlMs: 55 * SEC,
+    tenantScope: 'controls:read',
   },
   {
     id: 'amazon_status',

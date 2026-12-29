@@ -574,6 +574,16 @@
       "clickAnything": "Clique em qualquer item na tela para selecioná-lo. Clique duas vezes no texto para digitar diretamente."
     }
   },
+  "note": {
+    "more": "Mais",
+    "less": "Menos",
+    "close": "Fechar nota"
+  },
+  "recordTop": {
+    "details": "Detalhes",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Detalhes: mais {count}"
+  },
   "warnings": {
     "flammable": "INFLAMÁVEL",
     "hazardous": "PERIGOSO",

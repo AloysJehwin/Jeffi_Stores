@@ -16,7 +16,7 @@ export function BrowserFrame({
 }) {
   const t = useTranslations('controller.ecom')
   return (
-    <figure className={`rounded-[1.25rem] sm:rounded-[2rem] overflow-hidden org-chrome border border-border-secondary shadow-xl shadow-black/[0.08] ${className}`}>
+    <figure className={`rounded-2xl sm:rounded-3xl overflow-hidden org-chrome border border-border-secondary shadow-xl shadow-black/[0.08] ${className}`}>
       <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 h-10 sm:h-14">
         <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-burgundy)' }} />
         <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-gold)' }} />

@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { cardCls, cardTitleCls } from './surface'
 
 // Page-shaped loading pieces in the console's own frame (PageHeader, Card, sand tables): real headings,
 // labels and column names at once, shimmer only where data goes. Server-safe.
@@ -22,13 +23,21 @@ export function ConsoleLoading({ eyebrow, title, description, actions, children 
   )
 }
 
+/** PageHeader's shape. A page with a menu group (`eyebrow`) sits under Overview, so its way back reads the same. */
 export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: { eyebrow?: string; title?: string; description?: string; actions?: ReactNode }) {
+  const t = useTranslations('controller.ecom')
   return (
-    <div className="mb-8">
+    <div className="mb-8 max-md:mb-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          {eyebrow && <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted mb-1">{eyebrow}</div>}
-          {title ? <h1 className="font-display text-3xl sm:text-4xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-9 w-64 max-w-full" />}
+          {eyebrow && (
+            <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 break-words text-sm text-foreground-muted">
+              <span>{t('console.nav.overview')}</span>
+              <span aria-hidden className="org-gold-text">/</span>
+              <span>{eyebrow}</span>
+            </div>
+          )}
+          {title ? <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground leading-tight break-words">{title}</h1> : <Sk className="my-1 h-8 w-64 max-w-full" />}
           {description && <p className="text-sm text-foreground-secondary mt-2 max-w-2xl">{description}</p>}
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2 flex-shrink-0">{actions}</div>}
@@ -41,8 +50,8 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
 /** A Card with its real title; placeholder lines unless you pass your own. */
 export function CardLoading({ title, className = '', children }: { title?: string; className?: string; children?: ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 ${className}`}>
-      {title && <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-4">{title}</h2>}
+    <section className={`${cardCls} ${className}`}>
+      {title && <h2 className={`${cardTitleCls} mb-4`}>{title}</h2>}
       {children ?? <LinesLoading />}
     </section>
   )
@@ -130,12 +139,12 @@ export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]'
 export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700px]' }: { columns: string[]; rows?: number; minWidth?: string }) {
   return (
     <>
-    <CardRowsLoading rows={rows} className="overflow-hidden rounded-[1.5rem] border border-border-default bg-surface-elevated" />
-    <div className="rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto max-sm:hidden">
+    <CardRowsLoading rows={rows} className="overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated" />
+    <div className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated overflow-x-auto max-sm:hidden">
       <table className={`w-full text-sm ${minWidth}`}>
         <thead>
           <tr className="bg-surface-secondary text-start">
-            {columns.map(h => <th key={h} className="px-4 py-3 text-xs font-semibold text-foreground-muted uppercase tracking-widest">{h}</th>)}
+            {columns.map(h => <th key={h} className="px-4 py-3 text-xs font-semibold text-foreground-muted">{h}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -160,8 +169,8 @@ export function TilesLoading({ labels, cols = 'grid-cols-2 xl:grid-cols-4' }: { 
   return (
     <div className={`grid gap-4 ${cols}`}>
       {labels.map(l => (
-        <div key={l} className="rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-          <div className="text-xs text-foreground-muted uppercase tracking-widest mb-2">{l}</div>
+        <div key={l} className="rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+          <div className="text-xs text-foreground-muted mb-2">{l}</div>
           <Sk className="h-7 w-28 max-w-full sm:h-8" />
         </div>
       ))}

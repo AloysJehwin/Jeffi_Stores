@@ -38,7 +38,7 @@ export default function PackingSlipsDemo() {
               <Head title={t('apps.demos.packingSlips.stepOrder')} />
               <div className="space-y-2">
                 <Show when={beat >= 1}>
-                  <div className={clsx('rounded-[1.125rem] border-2', beat >= 3 ? 'ecom-accent-border' : 'border-transparent')}>
+                  <div className={clsx('rounded-2xl border-2', beat >= 3 ? 'ecom-accent-border' : 'border-transparent')}>
                     <Row lead={<Tile kind="headphones" />} title="#1043 · Ananya Iyer" sub={`${t('apps.demos.packingSlips.items')}: 1`} right={<Chip tone="warn">{t('apps.demos.packingSlips.packing')}</Chip>} />
                   </div>
                 </Show>

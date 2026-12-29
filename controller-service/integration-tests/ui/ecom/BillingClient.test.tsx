@@ -99,10 +99,10 @@ describe('BillingClient', () => {
     expect(screen.getByRole('link', { name: /Plan & servers/ })).toHaveAttribute('href', '/dashboard/compute')
   })
 
-  it('asks the owner to approve a created subscription on Razorpay', () => {
+  it('asks the owner to pay for a created subscription on Razorpay', () => {
     view({ overview: overview({ current: { ...overview().current, status: 'created', checkoutUrl: 'https://rzp.io/approve' } }) })
     expect(screen.getByText('Awaiting approval', { selector: 'span.rounded-full' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Approve payment' })).toHaveAttribute('href', 'https://rzp.io/approve')
+    expect(screen.getByRole('link', { name: 'Pay now' })).toHaveAttribute('href', 'https://rzp.io/approve')
   })
 
   it('offers to update the payment method after a failed charge', () => {

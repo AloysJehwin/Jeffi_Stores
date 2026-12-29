@@ -1181,10 +1181,6 @@
       "description": "Buat produk baru di persediaan Anda"
     },
     "edit": {
-      "errorTitle": "Halaman edit produk tidak dapat dimuat",
-      "errorBody": "Terjadi kesalahan tak terduga saat menampilkan halaman ini.",
-      "reference": "Referensi: {digest}",
-      "reload": "Muat ulang",
       "title": "Edit Produk",
       "draftTitle": "Edit Draf",
       "draftTitleNamed": "Edit Draf · {name}",
@@ -1381,6 +1377,16 @@
       "units": {
         "same": "{count, plural, =1 {Berlaku untuk satu-satunya varian} other {Sama untuk semua {count} varian}}",
         "different": "Dijual dalam satuan yang berbeda: lihat varian di bawah"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "Harga katalog {price}",
+        "exGst": "{price} tanpa GST",
+        "listedOnline": "{qty} ditayangkan online",
+        "shelves": "Di rak",
+        "notPlaced": "{qty} belum ditaruh di rak",
+        "allPlaced": "Semua sudah di rak",
+        "shipping": "Pengiriman"
       },
       "stockNotAssigned": "Produk telah dipublikasikan, tetapi stok yang ada belum ditetapkan: {error} Anda dapat membuka kembali formulir edit produk dan menetapkan stok lagi.",
       "ai": {
@@ -3021,6 +3027,7 @@
       "matching": "yang sesuai dengan filter",
       "allProducts": "semua produk",
       "acrossAll": "di seluruh produk",
+      "totalsFailed": "Total tidak dapat dihitung.",
       "actions": "Tindakan",
       "noMatch": "Tidak ada produk yang sesuai dengan filter ini",
       "noneInStock": "Tidak ada produk yang tersedia",
@@ -7396,6 +7403,11 @@
       "title": "Hapus lokasi?",
       "message": "Tidak boleh ada stok yang ditetapkan."
     },
+    "rackDelete": {
+      "button": "Hapus rak",
+      "title": "Hapus rak {rack}?",
+      "message": "Tingkat rak dan binnya ikut terhapus. Rak yang masih berisi stok tidak bisa dihapus."
+    },
     "chips": {
       "warehouse": "Gudang",
       "noWarehouses": "Belum ada gudang",
@@ -7473,7 +7485,6 @@
       "notesPlaceholder": "mis. Khusus barang pecah belah"
     },
     "stock": {
-      "unit": "unit",
       "selectDestination": "Pilih tujuan",
       "selectBatch": "Pilih minimal satu batch untuk dipindahkan",
       "invalidQty": "Masukkan jumlah yang valid",
@@ -7494,9 +7505,20 @@
       "totalToMove": "Total yang dipindahkan: <b>{amount} {unit}</b>",
       "qtyWithUnit": "Jml ({unit})"
     },
+    "placement": {
+      "pieces": "pcs",
+      "placed": "Di semua rak: {shelved} dari {stock}",
+      "notPlaced": "{amount} belum ditempatkan",
+      "overStock": "Rak berisi {amount} lebih banyak dari stok",
+      "empty": "Kosong",
+      "batchMissing": "Batch belum ada",
+      "remove": "Hapus entri kosong",
+      "removeTitle": "Hapus entri kosong ini?",
+      "removeMessage": "Tidak ada barang ini di tingkat rak ini. Hanya entrinya yang dihapus; produk dan stoknya tetap ada.",
+      "onlyFree": "Hanya {amount} yang belum ditempatkan"
+    },
     "assign": {
       "selectProduct": "Pilih produk terlebih dahulu",
-      "onlyUnallocated": "Hanya {amount} {unit} yang belum dialokasikan",
       "title": "Tetapkan stok ke <loc>{code}</loc>",
       "productSku": "Produk / SKU",
       "searchPlaceholder": "Cari produk atau SKU…",

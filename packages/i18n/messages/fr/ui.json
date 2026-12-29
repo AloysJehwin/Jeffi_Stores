@@ -574,6 +574,16 @@
       "clickAnything": "Cliquez sur un élément du canevas pour le sélectionner. Double-cliquez sur du texte pour le modifier directement."
     }
   },
+  "note": {
+    "more": "Plus",
+    "less": "Moins",
+    "close": "Fermer la note"
+  },
+  "recordTop": {
+    "details": "Détails",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Détails : {count} de plus"
+  },
   "warnings": {
     "flammable": "INFLAMMABLE",
     "hazardous": "DANGEREUX",

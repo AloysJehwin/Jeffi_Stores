@@ -22,9 +22,11 @@ export interface WidgetHost {
   layouts: string
   /** Without one a card keeps the page's own values; its name, look, size and place can change. */
   catalog: boolean
+  /** Named boards of a section, as admin/analytics/dashboards keeps them; without it a section has none. */
+  boards?: string
 }
 
-const STORE_ADMIN: WidgetHost = { layouts: '/api/admin/analytics/layouts', catalog: true }
+const STORE_ADMIN: WidgetHost = { layouts: '/api/admin/analytics/layouts', catalog: true, boards: '/api/admin/analytics/dashboards' }
 export const WidgetHostContext = createContext<WidgetHost>(STORE_ADMIN)
 export const useWidgetHost = () => useContext(WidgetHostContext)
 

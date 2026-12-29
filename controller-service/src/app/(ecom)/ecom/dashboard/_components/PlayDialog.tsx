@@ -206,10 +206,10 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8" role="dialog" aria-modal="true" aria-label={t('play.title')}>
       <motion.div className="fixed inset-0" style={{ background: 'rgb(36 20 24 / 0.45)' }} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} />
-      <div className="relative w-full min-w-0 max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 shadow-2xl animate-toast-in motion-reduce:animate-none">
+      <div className="relative w-full min-w-0 max-w-2xl rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated p-6 max-md:p-4 shadow-2xl animate-toast-in motion-reduce:animate-none">
         <span aria-hidden className="ecom-zari absolute inset-x-6 -top-px block" />
         <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="absolute end-4 top-4 rounded-full p-2 max-sm:p-3.5 ecom-hover"><X className="w-4 h-4" /></button>
-        <h2 className="pe-12 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('play.title')}</h2>
+        <h2 className="pe-12 text-base font-semibold text-foreground">{t('play.title')}</h2>
         <p className="mt-1 pe-12 text-lg font-semibold [overflow-wrap:anywhere]">
           {target.kind === 'message' ? <>{target.name || target.slug} <span className="text-sm font-normal text-foreground-muted capitalize">· {target.channel === 'email' ? t('messaging.email') : target.channel}</span></> : <>{target.name || target.design} <span className="text-sm font-normal text-foreground-muted">· {t('play.design')}</span></>}
         </p>
@@ -312,9 +312,9 @@ export default function PlayDialog({ target, prices, seller, onClose }: {
           <details className="rounded-lg border border-border-default bg-surface">
             <summary className="cursor-pointer select-none px-4 py-2 text-xs font-semibold text-foreground-secondary">{t('play.curl')}</summary>
             <div className="relative px-4 pb-4">
-              <pre dir="ltr" className="overflow-x-auto rounded-md org-band p-3 pe-10 rtl:ps-10 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
+              <pre dir="ltr" className="overflow-x-auto rounded-lg org-band p-3 pe-10 rtl:ps-10 text-[11.5px] leading-relaxed"><code>{curl}</code></pre>
               <button type="button" aria-label={t('play.copyCurl')} onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
-                className="absolute end-6 top-2 rounded-md bg-white/10 p-1.5 max-md:p-[9px] text-[var(--org-band-text)] transition-colors hover:bg-white/20">
+                className="absolute end-6 top-2 rounded-lg bg-white/10 p-1.5 max-md:p-[9px] text-[var(--org-band-text)] transition-colors hover:bg-white/20">
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>

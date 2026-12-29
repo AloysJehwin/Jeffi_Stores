@@ -6,9 +6,9 @@ import { mailFor } from '@/lib/email/recipient'
 import { getShowcaseById, resumeShowcase, tenantIsUnbilled, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseHost } from '@/lib/showcase/host'
-import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
+import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { getOpenLine, type BillingLine } from '@controller/lib/billing/lines'
-import { addLine, type ChangeResult } from '@controller/lib/billing/subscription'
+import { applyChange, type ChangeResult, type LineInput } from '@controller/lib/billing/subscription'
 
 // Showcase hosting: free for SHOWCASE_TRIAL_DAYS from the first publish, then a showcase_site line (₹200/month) on the
 // workspace's subscription. The billing handler (lib/billing/webhook.ts) extends paid_until on each charge and brings
@@ -92,8 +92,9 @@ async function payer(site: ShowcaseSiteRow) {
   return { email: owner?.email ?? '', name: owner?.name ?? null }
 }
 
-/** Put the site on the workspace's subscription (from its trial end while it lasts). */
-export async function addShowcaseToSubscription(siteId: string): Promise<ShowcaseCharge> {
+/** Put the site on the workspace's subscription (from its trial end while it lasts). `languages`: the Multilingual
+ *  add-on joins the same change (one approval) and starts with the site's first charge. */
+export async function addShowcaseToSubscription(siteId: string, opts: { languages?: boolean } = {}): Promise<ShowcaseCharge> {
   const site = await getShowcaseById(siteId)
   if (!site) return { ok: false, code: 'not_found', error: 'Site not found.', site: null }
   if (site.status === 'draft' || !site.publishedAt) return { ok: false, code: 'draft', error: 'Publish the site first: its trial is free.', site }
@@ -106,10 +107,13 @@ export async function addShowcaseToSubscription(siteId: string): Promise<Showcas
     return { ok: true, charged: false, resumed: false, site: (await getShowcaseById(site.id)) ?? site }
   }
   const trial = site.trialEndsAt && Date.parse(site.trialEndsAt) > Date.now() ? site.trialEndsAt : null
-  const r: ChangeResult = await addLine(tenantId, { kind: 'showcase_site', ref: site.id, trialEndsAt: trial }, await payer(site))
+  const lines: LineInput[] = [{ kind: 'showcase_site', ref: site.id, trialEndsAt: trial }]
+  if (opts.languages) lines.push({ kind: 'showcase_multilingual', ref: site.id, trialEndsAt: trial })
+  const r: ChangeResult = await applyChange(tenantId, { add: lines }, await payer(site))
   const after = (await getShowcaseById(site.id)) ?? site
   if (r.status === 'checkout' || r.status === 'scheduled') {
-    return { ok: false, code: 'checkout', error: `Approve ₹${SHOWCASE_PRICE_INR}/month on your subscription to keep ${showcaseHost(site.slug)} online.`, site: after, checkoutUrl: r.checkoutUrl ?? undefined }
+    const monthly = SHOWCASE_PRICE_INR + (opts.languages ? SHOWCASE_MULTILINGUAL_PRICE_INR : 0)
+    return { ok: false, code: 'checkout', error: `Pay ₹${monthly}/month on your subscription to keep ${showcaseHost(site.slug)} live.`, site: after, checkoutUrl: r.checkoutUrl ?? undefined }
   }
   return { ok: true, charged: false, resumed: false, site: after }
 }
@@ -123,11 +127,11 @@ export async function payShowcaseNow(siteId: string): Promise<ShowcaseCharge> {
 }
 
 /** Back online from the console: free while hosting is paid, else it goes on the subscription first. */
-export async function goLiveShowcase(siteId: string): Promise<ShowcaseCharge> {
+export async function goLiveShowcase(siteId: string, opts: { languages?: boolean } = {}): Promise<ShowcaseCharge> {
   const first = await resumeShowcase(siteId)
   if (first.ok) return { ok: true, charged: false, resumed: true, site: first.site }
   if (first.code !== 'payment_due') return { ok: false, code: first.code, error: first.error, site: first.site ?? null }
-  const added = await addShowcaseToSubscription(siteId)
+  const added = await addShowcaseToSubscription(siteId, opts)
   if (!added.ok) return added
   const live = await resumeShowcase(siteId)
   if (live.ok) return { ok: true, charged: false, resumed: true, site: live.site }

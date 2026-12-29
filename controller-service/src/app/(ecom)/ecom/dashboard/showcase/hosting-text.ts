@@ -39,7 +39,7 @@ export function hostingText(t: T, locale: string, s: ShowcaseConsoleState, kind:
     case 'trial':
       return {
         label: s.trialEndsAt ? t('showcase.hosting.freeUntil', { date: day(s.trialEndsAt) }) : t('showcase.hosting.free'),
-        detail: kind === 'trial' ? t('showcase.hosting.setUpToKeep') : t('showcase.hosting.autopaySetAfter', { price: showcasePrice(s.priceInr) }),
+        detail: kind === 'trial' ? t('showcase.hosting.setUpToKeep') : t('showcase.hosting.autopaySetAfter', { price: showcasePrice(s.monthlyInr) }),
       }
     default:
       return {

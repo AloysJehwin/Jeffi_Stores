@@ -10,10 +10,10 @@ import { controllerApi } from '@/lib/i18n/api-text'
 export const dynamic = 'force-dynamic'
 
 // One Showcase site's console page: its status and hosting (GET); publish, pause, resume, autopay and Pay now
-// (POST { action }). Only the site's owner. Hosting is a line on the workspace's subscription: when the owner has to
+// (POST { action, languages? }: languages takes the Multilingual add-on along when the site goes on the subscription). Only the site's owner. Hosting is a line on the workspace's subscription: when the owner has to
 // approve it, the answer is 402 with a checkoutUrl. Otherwise every answer is the page's fresh state.
 
-const Schema = z.object({ action: z.enum(['publish', 'pause', 'resume', 'autopay', 'renew_on', 'renew_off', 'pay']) })
+const Schema = z.object({ action: z.enum(['publish', 'pause', 'resume', 'autopay', 'renew_on', 'renew_off', 'pay']), languages: z.boolean().optional() })
 
 function failed(r: Extract<ShowcaseCharge, { ok: false }>) {
   if (r.code === 'checkout') return NextResponse.json({ error: r.error, checkoutUrl: r.checkoutUrl ?? null }, { status: 402 })
@@ -43,18 +43,20 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (!site) return NOT_FOUND()
 
   const action = parsed.data.action
+  const opts = { languages: parsed.data.languages === true }
   let r: ShowcaseCharge | null = null
   if (action === 'publish') {
     const p = await publishShowcase(site.id)
     if (!p.ok && p.code !== 'payment_due') return NextResponse.json({ error: p.error }, { status: 409 })
     if (!p.ok) r = await goLiveShowcase(site.id)
-  } else if (action === 'resume') r = await goLiveShowcase(site.id)
+  } else if (action === 'resume') r = await goLiveShowcase(site.id, opts)
   else if (action === 'pause') await pauseShowcase(site.id, 'owner')
   else if (action === 'pay') r = await payShowcaseNow(site.id)
-  else if (action === 'autopay' || action === 'renew_on') r = await addShowcaseToSubscription(site.id)
+  else if (action === 'autopay' || action === 'renew_on') r = await addShowcaseToSubscription(site.id, opts)
   else if (site.tenantId) {
-    // renew_off: the site leaves the subscription at the end of the paid cycle.
-    await applyChange(site.tenantId, { remove: [{ kind: 'showcase_site', ref: site.id }] }, { email: ctx.owner.email, name: ctx.owner.name })
+    // renew_off: the site and its languages leave the subscription at the end of the paid cycle.
+    const remove = [{ kind: 'showcase_site' as const, ref: site.id }, { kind: 'showcase_multilingual' as const, ref: site.id }]
+    await applyChange(site.tenantId, { remove }, { email: ctx.owner.email, name: ctx.owner.name })
   }
   if (r && !r.ok) return failed(r)
   const fresh = await getOwnedShowcase(site.id, ctx.owner.id)

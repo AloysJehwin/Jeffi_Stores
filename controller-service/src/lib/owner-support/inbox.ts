@@ -258,15 +258,15 @@ export async function listPeople(i: PeopleInput): Promise<InboxListResponse> {
 // ---- one person ----
 
 /** Every conversation of the person `anchorId` belongs to (either kind), newest first. */
-async function personItems(anchorId: string): Promise<Row[]> {
+async function personItems(anchorId: string, ids?: string[]): Promise<Row[]> {
   const args: unknown[] = []
   const add = binder(args)
   const items = itemsCte(add, null)
-  const id = add(anchorId)
+  const where = ids ? `i.id = ANY(${add(ids)}::uuid[])` : `i.person_key = (SELECT x.person_key FROM items x WHERE x.id = ${add(anchorId)}::uuid LIMIT 1)`
   const r = await pool().query(
     `WITH ${items}
      SELECT i.* FROM items i
-      WHERE i.person_key = (SELECT x.person_key FROM items x WHERE x.id = ${id}::uuid LIMIT 1)
+      WHERE ${where}
       ORDER BY i.sort_at DESC, i.id DESC`,
     args
   )
@@ -343,9 +343,15 @@ const closed = (channel: SupportChannel, refusal: ChannelState['refusal']): Chan
 })
 const open = (channel: SupportChannel): ChannelState => ({ ...closed(channel, null), reachable: true })
 
+/** Only these conversations, and the owner the caller vouches for instead of the inbox's match (the fix notice). */
+export interface PersonScope {
+  ids: string[]
+  ownerId: string | null
+}
+
 /** The person `anchorId` (any conversation id of either kind) with everything the thread, composer and panes need. */
-export async function getPerson(anchorId: string): Promise<PersonDetail | null> {
-  const items = await personItems(anchorId)
+export async function getPerson(anchorId: string, scope?: PersonScope): Promise<PersonDetail | null> {
+  const items = await personItems(anchorId, scope?.ids)
   if (!items.length) return null
   const ownerIds = items.filter(i => i.src === 'owner').map(i => String(i.id))
   const teamIds = items.filter(i => i.src === 'team').map(i => String(i.id))
@@ -357,12 +363,14 @@ export async function getPerson(anchorId: string): Promise<PersonDetail | null> 
     lastInbound(ownerIds, teamIds),
   ])
   const team = teamRow ? toTeamConversation(teamRow, hasNumber) : null
-  const ownerId: string | null = items.find(i => i.owner_id)?.owner_id ?? null
-  const known = ownerId && !owner?.ownerId ? await ownerInfo(ownerId) : null
+  const ownerId: string | null = scope ? scope.ownerId : (items.find(i => i.owner_id)?.owner_id ?? null)
+  // In a scope, the conversation's own owner counts only when it is the one vouched for.
+  const own = !scope || owner?.ownerId === ownerId
+  const known = ownerId && !(own && owner?.ownerId) ? await ownerInfo(ownerId) : null
   const first = (col: string): string | null => items.find(i => i[col])?.[col] ?? null
 
   // Channels: Website needs an owner (the Help chat is theirs), email an address, WhatsApp a number we can send from.
-  const email = owner?.contactEmail || owner?.ownerEmail || known?.email || null
+  const email = owner?.contactEmail || (own ? owner?.ownerEmail : null) || known?.email || null
   const ecomPhone = !!ownerRow?.contact_phone
   const at = (n: WaNumber) => inbound.find(x => x.channel === 'whatsapp' && x.number === n)?.at ?? null
   let number = pickNumber(ecomPhone, !!team, at('ecom'), at('team'), !!ownerId)
@@ -400,8 +408,8 @@ export async function getPerson(anchorId: string): Promise<PersonDetail | null> 
   return {
     key: String(items[0].person_key),
     id: anchorId,
-    name: owner?.ownerName || known?.name || first('name') || first('business') || first('phone') || email,
-    store: owner?.tenantName || known?.tenantName || first('business'),
+    name: (own ? owner?.ownerName : null) || known?.name || first('name') || first('business') || first('phone') || email,
+    store: (own ? owner?.tenantName : null) || known?.tenantName || first('business'),
     phone: first('phone'),
     email,
     ownerId,

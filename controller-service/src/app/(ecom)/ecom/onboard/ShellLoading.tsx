@@ -22,7 +22,7 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
               <Sk className="h-2.5 w-32" />
             </span>
           </div>
-          <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">{groupTitle ?? t('onboard.shell.storeSetup')}</div>
+          <div className="px-3 mb-1.5 text-[11px] font-semibold text-foreground-muted">{groupTitle ?? t('onboard.shell.storeSetup')}</div>
           <ol className="space-y-0.5">
             {steps
               ? steps.map((s, i) => (

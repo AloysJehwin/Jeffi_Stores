@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ChartCard } from '@/components/admin/kit'
 import { GRANULARITIES, aggregate, fmtLabel, type Granularity, type TrafficRow } from './analytics'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import type { Period } from '@/lib/overview/period'
 
 const SERIES = [
   { key: 'views', bar: 'bg-blue-500', count: 'text-foreground' },
@@ -13,7 +14,7 @@ const SERIES = [
 ] as const
 
 /** Views, cart adds and orders per day / week / month as stacked mini bars. */
-export function TrafficCard({ series }: { series: TrafficRow[] }) {
+export function TrafficCard({ series, period }: { series: TrafficRow[]; period?: Period | null }) {
   const t = useTranslations('admin.commerce')
   const locale = useLocale()
   const [granularity, setGranularity] = useState<Granularity>('daily')
@@ -28,7 +29,7 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
   const showAll = t(`products.analytics.showAll.${granularity}`, { count: aggregated.length })
 
   return (
-    <WidgetArea area="products.detail.analytics.traffic" kind="blocks" cols={1}>
+    <WidgetArea area="products.detail.analytics.traffic" period={period} kind="blocks" cols={1}>
     <ChartCard
       title={t('products.analytics.traffic')}
       action={

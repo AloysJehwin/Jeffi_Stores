@@ -11,6 +11,8 @@
   "ofTarget": "{pct}% de {target}",
   "noTarget": "Defina uma meta para acompanhar o progresso.",
   "noData": "Não há dados para estas datas.",
+  "unfiltered": "Não filtrado por {names}",
+  "cardFailed": "Não foi possível mostrar este cartão.",
   "previousOf": "{name} (comparação)",
   "byDim": "{measure} por {dim}",
   "pickMetric": "Escolha uma métrica.",
@@ -85,6 +87,7 @@
   "range": {
     "page": "Igual à página",
     "dashboard": "Igual ao painel",
+    "pageNone": "Esta página não tem datas: {days}",
     "custom": "Datas personalizadas"
   },
   "compare": {
@@ -161,6 +164,14 @@
   "filtersHint": "Os filtros se aplicam a todos os widgets cujos dados têm esse campo.",
   "clearFilters": "Limpar",
   "apply": "Aplicar",
+  "view": {
+    "title": "Datas e filtros",
+    "label": "Datas e filtros: {status}",
+    "show": "Ver resultados",
+    "filters": "{count, plural, one {{count} filtro} other {{count} filtros}}",
+    "previous": "vs. período anterior",
+    "year": "vs. ano passado"
+  },
   "create": "Criar",
   "name": "Nome",
   "startFrom": "Começar com",
@@ -184,6 +195,7 @@
     "queryFailed": "Não foi possível carregar este widget.",
     "loadFailed": "Não foi possível carregar. Tente novamente.",
     "saveFailed": "Não foi possível salvar. Tente novamente.",
+    "conflict": "Outra pessoa salvou este quadro nesse meio-tempo.",
     "noPublish": "Somente os proprietários podem publicar um layout para a equipe.",
     "nameLength": "Dê um nome com até 80 caracteres.",
     "limit": "Você pode ter até {count, plural, one {{count} painel} many {{count} painéis} other {{count} painéis}}.",
@@ -214,6 +226,26 @@
       "shipped": "Pedidos enviados",
       "dispatch_hours": "Horas até a expedição",
       "rto": "Pedidos RTO",
+      "total": "Todos os pedidos",
+      "paid_total": "Vendas pagas até hoje",
+      "paid_revenue": "Vendas pagas",
+      "paid_aov": "Pedido pago médio",
+      "account_buyers": "Clientes que pediram",
+      "to_pack": "Pedidos a embalar",
+      "courier_shipped": "Pedidos enviados por transportadora",
+      "courier_dispatch_hours": "Horas até entregar à transportadora",
+      "awb_shipments": "Envios por transportadora",
+      "awb_delivered": "Entregas por transportadora",
+      "awb_in_transit": "Envios da transportadora em trânsito",
+      "awb_ndr": "Tentativas de entrega sem sucesso",
+      "awb_rto_rate": "Taxa de devolução ao remetente",
+      "awb_transit_days": "Dias em trânsito na transportadora",
+      "awb_on_time_rate": "Entregas no prazo pela transportadora",
+      "cod_collected": "COD recebido",
+      "realized_value": "Vendas recebidas",
+      "active_buyers": "Clientes com conta que compraram",
+      "account_orders": "Pedidos de clientes com conta",
+      "guest_orders": "Pedidos de visitantes",
       "rto_rate": "Taxa de RTO",
       "delivered": "Pedidos entregues",
       "transit_days": "Dias em trânsito",
@@ -261,11 +293,19 @@
       "added": "Produtos adicionados",
       "out_of_stock": "Esgotado",
       "low_stock": "Estoque baixo",
+      "no_barcode": "Produtos sem código de barras",
+      "barcode_share": "Produtos com código de barras",
+      "inactive": "Produtos inativos",
       "stock_units": "Unidades em estoque",
       "stock_value_cost": "Valor do estoque a custo",
       "stock_value_price": "Valor do estoque a preço de venda",
       "avg_price": "Preço de tabela médio",
       "sales_count": "Produtos vendidos"
+    },
+    "sold": {
+      "sales": "Vendas pagas de produtos",
+      "units": "Unidades pagas vendidas",
+      "margin": "Margem das vendas pagas"
     },
     "views": {
       "views": "Visualizações de produtos",
@@ -287,14 +327,30 @@
       "net": "Variação líquida do estoque",
       "count": "Movimentações de estoque"
     },
+    "batches": {
+      "received": "Lotes recebidos",
+      "expiring": "Lotes que vencem em 30 dias"
+    },
+    "serials": {
+      "received": "Números de série recebidos",
+      "in_stock": "Números de série em estoque",
+      "sold": "Números de série vendidos",
+      "returned": "Números de série devolvidos"
+    },
     "purchases": {
       "count": "Pedidos de compra",
       "value": "Valor das compras",
+      "raised_value": "Valor dos pedidos de compra emitidos",
+      "raised_avg": "Pedido de compra médio emitido",
+      "open": "Pedidos de compra em aberto",
+      "open_value": "Valor dos pedidos de compra em aberto",
+      "overdue": "Pedidos de compra atrasados",
       "tax": "Imposto sobre compras",
       "avg_value": "Compra média",
       "due": "Pedidos de compra pendentes"
     },
     "receipts": {
+      "value": "Valor das mercadorias recebidas",
       "count": "Recebimentos de mercadorias"
     },
     "suppliers": {
@@ -304,6 +360,8 @@
     "returns": {
       "requests": "Solicitações de devolução",
       "resolved": "Devoluções resolvidas",
+      "value": "Valor de reembolso das devoluções",
+      "refunded": "Reembolsado em devoluções",
       "approved": "Devoluções aprovadas",
       "resolution_days": "Dias para resolver uma devolução",
       "open": "Devoluções em aberto"
@@ -314,6 +372,9 @@
       "approved": "Trocas aprovadas",
       "resolution_days": "Dias para resolver uma troca",
       "open": "Trocas em aberto"
+    },
+    "pickups": {
+      "requests": "Pedidos de coleta"
     },
     "payments": {
       "count": "Pagamentos",
@@ -332,6 +393,10 @@
     "disputes": {
       "count": "Disputas",
       "amount": "Valor em disputa",
+      "open_amount": "Valor em disputas em aberto",
+      "due_soon": "Disputas com prazo em 3 dias",
+      "lost_amount": "Perdido em disputas",
+      "won": "Disputas ganhas",
       "deducted": "Deduzido por disputas",
       "open": "Disputas em aberto"
     },
@@ -340,6 +405,11 @@
       "amount": "Valor liquidado",
       "fees": "Tarifas de liquidação",
       "tax": "Imposto sobre tarifas de liquidação"
+    },
+    "cod": {
+      "pending": "COD aguardando entrega",
+      "collected": "COD com a transportadora",
+      "remitted": "COD repassado a você"
     },
     "channel_payouts": {
       "gross": "Vendas brutas no marketplace",
@@ -357,6 +427,9 @@
     "cash_sales": {
       "count": "Vendas à vista",
       "value": "Valor das vendas à vista",
+      "per_day": "Vendas em dinheiro por dia",
+      "units": "Unidades vendidas à vista",
+      "tax_collected": "Imposto cobrado nas vendas à vista",
       "tax": "Imposto sobre vendas à vista",
       "avg_value": "Venda à vista média"
     },
@@ -372,6 +445,14 @@
       "reachable": "Clientes contactáveis",
       "health": "Índice de saúde do cliente",
       "at_risk": "Clientes em risco"
+    },
+    "accounts": {
+      "signups": "Cadastros",
+      "new": "Contas novas",
+      "listed": "Contas de clientes",
+      "active": "Contas ativas",
+      "inactive": "Contas inativas",
+      "flagged": "Contas sinalizadas"
     },
     "traffic": {
       "pageviews": "Visualizações de página",
@@ -408,6 +489,10 @@
     },
     "loyalty": {
       "earned": "Pontos ganhos",
+      "issued": "Pontos concedidos",
+      "redeemed_net": "Pontos resgatados, sem estornos",
+      "reversed": "Pontos estornados",
+      "active_members": "Membros com movimentação de pontos",
       "redeemed": "Pontos resgatados",
       "members": "Membros do programa de fidelidade"
     },
@@ -418,6 +503,9 @@
     "reviews": {
       "count": "Avaliações",
       "rating": "Nota média",
+      "positive": "Avaliações positivas",
+      "with_photos": "Avaliações com fotos",
+      "pending": "Avaliações não aprovadas",
       "five_star_share": "Proporção de cinco estrelas",
       "low_rated": "Avaliações com nota baixa",
       "awaiting": "Avaliações aguardando aprovação"
@@ -440,6 +528,11 @@
       "created": "Tarefas criadas",
       "completed": "Tarefas concluídas",
       "open": "Tarefas abertas",
+      "to_do": "Tarefas a fazer",
+      "past_due": "Tarefas vencidas",
+      "unassigned": "Tarefas sem responsável",
+      "done": "Tarefas marcadas como concluídas",
+      "done_hours": "Horas para concluir uma tarefa",
       "overdue": "Tarefas atrasadas",
       "cycle_days": "Dias para concluir uma tarefa",
       "hours_logged": "Horas registradas"
@@ -448,13 +541,23 @@
       "count": "Orçamentos",
       "value": "Valor orçado",
       "avg_value": "Orçamento médio",
+      "sent_avg": "Orçamento enviado médio",
+      "conversion": "Orçamentos enviados convertidos em pedidos",
+      "open_value": "Valor dos orçamentos abertos",
+      "expiring": "Orçamentos que vencem nesta semana",
+      "lapsed": "Orçamentos vencidos",
       "converted": "Orçamentos ganhos",
       "win_rate": "Taxa de sucesso dos orçamentos",
       "converted_value": "Valor dos orçamentos ganhos"
     },
     "rfqs": {
       "count": "Solicitações de orçamento empresariais",
+      "total": "Todas as solicitações de orçamento",
       "quoted": "Solicitações de orçamento respondidas",
+      "open": "Solicitações de orçamento abertas",
+      "conversion": "Solicitações convertidas em orçamento",
+      "quoted_value": "Valor orçado nas solicitações",
+      "won_value": "Valor ganho com solicitações",
       "review_hours": "Horas para analisar uma solicitação de orçamento",
       "waiting": "Solicitações de orçamento pendentes"
     },

@@ -998,10 +998,6 @@
       "description": "તમારી ઇન્વેન્ટરીમાં નવી પ્રોડક્ટ બનાવો"
     },
     "edit": {
-      "errorTitle": "પ્રોડક્ટ એડિટ પેજ લોડ થઈ શક્યું નથી",
-      "errorBody": "આ પેજ બતાવતી વખતે અણધારી ભૂલ થઈ.",
-      "reference": "સંદર્ભ: {digest}",
-      "reload": "રીલોડ",
       "title": "પ્રોડક્ટ એડિટ કરો",
       "draftTitle": "ડ્રાફ્ટ એડિટ કરો",
       "draftTitleNamed": "ડ્રાફ્ટ એડિટ કરો · {name}",
@@ -1198,6 +1194,16 @@
       "units": {
         "same": "{count, plural, one {તેના એકમાત્ર વેરિઅન્ટને લાગુ પડે છે} other {બધા {count} વેરિઅન્ટ માટે એકસરખાં}}",
         "different": "અલગ અલગ યુનિટમાં વેચાય છે: નીચે વેરિઅન્ટ જુઓ"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "યાદી કિંમત {price}",
+        "exGst": "{price} GST વગર",
+        "listedOnline": "{qty} ઓનલાઇન લિસ્ટેડ",
+        "shelves": "શેલ્ફ પર",
+        "notPlaced": "{qty} હજી શેલ્ફ પર નથી",
+        "allPlaced": "બધું શેલ્ફ પર",
+        "shipping": "શિપિંગ"
       },
       "stockNotAssigned": "પ્રોડક્ટ પબ્લિશ થઈ, પણ હાલનો સ્ટોક ફાળવાયો નથી: {error} તમે પ્રોડક્ટનું એડિટ ફોર્મ ફરી ખોલીને સ્ટોક ફરીથી ફાળવી શકો છો.",
       "ai": {
@@ -2838,6 +2844,7 @@
       "matching": "ફિલ્ટર મુજબ",
       "allProducts": "બધી પ્રોડક્ટ",
       "acrossAll": "બધી પ્રોડક્ટમાં",
+      "totalsFailed": "કુલ ગણતરી થઈ શકી નહીં.",
       "actions": "ક્રિયાઓ",
       "noMatch": "આ ફિલ્ટર સાથે કોઈ પ્રોડક્ટ મળતી નથી",
       "noneInStock": "સ્ટોકમાં કોઈ પ્રોડક્ટ નથી",
@@ -7210,6 +7217,11 @@
       "title": "લોકેશન ડિલીટ કરવું?",
       "message": "તેમાં કોઈ સ્ટોક ફાળવેલો ન હોવો જોઈએ."
     },
+    "rackDelete": {
+      "button": "રેક ડિલીટ કરો",
+      "title": "રેક {rack} ડિલીટ કરવી?",
+      "message": "તેના શેલ્ફ અને બિન પણ જશે. જે રેકમાં હજી સ્ટોક છે તે ડિલીટ થઈ શકતી નથી."
+    },
     "chips": {
       "warehouse": "વેરહાઉસ",
       "noWarehouses": "હજી કોઈ વેરહાઉસ નથી",
@@ -7287,7 +7299,6 @@
       "notesPlaceholder": "દા.ત. ફક્ત નાજુક વસ્તુઓ"
     },
     "stock": {
-      "unit": "યુનિટ",
       "selectDestination": "ગંતવ્ય પસંદ કરો",
       "selectBatch": "ખસેડવા ઓછામાં ઓછો એક બૅચ પસંદ કરો",
       "invalidQty": "સાચો જથ્થો દાખલ કરો",
@@ -7308,9 +7319,20 @@
       "totalToMove": "ખસેડવાનો કુલ જથ્થો: <b>{amount} {unit}</b>",
       "qtyWithUnit": "જથ્થો ({unit})"
     },
+    "placement": {
+      "pieces": "નંગ",
+      "placed": "બધા શેલ્ફ પર: {stock} માંથી {shelved}",
+      "notPlaced": "{amount} હજી મૂક્યા નથી",
+      "overStock": "શેલ્ફ પર સ્ટોક કરતાં {amount} વધુ છે",
+      "empty": "ખાલી",
+      "batchMissing": "બૅચ નથી",
+      "remove": "ખાલી એન્ટ્રી દૂર કરો",
+      "removeTitle": "આ ખાલી એન્ટ્રી દૂર કરવી?",
+      "removeMessage": "આ શેલ્ફ પર તેનું કંઈ નથી. ફક્ત એન્ટ્રી જશે; પ્રોડક્ટ અને તેનો સ્ટોક રહેશે.",
+      "onlyFree": "ફક્ત {amount} હજી મૂક્યા નથી"
+    },
     "assign": {
       "selectProduct": "પહેલાં પ્રોડક્ટ પસંદ કરો",
-      "onlyUnallocated": "ફક્ત {amount} {unit} ફાળવ્યા વગરના છે",
       "title": "<loc>{code}</loc> પર સ્ટોક ફાળવો",
       "productSku": "પ્રોડક્ટ / SKU",
       "searchPlaceholder": "પ્રોડક્ટ અથવા SKU શોધો…",

@@ -8,6 +8,8 @@ export const CATALOG: CatalogMeta = {
     { id: 'orders.placed', cube: 'orders', group: 'orders', format: 'count', better: 'up', snapshot: false },
     { id: 'orders.value', cube: 'orders', group: 'revenue', format: 'money', better: 'up', snapshot: false },
     { id: 'traffic.sessions', cube: 'traffic', group: 'traffic', format: 'count', better: 'up', snapshot: false },
+    // Kept by the day, as expenses are.
+    { id: 'expenses.amount', cube: 'orders', group: 'expenses', format: 'money', better: 'down', snapshot: false, daily: true },
   ],
   cubes: [
     { id: 'orders', dims: [{ id: 'status', kind: 'enum', label: 'orderStatus', values: ['pending', 'shipped'] }, { id: 'city', kind: 'text', label: 'city' }] },

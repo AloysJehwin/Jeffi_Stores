@@ -70,6 +70,18 @@
     "noResults": "No se encontraron resultados",
     "error": "Se produjo un error. Inténtalo de nuevo."
   },
+  "fault": {
+    "title": "Algo ha salido mal",
+    "body": "No se ha podido mostrar esta página ahora mismo. Inténtalo de nuevo o vuelve a donde estabas.",
+    "retry": "Reintentar",
+    "back": "Volver",
+    "reference": "Referencia",
+    "copy": "Copiar la referencia",
+    "copied": "Copiada",
+    "updatedTitle": "Esta página se ha actualizado",
+    "updatedBody": "Hay una versión más reciente. Recarga la página para continuar.",
+    "reload": "Recargar"
+  },
   "apiErrors": {
     "unauthorized": "No autorizado",
     "forbidden": "Acceso denegado",

@@ -53,6 +53,14 @@
   "invalidAgentId": "Ungültige Agenten-ID",
   "unknownProgram": "Unbekanntes Programm",
   "conversationNotFound": "Unterhaltung nicht gefunden",
+  "incidents": {
+    "notFound": "Diese Störung wurde nicht gefunden.",
+    "notFixed": "Die Meldenden können erst benachrichtigt werden, wenn die Störung behoben ist.",
+    "closed": "Dieses Problem ist geschlossen und nimmt keine weiteren Details an.",
+    "fileTooLarge": "Die Datei ist zu groß. Bilder und Dokumente dürfen bis zu 10 MB groß sein, Videos bis zu 25 MB und Sprachnachrichten bis zu 16 MB.",
+    "unsupportedFile": "Diese Dateiart kann nicht hinzugefügt werden. Verwenden Sie ein Bild, ein Video, eine Sprachnachricht oder eine PDF-, Text-, CSV-, JSON-, ZIP-, Word- oder Excel-Datei.",
+    "tooManyFiles": "Zu diesem Problem können keine weiteren Dateien hinzugefügt werden. Beschreiben Sie den Rest in Worten."
+  },
   "storeNotFound": "Shop nicht gefunden",
   "unknownDocumentType": "Unbekannter Dokumenttyp",
   "jeffiStoresIsNotProvisionedOrManaged": "Jeffi Stores wird nicht vom Controller bereitgestellt oder verwaltet",
@@ -101,6 +109,7 @@
   "teamWaSystemTakeover": "{name} hat vom Workflow übernommen",
   "teamWaSystemHandback": "{name} hat an den Workflow zurückgegeben",
   "codesReachIndianNumbersOnly": "Codes können derzeit nur an indische Nummern gesendet werden. Verwenden Sie Ihre E-Mail-Adresse.",
+  "signInLinkEnded": "Dieser Anmeldelink ist abgelaufen. Geben Sie Ihre Nummer oder E-Mail-Adresse ein, um einen neuen Code zu erhalten.",
   "topUpAbroad": "Online-Aufladungen sind für Shops außerhalb Indiens noch nicht verfügbar. Schreiben Sie an support@jeffistores.in, um Guthaben aufzuladen.",
   "upiIndiaOnly": "UPI ist nur für Shops in Indien verfügbar.",
   "payAbroad": "Online-Zahlungen sind für Shops außerhalb Indiens noch nicht verfügbar. Schreiben Sie an support@jeffistores.in, und wir regeln es gemeinsam mit Ihnen.",

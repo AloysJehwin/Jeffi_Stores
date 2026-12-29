@@ -146,7 +146,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
 
   return (
     <div className="space-y-4">
-    <ListCards area={`${channel}.returns.kpis`} opener={cardsOpener} className="" />
+    <ListCards area={`${channel}.returns.kpis`} opener={cardsOpener} unfiltered={scopeView === 'open' ? [t('marketplace.returns.open')] : undefined} className="" />
     <DataTable<ReturnRow>
       rows={rows}
       cols={cols}

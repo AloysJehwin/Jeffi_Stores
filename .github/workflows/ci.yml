@@ -133,7 +133,8 @@ jobs:
             echo "apps=$(jq -c '.apps' <<<"$out")"
             # Integration (RTL) cards: the apps with RTL tests, and store-core when its own tests are affected.
             echo "rtl=$(jq -c '(.apps + (.services | map(select(. == "store-core")))) | map(select(IN("store-core","storefront","admin","controller")))' <<<"$out")"
-            echo "apidb=$(jq -c '.apps | map(select(IN("storefront","admin","controller")))' <<<"$out")"
+            # Database tests: the apps with api-db tests, and store-core whenever it changed.
+            echo "apidb=$(jq -c '(.apps + (.services | map(select(. == "store-core")))) | map(select(IN("store-core","storefront","admin","controller")))' <<<"$out")"
             echo "browser=$(jq -c '.apps | map({app: ., port: ({storefront:3010,admin:3011,business:3012,controller:3013,showcase:3014}[.])})' <<<"$out")"
             echo "fastify=$(jq -c '.services | map(select(IN("messaging","documents","public-api","mobile")))' <<<"$out")"
             echo "ocr=$(jq -r '.services | index("ocr") != null' <<<"$out")"

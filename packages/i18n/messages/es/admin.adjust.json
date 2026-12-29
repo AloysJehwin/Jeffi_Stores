@@ -15,6 +15,7 @@
     "filters": "Filtros",
     "goal": "Objetivo",
     "name": "Nombre y tamaño",
+    "boards": "Tableros",
     "cards": "Todas las tarjetas"
   },
   "preview": "Vista previa",
@@ -53,6 +54,108 @@
     "indigo": "Índigo"
   },
   "tint": "Colorear también el fondo",
+  "cardKit": {
+    "types": {
+      "combo": "Barras y línea",
+      "multi": "Gráficos pequeños",
+      "gauge": "Indicador",
+      "heat": "Mapa de calor semanal",
+      "map": "Mapa de estados"
+    },
+    "less": "Menos",
+    "more": "Más",
+    "offMap": "Fuera del mapa: {names}",
+    "others": "Otros",
+    "most": "Máximo: {name} · {value}",
+    "vsYear": "vs. el año pasado",
+    "derived": {
+      "div": "{a} por {b}",
+      "pct": "{a} como % de {b}",
+      "sub": "{a} menos {b}",
+      "add": "{a} más {b}"
+    },
+    "deriveLabel": "Calculado a partir de los dos primeros",
+    "deriveHint": "Un valor hecho con los dos primeros, como ventas por pedido.",
+    "derive": {
+      "none": "Mostrarlos tal cual",
+      "div": "Primero ÷ segundo",
+      "pct": "Primero como % del segundo",
+      "sub": "Primero − segundo",
+      "add": "Primero + segundo"
+    },
+    "calcLabel": "Cada paso muestra",
+    "calc": {
+      "none": "Su propio valor",
+      "cum": "Total acumulado",
+      "avg": "Media reciente",
+      "share": "Parte del total"
+    },
+    "othersToggle": "Añadir el resto como Otros",
+    "stackLabel": "Barras",
+    "stack": {
+      "auto": "Automático",
+      "stack": "Apiladas",
+      "group": "Una al lado de otra"
+    },
+    "labels": "Números en el gráfico",
+    "legend": "Leyenda de colores",
+    "defNote": "Es la cifra propia de la página. Elige un gráfico, fechas, filtros o un objetivo y la tarjeta dibuja la misma cifra con los datos de la tienda.",
+    "notify": "Avísame en el panel cuando pase",
+    "alert": {
+      "below": "{name} bajó de {limit}",
+      "above": "{name} superó {limit}",
+      "message": "Ahora es {value}, del {from} al {to}."
+    },
+    "limit": {
+      "below": "Por debajo de {limit}",
+      "above": "Por encima de {limit}"
+    },
+    "download": {
+      "label": "Descargar",
+      "picture": "Imagen (PNG)",
+      "table": "Tabla (CSV)",
+      "failed": "No se pudo crear el archivo. Guarda la tarjeta y vuelve a intentarlo.",
+      "name": "Nombre",
+      "value": "Valor",
+      "comparison": "{name} (comparación)"
+    },
+    "boards": {
+      "label": "Tableros",
+      "standard": "Estándar",
+      "copyName": "{name} (copia)",
+      "hint": "Un tablero es un conjunto de tarjetas con nombre para esta sección. Elige uno encima de las tarjetas; los demás ven las tarjetas estándar hasta que elijan uno.",
+      "current": "Este tablero",
+      "name": "Nombre",
+      "newName": "Nombre del tablero nuevo",
+      "rename": "Cambiar nombre",
+      "viewOnly": "Compartido contigo por {name}. Los cambios que guardes serán un tablero tuyo.",
+      "team": "Tu equipo",
+      "teamHint": "Quién más del equipo puede ver o cambiar este tablero.",
+      "access": {
+        "none": "Solo yo",
+        "view": "Puede verlo",
+        "edit": "Puede cambiarlo"
+      },
+      "delete": "Eliminar tablero",
+      "deleteConfirm": "¿Eliminar el tablero «{name}»? Quienes lo tengan compartido también lo perderán.",
+      "new": "Tablero nuevo",
+      "startFrom": "Empezar desde",
+      "fromCards": "Estas tarjetas",
+      "fromBoard": "Una copia de {name}",
+      "fromNone": "Sin tarjetas",
+      "fromSet": "{name}, {role}",
+      "defaultName": "Tablero {n}",
+      "create": "Crear tablero",
+      "roles": {
+        "owner": "para dueños",
+        "warehouse": "para embalaje y envío",
+        "support": "para atención al cliente",
+        "marketing": "para marketing",
+        "accounts": "para contabilidad",
+        "catalogue": "para stock y catálogo"
+      }
+    }
+  },
   "size": "Tamaño del valor",
   "sizes": {
     "s": "Pequeño",
@@ -141,8 +244,11 @@
   "reset": "Restablecer",
   "resetCard": "Restablecer esta tarjeta",
   "resetAll": "Restablecer toda la sección",
+  "resetAllConfirm": "Se quitará tu diseño propio de esta sección. Volverás a ver el diseño del equipo o las tarjetas propias de la página.",
   "more": "Más",
   "discard": "¿Descartar tus cambios?",
+  "newer": "Otra persona guardó estas tarjetas mientras tanto. Carga su versión: tus cambios se mantienen.",
+  "loadNewer": "Cargar la versión más reciente",
   "discardYes": "Descartar",
   "keepEditing": "Seguir editando"
 }

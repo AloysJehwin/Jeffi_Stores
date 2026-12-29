@@ -15,7 +15,7 @@ const STOPS = [
 export default function RouteLine({ open, labels }: { open: boolean; labels: [string, string, string] }) {
   const reduce = useReducedMotion()
   return (
-    <div className="org-frame rounded-2xl px-2 py-3">
+    <div className="org-frame rounded-2xl max-md:rounded-xl px-2 py-3">
       <svg viewBox="0 0 320 72" className="mx-auto block h-auto w-full max-w-xl" aria-hidden>
         <path d={PATH} fill="none" stroke="var(--org-sand-deep)" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round" />
         <motion.path

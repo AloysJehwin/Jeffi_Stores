@@ -35,6 +35,8 @@ import { platformPay } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { typedStoreName } from '../_ui/store-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -88,7 +90,7 @@ function StatusLayout({
 export default async function OnboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string }>
+  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string; name?: string }>
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -288,7 +290,7 @@ export default async function OnboardPage({
     )
   }
 
-  // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there.
+  // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there (service=store: the store).
   if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
 
   const [plans, draft, query, addons, usdRate] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => []), dollarRate()])
@@ -318,12 +320,16 @@ export default async function OnboardPage({
   const submitted = draft?.status === 'submitted'
   const carried = submitted ? pick(draft!.data ?? {}, OWNER_KEYS) : (draft?.data ?? {})
 
-  // A plan picked on the pricing page starts the wizard on it, unless a draft is already in progress.
-  const picked = !draft || submitted ? pickedPlan(plans, query) : null
+  // A plan picked on the pricing page, and a shop name typed on the first page, start the wizard, unless a draft is
+  // already in progress.
+  const fresh = !draft || submitted
+  const named = fresh ? typedStoreName(query.name) : null
+  const picked = fresh ? pickedPlan(plans, query) : null
+  const seed = picked || named ? { ...picked, ...(named ? { displayName: named } : {}) } : null
   const initialDraft = draft
-    ? { current_step: submitted ? 0 : draft.current_step, data: picked ? { ...carried, ...picked } : carried }
-    : picked
-      ? { current_step: 0, data: picked }
+    ? { current_step: submitted ? 0 : draft.current_step, data: seed ? { ...carried, ...seed } : carried }
+    : seed
+      ? { current_step: 0, data: seed }
       : null
   // The new application gets an editable draft: autosave skips a submitted one, so the KYB checks read the previous
   // application's answers and submit couldn't record a restore choice.
@@ -339,6 +345,8 @@ export default async function OnboardPage({
       reusingPreviousDetails={submitted}
       ownerName={owner.name}
       usdRate={usdRate}
+      yearlyMonths={YEARLY_MULTIPLIER}
+      startWithStore={query.service === 'store'}
     />
   )
 }
@@ -438,6 +446,7 @@ async function UpgradeWizard({
       initialDraft={{ current_step: reopened ? 0 : (draft?.current_step ?? 0), data: reopened ? { ...data, stepId: undefined } : data }}
       ownerName={ownerName}
       usdRate={usdRate}
+      yearlyMonths={YEARLY_MULTIPLIER}
       upgrade={{ tenantId: tenant.id, slug: tenant.slug, displayName: tenant.display_name }}
     />
   )

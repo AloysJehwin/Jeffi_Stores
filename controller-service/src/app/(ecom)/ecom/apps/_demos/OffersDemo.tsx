@@ -33,7 +33,7 @@ export default function OffersDemo() {
         <>
           {step === 'create' && (
             <div className="mx-auto max-w-sm">
-              <div className="relative rounded-[2rem] org-band-burgundy p-6">
+              <div className="relative rounded-3xl org-band-burgundy p-6">
                 <p className="text-[11px] uppercase tracking-widest">{t('apps.demos.offers.offer')}</p>
                 <p className="mt-1 min-h-8 font-display text-2xl font-black"><Typed text={t('apps.demos.offers.offerName')} run={beat >= 1} ms={45} /></p>
                 <Stamp when={beat >= 2} className="mt-3">

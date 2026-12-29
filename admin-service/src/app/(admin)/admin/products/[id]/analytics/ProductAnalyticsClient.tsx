@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useDaysPeriod } from '@/components/admin/kit/period'
 import { AnalyticsKpis } from './_components/AnalyticsKpis'
 import { AnalyticsToolbar } from './_components/AnalyticsToolbar'
 import { PreviewCard } from './_components/PreviewCard'
@@ -12,15 +13,17 @@ import type { AnalyticsData } from './_components/analytics'
 export default function ProductAnalyticsClient({ productId, initial }: { productId: string; initial: AnalyticsData }) {
   const t = useTranslations('admin.commerce')
   const { data, days, loading, changeRange } = useProductAnalytics(productId, initial)
+  // Changed cards follow the picked days (not the product).
+  const cardPeriod = useDaysPeriod(days)
 
   return (
     <div className="space-y-5 max-md:space-y-4">
       <AnalyticsToolbar product={data.product} days={days} loading={loading} onRange={changeRange} />
-      <AnalyticsKpis totals={data.totals} />
+      <AnalyticsKpis totals={data.totals} period={cardPeriod} />
 
       <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
-          <TrafficCard series={data.timeSeries} />
+          <TrafficCard series={data.timeSeries} period={cardPeriod} />
         </div>
         <PreviewCard
           title={t('products.analytics.topReferrers')}

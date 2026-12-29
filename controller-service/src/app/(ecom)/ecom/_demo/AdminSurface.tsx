@@ -367,7 +367,7 @@ function DocsView() {
               <p className="text-sm font-semibold text-foreground">{t('demo.docs.to', { customer: order.customer })}</p>
             </div>
           </div>
-          <span className="rounded-md border border-border-default px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
+          <span className="rounded-lg border border-border-default px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
             AWB {order.awb}
           </span>
         </div>

@@ -3,16 +3,17 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Check } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
 import { BrowserFrame } from '../../../BrowserFrame'
 import { CountUp, Reveal, Zari } from '../../../_ui/motion'
 import { LiveFrame, Tilt } from '../SitePreview'
+import type { NextKind } from '../next-step'
+import NextStep, { type NextStepProps } from './NextStep'
 
 const DAY = 86_400_000
-const STEPS = ['tell', 'design', 'publish'] as const
 // Gold and white washes: opacity modifiers on the palette tokens emit no CSS.
 const edge = 'rgb(201 162 78 / 0.35)'
 const wash = 'rgb(255 255 255 / 0.07)'
@@ -22,7 +23,7 @@ function Stat({ label, value, format, sub }: { label: string; value: number; for
   const { look, attrs } = useOwnCard()
   // On the dark band a tint is a deeper wash of the colour, not the light card tint.
   const box: CSSProperties = look?.tint && look.color ? { borderColor: look.color, background: `color-mix(in srgb, ${look.color} 25%, transparent)` } : { borderColor: edge, background: wash }
-  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-2xl border p-4'
+  const cls = 'flex min-w-0 flex-col-reverse justify-end rounded-xl border p-3 sm:p-4'
   const inner = (
     <>
       {look?.after}
@@ -32,7 +33,7 @@ function Stat({ label, value, format, sub }: { label: string; value: number; for
         {label}
         <LookNote look={look} />
       </p>
-      <p className={`font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black leading-none [overflow-wrap:anywhere] ${valueSize(look, 'sm:text-3xl', 'sm:text-2xl', 'sm:text-4xl')}`} style={{ color: 'var(--org-gold)', ...valueStyle(look) }}>
+      <p className={`font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black leading-none tabular-nums [overflow-wrap:anywhere]`} style={{ color: 'var(--org-gold)', ...valueStyle(look) }}>
         <CountUp value={value} format={format} />
       </p>
     </>
@@ -48,65 +49,50 @@ function Stat({ label, value, format, sub }: { label: string; value: number; for
   )
 }
 
-/** A draft's way to being online. */
-function DraftSteps({ current }: { current: number }) {
-  const t = useTranslations('controller.ecom')
-  return (
-    <ol className="space-y-3">
-      {/* i18n-keys: controller.ecom.showcase.home.steps.* */}
-      {STEPS.map((id, i) => (
-        <Reveal as="li" key={id} delay={0.15 + i * 0.07} y={10} className="flex gap-3 rounded-2xl border p-4" style={{ borderColor: i === current ? 'var(--org-gold)' : edge, background: i === current ? wash : 'transparent' }}>
-          <span
-            aria-hidden
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
-            style={i < current ? { background: 'var(--org-gold)', borderColor: 'var(--org-gold)', color: 'var(--org-burgundy)' } : { borderColor: edge }}
-          >
-            {i < current ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
-          </span>
-          <span className="min-w-0 break-words">
-            <span className="block text-sm font-bold">{t(`showcase.home.steps.${id}.title`)}</span>
-            <span className="mt-0.5 block text-xs">{t(`showcase.home.steps.${id}.body`)}</span>
-          </span>
-        </Reveal>
-      ))}
-    </ol>
-  )
-}
-
-/** The site in a browser frame, beside what is known about it. */
-export default function SiteHero({ s }: { s: ShowcaseConsoleState }) {
+/** The top of a site's page: the site as it looks (a click opens it) beside the one thing to do now, and its figures. */
+export default function SiteHero({ s, kind, ...step }: { s: ShowcaseConsoleState; kind: NextKind } & Omit<NextStepProps, 's' | 'kind'>) {
   const t = useTranslations('controller.ecom')
   // Read after mounting, so the server and the browser draw the same first page.
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => setNow(Date.now()), [])
-  const draft = s.status === 'draft'
-  const sincePublish = now && s.status === 'live' && s.publishedAt ? Math.max(0, Math.floor((now - Date.parse(s.publishedAt)) / DAY)) : null
-  const freeLeft = now && s.free && s.trialEndsAt ? Math.max(0, Math.ceil((Date.parse(s.trialEndsAt) - now) / DAY)) : null
+  const live = s.status === 'live'
+  const sincePublish = now && live && s.publishedAt ? Math.max(0, Math.floor((now - Date.parse(s.publishedAt)) / DAY)) : null
 
   return (
     <Reveal>
-      <section className="org-band-burgundy relative overflow-hidden rounded-[2rem]">
+      <section className="org-band-burgundy relative overflow-hidden rounded-2xl max-md:rounded-xl">
         <Zari />
-        <span aria-hidden className="ecom-float pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full" style={{ background: 'rgb(201 162 78 / 0.14)' }} />
-        <span aria-hidden className="ecom-float-slow pointer-events-none absolute -bottom-14 start-1/3 h-48 w-48 rounded-full" style={{ background: wash }} />
-        <div className="relative grid grid-cols-1 gap-6 max-md:gap-4 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center">
+        <div className="relative grid grid-cols-1 gap-6 max-md:gap-4 p-4 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center">
           <Tilt>
-            <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
-              <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
-            </BrowserFrame>
+            <div className="group relative">
+              <BrowserFrame caption={s.host} alt={t('showcase.preview.title', { name: s.name })}>
+                {/* A phone sees the top of the site, so the next step below still fits the first screen. */}
+                <div className="overflow-hidden max-md:max-h-36">
+                  <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+                </div>
+              </BrowserFrame>
+              {live && (
+                // A sibling over the frame, not around it: an iframe can't sit inside a link.
+                <a
+                  href={s.previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t('showcase.next.openSite', { name: s.name })}
+                  className="absolute inset-0 rounded-2xl sm:rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:[outline-color:var(--org-gold)]"
+                >
+                  <span aria-hidden className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--org-band-text)] px-3 py-1.5 text-xs font-semibold text-[var(--org-band)] shadow-lg transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                    {t('showcase.actions.openSite')} <ExternalLink className="h-3.5 w-3.5" />
+                  </span>
+                </a>
+              )}
+            </div>
           </Tilt>
           <div className="min-w-0">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold)' }}>
-              {draft ? t('showcase.home.howTitle') : t('showcase.site.stats.title')}
-            </p>
-            {draft ? (
-              <DraftSteps current={s.hasPage ? 2 : 0} />
-            ) : (
-              <WidgetArea area="portal.showcase.site.kpis" className="grid grid-cols-2 gap-3">
+            <NextStep s={s} kind={kind} {...step} />
+            {s.status !== 'draft' && (
+              <WidgetArea area="portal.showcase.site.kpis" className="mt-6 grid grid-cols-2 gap-3">
                 <Stat key="new_enquiries" label={t('showcase.site.stats.newEnquiries')} value={s.unreadLeads} />
                 {sincePublish !== null && <Stat key="days_published" label={t('showcase.site.stats.daysPublished')} value={sincePublish} />}
-                {freeLeft !== null && <Stat key="free_days_left" label={t('showcase.site.stats.freeDaysLeft')} value={freeLeft} />}
-                <Stat key="per_month" label={t('showcase.site.stats.perMonth')} value={s.priceInr} format="inr" />
               </WidgetArea>
             )}
           </div>

@@ -59,4 +59,13 @@ describe('IssueHeader', () => {
     render(asMember(<IssueHeader ctl={control({ canWrite: false }) as any} variant="page" />, ['tasks:read']))
     expect(screen.queryByRole('button', { name: 'Delete issue' })).not.toBeInTheDocument()
   })
+
+  it('on its own page leaves the key to the page header, keeps the parent, and its icons fold together', () => {
+    render(asMember(<IssueHeader ctl={control({ issue: issue({ parentKey: 'OPS-0' }) }) as any} variant="page" />, ['tasks:write']))
+    expect(screen.queryByText('OPS-1')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'OPS-0' })).toBeInTheDocument()
+    const corner = screen.getByRole('button', { name: 'Copy link' }).closest('.action-corner')!
+    expect(corner).toContainElement(screen.getByRole('button', { name: 'Watch' }))
+    expect(corner).toContainElement(screen.getByRole('button', { name: 'Delete issue' }))
+  })
 })

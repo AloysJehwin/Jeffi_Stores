@@ -59,7 +59,7 @@ export default function ComputeClient({
   plans,
   featureMatrix,
   comparisonRows,
-  yearlyMonths = 10,
+  yearlyMonths,
   usdRate = null,
 }: {
   tenantId: string
@@ -76,7 +76,7 @@ export default function ComputeClient({
   featureMatrix: Record<string, string[]>
   comparisonRows: ComparisonRow[]
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
-  yearlyMonths?: number
+  yearlyMonths: number
   /** Rupees to the dollar: abroad the new price also reads in dollars, as a guide. */
   usdRate?: number | null
 }) {
@@ -107,7 +107,7 @@ export default function ComputeClient({
   const intervalWord = (i: Interval) => t(`compute.interval.${i}`)
   const bold = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
   const boldCap = (chunks: ReactNode) => <span className="font-medium capitalize text-foreground">{chunks}</span>
-  const label = 'text-xs font-semibold uppercase tracking-widest text-foreground-muted'
+  const label = 'text-xs font-semibold text-foreground-muted'
   // The configurator prices what is picked; compare it with what runs.
   const total = choice?.total ? Math.round(choice.total.total) : null
   const dearer = total != null && priceInrMonth != null ? total - Math.round(priceInrMonth) : null
@@ -184,7 +184,7 @@ export default function ComputeClient({
               coupon={{ interval, tenantId, onCoupon: setCoupon }}
             />
             {next && storefront && (
-              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl max-md:rounded-xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
@@ -218,12 +218,12 @@ export default function ComputeClient({
                 wrap="fill"
                 value={interval}
                 onChange={setInterval}
-                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), count: t('compute.billing.save') }]}
+                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), ...(yearlyMonths < 12 ? { count: t('pricing.book.saveMonths', { count: 12 - yearlyMonths }) } : {}) }]}
               />
             </div>
 
             {changed && (
-              <div className="space-y-3 rounded-2xl border border-border-default p-4">
+              <div className="space-y-3 rounded-2xl max-md:rounded-xl border border-border-default p-4">
                 <p className="text-sm font-medium text-foreground">{t('compute.diff.title')}</p>
                 {planChanged && (
                   <div className="text-sm text-foreground-secondary">
@@ -237,7 +237,7 @@ export default function ComputeClient({
                 )}
                 {delta.gained.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.gained')}</p>
+                    <p className="text-xs font-semibold text-foreground-muted">{t('compute.diff.gained')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.gained.map(f => <li key={`g:${f}`}>{f}</li>)}
                     </ul>
@@ -245,7 +245,7 @@ export default function ComputeClient({
                 )}
                 {delta.lost.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.lost')}</p>
+                    <p className="text-xs font-semibold text-foreground-muted">{t('compute.diff.lost')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.lost.map(f => <li key={`l:${f}`}>{f}</li>)}
                     </ul>

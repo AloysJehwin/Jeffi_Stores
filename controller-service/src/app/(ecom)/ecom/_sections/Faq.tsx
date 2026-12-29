@@ -25,7 +25,7 @@ export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: strin
           const isOpen = open === i
           return (
             <Reveal key={item.q} delay={Math.min(i, 5) * 0.05}>
-              <div className={clsx('rounded-3xl sm:rounded-[2rem] overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated border border-[var(--org-gold)]' : 'org-sand border border-transparent')}>
+              <div className={clsx('rounded-3xl overflow-hidden transition-colors duration-300', isOpen ? 'bg-surface-elevated border border-[var(--org-gold)]' : 'org-sand border border-transparent')}>
                 <button
                   type="button"
                   aria-expanded={isOpen}

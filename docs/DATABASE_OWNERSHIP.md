@@ -46,6 +46,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_agent_proposed_tools` | `tables/ai.sql` | writes: admin 2 |
 | `admin_audit_log` | `tables/logs.sql` | close call (document 1, admin 1); logs.sql is mostly admin-service |
 | `admin_auth_policy` | `platform-only/tables/auth-policy.sql` | writes: controller 1 (the platform sign-in policy) |
+| `admin_card_alert_states` | `tables/dashboards.sql` | writes: admin (card limit messages) |
 | `admin_certificates` | `tables/users.sql` | writes: admin 3, controller 2 |
 | `admin_export_presets` | `tables/users.sql` | writes: admin 1 |
 | `admin_mfa_preferences` | `tables/admin-mfa.sql` | writes: admin 1 |
@@ -98,6 +99,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_settlements` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
 | `analytics_dashboard_shares` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
+| `analytics_dashboard_watchers` | `tables/dashboards.sql` | writes: admin (who asked for a board card's limit messages) |
 | `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
@@ -329,6 +331,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `owner_conversion_uploads` | `control-plane/tables/owner-attribution.sql` | control-plane set |
 | `owner_referral_codes` | `control-plane/tables/owner-referrals.sql` | control-plane set |
 | `owner_referrals` | `control-plane/tables/owner-referrals.sql` | control-plane set |
+| `owner_sign_in_links` | `control-plane/tables/owner-sign-in-links.sql` | control-plane set |
 | `platform_coupons` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_claims` | `control-plane/tables/platform-coupons.sql` | control-plane set |
 | `platform_coupon_uses` | `control-plane/tables/platform-coupons.sql` | control-plane set |
@@ -355,6 +358,9 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `sheet_product_links` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `showcase_translation_usage` | `control-plane/tables/showcase-translations.sql` | control-plane set |
 | `showcase_translations` | `control-plane/tables/showcase-translations.sql` | control-plane set |
+| `support_incidents` | `control-plane/tables/support-incidents.sql` | control-plane set |
+| `support_incident_reports` | `control-plane/tables/support-incidents.sql` | control-plane set |
+| `support_incident_events` | `control-plane/tables/support-incidents.sql` | control-plane set |
 | `social_autopost_rules` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_autopost_seen` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `social_inbox` | `control-plane/tables/control-plane.sql` | control-plane set |

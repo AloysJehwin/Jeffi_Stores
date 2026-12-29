@@ -25,7 +25,7 @@ const local = (t: TimeCol) => (t.type === 'ts' ? `(${t.sql} AT TIME ZONE ${STORE
 /** Bucket key as text, the same strings ranges.bucketKeys makes. Null when a date column cannot bucket by the hour. */
 export function bucketExpr(t: TimeCol, grain: Step): string | null {
   const l = local(t)
-  if (t.type === 'date' && (grain === 'hour' || grain === 'hour_of_day')) return null
+  if (t.type === 'date' && (grain === 'hour' || grain === 'hour_of_day' || grain === 'weekday_hour')) return null
   switch (grain) {
     case 'hour':
       return `to_char(date_trunc('hour', ${l}), 'YYYY-MM-DD"T"HH24:00')`
@@ -35,6 +35,8 @@ export function bucketExpr(t: TimeCol, grain: Step): string | null {
       return `(EXTRACT(ISODOW FROM ${l})::int)::text`
     case 'hour_of_day':
       return `(EXTRACT(HOUR FROM ${l})::int)::text`
+    case 'weekday_hour':
+      return `(EXTRACT(ISODOW FROM ${l})::int)::text || '-' || (EXTRACT(HOUR FROM ${l})::int)::text`
     default:
       return `to_char(date_trunc('${grain}', ${l}), 'YYYY-MM-DD')`
   }
@@ -104,6 +106,7 @@ export function compileGroup(plan: GroupPlan): Sql {
 
   const groupExprs: string[] = []
   const select: string[] = []
+  let having = ''
   const bucket = plan.grain && t ? bucketExpr(t, plan.grain) : null
   if (bucket) {
     select.push(`${bucket} AS k`)
@@ -116,7 +119,12 @@ export function compileGroup(plan: GroupPlan): Sql {
     select.push(`${key} AS ${bucket ? 's' : 'k'}`)
     groupExprs.push(key)
     if (dim.name) select.push(`MAX((${dim.name})::text) AS nm`)
-    if (plan.keys) where.push(`${key} = ANY(${params.add(plan.keys)}::text[])`)
+    if (plan.keys) {
+      const keys = params.add(plan.keys)
+      // By group the total stays that of every group, so what lies past the keys is the rest (Others, a share of the whole).
+      if (bucket) where.push(`${key} = ANY(${keys}::text[])`)
+      else having = `GROUPING(${key}) = 1 OR ${key} = ANY(${keys}::text[])`
+    }
   }
   measures.forEach((m, i) => select.push(`(${m.expr}) AS m${i}`))
   const grouped = groupExprs.length > 0
@@ -127,6 +135,7 @@ export function compileGroup(plan: GroupPlan): Sql {
   if (where.length) text += `\nWHERE ${where.join('\n  AND ')}`
   if (grouped) {
     text += `\nGROUP BY GROUPING SETS ((${groupExprs.join(', ')}), ())`
+    if (having) text += `\nHAVING ${having}`
     // The total row first, so a LIMIT never cuts it.
     if (dim && !bucket) text += `\nORDER BY g DESC, m0 DESC NULLS LAST, k\nLIMIT ${params.add((plan.limit ?? 10) + 1)}`
   }

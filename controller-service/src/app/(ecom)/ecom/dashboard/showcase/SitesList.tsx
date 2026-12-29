@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { BarChart3, CreditCard, ExternalLink, Globe, Inbox, Pencil, Sparkles } from 'lucide-react'
+import { BarChart3, CreditCard, ExternalLink, Globe, Inbox, Pencil, Rocket, Sparkles } from 'lucide-react'
+import { ActionCorner } from '@/components/admin/kit/core'
 import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
 import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
-import { hostingView, type HostingKind } from '@controller/lib/showcase/hosting'
+import { hostingView } from '@controller/lib/showcase/hosting'
 import HostText from '../_components/HostText'
 import { Reveal, Zari } from '../../_ui/motion'
 import { hostingText } from './hosting-text'
+import { nextStep, stepPays, type NextKind } from './next-step'
 import { LiveFrame, Tilt } from './SitePreview'
 import StatusChip from './StatusChip'
 import Truncate from './Truncate'
@@ -22,14 +24,17 @@ function siteBadge(s: ShowcaseConsoleState): string {
   return 'shared.serviceStatus.live'
 }
 
-/** The one hosting step a site's row offers, when it needs the owner. */
-// i18n-keys: controller.ecom.showcase.actions.*
-const NEXT: Partial<Record<HostingKind, string>> = {
-  trial: 'showcase.actions.setUpAutopay',
-  approve: 'showcase.actions.approveAutopay',
-  lapsed: 'showcase.actions.keepOnline',
-  halted: 'showcase.actions.keepOnline',
-  legacy: 'showcase.actions.moveToSubscription',
+/** A row's main button: the site page's next step, in the same words. A live site that needs nothing gets Edit. */
+// i18n-keys: controller.ecom.showcase.next.*, controller.ecom.showcase.site.goLive, controller.ecom.showcase.actions.moveToSubscription
+const STEP: Partial<Record<NextKind, string>> = {
+  finish: 'showcase.next.finish.action',
+  publish: 'showcase.next.publish.action',
+  pay: 'showcase.next.pay.action',
+  finishPay: 'showcase.next.pay.action',
+  renew: 'showcase.next.renew.action',
+  keep: 'showcase.next.renew.action',
+  resume: 'showcase.site.goLive',
+  move: 'showcase.actions.moveToSubscription',
 }
 
 // i18n-keys: controller.ecom.showcaseRevision.*
@@ -51,23 +56,40 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
         const base = `/dashboard/showcase/${s.id}`
         const hosting = hostingView(s)
         const words = hostingText(t, locale, s, hosting.kind)
-        const next = NEXT[hosting.kind]
-        const nextHref = hosting.kind === 'approve' && s.checkoutUrl ? s.checkoutUrl : hosting.kind === 'legacy' ? `/dashboard/billing/subscribe${query}` : `${base}${query}`
+        const kind = nextStep(s)
+        const step = STEP[kind]
+        const builder = `/onboard/showcase?site=${s.id}`
+        const stepHref =
+          kind === 'finish' ? builder : kind === 'finishPay' && s.checkoutUrl ? s.checkoutUrl : kind === 'move' ? `/dashboard/billing/subscribe${query}` : `${base}${query}#next-step`
+        const live = s.status === 'live'
         const rev = revisions[s.id]
         return (
           <Reveal as="li" key={s.id} delay={Math.min(i, 5) * 0.07} className="min-w-0">
-            <article className={`ecom-lift h-full overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated ${solo ? 'xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'flex flex-col'}`}>
+            <article className={`ecom-lift h-full overflow-hidden rounded-2xl max-md:rounded-xl border border-border-default bg-surface-elevated ${solo ? 'xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'flex flex-col'}`}>
               <div className="org-gold-soft flex flex-col justify-center p-4 sm:p-6">
                 <Tilt>
-                  <div className="org-chrome relative overflow-hidden rounded-2xl border border-border-secondary shadow-lg shadow-black/10">
+                  <div className="org-chrome relative overflow-hidden rounded-2xl max-md:rounded-xl border border-border-secondary shadow-lg shadow-black/10">
                     <div aria-hidden className="flex h-7 items-center gap-1.5 px-3">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-burgundy)' }} />
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-gold)' }} />
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-sage-deep)' }} />
                     </div>
-                    <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
-                    {/* A bigger target for the mouse; the name below is the link keyboards use. */}
-                    <Link href={`${base}${query}`} aria-hidden tabIndex={-1} className="absolute inset-0" />
+                    {/* A phone sees the top of the site, so the name, its state and its step stay in the first screen. */}
+                    <div className="overflow-hidden max-md:max-h-32">
+                      <LiveFrame url={s.previewUrl} name={s.name} status={s.status} />
+                    </div>
+                    {live ? (
+                      <a
+                        href={s.previewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t('showcase.next.openSite', { name: s.name })}
+                        className="absolute inset-0 rounded-2xl max-md:rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--org-gold)]"
+                      />
+                    ) : (
+                      // Nothing to open yet: a bigger target for the mouse; the name below is the link keyboards use.
+                      <Link href={`${base}${query}`} aria-hidden tabIndex={-1} className="absolute inset-0" />
+                    )}
                   </div>
                 </Tilt>
               </div>
@@ -106,34 +128,36 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                   </div>
 
                   <div className="mt-auto pt-4">
-                    <div className="flex flex-wrap gap-2 border-t border-border-default pt-4">
-                      {next && (
-                        <Link href={nextHref} className={primary}>
-                          <CreditCard className="h-4 w-4 shrink-0" /> <Truncate>{t(next)}</Truncate>
-                        </Link>
-                      )}
-                      {s.status === 'draft' ? (
-                        <Link href={`/onboard/showcase?site=${s.id}`} className={primary}>
-                          <Pencil className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.continueSetup')}</Truncate>
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border-default pt-4">
+                      {step ? (
+                        <Link href={stepHref} className={primary}>
+                          {stepPays(kind) || kind === 'keep' || kind === 'move' ? <CreditCard className="h-4 w-4 shrink-0" /> : kind === 'finish' ? <Pencil className="h-4 w-4 shrink-0" /> : <Rocket className="h-4 w-4 shrink-0" />}{' '}
+                          <Truncate>{t(step)}</Truncate>
                         </Link>
                       ) : (
-                        <Link href={`${base}/edit${query}`} className={next ? secondary : primary}>
+                        <Link href={`${base}/edit${query}`} className={primary}>
                           <Pencil className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.edit')}</Truncate>
                         </Link>
                       )}
-                      <Link href={`${base}/leads${query}`} className={secondary}>
-                        <Inbox className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.enquiries')}</Truncate>
-                        {s.unreadLeads > 0 && <span className="shrink-0 whitespace-nowrap rounded-full ecom-accent-bg px-2 py-0.5 text-xs font-semibold text-white">{t('showcase.actions.newCount', { count: s.unreadLeads })}</span>}
-                      </Link>
-                      <Link href={`${base}/analytics${query}`} className={secondary}>
-                        <BarChart3 className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.analytics')}</Truncate>
-                      </Link>
-                      <Link href={`${base}/domain${query}`} className={secondary}>
-                        <Globe className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.domain')}</Truncate>
-                      </Link>
-                      <Link href={`${base}${query}`} className={secondary}>
-                        <CreditCard className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.hosting')}</Truncate>
-                      </Link>
+                      <ActionCorner className="flex min-w-0 flex-wrap items-center gap-2">
+                        {step && kind !== 'finish' && (
+                          <Link href={s.status === 'draft' ? builder : `${base}/edit${query}`} className={secondary}>
+                            <Pencil className="h-4 w-4 shrink-0" /> <Truncate>{s.status === 'draft' ? t('showcase.actions.continueSetup') : t('showcase.actions.edit')}</Truncate>
+                          </Link>
+                        )}
+                        <Link href={`${base}/leads${query}`} className={secondary}>
+                          <Inbox className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.enquiries')}</Truncate>
+                          {s.unreadLeads > 0 && <span className="shrink-0 whitespace-nowrap rounded-full ecom-accent-bg px-2 py-0.5 text-xs font-semibold text-white">{t('showcase.actions.newCount', { count: s.unreadLeads })}</span>}
+                        </Link>
+                        {s.status !== 'draft' && (
+                          <Link href={`${base}/analytics${query}`} className={secondary}>
+                            <BarChart3 className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.analytics')}</Truncate>
+                          </Link>
+                        )}
+                        <Link href={`${base}/domain${query}`} className={secondary}>
+                          <Globe className="h-4 w-4 shrink-0" /> <Truncate>{t('showcase.actions.domain')}</Truncate>
+                        </Link>
+                      </ActionCorner>
                     </div>
                   </div>
                 </div>

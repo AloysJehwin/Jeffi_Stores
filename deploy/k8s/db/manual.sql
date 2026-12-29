@@ -288,6 +288,53 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Incidents in Support (new tables: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incidents_owner_controller_user_id_fkey' AND conrelid = 'public.support_incidents'::regclass) THEN
+    ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_owner_controller_user_id_fkey FOREIGN KEY (owner_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incidents_created_by_controller_user_id_fkey' AND conrelid = 'public.support_incidents'::regclass) THEN
+    ALTER TABLE ONLY public.support_incidents ADD CONSTRAINT support_incidents_created_by_controller_user_id_fkey FOREIGN KEY (created_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_reports_incident_id_fkey' AND conrelid = 'public.support_incident_reports'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_incident_id_fkey FOREIGN KEY (incident_id) REFERENCES public.support_incidents(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_reports_owner_id_fkey' AND conrelid = 'public.support_incident_reports'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_reports_tenant_id_fkey' AND conrelid = 'public.support_incident_reports'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_reports_added_by_controller_user_id_fkey' AND conrelid = 'public.support_incident_reports'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_reports ADD CONSTRAINT support_incident_reports_added_by_controller_user_id_fkey FOREIGN KEY (added_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_events_incident_id_fkey' AND conrelid = 'public.support_incident_events'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_incident_id_fkey FOREIGN KEY (incident_id) REFERENCES public.support_incidents(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_events_actor_controller_user_id_fkey' AND conrelid = 'public.support_incident_events'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_actor_controller_user_id_fkey FOREIGN KEY (actor_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_incident_events_owner_id_fkey' AND conrelid = 'public.support_incident_events'::regclass) THEN
+    ALTER TABLE ONLY public.support_incident_events ADD CONSTRAINT support_incident_events_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+
 -- channel_products (new table: nothing to validate).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_product_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
@@ -329,6 +376,28 @@ END $$;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_order_contacts_order_fkey' AND conrelid = 'public.ebay_order_contacts'::regclass) THEN
     ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
+-- admin_card_alert_states, analytics_dashboard_watchers (new tables: nothing to validate); analytics_dashboards.area_key (new column, all NULL).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'admin_card_alert_states_admin_id_fkey' AND conrelid = 'public.admin_card_alert_states'::regclass) THEN
+    ALTER TABLE ONLY public.admin_card_alert_states ADD CONSTRAINT admin_card_alert_states_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboard_watchers_dashboard_id_fkey' AND conrelid = 'public.analytics_dashboard_watchers'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboard_watchers_admin_id_fkey' AND conrelid = 'public.analytics_dashboard_watchers'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboard_watchers ADD CONSTRAINT analytics_dashboard_watchers_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'analytics_dashboards_area_key_check' AND conrelid = 'public.analytics_dashboards'::regclass) THEN
+    ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_area_key_check CHECK (((area_key IS NULL) OR ((area_key)::text ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$'::text)));
   END IF;
 END $$;
 

@@ -295,6 +295,26 @@ describe('BenchView', () => {
     expect(screen.getAllByText('Unpaid')).toHaveLength(2)
   })
 
+  it('keeps the packing status on the phone line, "+n" opens the place and the flags, and the note closes', async () => {
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload(), order: { ...benchPayload().order, hasGift: true, notes: 'Leave at the gate' } } }
+        : undefined
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    await screen.findByText('Travel pouch')
+    const more = screen.getByRole('button', { name: 'Details: 2 more' })
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(more)
+    const panel = document.getElementById(more.getAttribute('aria-controls')!)!
+    expect(panel.textContent).toContain('Pune · Main')
+    expect(panel.textContent).toContain('COD')
+    expect(panel.textContent).toContain('Gift')
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close note' }))
+    expect(screen.queryByText('Leave at the gate')).toBeNull()
+  })
+
   it('shows an empty state when nothing is waiting', async () => {
     queue = []
     mount()

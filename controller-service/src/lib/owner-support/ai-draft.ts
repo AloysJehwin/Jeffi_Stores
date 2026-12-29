@@ -1,5 +1,7 @@
 import 'server-only'
 import { aiChat, type AiChatMessage } from '@/lib/shared/ai-client'
+import { customerLanguage } from '@/lib/support/lang-detect'
+import { languageLabel } from '@/lib/support/types'
 import { getConversation, listMessages } from './store'
 import { CHANNEL_LABEL } from './types'
 
@@ -19,8 +21,10 @@ export async function draftReply(conversationId: string, authorName: string): Pr
       return `${who}: ${m.body}`
     })
     .join('\n')
+  const lang = customerLanguage(messages.filter(m => m.sender === 'owner' && m.kind === 'message').map(m => m.body), null)
   const system = `You draft replies for the Jeffi Stores platform support team. Jeffi Stores runs online stores, messaging and document APIs for Indian small businesses; the person writing is a store owner (our customer).
 Write one reply the team member ${authorName} can send as is: friendly, plain, specific, short (under 120 words), no greeting fluff, no sign-off name, no promises about refunds, dates or prices that the conversation doesn't already state. If something needs checking, say what we'll check. Use internal notes as background only; never quote them.
+Write it in ${languageLabel(lang)}, the language the owner writes in, in the script they use.
 The reply goes out by ${CHANNEL_LABEL[conv.channel]}${conv.channel === 'whatsapp' ? ' (plain text, *bold* allowed, no markdown links)' : ''}.
 Return only the reply text.`
   const context = [

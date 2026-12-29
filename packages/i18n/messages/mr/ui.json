@@ -574,6 +574,16 @@
       "clickAnything": "निवडण्यासाठी कॅनव्हासवरील कशावरही क्लिक करा. तिथेच टाइप करण्यासाठी शब्दांवर डबल-क्लिक करा."
     }
   },
+  "note": {
+    "more": "अधिक",
+    "less": "कमी",
+    "close": "टीप बंद करा"
+  },
+  "recordTop": {
+    "details": "तपशील",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "तपशील: आणखी {count}"
+  },
   "warnings": {
     "flammable": "ज्वलनशील",
     "hazardous": "धोकादायक",

@@ -574,6 +574,16 @@
       "clickAnything": "Klik apa saja di kanvas untuk memilihnya. Klik dua kali pada teks untuk mengetik langsung di tempat."
     }
   },
+  "note": {
+    "more": "Selengkapnya",
+    "less": "Lebih sedikit",
+    "close": "Tutup catatan"
+  },
+  "recordTop": {
+    "details": "Detail",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Detail: {count} lainnya"
+  },
   "warnings": {
     "flammable": "MUDAH TERBAKAR",
     "hazardous": "BERBAHAYA",

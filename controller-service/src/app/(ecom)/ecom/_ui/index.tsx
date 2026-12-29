@@ -25,7 +25,7 @@ export function Pill({ tone = 'solid', href, className = '', children, ...rest }
 
 export function SandCard({ children, className = '', tone = 'sand' }: { children: ReactNode; className?: string; tone?: 'sand' | 'peach' | 'terracotta' }) {
   const bg = tone === 'peach' ? 'org-peach' : tone === 'terracotta' ? 'ecom-accent-bg text-white' : 'org-sand'
-  return <div className={`rounded-[2rem] p-7 ${bg} ${className}`}>{children}</div>
+  return <div className={`rounded-3xl p-7 ${bg} ${className}`}>{children}</div>
 }
 
 export function Dot({ tone = 'sage', className = '' }: { tone?: 'sage' | 'terracotta' | 'peach'; className?: string }) {

@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import Link from '../EcomLink'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { asLocale } from '@jeffi/i18n'
+import { asLocale, countryName, defaultsForCountry, formatDate, formatPercent } from '@jeffi/i18n'
 import { ecomMetadata, ecomOrigin, faqLd, softwareLd } from '@controller/lib/ecom/seo'
 import JsonLd from '../JsonLd'
 import { Check as CheckIcon } from 'lucide-react'
@@ -11,18 +11,24 @@ import {
   COMPARISON_ROWS,
   SIGNUP_CREDIT_INR,
 } from '@/lib/tenant-registry'
-import { addonPrices } from '@/lib/billing/requested-addons'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { commissionPct } from '@/lib/payments/razorpay-route'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
-import type { AddonPrice } from '@/lib/billing/addons'
-import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
+import { HOME_COUNTRY, SIGNUP_ALLOWLIST, normalCountry } from '@controller/lib/region/signup-countries'
+import { planPricesFor } from '@controller/lib/region/plan-prices'
+import { addonAmount, bookMoney, bookPlan, fromAmount, localAmount, unitAmount } from '@controller/lib/region/plan-price-book'
+import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { firstCouponPayment } from '@controller/lib/billing/coupon-math'
+import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
+import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR, SHOWCASE_REDESIGN_PRICE_INR, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import PricingCards from './PricingCards'
+import UnitPrices from './UnitPrices'
+import CountryPicker from './CountryPicker'
 import { Usd, UsdPrices } from './UsdPrices'
 import { ApiArt, FaqList, ScrollItem, ScrollRow, ShowcaseArt } from './PricingMotion'
 import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { Eyebrow } from '../_ui'
 import { SHOWCASE_SIGNUP } from '../_ui/ShowcaseOffer'
-import { floorPrices } from '@controller/lib/compute/floor-prices'
 import { domainAllowanceText, domainAnswer, inrPrice } from '../_sections/plan-facts'
 import { groupLabel, rowLabel } from './rows'
 
@@ -30,7 +36,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
-  return ecomMetadata({ path: '/pricing', title: t('pricing.metaTitle'), description: t('pricing.metaDescription') })
+  return ecomMetadata({ path: '/pricing', title: t('pricing.metaTitle'), description: t('pricing.metaDescription', { months: YEARLY_MULTIPLIER }) })
 }
 
 function Check({ label }: { label: string }) {
@@ -52,18 +58,23 @@ function Dash({ label }: { label: string }) {
   return <span aria-label={label} role="img" className="text-foreground-muted">—</span>
 }
 
-export default async function PricingPage() {
-  const [plans, matrix, prices, addons, fx, intlOpen] = await Promise.all([
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
+  const [{ country: asked }, intlOpen] = await Promise.all([searchParams, intlSignupsEnabled()])
+  // India unless sign-ups from abroad are open and the visitor picked a country they are open to.
+  const wanted = normalCountry(asked)
+  const country = intlOpen && SIGNUP_ALLOWLIST.includes(wanted) ? wanted : HOME_COUNTRY
+  const [plans, matrix, book, fx] = await Promise.all([
     listPlans('store', { cached: true }),
     planFeatureMatrix(),
-    floorPrices(),
-    addonPrices().catch((): AddonPrice[] => []),
+    planPricesFor(country).catch(() => null),
     loadUsdInr().catch(() => null),
-    intlSignupsEnabled(),
   ])
-  const floors = prices?.floors ?? null
   const t = await getTranslations('controller.ecom')
+  const [origin, locale] = [await ecomOrigin(), asLocale(await getLocale())]
   const ordered = [...plans].sort((a, b) => a.tier - b.tier)
+  const money = (n: number) => (book ? bookMoney(book, n) : inrPrice(n))
+  const inRupees = !book || book.currency === PLATFORM_CURRENCY
+  const india = book ? book.tax.shown : country === HOME_COUNTRY
 
   const has = (planSlug: string, scopeKey: string | null) => {
     if (scopeKey === null) return true
@@ -72,27 +83,60 @@ export default async function PricingPage() {
 
   const groups = Array.from(new Set(COMPARISON_ROWS.map(r => r.group)))
   const cols = { gridTemplateColumns: `repeat(${ordered.length}, minmax(0, 1fr))` }
-  const gstPct = `${Math.round((prices?.gstRate ?? 0.18) * 100)}%`
-  // Prices are before GST ("₹X/mo + GST"); no figure when they can't be computed.
-  const fromLabel = (p: { slug: string }) => {
-    const inr = floors?.[p.slug]
-    return inr == null ? '' : t('pricing.fromPerMonthGst', { price: inrPrice(inr) })
+  const gstPct = formatPercent(book?.tax.rate ?? 0, 0)
+  // Each plan's lowest month (its smallest size), as on its card; no figure when the prices can't be made.
+  const monthFrom = (slug: string) => {
+    const p = book && bookPlan(book, slug)
+    return p ? (fromAmount(p, 'monthly')?.total ?? null) : null
   }
-  // Every store runs on its own server with Postgres on it, and may move it to a dedicated RDS database; on Basic at a price.
-  const rdsExtra = (slug: string) => prices?.rdsExtra[slug]
+  const fromLabel = (p: { slug: string }) => {
+    const n = monthFrom(p.slug)
+    return n == null ? '' : t('pricing.book.fromPerMonth', { price: money(n) })
+  }
+  // Every store runs on its own server with Postgres on it, and may move it to a managed database of its own, at a price.
   const dedicatedDb = (slug: string, cls: string) => {
-    const extra = rdsExtra(slug)
-    return extra == null ? (
-      <Check label={t('pricing.included')} />
-    ) : (
+    const s = book && bookPlan(book, slug)?.sizes[0]
+    const extra = s?.dedicatedDb ? s.dedicatedDb.month.total - s.month.total : null
+    if (extra == null) return <Dash label={t('pricing.notIncluded')} />
+    if (extra <= 0) return <Check label={t('pricing.included')} />
+    return (
       <span className={`text-xs text-foreground-muted ${cls}`}>
-        {t('pricing.extraPerMonthGst', { price: inrPrice(extra) })}
-        <Usd inr={extra} className="block" />
+        {t('pricing.book.dbExtra', { price: money(extra) })}
+        {inRupees && <Usd inr={extra} className="block" />}
       </span>
     )
   }
-  const addonPrice = (id: string) => addons.find(a => a.id === id)?.priceInr
-  const perMonth = (inr: number | undefined) => (inr == null ? null : t('pricing.perMonth', { price: inrPrice(inr) }))
+  const addonPrice = (id: 'ad_free' | 'messaging') => (book ? addonAmount(book, id)?.total : undefined)
+  const perMonth = (n: number | undefined) => (n == null ? null : t('pricing.perMonth', { price: money(n) }))
+  const showcasePrice = (book && addonAmount(book, 'showcase_site')?.total) ?? SHOWCASE_PRICE_INR
+  const showcaseLanguages = (book && addonAmount(book, 'showcase_multilingual')?.total) ?? SHOWCASE_MULTILINGUAL_PRICE_INR
+  // The design made only for the owner is sold only while its switch is on (showcase-custom's customDesignOn(), once merged).
+  const ownDesign = /^(1|true|on|yes)$/i.test((process.env.SHOWCASE_CUSTOM_DESIGN ?? '').trim())
+    ? ((book && unitAmount(book, 'showcase_redesign')) ?? SHOWCASE_REDESIGN_PRICE_INR)
+    : null
+  const showcaseCosts = [
+    { label: t('pricing.noStore.showcaseSite'), price: t('pricing.noStore.showcaseSitePrice', { days: SHOWCASE_TRIAL_DAYS, price: money(showcasePrice) }), inr: showcasePrice },
+    { label: t('pricing.noStore.showcaseLanguages'), price: t('pricing.noStore.showcaseLanguagesPrice', { price: money(showcaseLanguages) }), inr: showcaseLanguages },
+    ...(ownDesign == null ? [] : [{ label: t('pricing.noStore.showcaseOwnDesign'), price: t('pricing.noStore.showcaseOwnDesignPrice', { price: money(ownDesign) }), inr: ownDesign }]),
+  ]
+  // What we keep of a sale through our payment account, at the rate settlements use; India only, shown once the founder says so.
+  const saleFee = india && /^(1|true|on|yes)$/i.test((process.env.ECOM_PRICING_SALE_FEE ?? '').trim())
+    ? { fee: formatPercent(commissionPct(false)), daily: formatPercent(commissionPct(true)) }
+    : null
+  const offer = book?.offer ?? null
+  // The first yearly payment with the offer, as checkout makes it: the offer's months are the cheaper share of the year.
+  const yearOffers: Record<string, number> = {}
+  for (const p of book?.plans ?? []) {
+    const s = p.sizes[0]
+    if (!s?.offer) continue
+    const monthlyPaise = Math.round(s.month.total * 100)
+    const planOffPaise = Math.round((s.month.total - s.offer.month.total) * 100)
+    yearOffers[p.slug] = firstCouponPayment({ interval: 'yearly', monthlyPaise, planOffPaise, months: s.offer.months, addons: [], now: Date.now() }).paise / 100
+  }
+  const countries = intlOpen
+    ? [HOME_COUNTRY, ...SIGNUP_ALLOWLIST.filter(c => c !== HOME_COUNTRY).sort((a, b) => countryName(a, locale).localeCompare(countryName(b, locale), locale))]
+        .map(c => ({ value: c, label: countryName(c, locale) }))
+    : []
 
   // Rows outside the plan features: `cell` differs by plan, `all` is the same on every plan (`usd`: its rupee amount).
   type Extra = { label: string; cell?: (p: (typeof ordered)[number], cls: string) => ReactNode; all?: string | null; usd?: number }
@@ -109,23 +153,31 @@ export default async function PricingPage() {
       group: t('pricing.groups.addons'),
       rows: [
         { label: t('pricing.extra.dailyPayouts'), all: t('pricing.extra.dailyPayoutsFee') },
-        { label: t('pricing.extra.removeAds'), all: perMonth(addonPrice('ad_free')), usd: addonPrice('ad_free') },
-        { label: t('pricing.extra.ownNumbers'), all: perMonth(addonPrice('messaging')), usd: addonPrice('messaging') },
+        { label: t('pricing.extra.removeAds'), all: perMonth(addonPrice('ad_free')), usd: inRupees ? addonPrice('ad_free') : undefined },
+        { label: t('pricing.extra.ownNumbers'), all: perMonth(addonPrice('messaging')), usd: inRupees ? addonPrice('messaging') : undefined },
       ].filter(r => r.all),
     },
   ]
 
   const faqItems = [
     [t('pricing.faq.limitedQ'), t('pricing.faq.limitedA')],
-    [t('pricing.faq.includesQ'), t('pricing.faq.includesA', { gst: gstPct })],
-    [t('pricing.faq.yearlyQ'), t('pricing.faq.yearlyA')],
+    // Without the book there is no tax rate to quote.
+    ...(book ? [[t('pricing.faq.includesQ'), book.tax.shown ? t('pricing.faq.includesA', { gst: gstPct }) : t('pricing.book.faqIncludesAbroad')]] : []),
+    [t('pricing.faq.yearlyQ'), t('pricing.faq.yearlyA', { months: book?.yearlyMonths ?? YEARLY_MULTIPLIER })],
     [t('pricing.faq.payoutsQ'), t('pricing.faq.payoutsA')],
+    ...(saleFee ? [[t('pricing.faq.saleFeeQ'), t('pricing.faq.saleFeeA', saleFee)]] : []),
     [t('pricing.faq.domainQ'), domainAnswer(t, plans)],
     [t('pricing.faq.upgradeQ'), t('pricing.faq.upgradeA')],
-    [t('pricing.faq.gstQ'), t('pricing.faq.gstA')],
+    ...(india ? [[t('pricing.faq.gstQ'), t('pricing.faq.gstA')]] : []),
   ].map(([q, a]) => ({ q, a }))
-  const [origin, locale] = [await ecomOrigin(), asLocale(await getLocale())]
-  const software = softwareLd({ origin, locale, description: t('meta.description'), plans: ordered.map(p => ({ name: p.name, monthlyInr: floors?.[p.slug] })) })
+  const software = softwareLd({
+    origin,
+    locale,
+    description: t('meta.description'),
+    plans: ordered.map(p => ({ name: p.name, monthly: monthFrom(p.slug) })),
+    currency: book?.currency ?? PLATFORM_CURRENCY,
+    taxIncluded: !!book?.tax.shown,
+  })
 
   return (
     <UsdPrices rate={fx?.rate ?? null}>
@@ -135,12 +187,12 @@ export default async function PricingPage() {
       <section className="relative overflow-hidden">
         <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[300px] w-[300px] rounded-full sm:-top-36 sm:h-[460px] sm:w-[460px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div aria-hidden className="ecom-float absolute top-24 end-[18%] -z-10 hidden h-14 w-14 rounded-full sm:block" style={{ background: 'var(--org-gold)', opacity: 0.55 }} />
-        <div aria-hidden className="ecom-float absolute bottom-6 start-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-[2rem] sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
-        <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
+        <div aria-hidden className="ecom-float absolute bottom-6 start-[44%] -z-10 hidden h-24 w-24 rotate-12 rounded-3xl sm:block" style={{ background: 'var(--org-rose-deep)', opacity: 0.5 }} />
+        <div className="w-full px-4 sm:px-6 lg:px-12 pt-8 pb-6 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('pricing.heroEyebrow')}</Eyebrow>
-            <h1 className="mt-3 font-display font-black text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
-            <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">
+            <h1 className="mt-3 break-words font-display font-black text-4xl sm:text-5xl lg:text-7xl tracking-tight">{t('pricing.title')}</h1>
+            <p className="mt-3 sm:mt-5 text-base sm:text-lg text-foreground-secondary max-w-2xl">
               {t('pricing.intro')}
             </p>
             {intlOpen && <p className="mt-3 text-base text-foreground-secondary max-w-2xl">{t('pricing.sellAnywhere')}</p>}
@@ -148,19 +200,32 @@ export default async function PricingPage() {
               <span aria-hidden className="ecom-live-dot" />
               {t('pricing.liveNote')}
             </p>
+            {countries.length > 1 && <CountryPicker value={country} options={countries} />}
           </Reveal>
         </div>
         <Zari />
       </section>
 
-      {/* Interactive plan cards with monthly/yearly toggle */}
-      <section className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-8 sm:pt-14 sm:pb-10">
-        <PricingCards plans={plans} fromInr={floors} gstRate={prices?.gstRate} />
+      {/* The plans and their sizes, monthly or yearly, from the price book the plan choice uses too */}
+      <section className="w-full px-4 sm:px-6 lg:px-12 pt-6 pb-8 sm:pt-14 sm:pb-10">
+        {offer && (
+          <p className="mb-8 rounded-2xl org-gold-soft px-4 py-3 text-center text-sm font-semibold text-foreground">
+            {t('pricing.book.offerTitle', {
+              code: offer.code,
+              off: offer.percentOff != null ? formatPercent(offer.percentOff / 100, 0) : money(book ? localAmount(book, offer.amountOff ?? 0) : (offer.amountOff ?? 0)),
+              months: offer.months,
+            })}
+            {offer.endsAt && <span className="ms-2 font-normal">{t('pricing.book.offerEnds', { date: formatDate(offer.endsAt, locale, undefined, defaultsForCountry(country).timeZone, country) })}</span>}
+            {offer.left != null && <span className="ms-2 font-normal">{t('pricing.book.offerLeft', { count: offer.left })}</span>}
+          </p>
+        )}
+        {book && book.plans.length ? <PricingCards book={book} yearOffers={yearOffers} /> : <p className="text-center text-foreground-secondary">{t('pricing.book.fallback')}</p>}
+        {saleFee && <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-foreground-secondary">{t('pricing.saleFee', saleFee)}</p>}
       </section>
 
       {/* What every plan includes */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
-        <Reveal className="rounded-3xl sm:rounded-[2rem] org-gold-soft px-5 py-6 sm:px-8">
+        <Reveal className="rounded-3xl org-gold-soft px-5 py-6 sm:px-8">
           <h2 className="font-display font-black text-xl sm:text-2xl">{t('pricing.includes.title')}</h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(['storefront', 'server', 'gst', 'cancel'] as const).map(k => (
@@ -184,9 +249,9 @@ export default async function PricingPage() {
                 className={`min-w-0 px-0.5 text-center text-[11px] leading-tight font-semibold break-words ${p.slug === 'growth' ? 'ecom-accent-text' : 'text-foreground'}`}
               >
                 {p.name}
-                <div className="mt-0.5 text-[10px] font-normal text-foreground-muted">
+                <div className="mt-0.5 text-[11px] font-normal text-foreground-muted">
                   {fromLabel(p)}
-                  <Usd inr={floors?.[p.slug]} className="block" />
+                  {inRupees && <Usd inr={monthFrom(p.slug)} className="block" />}
                 </div>
               </div>
             ))}
@@ -234,7 +299,7 @@ export default async function PricingPage() {
             </div>
           ))}
         </div>
-        <div className="hidden md:block w-full rounded-[2rem] bg-surface-elevated">
+        <div className="hidden md:block w-full rounded-3xl bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -247,7 +312,7 @@ export default async function PricingPage() {
                     {p.name}
                     <div className="text-xs font-normal text-foreground-muted">
                       {fromLabel(p)}
-                      <Usd inr={floors?.[p.slug]} className="block" />
+                      {inRupees && <Usd inr={monthFrom(p.slug)} className="block" />}
                     </div>
                   </th>
                 ))}
@@ -318,6 +383,8 @@ export default async function PricingPage() {
         </div>
       </section>
 
+      {book && <UnitPrices book={book} />}
+
       {/* The products that don't need a store */}
       <section className="w-full px-4 sm:px-6 lg:px-12 pb-16 sm:pb-24">
         <Reveal>
@@ -330,8 +397,7 @@ export default async function PricingPage() {
               title: 'Showcase',
               art: <ShowcaseArt />,
               copy: t('pricing.noStore.showcaseCopy'),
-              price: t('pricing.noStore.showcasePrice', { days: String(SHOWCASE_FREE_DAYS), price: inrPrice(SHOWCASE_PRICE_INR) }),
-              usd: SHOWCASE_PRICE_INR,
+              costs: showcaseCosts,
               cta: t('pricing.noStore.showcaseCta'),
               href: SHOWCASE_SIGNUP,
               tone: 'org-sand',
@@ -346,16 +412,30 @@ export default async function PricingPage() {
               href: '/signup',
               tone: 'org-rose',
             },
-          ].map(({ title, art, copy, price, usd, cta, href, tone }) => (
+          ].map(({ title, art, copy, price, usd, costs, cta, href, tone }) => (
             <StaggerItem key={title} className="flex min-w-0">
-              <div className={`ecom-lift min-w-0 flex-1 rounded-3xl sm:rounded-[2rem] p-6 sm:p-8 flex flex-col ${tone}`}>
+              <div className={`ecom-lift min-w-0 flex-1 rounded-3xl p-6 sm:p-8 flex flex-col ${tone}`}>
                 {art}
                 <h3 className="mt-4 font-display font-black text-2xl">{title}</h3>
                 <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>
-                <p className="mt-4 text-sm font-semibold text-foreground">
-                  {price}
-                  <Usd inr={usd} className="ms-2 font-normal text-foreground-muted" />
-                </p>
+                {costs ? (
+                  <dl className="mt-4 divide-y divide-border-default/60 text-sm">
+                    {costs.map(c => (
+                      <div key={c.label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
+                        <dt className="min-w-0 text-foreground-secondary">{c.label}</dt>
+                        <dd className="ms-auto text-end font-semibold tabular-nums text-foreground">
+                          {c.price}
+                          <Usd inr={inRupees ? c.inr : undefined} className="ms-2 font-normal text-foreground-muted" />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="mt-4 text-sm font-semibold text-foreground">
+                    {price}
+                    <Usd inr={usd} className="ms-2 font-normal text-foreground-muted" />
+                  </p>
+                )}
                 <Link
                   href={href}
                   className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-2.5 max-md:py-2 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"

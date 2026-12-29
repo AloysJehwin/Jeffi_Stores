@@ -53,6 +53,14 @@
   "invalidAgentId": "ID agen tidak valid",
   "unknownProgram": "Program tidak dikenal",
   "conversationNotFound": "Percakapan tidak ditemukan",
+  "incidents": {
+    "notFound": "Insiden itu tidak ditemukan.",
+    "notFixed": "Pelapor hanya dapat diberi tahu setelah insiden diperbaiki.",
+    "closed": "Masalah ini sudah ditutup dan tidak menerima detail lagi.",
+    "fileTooLarge": "File terlalu besar. Gambar dan dokumen bisa hingga 10 MB, video hingga 25 MB, dan pesan suara hingga 16 MB.",
+    "unsupportedFile": "Jenis file ini tidak dapat ditambahkan. Gunakan gambar, video, pesan suara, atau file PDF, teks, CSV, JSON, ZIP, Word, atau Excel.",
+    "tooManyFiles": "Tidak ada lagi file yang dapat ditambahkan ke masalah ini. Jelaskan sisanya dengan kata-kata."
+  },
   "storeNotFound": "Toko tidak ditemukan",
   "unknownDocumentType": "Jenis dokumen tidak dikenal",
   "jeffiStoresIsNotProvisionedOrManaged": "Jeffi Stores tidak disediakan atau dikelola oleh controller",
@@ -101,6 +109,7 @@
   "teamWaSystemTakeover": "{name} mengambil alih dari alur kerja",
   "teamWaSystemHandback": "{name} mengembalikan ke alur kerja",
   "codesReachIndianNumbersOnly": "Kode saat ini hanya dapat dikirim ke nomor India. Gunakan email Anda.",
+  "signInLinkEnded": "Tautan masuk ini sudah berakhir. Masukkan nomor atau email Anda untuk mendapatkan kode baru.",
   "topUpAbroad": "Isi saldo online belum tersedia untuk toko di luar India. Kirim email ke support@jeffistores.in untuk menambah saldo.",
   "upiIndiaOnly": "UPI hanya berlaku untuk toko di India.",
   "payAbroad": "Pembayaran online belum tersedia untuk toko di luar India. Kirim email ke support@jeffistores.in dan kami akan mengaturnya bersama Anda.",

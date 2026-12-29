@@ -74,6 +74,179 @@
       "footer": "{brand}. Este es un mensaje de seguridad automático. No respondas."
     }
   },
+  "support": {
+    "tabs": {
+      "inbox": "Bandeja de entrada",
+      "incidents": "Incidencias"
+    },
+    "conversation": {
+      "translateReply": "Traducir al {language}",
+      "translateFailed": "No se pudo traducir la respuesta. Vuelve a intentarlo o envíala tal como está."
+    },
+    "incidents": {
+      "title": "Incidencias",
+      "new": "Nueva incidencia",
+      "noun": "incidencias",
+      "views": "Estados de las incidencias",
+      "viewOpen": "Abiertas",
+      "viewAll": "Todas",
+      "search": "Buscar título o #número",
+      "filters": "Filtros",
+      "showResults": "Ver resultados",
+      "any": "Cualquiera",
+      "loadError": "No se pudieron cargar las incidencias.",
+      "saveError": "No se pudo guardar la incidencia.",
+      "uploadError": "No se pudo subir el archivo.",
+      "emptyOpenTitle": "No hay incidencias abiertas",
+      "emptyOpenBody": "Cuando los clientes escriban sobre algo que no funciona, repórtalo desde su conversación y aparecerá aquí.",
+      "emptyTitle": "Ninguna incidencia coincide",
+      "emptyBody": "Prueba con otro estado, filtro o búsqueda.",
+      "edit": "Editar incidencia",
+      "status": {
+        "new": "Nueva",
+        "investigating": "En revisión",
+        "fixing": "En reparación",
+        "fixed": "Resuelta",
+        "closed": "Cerrada"
+      },
+      "severity": {
+        "critical": "Crítica",
+        "major": "Grave",
+        "minor": "Leve"
+      },
+      "area": {
+        "storefront": "Tienda online",
+        "checkout": "Finalizar compra",
+        "payments": "Pagos",
+        "orders": "Pedidos",
+        "admin": "Administración de la tienda",
+        "messages": "Mensajes",
+        "domains": "Dominios",
+        "billing": "Facturación",
+        "other": "Otro"
+      },
+      "span": {
+        "minutes": "{m} min",
+        "hours": "{h} h {m} min",
+        "days": "{d} d {h} h"
+      },
+      "cards": {
+        "open": "Incidencias abiertas",
+        "critical": "{count, plural, one {{count} crítica} many {{count} críticas} other {{count} críticas}}",
+        "toAnswer": "Tiempo de respuesta",
+        "toFix": "Tiempo de resolución",
+        "window": "Mediana, últimos 30 días"
+      },
+      "list": {
+        "reports": "{count, plural, one {{count} reporte} many {{count} reportes} other {{count} reportes}}"
+      },
+      "form": {
+        "editTitle": "Editar incidencia #{number}",
+        "withReports": "{count, plural, one {Con {count} reporte} many {Con {count} reportes} other {Con {count} reportes}}",
+        "create": "Crear incidencia",
+        "title": "Título",
+        "titleHint": "Quienes la reportaron ven este título en su portal.",
+        "titleExample": "Por ejemplo: el pago falla al finalizar la compra",
+        "severity": "Gravedad",
+        "area": "Qué está afectado",
+        "detail": "Detalles para el equipo",
+        "owner": "Responsable",
+        "state": "Estado"
+      },
+      "facts": {
+        "firstReport": "Primer reporte",
+        "told": "Personas avisadas"
+      },
+      "reports": {
+        "title": "Reportes ({count})",
+        "empty": "Aún no hay reportes. Añade uno desde una conversación de la bandeja de entrada.",
+        "openConversation": "Abrir la conversación con {name}",
+        "remove": "Quitar el reporte de {name}",
+        "told": "Avisado",
+        "sending": "Enviando",
+        "failed": "No entregado"
+      },
+      "timeline": {
+        "title": "Cronología",
+        "empty": "Nada todavía.",
+        "note": "Nota interna",
+        "notePlaceholder": "Añade una nota interna. Los clientes nunca la ven.",
+        "addNote": "Añadir nota",
+        "attach": "Adjuntar un archivo",
+        "uploading": "Subiendo…",
+        "attachHint": "Imágenes y documentos de hasta 10 MB, videos de hasta 25 MB y notas de voz de hasta 16 MB.",
+        "opened": "{who} abrió la incidencia",
+        "status": "{who} cambió el estado de {from} a {to}",
+        "severity": "{who} cambió la gravedad a {to}",
+        "owner": "{who} asignó a {name} como responsable",
+        "ownerNone": "{who} quitó al responsable",
+        "edit": "{who} editó {field}",
+        "fields": {
+          "title": "el título",
+          "area": "el área afectada",
+          "detail": "los detalles"
+        },
+        "report": "{who} añadió el reporte de {name}",
+        "unreport": "{who} quitó el reporte de {name}",
+        "file": "{who} adjuntó un archivo",
+        "notify": "{who} avisó a quienes lo reportaron: {sent} enviados, {failed} no entregados, {refused} sin forma de contacto",
+        "ownerNote": "{who} añadió detalles",
+        "ownerFile": "{who} añadió un archivo",
+        "noted": "{who} añadió una nota"
+      },
+      "media": {
+        "title": "Lo que envió",
+        "include": "{count, plural, one {Añadir el archivo que envió} many {Añadir los {count} archivos que envió} other {Añadir los {count} archivos que envió}}",
+        "notKept": "Solo se guardó su nombre, no el archivo.",
+        "open": "Abrir {name}",
+        "tooLarge": "{name} es demasiado grande. Las imágenes y los documentos pueden ocupar hasta 10 MB, los videos hasta 25 MB y las notas de voz hasta 16 MB.",
+        "unsupported": "No se puede añadir {name}. Usa una imagen, un video, una nota de voz o un archivo PDF, de texto, CSV, JSON, ZIP, Word o Excel.",
+        "kind": {
+          "image": "Imagen",
+          "video": "Video",
+          "audio": "Audio",
+          "document": "Documento"
+        }
+      },
+      "notify": {
+        "open": "Avisar a quienes lo reportaron",
+        "title": "Avisar de que #{number} está resuelta",
+        "intro": "Cada persona que lo reportó recibe este mensaje una vez, por el canal en el que escribió. Si ya pasaron las 24 horas de WhatsApp, se envía como la plantilla de soporte aprobada.",
+        "message": "Mensaje",
+        "messageHint": "Todos reciben las mismas palabras. Edítalas antes de enviar.",
+        "defaultText": "Buenas noticias: el problema que nos contaste (#{number} {title}) está resuelto. Gracias por avisarnos. Si aún lo ves, responde aquí.",
+        "who": "Quién lo recibe",
+        "nobody": "Ya se avisó a todos.",
+        "again": "{count, plural, one {Enviar de nuevo a {count} persona ya avisada} many {Enviar de nuevo a {count} personas ya avisadas} other {Enviar de nuevo a {count} personas ya avisadas}}",
+        "send": "{count, plural, one {Enviar a {count} persona} many {Enviar a {count} personas} other {Enviar a {count} personas}}",
+        "sending": "Enviando…",
+        "sendError": "No se pudo enviar el mensaje.",
+        "viaTemplate": "{channel} · plantilla (pasaron las 24 horas)",
+        "unreachable": "Sin forma de contacto",
+        "pending": "{count, plural, one {Está resuelta. A {count} persona aún no se le ha avisado.} many {Está resuelta. A {count} personas aún no se les ha avisado.} other {Está resuelta. A {count} personas aún no se les ha avisado.}}",
+        "allTold": "Está resuelta y se avisó a todos los que la reportaron."
+      },
+      "suggest": {
+        "title": "Varias personas escribieron sobre lo mismo",
+        "line": "{count, plural, one {{count} persona escribió sobre: {words}} many {{count} personas escribieron sobre: {words}} other {{count} personas escribieron sobre: {words}}}",
+        "show": "Mostrar",
+        "hide": "Ocultar",
+        "create": "Abrir incidencia",
+        "dismiss": "Ocultar esta sugerencia"
+      },
+      "report": {
+        "button": "Reportar como incidencia",
+        "whatTheyWrote": "Lo que escribió {name}",
+        "excerptHint": "Se guarda con el reporte. Acórtalo si quieres.",
+        "openOnes": "Incidencias abiertas, las más parecidas primero",
+        "noneOpen": "No hay ninguna incidencia abierta. Crea una nueva.",
+        "addHere": "Añadir aquí",
+        "added": "Añadido a la incidencia #{number}.",
+        "already": "Esta conversación ya está en la incidencia #{number}.",
+        "openIncident": "Abrir #{number}"
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Vista previa del sitio",
     "yourStore": "Tu tienda",

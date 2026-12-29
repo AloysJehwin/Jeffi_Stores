@@ -125,7 +125,7 @@ export async function linesInStockAt(warehouse: Pick<SameDayWarehouse, 'id' | 'i
   if (!lines.length) return false
   const productIds = [...new Set(lines.map(i => i.productId as string))]
   const holds = await queryMany<{ warehouse_id: string; product_id: string; variant_id: string | null; sub_variant_id: string | null; stock_quantity: number | null }>(
-    `SELECT pw.warehouse_id, pw.product_id, pw.variant_id, pw.sub_variant_id, pw.stock_quantity
+    `SELECT pw.warehouse_id, pw.product_id, pw.variant_id, pw.sub_variant_id, pw.stock_quantity::float8 AS stock_quantity
        FROM product_warehouses pw JOIN warehouses w ON w.id = pw.warehouse_id
       WHERE w.is_active AND pw.product_id = ANY($1::uuid[])`,
     [productIds]

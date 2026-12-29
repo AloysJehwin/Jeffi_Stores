@@ -1181,10 +1181,6 @@
       "description": "أنشئ منتجًا جديدًا في مخزونك"
     },
     "edit": {
-      "errorTitle": "تعذّر تحميل صفحة تعديل المنتج",
-      "errorBody": "حدث خطأ غير متوقع أثناء عرض هذه الصفحة.",
-      "reference": "المرجع: {digest}",
-      "reload": "إعادة التحميل",
       "title": "تعديل المنتج",
       "draftTitle": "تعديل المسودة",
       "draftTitleNamed": "تعديل المسودة · {name}",
@@ -1381,6 +1377,16 @@
       "units": {
         "same": "{count, plural, zero {نفسها لجميع الخيارات} one {تنطبق على خياره الوحيد} two {نفسها لكلا الخيارين} few {نفسها لجميع الخيارات الـ {count}} many {نفسها لجميع الخيارات الـ {count}} other {نفسها لجميع الخيارات الـ {count}}}",
         "different": "يُباع بوحدات مختلفة: راجع الخيارات أدناه"
+      },
+      "overview": {
+        "mrp": "MRP {price}",
+        "listPrice": "سعر القائمة {price}",
+        "exGst": "{price} بدون GST",
+        "listedOnline": "{qty} معروض عبر الإنترنت",
+        "shelves": "على الرفوف",
+        "notPlaced": "{qty} لم توضع على الرفوف بعد",
+        "allPlaced": "الكل على الرفوف",
+        "shipping": "الشحن"
       },
       "stockNotAssigned": "تم نشر المنتج، لكن لم يتم تخصيص المخزون الحالي: {error} يمكنك إعادة فتح نموذج تعديل المنتج وتخصيص المخزون مرة أخرى.",
       "ai": {
@@ -3021,6 +3027,7 @@
       "matching": "المطابقة للفلاتر",
       "allProducts": "كل المنتجات",
       "acrossAll": "في كل المنتجات",
+      "totalsFailed": "تعذّر حساب الإجماليات.",
       "actions": "الإجراءات",
       "noMatch": "لا توجد منتجات تطابق هذه الفلاتر",
       "noneInStock": "لا توجد منتجات متوفرة",
@@ -7396,6 +7403,11 @@
       "title": "هل تريد حذف الموقع؟",
       "message": "يجب ألا يكون مخصصًا له أي مخزون."
     },
+    "rackDelete": {
+      "button": "حذف وحدة الأرفف",
+      "title": "هل تريد حذف وحدة الأرفف {rack}؟",
+      "message": "تُحذف رفوفها وصناديقها معها. لا يمكن حذف وحدة أرفف ما زال عليها مخزون."
+    },
     "chips": {
       "warehouse": "المستودع",
       "noWarehouses": "لا توجد مستودعات بعد",
@@ -7473,7 +7485,6 @@
       "notesPlaceholder": "مثال: للأغراض القابلة للكسر فقط"
     },
     "stock": {
-      "unit": "الوحدة",
       "selectDestination": "اختر الوجهة",
       "selectBatch": "اختر تشغيلة واحدة على الأقل لنقلها",
       "invalidQty": "أدخل كمية صحيحة",
@@ -7494,9 +7505,20 @@
       "totalToMove": "الإجمالي المراد نقله: <b>{amount} {unit}</b>",
       "qtyWithUnit": "الكمية ({unit})"
     },
+    "placement": {
+      "pieces": "قطع",
+      "placed": "على كل الرفوف: {shelved} من {stock}",
+      "notPlaced": "لم يُرتَّب بعد: {amount}",
+      "overStock": "الرفوف تحمل {amount} أكثر من المخزون",
+      "empty": "فارغ",
+      "batchMissing": "لا توجد تشغيلة",
+      "remove": "إزالة الإدخال الفارغ",
+      "removeTitle": "هل تريد إزالة هذا الإدخال الفارغ؟",
+      "removeMessage": "لا يوجد منه شيء على هذا الرف. يُزال الإدخال فقط؛ ويبقى المنتج ومخزونه.",
+      "onlyFree": "فقط {amount} لم يُرتَّب بعد"
+    },
     "assign": {
       "selectProduct": "اختر منتجًا أولًا",
-      "onlyUnallocated": "لم يتبقَّ سوى {amount} {unit} غير مخصصة",
       "title": "تخصيص المخزون إلى <loc>{code}</loc>",
       "productSku": "المنتج / SKU",
       "searchPlaceholder": "ابحث عن منتج أو SKU…",

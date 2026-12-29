@@ -33,7 +33,7 @@ export default async function ToolsHubPage() {
         <Stagger as="ul" className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {TOOLS.map((tool, i) => (
             <StaggerItem as="li" key={tool.slug} className="flex min-w-0">
-              <Link href={`/tools/${tool.slug}`} className={`ecom-lift ecom-focus flex min-w-0 flex-1 flex-col rounded-3xl sm:rounded-[2rem] p-6 sm:p-8 ${TONES[i]}`}>
+              <Link href={`/tools/${tool.slug}`} className={`ecom-lift ecom-focus flex min-w-0 flex-1 flex-col rounded-3xl p-6 sm:p-8 ${TONES[i]}`}>
                 <h2 className="font-display font-black text-2xl break-words">{t(`tools.${tool.key}.name`)}</h2>
                 {isIndiaTool(tool.key) && <IndiaBadge className="mt-2 self-start" />}
                 <p className="mt-2 flex-1 text-sm text-foreground-secondary">{t(`tools.${tool.key}.blurb`)}</p>

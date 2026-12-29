@@ -32,7 +32,6 @@ import {
   logStockMovement,
   updateWeightedAvgCost,
   getStockLedger,
-  getStockValuation,
 } from '@/lib/orders/inventory'
 
 beforeEach(() => {
@@ -157,36 +156,5 @@ describe('getStockLedger', () => {
     expect(r.total).toBe(1000) // clamped
     expect(r.capped).toBe(true)
     expect(r.rows).toEqual([{ id: 'r1' }])
-  })
-})
-
-describe('getStockValuation', () => {
-  it('aggregates totals, categories and brands; paginates products', async () => {
-    dbQueryMany
-      .mockResolvedValueOnce([{ category_name: 'Cat', brand_name: 'Br' }, { category_name: 'Cat', brand_name: null }] as any) // filterMeta
-    dbQueryOne
-      .mockResolvedValueOnce({ total: 2, total_value: '500', total_value_incl: '590' } as any) // count
-      .mockResolvedValueOnce({ n: 1 } as any) // inStockCount
-    dbQueryMany
-      .mockResolvedValueOnce([{ id: 'p1' }] as any) // paged ids
-      .mockResolvedValueOnce([{ id: 'p1', name: 'Widget' }] as any) // products
-    const r = await getStockValuation({ search: 'wid', categoryName: 'Cat', brandName: 'Br', stockStatus: 'low_stock' })
-    expect(r.total).toBe(2)
-    expect(r.totalValue).toBe(500)
-    expect(r.totalValueInclGst).toBe(590)
-    expect(r.inStockCount).toBe(1)
-    expect(r.allCategories).toEqual(['Cat'])
-    expect(r.allBrands).toEqual(['Br'])
-    expect(r.products).toEqual([{ id: 'p1', name: 'Widget' }])
-  })
-  it('returns no products when the page is empty', async () => {
-    dbQueryMany.mockResolvedValueOnce([] as any) // filterMeta
-    dbQueryOne
-      .mockResolvedValueOnce({ total: 0, total_value: '0', total_value_incl: '0' } as any)
-      .mockResolvedValueOnce({ n: 0 } as any)
-    dbQueryMany.mockResolvedValueOnce([] as any) // paged ids empty → no products query
-    const r = await getStockValuation({ stockStatus: 'in_stock' })
-    expect(r.products).toEqual([])
-    expect(r.total).toBe(0)
   })
 })

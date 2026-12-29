@@ -74,6 +74,179 @@
       "footer": "{brand}. Dies ist eine automatische Sicherheitsnachricht. Bitte antworten Sie nicht darauf."
     }
   },
+  "support": {
+    "tabs": {
+      "inbox": "Posteingang",
+      "incidents": "Störungen"
+    },
+    "conversation": {
+      "translateReply": "Auf {language} übersetzen",
+      "translateFailed": "Die Antwort konnte nicht übersetzt werden. Versuchen Sie es erneut oder senden Sie sie so, wie sie ist."
+    },
+    "incidents": {
+      "title": "Störungen",
+      "new": "Neue Störung",
+      "noun": "Störungen",
+      "views": "Status der Störungen",
+      "viewOpen": "Offen",
+      "viewAll": "Alle",
+      "search": "Titel oder #Nummer suchen",
+      "filters": "Filter",
+      "showResults": "Ergebnisse anzeigen",
+      "any": "Beliebig",
+      "loadError": "Störungen konnten nicht geladen werden.",
+      "saveError": "Die Störung konnte nicht gespeichert werden.",
+      "uploadError": "Die Datei konnte nicht hochgeladen werden.",
+      "emptyOpenTitle": "Keine offenen Störungen",
+      "emptyOpenBody": "Wenn Kunden über etwas schreiben, das nicht funktioniert, melden Sie es aus ihrem Gespräch – dann erscheint es hier.",
+      "emptyTitle": "Keine passenden Störungen",
+      "emptyBody": "Versuchen Sie einen anderen Status, Filter oder Suchbegriff.",
+      "edit": "Störung bearbeiten",
+      "status": {
+        "new": "Neu",
+        "investigating": "Wird untersucht",
+        "fixing": "Wird behoben",
+        "fixed": "Behoben",
+        "closed": "Geschlossen"
+      },
+      "severity": {
+        "critical": "Kritisch",
+        "major": "Schwer",
+        "minor": "Leicht"
+      },
+      "area": {
+        "storefront": "Onlineshop",
+        "checkout": "Kasse",
+        "payments": "Zahlungen",
+        "orders": "Bestellungen",
+        "admin": "Shop-Verwaltung",
+        "messages": "Nachrichten",
+        "domains": "Domains",
+        "billing": "Abrechnung",
+        "other": "Sonstiges"
+      },
+      "span": {
+        "minutes": "{m} Min.",
+        "hours": "{h} Std. {m} Min.",
+        "days": "{d} T. {h} Std."
+      },
+      "cards": {
+        "open": "Offene Störungen",
+        "critical": "{count, plural, one {{count} kritisch} other {{count} kritisch}}",
+        "toAnswer": "Zeit bis zur Antwort",
+        "toFix": "Zeit bis zur Behebung",
+        "window": "Median, letzte 30 Tage"
+      },
+      "list": {
+        "reports": "{count, plural, one {{count} Meldung} other {{count} Meldungen}}"
+      },
+      "form": {
+        "editTitle": "Störung #{number} bearbeiten",
+        "withReports": "{count, plural, one {Mit {count} Meldung} other {Mit {count} Meldungen}}",
+        "create": "Störung anlegen",
+        "title": "Titel",
+        "titleHint": "Wer die Störung gemeldet hat, sieht diesen Titel im eigenen Portal.",
+        "titleExample": "Zum Beispiel: Zahlung an der Kasse schlägt fehl",
+        "severity": "Schweregrad",
+        "area": "Was betroffen ist",
+        "detail": "Details für das Team",
+        "owner": "Verantwortlich",
+        "state": "Status"
+      },
+      "facts": {
+        "firstReport": "Erste Meldung",
+        "told": "Benachrichtigt"
+      },
+      "reports": {
+        "title": "Meldungen ({count})",
+        "empty": "Noch keine Meldungen. Fügen Sie eine aus einem Gespräch im Posteingang hinzu.",
+        "openConversation": "Gespräch mit {name} öffnen",
+        "remove": "Meldung von {name} entfernen",
+        "told": "Benachrichtigt",
+        "sending": "Wird gesendet",
+        "failed": "Nicht zugestellt"
+      },
+      "timeline": {
+        "title": "Verlauf",
+        "empty": "Noch nichts.",
+        "note": "Interne Notiz",
+        "notePlaceholder": "Interne Notiz hinzufügen. Kunden sehen sie nie.",
+        "addNote": "Notiz hinzufügen",
+        "attach": "Datei anhängen",
+        "uploading": "Wird hochgeladen…",
+        "attachHint": "Bilder und Dokumente bis 10 MB, Videos bis 25 MB, Sprachnachrichten bis 16 MB.",
+        "opened": "{who} hat die Störung eröffnet",
+        "status": "{who} hat den Status von {from} auf {to} geändert",
+        "severity": "{who} hat den Schweregrad auf {to} gesetzt",
+        "owner": "{who} hat {name} als verantwortlich eingetragen",
+        "ownerNone": "{who} hat die verantwortliche Person entfernt",
+        "edit": "{who} hat {field} bearbeitet",
+        "fields": {
+          "title": "den Titel",
+          "area": "den betroffenen Bereich",
+          "detail": "die Details"
+        },
+        "report": "{who} hat die Meldung von {name} hinzugefügt",
+        "unreport": "{who} hat die Meldung von {name} entfernt",
+        "file": "{who} hat eine Datei angehängt",
+        "notify": "{who} hat die Meldenden benachrichtigt: {sent} gesendet, {failed} nicht zugestellt, {refused} nicht erreichbar",
+        "ownerNote": "{who} hat Details ergänzt",
+        "ownerFile": "{who} hat eine Datei hinzugefügt",
+        "noted": "{who} hat eine Notiz hinzugefügt"
+      },
+      "media": {
+        "title": "Was die Person geschickt hat",
+        "include": "{count, plural, one {Die geschickte Datei hinzufügen} other {Die {count} geschickten Dateien hinzufügen}}",
+        "notKept": "Nur der Name wurde gespeichert, nicht die Datei.",
+        "open": "{name} öffnen",
+        "tooLarge": "{name} ist zu groß. Bilder und Dokumente dürfen bis zu 10 MB groß sein, Videos bis zu 25 MB und Sprachnachrichten bis zu 16 MB.",
+        "unsupported": "{name} kann nicht hinzugefügt werden. Verwenden Sie ein Bild, ein Video, eine Sprachnachricht oder eine PDF-, Text-, CSV-, JSON-, ZIP-, Word- oder Excel-Datei.",
+        "kind": {
+          "image": "Bild",
+          "video": "Video",
+          "audio": "Audio",
+          "document": "Dokument"
+        }
+      },
+      "notify": {
+        "open": "Meldende benachrichtigen",
+        "title": "Mitteilen, dass #{number} behoben ist",
+        "intro": "Alle, die es gemeldet haben, erhalten diese Nachricht einmal über den Kanal, auf dem sie geschrieben haben. Wo die 24 Stunden bei WhatsApp vorbei sind, geht sie als genehmigte Support-Vorlage hinaus.",
+        "message": "Nachricht",
+        "messageHint": "Alle erhalten denselben Text. Bearbeiten Sie ihn vor dem Senden.",
+        "defaultText": "Gute Nachricht: Das Problem, das Sie uns gemeldet haben (#{number} {title}), ist behoben. Danke für Ihre Meldung. Falls Sie es noch sehen, antworten Sie einfach hier.",
+        "who": "Empfänger",
+        "nobody": "Alle wurden benachrichtigt.",
+        "again": "{count, plural, one {Erneut an {count} bereits benachrichtigte Person senden} other {Erneut an {count} bereits benachrichtigte Personen senden}}",
+        "send": "{count, plural, one {An {count} Person senden} other {An {count} Personen senden}}",
+        "sending": "Wird gesendet…",
+        "sendError": "Die Nachricht konnte nicht gesendet werden.",
+        "viaTemplate": "{channel} · Vorlage (24 Stunden vorbei)",
+        "unreachable": "Nicht erreichbar",
+        "pending": "{count, plural, one {Behoben. {count} meldende Person wurde noch nicht benachrichtigt.} other {Behoben. {count} meldende Personen wurden noch nicht benachrichtigt.}}",
+        "allTold": "Behoben, und alle Meldenden wurden benachrichtigt."
+      },
+      "suggest": {
+        "title": "Mehrere Personen haben über dasselbe geschrieben",
+        "line": "{count, plural, one {{count} Person schrieb über: {words}} other {{count} Personen schrieben über: {words}}}",
+        "show": "Anzeigen",
+        "hide": "Ausblenden",
+        "create": "Störung eröffnen",
+        "dismiss": "Diesen Vorschlag ausblenden"
+      },
+      "report": {
+        "button": "Als Störung melden",
+        "whatTheyWrote": "Was {name} geschrieben hat",
+        "excerptHint": "Wird mit der Meldung gespeichert. Kürzen Sie es bei Bedarf.",
+        "openOnes": "Offene Störungen, ähnlichste zuerst",
+        "noneOpen": "Keine Störung ist offen. Legen Sie eine neue an.",
+        "addHere": "Hier hinzufügen",
+        "added": "Zu Störung #{number} hinzugefügt.",
+        "already": "Dieses Gespräch gehört bereits zu Störung #{number}.",
+        "openIncident": "#{number} öffnen"
+      }
+    }
+  },
   "studioPreview": {
     "metaTitle": "Website-Vorschau",
     "yourStore": "Ihr Shop",

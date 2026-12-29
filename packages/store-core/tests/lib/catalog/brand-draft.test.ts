@@ -93,8 +93,9 @@ describe('applyBrandContent', () => {
     await applyBrandContent(d as any, 'b1', { is_active: false, legal_name: 'Acme Inc' }, true)
     expect(d.query).toHaveBeenCalledTimes(3)
     const cascade = d.calls[2]
-    expect(cascade.sql).toContain('UPDATE products SET is_active = false, off_with = brand_id WHERE brand_id = $1')
-    expect(cascade.params).toEqual(['b1'])
+    expect(cascade.sql).toContain('WHERE brand_id = $1 AND is_active AND NOT is_draft')
+    expect(cascade.sql).toContain('SET is_active = false, off_with = p.brand_id')
+    expect(cascade.params).toEqual(['b1', null])
   })
 
   it('does not cascade when is_active equals the previous value', async () => {

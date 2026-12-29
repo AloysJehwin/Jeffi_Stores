@@ -9,14 +9,14 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { splitLocalePrefix } from '@jeffi/i18n'
 import EcomLanguage from './EcomLanguage'
 
-// Custom top nav for the ecom control-plane surface (ecom.jeffistores.in).
-// Distinct from the storefront + admin nav. Shows Sign in/Get started when
-// logged out; Dashboard + Sign out when an owner is signed in.
-// Self-hides on full-page auth routes (client-reactive so it updates instantly
-// on in-app navigation, not just on hard reload).
+// The top bar of ecom.jeffistores.in: three entries, sign in and one start button (Dashboard and Sign out once signed
+// in). Tools, APIs, partners and the language are in the footer and on /help; the phone menu adds the language.
+// Hides on the sign-in pages and the dashboard, which draw their own frame.
 const HIDE_ON = ['/signin', '/signup']
 
 const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-start text-base font-semibold text-foreground ecom-hover'
+const startButton =
+  'ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0'
 
 export default function EcomNav({ owner }: { owner: { email: string; name: string | null } | null }) {
   const t = useTranslations('controller.ecom')
@@ -58,10 +58,9 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
   }
 
   const links = [
-    { href: '/#apis', label: t('site.nav.apis'), active: false },
     { href: '/apps', label: t('site.footer.apps'), active: bare.startsWith('/apps') },
-    { href: '/tools', label: t('site.nav.tools'), active: bare.startsWith('/tools'), lgOnly: true },
     { href: '/pricing', label: t('site.nav.pricing'), active: bare.startsWith('/pricing') },
+    { href: '/help', label: t('help.navLabel'), active: bare.startsWith('/help') },
   ]
   const underlineOn = hover ?? links.find(l => l.active)?.href ?? null
 
@@ -88,7 +87,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
                 onFocus={() => setHover(l.href)}
                 onBlur={() => setHover(null)}
                 aria-current={l.active ? 'page' : undefined}
-                className={`relative px-3 py-2 max-md:hit-44 ${l.lgOnly ? 'max-lg:hidden' : ''} ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
+                className={`relative px-3 py-2 max-md:hit-44 ${l.active || hover === l.href ? 'text-foreground' : 'text-foreground-secondary'}`}
               >
                 {l.label}
                 {underlineOn === l.href && (
@@ -102,29 +101,21 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
               </Link>
             ))}
           </div>
-          <EcomLanguage className="hidden sm:block" />
           {owner ? (
             <>
-              <Link href="/dashboard" className="text-foreground-secondary hover:text-foreground px-2 max-md:inline-flex max-md:h-11 max-md:items-center">
-                {t('site.nav.dashboard')}
-              </Link>
-              <span className="hidden sm:inline text-foreground-muted text-xs">{owner.name || owner.email}</span>
-              <button
-                onClick={signOut}
-                className="hidden sm:inline-block org-sand org-sand-hover px-4 py-1.5 rounded-full text-foreground transition-colors"
-              >
+              <button type="button" onClick={signOut} className="hidden sm:inline text-foreground-secondary hover:text-foreground px-2">
                 {t('site.nav.signOut')}
               </button>
+              <Link href="/dashboard" className={startButton}>
+                {t('site.nav.dashboard')}
+              </Link>
             </>
           ) : (
             <>
               <Link href="/signin" className="hidden sm:inline text-foreground-secondary hover:text-foreground px-2">
                 {t('site.nav.signIn')}
               </Link>
-              <Link
-                href="/signup"
-                className="ecom-accent-bg ecom-sheen px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:items-center max-sm:px-4 max-sm:py-0 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0"
-              >
+              <Link href="/signup" className={startButton}>
                 {t('site.nav.getStarted')}
               </Link>
             </>

@@ -243,16 +243,25 @@ describe('updateLocation', () => {
 describe('deleteLocation', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('deletes when no stock', async () => {
-    mockQueryOne.mockResolvedValue({ c: '0' })
-    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
+  // A location holds stock when a plain row is above 0 or a batch there has units left.
+  const tx = (holds: boolean) => {
+    const c = {
+      query: vi.fn(async (sql: string) => (sql.includes('AS holds') ? { rows: [{ holds }] } : { rows: [], rowCount: 1 })),
+    }
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(c))
+    return c
+  }
+
+  it('deletes when no stock, empty rows with it', async () => {
+    const c = tx(false)
     await expect(deleteLocation('loc-1')).resolves.toBeUndefined()
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM shelf_locations'), ['loc-1'])
+    expect(c.query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM shelf_locations WHERE id = ANY($1::uuid[])'), [['loc-1']])
   })
 
   it('throws when stock is present', async () => {
-    mockQueryOne.mockResolvedValue({ c: '3' })
+    const c = tx(true)
     await expect(deleteLocation('loc-1')).rejects.toThrow('Cannot delete location with stock assigned')
+    expect(c.query.mock.calls.some(([sql]) => String(sql).includes('DELETE'))).toBe(false)
   })
 })
 

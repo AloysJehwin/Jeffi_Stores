@@ -574,6 +574,16 @@
       "clickAnything": "বেছে নিতে ক্যানভাসের যেকোনো কিছুতে ক্লিক করুন। সেখানেই টাইপ করতে লেখায় ডাবল-ক্লিক করুন।"
     }
   },
+  "note": {
+    "more": "আরও",
+    "less": "কম",
+    "close": "নোট বন্ধ করুন"
+  },
+  "recordTop": {
+    "details": "বিবরণ",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "বিবরণ: আরও {count}টি"
+  },
   "warnings": {
     "flammable": "দাহ্য",
     "hazardous": "বিপজ্জনক",

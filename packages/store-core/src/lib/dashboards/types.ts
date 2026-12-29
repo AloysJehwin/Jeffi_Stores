@@ -4,14 +4,17 @@
 /** 'money' is the store's own; 'charge' is what Jeffi charges it, in rupees in every country. */
 export type Format = 'money' | 'charge' | 'count' | 'pct' | 'number' | 'days' | 'hours' | 'rating'
 
-export type WidgetType = 'tile' | 'number' | 'line' | 'bar' | 'area' | 'hbar' | 'pie' | 'donut' | 'funnel' | 'table' | 'progress'
+export type WidgetType = 'tile' | 'number' | 'line' | 'bar' | 'area' | 'hbar' | 'pie' | 'donut' | 'funnel' | 'table' | 'progress' | 'gauge' | 'combo' | 'multi' | 'heat' | 'map'
 
-export const WIDGET_TYPES: WidgetType[] = ['tile', 'number', 'line', 'area', 'bar', 'hbar', 'pie', 'donut', 'funnel', 'table', 'progress']
+export const WIDGET_TYPES: WidgetType[] = ['tile', 'number', 'line', 'area', 'bar', 'combo', 'multi', 'hbar', 'pie', 'donut', 'funnel', 'table', 'progress', 'gauge', 'heat', 'map']
 
-/** Over time: one bucket per grain step. 'weekday' and 'hour_of_day' fold the range onto a week or a day. */
-export type Grain = 'auto' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year' | 'weekday' | 'hour_of_day'
+/** Over time: one bucket per grain step. 'weekday' and 'hour_of_day' fold the range onto a week or a day, 'weekday_hour' onto
+ * the hours of a week (a heat map's cells, keyed 'weekday-hour'). */
+export type Grain = 'auto' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year' | 'weekday' | 'hour_of_day' | 'weekday_hour'
 
-export const GRAINS: Grain[] = ['auto', 'hour', 'day', 'week', 'month', 'quarter', 'year', 'weekday', 'hour_of_day']
+export const GRAINS: Grain[] = ['auto', 'hour', 'day', 'week', 'month', 'quarter', 'year', 'weekday', 'hour_of_day', 'weekday_hour']
+/** The steps one picks for a chart over time; the heat map sets its own. */
+export const PICK_GRAINS = GRAINS.filter((g) => g !== 'weekday_hour')
 
 export type RangePreset = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'last_month' | '90d' | 'quarter' | 'fy' | '12m'
 
@@ -26,6 +29,8 @@ export interface FilterSpec {
   dim: string
   op: FilterOp
   values: string[]
+  /** Only for this cube's data: a list's filter means its own field (a return's status is no order's). */
+  cube?: string
 }
 
 export interface SeriesSpec {
@@ -40,6 +45,8 @@ export interface AlertRule {
   op: 'lt' | 'gt'
   value: number
   tone: AlertTone
+  /** A message in the panel when the value comes to meet the rule. */
+  notify?: true
 }
 export type AlertTone = 'red' | 'amber' | 'green'
 export const ALERT_TONES: AlertTone[] = ['red', 'amber', 'green']
@@ -109,13 +116,32 @@ export interface WidgetConfig {
   note?: string
   /** An admin page a click on the card opens ('/admin/orders?tab=list'). */
   link?: string
+  /** Bars of several values or of a split: on top of each other, or side by side (absent: by what they are). */
+  stack?: 'stack' | 'group'
+  /** Each step as the running total, the average of the last few steps, or its share of the whole. */
+  calc?: Calc
+  /** One more slice for everything past the top ones (values that add up only). */
+  others?: true
+  /** The first value worked out with the second: per, as a share of, less, plus. */
+  derive?: Derive
+  /** Values written on the marks. */
+  labels?: true
+  /** The key to the colours, which a card of several values shows (false: hidden). */
+  legend?: false
 }
+
+export type Calc = 'cum' | 'avg' | 'share'
+export const CALCS: Calc[] = ['cum', 'avg', 'share']
+export type Derive = 'div' | 'pct' | 'sub' | 'add'
+export const DERIVES: Derive[] = ['div', 'pct', 'sub', 'add']
 
 export interface AreaLayout {
   v: 1
   widgets: WidgetConfig[]
   /** The page's own cards when this was saved: one a release adds later is in neither list, so it still shows. */
   seen?: string[]
+  /** The admin page the area is on, for a message about one of its cards. */
+  page?: string
 }
 
 export interface DashboardSettings {
@@ -139,6 +165,8 @@ export interface DashboardDoc {
   mine: boolean
   canEdit: boolean
   updatedAt: string
+  /** A board of this page area's cards rather than a dashboard of the Analytics page. */
+  area?: string
 }
 
 /** One query the server runs for a widget: every series, over one range, optionally against a comparison. */
@@ -177,6 +205,10 @@ export interface WidgetResult {
   kind: 'total' | 'time' | 'dim'
   grain?: Exclude<Grain, 'auto'>
   series: ResultSeries[]
+  /** Split by a field: each step's whole, the groups past the top ones too, which a share of the step is of. */
+  wholes?: (number | null)[]
+  /** The money's currency when all of it is one source's own (an ads account's); the store's when not given. */
+  currency?: string
   from: string
   to: string
   compareFrom?: string
@@ -191,6 +223,10 @@ export interface CatalogMeasureMeta {
   format: Format
   better: 'up' | 'down'
   snapshot: boolean
+  /** Parts of it add up to the whole (a sum or a count), so the rest past the top ones is one more part. */
+  adds?: true
+  /** Kept by the day, without the hour: no steps of hours, no heat map of a week's hours. */
+  daily?: true
 }
 
 export interface CatalogDimMeta {
@@ -199,6 +235,8 @@ export interface CatalogDimMeta {
   /** i18n key under admin.analytics.dims. */
   label: string
   values?: string[]
+  /** The values are places that can be drawn on a map. */
+  geo?: 'state'
 }
 
 export interface CatalogCubeMeta {
@@ -224,5 +262,7 @@ export const DEFAULT_LIMIT = 10
 /** The widest bucket count a time chart asks for; a finer grain over a long range falls back to a coarser one. */
 export const MAX_BUCKETS = 400
 
-export const isTimeChart = (t: WidgetType) => t === 'line' || t === 'area' || t === 'bar'
-export const isDimChart = (t: WidgetType) => t === 'hbar' || t === 'pie' || t === 'donut'
+export const isTimeChart = (t: WidgetType) => t === 'line' || t === 'area' || t === 'bar' || t === 'combo' || t === 'multi'
+export const isDimChart = (t: WidgetType) => t === 'hbar' || t === 'pie' || t === 'donut' || t === 'map'
+/** Kinds that can show a value worked out from the first two. */
+export const DERIVED_TYPES = new Set<WidgetType>(['tile', 'number', 'progress', 'gauge', 'table', 'line', 'area', 'bar', 'combo', 'multi'])
