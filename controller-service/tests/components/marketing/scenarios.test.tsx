@@ -10,15 +10,16 @@ vi.mock('@/contexts/ConfirmContext', async importOriginal => ({ ...(await import
 import ScenarioList from '@controller/app/(controller)/controller/marketing/campaigns/_components/ScenarioList'
 
 const API = '/api/controller/marketing/campaigns'
-const row = (key: string, over: Record<string, unknown> = {}) => ({ key, after: 24, template: 'missing', campaign: null, people: 3, email: 3, whatsapp: 0, ...over })
+const row = (key: string, over: Record<string, unknown> = {}) => ({ key, after: 24, template: 'missing', campaign: null, people: 3, held: 0, email: 3, whatsapp: 0, ...over })
 const none = { click: 0, sent: 0 }
 const brought = { signed_up: none, started: none, paid: { click: 1, sent: 1 }, monthly: { click: 2654, sent: 0 }, back: { click: 0, sent: 3 } }
 const running = { id: 'c1', status: 'running', sent: 4, opened: 2, clicked: 1, brought }
-const person = { name: 'Asha', email: 'asha@example.com', phone: null, company: 'Asha Textiles', city: 'Madurai', consent: 'opted_in', unsubscribed: false, written_at: null }
+const person = { name: 'Asha', email: 'asha@example.com', phone: null, company: 'Asha Textiles', city: 'Madurai', consent: 'opted_in', unsubscribed: false, written_at: null, hold: null }
 
-const serve = (rows: unknown[]) => (c: Call) => {
+const serve = (rows: unknown[], people: unknown[] = [person]) => (c: Call) => {
+  if (c.url === `${API}/pause`) return { json: { days: 3 } }
   if (c.url === `${API}/scenarios`) return { json: { scenarios: rows } }
-  if (c.url.startsWith(`${API}/scenarios/`)) return { json: c.method === 'POST' ? { campaign: { id: 'c9' } } : { after: 24, people: [person] } }
+  if (c.url.startsWith(`${API}/scenarios/`)) return { json: c.method === 'POST' ? { campaign: { id: 'c9' } } : { after: 24, people } }
 }
 
 beforeEach(() => {
@@ -62,6 +63,30 @@ describe('ScenarioList', () => {
     expect(await screen.findByText('Within 14 days of a message')).toBeTruthy()
     expect(screen.getByText('Paid a plan').nextSibling?.textContent).toBe('2')
     expect(screen.getByText('Signed in again').nextSibling?.textContent).toBe('3')
+  })
+
+  it('says who waits, why, and until when', async () => {
+    const held = (name: string, hold: unknown) => ({ ...person, name, email: `${name}@example.com`, hold })
+    const people = [held('Ravi', { reason: 'message', until: '2027-01-02T06:30:00.000Z' }), held('Mina', { reason: 'support', until: null })]
+    stubApi(serve([row('plan_unpaid', { held: 2 })], people))
+    render(<ScenarioList canWrite={false} />)
+    expect(await screen.findByText(/^2 people are on hold/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show people' }))
+    expect((await screen.findAllByText(/Free again on 2 Jan 2027/)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Got another message lately').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Free once the conversation is closed').length).toBeGreaterThan(0)
+  })
+
+  it('sets the days between two messages, for writers and within the limits', async () => {
+    const calls = stubApi(serve([row('plan_unpaid')]))
+    render(<ScenarioList canWrite />)
+    await screen.findByText('One message per person')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    fireEvent.change(field('Days between two messages'), { target: { value: '0' } })
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(field('Days between two messages'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.find(c => c.method === 'POST')).toMatchObject({ url: `${API}/pause`, body: { days: 5 } }))
   })
 
   it('shows the people, follows a new wait and saves it', async () => {

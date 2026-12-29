@@ -2,6 +2,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 import { mailFor } from '@/lib/email/recipient'
 import { sendOnboardingReminderEmail } from '@/lib/shared/ecom-emails'
+import { heldSql, pauseDays } from '@controller/lib/ecom-campaigns/pause'
 import { newToken } from '@controller/lib/ecom-campaigns/tracking'
 import { ONBOARDING_REMINDERS, isAutomationOn } from './automation'
 import { reminderContent } from './content'
@@ -10,7 +11,8 @@ import { dueReminder, inSendWindow, type ReminderCandidate } from './select'
 // Hourly (CRON_JOBS onboarding_reminders): a "finish setting up your store" email to owners who stopped part-way
 // through onboarding. Who is due is select.ts; this finds the rows, claims each send in onboarding_reminders (so nothing
 // repeats, even with two runs at once) and mails it. Same people as the campaign "Sign-up leads" source, minus anyone on
-// the unsubscribe list, platform staff and the platform's own accounts.
+// the unsubscribe list, platform staff and the platform's own accounts, and not while the pause between two automatic
+// messages holds them (ecom-campaigns/pause.ts).
 
 export const BATCH = 200
 /** Rows read per run; the rest wait for the next one. */
@@ -32,6 +34,7 @@ interface Row {
 // Owners with no store whose newest draft is still a draft, a day or more idle and under 30 days old: the cheap part of
 // the rules; select.ts decides which reminder, if any, each is due.
 const CANDIDATES = `
+  WITH ${heldSql('$1::int')}
   SELECT o.id AS owner_id, o.email, o.name, o.preferred_locale, d.status, d.current_step, d.data->>'stepId' AS step_key,
          d.created_at AS draft_created_at, d.updated_at AS draft_updated_at,
          COALESCE((SELECT json_agg(json_build_object('number', r.reminder_number, 'draft_updated_at', r.draft_updated_at, 'sent_at', r.sent_at))
@@ -50,6 +53,7 @@ const CANDIDATES = `
      AND NOT EXISTS (SELECT 1 FROM ecom_marketing_suppressions s WHERE s.channel = 'email' AND s.value = lower(o.email))
      AND NOT EXISTS (SELECT 1 FROM controller_users cu WHERE lower(cu.email) = lower(o.email))
      AND (SELECT count(*) FROM onboarding_reminders r WHERE r.owner_id = o.id) < 2
+     AND NOT EXISTS (SELECT 1 FROM held h WHERE h.address = lower(o.email))
    ORDER BY d.updated_at
    LIMIT ${READ}`
 
@@ -96,7 +100,7 @@ export async function runOnboardingReminders(now = new Date()): Promise<Reminder
   if (!run.window) return run
   const pool = controlPlanePool()
   if (!(await isAutomationOn(ONBOARDING_REMINDERS))) return { ...run, paused: true }
-  const rows = (await pool.query<Row>(CANDIDATES)).rows
+  const rows = (await pool.query<Row>(CANDIDATES, [await pauseDays()])).rows
   run.candidates = rows.length
   for (const r of rows) {
     if (run.sent + run.failed >= BATCH) break

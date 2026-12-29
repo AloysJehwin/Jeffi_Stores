@@ -90,12 +90,13 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   },
   wrote_no_account: {
     name: 'Wrote to us, no account yet',
-    unit: 'days', after: 2, min: 1, max: 30,
+    // Whoever wrote to us is left alone for a week (pause.ts), so not sooner.
+    unit: 'days', after: 7, min: 7, max: 30,
     email: {
       subject: 'Did our answer help?',
       preheader: 'If something is still open, just reply.',
       body: text(
-        'You wrote to us a few days ago and we answered. Did that help? If something is still open, just reply to this email.',
+        'You wrote to us recently and we answered. Did that help? If something is still open, just reply to this email.',
         "If you'd like to see what an online shop looks like, you can click through our demo shop without signing up."
       ),
       ctaLabel: 'Open the demo shop', path: '/#demo-stage',

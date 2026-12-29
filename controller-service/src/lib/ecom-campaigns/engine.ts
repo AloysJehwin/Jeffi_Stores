@@ -2,6 +2,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getCampaign } from './campaigns'
 import { normalizeEmail, normalizePhone } from './contacts'
 import { syncDataset } from './datasets'
+import { heldBy, heldSql, pauseDays } from './pause'
 import { scenarioAudience } from './scenarios/dataset'
 import { audienceWhere, getSegment, SUPPRESSED_SQL } from './segments'
 import { deliver, renderStep, type Rendered } from './send'
@@ -14,6 +15,7 @@ import { stepChannels, type Campaign, type Channel, type Contact, type Segment }
 // The sender, run every minute by the ecom_campaigns cron. Per campaign and tick: nothing in its quiet hours (IST),
 // at most rate_per_minute messages and daily_limit a day, and a platform-wide cap. Each send first claims its recipient row (unique per
 // contact, step and channel), so a message goes out at most once; a destination two contacts share gets it once.
+// Whoever got another automatic message lately, or is talking to us, waits (pause.ts).
 // A scenario (scenarios/) runs on until it is paused: its people are read anew before each run.
 
 export const GLOBAL_PER_TICK = 300
@@ -39,21 +41,18 @@ const DEST: Record<Channel, { col: string; valid: string }> = {
   sms: { col: 'c.phone', valid: 'c.phone_valid' },
 }
 
-type Candidate = Pick<Contact, 'id' | 'name' | 'email' | 'phone' | 'company' | 'city' | 'fields' | 'consent'> & { destination: string; suppressed: boolean }
+type Candidate = Pick<Contact, 'id' | 'name' | 'email' | 'phone' | 'company' | 'city' | 'fields' | 'consent'> & { destination: string; suppressed: boolean; taken?: boolean }
 
 const needsYes = (c: Campaign, channel: Channel) => c.require_consent || (!!c.scenario && channel !== 'email')
-
-/** A scenario's people wait, with no row written, until they allow WhatsApp or SMS and while another campaign wrote to them within a day. */
-const scenarioSql = (c: Campaign, channel: Channel) =>
-  `${needsYes(c, channel) ? `c.consent = 'opted_in' AND ` : ''}NOT EXISTS (SELECT 1 FROM ecom_campaign_recipients z WHERE z.destination = ${DEST[channel].col} AND z.channel = $3
-     AND z.campaign_id <> $1 AND NOT z.test AND z.status IN ('sending', 'sent') AND z.sent_at > now() - interval '24 hours') AND `
+/** An email and a WhatsApp of one step count as one message, unless a day lies between them ($1 campaign, $2 step, $3 channel). */
+const SAME_STEP = `r.campaign_id = $1 AND r.step = $2 AND r.channel <> $3 AND r.sent_at > now() - interval '1 day'`
 
 /** Contacts due this step on this channel: step 0 is the segment; a later step is who got the one before, delayHours ago. */
-function candidateSql(c: Campaign, k: number, channel: Channel, segment: Segment, p: unknown[]): string {
+function dueWhere(c: Campaign, k: number, channel: Channel, segment: Segment, p: unknown[]): string {
   const step = c.steps[k]
-  p.push(c.id, k, channel)
-  const d = DEST[channel]
-  const base = `${c.scenario ? scenarioSql(c, channel) : ''}${d.valid} AND NOT EXISTS (SELECT 1 FROM ecom_campaign_recipients r WHERE r.campaign_id = $1 AND r.contact_id = c.id AND r.step = $2 AND r.channel = $3 AND NOT r.test)`
+  // A scenario's people wait, with no row written, until they allow WhatsApp or SMS.
+  const yes = c.scenario && needsYes(c, channel) ? `c.consent = 'opted_in' AND ` : ''
+  const base = `${yes}${DEST[channel].valid} AND NOT EXISTS (SELECT 1 FROM ecom_campaign_recipients r WHERE r.campaign_id = $1 AND r.contact_id = c.id AND r.step = $2 AND r.channel = $3 AND NOT r.test)`
   if (k === 0) return `${base} AND ${audienceWhere(segment.dataset_ids, segment.rules, p)}`
   p.push(step.delayHours)
   const prev = `FROM ecom_campaign_recipients q WHERE q.campaign_id = $1 AND q.contact_id = c.id AND q.step = $2 - 1 AND NOT q.test`
@@ -62,20 +61,28 @@ function candidateSql(c: Campaign, k: number, channel: Channel, segment: Segment
   return `${base} AND EXISTS (SELECT 1 ${prev} AND q.status = 'sent' AND q.sent_at <= now() - make_interval(hours => $${p.length}::int))${cond}`
 }
 
-async function candidates(c: Campaign, k: number, channel: Channel, segment: Segment, limit: number): Promise<Candidate[]> {
-  const p: unknown[] = []
-  const where = candidateSql(c, k, channel, segment, p)
+/** Who is due: those free to get it (or only a row that says why not), or, with `held`, whether the pause still keeps anyone for a while. */
+async function candidates(c: Campaign, k: number, channel: Channel, segment: Segment, pause: number, limit: number, held = false): Promise<Candidate[]> {
+  const p: unknown[] = [c.id, k, channel, pause]
+  const where = dueWhere(c, k, channel, segment, p)
   p.push(limit)
+  const to = DEST[channel].col
+  const out = `taken OR suppressed OR consent = 'opted_out'${needsYes(c, channel) ? ` OR consent <> 'opted_in'` : ''}`
   const r = await pool().query(
-    `SELECT c.id, c.name, c.email, c.phone, c.company, c.city, c.fields, c.consent, ${DEST[channel].col} AS destination, ${SUPPRESSED_SQL} AS suppressed
-       FROM ecom_campaign_contacts c WHERE ${where} ORDER BY c.created_at, c.id LIMIT $${p.length}`,
+    `WITH ${heldSql('$4::int', SAME_STEP)}, due AS (
+       SELECT c.id, c.name, c.email, c.phone, c.company, c.city, c.fields, c.consent, c.created_at, ${to} AS destination, ${SUPPRESSED_SQL} AS suppressed,
+              EXISTS (SELECT 1 FROM ecom_campaign_recipients t WHERE t.campaign_id = $1 AND t.step = $2 AND t.channel = $3 AND NOT t.test
+                         AND t.status IN ('sending', 'sent', 'failed') AND t.destination = ${to}) AS taken,
+              ${heldBy('c')} AS waits, ${heldBy('c', ` AND h.until IS NULL`)} AS talking
+         FROM ecom_campaign_contacts c WHERE ${where})
+     SELECT * FROM due WHERE ${held ? `waits AND NOT talking AND NOT (${out})` : `NOT waits OR ${out}`} ORDER BY created_at, id LIMIT $${p.length}`,
     p
   )
   return r.rows
 }
 
-/** Contacts still waiting out a later step's delay: the campaign is not done while any are. */
-async function waiting(c: Campaign): Promise<boolean> {
+/** Contacts still waiting out a later step's delay or the pause: the campaign is not done while any are. It doesn't wait for an open support conversation, which has no end. */
+async function waiting(c: Campaign, segment: Segment, pause: number): Promise<boolean> {
   for (let k = 1; k < c.steps.length; k++) {
     const r = await pool().query(
       `SELECT 1 FROM ecom_campaign_recipients p WHERE p.campaign_id = $1 AND NOT p.test AND p.step = $2 - 1 AND p.status = 'sent'
@@ -85,6 +92,9 @@ async function waiting(c: Campaign): Promise<boolean> {
       [c.id, k, c.steps[k].delayHours]
     )
     if (r.rows.length) return true
+  }
+  for (const [k, step] of c.steps.entries()) {
+    for (const ch of stepChannels(step)) if ((await candidates(c, k, ch, segment, pause, 1, true)).length) return true
   }
   return false
 }
@@ -169,6 +179,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
   let remaining = Math.min(budget, c.rate_per_minute, await leftToday(c))
   if (remaining <= 0) return out
   if (c.scenario) await syncDataset(ready.segment.dataset_ids[0])
+  const pause = await pauseDays()
   let rows = 0
   let drained = true
   // Under a daily limit, people already written to get their next step before new ones get the first.
@@ -185,30 +196,30 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
           drained = false
           break
         }
-        const batch = await candidates(c, k, ch, ready.segment, BATCH)
+        const batch = await candidates(c, k, ch, ready.segment, pause, BATCH)
         if (!batch.length) break
-        const taken = await pool().query(
-          `SELECT DISTINCT destination FROM ecom_campaign_recipients
-            WHERE campaign_id = $1 AND step = $2 AND channel = $3 AND NOT test AND status IN ('sending', 'sent', 'failed') AND destination = ANY($4::text[])`,
-          [c.id, k, ch, batch.map(b => b.destination)]
-        )
-        const seen = new Set<string>(taken.rows.map(r => r.destination))
+        const seen = new Set<string>()
+        const told = new Set<string>()
         for (const x of batch) {
           rows++
           const reason = x.consent === 'opted_out' ? 'opted_out'
             : needsYes(c, ch) && x.consent !== 'opted_in' ? 'no_consent'
             : x.suppressed ? 'unsubscribed'
-            : seen.has(x.destination) ? 'duplicate' : null
+            : x.taken || seen.has(x.destination) ? 'duplicate' : null
           if (reason) {
             await claim(c, k, ch, x, reason === 'unsubscribed' ? 'suppressed' : 'skipped', reason, null)
             out.skipped++
             continue
           }
           if (remaining <= 0 || Date.now() > deadline) break
+          // The same person under another address of theirs: held from the next read on.
+          const own = [x.email, x.phone].filter((a): a is string => !!a)
+          if (own.some(a => told.has(a))) continue
           const token = newToken()
           const id = await claim(c, k, ch, x, 'sending', null, token)
           if (!id) continue
           seen.add(x.destination)
+          own.forEach(a => told.add(a))
           remaining--
           let rendered: Rendered
           try {
@@ -229,7 +240,7 @@ export async function runCampaign(c: Campaign, budget: number, deadline: number)
   }
   const blockedNote = Object.values(ready.blocked).join('; ')
   out.error = blockedNote || undefined
-  if (!c.scenario && drained && !Object.keys(ready.blocked).length && !(await waiting(c))) out.completed = true
+  if (!c.scenario && drained && !Object.keys(ready.blocked).length && !(await waiting(c, ready.segment, pause))) out.completed = true
   return out
 }
 
@@ -344,6 +355,8 @@ export interface ChannelReach {
   opted_out: number
   no_consent: number
   suppressed: number
+  /** Held by the pause between messages; they get it once they are free. */
+  held: number
   duplicates: number
   eligible: number
   already: number
@@ -369,30 +382,28 @@ export async function dryRun(campaignId: string): Promise<DryRun> {
   const ready = await readiness(c)
   // One already running refreshes the list itself.
   if (c.scenario && ready.segment) await syncDataset(ready.segment.dataset_ids[0]).catch(() => null)
+  const pause = await pauseDays()
   const first: ChannelReach[] = []
   const step = c.steps[0]
   if (ready.segment && step) {
     for (const ch of stepChannels(step)) {
-      const p: unknown[] = [c.id, ch, needsYes(c, ch)]
+      const p: unknown[] = [c.id, 0, ch, pause, needsYes(c, ch)]
       const where = audienceWhere(ready.segment.dataset_ids, ready.segment.rules, p)
       const d = DEST[ch]
       const r = await pool().query(
-        `WITH a AS (
-           SELECT c.consent, ${d.col} AS dest, ${SUPPRESSED_SQL} AS suppressed,
-                  EXISTS (SELECT 1 FROM ecom_campaign_recipients r WHERE r.campaign_id = $1 AND r.contact_id = c.id AND r.step = 0 AND r.channel = $2 AND NOT r.test) AS already
+        `WITH ${heldSql('$4::int', SAME_STEP)}, a AS (
+           SELECT ${d.col} AS dest,
+                  CASE WHEN EXISTS (SELECT 1 FROM ecom_campaign_recipients r WHERE r.campaign_id = $1 AND r.contact_id = c.id AND r.step = $2 AND r.channel = $3 AND NOT r.test) THEN 'already'
+                       WHEN c.consent = 'opted_out' THEN 'opted_out' WHEN $5::boolean AND c.consent <> 'opted_in' THEN 'no_consent'
+                       WHEN ${SUPPRESSED_SQL} THEN 'suppressed' WHEN ${heldBy('c')} THEN 'held' ELSE 'go' END AS fate
              FROM ecom_campaign_contacts c WHERE ${d.valid} AND ${where})
-         SELECT count(*)::int AS reachable,
-                count(*) FILTER (WHERE already)::int AS already,
-                count(*) FILTER (WHERE NOT already AND consent = 'opted_out')::int AS opted_out,
-                count(*) FILTER (WHERE NOT already AND consent <> 'opted_out' AND $3 AND consent <> 'opted_in')::int AS no_consent,
-                count(*) FILTER (WHERE NOT already AND consent <> 'opted_out' AND NOT ($3 AND consent <> 'opted_in') AND suppressed)::int AS suppressed,
-                count(*) FILTER (WHERE NOT already AND consent <> 'opted_out' AND NOT ($3 AND consent <> 'opted_in') AND NOT suppressed)::int AS rows,
-                count(DISTINCT dest) FILTER (WHERE NOT already AND consent <> 'opted_out' AND NOT ($3 AND consent <> 'opted_in') AND NOT suppressed)::int AS eligible
+         SELECT count(*)::int AS reachable, ${['already', 'opted_out', 'no_consent', 'suppressed', 'held'].map(f => `count(*) FILTER (WHERE fate = '${f}')::int AS ${f}`).join(', ')},
+                count(*) FILTER (WHERE fate = 'go')::int AS rows, count(DISTINCT dest) FILTER (WHERE fate = 'go')::int AS eligible
            FROM a`,
         p
       )
       const x = r.rows[0]
-      first.push({ channel: ch, reachable: x.reachable, already: x.already, opted_out: x.opted_out, no_consent: x.no_consent, suppressed: x.suppressed, duplicates: x.rows - x.eligible, eligible: x.eligible })
+      first.push({ channel: ch, reachable: x.reachable, already: x.already, opted_out: x.opted_out, no_consent: x.no_consent, suppressed: x.suppressed, held: x.held, duplicates: x.rows - x.eligible, eligible: x.eligible })
     }
   }
   const total = first.reduce((n, f) => n + f.eligible, 0)

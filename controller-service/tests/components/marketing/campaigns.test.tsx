@@ -132,7 +132,7 @@ describe('CampaignViewClient', () => {
     if (c.url.startsWith(`${API}/c1/insights`)) return { json: { insights: { totals: { ...zero, tests: 0 }, byChannel: [], bySteps: [], daily: [], reasons: [] } } }
     if (c.url === `${API}/c1/action`) return { json: { campaign: campaign({ status: 'scheduled' }) } }
     if (c.url === `${API}/c1/dry-run`) {
-      return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
+      return { json: { dryRun: { problems: [], blocked: {}, quietNow: false, first: [{ channel: 'email', reachable: 5, already: 0, opted_out: 1, no_consent: 0, suppressed: 0, held: 2, duplicates: 0, eligible: 4 }], minutes: 1, preview: { email: { subject: 'Hi', html: '<p>x</p>' } }, sample: 'Asha' } } }
     }
   }
 

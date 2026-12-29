@@ -169,6 +169,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_ecom_campaign_recipients_send ON public.eco
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_campaign ON public.ecom_campaign_recipients USING btree (campaign_id, sent_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_destination ON public.ecom_campaign_recipients USING btree (destination, sent_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_contact ON public.ecom_campaign_recipients USING btree (contact_id) WHERE (contact_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_ecom_campaign_recipients_sent ON public.ecom_campaign_recipients USING btree (sent_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_ecom_sessions_started ON public.ecom_sessions USING btree (started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ecom_sessions_seen ON public.ecom_sessions USING btree (last_seen_at DESC);

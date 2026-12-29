@@ -143,5 +143,9 @@ export type RecipientStatus = (typeof RECIPIENT_STATUSES)[number]
 
 export const stepChannels = (s: Step): Channel[] => CHANNELS.filter(c => !!s[c])
 
+/** Days between two automatic messages to one person (pause.ts), and how long whoever wrote to us gets none. */
+export const PAUSE = { default: 3, min: 1, max: 30 }
+export const ANSWERED_DAYS = 7
+
 /** How long after a message a sign-up, a payment or a visit still counts as brought by it. */
 export const OUTCOME_DAYS = 14

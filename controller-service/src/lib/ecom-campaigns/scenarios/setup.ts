@@ -3,6 +3,7 @@ import { cleanCampaign, createCampaign, getCampaign } from '../campaigns'
 import { autoMapping, prepareTable } from '../contacts'
 import { createDataset } from '../datasets'
 import { broughtBy, readOutcomes, type Brought } from '../outcomes'
+import { holds, pauseDays, type Hold } from '../pause'
 import { pool, suppressedAmong } from '../suppression'
 import { listTemplates } from '../templates'
 import type { Campaign, CampaignStatus, Consent } from '../types'
@@ -25,6 +26,8 @@ export interface ScenarioPerson {
   /** On the unsubscribe list: gets nothing. */
   unsubscribed: boolean
   written_at: string | null
+  /** Why it waits for them; null for whoever has it, or never gets it. */
+  hold: Hold | null
 }
 
 export interface ScenarioState {
@@ -33,6 +36,8 @@ export interface ScenarioState {
   template: 'approved' | 'waiting' | 'missing' | null
   campaign: { id: string; status: CampaignStatus; sent: number; opened: number; clicked: number; brought: Brought | null } | null
   people: number
+  /** Of those, how many wait for the pause between messages. */
+  held: number
   email: number
   whatsapp: number
   error?: string
@@ -56,16 +61,28 @@ async function stored(): Promise<{ campaigns: Map<string, Stored>; after: Map<st
   return { campaigns: new Map(c.rows.map(x => [x.scenario, x])), after: new Map(d.rows.map(x => [x.scenario, Number(x.after)])) }
 }
 
-/** Everybody the scenario matches now, as contacts: rows without a usable address or number are left out, like in a run. */
-async function people(key: ScenarioKey, after: number) {
+/** Everybody the scenario matches now, as contacts: rows without a usable address or number are left out, like in a run. written_at = it has already reached them. */
+async function people(key: ScenarioKey, after: number, campaignId: string | undefined, pause: number) {
   const table = await readScenario(key, after)
   const { contacts } = prepareTable(table, autoMapping(table.headers), 'unknown')
   const gone = await suppressedAmong(contacts.filter(c => c.email_valid).map(c => c.email!), contacts.filter(c => c.phone_valid).map(c => c.phone!))
-  return contacts.map(c => ({ ...c, unsubscribed: (!!c.email && gone.has(c.email)) || (!!c.phone && gone.has(c.phone)) }))
+  const r = campaignId && contacts.length
+    ? await pool().query(
+        `SELECT destination, min(sent_at) AS at FROM ecom_campaign_recipients WHERE campaign_id = $1 AND NOT test AND status = 'sent' AND destination = ANY($2::text[]) GROUP BY destination`,
+        [campaignId, contacts.flatMap(p => [p.email, p.phone]).filter(Boolean)]
+      )
+    : { rows: [] }
+  const at = new Map<string, string>(r.rows.map(x => [x.destination, x.at]))
+  const held = await holds(contacts, pause)
+  return contacts.map((c, i) => {
+    const unsubscribed = (!!c.email && gone.has(c.email)) || (!!c.phone && gone.has(c.phone))
+    const written_at = (c.email && at.get(c.email)) || (c.phone && at.get(c.phone)) || null
+    return { ...c, unsubscribed, written_at, hold: unsubscribed || written_at ? null : held[i] }
+  })
 }
 
 export async function listScenarios(): Promise<ScenarioState[]> {
-  const [{ campaigns, after: waits }, templates, outcomes] = await Promise.all([stored(), listTemplates('whatsapp').catch(() => []), readOutcomes()])
+  const [{ campaigns, after: waits }, templates, outcomes, pause] = await Promise.all([stored(), listTemplates('whatsapp').catch(() => []), readOutcomes(), pauseDays()])
   return Promise.all(
     SCENARIO_KEYS.map(async key => {
       const s = SCENARIOS[key]
@@ -78,35 +95,24 @@ export async function listScenarios(): Promise<ScenarioState[]> {
         campaign: c ? { id: c.id, status: c.status, sent: c.sent, opened: c.opened, clicked: c.clicked, brought: broughtBy(outcomes, c.id) } : null,
       }
       try {
-        const now = (await people(key, after)).filter(p => !p.unsubscribed)
-        return { ...base, people: now.length, email: s.email ? now.filter(p => p.email_valid).length : 0, whatsapp: s.whatsapp ? now.filter(p => p.phone_valid && p.consent === 'opted_in').length : 0 }
+        const now = (await people(key, after, c?.id, pause)).filter(p => !p.unsubscribed)
+        return { ...base, people: now.length, held: now.filter(p => p.hold).length, email: s.email ? now.filter(p => p.email_valid).length : 0, whatsapp: s.whatsapp ? now.filter(p => p.phone_valid && p.consent === 'opted_in').length : 0 }
       } catch (e) {
         console.error(`[ecom-campaigns] scenario ${key}:`, e)
-        return { ...base, people: 0, email: 0, whatsapp: 0, error: 'Could not read who matches' }
+        return { ...base, people: 0, held: 0, email: 0, whatsapp: 0, error: 'Could not read who matches' }
       }
     })
   )
 }
 
-/** Who a scenario matches now, with what we know of them; written_at = it has already reached them. */
+/** Who a scenario matches now, with what we know of them. */
 export async function scenarioPeople(key: ScenarioKey, given: unknown): Promise<{ after: number; people: ScenarioPerson[] }> {
   const { campaigns, after: waits } = await stored()
   const after = cleanAfter(key, given ?? waits.get(key))
-  const now = await people(key, after)
-  const c = campaigns.get(key)
-  const r = c && now.length
-    ? await pool().query(
-        `SELECT destination, min(sent_at) AS at FROM ecom_campaign_recipients WHERE campaign_id = $1 AND NOT test AND status = 'sent' AND destination = ANY($2::text[]) GROUP BY destination`,
-        [c.id, now.flatMap(p => [p.email, p.phone]).filter(Boolean)]
-      )
-    : { rows: [] }
-  const at = new Map<string, string>(r.rows.map(x => [x.destination, x.at]))
+  const now = await people(key, after, campaigns.get(key)?.id, await pauseDays())
   return {
     after,
-    people: now.map(p => ({
-      name: p.name, email: p.email, phone: p.phone, company: p.company, city: p.city, consent: p.consent, unsubscribed: p.unsubscribed,
-      written_at: (p.email && at.get(p.email)) || (p.phone && at.get(p.phone)) || null,
-    })),
+    people: now.map(p => ({ name: p.name, email: p.email, phone: p.phone, company: p.company, city: p.city, consent: p.consent, unsubscribed: p.unsubscribed, written_at: p.written_at, hold: p.hold })),
   }
 }
 

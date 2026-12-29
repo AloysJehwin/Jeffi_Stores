@@ -11,12 +11,14 @@ import { OUTCOME_DAYS } from '@controller/lib/ecom-campaigns/types'
 import { SCENARIOS } from '@controller/lib/ecom-campaigns/scenarios/catalog'
 import type { ScenarioPerson, ScenarioState } from '@controller/lib/ecom-campaigns/scenarios/setup'
 import { total } from './Brought'
+import PauseSetting from './PauseSetting'
 import { API, HOME, rate, useLoad, useT, type T } from './shared'
 
 // i18n-keys: controller.marketing.campaigns.scenarios.items.*
 // i18n-keys: controller.marketing.campaigns.scenarios.state.*
 // i18n-keys: controller.marketing.campaigns.scenarios.channels.*
 // i18n-keys: controller.marketing.campaigns.scenarios.template.*
+// i18n-keys: controller.marketing.campaigns.scenarios.hold.*
 
 type State = 'none' | 'off' | 'on' | 'paused'
 const stateOf = (s: ScenarioState): State =>
@@ -77,6 +79,7 @@ export default function ScenarioList({ canWrite }: { canWrite: boolean }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-foreground-muted">{t('campaigns.scenarios.intro')}</p>
+      <PauseSetting canWrite={canWrite} onSaved={reload} />
       <div className="grid gap-4 lg:grid-cols-2">
         {data.scenarios.map(s => {
           const state = stateOf(s)
@@ -97,6 +100,7 @@ export default function ScenarioList({ canWrite }: { canWrite: boolean }) {
                   <span className="text-foreground-muted">{t(`campaigns.scenarios.channels.${channelsOf(s)}`)}</span>
                 </p>
                 {s.error ? <p className="text-sm text-red-600 dark:text-red-400">{t('campaigns.scenarios.unread')}</p> : <Figures s={s} t={t} />}
+                {s.held > 0 && <p className="text-xs text-foreground-muted">{t('campaigns.scenarios.held', { n: s.held })}</p>}
                 {(s.template === 'waiting' || s.template === 'missing') && (
                   <p className="break-words text-xs text-foreground-muted">{t(`campaigns.scenarios.template.${s.template}`, { slug: SCENARIOS[s.key].whatsapp!.slug })}</p>
                 )}
@@ -183,6 +187,15 @@ function People({ s, canWrite, busy, onClose, onSave }: { s: ScenarioState; canW
     },
     { key: 'whatsapp', label: t('campaigns.scenarios.people.whatsapp'), render: p => (p.unsubscribed ? t('campaigns.scenarios.people.unsubscribed') : t(`campaigns.consent.${p.consent}`)), hideUnder: 'sm' },
     { key: 'written', label: t('campaigns.scenarios.people.written'), render: p => (p.written_at ? when(p.written_at) : '-'), hideUnder: 'sm' },
+    {
+      key: 'hold', label: t('campaigns.scenarios.people.hold'), wrap: true,
+      render: p => p.hold ? (
+        <span>
+          {t(`campaigns.scenarios.hold.${p.hold.reason}`)}
+          <span className="block text-xs text-foreground-muted">{p.hold.until ? t('campaigns.scenarios.people.freeOn', { date: when(p.hold.until) }) : t('campaigns.scenarios.people.freeLater')}</span>
+        </span>
+      ) : '-',
+    },
   ]
   return (
     <Dialog open onClose={onClose} title={t(`campaigns.scenarios.items.${s.key}.name`)} description={t(`campaigns.scenarios.items.${s.key}.what`)} size="xl">

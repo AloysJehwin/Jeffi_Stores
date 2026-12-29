@@ -42,6 +42,15 @@ describe('a scenario and the yes to WhatsApp', () => {
     expect(r).toMatchObject({ sent: 1, skipped: 1 })
   })
 
+  it('writes once to a person who stands there under two addresses', async () => {
+    let read = 0
+    m.q.mockImplementation(async (sql: string, p: any[]) => {
+      if (/FROM ecom_campaign_contacts c WHERE/.test(sql)) return { rows: p[2] === 'email' && !read++ ? [person('opted_in'), { ...person('opted_in'), id: 'p2', email: 'shop@example.com', destination: 'y' }] : [] }
+      return { rows: /INSERT INTO ecom_campaign_recipients/.test(sql) ? [{ id: 'r1' }] : [] }
+    })
+    expect(await runCampaign(campaign(), 10, Date.now() + 5_000)).toMatchObject({ sent: 1, skipped: 0 })
+  })
+
   it('writes on both with a yes, reads its people anew first and never counts as finished', async () => {
     find('opted_in')
     const r = await runCampaign(campaign(), 10, Date.now() + 5_000)

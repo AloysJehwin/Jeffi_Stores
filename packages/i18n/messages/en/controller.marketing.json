@@ -61,7 +61,7 @@
           "who": "Who: owners who started onboarding, have no store yet and left it idle. Anyone who unsubscribed, platform staff and the platform's own accounts are skipped.",
           "first": "Reminder 1: {hours} hours after their last activity in onboarding.",
           "second": "Reminder 2: {hours} hours after their last activity, only if nothing changed since reminder 1. If they come back, the clock starts over.",
-          "gap": "Never more than one reminder in {hours} hours to the same owner.",
+          "gap": "Both keep to the pause between two messages to one person, which you set under Scenarios.",
           "quiet": "Quiet hours: reminders go out between 9:00 and 20:00 India time only. The job runs every hour.",
           "cap": "At most {n} reminders per owner, ever.",
           "stop": "Stops when the owner submits onboarding, gets a store, unsubscribes, or the draft is over {days} days old.",
@@ -113,6 +113,12 @@
         "opened": "Opened",
         "clicked": "Clicked"
       },
+      "held": "{n, plural, one {{n} person is} other {{n} people are}} on hold: they got another message lately or are in touch with us.",
+      "hold": {
+        "message": "Got another message lately",
+        "answered": "Wrote to us lately",
+        "support": "Talking to support now"
+      },
       "template": {
         "waiting": "WhatsApp starts on its own once Meta approves the template {slug}.",
         "missing": "For WhatsApp, add the template {slug} from the library and get it approved by Meta."
@@ -148,6 +154,9 @@
         "contact": "Contact",
         "whatsapp": "WhatsApp",
         "written": "Written to",
+        "hold": "On hold",
+        "freeOn": "Free again on {date}",
+        "freeLater": "Free once the conversation is closed",
         "unsubscribed": "Unsubscribed",
         "none": "Nobody matches right now."
       },
@@ -193,6 +202,13 @@
           "when": "Goes out {n} days after the shop closed."
         }
       }
+    },
+    "pause": {
+      "title": "One message per person",
+      "hint": "Counts for every campaign, the setup reminders and Outreach's WhatsApp messages. Nobody gets one while they are talking to support, or for {answered} days after they wrote to us. Whoever has to wait gets the message later on its own.",
+      "days": "Days between two messages",
+      "range": "From {min} to {max}.",
+      "save": "Save"
     },
     "common": {
       "cancel": "Cancel",
@@ -518,7 +534,7 @@
       "title": "Step {n}",
       "remove": "Remove step",
       "delay": "Wait (hours)",
-      "delayHint": "After the step before was sent.",
+      "delayHint": "After the step before was sent, and never sooner than the pause between two messages.",
       "whenLabel": "Send to",
       "when": {
         "all": "Everyone who got the step before",
@@ -679,6 +695,8 @@
       "optedOut": "Opted out",
       "noConsent": "Not opted in",
       "suppressed": "Unsubscribed",
+      "held": "On hold",
+      "heldHint": "People on hold got another message lately or are in touch with us. They get this one once they are free again.",
       "duplicates": "Duplicates",
       "already": "Already sent",
       "noAudience": "No channels on the first step.",
