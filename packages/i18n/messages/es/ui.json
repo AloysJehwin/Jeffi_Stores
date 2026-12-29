@@ -574,6 +574,16 @@
       "clickAnything": "Haz clic en cualquier elemento del lienzo para seleccionarlo. Haz doble clic en un texto para escribir directamente."
     }
   },
+  "note": {
+    "more": "Más",
+    "less": "Menos",
+    "close": "Cerrar nota"
+  },
+  "recordTop": {
+    "details": "Detalles",
+    "moreChips": "+{count}",
+    "moreChipsLabel": "Detalles: {count} más"
+  },
   "warnings": {
     "flammable": "INFLAMABLE",
     "hazardous": "PELIGROSO",

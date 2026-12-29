@@ -14,6 +14,7 @@ import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { fmtQty } from '@/lib/shared/number-display'
 import { QuoteDetailSkeleton } from '../QuotesSkeletons'
 import TranslatableText from '@/components/shared/TranslatableText'
+import ClosableNote from '@/components/ui/ClosableNote'
 import { OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams, prependOlder } from '@/lib/shared/chat-history'
@@ -471,43 +472,42 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               )}
             </div>
           </div>
-          {rfq.admin_note && (
-            <div
-              className={`mt-4 rounded-lg p-3 text-sm ${rfq.status === 'rejected' ? 'bg-red-900/30 border border-red-800 text-red-300' : 'bg-blue-900/30 border border-blue-800 text-blue-300'}`}
-            >
-              <p className="font-semibold mb-1">
-                {rfq.status === 'rejected' ? t('quote.rejectionReason') : t('quote.teamNote')}
-              </p>
-              <p className="font-normal whitespace-pre-wrap [overflow-wrap:anywhere]">
-                <TranslatableText text={rfq.admin_note} kind="rfq_admin_note" id={rfq.id} endpoint="/api/business/translate" />
-              </p>
-            </div>
-          )}
-
-          {rfq.status === 'rejected' && (
-            <div className="mt-4 rounded-lg border border-amber-800 bg-amber-900/20 p-4 text-sm">
-              <p className="font-semibold text-amber-200 mb-1">{t('quote.resubmit.title')}</p>
-              <p className="text-amber-300/90 mb-3">
-                {t('quote.resubmit.body')}
-              </p>
-              <textarea
-                value={resubmitNotes}
-                onChange={e => setResubmitNotes(e.target.value)}
-                rows={2}
-                placeholder={t('quote.resubmit.placeholder')}
-                className="w-full px-3 py-2 rounded-lg border border-amber-700 bg-amber-950/40 text-amber-100 placeholder:text-amber-400/70 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 mb-3"
-              />
-              {resubmitError && <p className="text-xs text-red-300 mb-2">{resubmitError}</p>}
-              <button
-                onClick={handleResubmit}
-                disabled={resubmitting}
-                className="w-full sm:w-auto min-h-11 max-md:min-h-control px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
-              >
-                {resubmitting ? t('quote.resubmit.submitting') : t('quote.resubmit.button')}
-              </button>
-            </div>
-          )}
         </div>
+
+        {rfq.admin_note && (
+          <ClosableNote
+            id={`quote-note:${rfq.id}:${rfq.status}:${rfq.admin_note.length}`}
+            tone={rfq.status === 'rejected' ? 'red' : 'blue'}
+            title={rfq.status === 'rejected' ? t('quote.rejectionReason') : t('quote.teamNote')}
+            className="mb-5"
+          >
+            <span className="whitespace-pre-wrap">
+              <TranslatableText text={rfq.admin_note} kind="rfq_admin_note" id={rfq.id} endpoint="/api/business/translate" />
+            </span>
+          </ClosableNote>
+        )}
+
+        {rfq.status === 'rejected' && (
+          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-900/20">
+            <p className="mb-1 font-semibold text-amber-900 dark:text-amber-200">{t('quote.resubmit.title')}</p>
+            <p className="mb-3 text-amber-800 dark:text-amber-300">{t('quote.resubmit.body')}</p>
+            <textarea
+              value={resubmitNotes}
+              onChange={e => setResubmitNotes(e.target.value)}
+              rows={2}
+              placeholder={t('quote.resubmit.placeholder')}
+              className="mb-3 w-full rounded-lg border border-amber-300 bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-700"
+            />
+            {resubmitError && <p className="mb-2 text-xs text-red-600 dark:text-red-300">{resubmitError}</p>}
+            <button
+              onClick={handleResubmit}
+              disabled={resubmitting}
+              className="w-full sm:w-auto min-h-11 max-md:min-h-control px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
+            >
+              {resubmitting ? t('quote.resubmit.submitting') : t('quote.resubmit.button')}
+            </button>
+          </div>
+        )}
 
         {/* Save success banner */}
         {saved && (
