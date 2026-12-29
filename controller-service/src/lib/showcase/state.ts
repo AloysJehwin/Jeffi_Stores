@@ -5,6 +5,7 @@ import { showcaseHost, showcasePreviewUrl, showcaseUrl } from '@/lib/showcase/ho
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 import { showcaseBilling, showcaseLine, showcaseWalletTenant, type ShowcaseBilling } from './billing'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { rupeesOf } from '@controller/lib/billing/currency'
 import { couponView, currentSubscription, getBillingSubscription, isPaying, type BillingSubscription, type LineCouponView } from '@controller/lib/billing/subscription'
 import { planPricesFor } from '@controller/lib/region/plan-prices'
 import { fromAmount } from '@controller/lib/region/plan-price-book'
@@ -59,16 +60,17 @@ export async function storePlanPrices(ownerId: string, tenantId: string | null):
   const tenants = (await getOwnerTenants(ownerId).catch(() => [])).filter(t => t.status !== 'terminated')
   if (tenants.some(t => hasService(t, 'store') || t.store_request)) return null
   const country = tenantId ? (await readTenantRegion(tenantId).catch(() => null))?.country : null
-  const book = await planPricesFor(country || HOME_COUNTRY).catch(() => null)
+  const book = await planPricesFor(country || HOME_COUNTRY, { tenantId }).catch(() => null)
   return (book?.plans ?? []).flatMap(p => {
     const from = fromAmount(p, 'monthly')
     return from ? [{ slug: p.slug, name: p.name, price: from.total, currency: book!.currency }] : []
   })
 }
 
-/** A subscription's month: its lines' share (a yearly one's too); one stored without lines, its amount. */
+/** A subscription's month in rupees: its lines' share (a yearly one's too); one stored without lines, its amount. A bill in
+ *  another currency counts at its stored rate. */
 const monthInr = (sub: BillingSubscription): number =>
-  (sub.lines.reduce((n, l) => n + (Number(l.amountPaise) || 0), 0) || (sub.interval === 'yearly' ? Math.round(sub.amountPaise / YEARLY_MULTIPLIER) : sub.amountPaise)) / 100
+  rupeesOf(sub.lines.reduce((n, l) => n + (Number(l.amountPaise) || 0), 0) || (sub.interval === 'yearly' ? Math.round(sub.amountPaise / YEARLY_MULTIPLIER) : sub.amountPaise), sub.currency, sub.inrRate)
 
 /** The sites the console lists: the owner's, newest first, whichever workspace pays (a site's pages check ownership). */
 export const consoleShowcases = (ownerId: string): Promise<ShowcaseSiteRow[]> => listShowcasesByOwner(ownerId)

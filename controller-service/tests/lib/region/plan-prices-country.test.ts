@@ -27,7 +27,7 @@ vi.mock('@controller/lib/region/country-prices', async importOriginal => {
   }
 })
 
-import { abroadPriceInr, localMonthly, localUnit, normalPrice, type CountryPriceRule } from '@jeffi/pricing'
+import { abroadPriceInr, localMonthly, localUnit, type CountryPriceRule } from '@jeffi/pricing'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
 import { moneyOf } from '@controller/lib/region/country-prices'
 import { planPricesFor } from '@controller/lib/region/plan-prices'
@@ -98,7 +98,7 @@ describe('the price book in a country’s own currency', () => {
     expect(unitAmount(us, 'showcase_redesign')).toBe(localUnit(US, 199))
   })
 
-  it('takes the same share off for an offer', async () => {
+  it('offers no coupon in another currency, as its checkout holds none; in rupees abroad it does', async () => {
     state.money.set('US', moneyOf(US))
     state.coupons = [{
       id: 'W', code: 'WORLD', name: 'W', note: null, status: 'active', starts_at: null, ends_at: null, max_claims: null, use_within_days: null,
@@ -106,7 +106,12 @@ describe('the price book in a country’s own currency', () => {
       benefits: [{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 3, plans: null }],
     }]
     const us = await planPricesFor('US', { now: NOW })
-    for (const s of us.plans.find(p => p.slug === 'grow')!.sizes) expect(s.offer?.month.total).toBe(normalPrice(s.month.total * 0.5, 'whole'))
+    expect(us.offer).toBeNull()
+    expect(us.plans.flatMap(p => p.sizes).some(s => s.offer)).toBe(false)
+    state.money.delete('US')
+    const rupees = await planPricesFor('US', { now: NOW })
+    expect(rupees.offer?.code).toBe('WORLD')
+    for (const s of rupees.plans.find(p => p.slug === 'grow')!.sizes) expect(Math.abs(s.offer!.month.total - s.month.total / 2)).toBeLessThanOrEqual(0.01)
   })
 
   it("gives a store its own version, never kept, and leaves India's book as it is", async () => {

@@ -6,6 +6,7 @@ import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { computePlans, getCatalog, type PlanOption } from '@controller/lib/compute/catalog'
 import { YEARLY_MULTIPLIER } from '@controller/lib/billing/lines'
+import { couponsApply } from '@controller/lib/billing/currency'
 import { CORRECTIONS_FREE_PER_WEEK, DESIGN_PRICES } from '@controller/lib/site-studio/allowance'
 import { toCoupon, whyNot } from '@controller/lib/platform-coupons/claims'
 import { planOffPaise } from '@controller/lib/platform-coupons/terms'
@@ -121,7 +122,7 @@ function unitPrices(country: string, money: BookMoney): UnitPrice[] {
 async function makeBook(country: string, now: Date, tenantId: string | null = null): Promise<PlanPriceBook> {
   const india = country === HOME_COUNTRY
   // The message sheet is loaded with the rest: the unit prices read it.
-  const [catalog, plans, addons, offer, , money] = await Promise.all([
+  const [catalog, plans, addons, found, , money] = await Promise.all([
     getCatalog(),
     computePlans(),
     addonPrices().catch(() => []),
@@ -129,6 +130,8 @@ async function makeBook(country: string, now: Date, tenantId: string | null = nu
     loadMessagePricing().catch(() => null),
     countryMoney(country, { tenantId }).catch(() => RUPEES),
   ])
+  // A coupon holds on rupee bills only: a book in another currency offers none, as its checkout takes none.
+  const offer = couponsApply(money.currency) ? found : null
   const tax: Tax = india ? { name: 'GST', rate: catalog.settings.gstRate, shown: true } : { name: null, rate: 0, shown: false }
   const c: Ctx = { catalog, tax, months: YEARLY_MULTIPLIER, offer, money }
   const monthly: [AddonLineId, number | undefined][] = [
