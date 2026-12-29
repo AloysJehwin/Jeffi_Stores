@@ -1,10 +1,11 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormField, FormGrid, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
+import { nextField } from '@/components/admin/kit/next-field'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import {
   DAILY_LIMIT_MAX, GAP_MINUTES_MAX, MAIL_MODES, MAIL_SETTINGS_API, TEST_ADDRESSES_MAX,
@@ -35,6 +36,7 @@ export default function MailSettingsDialog({ settings, canWrite, onClose, onSave
   const [needs, setNeeds] = useState<MailNeed[]>(settings.needs)
   const [fault, setFault] = useState<Refusal | 'failed' | null>(null)
   const [busy, setBusy] = useState(false)
+  const note = useRef<HTMLParagraphElement>(null)
   const set = (change: Partial<typeof v>) => {
     setV(old => ({ ...old, ...change }))
     setFault(null)
@@ -44,10 +46,17 @@ export default function MailSettingsDialog({ settings, canWrite, onClose, onSave
   const goesLive = v.mode === 'live' && settings.mode !== 'live'
   const off = busy || !canWrite
 
+  // The answer may stand above or below what a phone shows of the form.
+  useEffect(() => {
+    if (fault === 'test_addresses') document.getElementById(`${id}-tests`)?.focus()
+    else if (fault) note.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [fault, id])
+
   async function save(e: FormEvent) {
     e.preventDefault()
     if (off || !limit || !gap) return
     setBusy(true)
+    setFault(null)
     const { ok, data } = await api<MailSettingsView & { code?: string }>(MAIL_SETTINGS_API, {
       method: 'PATCH',
       json: { mode: v.mode, fromName: v.fromName, fromAddress: v.fromAddress, postalAddress: v.postalAddress, testAddresses: lines(v.tests), dailyLimit: limit, gapMinutes: gap },
@@ -87,28 +96,28 @@ export default function MailSettingsDialog({ settings, canWrite, onClose, onSave
         )}
         <FormGrid>
           <FormField label={t('outreach.mails.fromName')} htmlFor={`${id}-name`}>
-            <TextInput id={`${id}-name`} value={v.fromName} maxLength={80} disabled={off} autoComplete="off" onChange={e => set({ fromName: e.target.value })} />
+            <TextInput id={`${id}-name`} value={v.fromName} maxLength={80} disabled={off} autoComplete="off" {...nextField(`${id}-from`)} onChange={e => set({ fromName: e.target.value })} />
           </FormField>
           <FormField label={t('outreach.mails.fromAddress')} htmlFor={`${id}-from`} hint={t('outreach.mails.fromAddressHint')}>
-            <TextInput id={`${id}-from`} type="email" dir="ltr" value={v.fromAddress} maxLength={200} disabled={off} autoComplete="off" onChange={e => set({ fromAddress: e.target.value })} />
+            <TextInput id={`${id}-from`} type="email" dir="ltr" value={v.fromAddress} maxLength={200} disabled={off} autoComplete="off" {...nextField(`${id}-postal`)} onChange={e => set({ fromAddress: e.target.value })} />
           </FormField>
         </FormGrid>
         <FormField label={t('outreach.mails.postalAddress')} htmlFor={`${id}-postal`} hint={t('outreach.mails.postalAddressHint')}>
           <TextArea id={`${id}-postal`} rows={3} value={v.postalAddress} maxLength={300} disabled={off} onChange={e => set({ postalAddress: e.target.value })} />
         </FormField>
         <FormField label={t('outreach.mails.testAddresses')} htmlFor={`${id}-tests`} hint={t('outreach.mails.testAddressesHint', { max: String(TEST_ADDRESSES_MAX) })} error={fault === 'test_addresses' ? t('outreach.mails.errors.test_addresses') : undefined}>
-          <TextArea id={`${id}-tests`} rows={2} dir="ltr" value={v.tests} maxLength={2000} disabled={off} autoCapitalize="none" spellCheck={false} onChange={e => set({ tests: e.target.value })} />
+          <TextArea id={`${id}-tests`} rows={2} dir="ltr" inputMode="email" value={v.tests} maxLength={2000} disabled={off} autoCapitalize="none" spellCheck={false} onChange={e => set({ tests: e.target.value })} />
         </FormField>
         <FormGrid>
           <FormField label={t('outreach.mails.dailyLimit')} htmlFor={`${id}-limit`} error={limit ? undefined : t('outreach.mails.range', { max: String(DAILY_LIMIT_MAX) })}>
-            <NumberInput id={`${id}-limit`} inputMode="numeric" min={1} max={DAILY_LIMIT_MAX} value={v.limit} disabled={off} onChange={e => set({ limit: e.target.value })} />
+            <NumberInput id={`${id}-limit`} inputMode="numeric" min={1} max={DAILY_LIMIT_MAX} value={v.limit} disabled={off} {...nextField(`${id}-gap`)} onChange={e => set({ limit: e.target.value })} />
           </FormField>
           <FormField label={t('outreach.mails.gapMinutes')} htmlFor={`${id}-gap`} error={gap ? undefined : t('outreach.mails.range', { max: String(GAP_MINUTES_MAX) })}>
-            <NumberInput id={`${id}-gap`} inputMode="numeric" min={1} max={GAP_MINUTES_MAX} value={v.gap} disabled={off} onChange={e => set({ gap: e.target.value })} />
+            <NumberInput id={`${id}-gap`} inputMode="numeric" min={1} max={GAP_MINUTES_MAX} value={v.gap} disabled={off} {...nextField()} onChange={e => set({ gap: e.target.value })} />
           </FormField>
         </FormGrid>
         {goesLive && limit && <p className="text-sm font-medium text-foreground">{t('outreach.mails.goLiveNote', { limit: String(limit) })}</p>}
-        {fault && fault !== 'test_addresses' && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t(`outreach.mails.errors.${fault}`)}</p>}
+        {fault && fault !== 'test_addresses' && <p ref={note} role="alert" className="text-sm text-red-600 dark:text-red-400">{t(`outreach.mails.errors.${fault}`)}</p>}
       </form>
     </Dialog>
   )

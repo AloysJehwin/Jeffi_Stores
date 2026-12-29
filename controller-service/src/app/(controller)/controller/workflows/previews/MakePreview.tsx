@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { countryName, DEFAULT_LOCALE, LOCALE_INFO, storeLocaleChoices, type Locale } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormField, FormGrid, TextArea, TextInput } from '@/components/admin/kit/form'
+import { nextField } from '@/components/admin/kit/next-field'
 import Ltr from '@/components/ui/Ltr'
 import { dateIN } from '@controller/components/admin/ecom/cells'
 import { TRADES, type ShopTrade } from '@controller/lib/outreach/shops/model'
@@ -85,15 +86,6 @@ export default function MakePreview({ open, shop, onClose, onMade }: { open: boo
     setV(start(shop))
   }
 
-  // Enter goes on to the next field: for a listed shop the form is complete from the start, and would be sent half typed.
-  const next = (to: string) => ({
-    enterKeyHint: 'next' as const,
-    onKeyDown: (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-      e.preventDefault()
-      document.getElementById(`${id}-${to}`)?.focus()
-    },
-  })
   // i18n-keys: controller.console.outreach.previews.errors.*, controller.console.outreach.shops.trades.*
   const error = (...at: Fault[]) => (fault && at.includes(fault) ? t(`outreach.previews.errors.${fault}`) : undefined)
   const below = shop ? error('country', 'removed', 'failed') : error('removed', 'failed')
@@ -137,7 +129,7 @@ export default function MakePreview({ open, shop, onClose, onMade }: { open: boo
     >
       <form id={id} onSubmit={make} noValidate className="space-y-4">
         <FormField label={t('outreach.previews.name')} htmlFor={`${id}-name`} required error={error('name')}>
-          <TextInput id={`${id}-name`} value={v.name} maxLength={NAME_MAX} disabled={busy} autoComplete="off" autoCapitalize="words" aria-invalid={fault === 'name'} {...next('trade')} onChange={e => set({ name: e.target.value })} />
+          <TextInput id={`${id}-name`} value={v.name} maxLength={NAME_MAX} disabled={busy} autoComplete="off" autoCapitalize="words" aria-invalid={fault === 'name'} {...nextField(`${id}-trade`)} onChange={e => set({ name: e.target.value })} />
         </FormField>
         <FormGrid>
           <FormField label={t('outreach.shops.cols.trade')} htmlFor={`${id}-trade`} required error={error('trade')}>
@@ -147,7 +139,7 @@ export default function MakePreview({ open, shop, onClose, onMade }: { open: boo
             />
           </FormField>
           <FormField label={t('outreach.previews.town')} htmlFor={`${id}-town`}>
-            <TextInput id={`${id}-town`} value={v.city} maxLength={80} disabled={busy} autoComplete="off" autoCapitalize="words" {...next('products')} onChange={e => set({ city: e.target.value })} />
+            <TextInput id={`${id}-town`} value={v.city} maxLength={80} disabled={busy} autoComplete="off" autoCapitalize="words" {...nextField(`${id}-products`)} onChange={e => set({ city: e.target.value })} />
           </FormField>
         </FormGrid>
         <FormField label={t('outreach.previews.products')} htmlFor={`${id}-products`} hint={t('outreach.previews.productsHint', { max: OWN_PRODUCTS_MAX })}>

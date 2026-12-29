@@ -48,8 +48,15 @@ let how: MailSettingsView
 let flows: MailWorkflow[] = []
 let answer: { status: number; body: unknown } = { status: 200, body: {} }
 
+// What was brought into view.
+const shown: Element[] = []
+
 beforeEach(() => {
   calls.length = 0
+  shown.length = 0
+  Element.prototype.scrollIntoView = function () {
+    shown.push(this)
+  }
   nav.query = ''
   nav.write = true
   rows = [mail()]
@@ -205,6 +212,8 @@ describe('reading the emails of one shop', () => {
     const window = await read()
     fireEvent.click(await window.findByRole('button', { name: 'Edit' }))
     fireEvent.change(window.getByLabelText(/Subject/), { target: { value: 'A store for Mala Silks' } })
+    fireEvent.keyDown(window.getByLabelText(/Subject/), { key: 'Enter' })
+    expect(document.activeElement).toBe(window.getByLabelText(/First email/))
     fireEvent.change(window.getByLabelText(/Follow-up 1/), { target: { value: ' ' } })
     expect((window.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(window.getByLabelText(/Follow-up 1/), { target: { value: 'Shall we keep it?' } })
@@ -315,7 +324,9 @@ describe('how emails go out', () => {
     fireEvent.change(window.getByLabelText('Sender’s name'), { target: { value: 'Asha' } })
     answer = { status: 409, body: { error: 'x', code: 'not_ready', needs: ['mailbox'] } }
     fireEvent.click(window.getByRole('button', { name: 'Switch live sending on' }))
-    expect((await window.findByRole('alert')).textContent).toBe('Live sending still needs the points above.')
+    const said = await window.findByRole('alert')
+    expect(said.textContent).toBe('Live sending still needs the points above.')
+    expect(shown).toContain(said)
     expect(window.queryByText('the sender’s name')).toBeNull()
     expect(window.getByText('a mailbox of its own, which a developer connects')).toBeTruthy()
   })
@@ -329,6 +340,21 @@ describe('how emails go out', () => {
     answer = { status: 409, body: { error: 'x', code: 'test_addresses' } }
     fireEvent.click(window.getByRole('button', { name: 'Save' }))
     expect(await window.findByText('One of these is not an email address.')).toBeTruthy()
+    expect(document.activeElement).toBe(window.getByLabelText(/Test addresses/))
+  })
+
+  it('goes on to the next field with Enter, and switches live sending on by its button alone', async () => {
+    const window = await open()
+    fireEvent.click(window.getByRole('button', { name: 'Live' }))
+    const field = (label: string) => window.getByLabelText(label)
+    for (const [from, to] of [['Sender’s name', 'Sender’s address'], ['Sender’s address', 'Business name and postal address'], ['Most emails in 24 hours', 'Minutes between two emails']]) {
+      field(from).focus()
+      expect(fireEvent.keyDown(field(from), { key: 'Enter' }), `${from} sends nothing`).toBe(false)
+      expect(document.activeElement, from).toBe(field(to))
+    }
+    expect(fireEvent.keyDown(field('Minutes between two emails'), { key: 'Enter' })).toBe(false)
+    expect(document.activeElement).not.toBe(field('Minutes between two emails'))
+    expect(sent('PATCH')).toHaveLength(0)
   })
 
   it('knows the server’s codes', () => {
@@ -387,7 +413,9 @@ describe('WriteMails', () => {
     fireEvent.change(window.getByLabelText(/What you saw there/), { target: { value: 'Contact page: orders to this address' } })
     answer = { status: 500, body: { error: 'x' } }
     fireEvent.click(window.getByRole('button', { name: 'Write drafts' }))
-    expect((await window.findByRole('alert')).textContent).toBe('That did not work. Try again.')
+    const said = await window.findByRole('alert')
+    expect(said.textContent).toBe('That did not work. Try again.')
+    expect(shown).toContain(said)
     expect(sent('POST')).toHaveLength(0)
     expect((window.getByLabelText(/What you saw there/) as HTMLTextAreaElement).value).toContain('Contact page')
   })

@@ -9,6 +9,7 @@ import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import { Field, Fields } from '@/components/admin/kit/layout'
+import { nextField } from '@/components/admin/kit/next-field'
 import { useActionToast } from '@/components/admin/kit/toast'
 import Ltr from '@/components/ui/Ltr'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -112,7 +113,7 @@ export default function MailSheet({ mail, canWrite, onClose, onAct, onGone }: {
       ) : words ? (
         <form id={id} onSubmit={save} noValidate className="space-y-4">
           <FormField label={t('outreach.mails.subject')} htmlFor={`${id}-subject`} required>
-            <TextInput id={`${id}-subject`} value={words.subject} maxLength={SUBJECT_MAX} disabled={busy} autoComplete="off" onChange={e => setWords({ ...words, subject: e.target.value })} />
+            <TextInput id={`${id}-subject`} value={words.subject} maxLength={SUBJECT_MAX} disabled={busy} autoComplete="off" {...nextField(`${id}-0`)} onChange={e => setWords({ ...words, subject: e.target.value })} />
           </FormField>
           {d.mails.map((m, i) => (
             <FormField key={m.step} label={heading(m)} htmlFor={`${id}-${m.step}`} hint={m.step ? time(m) : undefined} required>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
@@ -25,6 +25,7 @@ export default function WriteMails({ shops, onClose, onStarted }: { shops: ShopR
   const [busy, setBusy] = useState(false)
   const [fault, setFault] = useState<Refusal | 'failed' | 'load' | null>(null)
   const [done, setDone] = useState<{ started: number; left: number } | null>(null)
+  const note = useRef<HTMLParagraphElement>(null)
 
   const load = useCallback(async () => {
     setFault(null)
@@ -34,6 +35,10 @@ export default function WriteMails({ shops, onClose, onStarted }: { shops: ShopR
     setFlow(old => old || data.workflows[0]?.id || '')
   }, [])
   useEffect(() => void load(), [load])
+  // The answer may stand below what a phone shows of the form.
+  useEffect(() => {
+    if (fault) note.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [fault])
 
   const ready = shops.filter(mayWrite)
   const unseen = shops.filter(s => unwritten(s) && !mayWrite(s))
@@ -127,7 +132,7 @@ export default function WriteMails({ shops, onClose, onStarted }: { shops: ShopR
               <AdminSelect id={`${id}-flow`} className="w-full" value={flow} disabled={busy} options={flows.map(w => ({ value: w.id, label: w.name }))} onChange={setFlow} />
             </FormField>
           )}
-          {fault && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t(`outreach.mails.errors.${fault}`)}</p>}
+          {fault && <p ref={note} role="alert" className="text-sm text-red-600 dark:text-red-400">{t(`outreach.mails.errors.${fault}`)}</p>}
         </form>
       )}
     </Dialog>
