@@ -7423,7 +7423,7 @@
     "noBarcode": "{count, plural, one {निवडलेल्या {total} पैकी {count} वस्तूचा SKU या साइजच्या बारकोडसाठी खूप लांब आहे. रुंद लेबल वापरा, किंवा त्याऐवजी छापलेला QR कोड स्कॅन करा.} other {निवडलेल्या {total} पैकी {count} वस्तूंचे SKU या साइजच्या बारकोडसाठी खूप लांब आहेत. रुंद लेबल वापरा, किंवा त्याऐवजी छापलेला QR कोड स्कॅन करा.}}",
     "selectProducts": "उत्पादने आणि व्हेरिएंट निवडा",
     "allCategories": "सर्व श्रेणी",
-    "allSubcategories": "सर्व उपश्रेणी",
+    "category": "श्रेणी",
     "searchPlaceholder": "नाव, व्हेरिएंट किंवा SKU ने शोधा…",
     "noProducts": "कोणतीही उत्पादने सापडली नाहीत",
     "selectedCount": "निवडलेले — {count, plural, one {{count} वस्तू} other {{count} वस्तू}}",

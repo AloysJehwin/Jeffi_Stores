@@ -7609,7 +7609,7 @@
     "noBarcode": "{count, plural, one {Bei {count} von {total} ausgewählten Artikeln ist die SKU für einen Barcode in dieser Größe zu lang. Verwenden Sie ein breiteres Etikett oder scannen Sie stattdessen den aufgedruckten QR-Code.} other {Bei {count} von {total} ausgewählten Artikeln sind die SKUs für einen Barcode in dieser Größe zu lang. Verwenden Sie ein breiteres Etikett oder scannen Sie stattdessen den aufgedruckten QR-Code.}}",
     "selectProducts": "Produkte & Varianten auswählen",
     "allCategories": "Alle Kategorien",
-    "allSubcategories": "Alle Unterkategorien",
+    "category": "Kategorie",
     "searchPlaceholder": "Nach Name, Variante oder SKU suchen…",
     "noProducts": "Keine Produkte gefunden",
     "selectedCount": "Ausgewählt – {count, plural, one {{count} Artikel} other {{count} Artikel}}",

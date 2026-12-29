@@ -7423,7 +7423,7 @@
     "noBarcode": "{count, plural, one {પસંદ કરેલી {total} માંથી {count} આઇટમનો SKU આ સાઇઝના બારકોડ માટે ખૂબ લાંબો છે. પહોળું લેબલ વાપરો, અથવા તેના બદલે છપાયેલો QR કોડ સ્કૅન કરો.} other {પસંદ કરેલી {total} માંથી {count} આઇટમના SKU આ સાઇઝના બારકોડ માટે ખૂબ લાંબા છે. પહોળું લેબલ વાપરો, અથવા તેના બદલે છપાયેલો QR કોડ સ્કૅન કરો.}}",
     "selectProducts": "પ્રોડક્ટ અને વેરિઅન્ટ પસંદ કરો",
     "allCategories": "બધી કૅટેગરી",
-    "allSubcategories": "બધી સબ-કૅટેગરી",
+    "category": "કેટેગરી",
     "searchPlaceholder": "નામ, વેરિઅન્ટ અથવા SKU થી શોધો…",
     "noProducts": "કોઈ પ્રોડક્ટ મળી નહીં",
     "selectedCount": "પસંદ કરેલ — {count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}",

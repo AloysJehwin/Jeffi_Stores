@@ -7609,7 +7609,7 @@
     "noBarcode": "{count, plural, other {{count} dari {total} item yang dipilih memiliki SKU yang terlalu panjang untuk barcode pada ukuran ini. Gunakan label yang lebih lebar, atau pindai kode QR yang tercetak sebagai gantinya.}}",
     "selectProducts": "Pilih Produk & Varian",
     "allCategories": "Semua kategori",
-    "allSubcategories": "Semua subkategori",
+    "category": "Kategori",
     "searchPlaceholder": "Cari berdasarkan nama, varian, atau SKU…",
     "noProducts": "Tidak ada produk yang ditemukan",
     "selectedCount": "Dipilih — {count, plural, other {{count} item}}",

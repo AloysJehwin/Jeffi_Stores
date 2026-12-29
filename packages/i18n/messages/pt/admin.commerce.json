@@ -7609,7 +7609,7 @@
     "noBarcode": "{count, plural, one {{count} de {total} item selecionado tem um SKU longo demais para um código de barras neste tamanho. Use uma etiqueta mais larga ou escaneie o QR code impresso.} many {{count} de {total} itens selecionados têm SKUs longos demais para um código de barras neste tamanho. Use uma etiqueta mais larga ou escaneie o QR code impresso.} other {{count} de {total} itens selecionados têm SKUs longos demais para um código de barras neste tamanho. Use uma etiqueta mais larga ou escaneie o QR code impresso.}}",
     "selectProducts": "Selecionar produtos e variantes",
     "allCategories": "Todas as categorias",
-    "allSubcategories": "Todas as subcategorias",
+    "category": "Categoria",
     "searchPlaceholder": "Busque por nome, variante ou SKU…",
     "noProducts": "Nenhum produto encontrado",
     "selectedCount": "Selecionados — {count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",

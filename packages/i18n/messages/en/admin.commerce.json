@@ -7609,7 +7609,7 @@
     "noBarcode": "{count, plural, one {{count} of {total} selected item has an SKU too long for a barcode on this size. Use a wider label, or scan the QR code printed instead.} other {{count} of {total} selected items have SKUs too long for a barcode on this size. Use a wider label, or scan the QR code printed instead.}}",
     "selectProducts": "Select Products & Variants",
     "allCategories": "All categories",
-    "allSubcategories": "All subcategories",
+    "category": "Category",
     "searchPlaceholder": "Search by name, variant or SKU…",
     "noProducts": "No products found",
     "selectedCount": "Selected — {count, plural, one {{count} item} other {{count} items}}",
