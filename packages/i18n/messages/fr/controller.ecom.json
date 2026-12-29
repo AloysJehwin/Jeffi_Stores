@@ -784,7 +784,10 @@
     "numberOnAccount": "Ce numéro est associé au compte <b>{email}</b>. Saisissez cette adresse e-mail pour vous y connecter.",
     "showcaseTitle": "Créez votre compte",
     "showcaseSubtitle": "Créez ensuite votre site web professionnel gratuit : {days} jours offerts à compter de sa publication.",
-    "indiaOnly": "Les codes ne sont envoyés qu'aux numéros indiens pour le moment. Utilisez votre adresse e-mail."
+    "indiaOnly": "Les codes ne sont envoyés qu'aux numéros indiens pour le moment. Utilisez votre adresse e-mail.",
+    "agree": "J'accepte la <privacy>politique de confidentialité</privacy> et les <terms>conditions générales</terms>.",
+    "acceptRequired": "Veuillez accepter la politique de confidentialité et les conditions générales",
+    "noAccountYet": "Aucun compte trouvé pour <b>{email}</b>. Créez-en un pour continuer."
   },
   "claim": {
     "title": "Réclamer votre site",

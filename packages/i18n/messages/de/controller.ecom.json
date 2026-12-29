@@ -784,7 +784,10 @@
     "numberOnAccount": "Diese Nummer gehört zum Konto <b>{email}</b>. Geben Sie diese E-Mail-Adresse ein, um sich dort anzumelden.",
     "showcaseTitle": "Erstellen Sie Ihr Konto",
     "showcaseSubtitle": "Erstellen Sie dann Ihre kostenlose Unternehmenswebsite: {days} Tage kostenlos ab dem Tag der Veröffentlichung.",
-    "indiaOnly": "Codes können derzeit nur an indische Nummern gesendet werden. Verwenden Sie Ihre E-Mail-Adresse."
+    "indiaOnly": "Codes können derzeit nur an indische Nummern gesendet werden. Verwenden Sie Ihre E-Mail-Adresse.",
+    "agree": "Ich stimme der <privacy>Datenschutzerklärung</privacy> und den <terms>AGB</terms> zu.",
+    "acceptRequired": "Bitte akzeptieren Sie die Datenschutzerklärung und die AGB",
+    "noAccountYet": "Für <b>{email}</b> wurde kein Konto gefunden. Erstellen Sie eines, um fortzufahren."
   },
   "claim": {
     "title": "Website übernehmen",

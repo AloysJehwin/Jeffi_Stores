@@ -8,16 +8,18 @@ import { recordOwnerSignIn } from '@controller/lib/attribution/persist'
 import { fireAndForget } from '@controller/lib/attribution/fire'
 import { deletePhoneTicket, EMAIL_RE, readPhoneTicket } from '@controller/lib/ecom/phone-auth'
 import { attachOutreachSitesByPhone } from '@controller/lib/outreach/claim'
+import { needsTerms, saveTerms } from '@controller/lib/ecom/terms'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
-// Phone sign-in, last step. body: { ticket, email, code, name? }.
+// Phone sign-in, last step. body: { ticket, email, code, name?, acceptTerms? }: a new account without acceptTerms gets
+// { needTerms: true }, and ticket and code stay good for the next try.
 // Finds or creates the owner by the proven email, attaches the proven phone as verified (409 when another owner holds
 // it verified), marks the email verified and signs in. An owner who already has a different verified phone keeps it.
 export async function POST(request: NextRequest) {
   try {
-    const { ticket, email, code, name } = await request.json().catch(() => ({}))
+    const { ticket, email, code, name, acceptTerms } = await request.json().catch(() => ({}))
     const phone = await readPhoneTicket(ticket)
     if (!phone) return NextResponse.json({ error: await controllerApi('yourPhoneCheckExpiredStartAgain') }, { status: 410 })
     if (typeof email !== 'string' || !EMAIL_RE.test(email.trim()) || !code) {
@@ -28,6 +30,7 @@ export async function POST(request: NextRequest) {
 
     const result = await verifyOTP(addr, String(code))
     if (!result.valid) return NextResponse.json({ error: result.message }, { status: 400 })
+    if (await needsTerms(addr, acceptTerms)) return NextResponse.json({ needTerms: true })
 
     const owner = await findOrCreateOwner(addr, typeof name === 'string' && name.trim() ? name.trim() : null)
     const holder = await findOwnerByVerifiedPhone(phone)
@@ -47,6 +50,7 @@ export async function POST(request: NextRequest) {
       }
     }
     await markEmailVerified(owner.id)
+    await saveTerms(owner.id, acceptTerms)
     if (phoneLinked) await attachOutreachSitesByPhone(owner.id, phone)
 
     const { sid } = await issueOwnerSession({ email: addr, signals: extractSessionSignals(request) })

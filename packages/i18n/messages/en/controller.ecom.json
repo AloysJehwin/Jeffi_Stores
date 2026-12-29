@@ -784,7 +784,10 @@
     "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it.",
     "showcaseTitle": "Create your account",
     "showcaseSubtitle": "Then build your free business website: {days} days free from the day you publish it.",
-    "indiaOnly": "Codes reach Indian numbers only for now. Use your email."
+    "indiaOnly": "Codes reach Indian numbers only for now. Use your email.",
+    "agree": "I agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
+    "acceptRequired": "Please accept the Privacy Policy and Terms & Conditions",
+    "noAccountYet": "No account found for <b>{email}</b>. Create one to continue."
   },
   "claim": {
     "title": "Claim your site",

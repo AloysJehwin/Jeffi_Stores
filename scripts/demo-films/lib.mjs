@@ -45,7 +45,7 @@ export async function ownerLogin(page, email) {
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
   execFileSync('redis-cli', ['SET', `otp:${key}`, code, 'EX', '600'])
   execFileSync('redis-cli', ['SET', `otp:attempts:${key}`, '0', 'EX', '600'])
-  const v = await api(page, '/api/ecom/auth/verify-otp', { email, otp: code, code })
+  const v = await api(page, '/api/ecom/auth/verify-otp', { email, otp: code, code, acceptTerms: true })
   if (v.status !== 200) throw new Error(`verify-otp ${v.status} ${v.text}`)
 }
 

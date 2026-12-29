@@ -784,7 +784,10 @@
     "numberOnAccount": "Nomor ini terdaftar pada akun <b>{email}</b>. Masukkan email tersebut untuk masuk ke akun itu.",
     "showcaseTitle": "Buat akun Anda",
     "showcaseSubtitle": "Lalu buat situs web bisnis gratis Anda: gratis {days} hari sejak hari Anda memublikasikannya.",
-    "indiaOnly": "Kode saat ini hanya dapat dikirim ke nomor India. Gunakan email Anda."
+    "indiaOnly": "Kode saat ini hanya dapat dikirim ke nomor India. Gunakan email Anda.",
+    "agree": "Saya menyetujui <privacy>Kebijakan Privasi</privacy> serta <terms>Syarat & Ketentuan</terms>.",
+    "acceptRequired": "Harap setujui Kebijakan Privasi serta Syarat & Ketentuan",
+    "noAccountYet": "Tidak ada akun untuk <b>{email}</b>. Buat akun untuk melanjutkan."
   },
   "claim": {
     "title": "Klaim situs Anda",

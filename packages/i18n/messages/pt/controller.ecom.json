@@ -784,7 +784,10 @@
     "numberOnAccount": "Este número está vinculado à conta <b>{email}</b>. Digite esse e-mail para entrar nela.",
     "showcaseTitle": "Crie sua conta",
     "showcaseSubtitle": "Depois, crie seu site comercial grátis: {days} dias grátis a partir do dia em que você publicá-lo.",
-    "indiaOnly": "Por enquanto, os códigos só chegam a números da Índia. Use seu e-mail."
+    "indiaOnly": "Por enquanto, os códigos só chegam a números da Índia. Use seu e-mail.",
+    "agree": "Eu concordo com a <privacy>Política de Privacidade</privacy> e os <terms>Termos e Condições</terms>.",
+    "acceptRequired": "Aceite a Política de Privacidade e os Termos e Condições",
+    "noAccountYet": "Nenhuma conta encontrada para <b>{email}</b>. Crie uma para continuar."
   },
   "claim": {
     "title": "Reivindique seu site",
