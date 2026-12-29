@@ -60,6 +60,9 @@ export function studioView(s: StudioSession | null) {
 
 export const fail = (error: string, status = 400, extra?: Record<string, unknown>) => NextResponse.json({ error, ...extra }, { status })
 
+/** A Showcase asked a route of the store's studio: it is designed from its ready-made designs (studio/showcase) only. */
+export const showcaseElsewhere = () => fail('A Showcase is designed from its ready-made designs.', 410, { code: 'design_step' })
+
 /** Studio AI runs platform-funded on Claude; while Claude is unreachable the owner carries on without it. */
 export const studioAiAvailable = (opts?: { fresh?: boolean }) => siteAiAvailable('platform', opts)
 

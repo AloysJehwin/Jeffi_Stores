@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { StudioPlan } from '@/lib/site/studio'
-import { fail, readJson, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { fail, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { updateStudioSession } from '@controller/lib/site-studio/sessions'
 import { designLocked } from '@controller/lib/site-studio/rules'
 
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
   const { session } = ctx
+  if (session.product === 'showcase') return showcaseElsewhere()
   const plan = session.plan as StudioPlan | null
   if (!plan) return fail('Answer the questions first.', 409)
   const lock = designLocked(session)

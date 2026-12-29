@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { aiUnavailable, fail, readJson, sseResponse, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { aiUnavailable, fail, readJson, showcaseElsewhere, sseResponse, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, claimRebuild } from '@controller/lib/site-studio/sessions'
 import { COST } from '@controller/lib/site-studio/allowance'
 import { FREE_RETRIES, reload, runPageRebuild } from '@controller/lib/site-studio/build'
@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
   const card = key === CARD_KEY && session.product !== 'showcase'
   if (!card && !(session.plan as StudioPlan | null)?.pages.some(p => p.key === key)) return fail('That page is not in your plan')
   const retry = body?.retry === true
-  // A Showcase's one page designed again is a generation (free while the free one lasts, then charged).
-  if (session.product === 'showcase' && !retry) return showcaseGenerate(ctx.owner, session, body)
+  // A Showcase's one page designed again is its paid redesign; it has no free generation to retry.
+  if (session.product === 'showcase') return retry ? showcaseElsewhere() : showcaseGenerate(ctx.owner, session, body)
   if (buildRunning(session)) return fail('Your site is being built. Wait for it to finish first.', 409, { code: 'running' })
   const down = await aiUnavailable()
   if (down) return down

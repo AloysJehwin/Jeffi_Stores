@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { themeAvailability } from '@/lib/site/themes/pages'
-import { fail, readJson, studioOwner, studioProductOf, studioSiteOf, studioView } from '@controller/lib/site-studio/http'
+import { fail, readJson, showcaseElsewhere, studioOwner, studioProductOf, studioView } from '@controller/lib/site-studio/http'
 import { applyTheme, openThemeStudio } from '@controller/lib/site-studio/themes'
 import { themeAllowed } from '@controller/lib/site-studio/design-payment'
 import { PAY_FIRST } from '@controller/lib/site-studio/allowance'
@@ -8,7 +8,7 @@ import { PAY_FIRST } from '@controller/lib/site-studio/allowance'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
 
-// Ready-made themes (lib/site/themes), for the store's studio or a Showcase's (?product=showcase). No AI runs here and
+// Ready-made themes (lib/site/themes) for the store's studio; a Showcase wears its ready-made designs (studio/showcase). No AI runs here and
 // the free generation stays unused, so these work while AI generation is unavailable. A store's theme is paid for in Your
 // site first (402, code pay_first: studio/pay), unless an AI design was paid for or it was promised free.
 // GET: which styles are ready, with how many pages each brings.
@@ -24,8 +24,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const owner = await studioOwner(request)
   if (owner instanceof NextResponse) return owner
+  if (studioProductOf(request) === 'showcase') return showcaseElsewhere()
   const body = (await readJson(request)) ?? {}
-  const opened = await openThemeStudio(owner.id, studioProductOf(request), studioSiteOf(request))
+  const opened = await openThemeStudio(owner.id, 'store')
   if (!opened.ok) return fail(opened.error, opened.status, opened.code ? { code: opened.code } : undefined)
   if (body.action === 'open') return NextResponse.json(studioView(opened.session))
   if (body.action !== 'apply') return fail('Unknown action.')

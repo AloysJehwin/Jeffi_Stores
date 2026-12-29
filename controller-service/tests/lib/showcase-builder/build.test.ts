@@ -32,10 +32,9 @@ vi.mock('@/lib/ai/paid-generation', () => ({
     }
   },
 }))
-vi.mock('@/lib/showcase/store', () => ({ claimFreeShowcaseGeneration: vi.fn(), recordShowcaseGeneration: m.recordShowcaseGeneration }))
+vi.mock('@/lib/showcase/store', () => ({ recordShowcaseGeneration: m.recordShowcaseGeneration }))
 vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_CODE: 'ai_unavailable' }))
 vi.mock('@controller/lib/site-studio/build', () => ({ studioCtx: (s: { plan: unknown }) => ({ plan: s.plan, brief: {}, direction: {} }) }))
-vi.mock('@controller/lib/site-studio/funded', () => ({ freeBudgetLeft: () => 100, funded: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: m.copyStudioPage }))
 vi.mock('@controller/lib/showcase-builder/starter', () => ({ addStarterContent: vi.fn() }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({

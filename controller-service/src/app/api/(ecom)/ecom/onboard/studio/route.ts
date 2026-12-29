@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { studioAiAvailable, studioOwner, studioProductOf, studioSiteOf, studioView } from '@controller/lib/site-studio/http'
-import { showcaseStudioState } from '@controller/lib/showcase-builder/studio'
+import { showcaseElsewhere, studioAiAvailable, studioOwner, studioProductOf, studioView } from '@controller/lib/site-studio/http'
 import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { designQuote, reconcileDesignOrders } from '@controller/lib/site-studio/design-payment'
 import { studioStoreContext, syncStudioStore } from '@controller/lib/site-studio/context'
@@ -19,7 +18,7 @@ export async function GET(request: NextRequest) {
   const owner = await studioOwner(request)
   if (owner instanceof NextResponse) return owner
   const fresh = request.nextUrl.searchParams.get('fresh') === '1'
-  if (studioProductOf(request) === 'showcase') return NextResponse.json(await showcaseStudioState(owner.id, studioSiteOf(request), { fresh }))
+  if (studioProductOf(request) === 'showcase') return showcaseElsewhere()
   const [session, store, available] = await Promise.all([getStudioSession(owner.id), studioStoreContext(owner.id), studioAiAvailable({ fresh })])
   const setup = request.nextUrl.searchParams.get('setup') === '1'
   const hidden = !!session && setup && !(await installedBySetup(session))

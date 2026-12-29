@@ -265,15 +265,6 @@ export const setShowcaseRenew = (siteId: string, renew: boolean) =>
 
 // ── AI generations ───────────────────────────────────────────────────────────
 
-/** Marks the site's one free generation used; true only for the call that got it (two at once can't both). */
-export async function claimFreeShowcaseGeneration(siteId: string): Promise<boolean> {
-  const r = await controlPlanePool().query(
-    `UPDATE showcase_sites SET free_generation_used_at = now(), updated_at = now() WHERE id = $1 AND free_generation_used_at IS NULL`,
-    [siteId]
-  )
-  return (r.rowCount ?? 0) > 0
-}
-
 /** Counts a finished generation (and, with `free`, marks the free one used); returns the new count. */
 export async function recordShowcaseGeneration(siteId: string, opts: { free?: boolean } = {}): Promise<number> {
   const r = await controlPlanePool().query(

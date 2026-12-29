@@ -3,9 +3,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { cleanAnswers } from '@/lib/site/studio'
 import { businessView } from '@/lib/showcase/views'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
-import { studioAiAvailable, studioView } from '@controller/lib/site-studio/http'
-import { getStudioSession, getStudioSessionById, startStudioSession, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
-import { ownedShowcase, siteForClient } from './site'
+import { getStudioSessionById, startStudioSession, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 
 // A Showcase site's studio (site_studio_sessions, product 'showcase', site_id): its brief starts from the Details step, and keeps
 // the business's name, logo, tagline, story, contacts and socials as the owner changes them (no AI runs for that).
@@ -68,12 +66,4 @@ export async function syncShowcaseStudio(session: StudioSession, site: ShowcaseS
     [session.id, answersStale, briefStale, KEYS, JSON.stringify(patch)]
   )
   return (await getStudioSessionById(session.id)) ?? session
-}
-
-/** What a Showcase site's studio shows: the session (kept in step with the Details), the site, and whether AI is up. */
-export async function showcaseStudioState(ownerId: string, siteId: string | null, opts: { fresh?: boolean } = {}) {
-  const [site, available] = await Promise.all([ownedShowcase(ownerId, siteId), studioAiAvailable({ fresh: opts.fresh })])
-  const session = site ? await getStudioSession(ownerId, 'showcase', site.id) : null
-  const current = session && site ? await syncShowcaseStudio(session, site).catch(() => session) : session
-  return { ...studioView(current), site: siteForClient(site), ai: { available } }
 }

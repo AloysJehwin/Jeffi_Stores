@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { insertBlock, isPageKey, moveBlock, removeBlock, updateBlock, type PageDoc, type PageKey } from '@jeffi/site-blocks'
 import { checkPageParts, compileSection } from '@/lib/site/code/compile'
 import { codeLiterals, editCodeLiterals, LiteralEditError, type CodeLiteral, type LiteralEdit } from '@/lib/site/code/literals'
-import { fail, readJson, studioOf, studioView } from '@controller/lib/site-studio/http'
+import { fail, readJson, showcaseElsewhere, studioOf, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, saveStudioPage } from '@controller/lib/site-studio/sessions'
 import { reload } from '@controller/lib/site-studio/build'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
@@ -32,6 +32,7 @@ const isEdit = (e: unknown): e is LiteralEdit =>
 export async function GET(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
+  if (ctx.session.product === 'showcase') return showcaseElsewhere()
   const q = request.nextUrl.searchParams
   const block = ctx.session.pages?.[q.get('page') ?? '']?.blocks?.[q.get('blockId') ?? '']
   if (!block || block.type !== 'code_section') return fail(NOT_THERE, 404)
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
   const ctx = await studioOf(request)
   if (ctx instanceof NextResponse) return ctx
   const { session } = ctx
+  if (session.product === 'showcase') return showcaseElsewhere()
   const body = await readJson(request)
   const key = typeof body?.page === 'string' ? body.page : ''
   const blockId = typeof body?.blockId === 'string' ? body.blockId : ''

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-// A Showcase's generate and "Design this page again": the first design free, then a redesign for a flat ₹199 from the
-// workspace's wallet, asked for with the price the studio showed. A store's design is paid for in Your site first; one
+// A Showcase's generate and "Design this page again": no free AI design any more (it is designed from the ready-made
+// ones), only the redesign of one whose free design was used before them, for a flat ₹199 from the workspace's wallet,
+// asked for with the price the studio showed. A store's design is paid for in Your site first; one
 // promised free before that waits for the plan's payment (its setup starts it). Nothing here reaches the AI.
 
 const m = vi.hoisted(() => ({
@@ -15,7 +16,6 @@ const m = vi.hoisted(() => ({
   walletTenant: vi.fn(),
   workspace: vi.fn(),
   balance: vi.fn(),
-  freeBuild: vi.fn(),
   paidBuild: vi.fn(),
   storeBuild: vi.fn(),
 }))
@@ -37,7 +37,7 @@ vi.mock('@controller/lib/site-studio/build', () => ({ reload: vi.fn().mockResolv
 vi.mock('@controller/lib/site-studio/funded', () => ({ freeBudgetLeft: () => 100 }))
 vi.mock('@/lib/site/studio', () => ({ CARD_KEY: 'store:card' }))
 vi.mock('@/lib/site/themes/catalog', () => ({ themeOfDirection: () => null }))
-vi.mock('@controller/lib/showcase-builder/build', () => ({ runShowcaseBuild: m.freeBuild, runShowcasePaidBuild: m.paidBuild, WALLET_URL: '/dashboard/wallet' }))
+vi.mock('@controller/lib/showcase-builder/build', () => ({ runShowcasePaidBuild: m.paidBuild, WALLET_URL: '/dashboard/wallet' }))
 vi.mock('@controller/lib/showcase-builder/site', () => ({ sessionShowcase: m.site }))
 vi.mock('@controller/lib/showcase/billing', () => ({ showcaseWalletTenant: m.walletTenant }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: m.workspace }))
@@ -86,7 +86,6 @@ beforeEach(() => {
   m.balance.mockResolvedValue({ balance: 500, minBalance: 0, currency: 'INR' })
   m.claimBuild.mockImplementation(async (id: string) => ({ ...designed(), id, status: 'building' }))
   m.claimPaidBuild.mockImplementation(async (id: string) => ({ ...designed(), id, status: 'building' }))
-  m.freeBuild.mockResolvedValue(null)
   m.paidBuild.mockResolvedValue({ session: null, chargedInr: 199 })
 })
 
@@ -140,7 +139,6 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
     expect(await res.text()).toContain('event: done')
     expect(m.claimPaidBuild).toHaveBeenCalledWith('sess-1')
     expect(m.paidBuild).toHaveBeenCalledWith(expect.objectContaining({ id: 'sess-1' }), expect.objectContaining({ id: 'site-1', tenantId: TENANT }), expect.any(Function))
-    expect(m.freeBuild).not.toHaveBeenCalled()
   })
 
   it('refuses a studio that sends no price, so nobody pays one they did not see', async () => {
@@ -187,32 +185,18 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
   })
 })
 
-describe('the free design', () => {
-  it('runs free while it is unused, never touching the wallet', async () => {
+describe('a Showcase without a used free design', () => {
+  it('is designed from the ready-made designs: 410, nothing claimed, charged or run', async () => {
     m.session.mockResolvedValue(designed({ free_used_at: null, generated_at: null, spent_inr: 0 }))
-    const res = await post(generate, 'generate', {})
-    await res.text()
-    expect(m.claimBuild).toHaveBeenCalledWith('sess-1')
-    expect(m.freeBuild).toHaveBeenCalledTimes(1)
-    expect(m.balance).not.toHaveBeenCalled()
-    expect(m.paidBuild).not.toHaveBeenCalled()
-  })
-
-  it('stays free after one that failed (claimed, never generated), so it is not charged', async () => {
-    m.session.mockResolvedValue(designed({ status: 'failed', generated_at: null, spent_inr: 12 }))
-    const res = await post(generate, 'generate', {})
-    await res.text()
-    expect(m.freeBuild).toHaveBeenCalledTimes(1)
-    expect(m.paidBuild).not.toHaveBeenCalled()
-    expect(m.balance).not.toHaveBeenCalled()
-  })
-
-  it('answers with the ₹199 when another tab used it first', async () => {
-    m.session.mockResolvedValue(designed({ free_used_at: null, generated_at: null, spent_inr: 0 }))
-    m.claimBuild.mockResolvedValue(null)
     const r = await json(await post(generate, 'generate', {}))
-    expect(r.status).toBe(409)
-    expect(r.body).toMatchObject({ code: 'price_changed', priceInr: 199 })
+    expect(r).toMatchObject({ status: 410, body: { code: 'design_step' } })
+    // one begun before the ready-made designs and never finished has nothing to resume either
+    m.session.mockResolvedValue(designed({ status: 'failed', generated_at: null, spent_inr: 12 }))
+    expect((await post(generate, 'generate', { expect: 'paid', priceInr: 199 })).status).toBe(410)
+    expect(m.claimBuild).not.toHaveBeenCalled()
+    expect(m.claimPaidBuild).not.toHaveBeenCalled()
+    expect(m.balance).not.toHaveBeenCalled()
+    expect(m.paidBuild).not.toHaveBeenCalled()
   })
 })
 
@@ -278,5 +262,11 @@ describe('POST /api/ecom/onboard/studio/regenerate-page ("Design this page again
     const res = await post(regenerate, 'regenerate-page', { page: 'showcase:home', expect: 'paid', priceInr: 199 })
     await res.text()
     expect(m.paidBuild).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no free retry for a Showcase', async () => {
+    const r = await json(await post(regenerate, 'regenerate-page', { page: 'showcase:home', retry: true }))
+    expect(r).toMatchObject({ status: 410, body: { code: 'design_step' } })
+    expect(m.paidBuild).not.toHaveBeenCalled()
   })
 })

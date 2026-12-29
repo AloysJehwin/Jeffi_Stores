@@ -36,6 +36,14 @@ describe('POST /api/ecom/onboard/studio/plan', () => {
     expect((await post({ enabled: {} })).status).toBe(401)
   })
 
+  it('refuses a Showcase: it is designed from its ready-made designs', async () => {
+    m.session.mockResolvedValue({ id: 'sess-1', product: 'showcase', plan: PLAN })
+    const res = await post({ enabled: { 'store:about': false } })
+    expect(res.status).toBe(410)
+    expect((await res.json()).code).toBe('design_step')
+    expect(m.update).not.toHaveBeenCalled()
+  })
+
   it('409s without a plan, and when the design is locked', async () => {
     m.session.mockResolvedValue({ id: 'sess-1', product: 'store', plan: null })
     expect((await post({ enabled: {} })).status).toBe(409)
