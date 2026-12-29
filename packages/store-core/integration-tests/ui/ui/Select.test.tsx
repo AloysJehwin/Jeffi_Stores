@@ -215,6 +215,12 @@ describe('what the search finds', () => {
     expect(found('uk')).toEqual(['GB'])
   })
 
+  it('puts a code or another name before labels that only begin so, and the label itself before both', () => {
+    const near = [{ value: 'UA', label: 'Ukraine', search: 'UA Ukraine' }, { value: 'GQ', label: 'Equatorial Guinea', search: 'GQ Equatorial Guinea' }, { value: 'GN', label: 'Guinea', search: 'GN Guinea' }, ...places]
+    expect(matching(near, 'uk').map(o => o.value)).toEqual(['GB', 'UA'])
+    expect(matching(near, 'guinea').map(o => o.value)).toEqual(['GN', 'GQ'])
+  })
+
   it('shows all until something is typed, and never finds the empty choice', () => {
     expect(found(' ')).toHaveLength(places.length)
     expect(found('choose')).toEqual([])

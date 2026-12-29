@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn() }))
 
 import { BillsCard, SourceTile } from '@controller/app/(controller)/controller/billing/_components/profitability/BillsCard'
 import { BILL_GAPS } from '@controller/lib/overviews/profitability'

@@ -1,3 +1,4 @@
+import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import type { EmailContent, TemplateContent } from '../types'
 
 // The platform's own automatic campaigns, to people who signed up with us. Client-safe. A scenario says who it is for
@@ -5,7 +6,8 @@ import type { EmailContent, TemplateContent } from '../types'
 // campaign like any other, off until somebody switches it on. Each person gets each scenario once.
 
 export const SCENARIO_KEYS = [
-  'signup_not_started', 'setup_unfinished', 'plan_unpaid', 'country_open', 'site_without_shop', 'wrote_no_account', 'owner_away', 'store_ended',
+  'signup_not_started', 'setup_unfinished', 'plan_unpaid', 'country_open', 'site_unpublished', 'wrote_no_account',
+  'site_without_shop', 'payments_open', 'shop_empty', 'no_order_yet', 'first_month', 'owner_away', 'store_ended',
 ] as const
 export type ScenarioKey = (typeof SCENARIO_KEYS)[number]
 export const isScenario = (v: unknown): v is ScenarioKey => (SCENARIO_KEYS as readonly unknown[]).includes(v)
@@ -13,6 +15,8 @@ export const isScenario = (v: unknown): v is ScenarioKey => (SCENARIO_KEYS as re
 export interface Scenario {
   /** The campaign's name once set up; the page's own texts say the rest. */
   name: string
+  /** The part of the list it stands in: nothing online yet, or a customer. */
+  group: 'start' | 'customer'
   unit: 'hours' | 'days'
   after: number
   min: number
@@ -28,6 +32,7 @@ const wa = (slug: string, path: string, second?: string) => ({ slug: `merchants/
 export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   signup_not_started: {
     name: 'Signed up, shop not started',
+    group: 'start',
     unit: 'hours', after: 24, min: 1, max: 336,
     email: {
       subject: 'Shall we set up your shop together?',
@@ -43,11 +48,13 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   },
   setup_unfinished: {
     name: 'Setup not finished',
+    group: 'start',
     unit: 'hours', after: 48, min: 2, max: 336,
     whatsapp: wa('shop_setup_unfinished', '/onboard', '{step}'),
   },
   plan_unpaid: {
     name: 'Approved, first payment missing',
+    group: 'start',
     unit: 'hours', after: 24, min: 1, max: 336,
     email: {
       subject: '{company} is one step away',
@@ -62,6 +69,7 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   },
   country_open: {
     name: 'Their country is open now',
+    group: 'start',
     unit: 'hours', after: 0, min: 0, max: 0,
     email: {
       subject: 'Jeffi Commerce is open in {country} now',
@@ -74,8 +82,24 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
     },
     whatsapp: wa('country_now_open', '/onboard', '{country}'),
   },
+  site_unpublished: {
+    name: 'Website made, not online yet',
+    group: 'start',
+    unit: 'days', after: 3, min: 1, max: 45,
+    email: {
+      subject: 'Your website is ready. Shall it go online?',
+      preheader: `The first ${SHOWCASE_TRIAL_DAYS} days online are free.`,
+      body: text(
+        "The website of {company} is made, but it isn't online yet, so nobody can find it.",
+        `Take a look, change what you like and publish it. The first ${SHOWCASE_TRIAL_DAYS} days online are free, and you can keep changing it afterwards.`,
+        "Isn't it right yet? Reply to this email, tell us what's missing, and we'll help you."
+      ),
+      ctaLabel: 'Open my website', path: '/dashboard/showcase',
+    },
+  },
   site_without_shop: {
     name: 'Website live, no shop yet',
+    group: 'customer',
     unit: 'days', after: 7, min: 1, max: 90,
     email: {
       subject: 'Do visitors ask how they can buy from you?',
@@ -88,8 +112,69 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
     },
     whatsapp: wa('website_add_shop', '/dashboard/add-store', '{company}'),
   },
+  payments_open: {
+    name: 'Shop live, payments not set up',
+    group: 'customer',
+    unit: 'days', after: 2, min: 1, max: 30,
+    email: {
+      subject: 'One payment step is still open at {company}',
+      preheader: 'Your setup guide shows which one.',
+      body: text(
+        '{company} is online, but one step for payments is still open. Until it is done, customers may not be able to pay, or the money may not reach your bank account.',
+        "The setup guide in your shop's admin shows which step it is and how to do it.",
+        "Stuck? Reply to this email and we'll go through it with you."
+      ),
+      ctaLabel: 'Open my dashboard', path: '/dashboard',
+    },
+  },
+  shop_empty: {
+    name: 'Shop live, no products yet',
+    group: 'customer',
+    unit: 'days', after: 3, min: 1, max: 30,
+    email: {
+      subject: 'Shall we add your first products together?',
+      preheader: 'A price list or a few photos are enough.',
+      body: text(
+        "{company} is online, but it doesn't have products of its own with pictures yet, so there is nothing to order.",
+        "You can add them in your shop's admin under Products, one by one or from a spreadsheet.",
+        "No time for it? Reply to this email with your price list or a few photos, and we'll help you with the first ones."
+      ),
+      ctaLabel: 'Open my dashboard', path: '/dashboard',
+    },
+  },
+  no_order_yet: {
+    name: 'Shop live, no order yet',
+    group: 'customer',
+    unit: 'days', after: 14, min: 3, max: 60,
+    email: {
+      subject: 'Shall we get the first order for {company}?',
+      preheader: 'Three small things that help a new shop.',
+      body: text(
+        "{company} is ready to sell, but no order has come in yet. That's normal for a new shop, and three small things help:",
+        '1. Send the link of your shop to the customers who already buy from you.\n2. Put it on your WhatsApp status, your Instagram profile and your Google listing.\n3. Put your best-selling products on the front page, with a clear photo and price.',
+        "Would you like help with that? Reply to this email and we'll look at your shop together."
+      ),
+      ctaLabel: 'Open my dashboard', path: '/dashboard',
+    },
+  },
+  first_month: {
+    name: 'One month live',
+    group: 'customer',
+    unit: 'days', after: 30, min: 14, max: 90,
+    email: {
+      subject: 'The first month of {company}: how was it?',
+      preheader: 'A line or two is enough.',
+      body: text(
+        '{company} has been online for a while now. Thank you for starting with us.',
+        'How has it been? Reply with a line or two: what works well, and what we should do better. If we may show your words on our website, please say so.',
+        'Do you know another shop that should sell online? Send them your personal link. Once they have paid for their first plan, you both get credit in your wallet.'
+      ),
+      ctaLabel: 'Get my link', path: '/dashboard/refer',
+    },
+  },
   wrote_no_account: {
     name: 'Wrote to us, no account yet',
+    group: 'start',
     // Whoever wrote to us is left alone for a week (pause.ts), so not sooner.
     unit: 'days', after: 7, min: 7, max: 30,
     email: {
@@ -104,6 +189,7 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   },
   owner_away: {
     name: 'Shop owner not seen for a while',
+    group: 'customer',
     unit: 'days', after: 30, min: 7, max: 180,
     email: {
       subject: 'How is {company} doing?',
@@ -118,6 +204,7 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   },
   store_ended: {
     name: 'Shop closed, win them back',
+    group: 'customer',
     unit: 'days', after: 14, min: 1, max: 180,
     email: {
       subject: 'Would you like {company} back online?',

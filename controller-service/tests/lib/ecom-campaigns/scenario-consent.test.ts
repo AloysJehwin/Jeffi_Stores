@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ q: vi.fn(), deliver: vi.fn(), sync: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ whatsappEnabled: true, smsEnabled: true }) }))
 vi.mock('@controller/lib/ecom-campaigns/campaigns', () => ({ getCampaign: vi.fn() }))
-vi.mock('@controller/lib/ecom-campaigns/datasets', () => ({ syncDataset: m.sync }))
+vi.mock('@controller/lib/ecom-campaigns/datasets', () => ({ refreshDataset: m.sync }))
 vi.mock('@controller/lib/ecom-campaigns/scenarios/dataset', () => ({ scenarioAudience: async () => ({ dataset_ids: ['d1'], rules: { match: 'all', conditions: [] } }) }))
 vi.mock('@controller/lib/ecom-campaigns/templates', () => ({ findTemplate: async () => ({ approved: true }) }))
 vi.mock('@controller/lib/ecom-campaigns/suppression', () => ({ pool: () => ({ query: m.q }), suppressedAmong: vi.fn() }))
@@ -15,7 +15,7 @@ const campaign = (over = {}) => ({
   id: 'c1', name: 'Plan unpaid', scenario: 'plan_unpaid', segment_id: null, rate_per_minute: 10, daily_limit: null, require_consent: false,
   steps: [{ id: 'a', delayHours: 0, when: 'all', email: { subject: 's', body: 'b' }, whatsapp: { slug: 'merchants/first_payment_waiting' } }], ...over,
 }) as any
-const person = (consent: string) => ({ id: 'p1', name: 'Asha', email: 'asha@example.com', phone: '+919800000000', fields: {}, consent, destination: 'x', suppressed: false })
+const person = (consent: string) => ({ id: 'p1', name: 'Asha', email: 'asha@example.com', phone: '+919800000000', fields: {}, consent, destination: 'x', suppressed: false, taken: false, busy: false, addresses: ['asha@example.com', '+919800000000'], owners: null })
 const asked = (channel: string) => m.q.mock.calls.find(c => /FROM ecom_campaign_contacts c WHERE/.test(c[0]) && c[1][2] === channel)![0] as string
 
 /** Every read of the people answers with this one, whatever the query says; the claim always succeeds. */
@@ -30,6 +30,7 @@ const find = (consent: string) => {
 beforeEach(() => {
   vi.clearAllMocks()
   m.deliver.mockResolvedValue({ status: 'sent' })
+  m.sync.mockResolvedValue({ unread: [] })
 })
 
 describe('a scenario and the yes to WhatsApp', () => {
@@ -45,10 +46,19 @@ describe('a scenario and the yes to WhatsApp', () => {
   it('writes once to a person who stands there under two addresses', async () => {
     let read = 0
     m.q.mockImplementation(async (sql: string, p: any[]) => {
-      if (/FROM ecom_campaign_contacts c WHERE/.test(sql)) return { rows: p[2] === 'email' && !read++ ? [person('opted_in'), { ...person('opted_in'), id: 'p2', email: 'shop@example.com', destination: 'y' }] : [] }
+      if (/FROM ecom_campaign_contacts c WHERE/.test(sql)) return { rows: p[2] === 'email' && !read++ ? [person('opted_in'), { ...person('opted_in'), id: 'p2', email: 'shop@example.com', destination: 'y', addresses: ['shop@example.com', '+919800000000'] }] : [] }
       return { rows: /INSERT INTO ecom_campaign_recipients/.test(sql) ? [{ id: 'r1' }] : [] }
     })
-    expect(await runCampaign(campaign(), 10, Date.now() + 5_000)).toMatchObject({ sent: 1, skipped: 0 })
+    expect(await runCampaign(campaign(), 10, Date.now() + 5_000)).toMatchObject({ sent: 1, skipped: 1 })
+  })
+
+  it('leaves out who has a shop that cannot be read just now', async () => {
+    find('opted_in')
+    m.sync.mockResolvedValue({ unread: ['e:asha@example.com'] })
+    await runCampaign(campaign(), 10, Date.now() + 5_000)
+    const read = m.q.mock.calls.find(c => /FROM ecom_campaign_contacts c WHERE/.test(c[0]))!
+    expect(read[0]).toMatch(/NOT \(c\.row_key = ANY\(\$\d+::text\[\]\)\)/)
+    expect(read[1]).toContainEqual(['e:asha@example.com'])
   })
 
   it('writes on both with a yes, reads its people anew first and never counts as finished', async () => {

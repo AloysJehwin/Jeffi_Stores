@@ -133,6 +133,8 @@ echo "  way back: bash deploy/azure/core-resize.sh $OLD --apply (the same restar
 if ! $APPLY; then echo "Dry run: nothing changed. --apply resizes: one restart, 5 to 10 minutes without the platform."; exit 0; fi
 [ -t 0 ] || die "needs a terminal for the typed confirmation"
 read -r -p "Restart $VM as $SIZE now (5 to 10 minutes without the platform)? Type $SIZE to continue: " ok
+# A scroll in tmux types arrow keys into the line: drop escape sequences and control characters first.
+ok=$(printf '%s' "$ok" | LC_ALL=C sed -e $'s#\033\\[[0-?]*[ -/]*[@-~]##g' -e $'s#\033[NO][@-~]##g' | LC_ALL=C tr -d '\001-\037\177')
 [ "$ok" = "$SIZE" ] || die "Stopped."
 az vm resize -g "$RG" -n "$VM" --size "$SIZE" -o none
 echo "  $VM: $(az vm show -d -g "$RG" -n "$VM" --query '[[hardwareProfile.vmSize, powerState]]' -o tsv | tr '\t' ' ')"

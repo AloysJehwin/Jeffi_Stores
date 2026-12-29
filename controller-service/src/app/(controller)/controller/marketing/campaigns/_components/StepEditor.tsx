@@ -28,6 +28,7 @@ const ICONS = { email: Mail, whatsapp: MessageCircle, sms: MessageSquare }
 
 // i18n-keys: controller.marketing.campaigns.step.when.*
 // i18n-keys: controller.console.coupons.states.*
+// i18n-keys: controller.console.coupons.regions.*
 export default function StepEditor(p: {
   step: Step
   index: number
@@ -93,6 +94,12 @@ export default function StepEditor(p: {
 
   const email = step.email
   const coupon = p.coupons?.find(c => c.id === step.coupon)
+  const limits = (c: CouponRow) => [
+    c.named > 0 && t('campaigns.step.couponNamed', { n: c.named }),
+    c.audience === 'new' && tc('coupons.audiences.new'),
+    c.region !== 'any' && tc(`coupons.regions.${c.region}`),
+  ].filter(Boolean).join(', ')
+  const couponHint = [step.coupon && t('campaigns.step.couponHint', { field: '{coupon}' }), coupon && limits(coupon) && t('campaigns.step.couponOnly', { who: limits(coupon) })].filter(Boolean).join(' ')
   const couponProblem = step.coupon ? !!p.coupons && coupon?.state !== 'active' && t('campaigns.step.couponOff') : namesCoupon(step) && t('campaigns.step.couponMissing', { field: '{coupon}' })
   const briefCtx = [p.brief.goal && `Goal: ${p.brief.goal}.`, p.brief.audience && `Audience: ${p.brief.audience}.`, p.brief.offer && `Offer: ${p.brief.offer}.`, p.brief.tone && `Tone: ${p.brief.tone}.`].filter(Boolean).join(' ')
   const mergeNames = MERGE_FIELDS.filter(f => f !== 'unsubscribeUrl' && (f !== 'coupon' || step.coupon))
@@ -174,7 +181,7 @@ export default function StepEditor(p: {
             </FormField>
           </div>
         )}
-        <FormField label={t('campaigns.step.coupon')} hint={step.coupon ? t('campaigns.step.couponHint', { field: '{coupon}' }) : undefined} error={couponProblem || undefined}>
+        <FormField label={t('campaigns.step.coupon')} hint={couponHint || undefined} error={couponProblem || undefined}>
           <AdminSelect
             value={step.coupon ?? ''}
             disabled={p.disabled || !p.coupons}
@@ -183,7 +190,7 @@ export default function StepEditor(p: {
             options={[
               { value: '', label: t('campaigns.step.noCoupon') },
               ...(p.coupons ?? []).filter(c => c.state === 'active' || c.state === 'notStarted' || c.id === step.coupon)
-                .map(c => ({ value: c.id, label: c.state === 'active' ? c.code : `${c.code} (${tc(`coupons.states.${c.state}`)})`, hint: c.benefits.map(gives).join(', ') })),
+                .map(c => ({ value: c.id, label: c.state === 'active' ? c.code : `${c.code} (${tc(`coupons.states.${c.state}`)})`, hint: [limits(c), c.benefits.map(gives).join(', ')].filter(Boolean).join(' · ') })),
             ]}
           />
         </FormField>

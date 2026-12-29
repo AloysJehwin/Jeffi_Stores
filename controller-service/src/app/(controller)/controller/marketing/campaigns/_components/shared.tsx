@@ -34,6 +34,11 @@ export const recipientStatusMap = (t: T): StatusMap => ({
   suppressed: { label: t('campaigns.recipientStatus.suppressed'), tone: 'amber' },
 })
 
+// i18n-keys: controller.marketing.campaigns.recipients.reasons.*
+const REASONS = ['opted_out', 'no_consent', 'unsubscribed', 'duplicate', 'in_support', 'coupon_named', 'coupon_region', 'coupon_not_new']
+/** Why somebody did not get a message, in words; a provider's own error stays as it came. */
+export const reasonText = (t: T, reason: string | null) => (reason && REASONS.includes(reason) ? t(`campaigns.recipients.reasons.${reason}`) : reason ?? '')
+
 export const rate = (n: number, of: number) => (of ? `${((n / of) * 100).toFixed(1)}%` : '-')
 
 /** GET a JSON endpoint into state; reload() fetches again. */

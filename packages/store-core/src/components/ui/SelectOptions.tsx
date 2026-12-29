@@ -48,19 +48,23 @@ export function OptionRow<T extends string | number>({ id, option, selected, hig
 /** For comparing: case, accents, a plus sign and the marks around a left-to-right number do not count. */
 export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f\u2066-\u2069+]/g, '').toLowerCase().trim()
 
-/** The options `query` finds: labels starting with it and exact words first, then words starting with it, then the rest.
- *  Never the empty choice. */
+/** The options `query` finds: the label itself, then a code or another name of it ("uk"), then beginnings and whole words,
+ *  then words that begin so, then the rest. Never the empty choice. */
 export function matching<T extends string | number>(options: Option<T>[], query: string): Option<T>[] {
   const q = fold(query)
   if (!q) return options
-  const found: Option<T>[][] = [[], [], []]
+  const wordsOf = (...parts: (string | undefined)[]) => fold(parts.filter(Boolean).join(' ')).split(/[\s(),-]+/)
+  const found: Option<T>[][] = [[], [], [], [], []]
   for (const o of options) {
     if (o.value === '') continue
-    const text = fold([o.label, o.suffix, o.hint, o.search].filter(Boolean).join(' '))
-    const words = text.split(/[\s(),-]+/)
-    if (text.startsWith(q) || words.includes(q)) found[0].push(o)
-    else if (words.some(w => w.startsWith(q))) found[1].push(o)
-    else if (text.includes(q)) found[2].push(o)
+    const label = fold(o.label)
+    const names = wordsOf(o.suffix, o.search)
+    const words = [...wordsOf(o.label, o.hint), ...names]
+    if (label === q) found[0].push(o)
+    else if (names.includes(q)) found[1].push(o)
+    else if (label.startsWith(q) || words.includes(q)) found[2].push(o)
+    else if (words.some(w => w.startsWith(q))) found[3].push(o)
+    else if (fold([o.label, o.suffix, o.hint, o.search].filter(Boolean).join(' ')).includes(q)) found[4].push(o)
   }
   return found.flat()
 }

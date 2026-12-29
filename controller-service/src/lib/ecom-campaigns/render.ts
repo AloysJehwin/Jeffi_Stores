@@ -3,7 +3,8 @@ import { bridgeVars } from '@/lib/templates/var-bridge'
 import type { Contact, Step } from './types'
 
 // Merge fields for ecom campaigns: {firstName}, {name}, {company}, {city}, {email}, {phone}, custom fields by key,
-// plus {unsubscribeUrl}, {ctaUrl} and {coupon}, the code of the step's coupon. {{snake_case}} works too. A field a contact lacks renders empty.
+// plus {unsubscribeUrl}, {ctaUrl} and {coupon}: the code of the step's coupon, else the list's own column of that name.
+// {{snake_case}} works too. A field a contact lacks renders empty.
 
 export type MergeContact = Pick<Contact, 'name' | 'email' | 'phone' | 'company' | 'city'> & { fields?: Record<string, string> | null }
 
@@ -22,7 +23,7 @@ export function mergeVars(c: MergeContact, links: { unsubscribeUrl?: string; cta
     phone: c.phone || '',
     unsubscribeUrl: links.unsubscribeUrl || '',
     ctaUrl: links.ctaUrl || '',
-    coupon: links.coupon || '',
+    coupon: links.coupon || c.fields?.coupon || '',
   })
 }
 

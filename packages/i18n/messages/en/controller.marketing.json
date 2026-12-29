@@ -93,6 +93,10 @@
     "scenarios": {
       "one": "Scenario",
       "intro": "Messages that go out on their own to people who signed up with us. Each person gets each one once, never at night. WhatsApp only goes to people who allowed it.",
+      "groups": {
+        "start": "Not online yet",
+        "customer": "Customers"
+      },
       "editorHint": "The people are found on their own, right before each send. WhatsApp and SMS only go to those who allowed it.",
       "unread": "We couldn't read who matches. Try again in a moment.",
       "state": {
@@ -181,10 +185,35 @@
           "what": "Joined the waiting list, and we have opened in their country since.",
           "when": "Goes out as soon as their country is open."
         },
+        "site_unpublished": {
+          "name": "Website made, not online yet",
+          "what": "Made a website in their account but never published it.",
+          "when": "Goes out {n} days after their last change."
+        },
         "site_without_shop": {
           "name": "Website live, no shop yet",
           "what": "Has a live website with us but no online shop.",
           "when": "Goes out {n} days after the website went live."
+        },
+        "payments_open": {
+          "name": "Shop live, payments not set up",
+          "what": "The shop is online, but its setup guide still shows an open payment step.",
+          "when": "Goes out {n} days after the shop went live."
+        },
+        "shop_empty": {
+          "name": "Shop live, no products yet",
+          "what": "The shop is online, but has no product of its own with a picture.",
+          "when": "Goes out {n} days after the shop went live."
+        },
+        "no_order_yet": {
+          "name": "Shop live, no order yet",
+          "what": "Products and payments are ready, but no order has come in.",
+          "when": "Goes out {n} days after the shop went live."
+        },
+        "first_month": {
+          "name": "One month live",
+          "what": "Asks how the first month went, and whether they know another shop for us.",
+          "when": "Goes out {n} days after the shop went live."
         },
         "wrote_no_account": {
           "name": "Wrote to us, no account yet",
@@ -205,7 +234,7 @@
     },
     "pause": {
       "title": "One message per person",
-      "hint": "Counts for every campaign, the setup reminders and Outreach's WhatsApp messages. Nobody gets one while they are talking to support, or for {answered} days after they wrote to us. Whoever has to wait gets the message later on its own.",
+      "hint": "The next campaign message or setup reminder goes to a person only this many days after the last one, or after a WhatsApp message from Outreach. Outreach itself doesn't wait. Nobody gets one while they are talking to support, or for {answered} days after they wrote to us. Whoever has to wait gets the message later on its own, as long as the campaign runs.",
       "days": "Days between two messages",
       "range": "From {min} to {max}.",
       "save": "Save"
@@ -562,6 +591,8 @@
       "coupon": "Coupon",
       "noCoupon": "No coupon",
       "couponHint": "{field} writes its code. The button link takes it along when it leads to our own site, so nobody has to type it.",
+      "couponNamed": "{n, plural, one {{n} named email address} other {{n} named email addresses}}",
+      "couponOnly": "Only for: {who}. Others in the list are skipped, and their row says why.",
       "couponOff": "Nobody can take this coupon now, so the campaign waits. Pick another one, or change it under Coupons.",
       "couponMissing": "The text has {field}, so pick a coupon.",
       "buttonUrl": "Button link",
@@ -658,6 +689,16 @@
       "step": "Step",
       "status": "Result",
       "reason": "Reason",
+      "reasons": {
+        "opted_out": "Opted out",
+        "no_consent": "Not opted in",
+        "unsubscribed": "Unsubscribed",
+        "duplicate": "Same person as another contact",
+        "in_support": "In a support talk",
+        "coupon_named": "The coupon is for other people",
+        "coupon_region": "The coupon is for another region",
+        "coupon_not_new": "The coupon is only for new customers"
+      },
       "sentAt": "Sent",
       "engaged": "Engagement",
       "delivered": "Delivered",
@@ -712,8 +753,9 @@
       "noConsent": "Not opted in",
       "suppressed": "Unsubscribed",
       "held": "On hold",
-      "heldHint": "People on hold got another message lately or are in touch with us. They get this one once they are free again.",
+      "heldHint": "People on hold got another message lately or are in touch with us. They get this one once they are free again, as long as the campaign still runs.",
       "duplicates": "Duplicates",
+      "coupon": "Coupon not for them",
       "already": "Already sent",
       "noAudience": "No channels on the first step.",
       "quietNow": "It is quiet hours now: sending waits until they end.",

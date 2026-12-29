@@ -2,7 +2,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 import { mailFor } from '@/lib/email/recipient'
 import { sendOnboardingReminderEmail } from '@/lib/shared/ecom-emails'
-import { heldSql, pauseDays } from '@controller/lib/ecom-campaigns/pause'
+import { heldSql, inTurn, pauseDays } from '@controller/lib/ecom-campaigns/pause'
 import { newToken } from '@controller/lib/ecom-campaigns/tracking'
 import { ONBOARDING_REMINDERS, isAutomationOn } from './automation'
 import { reminderContent } from './content'
@@ -12,11 +12,13 @@ import { dueReminder, inSendWindow, type ReminderCandidate } from './select'
 // through onboarding. Who is due is select.ts; this finds the rows, claims each send in onboarding_reminders (so nothing
 // repeats, even with two runs at once) and mails it. Same people as the campaign "Sign-up leads" source, minus anyone on
 // the unsubscribe list, platform staff and the platform's own accounts, and not while the pause between two automatic
-// messages holds them (ecom-campaigns/pause.ts).
+// messages holds them (ecom-campaigns/pause.ts). Never beside a campaign run, which writes to the same people.
 
 export const BATCH = 200
 /** Rows read per run; the rest wait for the next one. */
 const READ = 1000
+/** A campaign run ends within a minute (engine.ts). */
+const TURN_WAIT_MS = 100_000
 
 interface Row {
   owner_id: string
@@ -96,10 +98,17 @@ async function mail(r: Row, number: 1 | 2, token: string): Promise<void> {
 }
 
 export async function runOnboardingReminders(now = new Date()): Promise<ReminderRun> {
-  const run: ReminderRun = { window: inSendWindow(now), paused: false, candidates: 0, sent: 0, failed: 0 }
-  if (!run.window) return run
+  const none: ReminderRun = { window: inSendWindow(now), paused: false, candidates: 0, sent: 0, failed: 0 }
+  if (!none.window) return none
+  if (!(await isAutomationOn(ONBOARDING_REMINDERS))) return { ...none, paused: true }
+  const run = await inTurn(() => remind(none, now), TURN_WAIT_MS)
+  if (!run) throw new Error('A campaign run did not end; the reminders wait for the next hour')
+  return run
+}
+
+async function remind(none: ReminderRun, now: Date): Promise<ReminderRun> {
+  const run = { ...none }
   const pool = controlPlanePool()
-  if (!(await isAutomationOn(ONBOARDING_REMINDERS))) return { ...run, paused: true }
   const rows = (await pool.query<Row>(CANDIDATES, [await pauseDays()])).rows
   run.candidates = rows.length
   for (const r of rows) {

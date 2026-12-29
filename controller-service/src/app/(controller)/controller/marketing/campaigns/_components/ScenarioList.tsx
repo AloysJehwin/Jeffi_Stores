@@ -15,6 +15,7 @@ import PauseSetting from './PauseSetting'
 import { API, HOME, rate, useLoad, useT, type T } from './shared'
 
 // i18n-keys: controller.marketing.campaigns.scenarios.items.*
+// i18n-keys: controller.marketing.campaigns.scenarios.groups.*
 // i18n-keys: controller.marketing.campaigns.scenarios.state.*
 // i18n-keys: controller.marketing.campaigns.scenarios.channels.*
 // i18n-keys: controller.marketing.campaigns.scenarios.template.*
@@ -76,44 +77,53 @@ export default function ScenarioList({ canWrite }: { canWrite: boolean }) {
     reload()
   }
 
+  const card = (s: ScenarioState) => {
+    const state = stateOf(s)
+    const main: KitAction =
+      state === 'none' ? { label: t('campaigns.scenarios.actions.setUp'), icon: Plus, onClick: () => setUp(s) }
+      : state === 'on' ? { label: t('campaigns.scenarios.actions.pause'), icon: Pause, onClick: () => turn(s, false) }
+      : { label: t('campaigns.scenarios.actions.on'), icon: Play, onClick: () => turn(s, true) }
+    return (
+      <Card
+        key={s.key}
+        title={t(`campaigns.scenarios.items.${s.key}.name`)}
+        hint={t(`campaigns.scenarios.items.${s.key}.what`)}
+        action={<StatusBadge status={state} map={stateMap(t)} />}
+      >
+        <div className="space-y-3">
+          <p className="text-sm text-foreground">
+            {t(`campaigns.scenarios.items.${s.key}.when`, { n: s.after })}{' '}
+            <span className="text-foreground-muted">{t(`campaigns.scenarios.channels.${channelsOf(s)}`)}</span>
+          </p>
+          {s.error ? <p className="text-sm text-red-600 dark:text-red-400">{t('campaigns.scenarios.unread')}</p> : <Figures s={s} t={t} />}
+          {s.held > 0 && <p className="text-xs text-foreground-muted">{t('campaigns.scenarios.held', { n: s.held })}</p>}
+          {(s.template === 'waiting' || s.template === 'missing') && (
+            <p className="break-words text-xs text-foreground-muted">{t(`campaigns.scenarios.template.${s.template}`, { slug: SCENARIOS[s.key].whatsapp!.slug })}</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {canWrite && <ActionButton action={{ ...main, busy: busy === s.key }} variant={state === 'on' ? 'secondary' : 'primary'} />}
+            <ActionButton action={{ label: t('campaigns.scenarios.actions.people'), icon: Users, onClick: () => setShown(s) }} />
+            {state !== 'none' && <ActionButton action={{ label: t('campaigns.scenarios.actions.open'), icon: SquarePen, href: `${HOME}/${s.campaign!.id}` }} />}
+          </div>
+        </div>
+      </Card>
+    )
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-foreground-muted">{t('campaigns.scenarios.intro')}</p>
-      <PauseSetting canWrite={canWrite} onSaved={reload} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {data.scenarios.map(s => {
-          const state = stateOf(s)
-          const main: KitAction =
-            state === 'none' ? { label: t('campaigns.scenarios.actions.setUp'), icon: Plus, onClick: () => setUp(s) }
-            : state === 'on' ? { label: t('campaigns.scenarios.actions.pause'), icon: Pause, onClick: () => turn(s, false) }
-            : { label: t('campaigns.scenarios.actions.on'), icon: Play, onClick: () => turn(s, true) }
-          return (
-            <Card
-              key={s.key}
-              title={t(`campaigns.scenarios.items.${s.key}.name`)}
-              hint={t(`campaigns.scenarios.items.${s.key}.what`)}
-              action={<StatusBadge status={state} map={stateMap(t)} />}
-            >
-              <div className="space-y-3">
-                <p className="text-sm text-foreground">
-                  {t(`campaigns.scenarios.items.${s.key}.when`, { n: s.after })}{' '}
-                  <span className="text-foreground-muted">{t(`campaigns.scenarios.channels.${channelsOf(s)}`)}</span>
-                </p>
-                {s.error ? <p className="text-sm text-red-600 dark:text-red-400">{t('campaigns.scenarios.unread')}</p> : <Figures s={s} t={t} />}
-                {s.held > 0 && <p className="text-xs text-foreground-muted">{t('campaigns.scenarios.held', { n: s.held })}</p>}
-                {(s.template === 'waiting' || s.template === 'missing') && (
-                  <p className="break-words text-xs text-foreground-muted">{t(`campaigns.scenarios.template.${s.template}`, { slug: SCENARIOS[s.key].whatsapp!.slug })}</p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {canWrite && <ActionButton action={{ ...main, busy: busy === s.key }} variant={state === 'on' ? 'secondary' : 'primary'} />}
-                  <ActionButton action={{ label: t('campaigns.scenarios.actions.people'), icon: Users, onClick: () => setShown(s) }} />
-                  {state !== 'none' && <ActionButton action={{ label: t('campaigns.scenarios.actions.open'), icon: SquarePen, href: `${HOME}/${s.campaign!.id}` }} />}
-                </div>
-              </div>
-            </Card>
-          )
-        })}
-      </div>
+      {/* A phone shows the scenarios first. */}
+      <div className="empty:hidden max-md:order-last"><PauseSetting canWrite={canWrite} onSaved={reload} /></div>
+      {(['start', 'customer'] as const).map(g => {
+        const rows = data.scenarios.filter(s => SCENARIOS[s.key].group === g)
+        return rows.length > 0 && (
+          <section key={g} className="space-y-3">
+            <h2 className="text-sm font-semibold text-foreground">{t(`campaigns.scenarios.groups.${g}`)}</h2>
+            <div className="grid gap-4 lg:grid-cols-2">{rows.map(card)}</div>
+          </section>
+        )
+      })}
       {shown && <People key={shown.key} s={shown} canWrite={canWrite} busy={busy === shown.key} onClose={() => setShown(null)} onSave={after => setUp(shown, after)} />}
     </div>
   )

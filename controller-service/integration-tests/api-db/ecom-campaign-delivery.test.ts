@@ -63,4 +63,15 @@ describe.skipIf(!API_DB_ENABLED)('delivered and read of campaign messages (real 
     expect(await syncDelivery()).toBe(1)
     expect((await campaignInsights(campaignId)).byChannel.find(c => c.channel === 'whatsapp')).toMatchObject({ messages: 4, delivered: 2, opened: 2 })
   })
+
+  it('goes by the message it looked up, not by its reference', async () => {
+    const { syncDelivery } = await import('@controller/lib/ecom-campaigns/delivery')
+    await message('again', 'whatsapp', ['delivered'], { status: 'delivered' })
+    await cp.query(
+      `INSERT INTO ecom_campaign_recipients (campaign_id, channel, destination, status, provider_ref, token, sent_at) VALUES ($1, 'whatsapp', 'before', 'sent', $2, $3, now() - interval '9 days')`,
+      [campaignId, ref('again'), crypto.randomBytes(12).toString('hex')]
+    )
+    expect(await syncDelivery()).toBe(1)
+    expect((await cp.query(`SELECT delivered_at FROM ecom_campaign_recipients WHERE campaign_id = $1 AND destination = 'before'`, [campaignId])).rows[0].delivered_at).toBeNull()
+  })
 })
