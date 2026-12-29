@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n} ದೋಷ} other {{n} ದೋಷಗಳು}}",
       "by": "{name} ಅವರಿಂದ",
       "input": "ಇನ್‌ಪುಟ್",
-      "output": "ಔಟ್‌ಪುಟ್"
+      "output": "ಔಟ್‌ಪುಟ್",
+      "details": {
+        "errors": "ದೋಷಗಳು",
+        "time": "ಸಮಯ",
+        "by": "ನಡೆಸಿದವರು",
+        "tools": "ಬಳಸಿದ ಉಪಕರಣಗಳು"
+      }
     },
     "proposed": {
       "title": "ಪ್ರಸ್ತಾವಿತ ಟೂಲ್‌ಗಳು",

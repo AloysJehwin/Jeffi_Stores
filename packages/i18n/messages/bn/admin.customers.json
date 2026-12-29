@@ -2989,7 +2989,13 @@
       "errors": "{count, plural, one {{n}টি ত্রুটি} other {{n}টি ত্রুটি}}",
       "by": "{name}-এর দ্বারা",
       "input": "ইনপুট",
-      "output": "আউটপুট"
+      "output": "আউটপুট",
+      "details": {
+        "errors": "ত্রুটি",
+        "time": "সময়",
+        "by": "চালিয়েছেন",
+        "tools": "ব্যবহৃত টুল"
+      }
     },
     "proposed": {
       "title": "প্রস্তাবিত টুল",
